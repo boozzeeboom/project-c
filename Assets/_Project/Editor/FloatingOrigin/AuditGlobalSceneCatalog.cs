@@ -59,6 +59,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 {
                     candidates.Add(root);
                     foreach (var no in root.GetComponentsInChildren<NetworkObject>(true)) candidates.Add(no.gameObject);
+                    foreach (var marker in root.GetComponentsInChildren<GlobalSceneSourceMarker>(true)) candidates.Add(marker.gameObject);
                 }
                 var ids = new Dictionary<GameObject, string>();
                 foreach (var candidate in candidates)

@@ -113,20 +113,19 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 return "Отказ: найдены ошибки перед ребейком: " + string.Join("; ", errors);
 
             bool digestMismatch = digest != "match";
-            var blockedOwnership = ownershipFixes.FindAll(f => f.Blocked);
-            var applicableOwnership = ownershipFixes.FindAll(f => !f.Blocked);
+            var blocked = new List<string>();
+            foreach (var item in moved) if (item.Blocked) blocked.Add(item.name + ": " + item.blockedReason);
+            foreach (var item in missing) if (item.Blocked) blocked.Add(item.sourceId + ": " + item.blockedReason);
+            foreach (var item in ownershipFixes) if (item.Blocked) blocked.Add(item.name + ": " + item.blockedReason);
+            if (blocked.Count > 0) return "Отказ: заблокированы изменения: " + string.Join("; ", blocked);
             bool hasWork = fresh.Count > 0 || missing.Count > 0 || stale.Count > 0
-                || moved.Exists(r => !r.Blocked) || applicableOwnership.Count > 0 || ddolFlagFixes.Count > 0 || digestMismatch;
+                || moved.Count > 0 || ownershipFixes.Count > 0 || ddolFlagFixes.Count > 0 || digestMismatch;
             if (!hasWork)
-            {
-                if (blockedOwnership.Count > 0)
-                    return "ВНИМАНИЕ: автоматически исправить нельзя: " + DescribeBlockedOwnership(blockedOwnership);
                 return "OK: каталог уже актуален, менять нечего. Можно запускать Play Mode.";
-            }
 
             // 3. Применить всё незаблокированное.
-            string detail = DescribeBatch(fresh, missing, moved, applicableOwnership, ddolFlagFixes);
-            var result = ApplyBatch(fresh, missing, moved, applicableOwnership, ddolFlagFixes, stale, digestMismatch);
+            string detail = DescribeBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes);
+            var result = ApplyBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes, stale, digestMismatch);
             if (!result.StartsWith("OK", StringComparison.Ordinal))
                 return result;
             result += detail;
@@ -134,12 +133,12 @@ namespace ProjectC.EditorTools.FloatingOrigin
             // 4. Контрольный скан — убедиться, что хвостов не осталось.
             ScanCatalog(fresh, missing, stale, moved, ownershipFixes, ddolFlagFixes, errors, out var digestAfter);
             if (fresh.Count == 0 && missing.Count == 0 && stale.Count == 0 && ownershipFixes.Count == 0 && ddolFlagFixes.Count == 0
-                && !moved.Exists(r => !r.Blocked) && errors.Count == 0 && digestAfter == "match")
+                && moved.Count == 0 && errors.Count == 0 && digestAfter == "match")
             {
                 return result + " | Проверка: всё чисто, можно запускать Play Mode.";
             }
 
-            return result + $" | Осталось после ребейка: new={fresh.Count}, missing={missing.Count}, reparent={moved.Count}, ddolOwn={ownershipFixes.Count}, ddolFlag={ddolFlagFixes.Count}, stale={stale.Count}, errors={errors.Count}, digest={digestAfter}";
+            return $"Ребейк не завершён: new={fresh.Count}, missing={missing.Count}, reparent={moved.Count}, ddolOwn={ownershipFixes.Count}, ddolFlag={ddolFlagFixes.Count}, stale={stale.Count}, errors={errors.Count}, digest={digestAfter} | {result}";
         }
 
         private static string DescribeBatch(List<NewItem> fresh, List<MissingItem> missing, List<ReparentItem> moved,
@@ -258,17 +257,6 @@ namespace ProjectC.EditorTools.FloatingOrigin
             return hasRigidbody ? GlobalSceneOwnership.ShipOrRigidbodyRoot : GlobalSceneOwnership.SceneOwnedNetworkGameplay;
         }
 
-        private static string DescribeBlockedOwnership(List<OwnershipFixItem> blocked)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var item in blocked)
-            {
-                if (sb.Length > 0) sb.Append("; ");
-                sb.Append(item.name).Append(" — ").Append(item.blockedReason);
-            }
-            return sb.ToString();
-        }
-
         /// <summary>
         /// Объект в мировой сцене (не BootstrapScene) имеет включённый флаг dontDestroyOnLoad.
         /// В мировой сцене PersistentBootstrapService запрещён, поэтому флаг нужно выключить.
@@ -312,7 +300,10 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     _statusType = _status.StartsWith("OK", StringComparison.Ordinal) ? MessageType.Info : MessageType.Error;
                     if (!_status.StartsWith("OK", StringComparison.Ordinal))
                     {
+                        var bakeFailure = _status;
                         RunScanIntoUi();
+                        _status = bakeFailure;
+                        _statusType = MessageType.Error;
                         _showAdvanced = true;
                     }
                     else
@@ -623,17 +614,31 @@ namespace ProjectC.EditorTools.FloatingOrigin
             return sourceId;
         }
 
-        /// <summary>Не даёт сделать запись потомком самой себя через цепочку parentSourceId.</summary>
-        private static bool IsSelfOrAncestor(string candidateParent, string sourceId, Dictionary<string, GlobalSceneEntry> entries)
+        private static string ValidateSelectedParents(Dictionary<string, GlobalSceneEntry> entries,
+            List<NewItem> added, List<ReparentItem> moved, List<MissingItem> removed)
         {
-            var cursor = candidateParent;
-            for (int guard = 0; guard < 4096 && !string.IsNullOrEmpty(cursor); guard++)
+            var parents = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var item in entries.Values) parents.Add(item.sourceId, item.parentSourceId);
+            foreach (var item in removed) parents.Remove(item.sourceId);
+            foreach (var item in added) parents.Add(item.sourceId, item.parentSid);
+            foreach (var item in moved) parents[item.sourceId] = item.newParent;
+
+            var visited = new HashSet<string>(StringComparer.Ordinal);
+            var path = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var sourceId in parents.Keys)
             {
-                if (cursor == sourceId) return true;
-                if (!entries.TryGetValue(cursor, out var entry)) return false;
-                cursor = entry.parentSourceId;
+                path.Clear();
+                var cursor = sourceId;
+                while (cursor.Length != 0 && !visited.Contains(cursor))
+                {
+                    if (!path.Add(cursor)) return "цикл родителей в выбранном пакете: " + cursor;
+                    if (!parents.TryGetValue(cursor, out var parent))
+                        return "для " + sourceId + " выбери также нового родителя " + cursor;
+                    cursor = parent;
+                }
+                visited.UnionWith(path);
             }
-            return false;
+            return null;
         }
 
         private static bool CreatesStartupRigidbody(GameObject root)
@@ -676,6 +681,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 {
                     candidates.Add(root);
                     foreach (var no in root.GetComponentsInChildren<NetworkObject>(true)) candidates.Add(no.gameObject);
+                    foreach (var marker in root.GetComponentsInChildren<GlobalSceneSourceMarker>(true)) candidates.Add(marker.gameObject);
                 }
                 var obsById = new Dictionary<string, GlobalSceneObservation>(StringComparer.Ordinal);
                 if (source.observations != null)
@@ -799,12 +805,13 @@ namespace ProjectC.EditorTools.FloatingOrigin
                         {
                             GlobalSceneEntry parentEntry;
                             if (!entryByIdScan.TryGetValue(parentSid, out parentEntry))
-                                moved.blockedReason = "у нового родителя " + parentSid + " нет записи в каталоге — сначала запеки родителя";
+                            {
+                                if (obsById.ContainsKey(parentSid))
+                                    moved.blockedReason = "у нового родителя " + parentSid + " потеряна запись каталога";
+                            }
                             else if ((parentEntry.treatment == GlobalSceneTreatment.Exclude || parentEntry.treatment == GlobalSceneTreatment.ReplaceWithNetworkPrefab) &&
                                      (selfEntry == null || selfEntry.treatment != GlobalSceneTreatment.Exclude))
                                 moved.blockedReason = "новый родитель " + parentEntry.treatment + " — компилятор это отвергнет";
-                            else if (IsSelfOrAncestor(parentSid, sid, entryByIdScan))
-                                moved.blockedReason = "новый родитель вкладывается в сам объект (цикл)";
                         }
                         moved.selected = !moved.Blocked;
                         reparent.Add(moved);
@@ -897,6 +904,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
             var data = catalog.Data;
             var entriesById = new Dictionary<string, GlobalSceneEntry>(StringComparer.Ordinal);
             foreach (var e in data.entries) if (e != null) entriesById[e.sourceId] = e;
+            string parentError = ValidateSelectedParents(entriesById, selNew, selReparent, selMissing);
+            if (parentError != null) return "Отказ: " + parentError;
 
             // Родители — топологически: сначала те, чей parent уже в записях.
             selNew.Sort((a, b) => Depth(a.go.transform).CompareTo(Depth(b.go.transform)));

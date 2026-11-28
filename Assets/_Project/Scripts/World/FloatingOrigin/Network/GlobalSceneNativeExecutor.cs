@@ -183,7 +183,8 @@ namespace ProjectC.World.FloatingOrigin.Network
                 var parent = node.Parent;
                 while (parent != null && parent.GetComponent<GlobalSceneSourceMarker>() == null) parent = parent.parent;
                 string parentId = parent == null ? "" : parent.GetComponent<GlobalSceneSourceMarker>().SourceId;
-                if (parentId != entry.ParentSourceId) throw new InvalidOperationException("authored_parent_binding_mismatch");
+                if (parentId != entry.ParentSourceId)
+                    throw new InvalidOperationException($"authored_parent_binding_mismatch:{node.Marker.name};sourceId={entry.SourceId};expected={entry.ParentSourceId};actual={parentId}");
                 if (!entry.IsManaged) continue; // Reviewed as untouched: never placed, activated, spawned or retired.
                 if (entry.IsNetwork || entry.Spatial)
                     for (var ancestor = node.Parent; ancestor != null; ancestor = ancestor.parent)

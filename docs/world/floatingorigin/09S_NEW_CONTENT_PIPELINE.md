@@ -150,7 +150,9 @@ Date: 2026-09-21. Статус: действует. Первый реальны�
 - новые объекты (маркер + observation + entry, `reviewNote` = `Auto-bake (<дата>)`);
 - пропавшие из сцены записи (entry + observation);
 - структурный дрейф Unmanaged-записей (репарент/корень/сетевость) — entry и
-  observation правятся парой;
+  observation правятся парой. Если новый родитель ещё не зарегистрирован,
+  автоматический ребейк добавляет его и перепривязывает детей в одном пакете;
+  в ручном режиме нужно выбрать и родителя, и переносы;
 - `layoutHash` / `dependencyHash` / `SceneLayoutDigest`;
 - **ownership по фактическому DDOL**: для каждого корня тулза смотрит
   `dontDestroyOnLoad`/`_dontDestroyOnLoad` и исходник каждого MonoBehaviour

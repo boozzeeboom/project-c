@@ -7,12 +7,12 @@
 
 | Что | Значение | Источник |
 |---|---|---|
-| Поверхность | `NavMeshSurface` **на `WorldRoot_0_0`** (`CollectObjects=Children`, `useGeometry=PhysicsColliders`, `layerMask` = только слой `PRIMUM` (8), `agentTypeID=0`, `overrideVoxelSize`, voxelSize 0.3, `minRegionArea=2`) | memory `primum-npc-navmesh-surface` (20.11) |
-| Ассет | `Assets/_Project/Scenes/World/WorldScene_0_0/NavMesh-WorldRoot_0_0.asset`, ~1.5 МБ, 22 156 трейсов, 996 383 м² | там же |
+| Поверхность | `NavMeshSurface` **на `WorldRoot_0_0/PrimumNavFrame`** (local `(40000,2500,40000)`; `CollectObjects=All`, `useGeometry=PhysicsColliders`, `layerMask` = только слой `PRIMUM` (8), `agentTypeID=0`, `overrideVoxelSize`, voxelSize 0.3, `minRegionArea=2`) | T-FO09U (28.11) |
+| Ассет | `Assets/_Project/Scenes/World/WorldScene_0_0/NavMesh-WorldRoot_0_0.asset`, ~1.6 МБ, 23 584 трейса, 990 624 м²; кадр данных в центре города, локальные вершины −1139…+696 м | T-FO09U (28.11) |
 | Агент-тип | единственный: id 0 `Humanoid`, r 0.5, h 2.0, slope 45°, climb 0.75 | `NavMeshAreas` проекта + memory |
 | Двери в печи | `PRIMUM_DOORS` (слой 10) **исключены** из маски: с ними проходимость дверных проёмов падает 78 % → 32 % | memory (замер) |
-| Шов запад/восток | две несвязные сети: запад x<39 782 (629 783 м²) и восток (249 243 м², `40_HUB_WAREHOUSE`); перепад 6.4 м, горизонтально 0.3 м | memory (замер) |
-| Сцена | `NavMeshSurface` в YAML присутствует (`m_Script` 1 шт.), других FO/visibility компонентов нет | измерено: YAML-скан |
+| Шов запад/восток | две несвязные сети: запад x<39 782 (631 039 м²) и восток (241 957 м², `40_HUB_WAREHOUSE`); перепад 6.4 м, горизонтально 0.3 м | T-FO09U (28.11) |
+| Сцена | `NavMeshSurface` в YAML присутствует (1 шт. под `WorldRoot_0_0/PrimumNavFrame`), других FO/visibility компонентов нет | измерено: YAML-скан |
 
 **Следствие:** город — потенциально две сети. NPC, заспавненные на западе, никогда не дойдут до востока.
 Пилот работает на той сети, где стоят их дома; это надо считать нормой, а не багом.
@@ -148,8 +148,8 @@
 | `HouseMarker` активных / всего | **534 / 534** (скрытых нет, `FindObjectsInactive.Exclude` безопасен) |
 | Уникальных `houseId` | **362** → ёмкость 362 × 4 = **1 448** |
 | Центры домов на навмеше (`houseSampleRadius=30`) | **362 / 362**, ВНЕ = **0** → `samplesFailed` на T1 ожидается 0 |
-| `NavMeshSurface` в сцене | **21**, у всех заполнен `navMeshData` (один `WorldRoot_0_0`, остальные `DeckNavSurface`) |
-| Триангуляция навмеша (edit-mode) | **22 156** трис — запросы `SamplePosition` работают без Play Mode |
+| `NavMeshSurface` в сцене | **21**, у всех заполнен `navMeshData` (один `WorldRoot_0_0/PrimumNavFrame`, остальные `DeckNavSurface`) |
+| Триангуляция навмеша (edit-mode) | **23 584** трис — запросы `SamplePosition` работают без Play Mode |
 | Корень коллекции | `WorldRoot_0_0/PRIMUM_NPC_CROWD`, local = (0,0,0), директор с назначенным конфигом |
 | NPC толпы в `QuestDatabase` | **100 / 100** (`GetNpc` находит `primum_crowd_0001` и `0100`) |
 

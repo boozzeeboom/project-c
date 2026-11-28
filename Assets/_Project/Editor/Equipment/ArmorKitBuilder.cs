@@ -348,7 +348,7 @@ namespace ProjectC.Editor.Equipment
                 string p = AssetDatabase.GUIDToAssetPath(g);
                 if (!p.EndsWith("_Dec.fbx", StringComparison.OrdinalIgnoreCase)) continue;
                 var imp = AssetImporter.GetAtPath(p) as ModelImporter;
-                if (imp != null && (!imp.useFileScale || Mathf.Abs(imp.globalScale - 100f) > 0.001f))
+                if (imp != null && (!imp.useFileScale || Mathf.Abs(imp.globalScale - 100f) > 0.001f || !imp.isReadable))
                 {
                     toFix.Add(imp);
                 }
@@ -362,6 +362,8 @@ namespace ProjectC.Editor.Equipment
                 {
                     imp.useFileScale = true;
                     imp.globalScale = 100f;
+                    // Чтение вершин нужно для реза и запечённого зеркала.
+                    imp.isReadable = true;
                     imp.SaveAndReimport();
                 }
             }
@@ -623,10 +625,10 @@ namespace ProjectC.Editor.Equipment
                 var mr = root.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat;
 
-                ComputeWorldOrientations(primaryPart, mesh, out Quaternion worldRotL, out _, out _, out _);
+                ComputeWorldOrientations(primaryPart, mesh, out Quaternion worldRotL, out _, out _, out _, out float mainScale);
                 root.transform.localPosition = Vector3.zero;
                 root.transform.localRotation = worldRotL;
-                root.transform.localScale = Vector3.one * primaryPart.baseScale;
+                root.transform.localScale = Vector3.one * mainScale;
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return saved;
@@ -653,7 +655,7 @@ namespace ProjectC.Editor.Equipment
                     var (singleMesh, mirrorMesh, _, _, _) = meshCache[part.modelName];
                     Material mat = partMats[part.modelName];
 
-                    ComputeWorldOrientations(part, singleMesh, out Quaternion worldRotL, out Quaternion worldRotR, out Vector3 worldOffL, out Vector3 worldOffR);
+                    ComputeWorldOrientations(part, singleMesh, out Quaternion worldRotL, out Quaternion worldRotR, out Vector3 worldOffL, out Vector3 worldOffR, out float partScale);
 
                     if (!part.isPaired)
                     {
@@ -665,7 +667,7 @@ namespace ProjectC.Editor.Equipment
                         mr.sharedMaterial = mat;
                         var mount = node.AddComponent<EquipmentMirrorMount>();
                         mount.bone = part.boneL;
-                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, part.baseScale, singleMesh, out mount.localPosition, out mount.localEulerAngles, out mount.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, partScale, singleMesh, out mount.localPosition, out mount.localEulerAngles, out mount.localScale);
                         node.transform.localPosition = mount.localPosition;
                         node.transform.localEulerAngles = mount.localEulerAngles;
                         node.transform.localScale = mount.localScale;
@@ -681,7 +683,7 @@ namespace ProjectC.Editor.Equipment
                         nodeL.AddComponent<MeshRenderer>().sharedMaterial = mat;
                         var mountL = nodeL.AddComponent<EquipmentMirrorMount>();
                         mountL.bone = part.boneL;
-                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, part.baseScale, meshForL, out mountL.localPosition, out mountL.localEulerAngles, out mountL.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, partScale, meshForL, out mountL.localPosition, out mountL.localEulerAngles, out mountL.localScale);
                         nodeL.transform.localPosition = mountL.localPosition;
                         nodeL.transform.localEulerAngles = mountL.localEulerAngles;
                         nodeL.transform.localScale = mountL.localScale;
@@ -692,7 +694,7 @@ namespace ProjectC.Editor.Equipment
                         nodeR.AddComponent<MeshRenderer>().sharedMaterial = mat;
                         var mountR = nodeR.AddComponent<EquipmentMirrorMount>();
                         mountR.bone = part.boneR;
-                        ComputeBoneLocalMount(refAnimator, part.boneR, worldRotR, worldOffR, part.baseScale, meshForR, out mountR.localPosition, out mountR.localEulerAngles, out mountR.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneR, worldRotR, worldOffR, partScale, meshForR, out mountR.localPosition, out mountR.localEulerAngles, out mountR.localScale);
                         nodeR.transform.localPosition = mountR.localPosition;
                         nodeR.transform.localEulerAngles = mountR.localEulerAngles;
                         nodeR.transform.localScale = mountR.localScale;
@@ -741,13 +743,15 @@ namespace ProjectC.Editor.Equipment
             out Quaternion worldRotL,
             out Quaternion worldRotR,
             out Vector3 worldOffL,
-            out Vector3 worldOffR)
+            out Vector3 worldOffR,
+            out float worldScale)
         {
             Quaternion baseFront = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
             Quaternion baseBack = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
 
             worldOffL = part.worldOffsetL;
             worldOffR = part.worldOffsetR;
+            worldScale = part.baseScale;
 
             switch (part.kind)
             {
@@ -783,6 +787,77 @@ namespace ProjectC.Editor.Equipment
                     worldRotR = baseFront;
                     break;
             }
+
+            if (part.kind != PartKind.Feet || srcMesh == null) return;
+
+            FitBoot(srcMesh, ref worldRotL, ref worldOffL, ref worldScale);
+            worldOffR = worldOffL;
+
+            Vector3 fwdPairedL = worldRotL * Vector3.forward;
+            Vector3 upPairedL = worldRotL * Vector3.up;
+            Vector3 fwdPairedR = new Vector3(-fwdPairedL.x, fwdPairedL.y, fwdPairedL.z);
+            Vector3 upPairedR = new Vector3(-upPairedL.x, upPairedL.y, upPairedL.z);
+            worldRotR = Quaternion.LookRotation(fwdPairedR, upPairedR);
+        }
+
+        // Башмак: каблук/голенище — самая высокая полоса вершин. Носок обязан
+        // смотреть вперёд (+Z), масштаб — по длине стопы, подошва — на уровне земли.
+        private static void FitBoot(Mesh mesh, ref Quaternion rot, ref Vector3 offset, ref float scale)
+        {
+            Vector3[] verts = mesh.vertices;
+            if (verts.Length == 0) return;
+            Vector3[] rv = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++) rv[i] = rot * verts[i];
+
+            float minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < rv.Length; i++)
+            {
+                if (rv[i].y < minY) minY = rv[i].y;
+                if (rv[i].y > maxY) maxY = rv[i].y;
+            }
+
+            float cut = maxY - (maxY - minY) * 0.15f;
+            float sum = 0f;
+            int n = 0;
+            for (int i = 0; i < rv.Length; i++) { if (rv[i].y < cut) continue; sum += rv[i].z; n++; }
+            float shaftZ = n > 0 ? sum / n : 0f;
+
+            if (shaftZ > 0f)
+            {
+                rot = Quaternion.Euler(0f, 180f, 0f) * rot;
+                for (int i = 0; i < verts.Length; i++) rv[i] = rot * verts[i];
+
+                minY = float.MaxValue;
+                maxY = float.MinValue;
+                for (int i = 0; i < rv.Length; i++)
+                {
+                    if (rv[i].y < minY) minY = rv[i].y;
+                    if (rv[i].y > maxY) maxY = rv[i].y;
+                }
+                cut = maxY - (maxY - minY) * 0.15f;
+                sum = 0f;
+                n = 0;
+                for (int i = 0; i < rv.Length; i++) { if (rv[i].y < cut) continue; sum += rv[i].z; n++; }
+                shaftZ = n > 0 ? sum / n : 0f;
+            }
+
+            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+            for (int i = 0; i < rv.Length; i++)
+            {
+                min = Vector3.Min(min, rv[i]);
+                max = Vector3.Max(max, rv[i]);
+            }
+
+            float lenZ = max.z - min.z;
+            float widX = max.x - min.x;
+            if (lenZ > 0.0001f && widX > 0.0001f)
+            {
+                scale = Mathf.Min(0.30f / lenZ, 0.20f / widX);
+            }
+
+            offset.y = -0.128f + (max.y - min.y) * scale * 0.5f;
+            offset.z = -shaftZ * scale + 0.02f;
         }
 
         private static ClothingItemData CreateOrUpdateClothingItem(
@@ -1046,8 +1121,8 @@ namespace ProjectC.Editor.Equipment
                             isPaired = false,
                             nodeName = "HEAD",
                             boneL = HumanBodyBones.Head,
-                            baseScale = 0.30f,
-                            worldOffsetL = new Vector3(0f, 0.08f, 0.01f)
+                            baseScale = 0.42f,
+                            worldOffsetL = new Vector3(0f, 0.01f, 0.01f)
                         }
                     }
                 });
@@ -1166,12 +1241,12 @@ namespace ProjectC.Editor.Equipment
                                 nodeName = "SHOULDERS",
                                 boneL = HumanBodyBones.LeftShoulder,
                                 boneR = HumanBodyBones.RightShoulder,
-                                baseScale = 0.24f,
+                                baseScale = 0.40f,
                                 yawOffsetL = s.yawL,
                                 yawOffsetR = s.yawR,
                                 swapLR = s.swap,
-                                worldOffsetL = new Vector3(-0.20f, 0.01f, -0.01f),
-                                worldOffsetR = new Vector3(0.20f, 0.01f, -0.01f)
+                                worldOffsetL = new Vector3(-0.23f, 0.04f, -0.01f),
+                                worldOffsetR = new Vector3(0.23f, 0.04f, -0.01f)
                             }
                         }
                     });
@@ -1257,11 +1332,11 @@ namespace ProjectC.Editor.Equipment
                             nodeName = "FEET",
                             boneL = HumanBodyBones.LeftFoot,
                             boneR = HumanBodyBones.RightFoot,
-                            baseScale = 0.36f,
+                            baseScale = 0.38f,
                             yawOffsetL = f.yaw,
                             yawOffsetR = f.yaw,
-                            worldOffsetL = new Vector3(0f, 0.04f, 0.03f),
-                            worldOffsetR = new Vector3(0f, 0.04f, 0.03f)
+                            worldOffsetL = new Vector3(0f, 0.05f, 0.06f),
+                            worldOffsetR = new Vector3(0f, 0.05f, 0.06f)
                         }
                     }
                 });
@@ -1332,29 +1407,67 @@ namespace ProjectC.Editor.Equipment
                             isPaired = false,
                             nodeName = "BELT",
                             boneL = HumanBodyBones.Hips,
-                            baseScale = 0.44f,
+                            baseScale = 0.28f,
                             yawOffsetL = ub.yaw,
-                            worldOffsetL = new Vector3(0f, 0.03f, 0f)
+                            worldOffsetL = new Vector3(0f, 0.02f, 0f)
+                        }
+                    }
+                });
+            }
+
+            // 7b. LEGS BELTS — отдельные аксессуары (пояс не входит в комплект ног)
+            (string line, string model)[] legBelts = {
+                ("01_STEEL", "CL_F_LEGS_BELT_01_STEEL"),
+                ("02_COMPOSITE", "CL_F_LEGS_BELT_02_COMPOSITE"),
+                ("03_BRONZE", "CL_F_LEGS_BELT_03_BRONZE"),
+                ("04_AGRAV", "CL_F_LEGS_BELT_04_AGRAV"),
+                ("11_RANGER", "CL_F_LEGS_BELT_11_RANGER"),
+                ("12_CHROME", "CL_F_LEGS_BELT_12_CHROME"),
+                ("13_RUNIC", "CL_F_LEGS_BELT_13_RUNIC"),
+                ("14_KORU", "CL_F_LEGS_BELT_14_KORU"),
+            };
+            foreach (var lb in legBelts)
+            {
+                list.Add(new ArmorItemSpec
+                {
+                    line = lb.line,
+                    slotTag = "BELT",
+                    displayName = $"Clothing_ARM_{lb.line}_BELT",
+                    equipSlot = EquipSlot.Accessory2,
+                    tier = GetTier(lb.line),
+                    baseDef = 1,
+                    weightKg = 0.9f,
+                    parts = {
+                        new ArmorPartSpec
+                        {
+                            categoryFolder = "Legs",
+                            modelName = lb.model,
+                            kind = PartKind.LegsBelt,
+                            isPaired = false,
+                            nodeName = "BELT",
+                            boneL = HumanBodyBones.Hips,
+                            baseScale = 0.28f,
+                            worldOffsetL = new Vector3(0f, 0.02f, 0f)
                         }
                     }
                 });
             }
 
             // 8. LEGS (13)
-            (string line, string beltModel, string thighModel, string kneeModel)[] legs = {
-                ("01_STEEL", "CL_F_LEGS_BELT_01_STEEL", "CL_F_LEGS_THIGH_01_STEEL", null),
-                ("02_COMPOSITE", "CL_F_LEGS_BELT_02_COMPOSITE", "CL_F_LEGS_THIGH_02_COMPOSITE", null),
-                ("03_BRONZE", "CL_F_LEGS_BELT_03_BRONZE", "CL_F_LEGS_THIGH_03_BRONZE", null),
-                ("04_AGRAV", "CL_F_LEGS_BELT_04_AGRAV", "CL_F_LEGS_THIGH_04_AGRAV", null),
-                ("05_MEDICAL", null, "CL_F_LEGS_THIGH_05_MEDICAL", "CL_F_LEGS_KNEE_05_MEDICAL"),
-                ("05_MEDICAL_FIELD", null, "CL_F_LEGS_THIGH_05_MEDICAL_FIELD", "CL_F_LEGS_KNEE_05_MEDICAL_FIELD"),
-                ("07_THOUGHTS_ENGINEER", null, "CL_F_LEGS_THIGH_07_THOUGHTS_ENGINEER_v2", "CL_F_LEGS_KNEE_07_THOUGHTS_ENGINEER_v2"),
-                ("09_SUPERHEAVY", null, "CL_F_LEGS_THIGH_09_SUPERHEAVY_v3b", "CL_F_LEGS_KNEE_09_SUPERHEAVY_v3b"),
-                ("10_TANK", null, "CL_F_LEGS_THIGH_10_TANK", "CL_F_LEGS_KNEE_10_TANK"),
-                ("11_RANGER", "CL_F_LEGS_BELT_11_RANGER", "CL_F_LEGS_THIGH_11_RANGER", "CL_F_LEGS_KNEE_11_RANGER_v2"),
-                ("12_CHROME", "CL_F_LEGS_BELT_12_CHROME", "CL_F_LEGS_THIGH_12_CHROME", "CL_F_LEGS_KNEE_12_CHROME"),
-                ("13_RUNIC", "CL_F_LEGS_BELT_13_RUNIC", "CL_F_LEGS_THIGH_13_RUNIC", "CL_F_LEGS_KNEE_13_RUNIC"),
-                ("14_KORU", "CL_F_LEGS_BELT_14_KORU", "CL_F_LEGS_THIGH_14_KORU", "CL_F_LEGS_KNEE_14_KORU"),
+            (string line, string thighModel, string kneeModel)[] legs = {
+                ("01_STEEL", "CL_F_LEGS_THIGH_01_STEEL", null),
+                ("02_COMPOSITE", "CL_F_LEGS_THIGH_02_COMPOSITE", null),
+                ("03_BRONZE", "CL_F_LEGS_THIGH_03_BRONZE", null),
+                ("04_AGRAV", "CL_F_LEGS_THIGH_04_AGRAV", null),
+                ("05_MEDICAL", "CL_F_LEGS_THIGH_05_MEDICAL", "CL_F_LEGS_KNEE_05_MEDICAL"),
+                ("05_MEDICAL_FIELD", "CL_F_LEGS_THIGH_05_MEDICAL_FIELD", "CL_F_LEGS_KNEE_05_MEDICAL_FIELD"),
+                ("07_THOUGHTS_ENGINEER", "CL_F_LEGS_THIGH_07_THOUGHTS_ENGINEER_v2", "CL_F_LEGS_KNEE_07_THOUGHTS_ENGINEER_v2"),
+                ("09_SUPERHEAVY", "CL_F_LEGS_THIGH_09_SUPERHEAVY_v3b", "CL_F_LEGS_KNEE_09_SUPERHEAVY_v3b"),
+                ("10_TANK", "CL_F_LEGS_THIGH_10_TANK", "CL_F_LEGS_KNEE_10_TANK"),
+                ("11_RANGER", "CL_F_LEGS_THIGH_11_RANGER", "CL_F_LEGS_KNEE_11_RANGER_v2"),
+                ("12_CHROME", "CL_F_LEGS_THIGH_12_CHROME", "CL_F_LEGS_KNEE_12_CHROME"),
+                ("13_RUNIC", "CL_F_LEGS_THIGH_13_RUNIC", "CL_F_LEGS_KNEE_13_RUNIC"),
+                ("14_KORU", "CL_F_LEGS_THIGH_14_KORU", "CL_F_LEGS_KNEE_14_KORU"),
             };
 
             foreach (var lg in legs)
@@ -1369,21 +1482,6 @@ namespace ProjectC.Editor.Equipment
                     baseDef = 7,
                     weightKg = 5.0f
                 };
-
-                if (!string.IsNullOrEmpty(lg.beltModel))
-                {
-                    spec.parts.Add(new ArmorPartSpec
-                    {
-                        categoryFolder = "Legs",
-                        modelName = lg.beltModel,
-                        kind = PartKind.LegsBelt,
-                        isPaired = false,
-                        nodeName = "BELT",
-                        boneL = HumanBodyBones.Hips,
-                        baseScale = 0.48f,
-                        worldOffsetL = new Vector3(0f, 0.03f, 0f)
-                    });
-                }
 
                 if (!string.IsNullOrEmpty(lg.thighModel))
                 {

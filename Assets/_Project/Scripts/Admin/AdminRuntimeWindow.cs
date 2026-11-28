@@ -146,7 +146,10 @@ namespace ProjectC.Admin
             _doc.rootVisualElement.Add(_root);
 
             var panel = new VisualElement();
-            panel.style.width = 400;
+            panel.style.width = 460;
+            // T-ADM-10: цвет наследуется вниз — иначе Label'ы без явного цвета
+            // берут тёмный текст из темы рантайма и не читаются на нашем фоне.
+            panel.style.color = new Color(0.95f, 0.95f, 0.95f, 1f);
             panel.style.backgroundColor = new Color(0.05f, 0.05f, 0.08f, 0.94f);
             panel.style.borderLeftWidth = 2;
             panel.style.borderLeftColor = new Color(0.2f, 0.8f, 1f, 1f);
@@ -180,6 +183,8 @@ namespace ProjectC.Admin
             _content = new ScrollView();
             _content.style.flexGrow = 1;
             _content.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            // Не даём контенту уезжать под вертикальный скроллбар.
+            _content.contentContainer.style.paddingRight = 10;
             panel.Add(_content);
 
             _statusLabel = new Label("");
@@ -204,6 +209,7 @@ namespace ProjectC.Admin
                 ? ScrollerVisibility.Auto
                 : ScrollerVisibility.Hidden;
             _content.Clear();
+            _content.scrollOffset = Vector2.zero;
             switch (id)
             {
                 case "fly": BuildFlyTab(); break;
@@ -531,23 +537,47 @@ namespace ProjectC.Admin
                 var entry = filtered[i];
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
-                row.style.marginBottom = 2;
+                row.style.alignItems = Align.Center;
+                row.style.marginBottom = 3;
                 row.style.borderBottomWidth = 1;
                 row.style.borderBottomColor = new Color(0.22f, 0.22f, 0.28f, 1f);
-                row.style.paddingBottom = 2;
+                row.style.paddingLeft = 4;
+                row.style.paddingRight = 4;
+                row.style.paddingTop = 3;
+                row.style.paddingBottom = 3;
+                row.style.backgroundColor = new Color(0.11f, 0.11f, 0.17f, 0.9f);
 
                 string idPart = entry.Id > 0 ? $"#{entry.Id}" : "#—";
                 string pricePart = entry.BasePrice > 0 ? $" · {entry.BasePrice} CR" : "";
-                var lbl = new Label($"{idPart} {entry.DisplayName}\n{entry.TypeLabel}{pricePart}");
-                lbl.style.fontSize = 12;
-                lbl.style.flexGrow = 1;
-                lbl.style.minWidth = 0;
-                lbl.style.whiteSpace = WhiteSpace.Normal;
-                row.Add(lbl);
+                var textCol = new VisualElement();
+                textCol.style.flexGrow = 1;
+                textCol.style.flexShrink = 1;
+                textCol.style.minWidth = 0;
+
+                var nameLbl = new Label($"{idPart} {entry.DisplayName}");
+                nameLbl.style.fontSize = 13;
+                nameLbl.style.color = new Color(0.96f, 0.96f, 0.96f, 1f);
+                nameLbl.style.minWidth = 0;
+                nameLbl.style.whiteSpace = WhiteSpace.Normal;
+                nameLbl.style.overflow = Overflow.Hidden;
+                textCol.Add(nameLbl);
+
+                var metaLbl = new Label($"{entry.TypeLabel}{pricePart}");
+                metaLbl.style.fontSize = 11;
+                metaLbl.style.color = new Color(0.6f, 0.82f, 0.95f, 1f);
+                metaLbl.style.minWidth = 0;
+                metaLbl.style.whiteSpace = WhiteSpace.Normal;
+                metaLbl.style.overflow = Overflow.Hidden;
+                textCol.Add(metaLbl);
+                row.Add(textCol);
 
                 var give = new Button(() => GiveItem(entry)) { text = "Дать" };
-                give.style.width = 54;
+                give.style.width = 58;
+                give.style.height = 28;
                 give.style.fontSize = 12;
+                give.style.color = Color.white;
+                give.style.marginLeft = 6;
+                give.style.flexShrink = 0;
                 row.Add(give);
                 _grantList.Add(row);
             }

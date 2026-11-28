@@ -1283,7 +1283,7 @@ MonoBehaviour:
         leaves this source exactly as authored and does not place, activate, spawn
         or retire it.'
       treatment: 5
-      ownership: 5
+      ownership: 1
       spatial: 0
       replacementPrefabHash: 0
       poseKind: 0

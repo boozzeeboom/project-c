@@ -32,8 +32,9 @@ namespace ProjectC.EditorTools.FloatingOrigin
         private const string ProfilePath = "Assets/_Project/Prefabs/FloatingOrigin/GlobalMotionPilotProfile.asset";
         private const string BootstrapScenePath = "Assets/_Project/Scenes/BootstrapScene.unity";
 
-        /// <summary>Кэш анализа исходников: путь скрипта → уводит ли он свой объект в DontDestroyOnLoad.</summary>
-        private static readonly Dictionary<string, bool> SelfDdolCache = new Dictionary<string, bool>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, string> DdolSourceCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static readonly Regex EnabledDdolCallbacks = new Regex(
+            @"\b(?:void|IEnumerator)\s+(?:Start|OnEnable)\s*\(\s*\)\s*(?:\{(?>[^{}]+|(?<depth>\{)|(?<-depth>\}))*(?(depth)(?!))\}|=>[^;]*;)");
 
         [MenuItem("ProjectC/World/Floating Origin/Bake Pilot Catalog (Preview + Apply)")]
         public static void Open()
@@ -159,6 +160,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
         /// </summary>
         public static string DdolAudit()
         {
+            DdolSourceCache.Clear();
             var catalog = AssetDatabase.LoadAssetAtPath<GlobalMotionSceneCatalog>(CatalogPath);
             if (catalog == null) return "Каталог не найден: " + CatalogPath;
             var sb = new System.Text.StringBuilder();
@@ -542,25 +544,27 @@ namespace ProjectC.EditorTools.FloatingOrigin
             if (script == null) return false;
             string path = AssetDatabase.GetAssetPath(script);
             if (string.IsNullOrEmpty(path)) return false;
-            if (SelfDdolCache.TryGetValue(path, out bool cached)) return cached;
-
-            bool result = false;
-            string source = script.text;
-            if (!string.IsNullOrEmpty(source))
+            if (!DdolSourceCache.TryGetValue(path, out var code))
             {
-                string code = StripComments(source);
-                foreach (Match call in Regex.Matches(code, @"DontDestroyOnLoad\s*\(\s*([^;()]*?)\s*\)"))
-                {
-                    string arg = call.Groups[1].Value;
-                    if (!IsSelfDdolArgument(arg, code)) continue;
-                    // Флаг-гейт (if (dontDestroyOnLoad)) с выключенным флагом сюда уже не должен попадать.
-                    if (IsGatedByDisabledBoolFlag(call.Index, code, so)) continue;
-                    result = true;
-                    break;
-                }
+                code = StripComments(script.text ?? "");
+                DdolSourceCache.Add(path, code);
             }
-            SelfDdolCache[path] = result;
-            return result;
+
+            foreach (Match call in Regex.Matches(code, @"DontDestroyOnLoad\s*\(\s*([^;()]*?)\s*\)"))
+            {
+                if (!IsSelfDdolArgument(call.Groups[1].Value, code)) continue;
+                if (!mb.enabled && RunsOnlyWhenEnabled(code, call.Index)) continue;
+                if (IsGatedByDisabledBoolFlag(call.Index, code, so)) continue;
+                return true;
+            }
+            return false;
+        }
+
+        private static bool RunsOnlyWhenEnabled(string code, int callIndex)
+        {
+            foreach (Match callback in EnabledDdolCallbacks.Matches(code))
+                if (callIndex >= callback.Index && callIndex < callback.Index + callback.Length) return true;
+            return false;
         }
 
         private static bool IsGatedByDisabledBoolFlag(int callIndex, string code, SerializedObject so)
@@ -637,6 +641,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             List<string> errors, out string digest)
         {
             digest = "?";
+            DdolSourceCache.Clear();
             fresh.Clear(); missingItems.Clear(); stale.Clear(); reparent.Clear(); ownershipFixes.Clear(); ddolFlagFixes.Clear(); errors.Clear();
             var catalog = AssetDatabase.LoadAssetAtPath<GlobalMotionSceneCatalog>(CatalogPath);
             var profile = AssetDatabase.LoadAssetAtPath<GlobalMotionNetworkProfile>(ProfilePath);
@@ -883,6 +888,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             // Родители — топологически: сначала те, чей parent уже в записях.
             selNew.Sort((a, b) => Depth(a.go.transform).CompareTo(Depth(b.go.transform)));
             var touchedScenes = new HashSet<string>(StringComparer.Ordinal);
+            var changedSceneObjects = new HashSet<string>(StringComparer.Ordinal);
 
             Undo.RecordObject(catalog, "Bake pilot catalog");
             Undo.RecordObject(profile, "Bake pilot digest");
@@ -937,6 +943,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     prop.boolValue = false;
                     so.ApplyModifiedProperties();
                     touchedScenes.Add(fix.scenePath);
+                    changedSceneObjects.Add(fix.scenePath);
                 }
             }
 
@@ -952,9 +959,10 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 so.FindProperty("_activateWhenReady").boolValue = false;
                 so.ApplyModifiedProperties();
                 touchedScenes.Add(item.scenePath);
+                changedSceneObjects.Add(item.scenePath);
             }
             // 2. Сейв сцен (хэши и depHash считаются по сохранённому).
-            foreach (var path in touchedScenes)
+            foreach (var path in changedSceneObjects)
             {
                 var scene = SceneManager.GetSceneByPath(path);
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -1042,7 +1050,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
             pso.FindProperty("_sceneLayoutDigest").stringValue = hex;
             pso.ApplyModifiedProperties();
             EditorUtility.SetDirty(catalog);
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(catalog);
+            AssetDatabase.SaveAssetIfDirty(profile);
             // 5. Ре-верификация с диска.
             if (!GlobalSceneCatalogCompiler.TryCompile(catalog.Data, out var plan2, out _)
                 || !GlobalSceneCatalogCompiler.TryMatchDigest(plan2, profile.SceneLayoutDigest, out _))

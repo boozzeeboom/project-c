@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GlobalMotionPilotProfile
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalMotionNetworkProfile
   _enforceGlobalContracts: 1
-  _sceneLayoutDigest: f4ca5fb5d1adc0a25c014f9b07f885201b6d18aa4e0742e13daf3750ed87e9e8
+  _sceneLayoutDigest: b841a48b5a7db2de9b1cceaed68a5bb353b1fdcfd87d13ed066b0d1596a71b47
   _sceneCatalog: {fileID: 11400000, guid: 3362073206f496d4c97ccb81c12ccbd3, type: 2}
   _prefabs:
   - prefab: {fileID: 100000, guid: 3898761cfa525d244822026575a1f242, type: 3}

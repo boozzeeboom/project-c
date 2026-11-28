@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using ProjectC.AI;
+using ProjectC.Core;
 using ProjectC.World.NpcPrimum;
 using UnityEngine;
 using UnityEngine.AI;
@@ -8,17 +9,19 @@ using UnityEngine.AI;
 namespace ProjectC.DebugTools
 {
     /// <summary>
-    /// T-JITTER-NPC (временный зонд): измеряет, ЧТО именно дрожит у NPC.
-    /// Различает три источника: корень (NavMeshAgent), визуал (localPosition) и кость
-    /// (поза/скиннинг) — по покадровым дельтам в LateUpdate. Работает только в редакторе
-    /// и debug-сборке, сам себя выключает через SampleSeconds.
+    /// T-JITTER-NPC (временный зонд): пишет СОБЫТИЯ движения NPC, а не только максимумы.
+    /// Меряет только тех, кто рядом с игровой камерой (то, что реально видно), и различает
+    /// корень (NavMeshAgent), кость (поза/скиннинг) и переключения LOD/визуала.
+    /// Кадр FO-сдвига пропускается. Работает в редакторе и debug-сборке, сам останавливается.
     /// </summary>
     public sealed class NpcMotionProbe : MonoBehaviour
     {
         private const float SampleSeconds = 35f;
+        private const float NearRadius = 60f;
         private const float IdleVelocity = 0.05f;
-        private const float IdleMoveEpsilon = 0.0005f; // 0.5 мм
-        private const int MaxTargets = 12;
+        private const float RootEventMeters = 0.001f;    // 1 мм за кадр в покое
+        private const float BoneEventMeters = 0.004f;    // 4 мм смещения кости относительно корня
+        private const int MaxEvents = 400;
 
         private sealed class Target
         {
@@ -29,28 +32,27 @@ namespace ProjectC.DebugTools
             public Transform visual;
             public Renderer[] renderers;
             public Animator animator;
-            public bool crowd;
 
             public bool primed;
             public Vector3 lastRoot;
             public Vector3 lastHead;
             public Vector3 lastVisual;
 
-            public int frames, idleFrames, idleMoveFrames, movingFrames, agentToggles, rendererToggles, animatorToggles;
-            public float maxIdleDelta, maxMoveDelta, maxHeadRelDelta, maxVisualDelta, sumIdleDelta;
-            public float minIdleDelta = float.MaxValue;
-            public bool lastAgentEnabled;
+            public int rootEvents, boneEvents, renderEvents, animEvents;
+            public float maxRootDelta, maxBoneDelta;
             public int lastRendererCount;
             public bool lastAnimatorEnabled;
         }
 
         private readonly List<Target> _targets = new List<Target>();
+        private GameObject _worldRoot;
+        private Camera _camera;
+        private Vector3 _lastRootPos;
         private float _scanAt;
         private float _stopAt;
-        private float _nextLogAt;
+        private float _nextSummaryAt;
         private int _scans;
-        private GameObject _worldRoot;
-        private Vector3 _lastRootPos;
+        private int _events;
         private bool _done;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -67,97 +69,109 @@ namespace ProjectC.DebugTools
         {
             _scanAt = Time.unscaledTime + 2f;
             _stopAt = Time.unscaledTime + SampleSeconds;
-            _nextLogAt = Time.unscaledTime + 5f;
-            Debug.Log("[NPCMOTION] зонд запущен: 35 с замера, строки раз в 5 с.");
+            _nextSummaryAt = Time.unscaledTime + 6f;
+            Debug.Log("[NPCMOTION] зонд: события движения рядом с камерой, лимит " + MaxEvents + " событий.");
         }
 
         private void LateUpdate()
         {
             if (_done) return;
             float now = Time.unscaledTime;
-            if (now >= _scanAt && _scans < 5)
+            if (now >= _scanAt && _scans < 6)
             {
                 _scans++;
-                _scanAt = now + 5f;
+                _scanAt = now + 4f;
                 Scan();
             }
 
-            for (int i = 0; i < _targets.Count; i++) Sample(_targets[i]);
+            ResolveCamera();
+            if (_camera == null) return;
+            Vector3 camPos = _camera.transform.position;
 
+            bool foFrame = false;
             if (_worldRoot != null)
             {
                 Vector3 rp = _worldRoot.transform.position;
                 if ((rp - _lastRootPos).sqrMagnitude > 1f)
-                    Debug.Log("[NPCMOTION] FO-сдвиг: " + _lastRootPos.ToString("F1") + " -> " + rp.ToString("F1"));
+                {
+                    Debug.Log("[NPCMOTION] FO-сдвиг " + _lastRootPos.ToString("F1") + " -> " + rp.ToString("F1"));
+                    foFrame = true;
+                }
                 _lastRootPos = rp;
             }
 
-            if (now >= _nextLogAt)
+            for (int i = 0; i < _targets.Count; i++) Sample(_targets[i], camPos, foFrame);
+
+            if (now >= _nextSummaryAt)
             {
-                _nextLogAt = now + 5f;
-                Log();
+                _nextSummaryAt = now + 6f;
+                Summary(camPos);
             }
 
             if (now >= _stopAt)
             {
-                Log();
+                Summary(camPos);
                 _done = true;
                 Debug.Log("[NPCMOTION] замер завершён.");
+            }
+        }
+
+        private void ResolveCamera()
+        {
+            var rig = Object.FindAnyObjectByType<SpringArmCamera>();
+            Camera cam = rig != null ? rig.CameraComponent : null;
+            if (cam == null) cam = Camera.main;
+            if (cam != _camera)
+            {
+                _camera = cam;
+                if (cam != null)
+                    Debug.Log("[NPCMOTION] камера: " + cam.name + " @ " + cam.transform.position.ToString("F1") +
+                              " (rig=" + (rig != null ? rig.name : "нет") + ")");
             }
         }
 
         private void Scan()
         {
             _worldRoot = GameObject.Find("WorldRoot_0_0");
-            var found = new HashSet<Transform>();
-            for (int i = 0; i < _targets.Count; i++) if (_targets[i].root != null) found.Add(_targets[i].root);
+            var known = new HashSet<Transform>();
+            for (int i = 0; i < _targets.Count; i++) if (_targets[i].root != null) known.Add(_targets[i].root);
 
+            int added = 0;
             PrimumCrowdNpc[] crowd = Object.FindObjectsByType<PrimumCrowdNpc>(FindObjectsSortMode.None);
-            int addedCrowd = 0;
-            for (int i = 0; i < crowd.Length && addedCrowd < 5; i++)
+            for (int i = 0; i < crowd.Length && added < 8; i++)
             {
-                if (crowd[i] == null || !found.Add(crowd[i].transform)) continue;
-                AddTarget(crowd[i].name, crowd[i].transform, crowd[i].Agent, true);
-                addedCrowd++;
+                if (crowd[i] == null || !known.Add(crowd[i].transform)) continue;
+                AddTarget(crowd[i].name, crowd[i].transform, crowd[i].Agent);
+                added++;
             }
 
             NpcBrain[] brains = Object.FindObjectsByType<NpcBrain>(FindObjectsSortMode.None);
-            int addedMerchants = 0;
-            for (int i = 0; i < brains.Length && addedMerchants < 5; i++)
+            for (int i = 0; i < brains.Length && added < 16; i++)
             {
                 if (brains[i] == null || !brains[i].name.StartsWith("MERCHANT_")) continue;
-                if (!found.Add(brains[i].transform)) continue;
-                AddTarget(brains[i].name, brains[i].transform, brains[i].GetComponent<NavMeshAgent>(), false);
-                addedMerchants++;
+                if (!known.Add(brains[i].transform)) continue;
+                AddTarget(brains[i].name, brains[i].transform, brains[i].GetComponent<NavMeshAgent>());
+                added++;
             }
 
-            var player = Object.FindAnyObjectByType<ProjectC.Player.NetworkPlayer>();
-            if (player != null && found.Add(player.transform))
-                AddTarget("PLAYER", player.transform, player.GetComponent<NavMeshAgent>(), false);
-
-            Debug.Log("[NPCMOTION] целей: " + _targets.Count + " (толпа=" + addedCrowd + ", торговцы=" + addedMerchants +
-                      (player != null ? ", игрок=1" : "") + ")");
+            Debug.Log("[NPCMOTION] всего целей в замере: " + _targets.Count);
         }
 
-        private void AddTarget(string label, Transform root, NavMeshAgent agent, bool crowd)
+        private void AddTarget(string label, Transform root, NavMeshAgent agent)
         {
             Animator animator = root.GetComponentInChildren<Animator>(true);
-            Transform head = animator != null ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
-            Transform visual = root.Find("Visual");
             Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
             _targets.Add(new Target
             {
                 label = label,
                 root = root,
                 agent = agent,
-                head = head,
-                visual = visual,
+                head = animator != null ? animator.GetBoneTransform(HumanBodyBones.Head) : null,
+                visual = root.Find("Visual"),
                 renderers = renderers,
                 animator = animator,
-                crowd = crowd,
-                lastAgentEnabled = agent != null && agent.enabled,
-                lastAnimatorEnabled = animator != null && animator.enabled,
-                lastRendererCount = CountEnabled(renderers)
+                lastRendererCount = CountEnabled(renderers),
+                lastAnimatorEnabled = animator != null && animator.enabled
             });
         }
 
@@ -169,57 +183,59 @@ namespace ProjectC.DebugTools
             return n;
         }
 
-        private void Sample(Target t)
+        private void Sample(Target t, Vector3 camPos, bool foFrame)
         {
             if (t.root == null) return;
             Vector3 p = t.root.position;
-            if (!t.primed)
+            Vector3 head = t.head != null ? t.head.position : p;
+
+            if (!t.primed || foFrame)
             {
                 t.primed = true;
                 t.lastRoot = p;
-                t.lastHead = t.head != null ? t.head.position : p;
+                t.lastHead = head;
                 t.lastVisual = t.visual != null ? t.visual.localPosition : Vector3.zero;
+                t.lastRendererCount = CountEnabled(t.renderers);
+                t.lastAnimatorEnabled = t.animator != null && t.animator.enabled;
                 return;
             }
 
-            float d = (p - t.lastRoot).magnitude;
-            Vector3 head = t.head != null ? t.head.position : p;
-            float headRel = ((head - t.lastHead) - (p - t.lastRoot)).magnitude;
-            float visualDelta = t.visual != null ? (t.visual.localPosition - t.lastVisual).magnitude : 0f;
-            float v = t.agent != null ? t.agent.velocity.magnitude : 0f;
-            bool idle = v < IdleVelocity;
+            float dist = (p - camPos).magnitude;
+            if (dist > NearRadius) return;
 
-            t.frames++;
-            if (idle)
-            {
-                t.idleFrames++;
-                if (d > IdleMoveEpsilon) t.idleMoveFrames++;
-                if (d > t.maxIdleDelta) t.maxIdleDelta = d;
-                if (d < t.minIdleDelta) t.minIdleDelta = d;
-                t.sumIdleDelta += d;
-                if (headRel > t.maxHeadRelDelta) t.maxHeadRelDelta = headRel;
-            }
-            else
-            {
-                t.movingFrames++;
-                if (d > t.maxMoveDelta) t.maxMoveDelta = d;
-            }
-            if (visualDelta > t.maxVisualDelta) t.maxVisualDelta = visualDelta;
+            Vector3 dRoot = p - t.lastRoot;
+            float rootDelta = dRoot.magnitude;
+            float boneDelta = ((head - t.lastHead) - dRoot).magnitude;
+            float visDelta = t.visual != null ? (t.visual.localPosition - t.lastVisual).magnitude : 0f;
+            float vel = t.agent != null ? t.agent.velocity.magnitude : 0f;
+            bool idle = vel < IdleVelocity;
 
-            if (t.agent != null && t.agent.enabled != t.lastAgentEnabled)
+            if (rootDelta > t.maxRootDelta) t.maxRootDelta = rootDelta;
+            if (boneDelta > t.maxBoneDelta) t.maxBoneDelta = boneDelta;
+
+            if (idle && rootDelta > RootEventMeters)
             {
-                t.agentToggles++;
-                t.lastAgentEnabled = t.agent.enabled;
+                t.rootEvents++;
+                Event(t, "ROOT", "d=" + (rootDelta * 1000f).ToString("F1") + "mm visΔ=" + (visDelta * 1000f).ToString("F1") +
+                      "mm vel=" + vel.ToString("F2") + " dist=" + dist.ToString("F0"));
             }
+            if (idle && boneDelta > BoneEventMeters)
+            {
+                t.boneEvents++;
+                Event(t, "BONE", "d=" + (boneDelta * 1000f).ToString("F1") + "mm dist=" + dist.ToString("F0"));
+            }
+
             int rc = CountEnabled(t.renderers);
             if (rc != t.lastRendererCount)
             {
-                t.rendererToggles++;
+                t.renderEvents++;
+                Event(t, "REND", rc + "<-" + t.lastRendererCount + " dist=" + dist.ToString("F0"));
                 t.lastRendererCount = rc;
             }
             if (t.animator != null && t.animator.enabled != t.lastAnimatorEnabled)
             {
-                t.animatorToggles++;
+                t.animEvents++;
+                Event(t, "ANIM", (t.animator.enabled ? "on" : "off") + " dist=" + dist.ToString("F0"));
                 t.lastAnimatorEnabled = t.animator.enabled;
             }
 
@@ -228,35 +244,34 @@ namespace ProjectC.DebugTools
             if (t.visual != null) t.lastVisual = t.visual.localPosition;
         }
 
-        private void Log()
+        private void Event(Target t, string kind, string detail)
         {
-            var sb = new StringBuilder();
-            sb.Append("[NPCMOTION] t=").Append(Time.unscaledTime.ToString("F1"));
-            sb.Append(" root=").Append(_worldRoot != null ? _worldRoot.transform.position.ToString("F1") : "?");
-            Camera cam = Camera.main;
-            sb.Append(" cam=").Append(cam != null ? cam.transform.position.ToString("F1") : "?");
+            if (_events >= MaxEvents) return;
+            _events++;
+            Debug.Log("[NPCMOTION] +" + Time.unscaledTime.ToString("F2") + "s " + kind + " " + t.label + ": " + detail);
+        }
+
+        private void Summary(Vector3 camPos)
+        {
+            var sb = new StringBuilder("[NPCMOTION] сводка t=" + Time.unscaledTime.ToString("F1"));
+            int near = 0;
             for (int i = 0; i < _targets.Count; i++)
             {
                 Target t = _targets[i];
-                if (t.root == null) { sb.Append(" | ").Append(t.label).Append(":destroyed"); continue; }
-
-                NavMeshAgent a = t.agent;
-                string agent = a == null
-                    ? "noAgent"
-                    : "onMesh=" + a.isOnNavMesh + " en=" + a.enabled + " updPos=" + a.updatePosition +
-                      " vel=" + a.velocity.magnitude.ToString("F2");
-                float meanIdle = t.idleFrames > 0 ? t.sumIdleDelta / t.idleFrames * 1000f : 0f;
-                sb.Append(" | ").Append(t.label).Append(": ")
-                  .Append("idle=").Append(t.idleFrames).Append('/').Append(t.idleFrames + t.movingFrames)
-                  .Append(" idleMove=").Append(t.idleMoveFrames)
-                  .Append(" meanIdle=").Append(meanIdle.ToString("F3")).Append("mm")
-                  .Append(" maxIdle=").Append((t.maxIdleDelta * 1000f).ToString("F2")).Append("mm")
-                  .Append(" maxMove=").Append((t.maxMoveDelta * 1000f).ToString("F1")).Append("mm")
-                  .Append(" headRel=").Append((t.maxHeadRelDelta * 1000f).ToString("F2")).Append("mm")
-                  .Append(" visΔ=").Append((t.maxVisualDelta * 1000f).ToString("F2")).Append("mm")
-                  .Append(" toggles(a/r/anim)=").Append(t.agentToggles).Append('/').Append(t.rendererToggles).Append('/').Append(t.animatorToggles)
-                  .Append(" {").Append(agent).Append('}');
+                if (t.root == null) continue;
+                float dist = (t.root.position - camPos).magnitude;
+                if (dist > NearRadius) continue;
+                near++;
+                sb.Append(" | ").Append(t.label)
+                  .Append(" d=").Append(dist.ToString("F0")).Append("m")
+                  .Append(" root=").Append(t.rootEvents)
+                  .Append(" bone=").Append(t.boneEvents)
+                  .Append(" rend=").Append(t.renderEvents)
+                  .Append(" anim=").Append(t.animEvents)
+                  .Append(" maxRoot=").Append((t.maxRootDelta * 1000f).ToString("F1")).Append("mm")
+                  .Append(" maxBone=").Append((t.maxBoneDelta * 1000f).ToString("F0")).Append("mm");
             }
+            sb.Append(" (рядом=").Append(near).Append('/').Append(_targets.Count).Append(')');
             Debug.Log(sb.ToString());
         }
     }

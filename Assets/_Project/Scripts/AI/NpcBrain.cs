@@ -829,12 +829,19 @@ namespace ProjectC.AI
             _spawnPoint += translation;
             // T-FO08B: рантайм-NPC едет отдельным участником (тело уже сдвинуто
             // participant-применением до этого вызова); внутренняя позиция агента
-            // stale — пересадить, иначе агент утащит NPC назад. Мир-навмеш едет
-            // вместе с геометрией, warp валиден. Off-mesh (палубы/proxy) — пропуск.
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            // stale — пересадить, иначе агент утащит NPC назад.
+            // T-JITTER-NPC (28.11): Warp сразу здесь попадал в ЕЩЁ НЕ СДВИНУТЫЙ меш —
+            // NavMeshSurface пере-добавляет данные на NavMesh.onPreUpdate, то есть кадром позже.
+            // Замер 28.11: 90 нативных "Failed to create agent ... not close enough to the NavMesh"
+            // за сессию, и агент оставался с досдвиговой внутренней позицией. Поэтому гасим
+            // агента, а возврат отдаём MaintainOffMeshAgentPark (включает, когда меш под телом —
+            // Unity создаёт агента уже в новой позе). Палуба/мёртвый — не наш случай.
+            if (_agent != null && _agent.enabled && !_deckNavActive && _ridePlatform == null && _state != BrainState.Dead)
             {
-                try { _agent.Warp(transform.position); }
-                catch (System.Exception) { }
+                if (_agent.isOnNavMesh) _agent.ResetPath();
+                _agent.enabled = false;
+                _agentParkedOffMesh = true;
+                _nextOffMeshParkCheckTime = 0f;
             }
             // T-FO08B: печёные вейпоинты спавнера иначе ведут в досдвиговые корды
             // (live-маркеры сцены двигаются сами и не затрагиваются).

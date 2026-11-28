@@ -1,5 +1,15 @@
 # Iterations
 
+## Итерация от 2026-11-28 (T-JITTER-NPC — джиттер толпы и торговцев после перепека навмеша)
+
+**Задача:** после T-FO09U (навмеш PRIMUM в кадре города) пользователь сообщил, что джиттер `PRIMUM_NPC_CROWD` и `NPC_PRIMUM_MERCHANTS` сохранился.
+
+**Что установлено по логу `Logs/Editor.log`:** FO работает — `[T-FO06CY] Controlled rebase completed: translation=(-39936,-2560,-39936)`, мир у нуля (`[PRIMUM/Lights]` печатает локальную позицию камеры, `localFocus=(126,-79,171)`). Толпа спавнится 100/100, `PerfNavAudit` держит торговцев на меше (off-mesh только 6 неактивных Q001). Значит джиттер не от координат и не от навмеш-запроса.
+
+**Найденный дефект:** `NpcBrain.ApplyRebaseTranslation` делал `_agent.Warp(transform.position)` до того, как `NavMeshSurface` пере-добавит данные (`NavMesh.onPreUpdate`, следующий кадр). За сессию 90 нативных `Failed to create agent ... not close enough to the NavMesh`; агент оставался с досдвиговой внутренней позицией. Теперь тело на ребейзе паркуется (`_agent.enabled=false` + `_agentParkedOffMesh`), а возврат делает существующий `MaintainOffMeshAgentPark` — агент создаётся уже на сдвинутом меше под телом. Палуба/платформа/мёртвый исключены.
+
+**Диагностика:** добавлен временный runtime-зонд `ProjectC.DebugTools.NpcMotionProbe` (`Scripts/Debug/`). В Play Mode сам замеряет 35 с у 5 NPC толпы, 5 торговцев и игрока: дельту корня, `NavMeshAgent` (onMesh/enabled/updatePosition/velocity), смещение кости головы относительно корня, `Visual.localPosition`, переключения агента/рендереров/аниматора, а также `WorldRoot_0_0` и FO-сдвиги. Строки `[NPCMOTION]` раз в 5 с — по ним видно, дрожит трансформ, поза или LOD. Play Mode — **NOT RUN** (за пользователем).
+
 ## Итерация от 2026-11-28 (T-FO09U — навмеш PRIMUM в кадре города: джиттер NPC и торговцев)
 
 **Задача:** `PRIMUM_NPC_CROWD` и `NPC_PRIMUM_MERCHANTS` дрожат тем сильнее, чем дальше от (0,0,0); FO-ребейз джиттер не убирает.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -31,22 +32,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
         private const string ProfilePath = "Assets/_Project/Prefabs/FloatingOrigin/GlobalMotionPilotProfile.asset";
         private const string BootstrapScenePath = "Assets/_Project/Scenes/BootstrapScene.unity";
 
-        private static readonly HashSet<string> KnownDdolComponentNames = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "NetworkManager", "NetworkManagerController", "ClientSceneLoader",
-            "UIManager", "CloudManager", "WindManager", "WorldSceneManager",
-            "SkillsClientState", "StatsClientState", "EquipmentClientState",
-            "CustomisationClientState", "CraftingClientState", "GatheringClientState",
-            "RecipeKnowledgeClientState", "MetaRequirementClientState",
-            "CombatClientState", "DockingClientState", "NpcShipClientState",
-            "AdminFacade", "AdminRuntimeWindow", "ChartMarkManager", "ChartTrackRecorder",
-            "DayNightConstellationController", "HouseDiscovery", "VengeanceMemory",
-            "SkillVfxService", "ClientTargetLockService", "ClientTargetHighlightService",
-            "ClientDamageNumberService", "CraftingProgressController",
-            "GatheringToastController", "MetaRequirementToast", "KnowledgeToast",
-            "ShipPositionServer", "PlayerPositionServer", "SceneDebugHUD",
-            "HorizonVeilRenderer", "VeilRaymarchMeshController"
-        };
+        /// <summary>Кэш анализа исходников: путь скрипта → уводит ли он свой объект в DontDestroyOnLoad.</summary>
+        private static readonly Dictionary<string, bool> SelfDdolCache = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         [MenuItem("ProjectC/World/Floating Origin/Bake Pilot Catalog (Preview + Apply)")]
         public static void Open()
@@ -125,15 +112,23 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 return "Отказ: найдены ошибки перед ребейком: " + string.Join("; ", errors);
 
             bool digestMismatch = digest != "match";
+            var blockedOwnership = ownershipFixes.FindAll(f => f.Blocked);
+            var applicableOwnership = ownershipFixes.FindAll(f => !f.Blocked);
             bool hasWork = fresh.Count > 0 || missing.Count > 0 || stale.Count > 0
-                || moved.Exists(r => !r.Blocked) || ownershipFixes.Count > 0 || ddolFlagFixes.Count > 0 || digestMismatch;
+                || moved.Exists(r => !r.Blocked) || applicableOwnership.Count > 0 || ddolFlagFixes.Count > 0 || digestMismatch;
             if (!hasWork)
+            {
+                if (blockedOwnership.Count > 0)
+                    return "ВНИМАНИЕ: автоматически исправить нельзя: " + DescribeBlockedOwnership(blockedOwnership);
                 return "OK: каталог уже актуален, менять нечего. Можно запускать Play Mode.";
+            }
 
             // 3. Применить всё незаблокированное.
-            var result = ApplyBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes, stale, digestMismatch);
+            string detail = DescribeBatch(fresh, missing, moved, applicableOwnership, ddolFlagFixes);
+            var result = ApplyBatch(fresh, missing, moved, applicableOwnership, ddolFlagFixes, stale, digestMismatch);
             if (!result.StartsWith("OK", StringComparison.Ordinal))
                 return result;
+            result += detail;
 
             // 4. Контрольный скан — убедиться, что хвостов не осталось.
             ScanCatalog(fresh, missing, stale, moved, ownershipFixes, ddolFlagFixes, errors, out var digestAfter);
@@ -144,6 +139,45 @@ namespace ProjectC.EditorTools.FloatingOrigin
             }
 
             return result + $" | Осталось после ребейка: new={fresh.Count}, missing={missing.Count}, reparent={moved.Count}, ddolOwn={ownershipFixes.Count}, ddolFlag={ddolFlagFixes.Count}, stale={stale.Count}, errors={errors.Count}, digest={digestAfter}";
+        }
+
+        private static string DescribeBatch(List<NewItem> fresh, List<MissingItem> missing, List<ReparentItem> moved,
+            List<OwnershipFixItem> ownership, List<DdolFlagFixItem> ddolFlags)
+        {
+            var parts = new List<string>();
+            foreach (var item in fresh) parts.Add("новый: " + item.name);
+            foreach (var item in missing) parts.Add("удалён из каталога: " + item.sourceId);
+            foreach (var item in moved) if (!item.Blocked) parts.Add("репарент: " + item.name);
+            foreach (var item in ownership) parts.Add("ownership " + item.name + ": " + item.oldOwnership + "→" + item.newOwnership);
+            foreach (var item in ddolFlags) parts.Add("DDOL-флаг выключен: " + item.name);
+            return parts.Count == 0 ? "" : " | Изменено: " + string.Join(", ", parts);
+        }
+
+        /// <summary>
+        /// Диагностика «почему ребейк так решил»: по каждому корню каталога — уходит ли он в DDOL и почему.
+        /// Read-only, ничего не меняет.
+        /// </summary>
+        public static string DdolAudit()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<GlobalMotionSceneCatalog>(CatalogPath);
+            if (catalog == null) return "Каталог не найден: " + CatalogPath;
+            var sb = new System.Text.StringBuilder();
+            foreach (var source in catalog.Data.scenes)
+            {
+                if (source == null) continue;
+                var scene = SceneManager.GetSceneByPath(source.assetPath);
+                if (!scene.IsValid() || !scene.isLoaded) { sb.Append("NOT_LOADED:").Append(source.assetPath).Append('\n'); continue; }
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    string sid = AuditGlobalSceneCatalog.SourceId(root);
+                    bool ddol = InspectDdolRoot(root, out var reason, out _, out _);
+                    sb.Append(System.IO.Path.GetFileName(source.assetPath)).Append(" | ").Append(root.name)
+                      .Append(ddol ? " | DDOL: " + reason : " | scene")
+                      .Append(" | NO=").Append(root.GetComponent<NetworkObject>() != null ? "1" : "0")
+                      .Append(" | ").Append(sid).Append('\n');
+                }
+            }
+            return sb.ToString();
         }
 
         private sealed class NewItem
@@ -199,7 +233,37 @@ namespace ProjectC.EditorTools.FloatingOrigin
             public bool selected = true;
             public string name, scenePath, sceneGuid, sourceId;
             public GlobalSceneOwnership oldOwnership, newOwnership;
+            public GlobalSceneTreatment? newTreatment;
             public string reason;
+            public string blockedReason;
+            public bool Blocked => !string.IsNullOrEmpty(blockedReason);
+        }
+
+        /// <summary>
+        /// Ownership, который контракт FO ожидает от объекта: BootstrapScene-корни, уходящие в DDOL,
+        /// обязаны быть PersistentBootstrapService; остальные bootstrap-объекты — BootstrapService (с
+        /// NetworkObject) или AuthoredSceneContent; мировые сцены — по сетевой идентичности.
+        /// </summary>
+        private static GlobalSceneOwnership DesiredOwnership(bool isBootstrapScene, bool isDdol, bool isNetworkObject, bool hasRigidbody)
+        {
+            if (isBootstrapScene)
+            {
+                if (isDdol) return GlobalSceneOwnership.PersistentBootstrapService;
+                return isNetworkObject ? GlobalSceneOwnership.BootstrapService : GlobalSceneOwnership.AuthoredSceneContent;
+            }
+            if (!isNetworkObject) return GlobalSceneOwnership.AuthoredSceneContent;
+            return hasRigidbody ? GlobalSceneOwnership.ShipOrRigidbodyRoot : GlobalSceneOwnership.SceneOwnedNetworkGameplay;
+        }
+
+        private static string DescribeBlockedOwnership(List<OwnershipFixItem> blocked)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var item in blocked)
+            {
+                if (sb.Length > 0) sb.Append("; ");
+                sb.Append(item.name).Append(" — ").Append(item.blockedReason);
+            }
+            return sb.ToString();
         }
 
         /// <summary>
@@ -262,6 +326,12 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 }
             }
             GUI.backgroundColor = prevBg;
+
+            if (GUILayout.Button("Показать, кто уходит в DontDestroyOnLoad (диагностика)"))
+            {
+                try { _status = DdolAudit(); _statusType = MessageType.Info; }
+                catch (Exception ex) { _status = "EXCEPTION: " + ex.Message; _statusType = MessageType.Error; }
+            }
 
             EditorGUILayout.HelpBox(_status, _statusType);
 
@@ -342,6 +412,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     fix.selected = EditorGUILayout.Toggle(fix.selected, GUILayout.Width(18));
                     EditorGUILayout.LabelField($"{fix.name}: {fix.oldOwnership} → {fix.newOwnership} ({fix.reason})", EditorStyles.wordWrappedLabel);
                     EditorGUILayout.EndHorizontal();
+                    if (fix.Blocked) EditorGUILayout.HelpBox("Автопочинка запрещена: " + fix.blockedReason, MessageType.Error);
                 }
             }
 
@@ -420,13 +491,11 @@ namespace ProjectC.EditorTools.FloatingOrigin
 
         /// <summary>
         /// Определяет, уводит ли корневой объект себя в DontDestroyOnLoad в рантайме.
-        /// Проверяет bool-поля dontDestroyOnLoad/_dontDestroyOnLoad == true и известные DDOL-компоненты.
+        /// 1) bool-флаги dontDestroyOnLoad/_dontDestroyOnLoad == true;
+        /// 2) анализ исходника каждого MonoBehaviour: DontDestroyOnLoad вызывается на самом объекте
+        ///    (gameObject / transform.root.gameObject / локальная переменная, взятая из gameObject).
+        /// Только корни: DontDestroyOnLoad над ребёнком Unity игнорирует.
         /// </summary>
-        private static bool IsLikelyDontDestroyOnLoadRoot(GameObject go, out string reason)
-        {
-            return InspectDdolRoot(go, out reason, out _, out _);
-        }
-
         private static bool InspectDdolRoot(GameObject go, out string reason, out MonoBehaviour flagComponent, out string flagProperty)
         {
             reason = null;
@@ -439,25 +508,98 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 if (mb == null) continue;
                 var so = new SerializedObject(mb);
                 var prop = so.FindProperty("dontDestroyOnLoad") ?? so.FindProperty("_dontDestroyOnLoad");
-                if (prop != null && prop.propertyType == SerializedPropertyType.Boolean)
+                if (prop != null && prop.propertyType == SerializedPropertyType.Boolean && prop.boolValue)
                 {
-                    if (prop.boolValue)
-                    {
-                        reason = mb.GetType().Name + "." + prop.name + "=true";
-                        flagComponent = mb;
-                        flagProperty = prop.name;
-                        return true;
-                    }
-                    continue;
+                    reason = mb.GetType().Name + "." + prop.name + "=true";
+                    flagComponent = mb;
+                    flagProperty = prop.name;
+                    return true;
                 }
-                var typeName = mb.GetType().Name;
-                if (KnownDdolComponentNames.Contains(typeName))
+                if (ScriptMakesSelfPersistent(mb, so))
                 {
-                    reason = typeName + " (DDOL)";
+                    reason = mb.GetType().Name + " вызывает DontDestroyOnLoad(gameObject)";
                     return true;
                 }
             }
             return false;
+        }
+
+        /// <summary>Есть ли в исходнике компонента вызов DontDestroyOnLoad именно на этом объекте.</summary>
+        private static bool ScriptMakesSelfPersistent(MonoBehaviour mb, SerializedObject so)
+        {
+            MonoScript script;
+            try { script = MonoScript.FromMonoBehaviour(mb); }
+            catch { return false; }
+            if (script == null) return false;
+            string path = AssetDatabase.GetAssetPath(script);
+            if (string.IsNullOrEmpty(path)) return false;
+            if (SelfDdolCache.TryGetValue(path, out bool cached)) return cached;
+
+            bool result = false;
+            string source = script.text;
+            if (!string.IsNullOrEmpty(source))
+            {
+                string code = StripComments(source);
+                foreach (Match call in Regex.Matches(code, @"DontDestroyOnLoad\s*\(\s*([^;()]*?)\s*\)"))
+                {
+                    string arg = call.Groups[1].Value;
+                    if (!IsSelfDdolArgument(arg, code)) continue;
+                    // Флаг-гейт (if (dontDestroyOnLoad)) с выключенным флагом сюда уже не должен попадать.
+                    if (IsGatedByDisabledBoolFlag(call.Index, code, so)) continue;
+                    result = true;
+                    break;
+                }
+            }
+            SelfDdolCache[path] = result;
+            return result;
+        }
+
+        private static bool IsGatedByDisabledBoolFlag(int callIndex, string code, SerializedObject so)
+        {
+            var prefix = code.Substring(0, callIndex);
+            var gate = Regex.Match(prefix, @"if\s*\(\s*!?\s*([A-Za-z_]\w*)\s*\)\s*$");
+            if (!gate.Success) return false;
+            string field = gate.Groups[1].Value;
+            var prop = so.FindProperty(field);
+            return prop != null && prop.propertyType == SerializedPropertyType.Boolean && !prop.boolValue;
+        }
+
+        private static bool IsSelfDdolArgument(string rawArgument, string code)
+        {
+            string arg = Regex.Replace(rawArgument, @"\s+", "");
+            if (arg.StartsWith("this.", StringComparison.Ordinal)) arg = arg.Substring(5);
+            if (arg == "gameObject" || arg == "transform.root.gameObject") return true;
+            if (!Regex.IsMatch(arg, @"^[A-Za-z_]\w*$")) return false;
+            return Regex.IsMatch(code,
+                @"\b" + Regex.Escape(arg) + @"\s*=\s*(?:\(GameObject\)\s*)?(?:this\s*\.\s*)?(?:transform\s*\.\s*root\s*\.\s*)?gameObject\b");
+        }
+
+        /// <summary>Убирает // и /* */ комментарии, чтобы упоминание в тексте не считалось вызовом.</summary>
+        private static string StripComments(string source)
+        {
+            var sb = new System.Text.StringBuilder(source.Length);
+            bool line = false, block = false;
+            for (int i = 0; i < source.Length; i++)
+            {
+                char c = source[i];
+                char next = i + 1 < source.Length ? source[i + 1] : '\0';
+                if (line)
+                {
+                    if (c == '\n') { line = false; sb.Append(c); }
+                    else sb.Append(' ');
+                    continue;
+                }
+                if (block)
+                {
+                    if (c == '*' && next == '/') { block = false; sb.Append("  "); i++; }
+                    else sb.Append(c == '\n' ? '\n' : ' ');
+                    continue;
+                }
+                if (c == '/' && next == '/') { line = true; sb.Append("  "); i++; continue; }
+                if (c == '/' && next == '*') { block = true; sb.Append("  "); i++; continue; }
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         /// <summary>Имя живого объекта по sourceId — только для читаемого превью репарента.</summary>
@@ -571,36 +713,32 @@ namespace ProjectC.EditorTools.FloatingOrigin
                             go = go, name = go.name, scenePath = source.assetPath, sceneGuid = source.sceneGuid,
                             sourceId = sid, parentSid = parentSid, isRoot = isRoot, isNO = isNO, hasRB = hasRB,
                             treatment = GlobalSceneTreatment.Unmanaged,
-                            ownership = (isDdol && isBootstrapScene) ? GlobalSceneOwnership.PersistentBootstrapService
-                                : !isNO ? GlobalSceneOwnership.AuthoredSceneContent
-                                : hasRB ? GlobalSceneOwnership.ShipOrRigidbodyRoot
-                                : GlobalSceneOwnership.SceneOwnedNetworkGameplay,
+                            ownership = DesiredOwnership(isBootstrapScene, isDdol, isNO, hasRB),
                             reviewNote = "Auto-bake (" + DateTime.Now.ToString("yyyy-MM-dd") + ")",
                         });
                         continue;
                     }
-                    if (isDdol && isBootstrapScene && entryByIdScan.TryGetValue(sid, out var existingEntry)
-                        && existingEntry.ownership != GlobalSceneOwnership.PersistentBootstrapService)
+                    var desired = DesiredOwnership(isBootstrapScene, isDdol, isNO,
+                        go.GetComponentsInChildren<Rigidbody>(true).Length != 0);
+                    if (entryByIdScan.TryGetValue(sid, out var existingEntry) && existingEntry.ownership != desired)
                     {
-                        ownershipFixes.Add(new OwnershipFixItem
+                        var fix = new OwnershipFixItem
                         {
                             name = go.name, scenePath = source.assetPath, sceneGuid = source.sceneGuid,
                             sourceId = sid, oldOwnership = existingEntry.ownership,
-                            newOwnership = GlobalSceneOwnership.PersistentBootstrapService,
-                            reason = ddolReason,
-                        });
-                    }
-                    else if (!isBootstrapScene && entryByIdScan.TryGetValue(sid, out var worldEntry)
-                        && (worldEntry.ownership == GlobalSceneOwnership.PersistentBootstrapService
-                            || worldEntry.ownership == GlobalSceneOwnership.BootstrapService))
-                    {
-                        ownershipFixes.Add(new OwnershipFixItem
-                        {
-                            name = go.name, scenePath = source.assetPath, sceneGuid = source.sceneGuid,
-                            sourceId = sid, oldOwnership = worldEntry.ownership,
-                            newOwnership = !isNO ? GlobalSceneOwnership.AuthoredSceneContent : GlobalSceneOwnership.SceneOwnedNetworkGameplay,
-                            reason = "Bootstrap ownership запрещён в мировой сцене",
-                        });
+                            newOwnership = desired,
+                            reason = isDdol && isBootstrapScene ? ddolReason
+                                : !isBootstrapScene ? "Bootstrap ownership запрещён в мировой сцене"
+                                : "не уходит в DontDestroyOnLoad — BootstrapScene-объект остаётся в сцене",
+                        };
+                        if (!isBootstrapScene && desired == GlobalSceneOwnership.PersistentBootstrapService)
+                            fix.blockedReason = "PersistentBootstrapService запрещён в мировой сцене";
+                        if (desired == GlobalSceneOwnership.PersistentBootstrapService
+                            && go.GetComponentsInChildren<Rigidbody>(true).Length != 0)
+                            fix.blockedReason = "у корня есть Rigidbody — PersistentBootstrapService запрещён";
+                        if (desired == GlobalSceneOwnership.PersistentBootstrapService && existingEntry.treatment != GlobalSceneTreatment.Unmanaged)
+                            fix.newTreatment = GlobalSceneTreatment.Unmanaged;
+                        ownershipFixes.Add(fix);
                     }
                     string liveHash = AuditGlobalSceneCatalog.LayoutHash(go, out bool missing);
                     if (missing) errors.Add("Missing script в сабтри: " + sid + " (" + go.name + ")");
@@ -699,6 +837,9 @@ namespace ProjectC.EditorTools.FloatingOrigin
             var selReparent = _reparentItems.FindAll(i => i.selected);
             var selOwnership = _ownershipFixes.FindAll(i => i.selected);
             var selDdolFlags = _ddolFlagFixes.FindAll(i => i.selected);
+            foreach (var fix in selOwnership)
+                if (fix.Blocked) return "Отказ: " + fix.name + " — " + fix.blockedReason;
+            selOwnership.RemoveAll(f => f.Blocked);
             return ApplyBatch(selNew, selMissing, selReparent, selOwnership, selDdolFlags, selStale, _digestMismatch);
         }
 
@@ -767,6 +908,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 if (!entriesById.TryGetValue(fix.sourceId, out var fixEntry))
                     return "Отказ: запись пропала: " + fix.name;
                 fixEntry.ownership = fix.newOwnership;
+                if (fix.newTreatment.HasValue) fixEntry.treatment = fix.newTreatment.Value;
                 touchedScenes.Add(fix.scenePath);
             }
 

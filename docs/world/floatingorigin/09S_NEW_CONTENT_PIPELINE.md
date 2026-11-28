@@ -134,14 +134,46 @@ Date: 2026-09-21. Статус: действует. Первый реальны�
   `dependencyHash` устаревшим; структурные правки — и `layoutHash`.
   Контентный чейндж трогает только свои записи (§3.2 пп. 4–7).
 
-## 5. Статус 09R: Bake-тулза реализована
+## 5. Статус 09R: Bake-тулза — режим «Ребейк (сделать всё)»
 
 `Assets/_Project/Editor/FloatingOrigin/BakePilotSceneCatalog.cs`
-(меню `ProjectC/World/Floating Origin/Bake Pilot Catalog (Preview + Apply)`)
-выполняет §3.2 одной кнопкой: скан кандидатов → предложение treatment/ownership
-→ превью diff → применение после вписанного reviewNote (аттестация человека,
-без неё Apply заблокирован) → пересчёт хэшей/digest → ре-верификация.
-Структурный дрейф (родитель/корень/сетевость) тулза не чинит — только руками.
+(меню `ProjectC/World/Floating Origin/Bake Pilot Catalog (Preview + Apply)`).
+
+Основной сценарий — одна зелёная кнопка **«Ребейк (сделать всё автоматически)»**
+(`RunOneClickRebake()`): подгружает недостающие сцены каталога аддитивно,
+сохраняет dirty-сцены, сканирует, применяет все незаблокированные изменения и
+делает контрольный скан. После «удалил/добавил объекты на сцене» больше ничего
+делать не нужно.
+
+Что чинится автоматически:
+
+- новые объекты (маркер + observation + entry, `reviewNote` = `Auto-bake (<дата>)`);
+- пропавшие из сцены записи (entry + observation);
+- структурный дрейф Unmanaged-записей (репарент/корень/сетевость) — entry и
+  observation правятся парой;
+- `layoutHash` / `dependencyHash` / `SceneLayoutDigest`;
+- **ownership по фактическому DDOL**: для каждого корня тулза смотрит
+  `dontDestroyOnLoad`/`_dontDestroyOnLoad` и исходник каждого MonoBehaviour
+  (`DontDestroyOnLoad(gameObject | transform.root.gameObject | локальная
+  переменная, взятая из gameObject)`). В `BootstrapScene` такой корень
+  становится `PersistentBootstrapService` (treatment `Unmanaged`), остальные —
+  `BootstrapService` (с `NetworkObject`) или `AuthoredSceneContent`. В мировых
+  сценах `PersistentBootstrapService` запрещён: если DDOL включается bool-флагом,
+  тулза его выключает (объект остаётся в сцене); если DDOL зашит в код —
+  ребейк останавливается с именем объекта («перенеси в BootstrapScene»).
+
+Только заблокированные случаи (managed-запись с репарент-дрейфом, DDOL-код в
+мировой сцене, Rigidbody у persistent-корня) остаются на ручной разбор и
+показываются в статусе с именами.
+
+Диагностика «почему так решили» — кнопка **«Показать, кто уходит в
+DontDestroyOnLoad»** (`DdolAudit()`): по каждому корню сцены — `scene`/`DDOL`
+с причиной, `NO=0/1`, `sourceId`.
+
+Ручной режим (`Сканировать` → превью → `Применить выбранное`) сохранён в
+складном блоке «Подробности / Ручной режим»: там же `reviewNote` по каждой новой
+записи и точечный выбор. Каталог компилируется **до** сохранения ассетов —
+битый каталог не записывается. Откат — `Ctrl+Z`.
 Алгоритмы хэшей — из `AuditGlobalSceneCatalog` (открыты `public`, не дублировать).
 `DryRun()` — headless read-only самопроверка (используется и в CI-подобных
 проверках через MCP).

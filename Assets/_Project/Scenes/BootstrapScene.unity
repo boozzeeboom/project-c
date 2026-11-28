@@ -3969,6 +3969,7 @@ GameObject:
   - component: {fileID: 236023831}
   - component: {fileID: 236023830}
   - component: {fileID: 236023829}
+  - component: {fileID: 236023832}
   m_Layer: 0
   m_Name: ChartWindow
   m_TagString: Untagged
@@ -4030,6 +4031,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &236023832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 236023828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:236023828:0
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &258728291
 GameObject:
   m_ObjectHideFlags: 0
@@ -8116,6 +8132,26 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &513128321 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8366445379210990754, guid: 16982d71d5771b7438b38497bd896f08, type: 3}
+  m_PrefabInstance: {fileID: 1835397970}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &513128325
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 513128321}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:8366445379210990754:1835397970
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &519093359
 GameObject:
   m_ObjectHideFlags: 0
@@ -9316,7 +9352,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8386944598171672423, guid: 50448fc363f12fd4480b743dcda5fa88, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1788056031}
   m_SourcePrefab: {fileID: 100100000, guid: 50448fc363f12fd4480b743dcda5fa88, type: 3}
 --- !u!1 &606144531
 GameObject:
@@ -10129,7 +10168,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8004602582317748023, guid: 3100425d677d330448d278709297a363, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1955238342}
   m_SourcePrefab: {fileID: 100100000, guid: 3100425d677d330448d278709297a363, type: 3}
 --- !u!1 &678974586
 GameObject:
@@ -12247,6 +12289,7 @@ GameObject:
   - component: {fileID: 835669856}
   - component: {fileID: 835669855}
   - component: {fileID: 835669858}
+  - component: {fileID: 835669859}
   m_Layer: 0
   m_Name: DistantFocus
   m_TagString: Untagged
@@ -12354,6 +12397,21 @@ MonoBehaviour:
   _debugLog: 0
   DebugCenterDepth: 0
   DebugFarLock: 0
+--- !u!114 &835669859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 835669854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:835669854:0
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!43 &847314603
 Mesh:
   m_ObjectHideFlags: 0
@@ -13255,6 +13313,7 @@ GameObject:
   m_Component:
   - component: {fileID: 909090002}
   - component: {fileID: 909090003}
+  - component: {fileID: 909090004}
   m_Layer: 0
   m_Name: VeilController
   m_TagString: Untagged
@@ -13307,6 +13366,21 @@ MonoBehaviour:
   VeilColor: {r: 0.8018868, g: 0.8018868, b: 0.8018868, a: 1}
   LightningColor: {r: 0.5726043, g: 0.45803666, b: 0.6886792, a: 1}
   DebugLog: 0
+--- !u!114 &909090004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909090001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:909090001:0
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &909305749
 GameObject:
   m_ObjectHideFlags: 0
@@ -23790,6 +23864,26 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!1 &1788056026 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8386944598171672423, guid: 50448fc363f12fd4480b743dcda5fa88, type: 3}
+  m_PrefabInstance: {fileID: 603430278}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1788056031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1788056026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:8386944598171672423:603430278
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &1794785617
 GameObject:
   m_ObjectHideFlags: 0
@@ -24147,7 +24241,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8366445379210990754, guid: 16982d71d5771b7438b38497bd896f08, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 513128325}
   m_SourcePrefab: {fileID: 100100000, guid: 16982d71d5771b7438b38497bd896f08, type: 3}
 --- !u!1 &1853512660
 GameObject:
@@ -26174,6 +26271,26 @@ Transform:
   m_Children: []
   m_Father: {fileID: 502945015}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1955238338 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8004602582317748023, guid: 3100425d677d330448d278709297a363, type: 3}
+  m_PrefabInstance: {fileID: 655684132}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1955238342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1955238338}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:8004602582317748023:655684132
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &1960816343
 GameObject:
   m_ObjectHideFlags: 0

@@ -1318,3 +1318,53 @@ Camera ownership/history, NGO tick ordering, physics ordering, post-rebase netwo
 Код, сцены, prefabs, catalog/profile, `GroundPlane_0_0`, `FloatingOriginMP`, participant admission и runtime rebase mutation в рамках T-FO06X не изменялись. Несвязанные gameplay warnings массово не исправлялись.
 
 Следующий этап — отдельный serial user-controlled instrumentation capture для camera owner/history, player movement/Animator/CharacterController, NGO tick/physics ordering и baseline continuity. NavMesh/passenger blocker сохраняется. До появления этих records не подключать concrete adapters, `Apply/Rebuild/Validate/Publish`, player-only shift или общий transform shift.
+
+---
+
+## 26. T-FO09S — ребейк каталога в один клик и автоклассификация DDOL — 2026-11-28
+
+Две подряд одинаковые ошибки старта пилота (`cataloged_source_in_ddol;restoration_forbidden`)
+показали, что тулза `BakePilotSceneCatalog` не самодостаточна: пилотер отказывал на объектах,
+которые сами себя уводят в `DontDestroyOnLoad`, а каталог считал их `AuthoredSceneContent`.
+
+### Корни
+
+1. `WorldScene_0_0 / probe-skills-state` — `SkillsClientState.dontDestroyOnLoad = true`.
+   В мировой сцене `PersistentBootstrapService` запрещён, поэтому флаг надо не «лечить» в
+   каталоге, а выключать на объекте.
+2. `BootstrapScene / ChartWindow` — `ChartWindow.OnEnable` уводит root в DDOL условно
+   (`if (transform.parent == null && Application.isPlaying)`). Прежний детект знал только
+   захардкоженный список имён компонентов, и `ChartWindow` в него не попал.
+
+Любая каталогизация такого объекта вручную: `PersistentBootstrapService` + `treatment: Unmanaged`
+(компилятор: `persistent_bootstrap_service_must_be_unmanaged`), и только для `BootstrapScene`
+(`scene_source_ownership_scene_boundary_mismatch`).
+
+### Что сделано в тулзе
+
+- Главная кнопка **«Ребейк (сделать всё автоматически)»**: догрузка сцен, сохранение dirty-сцен,
+  скан, применение всего незаблокированного, контрольный скан. Идемпотентна: повторный запуск
+  отвечает «каталог уже актуален».
+- Детект DDOL по факту, а не по списку имён: bool-поля `dontDestroyOnLoad`/`_dontDestroyOnLoad`
+  и разбор исходника компонента (`MonoScript.text`) с учётом аргумента
+  (`gameObject`, `transform.root.gameObject`, локальная переменная из `gameObject`); комментарии
+  вычищаются, `if`-гейт по bool-флагу учитывает его текущее значение.
+- `DesiredOwnership` — единое правило: BootstrapScene + DDOL → `PersistentBootstrapService`
+  (`Unmanaged`); BootstrapScene без DDOL → `BootstrapService` (есть `NetworkObject`) или
+  `AuthoredSceneContent`; мировые сцены — по сетевой идентичности. Обратная коррекция
+  (ошибочно записанный persistent-объект, который в DDOL не уходит) тоже автоматическая.
+- Мировые сцены: DDOL по bool-флагу → флаг выключается автоматически; DDOL, зашитый в код →
+  ребейк останавливается с именем объекта. Заблокированные случаи показываются списком с причиной.
+- Диагностика `DdolAudit()` — кнопка «Показать, кто уходит в DontDestroyOnLoad»: по каждому корню
+  `scene`/`DDOL` + причина + `NO` + `sourceId`.
+- Каталог компилируется до `SaveAssets`, поэтому при ошибке ассеты не портятся; `Ctrl+Z` откатывает.
+
+### Результат прогона
+
+- `ChartWindow` переведён в `PersistentBootstrapService`; `probe-skills-state` остался в мировой
+  сцене с выключенным `dontDestroyOnLoad`.
+- `DdolAudit` и каталог сходятся: ровно 20 persistent-записей `BootstrapScene` = 20 корней,
+  реально уходящих в DDOL (совпадает с ранее runtime-подтверждённым набором).
+- Distribution `entries=216`: `AuthoredSceneContent=35`, `BootstrapService=18`,
+  `SceneOwnedNetworkGameplay=120`, `ShipOrRigidbodyRoot=23`, `PersistentBootstrapService=20`.
+- Runtime Play Mode не запускался (это делает пользователь); компиляция — 0 errors.

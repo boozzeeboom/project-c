@@ -173,6 +173,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     bool ddol = InspectDdolRoot(root, out var reason, out _, out _);
                     sb.Append(System.IO.Path.GetFileName(source.assetPath)).Append(" | ").Append(root.name)
                       .Append(ddol ? " | DDOL: " + reason : " | scene")
+                      .Append(root.activeSelf ? " | active" : " | INACTIVE")
                       .Append(" | NO=").Append(root.GetComponent<NetworkObject>() != null ? "1" : "0")
                       .Append(" | ").Append(sid).Append('\n');
                 }
@@ -498,10 +499,18 @@ namespace ProjectC.EditorTools.FloatingOrigin
         /// </summary>
         private static bool InspectDdolRoot(GameObject go, out string reason, out MonoBehaviour flagComponent, out string flagProperty)
         {
+            return InspectDdolRoot(go, true, out reason, out flagComponent, out flagProperty);
+        }
+
+        private static bool InspectDdolRoot(GameObject go, bool requireActive, out string reason, out MonoBehaviour flagComponent, out string flagProperty)
+        {
             reason = null;
             flagComponent = null;
             flagProperty = null;
             if (go == null || go.transform.parent != null) return false;
+            // Неактивный корень не выполняет Awake, поэтому в DDOL на момент подготовки не попадает.
+            // Если объект активируют позже, ownership придётся вернуть в PersistentBootstrapService.
+            if (requireActive && !go.activeSelf) return false;
             var behaviours = go.GetComponents<MonoBehaviour>();
             foreach (var mb in behaviours)
             {
@@ -722,14 +731,18 @@ namespace ProjectC.EditorTools.FloatingOrigin
                         go.GetComponentsInChildren<Rigidbody>(true).Length != 0);
                     if (entryByIdScan.TryGetValue(sid, out var existingEntry) && existingEntry.ownership != desired)
                     {
+                        string reason = isDdol && isBootstrapScene ? ddolReason
+                            : !isBootstrapScene ? "Bootstrap ownership запрещён в мировой сцене"
+                            : !go.activeSelf && InspectDdolRoot(go, false, out var ddolIfActive, out _, out _)
+                                ? "корень неактивен — Awake не вызывался, в DDOL не попал (" + ddolIfActive +
+                                  "); если активируешь, верни PersistentBootstrapService"
+                            : "не уходит в DontDestroyOnLoad — BootstrapScene-объект остаётся в сцене";
                         var fix = new OwnershipFixItem
                         {
                             name = go.name, scenePath = source.assetPath, sceneGuid = source.sceneGuid,
                             sourceId = sid, oldOwnership = existingEntry.ownership,
                             newOwnership = desired,
-                            reason = isDdol && isBootstrapScene ? ddolReason
-                                : !isBootstrapScene ? "Bootstrap ownership запрещён в мировой сцене"
-                                : "не уходит в DontDestroyOnLoad — BootstrapScene-объект остаётся в сцене",
+                            reason = reason,
                         };
                         if (!isBootstrapScene && desired == GlobalSceneOwnership.PersistentBootstrapService)
                             fix.blockedReason = "PersistentBootstrapService запрещён в мировой сцене";

@@ -1368,3 +1368,21 @@ Camera ownership/history, NGO tick ordering, physics ordering, post-rebase netwo
 - Distribution `entries=216`: `AuthoredSceneContent=35`, `BootstrapService=18`,
   `SceneOwnedNetworkGameplay=120`, `ShipOrRigidbodyRoot=23`, `PersistentBootstrapService=20`.
 - Runtime Play Mode не запускался (это делает пользователь); компиляция — 0 errors.
+
+### Follow-up: неактивный корень и `persistent_bootstrap_service_runtime_location_mismatch` (CloudManager)
+
+После закрытия DDOL-гейта следующий запуск отказал зеркальной ошибкой:
+`scene_preparation:persistent_bootstrap_service_runtime_location_mismatch:CloudManager`.
+Причина — `BootstrapScene/CloudManager` (`sourceId ...:909089444:0`) сохранён с `m_IsActive: 0`:
+`Awake` не выполняется, `DontDestroyOnLoad(gameObject)` не достигается, объект остаётся в сцене.
+В каталоге же он был `PersistentBootstrapService` — запись противоречила наблюдению (и её собственный
+reviewNote это уже фиксировал: «inactive authored Bootstrap NetworkObject; its Awake DDOL path is not
+reached»).
+
+Правило тулзы: **неактивный корень в DDOL не попадает**, поэтому `PersistentBootstrapService` для него
+не ставится — выбирается `BootstrapService` (есть `NetworkObject`) или `AuthoredSceneContent`. В причине
+правки тулза пишет предупреждение: «корень неактивен — Awake не вызывался; если активируешь, верни
+PersistentBootstrapService». `DdolAudit()` теперь показывает `active`/`INACTIVE` для каждого корня.
+
+Результат: `CloudManager: PersistentBootstrapService → BootstrapService`, `entries=216`,
+persistent-записей 19, digest пересчитан, контрольный скан чистый.

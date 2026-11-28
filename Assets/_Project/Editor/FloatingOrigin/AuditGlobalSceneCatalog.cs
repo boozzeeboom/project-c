@@ -123,7 +123,11 @@ namespace ProjectC.EditorTools.FloatingOrigin
         // T-FO09S: публичные для Bake-окна (единый источник алгоритмов; не дублировать).
         public static string SourceId(GameObject value)
         {
-            var id = GlobalObjectId.GetGlobalObjectIdSlow(value);
+            return FormatSourceId(GlobalObjectId.GetGlobalObjectIdSlow(value));
+        }
+
+        private static string FormatSourceId(GlobalObjectId id)
+        {
             return id.assetGUID.ToString() + ":" + id.targetObjectId.ToString(CultureInfo.InvariantCulture) + ":" + id.targetPrefabId.ToString(CultureInfo.InvariantCulture);
         }
         // T-FO09S: публичный для Bake-окна (единый источник алгоритмов; не дублировать).
@@ -133,9 +137,15 @@ namespace ProjectC.EditorTools.FloatingOrigin
             using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream, new UTF8Encoding(false, true), true);
             writer.Write("PCFO_SCENE_STRUCTURE_V1");
             // Transform traversal includes inactive descendants. Hash includes all component slots; not a semantic review of their writers.
-            foreach (var node in root.GetComponentsInChildren<Transform>(true))
+            var nodes = root.GetComponentsInChildren<Transform>(true);
+            var objects = new UnityEngine.Object[nodes.Length];
+            var ids = new GlobalObjectId[nodes.Length];
+            for (int index = 0; index < nodes.Length; index++) objects[index] = nodes[index].gameObject;
+            GlobalObjectId.GetGlobalObjectIdsSlow(objects, ids);
+            for (int index = 0; index < nodes.Length; index++)
             {
-                writer.Write(SourceId(node.gameObject)); writer.Write(node.GetSiblingIndex()); writer.Write(node.name); writer.Write(node.gameObject.activeSelf);
+                var node = nodes[index];
+                writer.Write(FormatSourceId(ids[index])); writer.Write(node.GetSiblingIndex()); writer.Write(node.name); writer.Write(node.gameObject.activeSelf);
                 writer.Write(node.gameObject.layer); writer.Write(node.gameObject.tag); writer.Write(node.gameObject.isStatic);
                 Vector(writer, node.localPosition); Vector(writer, node.localScale);
                 var q = node.localRotation; writer.Write(q.x); writer.Write(q.y); writer.Write(q.z); writer.Write(q.w);

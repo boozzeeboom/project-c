@@ -76,6 +76,11 @@ namespace ProjectC.EditorTools.FloatingOrigin
         /// </summary>
         public static string RunOneClickRebake()
         {
+            return RunOneClickRebake(null);
+        }
+
+        private static string RunOneClickRebake(Action<string, float> progress)
+        {
             if (EditorApplication.isPlaying) return "Отказ: останови Play Mode перед ребейком.";
             var catalog = AssetDatabase.LoadAssetAtPath<GlobalMotionSceneCatalog>(CatalogPath);
             var profile = AssetDatabase.LoadAssetAtPath<GlobalMotionNetworkProfile>(ProfilePath);
@@ -85,6 +90,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             foreach (var source in catalog.Data.scenes)
             {
                 if (source == null || string.IsNullOrEmpty(source.assetPath)) continue;
+                progress?.Invoke("Подготовка сцены: " + source.assetPath, 0.05f);
                 var scene = SceneManager.GetSceneByPath(source.assetPath);
                 if (!scene.IsValid() || !scene.isLoaded)
                 {
@@ -107,6 +113,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             var ownershipFixes = new List<OwnershipFixItem>();
             var ddolFlagFixes = new List<DdolFlagFixItem>();
             var errors = new List<string>();
+            progress?.Invoke("Сканирование сцен и хэшей", 0.2f);
             ScanCatalog(fresh, missing, stale, moved, ownershipFixes, ddolFlagFixes, errors, out var digest);
 
             if (errors.Count > 0)
@@ -125,12 +132,13 @@ namespace ProjectC.EditorTools.FloatingOrigin
 
             // 3. Применить всё незаблокированное.
             string detail = DescribeBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes);
-            var result = ApplyBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes, stale, digestMismatch);
+            var result = ApplyBatch(fresh, missing, moved, ownershipFixes, ddolFlagFixes, stale, digestMismatch, progress);
             if (!result.StartsWith("OK", StringComparison.Ordinal))
                 return result;
             result += detail;
 
             // 4. Контрольный скан — убедиться, что хвостов не осталось.
+            progress?.Invoke("Контрольный скан", 0.9f);
             ScanCatalog(fresh, missing, stale, moved, ownershipFixes, ddolFlagFixes, errors, out var digestAfter);
             if (fresh.Count == 0 && missing.Count == 0 && stale.Count == 0 && ownershipFixes.Count == 0 && ddolFlagFixes.Count == 0
                 && moved.Count == 0 && errors.Count == 0 && digestAfter == "match")
@@ -296,7 +304,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             {
                 try
                 {
-                    _status = RunOneClickRebake();
+                    _status = RunOneClickRebake((stage, fraction) => EditorUtility.DisplayProgressBar("FO: ребейк каталога", stage, fraction));
                     _statusType = _status.StartsWith("OK", StringComparison.Ordinal) ? MessageType.Info : MessageType.Error;
                     if (!_status.StartsWith("OK", StringComparison.Ordinal))
                     {
@@ -318,6 +326,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     _status = "EXCEPTION: " + ex.Message;
                     _statusType = MessageType.Error;
                 }
+                finally { EditorUtility.ClearProgressBar(); }
             }
             GUI.backgroundColor = prevBg;
 
@@ -883,7 +892,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
 
         private static string ApplyBatch(List<NewItem> selNew, List<MissingItem> selMissing,
             List<ReparentItem> selReparent, List<OwnershipFixItem> selOwnership,
-            List<DdolFlagFixItem> selDdolFlags, List<StaleItem> selStale, bool forceDigestUpdate)
+            List<DdolFlagFixItem> selDdolFlags, List<StaleItem> selStale, bool forceDigestUpdate, Action<string, float> progress = null)
         {
             if (EditorApplication.isPlaying) return "Отказ: только Edit Mode.";
             var catalog = AssetDatabase.LoadAssetAtPath<GlobalMotionSceneCatalog>(CatalogPath);
@@ -906,6 +915,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             foreach (var e in data.entries) if (e != null) entriesById[e.sourceId] = e;
             string parentError = ValidateSelectedParents(entriesById, selNew, selReparent, selMissing);
             if (parentError != null) return "Отказ: " + parentError;
+            progress?.Invoke("Применение маркеров и связей", 0.35f);
 
             // Родители — топологически: сначала те, чей parent уже в записях.
             selNew.Sort((a, b) => Depth(a.go.transform).CompareTo(Depth(b.go.transform)));
@@ -986,6 +996,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
             // 2. Сейв сцен (хэши и depHash считаются по сохранённому).
             foreach (var path in changedSceneObjects)
             {
+                progress?.Invoke("Сохранение сцены: " + path, 0.45f);
                 var scene = SceneManager.GetSceneByPath(path);
                 EditorSceneManager.MarkSceneDirty(scene);
                 if (!EditorSceneManager.SaveScene(scene)) return "Отказ: не сохранилась сцена " + path;
@@ -1024,8 +1035,10 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 wsrc.dependencyHash = AssetDatabase.GetAssetDependencyHash(item.scenePath).ToString();
                 touchedScenes.Add(item.scenePath);
             }
-            foreach (var stale in selStale)
+            for (int index = 0; index < selStale.Count; index++)
             {
+                var stale = selStale[index];
+                progress?.Invoke($"Обновление хэшей: {index + 1}/{selStale.Count} — {stale.name}", 0.55f + 0.2f * index / selStale.Count);
                 var wsrc = FindSource(data, stale.sceneGuid);
                 if (wsrc == null) return "Отказ: нет блока сцены " + stale.scenePath;
                 if (stale.kind == "dependencyHash")
@@ -1065,6 +1078,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     source.dependencyHash = AssetDatabase.GetAssetDependencyHash(source.assetPath).ToString();
             }
             // 4. Digest (компилируем ДО сохранения ассетов, чтобы не записать битый каталог).
+            progress?.Invoke("Компиляция и сохранение каталога", 0.8f);
             if (!GlobalSceneCatalogCompiler.TryCompile(data, out var plan, out var cerr))
                 return "Откат (Ctrl+Z): компиляция каталога: " + cerr;
             string hex = GlobalMotionNetworkContract.DigestHex(plan.CopyDigest());
@@ -1159,13 +1173,12 @@ namespace ProjectC.EditorTools.FloatingOrigin
 
         private static GameObject FindBySourceId(Scene scene, string sourceId)
         {
-            foreach (var root in scene.GetRootGameObjects())
-            {
-                if (AuditGlobalSceneCatalog.SourceId(root) == sourceId) return root;
-                foreach (var tr in root.GetComponentsInChildren<Transform>(true))
-                    if (AuditGlobalSceneCatalog.SourceId(tr.gameObject) == sourceId) return tr.gameObject;
-            }
-            return null;
+            const int sceneObjectIdentifierType = 2;
+            if (!scene.IsValid() || !scene.isLoaded ||
+                !GlobalObjectId.TryParse($"GlobalObjectId_V1-{sceneObjectIdentifierType}-{sourceId.Replace(':', '-')}", out var id))
+                return null;
+            var resolved = GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id) as GameObject;
+            return resolved != null && resolved.scene == scene ? resolved : null;
         }
     }
 }

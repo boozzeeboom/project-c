@@ -61,6 +61,9 @@ namespace ProjectC.Editor.Equipment
             public float rollOffset;
             public Vector3 worldOffsetL;
             public Vector3 worldOffsetR;
+            // Целевой габарит в метрах по осям мира. Если задан — масштаб считается
+            // по замеру меша под этот габарит, а baseScale не используется.
+            public Vector3 targetSize;
         }
 
         public class ArmorItemSpec
@@ -625,10 +628,10 @@ namespace ProjectC.Editor.Equipment
                 var mr = root.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat;
 
-                ComputeWorldOrientations(primaryPart, mesh, out Quaternion worldRotL, out _, out _, out _, out float mainScale);
+                ComputeWorldOrientations(primaryPart, mesh, out Quaternion worldRotL, out _, out _, out _, out Vector3 mainScale);
                 root.transform.localPosition = Vector3.zero;
                 root.transform.localRotation = worldRotL;
-                root.transform.localScale = Vector3.one * mainScale;
+                root.transform.localScale = mainScale;
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return saved;
@@ -655,7 +658,7 @@ namespace ProjectC.Editor.Equipment
                     var (singleMesh, mirrorMesh, _, _, _) = meshCache[part.modelName];
                     Material mat = partMats[part.modelName];
 
-                    ComputeWorldOrientations(part, singleMesh, out Quaternion worldRotL, out Quaternion worldRotR, out Vector3 worldOffL, out Vector3 worldOffR, out float partScale);
+                    ComputeWorldOrientations(part, singleMesh, out Quaternion worldRotL, out Quaternion worldRotR, out Vector3 worldOffL, out Vector3 worldOffR, out Vector3 partScale);
 
                     if (!part.isPaired)
                     {
@@ -715,13 +718,13 @@ namespace ProjectC.Editor.Equipment
             HumanBodyBones bone,
             Quaternion desiredWorldRot,
             Vector3 desiredWorldOffsetFromBone,
-            float scale,
+            Vector3 scale,
             Mesh mesh,
             out Vector3 localPos,
             out Vector3 localEuler,
             out Vector3 localScale)
         {
-            localScale = Vector3.one * scale;
+            localScale = scale;
             Transform bt = (refAnimator != null && bone != HumanBodyBones.LastBone) ? refAnimator.GetBoneTransform(bone) : null;
             if (bt == null)
             {
@@ -730,7 +733,7 @@ namespace ProjectC.Editor.Equipment
                 return;
             }
 
-            Vector3 meshCenterShift = mesh != null ? (desiredWorldRot * (mesh.bounds.center * scale)) : Vector3.zero;
+            Vector3 meshCenterShift = mesh != null ? (desiredWorldRot * Vector3.Scale(mesh.bounds.center, scale)) : Vector3.zero;
             Vector3 targetWorldPos = bt.position + desiredWorldOffsetFromBone - meshCenterShift;
             localPos = bt.InverseTransformPoint(targetWorldPos);
             Quaternion localRot = Quaternion.Inverse(bt.rotation) * desiredWorldRot;
@@ -744,14 +747,14 @@ namespace ProjectC.Editor.Equipment
             out Quaternion worldRotR,
             out Vector3 worldOffL,
             out Vector3 worldOffR,
-            out float worldScale)
+            out Vector3 worldScale)
         {
             Quaternion baseFront = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
             Quaternion baseBack = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
 
             worldOffL = part.worldOffsetL;
             worldOffR = part.worldOffsetR;
-            worldScale = part.baseScale;
+            worldScale = Vector3.one * part.baseScale;
 
             switch (part.kind)
             {
@@ -788,24 +791,72 @@ namespace ProjectC.Editor.Equipment
                     break;
             }
 
-            if (part.kind != PartKind.Feet || srcMesh == null) return;
+            if (srcMesh == null) return;
 
-            FitBoot(srcMesh, ref worldRotL, ref worldOffL, ref worldScale);
-            worldOffR = worldOffL;
+            float shaftZ = 0f;
+            if (part.kind == PartKind.Feet)
+            {
+                shaftZ = FitBootRotation(srcMesh, ref worldRotL);
+                Vector3 fwdPairedL = worldRotL * Vector3.forward;
+                Vector3 upPairedL = worldRotL * Vector3.up;
+                worldRotR = Quaternion.LookRotation(
+                    new Vector3(-fwdPairedL.x, fwdPairedL.y, fwdPairedL.z),
+                    new Vector3(-upPairedL.x, upPairedL.y, upPairedL.z));
+            }
 
-            Vector3 fwdPairedL = worldRotL * Vector3.forward;
-            Vector3 upPairedL = worldRotL * Vector3.up;
-            Vector3 fwdPairedR = new Vector3(-fwdPairedL.x, fwdPairedL.y, fwdPairedL.z);
-            Vector3 upPairedR = new Vector3(-upPairedL.x, upPairedL.y, upPairedL.z);
-            worldRotR = Quaternion.LookRotation(fwdPairedR, upPairedR);
+            // Подгонка под целевой габарит слота. Масштаб задаётся в осях МЕША,
+            // поэтому ось меша сначала отображается в мировую ось через поворот.
+            if (part.targetSize != Vector3.zero)
+            {
+                worldScale = FitScale(srcMesh, worldRotL, part.targetSize, part.baseScale);
+            }
+
+            if (part.kind == PartKind.Feet && part.targetSize.y > 0.0001f)
+            {
+                // Подошва на уровне земли (кость стопы в 12.8 см над землёй).
+                worldOffL.y = -0.1284f + part.targetSize.y * 0.5f;
+                worldOffR.y = worldOffL.y;
+                worldOffL.z = -shaftZ * worldScale.z + 0.02f;
+                worldOffR.z = worldOffL.z;
+            }
+        }
+
+        // Масштаб по осям меша: каждая ось меша через поворот уходит в мировую ось,
+        // и делится целевой габарит этой мировой оси на локальный размер.
+        private static Vector3 FitScale(Mesh mesh, Quaternion rot, Vector3 target, float fallback)
+        {
+            Vector3 ls = mesh.bounds.size;
+            float[] local = { ls.x, ls.y, ls.z };
+            Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+            float[] result = { -1f, -1f, -1f };
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 w = rot * axes[i];
+                int j = 0;
+                float best = Mathf.Abs(w.x);
+                if (Mathf.Abs(w.y) > best) { best = Mathf.Abs(w.y); j = 1; }
+                if (Mathf.Abs(w.z) > best) { best = Mathf.Abs(w.z); j = 2; }
+                float t = j == 0 ? target.x : (j == 1 ? target.y : target.z);
+                if (t > 0.0001f && local[i] > 0.0001f) result[i] = t / local[i];
+            }
+            // Ось без целевого размера (например высота пояса) масштабируется
+            // тем же коэффициентом, что и остальные, — пропорции модели сохраняются.
+            float common = float.MaxValue;
+            for (int i = 0; i < 3; i++) if (result[i] > 0f && result[i] < common) common = result[i];
+            if (common == float.MaxValue) common = fallback;
+            for (int i = 0; i < 3; i++)
+            {
+                if (result[i] <= 0f) result[i] = common;
+            }
+            return new Vector3(result[0], result[1], result[2]);
         }
 
         // Башмак: каблук/голенище — самая высокая полоса вершин. Носок обязан
-        // смотреть вперёд (+Z), масштаб — по длине стопы, подошва — на уровне земли.
-        private static void FitBoot(Mesh mesh, ref Quaternion rot, ref Vector3 offset, ref float scale)
+        // смотреть вперёд (+Z). Возвращает Z голенища после разворота.
+        private static float FitBootRotation(Mesh mesh, ref Quaternion rot)
         {
             Vector3[] verts = mesh.vertices;
-            if (verts.Length == 0) return;
+            if (verts.Length == 0) return 0f;
             Vector3[] rv = new Vector3[verts.Length];
             for (int i = 0; i < verts.Length; i++) rv[i] = rot * verts[i];
 
@@ -841,23 +892,7 @@ namespace ProjectC.Editor.Equipment
                 shaftZ = n > 0 ? sum / n : 0f;
             }
 
-            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
-            Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-            for (int i = 0; i < rv.Length; i++)
-            {
-                min = Vector3.Min(min, rv[i]);
-                max = Vector3.Max(max, rv[i]);
-            }
-
-            float lenZ = max.z - min.z;
-            float widX = max.x - min.x;
-            if (lenZ > 0.0001f && widX > 0.0001f)
-            {
-                scale = Mathf.Min(0.30f / lenZ, 0.20f / widX);
-            }
-
-            offset.y = -0.128f + (max.y - min.y) * scale * 0.5f;
-            offset.z = -shaftZ * scale + 0.02f;
+            return shaftZ;
         }
 
         private static ClothingItemData CreateOrUpdateClothingItem(
@@ -1121,8 +1156,9 @@ namespace ProjectC.Editor.Equipment
                             isPaired = false,
                             nodeName = "HEAD",
                             boneL = HumanBodyBones.Head,
-                            baseScale = 0.42f,
-                            worldOffsetL = new Vector3(0f, 0.01f, 0.01f)
+                            baseScale = 0.30f,
+                            targetSize = new Vector3(0.25f, 0.285f, 0.27f),
+                            worldOffsetL = new Vector3(0f, 0.095f, 0.02f)
                         }
                     }
                 });
@@ -1170,7 +1206,10 @@ namespace ProjectC.Editor.Equipment
                             boneL = HumanBodyBones.Spine,
                             baseScale = 0.55f,
                             yawOffsetL = chestYaw,
-                            worldOffsetL = isLames ? new Vector3(0f, 0.06f, 0.00f) : new Vector3(0f, 0.21f, 0.00f)
+                            targetSize = isLames
+                                ? new Vector3(0.50f, 0.36f, 0.31f)
+                                : new Vector3(0.45f, 0.47f, 0.305f),
+                            worldOffsetL = isLames ? new Vector3(0f, 0.06f, 0.02f) : new Vector3(0f, 0.32f, 0.01f)
                         }
                     }
                 });
@@ -1215,7 +1254,8 @@ namespace ProjectC.Editor.Equipment
                                 nodeName = "MANTLE",
                                 boneL = HumanBodyBones.Spine,
                                 baseScale = 0.55f,
-                                worldOffsetL = new Vector3(0f, 0.34f, -0.01f)
+                                targetSize = new Vector3(0.52f, 0.42f, 0.40f),
+                                worldOffsetL = new Vector3(0f, 0.36f, 0.00f)
                             }
                         }
                     });
@@ -1245,8 +1285,9 @@ namespace ProjectC.Editor.Equipment
                                 yawOffsetL = s.yawL,
                                 yawOffsetR = s.yawR,
                                 swapLR = s.swap,
-                                worldOffsetL = new Vector3(-0.23f, 0.04f, -0.01f),
-                                worldOffsetR = new Vector3(0.23f, 0.04f, -0.01f)
+                                targetSize = new Vector3(0.23f, 0.25f, 0.265f),
+                                worldOffsetL = new Vector3(-0.20f, 0.01f, -0.02f),
+                                worldOffsetR = new Vector3(0.20f, 0.01f, -0.02f)
                             }
                         }
                     });
@@ -1288,8 +1329,9 @@ namespace ProjectC.Editor.Equipment
                             yawOffsetR = h.yawR,
                             pitchOffset = h.pitch,
                             rollOffset = h.roll,
-                            worldOffsetL = h.offL,
-                            worldOffsetR = h.offR
+                            targetSize = new Vector3(0.185f, 0.13f, 0.155f),
+                            worldOffsetL = new Vector3(-0.085f, -0.01f, 0.01f),
+                            worldOffsetR = new Vector3(0.085f, -0.01f, 0.01f)
                         }
                     }
                 });
@@ -1335,8 +1377,9 @@ namespace ProjectC.Editor.Equipment
                             baseScale = 0.38f,
                             yawOffsetL = f.yaw,
                             yawOffsetR = f.yaw,
-                            worldOffsetL = new Vector3(0f, 0.05f, 0.06f),
-                            worldOffsetR = new Vector3(0f, 0.05f, 0.06f)
+                            targetSize = new Vector3(0.18f, 0.26f, 0.34f),
+                            worldOffsetL = new Vector3(0f, 0f, 0f),
+                            worldOffsetR = new Vector3(0f, 0f, 0f)
                         }
                     }
                 });
@@ -1374,7 +1417,8 @@ namespace ProjectC.Editor.Equipment
                             nodeName = "BACK",
                             boneL = HumanBodyBones.Spine,
                             baseScale = 0.55f,
-                            worldOffsetL = new Vector3(0f, 0.22f, -0.17f)
+                            targetSize = new Vector3(0.40f, 0.52f, 0.26f),
+                            worldOffsetL = new Vector3(0f, 0.30f, -0.20f)
                         }
                     }
                 });
@@ -1409,6 +1453,7 @@ namespace ProjectC.Editor.Equipment
                             boneL = HumanBodyBones.Hips,
                             baseScale = 0.28f,
                             yawOffsetL = ub.yaw,
+                            targetSize = new Vector3(0.37f, 0f, 0.27f),
                             worldOffsetL = new Vector3(0f, 0.02f, 0f)
                         }
                     }
@@ -1447,6 +1492,7 @@ namespace ProjectC.Editor.Equipment
                             nodeName = "BELT",
                             boneL = HumanBodyBones.Hips,
                             baseScale = 0.28f,
+                            targetSize = new Vector3(0.37f, 0f, 0.27f),
                             worldOffsetL = new Vector3(0f, 0.02f, 0f)
                         }
                     }
@@ -1499,8 +1545,9 @@ namespace ProjectC.Editor.Equipment
                         yawOffsetL = yawL,
                         yawOffsetR = yawR,
                         swapLR = swap,
-                        worldOffsetL = new Vector3(0.00f, -0.17f, 0.00f),
-                        worldOffsetR = new Vector3(0.00f, -0.17f, 0.00f)
+                        targetSize = new Vector3(0.235f, 0.41f, 0.24f),
+                        worldOffsetL = new Vector3(-0.02f, -0.19f, 0.00f),
+                        worldOffsetR = new Vector3(0.02f, -0.19f, 0.00f)
                     });
                 }
 
@@ -1520,8 +1567,9 @@ namespace ProjectC.Editor.Equipment
                         yawOffsetL = yawL,
                         yawOffsetR = yawR,
                         swapLR = swap,
-                        worldOffsetL = new Vector3(0.00f, -0.02f, 0.04f),
-                        worldOffsetR = new Vector3(0.00f, -0.02f, 0.04f)
+                        targetSize = new Vector3(0.17f, 0.19f, 0.195f),
+                        worldOffsetL = new Vector3(0.00f, -0.03f, 0.03f),
+                        worldOffsetR = new Vector3(0.00f, -0.03f, 0.03f)
                     });
                 }
 

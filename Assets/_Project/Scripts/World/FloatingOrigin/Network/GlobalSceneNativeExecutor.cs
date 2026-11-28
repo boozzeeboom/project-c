@@ -146,13 +146,9 @@ namespace ProjectC.World.FloatingOrigin.Network
                 if (!persistentDdol && go.scene != authoredScene)
                     throw new InvalidOperationException("missing_duplicate_wrong_scene_baked_source_marker:" + go.name);
                 var no = go.GetComponent<NetworkObject>();
-                string ownershipIssue = GlobalSceneExecutionPolicy.ValidateOwnership(new GlobalSceneOwnershipFacts
-                {
-                    Ownership = entry.Ownership,
-                    NetworkObject = no != null,
-                    HasRigidbody = go.GetComponentsInChildren<Rigidbody>(true).Length != 0,
-                    ScenePath = scenePathsByGuid[entry.SceneGuid]
-                });
+                var ownershipFacts = GlobalSceneExecutionPolicy.ReadOwnershipFacts(go, scenePathsByGuid[entry.SceneGuid]);
+                ownershipFacts.Ownership = entry.Ownership;
+                string ownershipIssue = GlobalSceneExecutionPolicy.ValidateOwnership(ownershipFacts);
                 if (ownershipIssue != null) throw new InvalidOperationException(ownershipIssue + ":" + go.name);
                 frameMap.TryGetValue(marker.FrameId, out var frame);
                 bool frameValid = frame != null && frame.Scene == scene && frame.Physics.Equals(scene.GetPhysicsScene());

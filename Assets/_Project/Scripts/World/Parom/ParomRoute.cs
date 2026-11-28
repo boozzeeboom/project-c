@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectC.World.FloatingOrigin.Network;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -26,7 +27,7 @@ namespace ProjectC.World.Parom
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NetworkObject))]
-    public class ParomRoute : NetworkBehaviour
+    public class ParomRoute : NetworkBehaviour, IGlobalSceneStartupPhysicsSource
     {
         [Header("Станции (якоря-пустышки в мире)")]
         [Tooltip("Начальная станция ветки (Transform-пустышка под корнем той же сцены).")]
@@ -41,6 +42,17 @@ namespace ProjectC.World.Parom
         [Header("Кабинка")]
         [Tooltip("Префаб кабинки (можно FBX). Должен иметь пол-коллайдер; Rigidbody докинет ParomTrolley. Пусто = fallback-примитив для прототипа.")]
         [SerializeField] private GameObject _trolleyPrefab;
+
+        bool IGlobalSceneStartupPhysicsSource.CreatesRigidbodyBeforeScenePreparation
+        {
+            get
+            {
+                if (_trolleyPrefab != null)
+                    return _trolleyPrefab.activeSelf || _trolleyPrefab.GetComponentInChildren<Rigidbody>(true) != null;
+                var bakedTrolley = GetComponentInChildren<ParomTrolley>(true);
+                return bakedTrolley == null || bakedTrolley.gameObject.activeInHierarchy;
+            }
+        }
 
         [Tooltip("Насколько кабинка висит ниже линии тросов (м).")]
         [Min(0f)] [SerializeField] private float _cabinHangDepth = 1.2f;

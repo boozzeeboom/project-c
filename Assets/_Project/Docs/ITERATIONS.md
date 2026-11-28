@@ -1,5 +1,9 @@
 # Iterations
 
+## Итерация от 2026-11-28 (T-FO09S — физика паромов до подготовки FO)
+
+`ParomRoute_01` и `ParomRoute_02` создают кабинку с `Rigidbody` в `Awake`. Бейк теперь учитывает явно объявленную стартовую физику, а FO проверяет настоящее тело. Восстановлены обе записи `ShipOrRigidbodyRoot`, обновлены layout-хэши и digest. Компиляция и сверка 216 записей чистые; сцены не сохранялись, Play Mode — NOT RUN. [Детали](../../../docs/dev/T-FO09S-runtime-rigidbody.md).
+
 ## Итерация от 2026-11-28 (T-FO09S — DDOL выключенного SceneDebugHUD)
 
 Бейк ошибочно записывал активный `DEBUG_UI_MANAGER` как `PersistentBootstrapService`: его выключенный `SceneDebugHUD` не выполняет `Start()`. Бейк отличает прямые вызовы в `Start`/`OnEnable` от `Awake`. Исправлены ownership и digest без сохранения сцен. Компиляция и контрольный скан чистые, Play Mode — NOT RUN. Ручная проверка и детали: [T-FO09S](../../../docs/dev/T-FO09S-ddol-lifecycle.md).

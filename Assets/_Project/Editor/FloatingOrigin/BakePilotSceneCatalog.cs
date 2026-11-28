@@ -60,7 +60,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 foreach (var n in fresh) sb.Append($" | NEW:{n.name}[{System.IO.Path.GetFileName(n.scenePath)}]");
                 foreach (var r in moved) sb.Append($" | REPARENT:{r.name}{((r.Blocked) ? "(blocked:" + r.blockedReason + ")" : "")}");
                 foreach (var m in missing) sb.Append($" | MISSING:{m.sourceId}{(m.Blocked ? "(blocked)" : "")}");
-                foreach (var o in ownershipFixes) sb.Append($" | DDOL_FIX:{o.name}({o.oldOwnership}->{o.newOwnership})");
+                foreach (var o in ownershipFixes) sb.Append($" | OWNERSHIP_FIX:{o.name}({o.oldOwnership}->{o.newOwnership}): {o.reason}");
                 foreach (var d in ddolFlagFixes) sb.Append($" | DDOL_FLAG:{d.name}({d.componentName}.{d.propertyName}->false)");
                 foreach (var s in stale) sb.Append($" | STALE:{s.name}[{s.kind}]");
                 foreach (var e in errors) sb.Append($" | ERR:{e}");
@@ -408,7 +408,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
 
             if (_ownershipFixes.Count > 0)
             {
-                EditorGUILayout.LabelField($"DDOL ownership (исправить) ({_ownershipFixes.Count})", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField($"Ownership (исправить) ({_ownershipFixes.Count})", EditorStyles.boldLabel);
                 foreach (var fix in _ownershipFixes)
                 {
                     EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
@@ -636,6 +636,15 @@ namespace ProjectC.EditorTools.FloatingOrigin
             return false;
         }
 
+        private static bool CreatesStartupRigidbody(GameObject root)
+        {
+            if (!root.activeInHierarchy) return false;
+            foreach (var behaviour in root.GetComponentsInChildren<MonoBehaviour>(false))
+                if (behaviour is IGlobalSceneStartupPhysicsSource source && source.CreatesRigidbodyBeforeScenePreparation)
+                    return true;
+            return false;
+        }
+
         private static void ScanCatalog(List<NewItem> fresh, List<MissingItem> missingItems, List<StaleItem> stale,
             List<ReparentItem> reparent, List<OwnershipFixItem> ownershipFixes, List<DdolFlagFixItem> ddolFlagFixes,
             List<string> errors, out string digest)
@@ -698,7 +707,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
                         continue;
                     }
                     bool isRoot = go.transform.parent == null;
-                    bool isNO = go.GetComponent<NetworkObject>() != null;
+                    var facts = GlobalSceneExecutionPolicy.ReadOwnershipFacts(go, source.assetPath);
+                    bool isNO = facts.NetworkObject;
                     bool isBootstrapScene = string.Equals(source.assetPath, BootstrapScenePath, StringComparison.Ordinal);
                     string ddolReason = null;
                     MonoBehaviour ddolFlagComp = null;
@@ -719,25 +729,30 @@ namespace ProjectC.EditorTools.FloatingOrigin
                             errors.Add($"Объект '{go.name}' в {System.IO.Path.GetFileName(source.assetPath)} уходит в DontDestroyOnLoad ({ddolReason}) — перенеси в BootstrapScene или удали.");
                         }
                     }
+                    bool startupPhysics = (isNO || isDdol) && !facts.HasRigidbody && CreatesStartupRigidbody(go);
+                    facts.HasRigidbody |= startupPhysics;
+                    facts.Ownership = DesiredOwnership(isBootstrapScene, isDdol, isNO, facts.HasRigidbody);
+                    string ownershipIssue = GlobalSceneExecutionPolicy.ValidateOwnership(facts);
+                    if (ownershipIssue != null) errors.Add($"{go.name} ({sid}): {ownershipIssue}");
+
                     if (!obsById.TryGetValue(sid, out var stored))
                     {
-                        bool hasRB = go.GetComponentsInChildren<Rigidbody>(true).Length != 0;
                         fresh.Add(new NewItem
                         {
                             go = go, name = go.name, scenePath = source.assetPath, sceneGuid = source.sceneGuid,
-                            sourceId = sid, parentSid = parentSid, isRoot = isRoot, isNO = isNO, hasRB = hasRB,
+                            sourceId = sid, parentSid = parentSid, isRoot = isRoot, isNO = isNO, hasRB = facts.HasRigidbody,
                             treatment = GlobalSceneTreatment.Unmanaged,
-                            ownership = DesiredOwnership(isBootstrapScene, isDdol, isNO, hasRB),
+                            ownership = facts.Ownership,
                             reviewNote = "Auto-bake (" + DateTime.Now.ToString("yyyy-MM-dd") + ")",
                         });
                         continue;
                     }
-                    var desired = DesiredOwnership(isBootstrapScene, isDdol, isNO,
-                        go.GetComponentsInChildren<Rigidbody>(true).Length != 0);
+                    var desired = facts.Ownership;
                     if (entryByIdScan.TryGetValue(sid, out var existingEntry) && existingEntry.ownership != desired)
                     {
                         string reason = isDdol && isBootstrapScene ? ddolReason
-                            : !isBootstrapScene ? "Bootstrap ownership запрещён в мировой сцене"
+                            : !isBootstrapScene ? startupPhysics ? "Rigidbody создаётся до подготовки сцены"
+                                : facts.HasRigidbody ? "в сабтри есть Rigidbody" : "ownership не совпадает с объектом в мировой сцене"
                             : !go.activeSelf && InspectDdolRoot(go, false, out var ddolIfActive, out _, out _)
                                 ? "корень неактивен — Awake не вызывался, в DDOL не попал (" + ddolIfActive +
                                   "); если активируешь, верни PersistentBootstrapService"
@@ -751,9 +766,7 @@ namespace ProjectC.EditorTools.FloatingOrigin
                         };
                         if (!isBootstrapScene && desired == GlobalSceneOwnership.PersistentBootstrapService)
                             fix.blockedReason = "PersistentBootstrapService запрещён в мировой сцене";
-                        if (desired == GlobalSceneOwnership.PersistentBootstrapService
-                            && go.GetComponentsInChildren<Rigidbody>(true).Length != 0)
-                            fix.blockedReason = "у корня есть Rigidbody — PersistentBootstrapService запрещён";
+                        if (ownershipIssue != null) fix.blockedReason = ownershipIssue;
                         if (desired == GlobalSceneOwnership.PersistentBootstrapService && existingEntry.treatment != GlobalSceneTreatment.Unmanaged)
                             fix.newTreatment = GlobalSceneTreatment.Unmanaged;
                         ownershipFixes.Add(fix);

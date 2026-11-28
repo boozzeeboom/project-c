@@ -19,6 +19,11 @@ namespace ProjectC.World.FloatingOrigin.Network
         bool CanAcceptScenePeer { get; }
     }
 
+    public interface IGlobalSceneStartupPhysicsSource
+    {
+        bool CreatesRigidbodyBeforeScenePreparation { get; }
+    }
+
     /// <summary>Pure facts of the deliberately limited I executor. Facts are collected from real objects by its binder.</summary>
     public struct GlobalSceneExecutionFacts
     {
@@ -35,6 +40,16 @@ namespace ProjectC.World.FloatingOrigin.Network
 
     public static class GlobalSceneExecutionPolicy
     {
+        public static GlobalSceneOwnershipFacts ReadOwnershipFacts(GameObject source, string authoredScenePath)
+        {
+            return new GlobalSceneOwnershipFacts
+            {
+                NetworkObject = source.GetComponent<Unity.Netcode.NetworkObject>() != null,
+                HasRigidbody = source.GetComponentInChildren<Rigidbody>(true) != null,
+                ScenePath = authoredScenePath
+            };
+        }
+
         public static string ValidateOwnership(GlobalSceneOwnershipFacts facts)
         {
             if (facts.Ownership == GlobalSceneOwnership.Unspecified) return "scene_source_ownership_missing";

@@ -394,7 +394,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 78e48599d2bcfdfbaf774effb494eb05ade2ab62a5e94891c87aab04795e8643
+        layoutHash: ee5cb492c90886a1f0f58f52eed84a9989ad71fdbba4df93204567f6cb1f6d34
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1505408850:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -854,7 +854,7 @@ MonoBehaviour:
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: c4bff44791d469d80df8699ccfee791c01c022f98aaac2cfd0e7c2dc92ea1261
+        layoutHash: b8c50d041b4f20093ad2d637632bcfe7a5649abfb1f50a01548fd52e6bd72518
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:1794068301
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -2189,7 +2189,7 @@ MonoBehaviour:
       sourceId: 837a3910185f2b9478ce71df025ccc7c:1166050885:0
       reviewNote: "\u043F\u0430\u0440\u043E\u043C 2 \u0432\u0435\u0442\u043A\u0430"
       treatment: 5
-      ownership: 3
+      ownership: 4
       spatial: 0
       replacementPrefabHash: 0
       poseKind: 0
@@ -3286,7 +3286,7 @@ MonoBehaviour:
         spawn or retire it; NGO scene spawn via ScenePlacedObjectSpawner; motion
         is server-authoritative over NetworkVariables.'
       treatment: 5
-      ownership: 3
+      ownership: 4
       spatial: 0
       replacementPrefabHash: 0
       poseKind: 0

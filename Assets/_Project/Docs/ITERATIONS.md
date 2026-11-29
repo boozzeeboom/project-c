@@ -3493,7 +3493,8 @@ Floating Origin. Пользователь указал, что симптом т
 — в Play спавнится второй): шаги синхронизированы с **реальной постановкой Humanoid-стоп**
 (`LeftFoot`/`RightFoot`, контакт по высоте кости), металл определяется по
 `ShipController`/`ParomTrolley`/материалам/`FootstepSurfaceMarker`, приземление на металл звучит
-отдельно, мастер-громкость **0.35** (было слишком громко). Unity compile — **No compile errors**.
+отдельно. Клипы шага укорочены до 0,32 с (без длинных наложений), мастер-громкость **0.20**,
+жёсткий лимит 0.22 с между шагами. Unity compile — **No compile errors**.
 Play Mode и приёмку выполняет пользователь.
 
 **Документация:** `docs/world/sound/01_PLAYER_FOOTSTEPS.md`, журнал — `docs/world/sound/ITERATIONS.md`.

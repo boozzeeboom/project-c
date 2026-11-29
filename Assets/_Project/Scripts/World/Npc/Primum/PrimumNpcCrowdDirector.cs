@@ -232,6 +232,12 @@ namespace ProjectC.World.NpcPrimum
             ClearNpcs();
             BuildHouseIndex();
 
+            // T-JITTER-NPC (29.11): контейнер толпы ставим пивотом к домам ДО спавна. Иначе NPC
+            // получают localPosition ~40 км (Floating Origin двигает только корень сцены), и
+            // humanoid-скиннинг дрожит: замер 5.7 мм рывков вершин за кадр против 1.45 мм при
+            // маленьких локальных координатах. Мировые позиции NPC при этом не меняются.
+            PlaceContainerAtHouses();
+
             int target = TargetCount;
             if (target <= 0) { _spawning = false; yield break; }
 
@@ -487,6 +493,39 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         private Vector3 HouseCenterWorld(Vector3 localCenter)
             => _worldRoot != null ? _worldRoot.TransformPoint(localCenter) : localCenter;
+
+        /// <summary>
+        /// T-JITTER-NPC (29.11): контейнер толпы выносится в корень сцены мира и ставится пивотом в
+        /// центр домов. Корень сцены Floating Origin сдвигает как и остальные корни, поэтому NPC
+        /// остаются в мире, но их localPosition маленькие и после сдвига. Без этого они ~40 км,
+        /// и humanoid-скиннинг дрожит (замер в NpcRenderLocalizer).
+        /// </summary>
+        private void PlaceContainerAtHouses()
+        {
+            if (_container == null || _houses.Count == 0) return;
+
+            // T-JITTER-NPC (29.11): контейнер обязан быть КОРНЕМ сцены мира. Под WorldRoot_0_0 в
+            // цепочке меша остаётся трансформ на -40 км (сюда его ставит Floating Origin), и
+            // человекоидный скиннинг начинает дрожать: замер — 5.7 мм рывков вершин за кадр против
+            // 1.45 мм, когда предки рядом с origin. Корень сцены FO сдвигает наравне с остальными
+            // корнями, поэтому толпа по-прежнему едет вместе с миром.
+            if (_container.parent != null)
+            {
+                var worldScene = _worldRoot != null ? _worldRoot.gameObject.scene : gameObject.scene;
+                _container.SetParent(null, true);
+                if (worldScene.IsValid() && _container.gameObject.scene != worldScene)
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_container.gameObject, worldScene);
+            }
+
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            foreach (var house in _houses.Values)
+            {
+                sum += HouseCenterWorld(house.center);
+                count++;
+            }
+            if (count > 0) _container.position = sum / count;
+        }
 
         private Vector3 ToWorldRootLocal(Vector3 worldPosition)
             => _worldRoot != null ? _worldRoot.InverseTransformPoint(worldPosition) : worldPosition;

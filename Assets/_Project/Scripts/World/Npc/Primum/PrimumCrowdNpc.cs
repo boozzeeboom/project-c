@@ -1,3 +1,4 @@
+using ProjectC.Core;
 using ProjectC.Quests;
 using TMPro;
 using UnityEngine;
@@ -116,7 +117,10 @@ namespace ProjectC.World.NpcPrimum
             if (_animator != null)
             {
                 _animator.applyRootMotion = false;
-                _animator.cullingMode = AnimatorCullingMode.CullCompletely;
+                // T-JITTER-NPC (29.11): CullCompletely замораживал позу, пока рендерер не виден,
+                // и отпускал её рывком (до 27 мм за кадр в зонде). Аниматор толпы и так включается
+                // только внутри animatorRadius, поэтому AlwaysAnimate не расширяет нагрузку за LOD.
+                _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
                 var pars = _animator.parameters;
                 for (int i = 0; i < pars.Length; i++)

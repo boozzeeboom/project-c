@@ -553,6 +553,16 @@ namespace ProjectC.AI
                 if (nt != null) nt.Interpolate = false;
             }
 
+            // T-JITTER-NPC (29.11): контейнер торговцев живёт в 40 км от корня сцены, поэтому дети
+            // остаются с localPosition ~40000 и humanoid-скиннинг дрожит (замер: 5.7 мм рывков вершин
+            // за кадр против 1.45 мм у маленьких локальных координат). Перепивочиваем контейнер один раз.
+            NpcRenderLocalizer.EnsureLocalFrameFor(transform);
+
+            // T-JITTER-NPC (29.11): CullUpdateTransforms замораживал позу за кадром и отпускал её
+            // рывком. NPC анимируются и так; всегда-анимация убирает эти «щелчки» позы.
+            var spawnAnimator = GetComponentInChildren<Animator>();
+            if (spawnAnimator != null) spawnAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
             if (!IsServer) { enabled = false; return; }
             ProjectCPerfCounters.ActiveNpcs++;
             if (_attacker == null) _attacker = GetComponent<NpcAttacker>();
@@ -561,7 +571,7 @@ namespace ProjectC.AI
             if (_attacker != null && _attacker.Target == null && _target != null)
                 _attacker.Target = _target;
             _agent = GetComponent<NavMeshAgent>();
-            _animator = GetComponentInChildren<Animator>();
+            _animator = spawnAnimator;
             _spawnPoint = transform.position;
 
             // T-NPC-S02: ищем NpcSocialBrain компаньона (если social enabled).

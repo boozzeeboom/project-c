@@ -24,7 +24,7 @@ namespace ProjectC.Audio
         [SerializeField] private FootstepSoundBank _bank;
 
         [Tooltip("Общая громкость шагов (умножается на громкость поверхности)")]
-        [SerializeField, Range(0f, 1f)] private float _masterVolume = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float _masterVolume = 0.25f;
 
         [Tooltip("Случайный разброс громкости, чтобы шаги не звучали одинаково")]
         [SerializeField, Range(0f, 0.5f)] private float _volumeJitter = 0.05f;

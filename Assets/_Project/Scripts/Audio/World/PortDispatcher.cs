@@ -18,7 +18,7 @@ namespace ProjectC.Audio
         private AudioClip[] _chimes = System.Array.Empty<AudioClip>();
         private AudioClip[] _lines = System.Array.Empty<AudioClip>();
         private float _master = 1f;
-        private float _voiceVolume = 0.42f;
+        private float _voiceVolume = 0.5f;
         private float _chimeVolume = 0.4f;
         private bool _announcing;
         private float _next;

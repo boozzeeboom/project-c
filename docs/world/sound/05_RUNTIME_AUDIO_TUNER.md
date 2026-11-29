@@ -74,6 +74,28 @@
 3. После правки констант удалить пресет (`PlayerPrefs.DeleteKey` не нужен — достаточно
    нажать «Сброс» перед сохранением нового).
 
+## Как закрепить пресет как дефолт проекта
+
+1. В F11 нажать **Сохранить пресет**.
+2. Меню `Tools/Project C/Audio/Bake F11 Preset to Assets`:
+   - пишет `mixMaster` в `WorldAmbience._masterVolume` на `BootstrapScene` (сцена помечается
+     изменённой — сохранить `Ctrl+S`);
+   - пишет `stepsVolume` в `FootstepAudioController._masterVolume` обоих префабов игрока;
+   - печатает в Console таблицу слойных значений для переноса в константы.
+3. Слойные значения (ветер, город, порт, корабли, UI) вписать в константы:
+   `WorldAmbienceDirector.CreateBeds/CreateCityZones/CreatePortSources/TickPort*`,
+   `PortDispatcher._voiceVolume/_chimeVolume`, `ShipFlyoverAudio._gain`,
+   `ShipAntiGravityAudio._humGain/_thrusterGain`, `UIManager._uiVolume/*Gain`.
+4. Меню `Tools/Project C/Audio/Clear F11 Preset` — иначе сохранённый пресет будет
+   накладываться поверх новых дефолтов.
+5. Compile → 0 errors, закоммитить.
+
+Текущие закреплённые значения (2026-11-30): ветер 0,33 / 0,43; город-постель 0,20
+(дополнительно умножается на локальную плотность NPC 0,1…1); порт 0,18; гонг 0,40;
+диспетчер 0,50; металл 0,33; скрежет 0,54; двигатель ×0,77; антигравий ×0,17 / ×0,16;
+шаги 0,2544; UI без изменений. Личный мастер 0,1547 остался в `Settings.MasterVolume`,
+в дефолты проекта не записан.
+
 ## Проверка (выполняет пользователь)
 
 1. Play Mode, F11 — панель открылась, курсор свободен, WASD двигают персонажа.

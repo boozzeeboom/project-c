@@ -430,7 +430,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.FootstepAudioController
   _bank: {fileID: 11400000, guid: fe8d21ec7f547fa44bb9b3395df2a553, type: 2}
-  _masterVolume: 0.08
+  _masterVolume: 0.2544
   _volumeJitter: 0.04
   _pitchJitter: 0.02
   _footArmOffset: 0.05

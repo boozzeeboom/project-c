@@ -24,8 +24,8 @@ namespace ProjectC.Audio.Tools
         private float _mixMaster = 0.8f;
 
         // Ветер и постели.
-        private float _windBase = 0.5f;
-        private float _windGust = 0.45f;
+        private float _windBase = 0.33f;
+        private float _windGust = 0.43f;
         private float _cityBed = 0.2f;
         private float _portBed = 0.18f;
 
@@ -35,17 +35,17 @@ namespace ProjectC.Audio.Tools
         private float _portZoneLoop = 1f;
         private float _crowdVolume = 1f;
         private float _chimeVolume = 0.4f;
-        private float _dispatcherVolume = 0.42f;
+        private float _dispatcherVolume = 0.5f;
         private float _clankGain = 1f;
         private float _screechGain = 1f;
 
         // Корабли.
-        private float _engineGain = 1f;
-        private float _humGain = 1f;
-        private float _thrusterGain = 1f;
+        private float _engineGain = 0.77f;
+        private float _humGain = 0.17f;
+        private float _thrusterGain = 0.16f;
 
         // Шаги.
-        private float _stepsVolume = 0.08f;
+        private float _stepsVolume = 0.25f;
         private bool _stepsCaptured;
         private FootstepAudioController _steps;
 
@@ -525,8 +525,8 @@ namespace ProjectC.Audio.Tools
         {
             _masterListener = SettingsManager.MasterVolume;
             _mixMaster = 0.8f;
-            _windBase = 0.5f;
-            _windGust = 0.45f;
+            _windBase = 0.33f;
+            _windGust = 0.43f;
             _cityBed = 0.2f;
             _portBed = 0.18f;
             _cityZoneLoop = 1f;
@@ -534,13 +534,13 @@ namespace ProjectC.Audio.Tools
             _portZoneLoop = 1f;
             _crowdVolume = 1f;
             _chimeVolume = 0.4f;
-            _dispatcherVolume = 0.42f;
+            _dispatcherVolume = 0.5f;
             _clankGain = 1f;
             _screechGain = 1f;
-            _engineGain = 1f;
-            _humGain = 1f;
-            _thrusterGain = 1f;
-            _stepsVolume = 0.08f;
+            _engineGain = 0.77f;
+            _humGain = 0.17f;
+            _thrusterGain = 0.16f;
+            _stepsVolume = 0.25f;
             _uiVolume = 0.5f;
             _hoverGain = 0.32f;
             _pressGain = 0.7f;

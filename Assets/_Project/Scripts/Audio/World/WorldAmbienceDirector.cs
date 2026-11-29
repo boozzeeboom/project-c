@@ -86,6 +86,7 @@ namespace ProjectC.Audio
         private float _nextPlayerScan;
         private float _nextListenerFix;
         private float _nextDensityScan;
+        private float _localCrowdBed = 0.1f;
         private NetworkPlayer _localPlayer;
         private PrimumNpcCrowdDirector _crowdDirector;
         private bool _ready;
@@ -229,7 +230,8 @@ namespace ProjectC.Audio
             float portWeight = gameplayActive && _enablePort
                 ? DistanceWeight(portDistance, _portInnerRadius, _portOuterRadius) : 0f;
 
-            if (_cityBed != null) _cityBed.SetWeight(cityWeight * (1f - 0.35f * portWeight), deltaTime);
+            if (_cityBed != null)
+                _cityBed.SetWeight(cityWeight * (1f - 0.35f * portWeight) * _localCrowdBed, deltaTime);
             if (_portBed != null) _portBed.SetWeight(portWeight, deltaTime);
 
             if (Time.time >= _nextZoneTick)
@@ -254,7 +256,7 @@ namespace ProjectC.Audio
             if (gameplayActive && Time.time >= _nextDensityScan)
             {
                 _nextDensityScan = Time.time + 1.5f;
-                UpdateCityCrowdDensity();
+                UpdateCityCrowdDensity(listenerPosition);
             }
             TickAntiGravity();
         }
@@ -263,7 +265,7 @@ namespace ProjectC.Audio
         /// T-SOUND06: городская walla звучит только там, где реально есть NPC.
         /// Пустая улица больше не «разговаривает» — плотность считается по каждой зоне.
         /// </summary>
-        private void UpdateCityCrowdDensity()
+        private void UpdateCityCrowdDensity(Vector3 listenerPosition)
         {
             if (_crowdDirector == null)
             {
@@ -273,6 +275,17 @@ namespace ProjectC.Audio
 
             var npcs = _crowdDirector.Npcs;
             if (npcs == null) return;
+
+            // 2D-постель города: громкость зависит от того, есть ли люди рядом со слушателем.
+            int nearby = 0;
+            float localSqr = 40f * 40f;
+            for (int i = 0; i < npcs.Count; i++)
+            {
+                PrimumCrowdNpc npc = npcs[i];
+                if (npc == null || !npc.isActiveAndEnabled) continue;
+                if (Vector3.SqrMagnitude(npc.transform.position - listenerPosition) <= localSqr) nearby++;
+            }
+            _localCrowdBed = 0.1f + 0.9f * Mathf.Clamp01(nearby / 12f);
 
             for (int z = 0; z < _zones.Length; z++)
             {
@@ -499,8 +512,8 @@ namespace ProjectC.Audio
         private void CreateBeds()
         {
             AudioClip wind = Load("Audio/Ambience/Wind/Amb_Wind_Loop_01");
-            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.5f);
-            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.45f);
+            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.33f);
+            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.43f);
             if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.07f);
             if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.18f);
         }
@@ -673,7 +686,7 @@ namespace ProjectC.Audio
             if (clip == null) return;
 
             _sfxPool.PlayAt(pad.position + Vector3.up * 1.5f, clip,
-                Mathf.Clamp01(0.5f * _masterVolume * _clankGain), 180f, Random.Range(0.94f, 1.05f));
+                Mathf.Clamp01(0.33f * _masterVolume * _clankGain), 180f, Random.Range(0.94f, 1.05f));
         }
 
         /// <summary>Дальний скрежет платформ: редко, тихо, с большой дистанцией — деталь порта.</summary>
@@ -699,7 +712,7 @@ namespace ProjectC.Audio
 
             _sfxPool.PlayAt(position + Vector3.up * 2f,
                 _screechClips[Random.Range(0, _screechClips.Length)],
-                Mathf.Clamp01(0.45f * _masterVolume * _screechGain),
+                Mathf.Clamp01(0.54f * _masterVolume * _screechGain),
                 420f,
                 Random.Range(0.88f, 1f));
         }

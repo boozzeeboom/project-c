@@ -16,8 +16,8 @@ namespace ProjectC.Audio
         private ShipController _ship;
         private ShipInputReader _input;
         private float _master = 1f;
-        private float _humGain = 1f;
-        private float _thrusterGain = 1f;
+        private float _humGain = 0.17f;
+        private float _thrusterGain = 0.16f;
         private float _humValue;
         private float _thrusterValue;
 

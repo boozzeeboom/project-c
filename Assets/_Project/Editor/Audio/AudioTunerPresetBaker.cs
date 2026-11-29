@@ -1,0 +1,115 @@
+using ProjectC.Audio;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace ProjectC.Editor.Audio
+{
+    /// <summary>
+    /// T-SOUND06: переносит сохранённый в F11-тюнере пресет в ассеты проекта.
+    /// Мастер-микс пишется в WorldAmbience на BootstrapScene, громкость шагов — в оба
+    /// префаба игрока. Слойные громкости (ветер/город/порт/корабли/UI) живут константами
+    /// в коде — инструмент печатает их готовой таблицей для переноса.
+    /// </summary>
+    public static class AudioTunerPresetBaker
+    {
+        private const string Prefix = "AudioTuner.";
+        private const float StepVolume = 0.2544f;
+
+        private static readonly string[] StepPrefabs =
+        {
+            "Assets/_Project/Prefabs/NetworkPlayer.prefab",
+            "Assets/_Project/Prefabs/FloatingOrigin/NetworkPlayer_GlobalPilot.prefab",
+        };
+
+        [MenuItem("Tools/Project C/Audio/Bake F11 Preset to Assets")]
+        public static void Bake()
+        {
+            if (PlayerPrefs.GetInt(Prefix + "exists", 0) == 0)
+            {
+                Debug.LogWarning("[AudioBake] Пресет F11 не сохранён — сначала нажмите «Сохранить пресет» в тюнере.");
+                return;
+            }
+
+            float mix = PlayerPrefs.GetFloat(Prefix + "mixMaster", 0.8f);
+            float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
+
+            WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
+            if (director != null)
+            {
+                var serialized = new SerializedObject(director);
+                SerializedProperty property = serialized.FindProperty("_masterVolume");
+                if (property != null)
+                {
+                    property.floatValue = mix;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
+                Debug.Log("[AudioBake] WorldAmbience._masterVolume = " + mix.ToString("0.000") +
+                          "; сцена помечена изменённой (Ctrl+S).");
+            }
+            else
+            {
+                Debug.LogWarning("[AudioBake] WorldAmbience не найден в открытой сцене — откройте BootstrapScene.");
+            }
+
+            int baked = 0;
+            foreach (string path in StepPrefabs)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) continue;
+
+                FootstepAudioController[] controllers =
+                    prefab.GetComponentsInChildren<FootstepAudioController>(true);
+                foreach (FootstepAudioController controller in controllers)
+                {
+                    var serialized = new SerializedObject(controller);
+                    SerializedProperty property = serialized.FindProperty("_masterVolume");
+                    if (property == null) continue;
+                    property.floatValue = steps;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(controller);
+                    baked++;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[AudioBake] Шаги: " + baked + " компонент(ов) -> " + steps.ToString("0.000"));
+
+            Debug.Log("[AudioBake] Слойные значения пресета для констант:\n" + DescribePreset());
+        }
+
+        [MenuItem("Tools/Project C/Audio/Clear F11 Preset")]
+        public static void Clear()
+        {
+            string[] keys =
+            {
+                "exists", "masterListener", "mixMaster", "windBase", "windGust", "cityBed", "portBed",
+                "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
+                "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
+                "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
+                "tabGain", "sliderGain", "toggleGain", "errorGain",
+            };
+            foreach (string key in keys) PlayerPrefs.DeleteKey(Prefix + key);
+            PlayerPrefs.Save();
+            Debug.Log("[AudioBake] Пресет F11 очищен; F11 будет показывать значения из компонентов.");
+        }
+
+        private static string DescribePreset()
+        {
+            return "windBase=" + Get("windBase") + " windGust=" + Get("windGust") +
+                   " cityBed=" + Get("cityBed") + " portBed=" + Get("portBed") +
+                   "\nchime=" + Get("chimeVolume") + " dispatcher=" + Get("dispatcherVolume") +
+                   " clankGain=" + Get("clankGain") + " screechGain=" + Get("screechGain") +
+                   "\nengineGain=" + Get("engineGain") + " humGain=" + Get("humGain") +
+                   " thrusterGain=" + Get("thrusterGain") + " steps=" + Get("stepsVolume") +
+                   "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
+                   " press=" + Get("pressGain") + " click=" + Get("clickGain") +
+                   " open=" + Get("openGain") + " close=" + Get("closeGain") +
+                   " tab=" + Get("tabGain") + " slider=" + Get("sliderGain") +
+                   " toggle=" + Get("toggleGain") + " error=" + Get("errorGain");
+        }
+
+        private static string Get(string key) =>
+            PlayerPrefs.GetFloat(Prefix + key, -999f).ToString("0.000");
+    }
+}

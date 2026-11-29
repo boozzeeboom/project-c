@@ -19,7 +19,7 @@ namespace ProjectC.Audio
         private ShipController[] _ships;
         private float[] _currentVolumes;
         private float _master = 1f;
-        private float _gain = 1f;
+        private float _gain = 0.77f;
         private float _nextScan;
 
         public bool Muted { get; set; }

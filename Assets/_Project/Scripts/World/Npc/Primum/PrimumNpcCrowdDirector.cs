@@ -116,6 +116,8 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         public bool CameraLodValid { get; private set; }
         public int AliveCount => _npcs.Count;
+        /// <summary>T-SOUND03: живые NPC толпы для позиционных голосов (read-only).</summary>
+        public IReadOnlyList<PrimumCrowdNpc> Npcs => _npcs;
         public int SpawnFailed => _spawnFailed;
         public int HousesUsed => _housesUsed;
         public PrimumCrowdConfig Config => config;

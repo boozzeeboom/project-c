@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using ProjectC.Core;
+using ProjectC.Player;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -54,21 +55,35 @@ namespace ProjectC.Audio
         private Transform _dockStationSource;
 
         private AmbientBed _windBed;
+        private AmbientBed _windGustBed;
         private AmbientBed _cityBed;
         private AmbientBed _portBed;
         private AmbientZone[] _zones = System.Array.Empty<AmbientZone>();
         private ShipFlyoverAudio _flyover;
+        private WorldSfxPool _sfxPool;
+        private CrowdBarkEmitter _crowdBarks;
+        private ShipAntiGravityAudio _antiGravity;
+        private ShipController _antiGravityShip;
+        private AudioClip _antiGravityHumClip;
+        private AudioClip _antiGravityThrusterClip;
 
         private AudioListener _listener;
         private AudioSource _announcementSource;
-        private AudioSource _padOneShotSource;
         private AudioClip _announcementChime;
         private AudioClip[] _announcementVoices = System.Array.Empty<AudioClip>();
         private AudioClip[] _clankClips = System.Array.Empty<AudioClip>();
+        private AudioClip[] _screechClips = System.Array.Empty<AudioClip>();
         private Transform[] _pads = System.Array.Empty<Transform>();
 
         private float _nextAnnouncement;
         private float _nextClank;
+        private float _nextScreech;
+        private float _gustRemaining;
+        private float _gustDuration;
+        private float _gustStrength;
+        private float _gustCooldown;
+        private float _nextPlayerScan;
+        private NetworkPlayer _localPlayer;
         private bool _announcing;
         private bool _ready;
         private bool _building;
@@ -118,17 +133,21 @@ namespace ProjectC.Audio
             }
 
             CreateContainerAndAnchors();
+            CreateSfxPool();
             CreateBeds();
             CreateCityZones();
             CreatePortSources();
             CreateFerryZone();
             CreateAnnouncements();
+            CreateShipAudio();
+            CreateCrowdBarks();
             CreateFlyover();
 
             _listener = FindAnyObjectByType<AudioListener>();
             _ready = true;
             _nextAnnouncement = Time.time + Random.Range(18f, 35f);
             _nextClank = Time.time + Random.Range(6f, 12f);
+            _nextScreech = Time.time + Random.Range(9f, 18f);
             _building = false;
 
             if (_logInitialization)
@@ -141,8 +160,10 @@ namespace ProjectC.Audio
         private void Update()
         {
             float deltaTime = Time.deltaTime;
+            float gust = UpdateGust(deltaTime);
 
-            if (_windBed != null) _windBed.SetWeight(_enableWind ? WindWeight() : 0f, deltaTime);
+            if (_windBed != null) _windBed.SetWeight(_enableWind ? BaseWindWeight() : 0f, deltaTime);
+            if (_windGustBed != null) _windGustBed.SetWeight(_enableWind ? gust : 0f, deltaTime);
 
             if (!_ready)
             {
@@ -158,7 +179,8 @@ namespace ProjectC.Audio
                 return;
             }
 
-            if (_listener == null) _listener = FindAnyObjectByType<AudioListener>();
+            if (_listener == null || !_listener.isActiveAndEnabled)
+                _listener = FindAnyObjectByType<AudioListener>();
             if (_listener == null) return;
 
             Vector3 listenerPosition = _listener.transform.position;
@@ -181,6 +203,9 @@ namespace ProjectC.Audio
 
             TickAnnouncements(portWeight);
             TickPortClanks(listenerPosition, portDistance);
+            TickPortScreech(listenerPosition, portDistance);
+            if (_crowdBarks != null) _crowdBarks.Tick(listenerPosition, cityWeight);
+            TickAntiGravity();
         }
 
         /// <summary>WorldScene_0_0 выгрузили (дальний перелёт) — гасим город/порт и ждём перезагрузку.</summary>
@@ -194,11 +219,14 @@ namespace ProjectC.Audio
             _ferryStation = null;
             _dockStationSource = null;
             _announcementSource = null;
-            _padOneShotSource = null;
             _announcementVoices = System.Array.Empty<AudioClip>();
             _clankClips = System.Array.Empty<AudioClip>();
+            _screechClips = System.Array.Empty<AudioClip>();
             _pads = System.Array.Empty<Transform>();
             _zones = System.Array.Empty<AmbientZone>();
+            _crowdBarks = null;
+            _antiGravity = null;
+            _antiGravityShip = null;
 
             if (_flyover != null)
             {
@@ -240,9 +268,11 @@ namespace ProjectC.Audio
 
         private void CreateBeds()
         {
-            if (_windBed == null) _windBed = CreateBed("Bed_Wind", Load("Audio/Ambience/Wind/Amb_Wind_Loop_01"), 0.30f);
-            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.28f);
-            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.16f);
+            AudioClip wind = Load("Audio/Ambience/Wind/Amb_Wind_Loop_01");
+            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.14f);
+            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.40f);
+            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.38f);
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.24f);
         }
 
         private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
@@ -252,6 +282,36 @@ namespace ProjectC.Audio
             var bed = bedObject.AddComponent<AmbientBed>();
             bed.Initialize(clip, volume, Random.value * 30f);
             return bed;
+        }
+
+        private void CreateSfxPool()
+        {
+            if (_sfxPool != null) return;
+
+            var poolObject = new GameObject("SfxPool");
+            poolObject.transform.SetParent(transform, false);
+            _sfxPool = poolObject.AddComponent<WorldSfxPool>();
+            _sfxPool.Initialize(8, _masterVolume);
+        }
+
+        private void CreateCrowdBarks()
+        {
+            if (!_enableCity || _sfxPool == null) return;
+
+            AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
+            if (chatter.Length == 0) return;
+
+            var barkObject = new GameObject("CrowdBarks");
+            barkObject.transform.SetParent(_container, false);
+            _crowdBarks = barkObject.AddComponent<CrowdBarkEmitter>();
+            _crowdBarks.Initialize(_sfxPool, chatter, _masterVolume);
+        }
+
+        private void CreateShipAudio()
+        {
+            if (!_enableShips) return;
+            _antiGravityHumClip = Load("Audio/Ambience/Ships/Amb_Ship_AntiGrav_Loop_01");
+            _antiGravityThrusterClip = Load("Audio/Ambience/Ships/Amb_Ship_Thruster_Loop_01");
         }
 
         private void CreateCityZones()
@@ -265,16 +325,16 @@ namespace ProjectC.Audio
             var zones = new List<AmbientZone>(5);
             zones.Add(CreateZone("City_MainMarket",
                 ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
-                140f, PickLoop(walla, 0), 0.50f, chatter, 0.55f, new Vector2(9f, 22f), 85f));
+                140f, PickLoop(walla, 0), 0.70f, chatter, 0.75f, new Vector2(7f, 17f), 85f));
             zones.Add(CreateZone("City_TradeAlley",
                 ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
-                120f, PickLoop(walla, 1), 0.44f, chatter, 0.50f, new Vector2(11f, 26f), 80f));
+                120f, PickLoop(walla, 1), 0.62f, chatter, 0.68f, new Vector2(8f, 20f), 80f));
             zones.Add(CreateZone("City_FerryAlley",
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
-                110f, PickLoop(walla, 0), 0.40f, chatter, 0.46f, new Vector2(12f, 28f), 75f));
+                110f, PickLoop(walla, 0), 0.58f, chatter, 0.64f, new Vector2(9f, 21f), 75f));
             zones.Add(CreateZone("City_FarmMarket",
                 ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
-                130f, PickLoop(walla, 1), 0.46f, chatter, 0.52f, new Vector2(10f, 24f), 82f));
+                130f, PickLoop(walla, 1), 0.66f, chatter, 0.72f, new Vector2(8f, 18f), 82f));
 
             _zones = zones.ToArray();
         }
@@ -285,20 +345,10 @@ namespace ProjectC.Audio
 
             AudioClip portWalla = Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01");
             var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
-                new[] { portWalla }, 0.62f, null, 0f, Vector2.zero, 1f);
+                new[] { portWalla }, 0.78f, null, 0f, Vector2.zero, 1f);
 
             _clankClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
-
-            var oneShotObject = new GameObject("Pad_OneShots");
-            oneShotObject.transform.SetParent(_container, false);
-            _padOneShotSource = oneShotObject.AddComponent<AudioSource>();
-            _padOneShotSource.playOnAwake = false;
-            _padOneShotSource.loop = false;
-            _padOneShotSource.spatialBlend = 1f;
-            _padOneShotSource.dopplerLevel = 0f;
-            _padOneShotSource.rolloffMode = AudioRolloffMode.Linear;
-            _padOneShotSource.minDistance = 6f;
-            _padOneShotSource.maxDistance = 160f;
+            _screechClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Platform_Screech_", 1, 1);
 
             var list = new List<AmbientZone>(_zones);
             list.Add(portZone);
@@ -368,7 +418,7 @@ namespace ProjectC.Audio
 
         private void TickPortClanks(Vector3 listenerPosition, float portDistance)
         {
-            if (_padOneShotSource == null || _clankClips.Length == 0 || Time.time < _nextClank) return;
+            if (_sfxPool == null || _clankClips.Length == 0 || Time.time < _nextClank) return;
 
             if (portDistance > 300f)
             {
@@ -385,9 +435,36 @@ namespace ProjectC.Audio
             AudioClip clip = _clankClips[Random.Range(0, _clankClips.Length)];
             if (clip == null) return;
 
-            _padOneShotSource.transform.position = pad.position + Vector3.up * 1.5f;
-            _padOneShotSource.pitch = Random.Range(0.94f, 1.05f);
-            _padOneShotSource.PlayOneShot(clip, Mathf.Clamp01(0.75f * _masterVolume));
+            _sfxPool.PlayAt(pad.position + Vector3.up * 1.5f, clip,
+                Mathf.Clamp01(0.75f * _masterVolume), 180f, Random.Range(0.94f, 1.05f));
+        }
+
+        /// <summary>Дальний скрежет платформ: редко, тихо, с большой дистанцией — деталь порта.</summary>
+        private void TickPortScreech(Vector3 listenerPosition, float portDistance)
+        {
+            if (_sfxPool == null || _screechClips.Length == 0 || Time.time < _nextScreech) return;
+
+            if (portDistance > 420f)
+            {
+                _nextScreech = Time.time + 12f;
+                return;
+            }
+
+            _nextScreech = Time.time + Random.Range(10f, 24f);
+            Vector3 position = _dockStation.position;
+
+            if (_pads.Length > 0)
+            {
+                Transform pad = _pads[Random.Range(0, _pads.Length)];
+                if (pad != null) position = pad.position;
+            }
+            if (Vector3.Distance(listenerPosition, position) > 400f) return;
+
+            _sfxPool.PlayAt(position + Vector3.up * 2f,
+                _screechClips[Random.Range(0, _screechClips.Length)],
+                Mathf.Clamp01(0.55f * _masterVolume),
+                420f,
+                Random.Range(0.88f, 1f));
         }
 
         private IEnumerator AnnounceRoutine()
@@ -463,10 +540,66 @@ namespace ProjectC.Audio
             return pads.ToArray();
         }
 
-        private float WindWeight()
+        private float BaseWindWeight()
         {
             float speed = WindManager.Instance != null ? WindManager.Instance.CurrentWindSpeed : 8f;
-            return Mathf.Clamp01(0.45f + speed / 30f);
+            return Mathf.Clamp01(0.22f + speed / 55f);
+        }
+
+        /// <summary>Порывы: редкие плавные всплески поверх ровной постели, а не постоянный напор.</summary>
+        private float UpdateGust(float deltaTime)
+        {
+            if (_gustRemaining > 0f)
+            {
+                _gustRemaining -= deltaTime;
+                float t = 1f - Mathf.Clamp01(_gustRemaining / Mathf.Max(0.01f, _gustDuration));
+                return Mathf.Sin(t * Mathf.PI) * _gustStrength;
+            }
+
+            _gustCooldown -= deltaTime;
+            if (_gustCooldown > 0f) return 0f;
+
+            _gustDuration = Random.Range(1.6f, 4.2f);
+            _gustRemaining = _gustDuration;
+            _gustStrength = Random.Range(0.45f, 0.9f);
+            _gustCooldown = Random.Range(3.5f, 9f);
+            return 0f;
+        }
+
+        /// <summary>Гул антигравитационного контура на корабле локального игрока + слой Q/E.</summary>
+        private void TickAntiGravity()
+        {
+            if (_antiGravityHumClip == null && _antiGravityThrusterClip == null) return;
+
+            if (Time.time >= _nextPlayerScan)
+            {
+                _nextPlayerScan = Time.time + 2f;
+                _localPlayer = FindLocalPlayer();
+            }
+            if (_localPlayer == null) return;
+
+            ShipController ship = _localPlayer.CurrentShip;
+            if (ship == _antiGravityShip) return;
+
+            if (_antiGravity != null) Destroy(_antiGravity);
+            _antiGravity = null;
+            _antiGravityShip = ship;
+            if (ship == null) return;
+
+            _antiGravity = ship.GetComponent<ShipAntiGravityAudio>();
+            if (_antiGravity == null) _antiGravity = ship.gameObject.AddComponent<ShipAntiGravityAudio>();
+            _antiGravity.Initialize(_antiGravityHumClip, _antiGravityThrusterClip, _masterVolume);
+        }
+
+        private static NetworkPlayer FindLocalPlayer()
+        {
+            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < players.Length; i++)
+            {
+                NetworkPlayer player = players[i];
+                if (player != null && player.IsSpawned && player.IsOwner) return player;
+            }
+            return null;
         }
 
         private static float DistanceWeight(float distance, float inner, float outer)

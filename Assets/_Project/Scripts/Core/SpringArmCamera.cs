@@ -238,6 +238,7 @@ namespace ProjectC.Core
         private float _zoomInput;
         private bool _cameraInitialized;
         private Camera _camera;
+        private AudioListener _audioListener;
 
         private ProjectC.UI.ControlHintsUI _cachedControlHintsUI;
         private Canvas _cachedCanvas;
@@ -559,6 +560,7 @@ namespace ProjectC.Core
 
             SnapCameraToPosition();
             CreateControlHintsUI();
+            EnsureAudioListener();
             _cameraInitialized = true;
 
             Billboard.ActiveCamera = transform;
@@ -597,8 +599,42 @@ namespace ProjectC.Core
 
         private void OnDestroy()
         {
+            ReleaseAudioListener();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+        }
+
+        /// <summary>
+        /// T-SOUND03: слушатель обязан ехать с камерой игрока. В проекте единственный
+        /// AudioListener исторически висел на MainCamera в BootstrapScene (позиция меню,
+        /// ~200 км от PRIMUM), поэтому все 3D-источники были недостижимы. Здесь камера
+        /// игрока забирает слушатель, а прежние (меню) выключаются до её уничтожения.
+        /// </summary>
+        private void EnsureAudioListener()
+        {
+            _audioListener = GetComponent<AudioListener>();
+            if (_audioListener == null) _audioListener = gameObject.AddComponent<AudioListener>();
+            _audioListener.enabled = true;
+
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] != null && listeners[i] != _audioListener) listeners[i].enabled = false;
+            }
+        }
+
+        private void ReleaseAudioListener()
+        {
+            if (_audioListener == null) return;
+            _audioListener.enabled = false;
+
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] == null || listeners[i] == _audioListener) continue;
+                listeners[i].enabled = true;
+                break;
+            }
         }
 
         private void Start()

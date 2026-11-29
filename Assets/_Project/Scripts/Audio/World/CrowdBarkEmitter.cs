@@ -1,0 +1,77 @@
+using ProjectC.World.NpcPrimum;
+using UnityEngine;
+
+namespace ProjectC.Audio
+{
+    /// <summary>
+    /// Голоса реальной толпы PRIMUM (T-SOUND03): изредка берёт NPC рядом со слушателем
+    /// и проигрывает короткую реплику в его точке. Частота растёт с AliveCount, поэтому
+    /// густой рынок звучит чаще пустой улицы. Источники — общий <see cref="WorldSfxPool"/>.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CrowdBarkEmitter : MonoBehaviour
+    {
+        private const float BarkRadius = 45f;
+
+        private WorldSfxPool _pool;
+        private AudioClip[] _clips = System.Array.Empty<AudioClip>();
+        private PrimumNpcCrowdDirector _crowd;
+        private float _master = 1f;
+        private float _nextBark;
+        private float _nextCrowdScan;
+
+        public void Initialize(WorldSfxPool pool, AudioClip[] clips, float master)
+        {
+            _pool = pool;
+            _clips = clips ?? System.Array.Empty<AudioClip>();
+            _master = Mathf.Clamp01(master);
+            _nextBark = Time.time + Random.Range(1f, 3f);
+        }
+
+        public void Tick(Vector3 listenerPosition, float cityWeight)
+        {
+            if (_pool == null || _clips.Length == 0) return;
+
+            if (cityWeight <= 0.05f)
+            {
+                _nextBark = Time.time + 2f;
+                return;
+            }
+            if (Time.time < _nextBark) return;
+
+            if (_crowd == null && Time.time >= _nextCrowdScan)
+            {
+                _nextCrowdScan = Time.time + 5f;
+                _crowd = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+            }
+            if (_crowd == null) return;
+
+            var npcs = _crowd.Npcs;
+            if (npcs == null || npcs.Count == 0) return;
+
+            float density = Mathf.Clamp01(_crowd.AliveCount / 300f);
+            _nextBark = Time.time + Random.Range(0.8f, 1.9f) / (0.6f + density);
+
+            float sqrRadius = BarkRadius * BarkRadius;
+            int played = 0;
+            int count = npcs.Count;
+            int start = Random.Range(0, count);
+
+            for (int i = 0; i < count && played < 2; i++)
+            {
+                PrimumCrowdNpc npc = npcs[(start + i) % count];
+                if (npc == null || !npc.isActiveAndEnabled) continue;
+
+                Vector3 position = npc.transform.position;
+                if (Vector3.SqrMagnitude(position - listenerPosition) > sqrRadius) continue;
+
+                _pool.PlayAt(position + Vector3.up * 1.6f,
+                    _clips[Random.Range(0, _clips.Length)],
+                    0.55f * _master,
+                    BarkRadius,
+                    Random.Range(0.92f, 1.06f));
+                played++;
+            }
+        }
+    }
+}

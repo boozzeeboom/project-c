@@ -11,6 +11,7 @@ namespace ProjectC.Editor.Audio
     public static class AmbientImportSettingsApplier
     {
         private const string AmbienceRoot = "Assets/_Project/Resources/Audio/Ambience";
+        private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
 
         private static readonly string[] LoopMarkers =
         {
@@ -18,6 +19,8 @@ namespace ProjectC.Editor.Audio
             "Amb_Port_Walla_Loop",
             "Amb_Wind_Loop",
             "Amb_Ship_Engine_Loop",
+            "Amb_Ship_AntiGrav_Loop",
+            "Amb_Ship_Thruster_Loop",
         };
 
         private static readonly string[] MonoMarkers =
@@ -26,6 +29,8 @@ namespace ProjectC.Editor.Audio
             "Amb_Port_Clank_",
             "Amb_City_Chatter_",
             "Amb_Ship_Engine_Loop",
+            "Amb_Ship_AntiGrav_Loop",
+            "Amb_Ship_Thruster_Loop",
         };
 
         [MenuItem("Tools/Project C/Audio/Apply Ambience Import Settings")]
@@ -63,6 +68,39 @@ namespace ProjectC.Editor.Audio
             }
 
             Debug.Log("[AmbientImport] Обновлено клипов: " + changed);
+
+            ApplyUi();
+        }
+
+        private static void ApplyUi()
+        {
+            if (!AssetDatabase.IsValidFolder(UiRoot)) return;
+
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { UiRoot });
+            int changed = 0;
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".mp3")) continue;
+
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.quality = 0.8f;
+                settings.preloadAudioData = true;
+
+                importer.defaultSampleSettings = settings;
+                importer.loadInBackground = false;
+                importer.forceToMono = true;
+                importer.SaveAndReimport();
+                changed++;
+            }
+
+            Debug.Log("[AmbientImport] UI клипов: " + changed);
         }
 
         private static bool ContainsAny(string path, string[] markers)

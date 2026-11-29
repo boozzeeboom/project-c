@@ -40,7 +40,7 @@ namespace ProjectC.Audio
                 source.spatialBlend = 1f;
                 source.dopplerLevel = 1f;
                 source.rolloffMode = AudioRolloffMode.Linear;
-                source.minDistance = 25f;
+                source.minDistance = 20f;
                 source.maxDistance = MaxDistance;
                 source.volume = 0f;
                 if (clip != null)
@@ -77,7 +77,7 @@ namespace ProjectC.Audio
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
                     target = Mathf.Clamp01(0.25f + speed / 25f) * _master;
-                    source.pitch = Mathf.Lerp(0.85f, 1.15f, Mathf.Clamp01(speed / 35f));
+                    source.pitch = Mathf.Lerp(0.72f, 0.95f, Mathf.Clamp01(speed / 35f));
                 }
 
                 _currentVolumes[i] = Mathf.Lerp(_currentVolumes[i], target, smoothing);

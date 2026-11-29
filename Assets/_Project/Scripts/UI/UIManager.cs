@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace ProjectC.UI
 {
@@ -37,6 +39,8 @@ namespace ProjectC.UI
         public AudioClip ErrorSound;
 
         private AudioSource _audioSource;
+        private float _lastClickTime;
+        private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>();
 
         /// <summary>
         /// Стек открытых UI панелей (верхняя = последняя в списке)
@@ -82,6 +86,12 @@ namespace ProjectC.UI
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
             _audioSource.outputAudioMixerGroup = null;
+
+            // T-SOUND03: клипы UI лежат в Resources, ссылки в сцене не нужны.
+            if (ClickSound == null) ClickSound = Resources.Load<AudioClip>("Audio/UI/Ui_Click_01");
+            if (OpenSound == null) OpenSound = Resources.Load<AudioClip>("Audio/UI/Ui_Open_01");
+            if (CloseSound == null) CloseSound = Resources.Load<AudioClip>("Audio/UI/Ui_Close_01");
+            if (ErrorSound == null) ErrorSound = Resources.Load<AudioClip>("Audio/UI/Ui_Error_01");
             Debug.Log("[UIManager] Awake complete");
         }
 
@@ -96,6 +106,7 @@ namespace ProjectC.UI
             }
 
             HandleGlobalInput();
+            HandleUiClickSound();
         }
 
         /// <summary>
@@ -453,7 +464,32 @@ namespace ProjectC.UI
         /// </summary>
         public void PlayClick()
         {
+            // Глобальный клик и явный PlayClick у кнопки не должны дублироваться.
+            if (Time.unscaledTime - _lastClickTime < 0.08f) return;
+            _lastClickTime = Time.unscaledTime;
             PlaySound(ClickSound);
+        }
+
+        /// <summary>
+        /// Единый клик UI для uGUI-элементов: не требует правок в каждой кнопке.
+        /// UI Toolkit-панели обрабатываются отдельным этапом.
+        /// </summary>
+        private void HandleUiClickSound()
+        {
+            if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
+            EventSystem eventSystem = EventSystem.current;
+            if (eventSystem == null) return;
+
+            var pointer = new PointerEventData(eventSystem) { position = Mouse.current.position.ReadValue() };
+            UiRaycastResults.Clear();
+            eventSystem.RaycastAll(pointer, UiRaycastResults);
+
+            for (int i = 0; i < UiRaycastResults.Count; i++)
+            {
+                if (UiRaycastResults[i].gameObject.GetComponentInParent<Selectable>() == null) continue;
+                PlayClick();
+                return;
+            }
         }
 
         /// <summary>

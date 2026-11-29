@@ -27,7 +27,8 @@ Play Mode не запускался — приёмку выполняет пол
 
 Банк:
 
-- `Assets/_Project/Data/Audio/FootstepSoundBank.asset` — запись `Metal`, 4 клипа,
+- `Assets/_Project/Data/Audio/FootstepSoundBank.asset` — запись `Metal`, **2 клипа** (02 и 03:
+  два близких чистых удара; 01 и 04 — глухой удар и скрип, оставлены в файлах, но в банк не входят),
   `Volume = 1`, `Pitch = 1`.
 
 ## Код

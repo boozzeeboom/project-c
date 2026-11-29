@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd4c32010a83f14b9d18c50cf28f45d, type: 3}
+  m_Name: FootstepSoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.FootstepSoundBank
+  _entries:
+  - Surface: 1
+    Volume: 1
+    Pitch: 1
+    Clips:
+    - {fileID: 8300000, guid: 529bf7524057a784eb209da72165e56b, type: 3}
+    - {fileID: 8300000, guid: df717fe7ac3189e479ff806655d8ef55, type: 3}
+    - {fileID: 8300000, guid: df5b4810ac6bd8a4ca793cbe3222ef57, type: 3}
+    - {fileID: 8300000, guid: aeaba7e1c41732b469b8fa724d257713, type: 3}

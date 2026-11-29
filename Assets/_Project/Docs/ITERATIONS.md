@@ -3486,3 +3486,13 @@ Floating Origin. Пользователь указал, что симптом т
 
 ---
 
+## 2026-11-29 — Шаги игрока по металлу (звук)
+
+Добавлены 4 вариации шага по стальной палубе, банк поверхностей и `FootstepAudioController`
+на `NetworkPlayer.prefab`: шаги идут по фазам анимации (измерены: ходьба 0.030/0.485,
+бег 0.110/0.605), металл определяется по `ShipController`/материалам/`FootstepSurfaceMarker`,
+приземление на металл звучит отдельно. Unity compile — **No compile errors**.
+Play Mode и приёмку выполняет пользователь.
+
+**Документация:** `docs/world/sound/01_PLAYER_FOOTSTEPS.md`, журнал — `docs/world/sound/ITERATIONS.md`.
+

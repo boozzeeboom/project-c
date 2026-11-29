@@ -3490,9 +3490,10 @@ Floating Origin. Пользователь указал, что симптом т
 
 Добавлены 4 вариации шага по стальной палубе, банк поверхностей и `FootstepAudioController`
 на обоих игровых префабах (`NetworkPlayer.prefab` и `FloatingOrigin/NetworkPlayer_GlobalPilot.prefab`
-— в Play спавнится второй): шаги идут по фазам анимации (измерены: ходьба 0.030/0.485,
-бег 0.110/0.605), металл определяется по `ShipController`/`ParomTrolley`/материалам/
-`FootstepSurfaceMarker`, приземление на металл звучит отдельно. Unity compile — **No compile errors**.
+— в Play спавнится второй): шаги синхронизированы с **реальной постановкой Humanoid-стоп**
+(`LeftFoot`/`RightFoot`, контакт по высоте кости), металл определяется по
+`ShipController`/`ParomTrolley`/материалам/`FootstepSurfaceMarker`, приземление на металл звучит
+отдельно, мастер-громкость **0.35** (было слишком громко). Unity compile — **No compile errors**.
 Play Mode и приёмку выполняет пользователь.
 
 **Документация:** `docs/world/sound/01_PLAYER_FOOTSTEPS.md`, журнал — `docs/world/sound/ITERATIONS.md`.

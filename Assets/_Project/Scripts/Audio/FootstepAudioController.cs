@@ -6,7 +6,7 @@ using Random = UnityEngine.Random;
 namespace ProjectC.Audio
 {
     /// <summary>
-    /// Шаги игрока: синхронизированы с фазами анимации ходьбы/бега и играют звук
+    /// Шаги игрока: синхронизированы с реальной постановкой стоп (Humanoid-кости LeftFoot/RightFoot) и играют звук
     /// только для той поверхности, на которой стоит персонаж.
     /// Металл определяется по ShipController в предках коллайдера, по имени материала
     /// или по FootstepSurfaceMarker. Остальные поверхности добавляются в FootstepSoundBank.
@@ -24,7 +24,7 @@ namespace ProjectC.Audio
         [SerializeField] private FootstepSoundBank _bank;
 
         [Tooltip("Общая громкость шагов (умножается на громкость поверхности)")]
-        [SerializeField, Range(0f, 1f)] private float _masterVolume = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float _masterVolume = 0.35f;
 
         [Tooltip("Случайный разброс громкости, чтобы шаги не звучали одинаково")]
         [SerializeField, Range(0f, 0.5f)] private float _volumeJitter = 0.1f;
@@ -32,25 +32,21 @@ namespace ProjectC.Audio
         [Tooltip("Случайный разброс питча")]
         [SerializeField, Range(0f, 0.3f)] private float _pitchJitter = 0.05f;
 
-        [Header("Синхронизация с анимацией")]
-        [Tooltip("Фазы постановки стопы в цикле ходьбы (x = левая, y = правая). " +
-                 "Измерено по HumanM@Walk01_Forward: 0.03 / 0.485")]
-        [SerializeField] private Vector2 _walkStepPhases = new Vector2(0.03f, 0.485f);
+        [Header("Синхронизация со стопами")]
+        [Tooltip("Насколько стопа должна подняться над положением покоя, чтобы детектор взвёлся (м). " +
+                 "Измерено: ходьба поднимает стопу до ~0.29, бег — до ~0.65 при покое 0.127")]
+        [SerializeField] private float _footArmOffset = 0.05f;
 
-        [Tooltip("Фазы постановки стопы в цикле бега (x = левая, y = правая). " +
-                 "Измерено по HumanM@Sprint01_Forward: 0.11 / 0.605")]
-        [SerializeField] private Vector2 _sprintStepPhases = new Vector2(0.11f, 0.605f);
-
-        [Tooltip("Speed, выше которого используется набор фаз бега")]
-        [SerializeField] private float _runSpeedThreshold = 8f;
+        [Tooltip("Высота стопы над положением покоя, на которой засчитывается касание палубы (м)")]
+        [SerializeField] private float _footContactOffset = 0.015f;
 
         [Tooltip("Минимальный интервал между шагами (с)")]
-        [SerializeField] private float _minStepInterval = 0.16f;
+        [SerializeField] private float _minStepInterval = 0.10f;
 
         [Tooltip("Минимальное значение параметра Speed, при котором персонаж считается идущим")]
         [SerializeField] private float _minAnimatorSpeed = 0.1f;
 
-        [Tooltip("Запасной режим без аниматора: шаг каждые N метров")]
+        [Tooltip("Запасной режим без Humanoid-костей: шаг каждые N метров")]
         [SerializeField] private float _fallbackStepDistance = 1.8f;
 
         [Header("Поверхность")]
@@ -76,7 +72,7 @@ namespace ProjectC.Audio
         [SerializeField] private float _landingMinAirTime = 0.15f;
 
         [Tooltip("Громкость приземления относительно шага")]
-        [SerializeField] private float _landingVolumeScale = 1.25f;
+        [SerializeField] private float _landingVolumeScale = 1f;
 
         [Tooltip("Питч приземления относительно шага")]
         [SerializeField] private float _landingPitchScale = 0.9f;
@@ -92,8 +88,11 @@ namespace ProjectC.Audio
         private float _nextProbeTime;
         private float _lastStepTime = -10f;
 
-        private float _previousNormalizedTime = -1f;
-        private int _lastStateHash;
+        private Transform _leftFoot;
+        private Transform _rightFoot;
+        private bool _leftFootArmed;
+        private bool _rightFootArmed;
+        private float _footRestY = float.NaN;
 
         private bool _wasGrounded = true;
         private float _airTime;
@@ -146,8 +145,8 @@ namespace ProjectC.Audio
             if (!grounded)
             {
                 _airTime += dt;
-                _previousNormalizedTime = -1f;
-                _lastStateHash = 0;
+                _leftFootArmed = false;
+                _rightFootArmed = false;
             }
             else
             {
@@ -168,49 +167,78 @@ namespace ProjectC.Audio
 
         private void ResetTransientState()
         {
-            _previousNormalizedTime = -1f;
-            _lastStateHash = 0;
             _wasGrounded = false;
             _airTime = 0f;
             _distanceSinceStep = 0f;
             _lastPosition = transform.position;
+            _leftFootArmed = false;
+            _rightFootArmed = false;
         }
 
         private void UpdateStepTiming()
         {
-            if (_animator == null || !_hasSpeedParameter)
+            if (_animator == null)
             {
                 UpdateDistanceStep();
                 return;
             }
 
-            float speed = _animator.GetFloat(s_speedHash);
-            if (speed <= _minAnimatorSpeed)
+            bool moving;
+            if (_hasSpeedParameter)
             {
-                _previousNormalizedTime = -1f;
-                _lastStateHash = 0;
+                moving = _animator.GetFloat(s_speedHash) > _minAnimatorSpeed;
+            }
+            else
+            {
+                Vector3 delta = transform.position - _lastPosition;
+                delta.y = 0f;
+                moving = delta.sqrMagnitude > 0.0000001f;
+            }
+
+            if (_leftFoot == null || _rightFoot == null)
+            {
+                if (moving) UpdateDistanceStep();
                 return;
             }
 
-            AnimatorStateInfo state = _animator.GetCurrentAnimatorStateInfo(0);
-            float normalizedTime = state.normalizedTime;
-            Vector2 stepPhases = speed > _runSpeedThreshold ? _sprintStepPhases : _walkStepPhases;
+            float leftY = FootLocalY(_leftFoot);
+            float rightY = FootLocalY(_rightFoot);
 
-            if (state.shortNameHash != _lastStateHash)
+            if (!moving)
             {
-                _lastStateHash = state.shortNameHash;
-                _previousNormalizedTime = normalizedTime;
+                // Положение покоя калибруем по стоящей позе (или по минимальной стопе в движении).
+                if (float.IsNaN(_footRestY)) _footRestY = Mathf.Min(leftY, rightY);
+                _leftFootArmed = false;
+                _rightFootArmed = false;
                 return;
             }
 
-            if (_previousNormalizedTime >= 0f &&
-                (CrossedPhase(_previousNormalizedTime, normalizedTime, stepPhases.x) ||
-                 CrossedPhase(_previousNormalizedTime, normalizedTime, stepPhases.y)))
+            if (float.IsNaN(_footRestY)) _footRestY = Mathf.Min(leftY, rightY);
+
+            float contactY = _footRestY + _footContactOffset;
+            float armY = _footRestY + _footArmOffset;
+            DetectFootPlant(leftY, ref _leftFootArmed, contactY, armY);
+            DetectFootPlant(rightY, ref _rightFootArmed, contactY, armY);
+        }
+
+        /// <summary>Шаг засчитывается, когда поднятая стопа входит в зону контакта (касание палубы).</summary>
+        private void DetectFootPlant(float footY, ref bool armed, float contactY, float armY)
+        {
+            if (footY > armY)
             {
-                PlayStep(1f, 1f, enforceCooldown: true);
+                armed = true;
+                return;
             }
 
-            _previousNormalizedTime = normalizedTime;
+            if (!armed || footY > contactY) return;
+
+            armed = false;
+            PlayStep(1f, 1f, enforceCooldown: true);
+        }
+
+        private float FootLocalY(Transform foot)
+        {
+            return transform.InverseTransformPoint(foot.position).y;
         }
 
         private void UpdateDistanceStep()
@@ -225,13 +253,6 @@ namespace ProjectC.Audio
 
             _distanceSinceStep = 0f;
             PlayStep(1f, 1f, enforceCooldown: true);
-        }
-
-        /// <summary>Пересечение фазы с учётом перехода normalizedTime через 1 → 0.</summary>
-        private static bool CrossedPhase(float from, float to, float phase)
-        {
-            if (to < from) return phase > from || phase <= to;
-            return from < phase && phase <= to;
         }
 
         private void PlayStep(float volumeScale, float pitchScale, bool enforceCooldown)
@@ -325,6 +346,21 @@ namespace ProjectC.Audio
             _animator = FindAnimatorWithController();
             _animatorReacquireAt = Time.unscaledTime + 0.5f;
             _hasSpeedParameter = HasSpeedParameter(_animator);
+            CacheFootBones();
+        }
+
+        /// <summary>Кости стоп Humanoid-модели; по ним шаг синхронизируется с реальной постановкой ноги.</summary>
+        private void CacheFootBones()
+        {
+            _leftFoot = null;
+            _rightFoot = null;
+            _leftFootArmed = false;
+            _rightFootArmed = false;
+            _footRestY = float.NaN;
+
+            if (_animator == null || !_animator.isHuman) return;
+            _leftFoot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            _rightFoot = _animator.GetBoneTransform(HumanBodyBones.RightFoot);
         }
 
         private Animator FindAnimatorWithController()

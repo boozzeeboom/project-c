@@ -1598,8 +1598,12 @@ namespace ProjectC.AI
             IDamageTarget best = null;
             float bestDistSq = range * range;
             if (NetworkManager.Singleton == null) return null;
-            foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: ConnectedClientsList — IReadOnlyList; foreach по интерфейсу боксует
+            // энумератор (~40 Б на вызов). Индексный цикл не аллоцирует.
+            var clients = NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var client = clients[i];
                 if (client?.PlayerObject == null) continue;
                 var tgt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                 if (tgt == null || !tgt.IsAlive()) continue;
@@ -1622,8 +1626,11 @@ namespace ProjectC.AI
             // 1. Ищем игроков (всегда hostile).
             if (NetworkManager.Singleton != null)
             {
-                foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+                // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+                var clients = NetworkManager.Singleton.ConnectedClientsList;
+                for (int i = 0; i < clients.Count; i++)
                 {
+                    var client = clients[i];
                     if (client?.PlayerObject == null) continue;
                     var pt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                     if (pt == null || !pt.IsAlive()) continue;

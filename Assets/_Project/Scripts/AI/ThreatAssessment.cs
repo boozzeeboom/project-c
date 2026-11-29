@@ -88,8 +88,11 @@ namespace ProjectC.AI
         {
             if (Unity.Netcode.NetworkManager.Singleton == null) return false;
             float rangeSq = range * range;
-            foreach (var client in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var client = clients[i];
                 if (client?.PlayerObject == null) continue;
                 var pt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                 if (pt == null || !pt.IsAlive()) continue;
@@ -107,8 +110,11 @@ namespace ProjectC.AI
             float total = 0f;
             if (Unity.Netcode.NetworkManager.Singleton == null) return total;
             float rangeSq = range * range;
-            foreach (var client in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var client = clients[i];
                 if (client?.PlayerObject == null) continue;
                 var pt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                 if (pt == null || !pt.IsAlive()) continue;

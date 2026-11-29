@@ -606,8 +606,12 @@ namespace ProjectC.Stats
             const float MaxWalkDeltaPerFixedUpdate = 5.0f; // 5 m/frame = 250 m/s — всё равно слишком быстро
 
 
-            foreach (var clientId in NetworkManager.Singleton.ConnectedClientsIds)
+            // T-PERF28: ConnectedClientsIds — IReadOnlyList; foreach по интерфейсу боксует
+            // энумератор (~35 Б на вызов, 18 вызовов/кадр в замере 30.11).
+            var connectedIds = NetworkManager.Singleton.ConnectedClientsIds;
+            for (int i = 0; i < connectedIds.Count; i++)
             {
+                var clientId = connectedIds[i];
                 var player = NetworkManager.Singleton.ConnectedClients[clientId]?.PlayerObject;
                 if (player == null) continue;
                 var netPlayer = player.GetComponent<NetworkPlayer>();

@@ -58,3 +58,16 @@
 ### Запреты соблюдены
 
 - Террейн никогда не выключается (кода выключения нет конструкцией). Стриминг/`loadRadius` не тронуты. Нет второго `NetworkManager`, `ClientSceneLoader`/`ScenePlacedObjectSpawner` не тронуты. `.meta`/`.asmdef` руками не писались. Мировые `Vector3` между кадрами не хранятся.
+
+## 2026-11-30 — T-PERF28: боксинг энумератора в NPC/Stats (партия 1)
+
+Захват `ProjectC_client_2026-11-30_00-43-56.data`: PlayerLoop p50 29.9 ms, физика 10.15 ms (30.9%), рендер 6.67 ms;
+GC 16.1 KB/кадр. Разбор — `30112026/00_CAPTURE_2026-11-30_ANALYSIS.md`.
+
+Сделано (без изменения поведения): `foreach` по `IReadOnlyList` (`ConnectedClientsList`/`ConnectedClientsIds`)
+заменён индексными циклами в `NpcBrain` (2), `NpcSocialBrain` (4), `ThreatAssessment` (2), `StatsServer` (1).
+Это убирает бокс `List<T>.Enumerator` (~35–40 Б) на каждом тике: ~2.5 KB/кадр в установившемся режиме,
+в замере `AI.NpcBrain.Update` до 4.3 KB/кадр. Детали — `30112026/01_T_PERF28_GC_BOXING.md`.
+
+Компиляция чистая, Play Mode агентом не запускался. Следующая партия — физика/матрица коллизий,
+парковочная `MainCamera`, shader-billboard, NavTick NPC-кораблей, кэш URP-pass.

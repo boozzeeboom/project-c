@@ -295,8 +295,11 @@ namespace ProjectC.AI
             if (_brain.CurrentState != NpcBrain.BrainState.Idle) return false;
 
             if (Unity.Netcode.NetworkManager.Singleton == null) return false;
-            foreach (var client in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var client = clients[i];
                 if (client?.PlayerObject == null) continue;
                 if (!VengeanceMemory.Instance.HasVengeance(faction.CombatKey, client.ClientId)) continue;
                 var pt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
@@ -318,8 +321,11 @@ namespace ProjectC.AI
             if (!enableGrudgeMemory) return false;
             if (_brain.CurrentState != NpcBrain.BrainState.Idle) return false;
             if (Unity.Netcode.NetworkManager.Singleton == null) return false;
-            foreach (var client in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var client = clients[i];
                 if (client?.PlayerObject == null) continue;
                 if (!_grudgeTable.HasGrudge(client.ClientId)) continue;
                 var pt = client.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
@@ -885,8 +891,11 @@ namespace ProjectC.AI
         {
             if (target == null) return 0;
             if (Unity.Netcode.NetworkManager.Singleton == null) return 0;
-            foreach (var c in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var c = clients[i];
                 if (c?.PlayerObject == null) continue;
                 var pt = c.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                 if (pt != null && (UnityEngine.Object)pt == (UnityEngine.Object)target) return c.ClientId;
@@ -1129,8 +1138,11 @@ namespace ProjectC.AI
             IDamageTarget best = null;
             float bestD = range * range;
             if (Unity.Netcode.NetworkManager.Singleton == null) return null;
-            foreach (var c in Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList)
+            // T-PERF28: индексный цикл вместо foreach по IReadOnlyList (бокс энумератора).
+            var clients = Unity.Netcode.NetworkManager.Singleton.ConnectedClientsList;
+            for (int i = 0; i < clients.Count; i++)
             {
+                var c = clients[i];
                 if (c?.PlayerObject == null) continue;
                 var pt = c.PlayerObject.GetComponent<ProjectC.Combat.PlayerTarget>();
                 if (pt == null || !pt.IsAlive()) continue;

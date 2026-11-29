@@ -32,11 +32,11 @@
 
 **Задача:** после T-FO09U (навмеш PRIMUM в кадре города) пользователь сообщил, что джиттер `PRIMUM_NPC_CROWD` и `NPC_PRIMUM_MERCHANTS` сохранился.
 
-**Что установлено по логу `Logs/Editor.log`:** FO работает — `[T-FO06CY] Controlled rebase completed: translation=(-39936,-2560,-39936)`, мир у нуля (`[PRIMUM/Lights]` печатает локальную позицию камеры, `localFocus=(126,-79,171)`). Толпа спавнится 100/100, `PerfNavAudit` держит торговцев на меше (off-mesh только 6 неактивных Q001). Значит джиттер не от координат и не от навмеш-запроса.
+**Что установлено по логу `Logs/Editor.log`:** FO работает — `[T-FO06CY] Controlled rebase completed: translation=(-39936,-2560,-39936)`, мир у нуля (`[PRIMUM/Lights]` печатает локальную позицию камеры, `localFocus=(126,-79,171)`). Толпа спавнится 100/100, `PerfNavAudit` держит торговцев на меше (off-mesh только 6 неактивных Q001). Тогда было записано «джиттер не от координат» — **вывод оказался неверным**: 29.11 замером найдено, что тряску даёт большой (`~40 км`) предок в цепочке меша, а не world-позиция NPC (см. итерацию T-JITTER-NPC от 2026-11-29).
 
 **Найденный дефект:** `NpcBrain.ApplyRebaseTranslation` делал `_agent.Warp(transform.position)` до того, как `NavMeshSurface` пере-добавит данные (`NavMesh.onPreUpdate`, следующий кадр). За сессию 90 нативных `Failed to create agent ... not close enough to the NavMesh`; агент оставался с досдвиговой внутренней позицией. Теперь тело на ребейзе паркуется (`_agent.enabled=false` + `_agentParkedOffMesh`), а возврат делает существующий `MaintainOffMeshAgentPark` — агент создаётся уже на сдвинутом меше под телом. Палуба/платформа/мёртвый исключены.
 
-**Диагностика:** добавлен временный runtime-зонд `ProjectC.DebugTools.NpcMotionProbe` (`Scripts/Debug/`). В Play Mode сам замеряет 35 с у 5 NPC толпы, 5 торговцев и игрока: дельту корня, `NavMeshAgent` (onMesh/enabled/updatePosition/velocity), смещение кости головы относительно корня, `Visual.localPosition`, переключения агента/рендереров/аниматора, а также `WorldRoot_0_0` и FO-сдвиги. Строки `[NPCMOTION]` раз в 5 с — по ним видно, дрожит трансформ, поза или LOD. Play Mode — **NOT RUN** (за пользователем).
+**Диагностика:** добавлен временный runtime-зонд `ProjectC.DebugTools.NpcMotionProbe` (`Scripts/Debug/`). В Play Mode сам замеряет 35 с у 5 NPC толпы, 5 торговцев и игрока: дельту корня, `NavMeshAgent` (onMesh/enabled/updatePosition/velocity), смещение кости головы относительно корня, `Visual.localPosition`, переключения агента/рендереров/аниматора, а также `WorldRoot_0_0` и FO-сдвиги. Строки `[NPCMOTION]` раз в 5 с — по ним видно, дрожит трансформ, поза или LOD. Play Mode — **NOT RUN** (за пользователем). После приёмки 29.11 зонд удалён.
 
 ## Итерация от 2026-11-28 (T-FO09U — навмеш PRIMUM в кадре города: джиттер NPC и торговцев)
 
@@ -3472,9 +3472,10 @@ Floating Origin. Пользователь указал, что симптом т
 торговцев (только если NPC дальше 1 км от родителя); `Animator.cullingMode` у NPC переведён в
 `AlwaysAnimate` (замороженная поза отпускалась рывком до 27 мм).
 
-**Проверки:** Unity compile — **No compile errors**. Замеры — эдиторные, без Play Mode. Play Mode,
-скриншоты и приёмка визуала — за пользователем: ожидание по `[NPCMOTION]` — `boneMax` 1–2 мм вместо
-4–6, без событий `BONE` на 20+ мм.
+**Проверки:** Unity compile — **No compile errors**. Замеры — эдиторные, без Play Mode. Play Mode и
+визуальная приёмка — пользователем: **тряска пропала** (торговцы и толпа), этап закрыт.
+Временный зонд `NpcMotionProbe` (`[NPCMOTION]`) после приёмки удалён; при регрессии восстанавливается
+из истории `f975e899`…`551ebb4f`.
 
 **Документация:** `docs/world/floatingorigin/09U_PRIMUM_NAV_CITY_FRAME.md` (раздел «Причина тряски найдена»).
 

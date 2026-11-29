@@ -42,9 +42,13 @@ namespace ProjectC.UI
 
         private AudioSource _audioSource;
         private float _lastClickTime;
+        private float _lastPanelSoundTime;
         private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>();
         private readonly HashSet<UnityEngine.UIElements.VisualElement> _hookedUiRoots = new HashSet<UnityEngine.UIElements.VisualElement>();
+        private readonly List<UnityEngine.UIElements.UIDocument> _uiDocuments = new List<UnityEngine.UIElements.UIDocument>();
+        private readonly Dictionary<UnityEngine.UIElements.UIDocument, bool> _uiDocumentVisible = new Dictionary<UnityEngine.UIElements.UIDocument, bool>();
         private float _nextUiToolkitScan;
+        private float _nextUiVisibilityScan;
 
         /// <summary>
         /// Стек открытых UI панелей (верхняя = последняя в списке)
@@ -112,6 +116,7 @@ namespace ProjectC.UI
             HandleGlobalInput();
             HandleUiClickSound();
             HandleUiToolkitHooks();
+            HandleUiDocumentVisibility();
         }
 
         /// <summary>
@@ -520,12 +525,21 @@ namespace ProjectC.UI
             }
 
             yield return null;
-            PlaySound(OpenSound, _uiVolume * 0.8f);
+            PlayPanelSound(OpenSound, _uiVolume * 0.8f);
         }
 
         private System.Collections.IEnumerator PlayAfterFrame(AudioClip clip, float volume)
         {
             yield return null;
+            PlayPanelSound(clip, volume);
+        }
+
+        /// <summary>Открытие/закрытие панели не чаще 4 раз в секунду (UIManager + watcher).</summary>
+        private void PlayPanelSound(AudioClip clip, float volume)
+        {
+            if (clip == null) return;
+            if (Time.unscaledTime - _lastPanelSoundTime < 0.25f) return;
+            _lastPanelSoundTime = Time.unscaledTime;
             PlaySound(clip, volume);
         }
 
@@ -540,9 +554,11 @@ namespace ProjectC.UI
 
             UnityEngine.UIElements.UIDocument[] documents =
                 FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include);
+            _uiDocuments.Clear();
             for (int i = 0; i < documents.Length; i++)
             {
                 UnityEngine.UIElements.UIDocument document = documents[i];
+                if (document != null) _uiDocuments.Add(document);
                 UnityEngine.UIElements.VisualElement root = null;
                 if (document != null)
                 {
@@ -563,6 +579,47 @@ namespace ProjectC.UI
                 element = element.parent;
 
             if (element != null) PlayClick();
+        }
+
+        /// <summary>
+        /// Универсальный watcher UI Toolkit-окон: открытие/закрытие звучит там, где окно
+        /// реально стало видимым/скрытым, без правок в каждом окне.
+        /// </summary>
+        private void HandleUiDocumentVisibility()
+        {
+            if (Time.unscaledTime < _nextUiVisibilityScan) return;
+            _nextUiVisibilityScan = Time.unscaledTime + 0.25f;
+
+            for (int i = 0; i < _uiDocuments.Count; i++)
+            {
+                UnityEngine.UIElements.UIDocument document = _uiDocuments[i];
+                if (document == null) continue;
+
+                bool visible = IsDocumentVisible(document);
+                if (!_uiDocumentVisible.TryGetValue(document, out bool wasVisible))
+                {
+                    _uiDocumentVisible[document] = visible;
+                    continue;
+                }
+                if (visible == wasVisible) continue;
+
+                _uiDocumentVisible[document] = visible;
+                if (visible) PlayPanelSound(OpenSound, _uiVolume * 0.7f);
+                else PlayPanelSound(CloseSound, _uiVolume * 0.6f);
+            }
+        }
+
+        private static bool IsDocumentVisible(UnityEngine.UIElements.UIDocument document)
+        {
+            if (document == null || !document.isActiveAndEnabled) return false;
+
+            UnityEngine.UIElements.VisualElement root;
+            try { root = document.rootVisualElement; }
+            catch { return false; }
+            if (root == null || root.panel == null) return false;
+
+            return root.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None
+                && root.resolvedStyle.visibility == UnityEngine.UIElements.Visibility.Visible;
         }
 
         // ==================== HELPERS ====================

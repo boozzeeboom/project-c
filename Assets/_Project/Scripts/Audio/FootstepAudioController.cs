@@ -97,6 +97,13 @@ namespace ProjectC.Audio
         private bool _wasGrounded = true;
         private float _airTime;
 
+        /// <summary>T-SOUND06: ручка для runtime-тюнера (префаб хранит своё значение).</summary>
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set => _masterVolume = Mathf.Clamp01(value);
+        }
+
         private Vector3 _lastPosition;
         private float _distanceSinceStep;
 

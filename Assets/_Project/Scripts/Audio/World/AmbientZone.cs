@@ -23,6 +23,17 @@ namespace ProjectC.Audio
         private float _master = 1f;
         private float _loopGain = 1f;
         private float _oneShotGain = 1f;
+        private float _densityGain = 1f;
+        private float _radius = 1f;
+
+        public float Radius => _radius;
+
+        /// <summary>T-SOUND06: 0..1 от реальной плотности NPC у зоны; 0 — пустая улица молчит.</summary>
+        public float DensityGain
+        {
+            get => _densityGain;
+            set => _densityGain = Mathf.Clamp01(value);
+        }
 
         public float Master
         {
@@ -57,6 +68,7 @@ namespace ProjectC.Audio
         {
             name = "Zone_" + zoneId;
             _master = Mathf.Max(0f, master);
+            _radius = Mathf.Max(1f, radius);
             _oneShots = oneShots ?? System.Array.Empty<AudioClip>();
             _oneShotVolume = oneShotVolume;
             _oneShotRadius = Mathf.Max(1f, oneShotRadius);
@@ -120,7 +132,7 @@ namespace ProjectC.Audio
                 AudioSource source = _loopSources[i];
                 if (source == null) continue;
 
-                float target = _loopVolumes[i] * _master * _loopGain;
+                float target = _loopVolumes[i] * _master * _loopGain * _densityGain;
                 float smoothing = 1f - Mathf.Exp(-2f * deltaTime);
                 _loopCurrent[i] = Mathf.Lerp(_loopCurrent[i], target, smoothing);
                 source.volume = _loopCurrent[i];
@@ -140,7 +152,8 @@ namespace ProjectC.Audio
             if (clip == null) return;
 
             _oneShotSource.pitch = Random.Range(0.96f, 1.04f);
-            _oneShotSource.PlayOneShot(clip, Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain));
+            _oneShotSource.PlayOneShot(clip,
+                Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain * _densityGain));
         }
     }
 }

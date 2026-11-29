@@ -85,7 +85,9 @@ namespace ProjectC.Audio
         private float _gustCooldown;
         private float _nextPlayerScan;
         private float _nextListenerFix;
+        private float _nextDensityScan;
         private NetworkPlayer _localPlayer;
+        private PrimumNpcCrowdDirector _crowdDirector;
         private bool _ready;
         private bool _building;
         private float _nextBuildAttempt;
@@ -187,14 +189,18 @@ namespace ProjectC.Audio
             float deltaTime = Time.deltaTime;
             float gust = UpdateGust(deltaTime);
 
-            if (_windBed != null) _windBed.SetWeight(_enableWind ? BaseWindWeight() : 0f, deltaTime);
-            if (_windGustBed != null) _windGustBed.SetWeight(_enableWind ? gust : 0f, deltaTime);
-
             if (Time.time >= _nextListenerFix)
             {
                 _nextListenerFix = Time.time + 1f;
                 MaintainAudioListener();
             }
+
+            // T-SOUND06: в главном меню игрока нет — ветер и эмбиент молчат.
+            bool gameplayActive = _localPlayer != null;
+            if (_windBed != null)
+                _windBed.SetWeight(_enableWind && gameplayActive ? BaseWindWeight() : 0f, deltaTime);
+            if (_windGustBed != null)
+                _windGustBed.SetWeight(_enableWind && gameplayActive ? gust : 0f, deltaTime);
 
             if (!_ready)
             {
@@ -218,8 +224,10 @@ namespace ProjectC.Audio
 
             float cityDistance = Vector3.Distance(listenerPosition, _cityCenter.position);
             float portDistance = Vector3.Distance(listenerPosition, _dockStation.position);
-            float cityWeight = _enableCity ? DistanceWeight(cityDistance, _cityInnerRadius, _cityOuterRadius) : 0f;
-            float portWeight = _enablePort ? DistanceWeight(portDistance, _portInnerRadius, _portOuterRadius) : 0f;
+            float cityWeight = gameplayActive && _enableCity
+                ? DistanceWeight(cityDistance, _cityInnerRadius, _cityOuterRadius) : 0f;
+            float portWeight = gameplayActive && _enablePort
+                ? DistanceWeight(portDistance, _portInnerRadius, _portOuterRadius) : 0f;
 
             if (_cityBed != null) _cityBed.SetWeight(cityWeight * (1f - 0.35f * portWeight), deltaTime);
             if (_portBed != null) _portBed.SetWeight(portWeight, deltaTime);
@@ -230,13 +238,58 @@ namespace ProjectC.Audio
                 for (int i = 0; i < _zones.Length; i++) _zones[i].Tick(listenerPosition, 0.2f);
             }
 
-            if (_flyover != null && _enableShips) _flyover.Tick(listenerPosition, deltaTime);
+            if (_flyover != null && _enableShips)
+            {
+                _flyover.Muted = !gameplayActive;
+                _flyover.Tick(listenerPosition, deltaTime);
+            }
 
             if (_dispatcher != null) _dispatcher.Tick(listenerPosition, portWeight);
-            TickPortClanks(listenerPosition, portDistance);
-            TickPortScreech(listenerPosition, portDistance);
+            if (gameplayActive)
+            {
+                TickPortClanks(listenerPosition, portDistance);
+                TickPortScreech(listenerPosition, portDistance);
+            }
             if (_crowdBarks != null) _crowdBarks.Tick(listenerPosition, cityWeight);
+            if (gameplayActive && Time.time >= _nextDensityScan)
+            {
+                _nextDensityScan = Time.time + 1.5f;
+                UpdateCityCrowdDensity();
+            }
             TickAntiGravity();
+        }
+
+        /// <summary>
+        /// T-SOUND06: городская walla звучит только там, где реально есть NPC.
+        /// Пустая улица больше не «разговаривает» — плотность считается по каждой зоне.
+        /// </summary>
+        private void UpdateCityCrowdDensity()
+        {
+            if (_crowdDirector == null)
+            {
+                _crowdDirector = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+                if (_crowdDirector == null) return;
+            }
+
+            var npcs = _crowdDirector.Npcs;
+            if (npcs == null) return;
+
+            for (int z = 0; z < _zones.Length; z++)
+            {
+                AmbientZone zone = _zones[z];
+                if (zone == null || !zone.name.StartsWith("Zone_City_")) continue;
+
+                float sqrRadius = Mathf.Pow(Mathf.Min(Mathf.Max(20f, zone.Radius), 55f), 2f);
+                Vector3 center = zone.transform.position;
+                int count = 0;
+                for (int i = 0; i < npcs.Count; i++)
+                {
+                    PrimumCrowdNpc npc = npcs[i];
+                    if (npc == null || !npc.isActiveAndEnabled) continue;
+                    if (Vector3.SqrMagnitude(npc.transform.position - center) <= sqrRadius) count++;
+                }
+                zone.DensityGain = 0.12f + 0.88f * Mathf.Clamp01(count / 10f);
+            }
         }
 
         /// <summary>WorldScene_0_0 выгрузили (дальний перелёт) — гасим город/порт и ждём перезагрузку.</summary>
@@ -448,7 +501,7 @@ namespace ProjectC.Audio
             AudioClip wind = Load("Audio/Ambience/Wind/Amb_Wind_Loop_01");
             if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.5f);
             if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.45f);
-            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.2f);
+            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.07f);
             if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.18f);
         }
 
@@ -509,16 +562,16 @@ namespace ProjectC.Audio
             var zones = new List<AmbientZone>(5);
             zones.Add(CreateZone("City_MainMarket",
                 ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
-                140f, PickLoop(walla, 0), 0.44f, chatter, 0.8f, new Vector2(5f, 12f), 95f));
+                140f, PickLoop(walla, 0), 0.34f, chatter, 0.8f, new Vector2(5f, 12f), 95f));
             zones.Add(CreateZone("City_TradeAlley",
                 ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
-                120f, PickLoop(walla, 1), 0.40f, chatter, 0.76f, new Vector2(6f, 14f), 90f));
+                120f, PickLoop(walla, 1), 0.32f, chatter, 0.76f, new Vector2(6f, 14f), 90f));
             zones.Add(CreateZone("City_FerryAlley",
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
-                110f, PickLoop(walla, 0), 0.36f, chatter, 0.7f, new Vector2(7f, 16f), 85f));
+                110f, PickLoop(walla, 0), 0.30f, chatter, 0.7f, new Vector2(7f, 16f), 85f));
             zones.Add(CreateZone("City_FarmMarket",
                 ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
-                130f, PickLoop(walla, 1), 0.42f, chatter, 0.78f, new Vector2(5f, 13f), 92f));
+                130f, PickLoop(walla, 1), 0.33f, chatter, 0.78f, new Vector2(5f, 13f), 92f));
 
             _zones = zones.ToArray();
         }
@@ -559,20 +612,32 @@ namespace ProjectC.Audio
         private void CreateAnnouncements()
         {
             AudioClip[] chimes = LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Chime_", 1, 1);
-            var lines = new List<AudioClip>(16);
-            lines.AddRange(LoadMany("Audio/Ambience/Port/Dispatch", "Amb_Port_Dispatch_", 1, 10));
+            var lines = new List<AudioClip>(32);
+            AudioClip[] dispatch = Resources.LoadAll<AudioClip>("Audio/Ambience/Port/Dispatch");
+            for (int i = 0; i < dispatch.Length; i++)
+            {
+                if (dispatch[i] != null) lines.Add(dispatch[i]);
+            }
             lines.AddRange(LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Voice_", 1, 3));
             if (chimes.Length == 0 && lines.Count == 0) return;
 
-            var anchors = new List<Transform>(5);
-            if (_dockStation != null) anchors.Add(_dockStation);
-            int step = Mathf.Max(1, _pads.Length / 4);
-            for (int i = 0; i < _pads.Length && anchors.Count < 5; i += step) anchors.Add(_pads[i]);
+            var anchors = new List<Transform>(12);
+            var padNumbers = new List<int>(12);
+            if (_dockStation != null)
+            {
+                anchors.Add(_dockStation);
+                padNumbers.Add(0);
+            }
+            for (int i = 0; i < _pads.Length; i++)
+            {
+                anchors.Add(_pads[i]);
+                padNumbers.Add(PadNumber(_pads[i].name));
+            }
 
             var dispatcherObject = new GameObject("PortDispatcher");
             dispatcherObject.transform.SetParent(_container, false);
             _dispatcher = dispatcherObject.AddComponent<PortDispatcher>();
-            _dispatcher.Initialize(anchors.ToArray(), chimes, lines.ToArray(), _masterVolume);
+            _dispatcher.Initialize(anchors.ToArray(), padNumbers.ToArray(), chimes, lines.ToArray(), _masterVolume);
         }
 
         private void CreateFlyover()
@@ -679,12 +744,33 @@ namespace ProjectC.Audio
         {
             if (dockStation == null) return System.Array.Empty<Transform>();
 
-            var pads = new List<Transform>(24);
+            // T-SOUND06: только реальные Pad_01…Pad_10, без PAD-XXX_label / Pad_008-npc / Pad_013.
+            var pads = new List<Transform>(10);
+            var seen = new HashSet<int>();
             foreach (Transform child in dockStation)
             {
-                if (child.name.StartsWith("Pad_")) pads.Add(child);
+                int number = PadNumber(child.name);
+                if (number < 1 || number > 10) continue;
+                string lower = child.name.ToLowerInvariant();
+                if (lower.Contains("npc") || lower.Contains("label") || lower.Contains("collider")) continue;
+                if (child.name.Length > 4 + number.ToString().Length &&
+                    child.name.Contains("-")) continue;
+                if (!seen.Add(number)) continue;
+                pads.Add(child);
             }
+            pads.Sort((a, b) => PadNumber(a.name).CompareTo(PadNumber(b.name)));
             return pads.ToArray();
+        }
+
+        private static int PadNumber(string name)
+        {
+            if (string.IsNullOrEmpty(name) || !name.StartsWith("Pad_", System.StringComparison.Ordinal)) return 999;
+
+            string digits = name.Substring(4);
+            int end = 0;
+            while (end < digits.Length && char.IsDigit(digits[end])) end++;
+            if (end == 0) return 999;
+            return int.TryParse(digits.Substring(0, end), out int number) ? number : 999;
         }
 
         private float BaseWindWeight()

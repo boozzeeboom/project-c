@@ -22,6 +22,8 @@ namespace ProjectC.Audio
         private float _gain = 1f;
         private float _nextScan;
 
+        public bool Muted { get; set; }
+
         public float Gain
         {
             get => _gain;
@@ -89,7 +91,7 @@ namespace ProjectC.Audio
                 {
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
-                    target = Mathf.Clamp01(0.45f + speed / 30f) * _master * _gain;
+                    if (!Muted) target = Mathf.Clamp01(0.45f + speed / 30f) * _master * _gain;
                     source.pitch = Mathf.Lerp(0.66f, 0.86f, Mathf.Clamp01(speed / 35f));
                 }
 

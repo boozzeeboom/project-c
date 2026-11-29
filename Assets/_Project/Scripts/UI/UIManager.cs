@@ -147,6 +147,16 @@ namespace ProjectC.UI
             Debug.Log("[UIManager] Awake complete");
         }
 
+        /// <summary>
+        /// T-SOUND06: UIManager раньше создавался только из EscMenu/диалогов, поэтому
+        /// в главном меню UI-звуков не было. Теперь он живёт с первого кадра Play Mode.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void EnsureInPlayMode()
+        {
+            EnsureExists();
+        }
+
         private void Update()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;

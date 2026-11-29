@@ -1,4 +1,5 @@
 using ProjectC.Core;
+using ProjectC.Player;
 using ProjectC.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -42,6 +43,11 @@ namespace ProjectC.Audio.Tools
         private float _engineGain = 1f;
         private float _humGain = 1f;
         private float _thrusterGain = 1f;
+
+        // Шаги.
+        private float _stepsVolume = 0.08f;
+        private bool _stepsCaptured;
+        private FootstepAudioController _steps;
 
         // UI.
         private float _uiVolume = 0.5f;
@@ -113,6 +119,20 @@ namespace ProjectC.Audio.Tools
                 {
                     ApplyUi();
                     _uiApplied = _ui;
+                }
+                if (_steps == null) _steps = FindLocalFootsteps();
+            }
+
+            if (_steps != null)
+            {
+                if (!_stepsCaptured)
+                {
+                    _stepsVolume = _steps.MasterVolume;
+                    _stepsCaptured = true;
+                }
+                else
+                {
+                    _steps.MasterVolume = _stepsVolume;
                 }
             }
 
@@ -237,6 +257,19 @@ namespace ProjectC.Audio.Tools
             _ui.ErrorGain = _errorGain;
         }
 
+        private static FootstepAudioController FindLocalFootsteps()
+        {
+            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < players.Length; i++)
+            {
+                NetworkPlayer player = players[i];
+                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
+                FootstepAudioController steps = player.GetComponentInChildren<FootstepAudioController>();
+                if (steps != null) return steps;
+            }
+            return null;
+        }
+
         private void OnGUI()
         {
             if (!_visible) return;
@@ -285,6 +318,10 @@ namespace ProjectC.Audio.Tools
             _engineGain = Slider("Двигатель пролёта ×", _engineGain, 0f, 3f);
             _humGain = Slider("Антигравий: гул ×", _humGain, 0f, 3f);
             _thrusterGain = Slider("Антигравий: Q/E ×", _thrusterGain, 0f, 3f);
+
+            Section("Шаги игрока");
+            _stepsVolume = Slider("Громкость шагов", _stepsVolume, 0f, 1f);
+            GUILayout.Label(_steps != null ? "FootstepAudioController: найден" : "FootstepAudioController: ждём игрока", _hintStyle);
 
             Section("Интерфейс");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
@@ -418,6 +455,7 @@ namespace ProjectC.Audio.Tools
             Set("engineGain", _engineGain);
             Set("humGain", _humGain);
             Set("thrusterGain", _thrusterGain);
+            Set("stepsVolume", _stepsVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
             Set("pressGain", _pressGain);
@@ -459,6 +497,7 @@ namespace ProjectC.Audio.Tools
             _engineGain = Get("engineGain", _engineGain);
             _humGain = Get("humGain", _humGain);
             _thrusterGain = Get("thrusterGain", _thrusterGain);
+            _stepsVolume = Get("stepsVolume", _stepsVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
             _pressGain = Get("pressGain", _pressGain);
@@ -473,6 +512,8 @@ namespace ProjectC.Audio.Tools
 
             if (apply)
             {
+                _stepsCaptured = true;
+                if (_steps != null) _steps.MasterVolume = _stepsVolume;
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -499,6 +540,7 @@ namespace ProjectC.Audio.Tools
             _engineGain = 1f;
             _humGain = 1f;
             _thrusterGain = 1f;
+            _stepsVolume = 0.08f;
             _uiVolume = 0.5f;
             _hoverGain = 0.32f;
             _pressGain = 0.7f;
@@ -509,6 +551,8 @@ namespace ProjectC.Audio.Tools
             _sliderGain = 0.5f;
             _toggleGain = 0.9f;
             _errorGain = 1.2f;
+            _stepsCaptured = true;
+            if (_steps != null) _steps.MasterVolume = _stepsVolume;
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);

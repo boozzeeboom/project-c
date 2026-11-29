@@ -13,6 +13,8 @@ namespace ProjectC.Audio
     public sealed class PortDispatcher : MonoBehaviour
     {
         private AudioSource[] _speakers = System.Array.Empty<AudioSource>();
+        private int[] _speakerPads = System.Array.Empty<int>();
+        private int[] _linePads = System.Array.Empty<int>();
         private AudioClip[] _chimes = System.Array.Empty<AudioClip>();
         private AudioClip[] _lines = System.Array.Empty<AudioClip>();
         private float _master = 1f;
@@ -42,17 +44,23 @@ namespace ProjectC.Audio
             set => _master = Mathf.Max(0f, value);
         }
 
-        public void Initialize(Transform[] speakerAnchors, AudioClip[] chimes, AudioClip[] lines, float master)
+        public void Initialize(Transform[] speakerAnchors, int[] speakerPads,
+            AudioClip[] chimes, AudioClip[] lines, float master)
         {
             _master = Mathf.Max(0f, master);
             _chimes = chimes ?? System.Array.Empty<AudioClip>();
             _lines = lines ?? System.Array.Empty<AudioClip>();
+            _linePads = new int[_lines.Length];
+            for (int i = 0; i < _lines.Length; i++)
+                _linePads[i] = _lines[i] != null ? ParsePadNumber(_lines[i].name) : 0;
 
             int count = speakerAnchors != null ? speakerAnchors.Length : 0;
             _speakers = new AudioSource[count];
+            _speakerPads = new int[count];
 
             for (int i = 0; i < count; i++)
             {
+                _speakerPads[i] = speakerPads != null && i < speakerPads.Length ? speakerPads[i] : 0;
                 Transform anchor = speakerAnchors[i];
                 if (anchor == null) continue;
 
@@ -120,7 +128,16 @@ namespace ProjectC.Audio
         {
             _announcing = true;
 
-            int first = Random.Range(0, _speakers.Length);
+            if (_speakers.Length == 0 || _lines.Length == 0)
+            {
+                _announcing = false;
+                yield break;
+            }
+
+            int lineIndex = Random.Range(0, _lines.Length);
+            AudioClip line = _lines[lineIndex];
+            int pad = lineIndex < _linePads.Length ? _linePads[lineIndex] : 0;
+            int first = FindSpeaker(pad, -1);
             AudioSource speaker = _speakers[first];
             if (speaker == null)
             {
@@ -138,29 +155,58 @@ namespace ProjectC.Audio
                 }
             }
 
-            if (_lines.Length > 0)
+            if (line != null)
             {
-                AudioClip line = _lines[Random.Range(0, _lines.Length)];
-                if (line != null)
-                {
-                    speaker.PlayOneShot(line, _voiceVolume * _master);
+                speaker.PlayOneShot(line, _voiceVolume * _master);
 
-                    // Эхо-повтор на соседнем терминале — объявление «разносится» по станции.
-                    if (_speakers.Length > 1 && Random.value < 0.45f)
+                // Эхо-повтор на соседнем терминале — объявление «разносится» по станции.
+                if (_speakers.Length > 1 && Random.value < 0.45f)
+                {
+                    yield return new WaitForSeconds(Random.Range(0.35f, 0.9f));
+                    int second = FindSpeaker(0, first);
+                    AudioSource echo = _speakers[second];
+                    if (echo != null)
                     {
-                        yield return new WaitForSeconds(Random.Range(0.35f, 0.9f));
-                        int second = (first + Random.Range(1, _speakers.Length)) % _speakers.Length;
-                        AudioSource echo = _speakers[second];
-                        if (echo != null)
-                        {
-                            echo.pitch = Random.Range(0.985f, 1.015f);
-                            echo.PlayOneShot(line, _voiceVolume * 0.55f * _master);
-                        }
+                        echo.pitch = Random.Range(0.985f, 1.015f);
+                        echo.PlayOneShot(line, _voiceVolume * 0.55f * _master);
                     }
                 }
             }
 
             _announcing = false;
+        }
+
+        /// <summary>Громкоговоритель нужного пада; если пада нет — любой другой.</summary>
+        private int FindSpeaker(int pad, int exclude)
+        {
+            if (pad > 0)
+            {
+                for (int i = 0; i < _speakers.Length; i++)
+                {
+                    if (_speakerPads[i] == pad && _speakers[i] != null) return i;
+                }
+            }
+
+            int start = Random.Range(0, _speakers.Length);
+            for (int k = 0; k < _speakers.Length; k++)
+            {
+                int i = (start + k) % _speakers.Length;
+                if (_speakers[i] != null && i != exclude) return i;
+            }
+            return Mathf.Clamp(exclude >= 0 ? 0 : start, 0, Mathf.Max(0, _speakers.Length - 1));
+        }
+
+        private static int ParsePadNumber(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            int index = name.IndexOf("Pad", System.StringComparison.OrdinalIgnoreCase);
+            if (index < 0) return 0;
+
+            int i = index + 3;
+            int start = i;
+            while (i < name.Length && char.IsDigit(name[i])) i++;
+            if (i == start) return 0;
+            return int.TryParse(name.Substring(start, i - start), out int number) ? number : 0;
         }
     }
 }

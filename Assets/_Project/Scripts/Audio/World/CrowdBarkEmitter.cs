@@ -11,7 +11,7 @@ namespace ProjectC.Audio
     [DisallowMultipleComponent]
     public sealed class CrowdBarkEmitter : MonoBehaviour
     {
-        private const float BarkRadius = 55f;
+        private const float BarkRadius = 38f;
 
         private WorldSfxPool _pool;
         private AudioClip[] _clips = System.Array.Empty<AudioClip>();
@@ -82,7 +82,7 @@ namespace ProjectC.Audio
 
                 _pool.PlayAt(position + Vector3.up * 1.6f,
                     _clips[Random.Range(0, _clips.Length)],
-                    Mathf.Clamp01(Random.Range(0.75f, 1f) * _volume * _master),
+                    Mathf.Clamp01(Random.Range(0.55f, 0.85f) * _volume * _master),
                     BarkRadius,
                     Random.Range(0.9f, 1.12f));
                 played++;

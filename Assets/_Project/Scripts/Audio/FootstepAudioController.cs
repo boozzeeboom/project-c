@@ -77,10 +77,6 @@ namespace ProjectC.Audio
         [Tooltip("Питч приземления относительно шага")]
         [SerializeField] private float _landingPitchScale = 0.9f;
 
-        [Header("Отладка")]
-        [Tooltip("Раз в 2 с писать в консоль фактическую частоту шагов (для настройки)")]
-        [SerializeField] private bool _debugLog;
-
         private AudioSource _source;
         private CharacterController _controller;
         private NetworkBehaviour _network;
@@ -104,17 +100,12 @@ namespace ProjectC.Audio
         private Vector3 _lastPosition;
         private float _distanceSinceStep;
 
-        private int _debugStepCount;
-        private int _debugContactCount;
-        private float _debugNextLogTime;
-
         private void Awake()
         {
             _source = GetComponent<AudioSource>();
             _controller = GetComponent<CharacterController>();
             _network = GetComponent<NetworkBehaviour>();
             _lastPosition = transform.position;
-            _debugNextLogTime = Time.unscaledTime + 2f;
 
             if (_source != null)
             {
@@ -165,16 +156,6 @@ namespace ProjectC.Audio
 
             _wasGrounded = grounded;
             _lastPosition = transform.position;
-
-            if (_debugLog && Time.unscaledTime >= _debugNextLogTime)
-            {
-                if (_debugStepCount > 0)
-                    Debug.Log($"[FOOTSTEP] played={_debugStepCount}/2s contacts={_debugContactCount} " +
-                              $"surface={_currentSurface} master={_masterVolume:F2} grounded={grounded}");
-                _debugStepCount = 0;
-                _debugContactCount = 0;
-                _debugNextLogTime = Time.unscaledTime + 2f;
-            }
         }
 
         private bool CanPlay()
@@ -252,7 +233,6 @@ namespace ProjectC.Audio
             if (!armed || footY > contactY) return;
 
             armed = false;
-            _debugContactCount++;
             PlayStep(1f, 1f, enforceCooldown: true);
         }
 
@@ -297,7 +277,6 @@ namespace ProjectC.Audio
                 0.5f, 2f);
             _source.PlayOneShot(clip, volume);
             _lastStepTime = Time.time;
-            _debugStepCount++;
         }
 
         private FootstepSurfaceType ProbeSurface()

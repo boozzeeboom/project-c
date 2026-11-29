@@ -456,7 +456,6 @@ MonoBehaviour:
   _landingMinAirTime: 0.15
   _landingVolumeScale: 1
   _landingPitchScale: 0.9
-  _debugLog: 1
 --- !u!1 &1062441620158583446
 GameObject:
   m_ObjectHideFlags: 0

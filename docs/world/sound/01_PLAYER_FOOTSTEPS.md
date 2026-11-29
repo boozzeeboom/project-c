@@ -16,18 +16,18 @@ Play Mode не запускался — приёмку выполняет пол
 
 | Файл | Длина | Формат | Пик |
 |---|---|---|---|
-| `Assets/Audio/Generated/Footsteps/Metal/Footstep_Metal_Muted_01.mp3` | 0,34 с | MP3 44,1 кГц, 192 кбит/с | −4,0 dBFS |
-| `Assets/Audio/Generated/Footsteps/Metal/Footstep_Metal_Muted_02.mp3` | 0,34 с | MP3 44,1 кГц, 192 кбит/с | −4,0 dBFS |
+| `Assets/Audio/Generated/Footsteps/Metal/Footstep_Metal_Dull_01.mp3` | 0,31 с | MP3 44,1 кГц, 192 кбит/с | −6,0 dBFS |
+| `Assets/Audio/Generated/Footsteps/Metal/Footstep_Metal_Dull_02.mp3` | 0,31 с | MP3 44,1 кГц, 192 кбит/с | −6,0 dBFS |
 
-Активные клипы — `Muted_01/02`: низ снят с исходных ударов и обработан
-`highpass 45 Гц → lowpass 1,6–1,7 кГц → +3 дБ на 200 Гц`, обрезаны до `0,30 с`
-с плавным затуханием. Это убирает «жестянку/колокол» и оставляет глухой удар сапога.
-Исходные `Footstep_Metal_Walk_01…04`, `Footstep_Metal_Soft_01…03` и ранний тест
-`Footstep_Metal_Test.mp3` оставлены в файлах как источник, но в банк не входят.
+Активные клипы — `Dull_01/02`: из двух чистых ударов, `highpass 35 Гц → lowpass 900–950 Гц`,
+`+5 дБ на 160 Гц`, `−3 дБ на 450 Гц`, мягкая атака 5 мс, обрезка `0,28 с` + фейд.
+Энергия остаётся в основном ниже 1 кГц — это убирает «жестянку/колокол».
+Исходные `Footstep_Metal_Walk_01…04`, `Footstep_Metal_Soft_01…03`, `Muted_01/02`
+и ранний тест `Footstep_Metal_Test.mp3` оставлены как источник, но в банк не входят.
 
 Банк:
 
-- `Assets/_Project/Data/Audio/FootstepSoundBank.asset` — запись `Metal`, **2 клипа** (`Muted_01/02`),
+- `Assets/_Project/Data/Audio/FootstepSoundBank.asset` — запись `Metal`, **2 клипа** (`Dull_01/02`),
   `Volume = 1`, `Pitch = 1`.
 
 ## Код

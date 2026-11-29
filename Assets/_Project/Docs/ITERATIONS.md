@@ -3488,13 +3488,14 @@ Floating Origin. Пользователь указал, что симптом т
 
 ## 2026-11-29 — Шаги игрока по металлу (звук)
 
-Добавлены 4 вариации шага по стальной палубе, банк поверхностей и `FootstepAudioController`
+Добавлены вариации шага по стальной палубе, банк поверхностей и `FootstepAudioController`
 на обоих игровых префабах (`NetworkPlayer.prefab` и `FloatingOrigin/NetworkPlayer_GlobalPilot.prefab`
 — в Play спавнится второй): шаги синхронизированы с **реальной постановкой Humanoid-стоп**
 (`LeftFoot`/`RightFoot`, контакт по высоте кости), металл определяется по
 `ShipController`/`ParomTrolley`/материалам/`FootstepSurfaceMarker`, приземление на металл звучит
-отдельно. Клипы шага укорочены до 0,30 с и заглушены (lowpass 1,6–1,7 кГц, без «жестянки»),
-мастер-громкость **0.12**, жёсткий лимит 0.22 с между шагами. Unity compile — **No compile errors**.
+отдельно. Клипы шага укорочены до ~0,31 с и заглушены: `Dull_01/02` (highpass 35 Гц → lowpass
+900–950 Гц, +5 дБ на 160 Гц, пик −6 dBFS); отладочный `[FOOTSTEP]`-лог удалён.
+Мастер-громкость **0.12**, жёсткий лимит 0.22 с между шагами. Unity compile — **No compile errors**.
 Play Mode и приёмку выполняет пользователь.
 
 **Документация:** `docs/world/sound/01_PLAYER_FOOTSTEPS.md`, журнал — `docs/world/sound/ITERATIONS.md`.

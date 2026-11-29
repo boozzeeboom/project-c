@@ -16,6 +16,10 @@ namespace ProjectC.Core
         private const string KEY_INVERT_Y = "Settings.InvertY";
         private const string KEY_CAMERA_ZOOM_SENSITIVITY = "Settings.CameraZoomSensitivity";
         private const string KEY_MASTER_VOLUME = "Settings.MasterVolume";
+        private const string KEY_MUSIC_VOLUME = "Settings.MusicVolume";
+        private const string KEY_SFX_VOLUME = "Settings.SfxVolume";
+        private const string KEY_VOICE_VOLUME = "Settings.VoiceVolume";
+        private const string KEY_UI_VOLUME = "Settings.UiVolume";
         private const string KEY_AUDIO_MIX_REVISION = "Settings.AudioMixRevision";
         private const int AudioMixRevision = 4; // T-SOUND04: микшер стал ~20 дБ тише
         private const string KEY_SUBTITLES = "Settings.Subtitles";
@@ -40,6 +44,10 @@ namespace ProjectC.Core
         public static bool InvertY { get; private set; } = false;
         public static float CameraZoomSensitivity { get; private set; } = 3f;
         public static float MasterVolume { get; private set; } = 1f;
+        public static float MusicVolume { get; private set; } = 1f;
+        public static float SfxVolume { get; private set; } = 1f;
+        public static float VoiceVolume { get; private set; } = 1f;
+        public static float UiVolume { get; private set; } = 1f;
         public static bool Subtitles { get; private set; } = false;
         public static int QualityLevel { get; private set; } = 2; // Medium by default
         public static ViewDistance ViewDistance { get; private set; } = ViewDistance.Medium; // T-LOD01
@@ -57,6 +65,10 @@ namespace ProjectC.Core
         public static event Action<bool> OnInvertYChanged;
         public static event Action<float> OnCameraZoomSensitivityChanged;
         public static event Action<float> OnMasterVolumeChanged;
+        public static event Action<float> OnMusicVolumeChanged;
+        public static event Action<float> OnSfxVolumeChanged;
+        public static event Action<float> OnVoiceVolumeChanged;
+        public static event Action<float> OnUiVolumeChanged;
         public static event Action<bool> OnSubtitlesChanged;
         public static event Action<bool> OnDepthOfFieldChanged;
         public static event Action<bool> OnEdgeDetectionChanged;
@@ -125,6 +137,48 @@ namespace ProjectC.Core
             PlayerPrefs.SetFloat(KEY_MASTER_VOLUME, value);
             PlayerPrefs.Save();
             OnMasterVolumeChanged?.Invoke(value);
+        }
+
+        // T-SOUND09: канальные ползунки микшера (Music/SFX/Voice/UI).
+        // Сама громкость в AudioMixer применяется в ProjectC.Audio.AudioMixRouting.
+        public static void SetMusicVolume(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(MusicVolume, value)) return;
+            MusicVolume = value;
+            PlayerPrefs.SetFloat(KEY_MUSIC_VOLUME, value);
+            PlayerPrefs.Save();
+            OnMusicVolumeChanged?.Invoke(value);
+        }
+
+        public static void SetSfxVolume(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(SfxVolume, value)) return;
+            SfxVolume = value;
+            PlayerPrefs.SetFloat(KEY_SFX_VOLUME, value);
+            PlayerPrefs.Save();
+            OnSfxVolumeChanged?.Invoke(value);
+        }
+
+        public static void SetVoiceVolume(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(VoiceVolume, value)) return;
+            VoiceVolume = value;
+            PlayerPrefs.SetFloat(KEY_VOICE_VOLUME, value);
+            PlayerPrefs.Save();
+            OnVoiceVolumeChanged?.Invoke(value);
+        }
+
+        public static void SetUiVolume(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(UiVolume, value)) return;
+            UiVolume = value;
+            PlayerPrefs.SetFloat(KEY_UI_VOLUME, value);
+            PlayerPrefs.Save();
+            OnUiVolumeChanged?.Invoke(value);
         }
 
         public static void SetSubtitles(bool value)
@@ -234,6 +288,10 @@ namespace ProjectC.Core
             InvertY = PlayerPrefs.GetInt(KEY_INVERT_Y, 0) == 1;
             CameraZoomSensitivity = PlayerPrefs.GetFloat(KEY_CAMERA_ZOOM_SENSITIVITY, 3f);
             MasterVolume = PlayerPrefs.GetFloat(KEY_MASTER_VOLUME, 1f);
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KEY_MUSIC_VOLUME, 1f));
+            SfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KEY_SFX_VOLUME, 1f));
+            VoiceVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KEY_VOICE_VOLUME, 1f));
+            UiVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(KEY_UI_VOLUME, 1f));
 
             // T-SOUND04: до этой ревизии Unity Normalize поднимал клипы до 0 dBFS, и мастер
             // уводили в 5–10 %, чтобы слушать. Теперь уровни реальные — возвращаем 80 %.
@@ -265,6 +323,10 @@ namespace ProjectC.Core
             PlayerPrefs.SetInt(KEY_INVERT_Y, InvertY ? 1 : 0);
             PlayerPrefs.SetFloat(KEY_CAMERA_ZOOM_SENSITIVITY, CameraZoomSensitivity);
             PlayerPrefs.SetFloat(KEY_MASTER_VOLUME, MasterVolume);
+            PlayerPrefs.SetFloat(KEY_MUSIC_VOLUME, MusicVolume);
+            PlayerPrefs.SetFloat(KEY_SFX_VOLUME, SfxVolume);
+            PlayerPrefs.SetFloat(KEY_VOICE_VOLUME, VoiceVolume);
+            PlayerPrefs.SetFloat(KEY_UI_VOLUME, UiVolume);
             PlayerPrefs.SetInt(KEY_SUBTITLES, Subtitles ? 1 : 0);
             PlayerPrefs.SetInt(KEY_QUALITY_LEVEL, QualityLevel);
             PlayerPrefs.SetInt(KEY_VIEW_DISTANCE, (int)ViewDistance); // T-LOD01

@@ -32,7 +32,9 @@ namespace ProjectC.Editor.Audio
             }
 
             float mix = PlayerPrefs.GetFloat(Prefix + "mixMaster", 0.8f);
-            float music = PlayerPrefs.GetFloat(Prefix + "musicVolume", 0.35f);
+            float menuMusic = PlayerPrefs.GetFloat(Prefix + "menuMusicVolume", 0.30f);
+            float worldMusic = PlayerPrefs.GetFloat(Prefix + "worldMusicVolume", 0.35f);
+            float cityLife = PlayerPrefs.GetFloat(Prefix + "cityLifeVolume", 1f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
@@ -44,13 +46,19 @@ namespace ProjectC.Editor.Audio
                 {
                     property.floatValue = mix;
                 }
-                SerializedProperty musicProperty = serialized.FindProperty("_musicVolume");
-                if (musicProperty != null) musicProperty.floatValue = music;
+                SerializedProperty menuProperty = serialized.FindProperty("_menuMusicVolume");
+                if (menuProperty != null) menuProperty.floatValue = menuMusic;
+                SerializedProperty worldProperty = serialized.FindProperty("_worldMusicVolume");
+                if (worldProperty != null) worldProperty.floatValue = worldMusic;
+                SerializedProperty lifeProperty = serialized.FindProperty("_cityLifeVolume");
+                if (lifeProperty != null) lifeProperty.floatValue = cityLife;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
                 Debug.Log("[AudioBake] WorldAmbience._masterVolume = " + mix.ToString("0.000") +
-                          ", _musicVolume = " + music.ToString("0.000") +
+                          ", menuMusic = " + menuMusic.ToString("0.000") +
+                          ", worldMusic = " + worldMusic.ToString("0.000") +
+                          ", cityLife = " + cityLife.ToString("0.000") +
                           "; сцена помечена изменённой (Ctrl+S).");
             }
             else
@@ -91,7 +99,7 @@ namespace ProjectC.Editor.Audio
                 "exists", "masterListener", "mixMaster", "windBase", "windGust", "cityBed", "portBed",
                 "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
-                "musicVolume",
+                "menuMusicVolume", "worldMusicVolume", "cityLifeVolume",
                 "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
@@ -107,7 +115,9 @@ namespace ProjectC.Editor.Audio
                    "\nchime=" + Get("chimeVolume") + " dispatcher=" + Get("dispatcherVolume") +
                    " clankGain=" + Get("clankGain") + " screechGain=" + Get("screechGain") +
                    "\nengineGain=" + Get("engineGain") + " humGain=" + Get("humGain") +
-                   " thrusterGain=" + Get("thrusterGain") + " music=" + Get("musicVolume") +
+                   " thrusterGain=" + Get("thrusterGain") +
+                   " menuMusic=" + Get("menuMusicVolume") + " worldMusic=" + Get("worldMusicVolume") +
+                   " cityLife=" + Get("cityLifeVolume") +
                    " steps=" + Get("stepsVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +

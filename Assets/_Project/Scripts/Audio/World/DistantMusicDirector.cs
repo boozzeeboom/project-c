@@ -18,16 +18,17 @@ namespace ProjectC.Audio
         private const string WorldFolder = "Audio/Music/World";
         private const string ChoirFolder = "Audio/Music/Choir";
 
-        [Header("Громкость (одна ручка для меню и мира)")]
-        [SerializeField, Range(0f, 1f)] private float _volume = 0.35f;
-        [SerializeField, Range(0f, 1.5f)] private float _menuGain = 0.9f;
+        [Header("Громкость: меню и мир отдельно")]
+        [SerializeField, Range(0f, 1f)] private float _menuVolume = 0.30f;
+        [SerializeField, Range(0f, 1f)] private float _worldVolume = 0.35f;
+        [SerializeField, Range(0f, 1.5f)] private float _menuGain = 0.45f;
         [SerializeField, Range(0f, 1.5f)] private float _worldGain = 0.6f;
         [SerializeField, Range(0f, 1.5f)] private float _choirGain = 0.45f;
 
         [Header("Плейлист")]
         [SerializeField] private float _fadeIn = 4f;
         [SerializeField] private float _fadeOut = 6f;
-        [SerializeField] private float _menuGap = 3f;
+        [SerializeField] private float _menuGap = 8f;
         [SerializeField] private Vector2 _worldGap = new Vector2(25f, 70f);
         [SerializeField, Range(500f, 22000f)] private float _worldLowPassHz = 2400f;
         [SerializeField] private float _modeFade = 2.5f;
@@ -55,13 +56,24 @@ namespace ProjectC.Audio
         private float _gapUntil;
         private float _nextChoir;
 
-        /// <summary>0…1 — общая громкость музыки (меню + мир). Ползунок F11.</summary>
-        public float MusicVolume
+        /// <summary>0…1 — громкость трека главного меню (ползунок F11).</summary>
+        public float MenuVolume
         {
-            get => _volume;
+            get => _menuVolume;
             set
             {
-                _volume = Mathf.Clamp01(value);
+                _menuVolume = Mathf.Clamp01(value);
+                ApplyVolume();
+            }
+        }
+
+        /// <summary>0…1 — громкость дальней музыки мира (ползунок F11).</summary>
+        public float WorldVolume
+        {
+            get => _worldVolume;
+            set
+            {
+                _worldVolume = Mathf.Clamp01(value);
                 ApplyVolume();
             }
         }
@@ -192,7 +204,7 @@ namespace ProjectC.Audio
             float remaining = _choir.clip != null ? _choir.clip.length - t : 0f;
             float env = Mathf.Min(1f, t / Mathf.Max(0.1f, _choirFadeIn));
             env *= Mathf.Min(1f, remaining / Mathf.Max(0.1f, _choirFadeOut));
-            _choir.volume = env * _choirGain * _volume * _modeHold;
+            _choir.volume = env * _choirGain * _worldVolume * _modeHold;
         }
 
         private void ApplyVolume()
@@ -208,7 +220,8 @@ namespace ProjectC.Audio
                 env = Mathf.Min(1f, t / Mathf.Max(0.1f, _fadeIn));
                 env *= Mathf.Min(1f, remaining / Mathf.Max(0.1f, _fadeOut));
             }
-            _source.volume = Mathf.Clamp01(env * _modeHold * gain * _volume);
+            float volume = _inWorld ? _worldVolume : _menuVolume;
+            _source.volume = Mathf.Clamp01(env * _modeHold * gain * volume);
         }
 
         private void StopAll()

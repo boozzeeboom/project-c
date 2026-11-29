@@ -1,15 +1,13 @@
 // Project C: Audio Settings Section (T-ESC03b)
 // Страница настроек звука внутри EscMenu.
-using UnityEngine;
 using UnityEngine.UIElements;
 using ProjectC.Core;
-using ProjectC.Localization;
 
 namespace ProjectC.UI.EscMenu
 {
     /// <summary>
-    /// Страница «Звук»: общая громкость через AudioListener.volume.
-    /// Остальные каналы (Музыка/Эффекты/Голос/UI) — placeholder до AudioMixer.
+    /// Страница «Звук»: общая громкость через AudioListener.volume,
+    /// остальные каналы — группы общего AudioMixer (T-SOUND09).
     /// </summary>
     public static class AudioSettingsSection
     {
@@ -25,28 +23,22 @@ namespace ProjectC.UI.EscMenu
                 SettingsManager.MasterVolume,
                 v => SettingsManager.SetMasterVolume(v)));
 
-            // --- Placeholder каналы ---
+            // --- Каналы микшера ---
             panel.Add(SettingsWidgets.CreateSectionHeader("ui.esc_menu.section.channels"));
-            panel.Add(MakePlaceholderSlider("ui.esc_menu.label.music"));
-            panel.Add(MakePlaceholderSlider("ui.esc_menu.label.effects"));
-            panel.Add(MakePlaceholderSlider("ui.esc_menu.label.voice"));
-            panel.Add(MakePlaceholderSlider("ui.esc_menu.label.ui"));
-
-            var note = new Label("ui.esc_menu.audio_mixer_note");
-            Loc.Bind(note, "ui.esc_menu.audio_mixer_note");
-            note.style.color = new Color(0.4f, 0.4f, 0.4f);
-            note.style.fontSize = 11;
-            note.style.marginTop = 8;
-            note.style.unityTextAlign = TextAnchor.MiddleCenter;
-            note.style.whiteSpace = WhiteSpace.Normal;
-            panel.Add(note);
+            panel.Add(SettingsWidgets.CreateSlider("ui.esc_menu.label.music", 0f, 1f,
+                SettingsManager.MusicVolume,
+                v => SettingsManager.SetMusicVolume(v)));
+            panel.Add(SettingsWidgets.CreateSlider("ui.esc_menu.label.effects", 0f, 1f,
+                SettingsManager.SfxVolume,
+                v => SettingsManager.SetSfxVolume(v)));
+            panel.Add(SettingsWidgets.CreateSlider("ui.esc_menu.label.voice", 0f, 1f,
+                SettingsManager.VoiceVolume,
+                v => SettingsManager.SetVoiceVolume(v)));
+            panel.Add(SettingsWidgets.CreateSlider("ui.esc_menu.label.ui", 0f, 1f,
+                SettingsManager.UiVolume,
+                v => SettingsManager.SetUiVolume(v)));
 
             return panel;
-        }
-
-        private static VisualElement MakePlaceholderSlider(string label)
-        {
-            return SettingsWidgets.CreateSlider(label, 0f, 1f, 1f, _ => { });
         }
     }
 }

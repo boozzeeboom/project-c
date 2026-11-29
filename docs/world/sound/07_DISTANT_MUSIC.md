@@ -8,9 +8,7 @@
 
 ```
 Assets/_Project/Resources/Audio/Music/
-├── Menu/    Mus_Menu_Zenith_Silence_Intro.mp3     (-20 LUFS, 225 с)  ← главный трек меню
-│            Mus_Menu_Spaceport_Silence.mp3        (-20 LUFS, 230 с)
-│            Mus_Menu_Sky_Terminal_Silence.mp3     (-20 LUFS,  99 с)
+├── Menu/    Mus_Menu_Zenith_Silence_Intro.mp3     (-20 LUFS, 225 с)  ← единственный трек меню
 ├── World/   Mus_World_Under_The_Clouds.mp3        (-28 LUFS, 386 с)
 │            Mus_World_Cloud_Cover.mp3             (-28 LUFS, 128 с)
 │            Mus_World_Spaceport_Winds.mp3         (-28 LUFS, 472 с)
@@ -21,16 +19,19 @@ Assets/_Project/Resources/Audio/Music/
 
 Исходники взяты из `Q:\Yandex.disk\Yandex.Disk\Project-C\SOUNDS` (ранее сгенерированные
 треки). Имена переименованы в `Mus_*`, чтобы банк грузился по префиксу и не путался с эмбиентом.
+Прочие меню-треки (`Spaceport Silence`, `Sky Terminal Silence`) убраны из билда в
+`Assets/_Project/Art/Audio/MusicMenuAlt` — по просьбе в меню звучит только intro.
 
 **`.mp3` в git не попадают** (`.gitignore`) — как и остальные аудио-банки; клипы локальные.
 
 ## 2. Громкость
 
-- Меню: −20 LUFS, `_menuGain = 0.9`.
+- Меню: −20 LUFS, `_menuGain = 0.45`, `MenuVolume = 0.30` → на слух ≈ −37 LUFS.
 - Мир: −28 LUFS, `_worldGain = 0.6` + low-pass 2,4 кГц → на слух примерно −41 LUFS,
   то есть заметно тише ветра/шагов и «дальше» по тембру.
 - Хор: −28 LUFS, `_choirGain = 0.45` и плавные 7/9 с затухания — редкий акцент.
-- Общий множитель: `DistantMusicDirector.MusicVolume` (по умолчанию 0,35), один ползунок F11.
+- Два независимых множителя: `DistantMusicDirector.MenuVolume` (0,30) и `WorldVolume` (0,35);
+  в F11 это два ползунка — «Меню» и «В игре (дальняя)».
 - Сверху всё умножается на `AudioListener.volume` (личный мастер игрока), как и весь звук.
 
 Нормализация файлов: `docs/world/sound/tools/normalize_audio.ps1`
@@ -64,12 +65,12 @@ Streaming, Vorbis 0.85, stereo, `loadInBackground`, **Normalize off**. Streaming
 
 ## 5. F11 и пресет
 
-- Секция **«Музыка»**: ползунок «Меню + дальний мир» (0…1) и строка состояния
+- Секция **«Музыка»**: ползунки «Меню» и «В игре (дальняя)» (0…1) и строка состояния
   (сколько треков в меню/мире, какой режим сейчас).
-- Ключ пресета: `AudioTuner.musicVolume`.
+- Ключи пресета: `AudioTuner.menuMusicVolume`, `AudioTuner.worldMusicVolume`.
 - `Tools/Project C/Audio/Bake F11 Preset to Assets` пишет его в
-  `WorldAmbienceDirector._musicVolume` на `BootstrapScene` (сцену сохранить) и печатает
-  значение в таблице.
+  `WorldAmbienceDirector._menuMusicVolume/_worldMusicVolume` на `BootstrapScene`
+  (сцену сохранить) и печатает значения в таблице.
 - Логи: `[WorldAmbience] готов: ... музыка 3меню/5мир`, диагностика раз в 10 с добавляет
   `music=мир 0,35`.
 

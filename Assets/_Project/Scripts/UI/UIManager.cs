@@ -49,7 +49,7 @@ namespace ProjectC.UI
         public AudioClip ToggleSound;
         [Tooltip("Опорная громкость UI (клипы нормализованы до −30 LUFS).")]
         [SerializeField, Range(0f, 1f)] private float _uiVolume = 0.5f;
-        [SerializeField, Range(0f, 2f)] private float _hoverGain = 0.32f;
+        [SerializeField, Range(0f, 2f)] private float _hoverGain = 0.5f;
         [SerializeField, Range(0f, 2f)] private float _pressGain = 0.7f;
         [SerializeField, Range(0f, 2f)] private float _clickGain = 1f;
         [SerializeField, Range(0f, 2f)] private float _openGain = 0.8f;
@@ -708,6 +708,8 @@ namespace ProjectC.UI
                     OnUiToolkitPointerUp, UnityEngine.UIElements.TrickleDown.TrickleDown);
                 root.RegisterCallback<UnityEngine.UIElements.PointerEnterEvent>(
                     OnUiToolkitPointerEnter, UnityEngine.UIElements.TrickleDown.TrickleDown);
+                root.RegisterCallback<UnityEngine.UIElements.PointerLeaveEvent>(
+                    OnUiToolkitPointerLeave, UnityEngine.UIElements.TrickleDown.TrickleDown);
                 root.RegisterCallback<UnityEngine.UIElements.PointerDownEvent>(
                     OnUiToolkitPointerDown, UnityEngine.UIElements.TrickleDown.TrickleDown);
                 root.RegisterCallback<UnityEngine.UIElements.ChangeEvent<float>>(
@@ -723,6 +725,12 @@ namespace ProjectC.UI
             if (target == _hoveredToolkitTarget) return;
             _hoveredToolkitTarget = target;
             if (target != null) PlayHover();
+        }
+
+        private void OnUiToolkitPointerLeave(UnityEngine.UIElements.PointerLeaveEvent evt)
+        {
+            var target = FindUiToolkitInteractive(evt.target as UnityEngine.UIElements.VisualElement);
+            if (target != null && target == _hoveredToolkitTarget) _hoveredToolkitTarget = null;
         }
 
         private void OnUiToolkitPointerDown(UnityEngine.UIElements.PointerDownEvent evt)
@@ -752,18 +760,58 @@ namespace ProjectC.UI
             if (evt.target is UnityEngine.UIElements.Toggle) PlayToggle();
         }
 
+        /// <summary>
+        /// Главное меню (мод ProjectCMainMenu) строит кнопки кастомными VisualElement
+        /// с классом pc-btn, а не настоящим Button — раньше hover/клик по ним не звучал.
+        /// Поэтому ищем либо стандартный контрол, либо самый внешний элемент с маркером кнопки.
+        /// </summary>
         private static UnityEngine.UIElements.VisualElement FindUiToolkitInteractive(
             UnityEngine.UIElements.VisualElement element)
         {
-            while (element != null &&
-                   !(element is UnityEngine.UIElements.Button) &&
-                   !(element is UnityEngine.UIElements.Toggle) &&
-                   !(element is UnityEngine.UIElements.Slider) &&
-                   !(element is UnityEngine.UIElements.DropdownField))
+            UnityEngine.UIElements.VisualElement marked = null;
+            while (element != null)
             {
+                if (element is UnityEngine.UIElements.Button ||
+                    element is UnityEngine.UIElements.Toggle ||
+                    element is UnityEngine.UIElements.Slider ||
+                    element is UnityEngine.UIElements.DropdownField)
+                {
+                    return element;
+                }
+                if (IsInteractiveMarked(element)) marked = element;
                 element = element.parent;
             }
-            return element;
+            return marked;
+        }
+
+        private static readonly string[] InteractiveMarkers =
+        {
+            "btn", "button", "-tab", "_tab", "menu-item", "menu_action", "menu-action",
+        };
+
+        private static bool IsInteractiveMarked(UnityEngine.UIElements.VisualElement element)
+        {
+            if (element.pickingMode == UnityEngine.UIElements.PickingMode.Ignore) return false;
+
+            if (MatchesMarker(element.name)) return true;
+            var classes = element.GetClasses();
+            foreach (string cls in classes)
+            {
+                if (MatchesMarker(cls)) return true;
+            }
+            return false;
+        }
+
+        private static bool MatchesMarker(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string lower = text.ToLowerInvariant();
+            if (lower.StartsWith("table") || lower.Contains("stable")) return false;
+            for (int i = 0; i < InteractiveMarkers.Length; i++)
+            {
+                if (lower.Contains(InteractiveMarkers[i])) return true;
+            }
+            return false;
         }
 
         private static bool IsTabElement(UnityEngine.UIElements.VisualElement element)

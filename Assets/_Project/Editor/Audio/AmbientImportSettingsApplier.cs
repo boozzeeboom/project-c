@@ -28,6 +28,8 @@ namespace ProjectC.Editor.Audio
             "Amb_Ship_Engine_Loop",
             "Amb_Ship_AntiGrav_Loop",
             "Amb_Ship_Thruster_Loop",
+            "Amb_House_Coffee_Loop",
+            "Amb_House_Indoor_Loop",
         };
 
         private static readonly string[] MonoMarkers =
@@ -62,7 +64,7 @@ namespace ProjectC.Editor.Audio
                 if (importer == null) continue;
 
                 bool isLoop = ContainsAny(path, LoopMarkers);
-                bool isBark = path.Contains(BarkFolderMarker);
+                bool isBark = path.Contains(BarkFolderMarker) || path.Contains("/BarksNight/");
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.loadType = isLoop

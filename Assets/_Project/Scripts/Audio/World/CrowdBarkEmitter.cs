@@ -15,13 +15,24 @@ namespace ProjectC.Audio
 
         private WorldSfxPool _pool;
         private AudioClip[] _clips = System.Array.Empty<AudioClip>();
+        private AudioClip[] _nightClips = System.Array.Empty<AudioClip>();
         private PrimumNpcCrowdDirector _crowd;
         private float _master = 1f;
         private float _volume = 1f;
+        private float _night;
+        private float _nightTarget;
         private float _nextBark;
         private float _nextCrowdScan;
 
         public int ClipCount => _clips.Length;
+        public int NightClipCount => _nightClips.Length;
+
+        /// <summary>0 — день, 1 — ночь: тише, реже, ниже и другой набор реплик.</summary>
+        public float NightFactor
+        {
+            get => _night;
+            set => _nightTarget = Mathf.Clamp01(value);
+        }
 
         public float Volume
         {
@@ -35,16 +46,18 @@ namespace ProjectC.Audio
             set => _master = Mathf.Max(0f, value);
         }
 
-        public void Initialize(WorldSfxPool pool, AudioClip[] clips, float master)
+        public void Initialize(WorldSfxPool pool, AudioClip[] clips, AudioClip[] nightClips, float master)
         {
             _pool = pool;
             _clips = clips ?? System.Array.Empty<AudioClip>();
+            _nightClips = nightClips ?? System.Array.Empty<AudioClip>();
             _master = Mathf.Max(0f, master);
             _nextBark = Time.time + Random.Range(1f, 3f);
         }
 
         public void Tick(Vector3 listenerPosition, float cityWeight)
         {
+            _night = Mathf.MoveTowards(_night, _nightTarget, Time.deltaTime * 0.3f);
             if (_pool == null || _clips.Length == 0) return;
 
             if (cityWeight <= 0.05f)
@@ -65,9 +78,13 @@ namespace ProjectC.Audio
             if (npcs == null || npcs.Count == 0) return;
 
             float density = Mathf.Clamp01(_crowd.AliveCount / 300f);
-            _nextBark = Time.time + Random.Range(0.8f, 1.9f) / (0.6f + density);
+            float night = _night;
+            _nextBark = Time.time + Random.Range(0.8f, 1.9f) / (0.6f + density * (1f - 0.5f * night));
 
-            float sqrRadius = BarkRadius * BarkRadius;
+            float radius = BarkRadius * Mathf.Lerp(1f, 0.62f, night);
+            float sqrRadius = radius * radius;
+            float volumeScale = Mathf.Lerp(1f, 0.45f, night);
+            AudioClip[] bank = night >= 0.5f && _nightClips.Length > 0 ? _nightClips : _clips;
             int played = 0;
             int count = npcs.Count;
             int start = Random.Range(0, count);
@@ -81,10 +98,10 @@ namespace ProjectC.Audio
                 if (Vector3.SqrMagnitude(position - listenerPosition) > sqrRadius) continue;
 
                 _pool.PlayAt(position + Vector3.up * 1.6f,
-                    _clips[Random.Range(0, _clips.Length)],
-                    Mathf.Clamp01(Random.Range(0.55f, 0.85f) * _volume * _master),
-                    BarkRadius,
-                    Random.Range(0.9f, 1.12f));
+                    bank[Random.Range(0, bank.Length)],
+                    Mathf.Clamp01(Random.Range(0.55f, 0.85f) * _volume * _master * volumeScale),
+                    radius,
+                    night >= 0.5f ? Random.Range(0.85f, 0.98f) : Random.Range(0.9f, 1.12f));
                 played++;
             }
         }

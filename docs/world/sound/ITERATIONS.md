@@ -1,5 +1,40 @@
 # Звук — журнал итераций
 
+## 2026-11-30 — Быт города, ночь и hover в меню (T-SOUND08)
+
+**Запросы:** в меню нет отклика при наведении; в меню только intro-трек; ночью городские
+разговоры должны стихать и звучать иначе; у домов — быт (посуда, кофе, редкое стекло),
+админздание со своими звуками; музыка меню и мира — раздельная громкость в F11.
+
+**Сделано:**
+
+- `UIManager`: кастомные кнопки мода `ProjectCMainMenu` (класс `pc-btn`, не `Button`)
+  теперь распознаются по маркерам (`btn/button/-tab/_tab/menu-item`) на самом внешнем
+  элементе; добавлен `PointerLeaveEvent` (повторное наведение снова звучит); `_hoverGain`
+  0,32 → 0,50.
+- Музыка: в `Music/Menu` остался один `Zenith Silence Intro`; остальные меню-треки вынесены
+  в `Assets/_Project/Art/Audio/MusicMenuAlt` (вне Resources). Громкости разделены:
+  `MenuVolume` 0,30 и `WorldVolume` 0,35, два ползунка в F11, ключи `menuMusicVolume` /
+  `worldMusicVolume`, bake пишет оба.
+- Ночь: `WorldAmbienceDirector` читает `DayNightController.DayFactor` (опрос 1,5 с).
+  Городская постель и петли зон ×0,55; реплики NPC — громкость ×0,45, радиус 38 → 23,6 м,
+  темп ×2 медленнее, питч ниже, банк `BarksNight` (20 обработанных голосов).
+- Быт: банк `City/House` (посуда ×3, чашки ×2, стекло ×2, кофемашина-луп, гомон за стеной)
+  и `City/Admin` (бумага, штамп). Стекло/кофемашина/бумага синтезированы ffmpeg, посуда —
+  обработка металла порта. LUFS: посуда −30, чашки/стекло −34, кофе −32, гомон −30, ночь −28.
+- `CityLifeAudio`: 12 эмиттеров + админздание; дома от `HouseMarker` (те же 362 маркера,
+  локальные координаты WorldRoot — F8/F9-safe); роль дома по FNV-хешу `houseId`
+  (кафе 14 %, кухня 31 %, стекло 5 %, тихий 50 %); переезд эмиттеров раз в 1,25 с,
+  гистерезис 1,3×; 3D-роллофф 2,5…156 м.
+- F11: «Город → Быт домов ×» (0…2), строка «домов/эмиттеров/ночь %»; bake пишет
+  `_cityLifeVolume`.
+- Документ: `08_CITY_LIFE_AND_NIGHT.md`; обновлены `05_RUNTIME_AUDIO_TUNER.md`,
+  `07_DISTANT_MUSIC.md`, `03_SOUND_AUDIT_AND_PHASES.md` §11.
+
+**Проверено без Play Mode:** compile — 0 ошибок; импорт-настройки применены (House/Admin —
+DecompressOnLoad, лупы Streaming, Normalize off; BarksNight — CompressedInMemory).
+Слух и ночной цикл — за пользователем.
+
 ## 2026-11-30 — Музыка меню и дальняя музыка мира (T-SOUND07)
 
 **Запрос:** отдалённая музыка в стилистике проекта (хор «Аааа», этника, synthwave, бас),
@@ -367,4 +402,23 @@ ffmpeg volumedetect: два русских дубля пришли тишино�
 
 **Проверено:** пики сняты ffmpeg (`−9,0 dBFS`), банк и оба префаба прочитаны после правки;
 Unity compile — **No compile errors**.
+
+## 2026-11-30 — Настройки звука: каналы микшера (T-SOUND09)
+
+**Симптом:** общая громкость работает, «Музыка/Эффекты/Голос/UI» — заглушки; микшера в проекте нет.
+
+**Сделано:**
+
+- `Assets/_Project/Resources/Audio/ProjectMixer.mixer`: `Master → Music/SFX/Voice/UI`,
+  наружу отданы `MusicVolume`, `SfxVolume`, `VoiceVolume`, `UiVolume`.
+- `SettingsManager`: четыре канала, PlayerPrefs (`Settings.*Volume`), события и Save/Load.
+- `AudioMixSettingsBridge` применяет линейные 0…1 как dB (0 % = −80 дБ, 100 % = 0 дБ).
+- `AudioMixRouter`: раз в 2.5 с раскладывает источники по группам
+  (музыка, SFX-системы, объявления порта, UI, подстраховка SFX).
+- `AudioSettingsSection`: реальные ползунки вместо placeholder; страница общая для главного и Esc-меню.
+- Редакторский `ProjectAudioMixerBuilder` — пересборка микшера из меню `ProjectC/Audio/...`.
+
+**Проверено:** Unity compile — **No compile errors**; `Resources.Load<AudioMixer>("Audio/ProjectMixer")`
+находит ассет, `FindMatchingGroups` находит все четыре группы, `AudioMixRouting.Apply` назначает
+группу тестовому `AudioSource`. Поведение в Play Mode проверяет пользователь (агент Play Mode не запускает).
 

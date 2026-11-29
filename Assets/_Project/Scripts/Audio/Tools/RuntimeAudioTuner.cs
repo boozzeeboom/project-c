@@ -44,8 +44,12 @@ namespace ProjectC.Audio.Tools
         private float _humGain = 0.17f;
         private float _thrusterGain = 0.16f;
 
-        // Музыка (меню + дальний мир), T-SOUND07.
-        private float _musicVolume = 0.35f;
+        // Музыка (меню и мир отдельно), T-SOUND07.
+        private float _menuMusicVolume = 0.30f;
+        private float _worldMusicVolume = 0.35f;
+
+        // Быт города (дома, кафе, стекло, админздание), T-SOUND08.
+        private float _cityLifeVolume = 1f;
 
         // Шаги.
         private float _stepsVolume = 0.25f;
@@ -54,7 +58,7 @@ namespace ProjectC.Audio.Tools
 
         // UI.
         private float _uiVolume = 0.5f;
-        private float _hoverGain = 0.32f;
+        private float _hoverGain = 0.5f;
         private float _pressGain = 0.7f;
         private float _clickGain = 1f;
         private float _openGain = 0.8f;
@@ -209,7 +213,9 @@ namespace ProjectC.Audio.Tools
             _engineGain = _director.EngineGain;
             _humGain = _director.AntiGravHumGain;
             _thrusterGain = _director.AntiGravThrusterGain;
-            _musicVolume = _director.MusicVolume;
+            _menuMusicVolume = _director.MenuMusicVolume;
+            _worldMusicVolume = _director.WorldMusicVolume;
+            _cityLifeVolume = _director.CityLifeVolume;
             if (_ui != null)
             {
                 _uiVolume = _ui.UiVolume;
@@ -244,7 +250,9 @@ namespace ProjectC.Audio.Tools
             _director.EngineGain = _engineGain;
             _director.AntiGravHumGain = _humGain;
             _director.AntiGravThrusterGain = _thrusterGain;
-            _director.MusicVolume = _musicVolume;
+            _director.MenuMusicVolume = _menuMusicVolume;
+            _director.WorldMusicVolume = _worldMusicVolume;
+            _director.CityLifeVolume = _cityLifeVolume;
         }
 
         private void ApplyUi()
@@ -306,7 +314,8 @@ namespace ProjectC.Audio.Tools
             _windGust = Slider("Порывы", _windGust, 0f, 1.5f);
 
             Section("Музыка");
-            _musicVolume = Slider("Меню + дальний мир", _musicVolume, 0f, 1f);
+            _menuMusicVolume = Slider("Меню", _menuMusicVolume, 0f, 1f);
+            _worldMusicVolume = Slider("В игре (дальняя)", _worldMusicVolume, 0f, 1f);
             GUILayout.Label(_director != null
                 ? "треков: меню " + _director.MenuTrackCount + ", мир " + _director.WorldTrackCount +
                   "  ·  сейчас " + (_director.MusicInWorld ? "мир" : "меню")
@@ -314,9 +323,14 @@ namespace ProjectC.Audio.Tools
 
             Section("Город");
             _cityBed = Slider("Постель 2D", _cityBed, 0f, 1f);
+            _cityLifeVolume = Slider("Быт домов ×", _cityLifeVolume, 0f, 2f);
             _cityZoneLoop = Slider("Зоны: петли ×", _cityZoneLoop, 0f, 3f);
             _cityZoneOneShot = Slider("Зоны: разговоры ×", _cityZoneOneShot, 0f, 3f);
             _crowdVolume = Slider("Реплики NPC ×", _crowdVolume, 0f, 3f);
+            GUILayout.Label(_director != null
+                ? "домов: " + _director.CityHouseCount + ", эмиттеров " + _director.CityLifeAssigned +
+                  "  ·  ночь " + (_director.NightFactor * 100f).ToString("0") + "%"
+                : "быт: ждём мир", _hintStyle);
 
             Section("Порт");
             _portBed = Slider("Постель 2D", _portBed, 0f, 1f);
@@ -467,7 +481,9 @@ namespace ProjectC.Audio.Tools
             Set("engineGain", _engineGain);
             Set("humGain", _humGain);
             Set("thrusterGain", _thrusterGain);
-            Set("musicVolume", _musicVolume);
+            Set("menuMusicVolume", _menuMusicVolume);
+            Set("worldMusicVolume", _worldMusicVolume);
+            Set("cityLifeVolume", _cityLifeVolume);
             Set("stepsVolume", _stepsVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
@@ -510,7 +526,9 @@ namespace ProjectC.Audio.Tools
             _engineGain = Get("engineGain", _engineGain);
             _humGain = Get("humGain", _humGain);
             _thrusterGain = Get("thrusterGain", _thrusterGain);
-            _musicVolume = Get("musicVolume", _musicVolume);
+            _menuMusicVolume = Get("menuMusicVolume", _menuMusicVolume);
+            _worldMusicVolume = Get("worldMusicVolume", _worldMusicVolume);
+            _cityLifeVolume = Get("cityLifeVolume", _cityLifeVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
@@ -554,10 +572,12 @@ namespace ProjectC.Audio.Tools
             _engineGain = 0.77f;
             _humGain = 0.17f;
             _thrusterGain = 0.16f;
-            _musicVolume = 0.35f;
+            _menuMusicVolume = 0.30f;
+            _worldMusicVolume = 0.35f;
+            _cityLifeVolume = 1f;
             _stepsVolume = 0.25f;
             _uiVolume = 0.5f;
-            _hoverGain = 0.32f;
+            _hoverGain = 0.5f;
             _pressGain = 0.7f;
             _clickGain = 1f;
             _openGain = 0.8f;

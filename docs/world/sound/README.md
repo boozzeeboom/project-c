@@ -13,5 +13,6 @@
 | `tools/build_crowd_bank.ps1` | Сборка банка толпы: 10 голосов + 30 нарезок + 80 вариантов = 120 |
 | `05_RUNTIME_AUDIO_TUNER.md` | Runtime-панель F11: правка всех слоёв на слух в Play Mode, пресеты |
 | `06_PORT_ANNOUNCEMENTS.md` | Объявления диспетчера: 26 линий, привязка к падам, как добавлять |
+| `09_SETTINGS_AUDIO_MIXER.md` | Настройки звука: ProjectMixer, каналы Music/SFX/Voice/UI, развод источников |
 | `ITERATIONS.md` | Журнал итераций по звуку (даты, что сделано, что проверено) |
 

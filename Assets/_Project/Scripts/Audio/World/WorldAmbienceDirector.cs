@@ -38,7 +38,11 @@ namespace ProjectC.Audio
 
         [Header("Музыка (меню + дальний мир)")]
         [SerializeField] private bool _enableMusic = true;
-        [SerializeField, Range(0f, 1f)] private float _musicVolume = 0.35f;
+        [SerializeField, Range(0f, 1f)] private float _menuMusicVolume = 0.30f;
+        [SerializeField, Range(0f, 1f)] private float _worldMusicVolume = 0.35f;
+
+        [Header("Быт города")]
+        [SerializeField, Range(0f, 2f)] private float _cityLifeVolume = 1f;
 
         [Header("Громкость")]
         [Tooltip("Локальный мастер эмбиента. Общая громкость игры идёт отдельно через AudioListener.volume.")]
@@ -68,6 +72,7 @@ namespace ProjectC.Audio
         private ShipFlyoverAudio _flyover;
         private WorldSfxPool _sfxPool;
         private CrowdBarkEmitter _crowdBarks;
+        private CityLifeAudio _cityLife;
         private ShipAntiGravityAudio _antiGravity;
         private ShipController _antiGravityShip;
         private AudioClip _antiGravityHumClip;
@@ -92,6 +97,8 @@ namespace ProjectC.Audio
         private float _nextPlayerScan;
         private float _nextListenerFix;
         private float _nextDensityScan;
+        private float _nextNightScan;
+        private float _nightFactor;
         private float _localCrowdBed = 0.1f;
         private NetworkPlayer _localPlayer;
         private PrimumNpcCrowdDirector _crowdDirector;
@@ -133,7 +140,8 @@ namespace ProjectC.Audio
             var musicObject = new GameObject("DistantMusic");
             musicObject.transform.SetParent(transform, false);
             _music = musicObject.AddComponent<DistantMusicDirector>();
-            _music.MusicVolume = _musicVolume;
+            _music.MenuVolume = _menuMusicVolume;
+            _music.WorldVolume = _worldMusicVolume;
             _music.Initialize();
         }
 
@@ -162,6 +170,7 @@ namespace ProjectC.Audio
             CreateSfxPool();
             CreateBeds();
             CreateCityZones();
+            CreateCityLife();
             CreatePortSources();
             CreateFerryZone();
             CreateAnnouncements();
@@ -206,7 +215,10 @@ namespace ProjectC.Audio
                       ", barks=" + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
                       ", pa=" + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                       ", wind=" + (_windBed != null ? _windBed.name : "<none>") +
-                      ", music=" + (MusicInWorld ? "мир" : "меню") + " " + MusicVolume.ToString("0.00"));
+                      ", music=" + (MusicInWorld ? "мир" : "меню") +
+                      " menu=" + MenuMusicVolume.ToString("0.00") + " world=" + WorldMusicVolume.ToString("0.00") +
+                      ", homes=" + CityHouseCount + "/" + CityLifeAssigned +
+                      ", night=" + NightFactor.ToString("0.00"));
         }
 
         private void Update()
@@ -277,6 +289,17 @@ namespace ProjectC.Audio
                 TickPortScreech(listenerPosition, portDistance);
             }
             if (_crowdBarks != null) _crowdBarks.Tick(listenerPosition, cityWeight);
+
+            if (Time.time >= _nextNightScan)
+            {
+                _nextNightScan = Time.time + 1.5f;
+                DayNightController dayNight = DayNightController.Instance;
+                _nightFactor = dayNight != null ? Mathf.Clamp01(1f - dayNight.DayFactor) : 0f;
+                if (_crowdBarks != null) _crowdBarks.NightFactor = _nightFactor;
+                if (_cityLife != null) _cityLife.NightFactor = _nightFactor;
+            }
+            if (_cityLife != null) _cityLife.Tick(listenerPosition, cityWeight, deltaTime);
+
             if (gameplayActive && Time.time >= _nextDensityScan)
             {
                 _nextDensityScan = Time.time + 1.5f;
@@ -309,7 +332,9 @@ namespace ProjectC.Audio
                 if (npc == null || !npc.isActiveAndEnabled) continue;
                 if (Vector3.SqrMagnitude(npc.transform.position - listenerPosition) <= localSqr) nearby++;
             }
-            _localCrowdBed = 0.1f + 0.9f * Mathf.Clamp01(nearby / 12f);
+            // T-SOUND08: ночью городская walla стихает, не выключаясь совсем.
+            float nightQuiet = Mathf.Lerp(1f, 0.55f, _nightFactor);
+            _localCrowdBed = (0.1f + 0.9f * Mathf.Clamp01(nearby / 12f)) * nightQuiet;
 
             for (int z = 0; z < _zones.Length; z++)
             {
@@ -325,7 +350,7 @@ namespace ProjectC.Audio
                     if (npc == null || !npc.isActiveAndEnabled) continue;
                     if (Vector3.SqrMagnitude(npc.transform.position - center) <= sqrRadius) count++;
                 }
-                zone.DensityGain = 0.12f + 0.88f * Mathf.Clamp01(count / 10f);
+                zone.DensityGain = (0.12f + 0.88f * Mathf.Clamp01(count / 10f)) * nightQuiet;
             }
         }
 
@@ -345,6 +370,7 @@ namespace ProjectC.Audio
             _pads = System.Array.Empty<Transform>();
             _zones = System.Array.Empty<AmbientZone>();
             _crowdBarks = null;
+            _cityLife = null;
             _antiGravity = null;
             _antiGravityShip = null;
 
@@ -469,20 +495,45 @@ namespace ProjectC.Audio
             set { if (_antiGravity != null) _antiGravity.ThrusterGain = value; }
         }
 
-        /// <summary>T-SOUND07: единственная ручка музыки — меню и дальний мир сразу.</summary>
-        public float MusicVolume
+        /// <summary>T-SOUND07: музыка меню и дальнего мира — отдельные ручки.</summary>
+        public float MenuMusicVolume
         {
-            get => _musicVolume;
+            get => _menuMusicVolume;
             set
             {
-                _musicVolume = Mathf.Clamp01(value);
-                if (_music != null) _music.MusicVolume = _musicVolume;
+                _menuMusicVolume = Mathf.Clamp01(value);
+                if (_music != null) _music.MenuVolume = _menuMusicVolume;
+            }
+        }
+
+        public float WorldMusicVolume
+        {
+            get => _worldMusicVolume;
+            set
+            {
+                _worldMusicVolume = Mathf.Clamp01(value);
+                if (_music != null) _music.WorldVolume = _worldMusicVolume;
             }
         }
 
         public int MenuTrackCount => _music != null ? _music.MenuClipCount : 0;
         public int WorldTrackCount => _music != null ? _music.WorldClipCount : 0;
         public bool MusicInWorld => _music != null && _music.InWorld;
+
+        /// <summary>T-SOUND08: громкость быта домов (посуда, кофе, стекло, админздание).</summary>
+        public float CityLifeVolume
+        {
+            get => _cityLifeVolume;
+            set
+            {
+                _cityLifeVolume = Mathf.Max(0f, value);
+                if (_cityLife != null) _cityLife.Volume = _cityLifeVolume;
+            }
+        }
+
+        public float NightFactor => _nightFactor;
+        public int CityHouseCount => _cityLife != null ? _cityLife.SiteCount : 0;
+        public int CityLifeAssigned => _cityLife != null ? _cityLife.AssignedCount : 0;
 
         public int ZoneCount => _zones.Length;
         public int CrowdBarkCount => _crowdBarks != null ? _crowdBarks.ClipCount : 0;
@@ -504,6 +555,7 @@ namespace ProjectC.Audio
             if (_dispatcher != null) _dispatcher.Master = _masterVolume;
             if (_flyover != null) _flyover.Master = _masterVolume;
             if (_antiGravity != null) _antiGravity.Master = _masterVolume;
+            if (_cityLife != null) _cityLife.Master = _masterVolume;
         }
 
         private float ReadZoneGain(string prefix, bool loop)
@@ -582,6 +634,7 @@ namespace ProjectC.Audio
 
             AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
             AudioClip[] bank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/Barks");
+            AudioClip[] nightBank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/BarksNight");
             var clips = new List<AudioClip>(bank.Length + chatter.Length);
             for (int i = 0; i < bank.Length; i++)
             {
@@ -593,7 +646,19 @@ namespace ProjectC.Audio
             var barkObject = new GameObject("CrowdBarks");
             barkObject.transform.SetParent(_container, false);
             _crowdBarks = barkObject.AddComponent<CrowdBarkEmitter>();
-            _crowdBarks.Initialize(_sfxPool, clips.ToArray(), _masterVolume);
+            _crowdBarks.Initialize(_sfxPool, clips.ToArray(), nightBank, _masterVolume);
+        }
+
+        /// <summary>T-SOUND08: быт домов и админздания — посуда, кофе, редкое стекло.</summary>
+        private void CreateCityLife()
+        {
+            if (!_enableCity || _cityLife != null) return;
+
+            var go = new GameObject("CityLife");
+            go.transform.SetParent(_container, false);
+            _cityLife = go.AddComponent<CityLifeAudio>();
+            _cityLife.Initialize(_worldRoot, _container, _masterVolume);
+            _cityLife.Volume = _cityLifeVolume;
         }
 
         private void CreateShipAudio()

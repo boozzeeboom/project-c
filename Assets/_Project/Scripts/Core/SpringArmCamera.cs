@@ -627,14 +627,6 @@ namespace ProjectC.Core
         {
             if (_audioListener == null) return;
             _audioListener.enabled = false;
-
-            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
-            for (int i = 0; i < listeners.Length; i++)
-            {
-                if (listeners[i] == null || listeners[i] == _audioListener) continue;
-                listeners[i].enabled = true;
-                break;
-            }
         }
 
         private void Start()

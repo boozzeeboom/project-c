@@ -63,8 +63,8 @@ namespace ProjectC.Audio
             }
 
             float speed = _ship != null ? _ship.CurrentSpeed : 0f;
-            float humTarget = Mathf.Clamp01(0.12f + vertical * 0.18f + boost * 0.08f + speed / 80f * 0.1f) * _master;
-            float thrusterTarget = Mathf.Clamp01(vertical * 0.7f + boost * 0.25f) * _master;
+            float humTarget = Mathf.Clamp01(0.18f + vertical * 0.22f + boost * 0.1f + speed / 80f * 0.12f) * _master;
+            float thrusterTarget = Mathf.Clamp01(vertical * 0.85f + boost * 0.3f) * _master;
 
             float smoothing = 1f - Mathf.Exp(-6f * Time.deltaTime);
             _humValue = Mathf.Lerp(_humValue, humTarget, smoothing);

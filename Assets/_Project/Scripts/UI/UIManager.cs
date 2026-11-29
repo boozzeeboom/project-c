@@ -37,10 +37,14 @@ namespace ProjectC.UI
         public AudioClip CloseSound;
         [Tooltip("Звук ошибки")]
         public AudioClip ErrorSound;
+        [Tooltip("Громкость UI-звуков (клип уже нормализован, поэтому множитель небольшой).")]
+        [SerializeField, Range(0f, 1f)] private float _uiVolume = 0.22f;
 
         private AudioSource _audioSource;
         private float _lastClickTime;
         private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>();
+        private readonly HashSet<UnityEngine.UIElements.VisualElement> _hookedUiRoots = new HashSet<UnityEngine.UIElements.VisualElement>();
+        private float _nextUiToolkitScan;
 
         /// <summary>
         /// Стек открытых UI панелей (верхняя = последняя в списке)
@@ -107,6 +111,7 @@ namespace ProjectC.UI
 
             HandleGlobalInput();
             HandleUiClickSound();
+            HandleUiToolkitHooks();
         }
 
         /// <summary>
@@ -354,8 +359,8 @@ namespace ProjectC.UI
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
 
-            // Звук открытия
-            PlaySound(OpenSound);
+            // Звук открытия — после фактического показа панели, иначе он опережает кадр.
+            StartCoroutine(PlayOpenWhenVisible(panelObj));
 
             Debug.Log($"[UIManager] Открыта панель: {panelName} (priority: {priority})");
         }
@@ -394,8 +399,8 @@ namespace ProjectC.UI
                 }
             }
 
-            // Звук закрытия
-            PlaySound(CloseSound);
+            // Звук закрытия — со следующего кадра, когда панель уже скрыта.
+            StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f));
 
             Debug.Log($"[UIManager] Закрыта панель: {panelName}");
         }
@@ -454,9 +459,14 @@ namespace ProjectC.UI
         /// </summary>
         public void PlaySound(AudioClip clip)
         {
+            PlaySound(clip, _uiVolume);
+        }
+
+        public void PlaySound(AudioClip clip, float volume)
+        {
             if (clip == null || _audioSource == null) return;
 
-            _audioSource.PlayOneShot(clip);
+            _audioSource.PlayOneShot(clip, Mathf.Clamp01(volume));
         }
 
         /// <summary>
@@ -497,7 +507,62 @@ namespace ProjectC.UI
         /// </summary>
         public void PlayError()
         {
-            PlaySound(ErrorSound);
+            PlaySound(ErrorSound, _uiVolume * 1.2f);
+        }
+
+        private System.Collections.IEnumerator PlayOpenWhenVisible(GameObject panelObject)
+        {
+            if (panelObject != null && !panelObject.activeInHierarchy)
+            {
+                float deadline = Time.unscaledTime + 1.5f;
+                while (!panelObject.activeInHierarchy && Time.unscaledTime < deadline)
+                    yield return null;
+            }
+
+            yield return null;
+            PlaySound(OpenSound, _uiVolume * 0.8f);
+        }
+
+        private System.Collections.IEnumerator PlayAfterFrame(AudioClip clip, float volume)
+        {
+            yield return null;
+            PlaySound(clip, volume);
+        }
+
+        /// <summary>
+        /// UI Toolkit: все Button в зарегистрированных UIDocument играют тот же клик.
+        /// Регистрация идемпотентна и повторяется раз в 2 с — окна создаются позже.
+        /// </summary>
+        private void HandleUiToolkitHooks()
+        {
+            if (Time.unscaledTime < _nextUiToolkitScan) return;
+            _nextUiToolkitScan = Time.unscaledTime + 2f;
+
+            UnityEngine.UIElements.UIDocument[] documents =
+                FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include);
+            for (int i = 0; i < documents.Length; i++)
+            {
+                UnityEngine.UIElements.UIDocument document = documents[i];
+                UnityEngine.UIElements.VisualElement root = null;
+                if (document != null)
+                {
+                    try { root = document.rootVisualElement; }
+                    catch { root = null; }
+                }
+                if (root == null || !_hookedUiRoots.Add(root)) continue;
+
+                root.RegisterCallback<UnityEngine.UIElements.PointerUpEvent>(
+                    OnUiToolkitPointerUp, UnityEngine.UIElements.TrickleDown.TrickleDown);
+            }
+        }
+
+        private void OnUiToolkitPointerUp(UnityEngine.UIElements.PointerUpEvent evt)
+        {
+            UnityEngine.UIElements.VisualElement element = evt.target as UnityEngine.UIElements.VisualElement;
+            while (element != null && !(element is UnityEngine.UIElements.Button))
+                element = element.parent;
+
+            if (element != null) PlayClick();
         }
 
         // ==================== HELPERS ====================

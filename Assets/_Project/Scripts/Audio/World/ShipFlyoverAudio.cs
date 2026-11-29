@@ -13,7 +13,7 @@ namespace ProjectC.Audio
     public sealed class ShipFlyoverAudio : MonoBehaviour
     {
         private const int MaxSources = 4;
-        private const float MaxDistance = 600f;
+        private const float MaxDistance = 900f;
 
         private AudioSource[] _sources;
         private ShipController[] _ships;
@@ -40,7 +40,7 @@ namespace ProjectC.Audio
                 source.spatialBlend = 1f;
                 source.dopplerLevel = 1f;
                 source.rolloffMode = AudioRolloffMode.Linear;
-                source.minDistance = 20f;
+                source.minDistance = 30f;
                 source.maxDistance = MaxDistance;
                 source.volume = 0f;
                 if (clip != null)
@@ -76,8 +76,8 @@ namespace ProjectC.Audio
                 {
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
-                    target = Mathf.Clamp01(0.25f + speed / 25f) * _master;
-                    source.pitch = Mathf.Lerp(0.72f, 0.95f, Mathf.Clamp01(speed / 35f));
+                    target = Mathf.Clamp01(0.35f + speed / 22f) * _master;
+                    source.pitch = Mathf.Lerp(0.7f, 0.9f, Mathf.Clamp01(speed / 35f));
                 }
 
                 _currentVolumes[i] = Mathf.Lerp(_currentVolumes[i], target, smoothing);

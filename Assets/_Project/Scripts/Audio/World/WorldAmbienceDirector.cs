@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using ProjectC.Core;
 using ProjectC.Player;
+using ProjectC.Ship;
+using ProjectC.World.NpcPrimum;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -83,6 +85,7 @@ namespace ProjectC.Audio
         private float _gustStrength;
         private float _gustCooldown;
         private float _nextPlayerScan;
+        private float _nextListenerFix;
         private NetworkPlayer _localPlayer;
         private bool _announcing;
         private bool _ready;
@@ -145,7 +148,7 @@ namespace ProjectC.Audio
 
             _listener = FindAnyObjectByType<AudioListener>();
             _ready = true;
-            _nextAnnouncement = Time.time + Random.Range(18f, 35f);
+            _nextAnnouncement = Time.time + Random.Range(8f, 16f);
             _nextClank = Time.time + Random.Range(6f, 12f);
             _nextScreech = Time.time + Random.Range(9f, 18f);
             _building = false;
@@ -154,7 +157,28 @@ namespace ProjectC.Audio
             {
                 Debug.Log("[WorldAmbience] готов: зон " + _zones.Length + ", падов " + _pads.Length +
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл"));
+                StartCoroutine(LogDiagnostics());
             }
+        }
+
+        private IEnumerator LogDiagnostics()
+        {
+            yield return new WaitForSeconds(10f);
+            if (!_ready) yield break;
+
+            string listenerInfo = _listener != null
+                ? _listener.gameObject.name + " @ " + _listener.transform.position.ToString("F0")
+                : "<none>";
+            int crowdAlive = 0;
+            PrimumNpcCrowdDirector crowd = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+            if (crowd != null) crowdAlive = crowd.AliveCount;
+
+            Debug.Log("[WorldAmbience] diag: listener=" + listenerInfo +
+                      ", localPlayer=" + (_localPlayer != null ? _localPlayer.name : "<none>") +
+                      ", ships=" + SplineWindZone.AllShips.Count +
+                      ", crowd=" + crowdAlive +
+                      ", zones=" + _zones.Length +
+                      ", wind=" + (_windBed != null ? _windBed.name : "<none>"));
         }
 
         private void Update()
@@ -164,6 +188,12 @@ namespace ProjectC.Audio
 
             if (_windBed != null) _windBed.SetWeight(_enableWind ? BaseWindWeight() : 0f, deltaTime);
             if (_windGustBed != null) _windGustBed.SetWeight(_enableWind ? gust : 0f, deltaTime);
+
+            if (Time.time >= _nextListenerFix)
+            {
+                _nextListenerFix = Time.time + 1f;
+                MaintainAudioListener();
+            }
 
             if (!_ready)
             {
@@ -269,10 +299,10 @@ namespace ProjectC.Audio
         private void CreateBeds()
         {
             AudioClip wind = Load("Audio/Ambience/Wind/Amb_Wind_Loop_01");
-            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.14f);
-            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.40f);
-            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.38f);
-            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.24f);
+            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.035f);
+            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.10f);
+            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.18f);
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.10f);
         }
 
         private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
@@ -325,16 +355,16 @@ namespace ProjectC.Audio
             var zones = new List<AmbientZone>(5);
             zones.Add(CreateZone("City_MainMarket",
                 ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
-                140f, PickLoop(walla, 0), 0.70f, chatter, 0.75f, new Vector2(7f, 17f), 85f));
+                140f, PickLoop(walla, 0), 0.88f, chatter, 0.90f, new Vector2(6f, 15f), 95f));
             zones.Add(CreateZone("City_TradeAlley",
                 ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
-                120f, PickLoop(walla, 1), 0.62f, chatter, 0.68f, new Vector2(8f, 20f), 80f));
+                120f, PickLoop(walla, 1), 0.80f, chatter, 0.84f, new Vector2(7f, 18f), 90f));
             zones.Add(CreateZone("City_FerryAlley",
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
-                110f, PickLoop(walla, 0), 0.58f, chatter, 0.64f, new Vector2(9f, 21f), 75f));
+                110f, PickLoop(walla, 0), 0.74f, chatter, 0.78f, new Vector2(8f, 19f), 85f));
             zones.Add(CreateZone("City_FarmMarket",
                 ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
-                130f, PickLoop(walla, 1), 0.66f, chatter, 0.72f, new Vector2(8f, 18f), 82f));
+                130f, PickLoop(walla, 1), 0.86f, chatter, 0.88f, new Vector2(6f, 16f), 92f));
 
             _zones = zones.ToArray();
         }
@@ -345,7 +375,7 @@ namespace ProjectC.Audio
 
             AudioClip portWalla = Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01");
             var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
-                new[] { portWalla }, 0.78f, null, 0f, Vector2.zero, 1f);
+                new[] { portWalla }, 0.95f, null, 0f, Vector2.zero, 1f);
 
             _clankClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
             _screechClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Platform_Screech_", 1, 1);
@@ -412,7 +442,7 @@ namespace ProjectC.Audio
             }
 
             if (Time.time < _nextAnnouncement) return;
-            _nextAnnouncement = Time.time + Random.Range(25f, 55f);
+            _nextAnnouncement = Time.time + Random.Range(20f, 40f);
             StartCoroutine(AnnounceRoutine());
         }
 
@@ -436,7 +466,7 @@ namespace ProjectC.Audio
             if (clip == null) return;
 
             _sfxPool.PlayAt(pad.position + Vector3.up * 1.5f, clip,
-                Mathf.Clamp01(0.75f * _masterVolume), 180f, Random.Range(0.94f, 1.05f));
+                Mathf.Clamp01(0.5f * _masterVolume), 180f, Random.Range(0.94f, 1.05f));
         }
 
         /// <summary>Дальний скрежет платформ: редко, тихо, с большой дистанцией — деталь порта.</summary>
@@ -462,7 +492,7 @@ namespace ProjectC.Audio
 
             _sfxPool.PlayAt(position + Vector3.up * 2f,
                 _screechClips[Random.Range(0, _screechClips.Length)],
-                Mathf.Clamp01(0.55f * _masterVolume),
+                Mathf.Clamp01(0.4f * _masterVolume),
                 420f,
                 Random.Range(0.88f, 1f));
         }
@@ -474,7 +504,7 @@ namespace ProjectC.Audio
             float wait = 1.2f;
             if (_announcementChime != null)
             {
-                _announcementSource.PlayOneShot(_announcementChime, Mathf.Clamp01(0.8f * _masterVolume));
+                _announcementSource.PlayOneShot(_announcementChime, Mathf.Clamp01(0.5f * _masterVolume));
                 wait = Mathf.Max(1.2f, _announcementChime.length * 0.8f);
             }
 
@@ -485,7 +515,7 @@ namespace ProjectC.Audio
                 AudioClip voice = _announcementVoices[Random.Range(0, _announcementVoices.Length)];
                 if (voice != null)
                 {
-                    _announcementSource.PlayOneShot(voice, Mathf.Clamp01(0.95f * _masterVolume));
+                    _announcementSource.PlayOneShot(voice, Mathf.Clamp01(0.72f * _masterVolume));
                 }
             }
 
@@ -561,7 +591,7 @@ namespace ProjectC.Audio
 
             _gustDuration = Random.Range(1.6f, 4.2f);
             _gustRemaining = _gustDuration;
-            _gustStrength = Random.Range(0.45f, 0.9f);
+            _gustStrength = Random.Range(0.4f, 0.75f);
             _gustCooldown = Random.Range(3.5f, 9f);
             return 0f;
         }
@@ -600,6 +630,48 @@ namespace ProjectC.Audio
                 if (player != null && player.IsSpawned && player.IsOwner) return player;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Самовосстанавливающийся слушатель (T-SOUND03): после респавна/пересоздания камеры
+        /// AudioListener снова оказывается на камере игрока, а не на меню в 200 км.
+        /// </summary>
+        private void MaintainAudioListener()
+        {
+            NetworkPlayer player = _localPlayer;
+            if (player == null || !player.isActiveAndEnabled) player = FindLocalPlayer();
+            _localPlayer = player;
+
+            SpringArmCamera playerCamera = player != null ? player.DiagnosticCamera : null;
+            if (playerCamera == null)
+            {
+                EnableAnyListener();
+                return;
+            }
+
+            AudioListener target = playerCamera.GetComponent<AudioListener>();
+            if (target == null) target = playerCamera.gameObject.AddComponent<AudioListener>();
+            if (!target.enabled) target.enabled = true;
+
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] != null && listeners[i] != target && listeners[i].enabled)
+                    listeners[i].enabled = false;
+            }
+
+            _listener = target;
+        }
+
+        private static void EnableAnyListener()
+        {
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                if (listeners[i] == null) continue;
+                if (!listeners[i].enabled) listeners[i].enabled = true;
+                return;
+            }
         }
 
         private static float DistanceWeight(float distance, float inner, float outer)

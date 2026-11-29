@@ -31,6 +31,13 @@ namespace ProjectC.World.NpcPrimum
         // Радиус поиска меша при ребейзе/восстановлении: высота агента ×2 (2 м → 4 м).
         private const float RebaseSampleRadius = 4f;
 
+        // T-JITTER-NPC: у стоящего NavMeshAgent velocity — шум 0.0–0.1 м/с, а переход
+        // Idle↔Walk в NpcAnimatorController срабатывает на Speed < 0.05. Без мёртвой зоны
+        // шум переключал состояния на каждом тике и NPC «трясся» на месте (замер 28.11:
+        // корень 0 мм/кадр, поза головы 3.9–5.6 мм каждый кадр).
+        private const float AnimSpeedDeadZone = 0.12f;
+        private const float AnimSpeedSmoothing = 12f;   // 1/с: 63% за ~80 мс
+
         private PrimumNpcCrowdDirector _director;
         private PrimumCrowdConfig _config;
         private NavMeshAgent _agent;
@@ -47,6 +54,7 @@ namespace ProjectC.World.NpcPrimum
         private Vector3 _homeLocal;
         private Vector3 _targetLocal;
         private float _speed;
+        private float _animSpeed;
         private float _nextTick;
         private float _idleUntil;
         private float _movingSince;
@@ -231,8 +239,12 @@ namespace ProjectC.World.NpcPrimum
 
                 if (_animator != null && _animator.enabled && _hasSpeedParam)
                 {
-                    float v = _agent.velocity.magnitude;
-                    _animator.SetFloat(SpeedParam, Mathf.Clamp01(v / Mathf.Max(0.1f, _config.walkAnimReferenceSpeed)));
+                    // Скорость берём только в движении: в Idle агент уже ResetPath, и его
+                    // velocity — чистый шум вокруг нуля.
+                    float v = _state == State.Moving ? _agent.velocity.magnitude : 0f;
+                    if (v < AnimSpeedDeadZone) v = 0f;
+                    _animSpeed = Mathf.Lerp(_animSpeed, v, 1f - Mathf.Exp(-AnimSpeedSmoothing * Time.deltaTime));
+                    _animator.SetFloat(SpeedParam, Mathf.Clamp01(_animSpeed / Mathf.Max(0.1f, _config.walkAnimReferenceSpeed)));
                 }
             }
 

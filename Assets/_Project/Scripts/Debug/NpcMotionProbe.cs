@@ -29,6 +29,8 @@ namespace ProjectC.DebugTools
         private const float HitchMs = 34f;
         private const int MaxEvents = 120;
 
+        private static readonly int AnimSpeedParam = Animator.StringToHash("Speed");
+
         private sealed class Target
         {
             public string label;
@@ -44,6 +46,9 @@ namespace ProjectC.DebugTools
             public Vector3 prevHeadLocal;
             public Vector3 prevVisual;
             public int rootMaxMm, boneMaxMm, rotMaxDegX100, animToggles, rendToggles;
+            public int speedCrossings, stateFlips;
+            public float prevSpeed = -1f;
+            public int lastStateHash = int.MinValue;
             public int lastAnimator = -1;
             public int lastRenderer = -1;
         }
@@ -219,6 +224,22 @@ namespace ProjectC.DebugTools
             if (boneMm > t.boneMaxMm) t.boneMaxMm = (int)boneMm;
             if ((int)(rotDeg * 100f) > t.rotMaxDegX100) t.rotMaxDegX100 = (int)(rotDeg * 100f);
 
+            // T-JITTER-NPC: дребезг состояния Idle↔Walk. Порог в контроллере — Speed < 0.05.
+            if (t.animator != null)
+            {
+                float sp = t.animator.GetFloat(AnimSpeedParam);
+                if (t.prevSpeed >= 0f && ((t.prevSpeed > 0.05f) != (sp > 0.05f))) t.speedCrossings++;
+                t.prevSpeed = sp;
+                int hash = t.animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+                if (t.lastStateHash != int.MinValue && hash != t.lastStateHash)
+                {
+                    t.stateFlips++;
+                    Event("STATE " + t.label + ": hash=" + hash + " speed=" + sp.ToString("F3") +
+                          " dist=" + (int)(p - camPos).magnitude);
+                }
+                t.lastStateHash = hash;
+            }
+
             if (rootMm > RootThreshold * 1000f)
                 Event("ROOT " + t.label + ": " + rootMm.ToString("F1") + "mm idle=" + idle +
                       " vel=" + vel.ToString("F2") + " dist=" + (int)(p - camPos).magnitude);
@@ -263,6 +284,8 @@ namespace ProjectC.DebugTools
                   .Append(" rootMax=").Append(t.rootMaxMm).Append("mm")
                   .Append(" boneMax=").Append(t.boneMaxMm).Append("mm")
                   .Append(" rotMax=").Append((t.rotMaxDegX100 / 100f).ToString("F2")).Append("deg/frame")
+                  .Append(" speed×").Append(t.speedCrossings)
+                  .Append(" state×").Append(t.stateFlips)
                   .Append(" anim×").Append(t.animToggles)
                   .Append(" rend×").Append(t.rendToggles);
             }

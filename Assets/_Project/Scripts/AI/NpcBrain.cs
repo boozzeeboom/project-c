@@ -144,6 +144,13 @@ namespace ProjectC.AI
         [Tooltip("AI tick rate (server-side Update). 30 = ~2× в сек @ 60fps.")]
         [Range(1, 60)] public int tickRate = 10;
 
+        // T-JITTER-NPC: шум velocity у стоящего агента (0.0–0.1 м/с) переключал
+        // Idle↔Walk через порог Speed < 0.05 в NpcAnimatorController — NPC «трясся»
+        // на месте при неподвижном корне. Мёртвая зона + сглаживание.
+        private const float AnimSpeedDeadZone = 0.12f;
+        private const float AnimSpeedSmoothing = 12f;   // 1/с: 63% за ~80 мс
+        private float _animSpeed;
+
         [Header("Social Brain (T-NPC-S01)")]
         [Tooltip("Включает NpcSocialBrain — patrol, flee, grudge, social triggers. " +
                  "Если false — NPC использует только старый FSM (backward compat).")]
@@ -1659,7 +1666,14 @@ namespace ProjectC.AI
             float speed = 0f;
             if (_deckNavActive && _proxyAgent != null) speed = _proxyAgent.velocity.magnitude;
             else if (_agent != null && _agent.isOnNavMesh && !_agent.isStopped) speed = _agent.velocity.magnitude;
-            _animator.SetFloat("Speed", speed);
+
+            // T-JITTER-NPC: стоящий агент отдаёт шум velocity 0.0–0.1 м/с, а переход
+            // Idle↔Walk в NpcAnimatorController стоит на пороге Speed < 0.05. Без мёртвой
+            // зоны состояние дёргалось на каждом тике: корень NPC неподвижен (замер
+            // 28.11: rootMax=0 мм, rotMax=0), но поза «тряслась» (кость 3.9–5.6 мм/кадр).
+            if (speed < AnimSpeedDeadZone) speed = 0f;
+            _animSpeed = Mathf.Lerp(_animSpeed, speed, 1f - Mathf.Exp(-AnimSpeedSmoothing * Time.deltaTime));
+            _animator.SetFloat("Speed", _animSpeed);
             _animator.SetBool("IsAttacking", _state == BrainState.Attack);
             _animator.SetBool("IsGrounded", true);
         }

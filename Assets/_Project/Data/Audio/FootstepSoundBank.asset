@@ -17,5 +17,5 @@ MonoBehaviour:
     Volume: 1
     Pitch: 1
     Clips:
-    - {fileID: 8300000, guid: df717fe7ac3189e479ff806655d8ef55, type: 3}
-    - {fileID: 8300000, guid: df5b4810ac6bd8a4ca793cbe3222ef57, type: 3}
+    - {fileID: 8300000, guid: 92dc40472451afc4e9e8043ff479b6bc, type: 3}
+    - {fileID: 8300000, guid: df6b17f0fac3e9b44abd53cc88978924, type: 3}

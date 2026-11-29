@@ -82,7 +82,7 @@ Play Mode не запускался — приёмку выполняет пол
 | Вид | Компонент/класс | Поведение |
 |---|---|---|
 | Постель (bed) | `AmbientBed` | 2D (`spatialBlend = 0`), петля, громкость считается от расстояния до якоря и состояния мира |
-| Зона (zone) | `AmbientZoneRuntime` | 3D-петли в точке якоря + редкие one-shot акценты; громкость по дистанции |
+| Зона (zone) | `AmbientZone` | 3D-петли в точке якоря + редкие one-shot акценты; громкость по дистанции |
 | Пролёт (flyover) | `ShipFlyoverAudio` | пул 3D-источников, каждый кадр переезжает к ближайшим кораблям; громкость/питч от дистанции и скорости |
 
 Громкость 2D-постелей:
@@ -114,12 +114,33 @@ Play Mode не запускался — приёмку выполняет пол
 
 Новых кэшей `Vector3` и подписок на сдвиг не требуется.
 
+Если `WorldScene_0_0` выгружается (дальний перелёт в другую клетку), директор гасит город и
+порт, уничтожает зоны и пул пролётов, оставляя только ветер, а при повторной загрузке сцены
+строит всё заново. Поэтому «мёртвых» источников после возврата не остаётся.
+
 ### 4.6 Производительность
 
-- одновременно: 3 петли постелей + до 6 петель зон + 4 пролёта + 2 one-shot ≈ 15 источников;
+- одновременно: 3 петли постелей + 5 петель зон (4 городских + порт) + 4 пролёта +
+  4 one-shot источника ≈ 20 источников;
 - зоны проверяются раз в `0.5 с`, а не каждый кадр;
 - дальность 3D-петель 140 м, акцентов 90 м — за пределами источника нет;
 - ни одного `AudioSource` на NPC: толпа озвучивается зонами, а не 10 000 источников.
+
+### 4.7 Что реализовано в T-SOUND02
+
+| Файл | Роль |
+|---|---|
+| `Scripts/Audio/World/WorldAmbienceDirector.cs` | ждёт `WorldScene_0_0`, строит `[WorldAmbience]` под `WorldRoot_0_0`, ведёт веса постелей и таймеры |
+| `Scripts/Audio/World/AmbientBed.cs` | 2D-петля ветра/города/порта с плавной громкостью |
+| `Scripts/Audio/World/AmbientZone.cs` | 3D-петли зоны + редкие one-shot (разговоры, металл) |
+| `Scripts/Audio/World/ShipFlyoverAudio.cs` | пул 4 источников двигателя по ближайшим бортам `SplineWindZone.AllShips` |
+| `Editor/Audio/AmbientImportSettingsApplier.cs` | меню импорта: петли Streaming/Vorbis 70 %, one-shot Decompress On Load |
+| `Editor/Audio/InstallWorldAmbience.cs` | ставит `WorldAmbience` в `BootstrapScene` без дублей |
+
+Объект `WorldAmbience` добавлен в `BootstrapScene` (корень, `WorldAmbienceDirector`,
+`_masterVolume = 0.8`). Импорт применён к 13 клипам. Зоны строятся в рантайме: 4 городских
+(главный рынок, торговая аллея, аллея парома, фермерский рынок), порт-перрон, станция парома,
+PA-источник и источник металла падов.
 
 ## 5. Ассеты
 
@@ -127,7 +148,7 @@ Play Mode не запускался — приёмку выполняет пол
 
 ```
 Assets/_Project/Resources/Audio/Ambience/
-├── City/   Amb_City_Walla_Loop_01..02.mp3, Amb_City_Chatter_01..03.mp3
+├── City/   Amb_City_Walla_Loop_01..02.mp3, Amb_City_Chatter_01..02.mp3
 ├── Port/   Amb_Port_Walla_Loop_01.mp3, Amb_Port_Announce_Chime_01.mp3,
 │           Amb_Port_Announce_Voice_01..03.mp3, Amb_Port_Clank_01..02.mp3
 ├── Wind/   Amb_Wind_Loop_01.mp3
@@ -137,6 +158,10 @@ Assets/_Project/Resources/Audio/Ambience/
 Правило имени: `Amb_<Место>_<Что>_<Loop|NN>`. `Resources` выбран для прототипа,
 чтобы не связывать десятки ссылок в сцене; при переходе на Addressables пути заменяются
 в одном месте (`AmbientClipLibrary`).
+
+> `.gitignore` проекта исключает `*.mp3` и `*.meta`, поэтому сгенерированные клипы лежат
+> локально и в коммит не попадают (как и шаги из T-SOUND01). В репозитории остаются имена,
+> промпты, код и настройки импорта; клипы воспроизводятся генерацией по разделу 5.3.
 
 ### 5.2 Импорт
 
@@ -161,11 +186,15 @@ Assets/_Project/Resources/Audio/Ambience/
 - Объявление: «calm female station announcer through an old PA speaker, Russian, slight
   distortion and hall reverb, short terminal announcement».
 
+Если русская формулировка возвращает тишину (так вышло с двумя дублями), брать
+неразборчивый вариант: «calm station announcer speaking a short announcement through an old
+loudspeaker, words muffled and unintelligible, hall reverb» — для эмбиента этого достаточно.
+
 ## 6. Этапы
 
 | Тикет | Что | Статус |
 |---|---|---|
-| T-SOUND02 | этот документ + каркас `WorldAmbienceDirector` + 10 базовых клипов + размещение | в работе |
+| T-SOUND02 | документ + `WorldAmbienceDirector` + 13 базовых клипов + размещение в BootstrapScene | сделано, приёмка за пользователем |
 | T-SOUND03 | событийные объявления из `DockingWorld` (Assigning/Touchdown/Takeoff), озвучка `DispatcherVoiceLines` | план |
 | T-SOUND04 | город по фактическим `HouseMarker`: эмиттеры у домов, громкость от `AliveCount` толпы | план |
 | T-SOUND05 | интерьеры (отель, администрация, лавки), reverb-зоны | план |
@@ -187,7 +216,9 @@ Assets/_Project/Resources/Audio/Ambience/
 
 ## 8. Ограничения
 
-- Голос объявлений — сгенерированный, не актёрская запись; текст и интонация требуют приёмки.
+- Голос объявлений — сгенерированный, не актёрская запись. Два русских дубля вернулись
+  тишиной и удалены; в прототипе 3 непустых тейка (один русский, два неразборчивых PA).
+  Смысловые фразы — T-SOUND03.
 - Петли могут иметь едва слышимый шов; лечится кроссфейдом/правкой клипа на следующем этапе.
 - Шаги NPC и чужих игроков не озвучены.
 - Города Secund/Tertius/Quartus и руины пока без собственного эмбиента.

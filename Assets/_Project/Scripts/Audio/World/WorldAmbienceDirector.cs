@@ -1,0 +1,501 @@
+using System.Collections;
+using System.Collections.Generic;
+using ProjectC.Core;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace ProjectC.Audio
+{
+    /// <summary>
+    /// Эмбиент мира PRIMUM (T-SOUND02): ветер, гул города, зоны рынков и порта,
+    /// объявления диспетчера, металл падов и двигатели пролетающих кораблей.
+    ///
+    /// Живёт на объекте WorldAmbience в BootstrapScene. После загрузки WorldScene_0_0
+    /// строит контейнер [WorldAmbience] под WorldRoot_0_0, поэтому позиционные источники
+    /// едут вместе с Floating Origin. Постели (ветер, город, порт) — 2D и координат не хранят.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class WorldAmbienceDirector : MonoBehaviour
+    {
+        private const string WorldSceneName = "WorldScene_0_0";
+        private const string WorldRootName = "WorldRoot_0_0";
+
+        // Мировые координаты взяты из WorldScene_0_0 (см. docs/world/sound/02_WORLD_AMBIENCE.md).
+        private static readonly Vector3 CityCenterWorld = new Vector3(40000f, 2500f, 40000f);
+        private static readonly Vector3 DockStationWorld = new Vector3(40222f, 2477f, 39859f);
+        private static readonly Vector3 FerryStationWorld = new Vector3(40246f, 2479f, 40007f);
+
+        public static WorldAmbienceDirector Instance { get; private set; }
+
+        [Header("Включение слоёв")]
+        [SerializeField] private bool _enableCity = true;
+        [SerializeField] private bool _enablePort = true;
+        [SerializeField] private bool _enableShips = true;
+        [SerializeField] private bool _enableWind = true;
+
+        [Header("Громкость")]
+        [Tooltip("Локальный мастер эмбиента. Общая громкость игры идёт отдельно через AudioListener.volume.")]
+        [SerializeField, Range(0f, 1.5f)] private float _masterVolume = 0.8f;
+
+        [Header("Дистанции слышимости")]
+        [SerializeField] private float _cityInnerRadius = 250f;
+        [SerializeField] private float _cityOuterRadius = 650f;
+        [SerializeField] private float _portInnerRadius = 170f;
+        [SerializeField] private float _portOuterRadius = 320f;
+
+        [Header("Отладка")]
+        [SerializeField] private bool _logInitialization = true;
+
+        private Transform _worldRoot;
+        private Transform _container;
+        private Transform _cityCenter;
+        private Transform _dockStation;
+        private Transform _ferryStation;
+        private Transform _dockStationSource;
+
+        private AmbientBed _windBed;
+        private AmbientBed _cityBed;
+        private AmbientBed _portBed;
+        private AmbientZone[] _zones = System.Array.Empty<AmbientZone>();
+        private ShipFlyoverAudio _flyover;
+
+        private AudioListener _listener;
+        private AudioSource _announcementSource;
+        private AudioSource _padOneShotSource;
+        private AudioClip _announcementChime;
+        private AudioClip[] _announcementVoices = System.Array.Empty<AudioClip>();
+        private AudioClip[] _clankClips = System.Array.Empty<AudioClip>();
+        private Transform[] _pads = System.Array.Empty<Transform>();
+
+        private float _nextAnnouncement;
+        private float _nextClank;
+        private bool _announcing;
+        private bool _ready;
+        private bool _building;
+        private float _nextBuildAttempt;
+        private float _nextZoneTick;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        private void Start()
+        {
+            StartCoroutine(BuildRoutine());
+        }
+
+        private IEnumerator BuildRoutine()
+        {
+            if (_building) yield break;
+            _building = true;
+
+            while (_worldRoot == null)
+            {
+                Scene worldScene = SceneManager.GetSceneByName(WorldSceneName);
+                if (worldScene.IsValid() && worldScene.isLoaded)
+                {
+                    foreach (GameObject root in worldScene.GetRootGameObjects())
+                    {
+                        if (root.name != WorldRootName) continue;
+                        _worldRoot = root.transform;
+                        break;
+                    }
+                }
+
+                if (_worldRoot == null) yield return new WaitForSeconds(0.5f);
+            }
+
+            CreateContainerAndAnchors();
+            CreateBeds();
+            CreateCityZones();
+            CreatePortSources();
+            CreateFerryZone();
+            CreateAnnouncements();
+            CreateFlyover();
+
+            _listener = FindAnyObjectByType<AudioListener>();
+            _ready = true;
+            _nextAnnouncement = Time.time + Random.Range(18f, 35f);
+            _nextClank = Time.time + Random.Range(6f, 12f);
+            _building = false;
+
+            if (_logInitialization)
+            {
+                Debug.Log("[WorldAmbience] готов: зон " + _zones.Length + ", падов " + _pads.Length +
+                          ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл"));
+            }
+        }
+
+        private void Update()
+        {
+            float deltaTime = Time.deltaTime;
+
+            if (_windBed != null) _windBed.SetWeight(_enableWind ? WindWeight() : 0f, deltaTime);
+
+            if (!_ready)
+            {
+                if (_cityBed != null) _cityBed.SetWeight(0f, deltaTime);
+                if (_portBed != null) _portBed.SetWeight(0f, deltaTime);
+                if (!_building && Time.time >= _nextBuildAttempt) StartCoroutine(BuildRoutine());
+                return;
+            }
+
+            if (_worldRoot == null)
+            {
+                HandleWorldLost();
+                return;
+            }
+
+            if (_listener == null) _listener = FindAnyObjectByType<AudioListener>();
+            if (_listener == null) return;
+
+            Vector3 listenerPosition = _listener.transform.position;
+
+            float cityDistance = Vector3.Distance(listenerPosition, _cityCenter.position);
+            float portDistance = Vector3.Distance(listenerPosition, _dockStation.position);
+            float cityWeight = _enableCity ? DistanceWeight(cityDistance, _cityInnerRadius, _cityOuterRadius) : 0f;
+            float portWeight = _enablePort ? DistanceWeight(portDistance, _portInnerRadius, _portOuterRadius) : 0f;
+
+            if (_cityBed != null) _cityBed.SetWeight(cityWeight * (1f - 0.35f * portWeight), deltaTime);
+            if (_portBed != null) _portBed.SetWeight(portWeight, deltaTime);
+
+            if (Time.time >= _nextZoneTick)
+            {
+                _nextZoneTick = Time.time + 0.2f;
+                for (int i = 0; i < _zones.Length; i++) _zones[i].Tick(listenerPosition, 0.2f);
+            }
+
+            if (_flyover != null && _enableShips) _flyover.Tick(listenerPosition, deltaTime);
+
+            TickAnnouncements(portWeight);
+            TickPortClanks(listenerPosition, portDistance);
+        }
+
+        /// <summary>WorldScene_0_0 выгрузили (дальний перелёт) — гасим город/порт и ждём перезагрузку.</summary>
+        private void HandleWorldLost()
+        {
+            _ready = false;
+            _nextBuildAttempt = Time.time + 1f;
+            _worldRoot = null;
+            _cityCenter = null;
+            _dockStation = null;
+            _ferryStation = null;
+            _dockStationSource = null;
+            _announcementSource = null;
+            _padOneShotSource = null;
+            _announcementVoices = System.Array.Empty<AudioClip>();
+            _clankClips = System.Array.Empty<AudioClip>();
+            _pads = System.Array.Empty<Transform>();
+            _zones = System.Array.Empty<AmbientZone>();
+
+            if (_flyover != null)
+            {
+                Destroy(_flyover.gameObject);
+                _flyover = null;
+            }
+            if (_container != null)
+            {
+                Destroy(_container.gameObject);
+                _container = null;
+            }
+        }
+
+        /// <summary>Событийное объявление для T-SOUND03 (посадка, отстыковка, назначение пада).</summary>
+        public void AnnounceNow()
+        {
+            if (!_ready || _announcing || _announcementSource == null) return;
+            StartCoroutine(AnnounceRoutine());
+        }
+
+        private void CreateContainerAndAnchors()
+        {
+            var containerObject = new GameObject("[WorldAmbience]");
+            _container = containerObject.transform;
+            _container.SetParent(_worldRoot, false);
+            _container.localPosition = Vector3.zero;
+            _container.localRotation = Quaternion.identity;
+            _container.localScale = Vector3.one;
+
+            _cityCenter = CreateAnchor("CityCenter", CityCenterWorld);
+
+            _dockStationSource = _worldRoot.Find("DockStation_Primium");
+            _dockStation = CreateAnchor("DockStation",
+                _dockStationSource != null ? _dockStationSource.position : DockStationWorld);
+            _ferryStation = ResolveAnchor("ParomRoute_01/Parom_A_Start", FerryStationWorld);
+
+            _pads = CollectPads(_dockStationSource);
+        }
+
+        private void CreateBeds()
+        {
+            if (_windBed == null) _windBed = CreateBed("Bed_Wind", Load("Audio/Ambience/Wind/Amb_Wind_Loop_01"), 0.30f);
+            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.28f);
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.16f);
+        }
+
+        private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
+        {
+            var bedObject = new GameObject(bedName);
+            bedObject.transform.SetParent(transform, false);
+            var bed = bedObject.AddComponent<AmbientBed>();
+            bed.Initialize(clip, volume, Random.value * 30f);
+            return bed;
+        }
+
+        private void CreateCityZones()
+        {
+            if (!_enableCity) return;
+
+            AudioClip[] walla = LoadMany("Audio/Ambience/City", "Amb_City_Walla_Loop_", 1, 2);
+            AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
+            if (walla.Length == 0) return;
+
+            var zones = new List<AmbientZone>(5);
+            zones.Add(CreateZone("City_MainMarket",
+                ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
+                140f, PickLoop(walla, 0), 0.50f, chatter, 0.55f, new Vector2(9f, 22f), 85f));
+            zones.Add(CreateZone("City_TradeAlley",
+                ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
+                120f, PickLoop(walla, 1), 0.44f, chatter, 0.50f, new Vector2(11f, 26f), 80f));
+            zones.Add(CreateZone("City_FerryAlley",
+                ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
+                110f, PickLoop(walla, 0), 0.40f, chatter, 0.46f, new Vector2(12f, 28f), 75f));
+            zones.Add(CreateZone("City_FarmMarket",
+                ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
+                130f, PickLoop(walla, 1), 0.46f, chatter, 0.52f, new Vector2(10f, 24f), 82f));
+
+            _zones = zones.ToArray();
+        }
+
+        private void CreatePortSources()
+        {
+            if (!_enablePort) return;
+
+            AudioClip portWalla = Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01");
+            var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
+                new[] { portWalla }, 0.62f, null, 0f, Vector2.zero, 1f);
+
+            _clankClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
+
+            var oneShotObject = new GameObject("Pad_OneShots");
+            oneShotObject.transform.SetParent(_container, false);
+            _padOneShotSource = oneShotObject.AddComponent<AudioSource>();
+            _padOneShotSource.playOnAwake = false;
+            _padOneShotSource.loop = false;
+            _padOneShotSource.spatialBlend = 1f;
+            _padOneShotSource.dopplerLevel = 0f;
+            _padOneShotSource.rolloffMode = AudioRolloffMode.Linear;
+            _padOneShotSource.minDistance = 6f;
+            _padOneShotSource.maxDistance = 160f;
+
+            var list = new List<AmbientZone>(_zones);
+            list.Add(portZone);
+            _zones = list.ToArray();
+        }
+
+        private void CreateFerryZone()
+        {
+            if (!_enablePort) return;
+
+            AudioClip[] clanks = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
+            AmbientZone ferry = CreateZone("Ferry_Station", _ferryStation, 90f,
+                null, 0f, clanks, 0.55f, new Vector2(12f, 30f), 70f);
+
+            var list = new List<AmbientZone>(_zones);
+            list.Add(ferry);
+            _zones = list.ToArray();
+        }
+
+        private void CreateAnnouncements()
+        {
+            _announcementChime = Load("Audio/Ambience/Port/Amb_Port_Announce_Chime_01");
+            _announcementVoices = LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Voice_", 1, 3);
+            if (_announcementChime == null && _announcementVoices.Length == 0) return;
+
+            var speakerObject = new GameObject("PA_Speaker");
+            speakerObject.transform.SetParent(_container, false);
+            speakerObject.transform.position = _dockStation.position + Vector3.up * 8f;
+
+            _announcementSource = speakerObject.AddComponent<AudioSource>();
+            _announcementSource.playOnAwake = false;
+            _announcementSource.loop = false;
+            _announcementSource.spatialBlend = 1f;
+            _announcementSource.dopplerLevel = 0f;
+            _announcementSource.rolloffMode = AudioRolloffMode.Linear;
+            _announcementSource.minDistance = 12f;
+            _announcementSource.maxDistance = 450f;
+        }
+
+        private void CreateFlyover()
+        {
+            if (!_enableShips || _flyover != null) return;
+
+            AudioClip engine = Load("Audio/Ambience/Ships/Amb_Ship_Engine_Loop_01");
+            if (engine == null) return;
+
+            var flyoverObject = new GameObject("ShipFlyovers");
+            flyoverObject.transform.SetParent(transform, false);
+            _flyover = flyoverObject.AddComponent<ShipFlyoverAudio>();
+            _flyover.Initialize(engine, _masterVolume);
+        }
+
+        private void TickAnnouncements(float portWeight)
+        {
+            if (_announcementSource == null || _announcing) return;
+
+            if (portWeight <= 0.05f)
+            {
+                _nextAnnouncement = Mathf.Max(_nextAnnouncement, Time.time + 15f);
+                return;
+            }
+
+            if (Time.time < _nextAnnouncement) return;
+            _nextAnnouncement = Time.time + Random.Range(25f, 55f);
+            StartCoroutine(AnnounceRoutine());
+        }
+
+        private void TickPortClanks(Vector3 listenerPosition, float portDistance)
+        {
+            if (_padOneShotSource == null || _clankClips.Length == 0 || Time.time < _nextClank) return;
+
+            if (portDistance > 300f)
+            {
+                _nextClank = Time.time + 10f;
+                return;
+            }
+
+            _nextClank = Time.time + Random.Range(7f, 16f);
+            if (_pads.Length == 0) return;
+
+            Transform pad = _pads[Random.Range(0, _pads.Length)];
+            if (pad == null || Vector3.Distance(listenerPosition, pad.position) > 150f) return;
+
+            AudioClip clip = _clankClips[Random.Range(0, _clankClips.Length)];
+            if (clip == null) return;
+
+            _padOneShotSource.transform.position = pad.position + Vector3.up * 1.5f;
+            _padOneShotSource.pitch = Random.Range(0.94f, 1.05f);
+            _padOneShotSource.PlayOneShot(clip, Mathf.Clamp01(0.75f * _masterVolume));
+        }
+
+        private IEnumerator AnnounceRoutine()
+        {
+            _announcing = true;
+
+            float wait = 1.2f;
+            if (_announcementChime != null)
+            {
+                _announcementSource.PlayOneShot(_announcementChime, Mathf.Clamp01(0.8f * _masterVolume));
+                wait = Mathf.Max(1.2f, _announcementChime.length * 0.8f);
+            }
+
+            yield return new WaitForSeconds(wait);
+
+            if (_announcementVoices.Length > 0)
+            {
+                AudioClip voice = _announcementVoices[Random.Range(0, _announcementVoices.Length)];
+                if (voice != null)
+                {
+                    _announcementSource.PlayOneShot(voice, Mathf.Clamp01(0.95f * _masterVolume));
+                }
+            }
+
+            _announcing = false;
+        }
+
+        private AmbientZone CreateZone(
+            string zoneId,
+            Transform anchor,
+            float radius,
+            AudioClip[] loops,
+            float loopVolume,
+            AudioClip[] oneShots,
+            float oneShotVolume,
+            Vector2 oneShotInterval,
+            float oneShotRadius)
+        {
+            var zoneObject = new GameObject("Zone_" + zoneId);
+            zoneObject.transform.SetParent(_container, false);
+            zoneObject.transform.position = anchor.position + Vector3.up * 2f;
+
+            var zone = zoneObject.AddComponent<AmbientZone>();
+            zone.Initialize(zoneId, radius, loops, loopVolume, oneShots, oneShotVolume,
+                oneShotInterval, oneShotRadius, _masterVolume);
+            return zone;
+        }
+
+        private Transform CreateAnchor(string anchorName, Vector3 worldPosition)
+        {
+            var anchorObject = new GameObject("Anchor_" + anchorName);
+            Transform anchor = anchorObject.transform;
+            anchor.SetParent(_container, false);
+            anchor.position = worldPosition;
+            return anchor;
+        }
+
+        private Transform ResolveAnchor(string path, Vector3 fallbackWorld)
+        {
+            Transform found = _worldRoot.Find(path);
+            return CreateAnchor(path.Replace('/', '_'), found != null ? found.position : fallbackWorld);
+        }
+
+        private static Transform[] CollectPads(Transform dockStation)
+        {
+            if (dockStation == null) return System.Array.Empty<Transform>();
+
+            var pads = new List<Transform>(24);
+            foreach (Transform child in dockStation)
+            {
+                if (child.name.StartsWith("Pad_")) pads.Add(child);
+            }
+            return pads.ToArray();
+        }
+
+        private float WindWeight()
+        {
+            float speed = WindManager.Instance != null ? WindManager.Instance.CurrentWindSpeed : 8f;
+            return Mathf.Clamp01(0.45f + speed / 30f);
+        }
+
+        private static float DistanceWeight(float distance, float inner, float outer)
+        {
+            if (distance <= inner) return 1f;
+            if (distance >= outer) return 0f;
+            return 1f - Mathf.SmoothStep(0f, 1f, (distance - inner) / (outer - inner));
+        }
+
+        private static AudioClip Load(string resourcePath)
+        {
+            return Resources.Load<AudioClip>(resourcePath);
+        }
+
+        private static AudioClip[] LoadMany(string folder, string prefix, int first, int last)
+        {
+            var clips = new List<AudioClip>(last - first + 1);
+            for (int i = first; i <= last; i++)
+            {
+                AudioClip clip = Resources.Load<AudioClip>(folder + "/" + prefix + i.ToString("00"));
+                if (clip != null) clips.Add(clip);
+            }
+            return clips.ToArray();
+        }
+
+        private static AudioClip[] PickLoop(AudioClip[] clips, int index)
+        {
+            if (clips.Length == 0) return System.Array.Empty<AudioClip>();
+            return new[] { clips[index % clips.Length] };
+        }
+    }
+}

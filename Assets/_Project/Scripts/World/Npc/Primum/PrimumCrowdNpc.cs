@@ -31,11 +31,11 @@ namespace ProjectC.World.NpcPrimum
         // Радиус поиска меша при ребейзе/восстановлении: высота агента ×2 (2 м → 4 м).
         private const float RebaseSampleRadius = 4f;
 
-        // T-JITTER-NPC: у стоящего NavMeshAgent velocity — шум 0.0–0.1 м/с, а переход
-        // Idle↔Walk в NpcAnimatorController срабатывает на Speed < 0.05. Без мёртвой зоны
-        // шум переключал состояния на каждом тике и NPC «трясся» на месте (замер 28.11:
-        // корень 0 мм/кадр, поза головы 3.9–5.6 мм каждый кадр).
-        private const float AnimSpeedDeadZone = 0.12f;
+        // T-JITTER-NPC: контроллеры толпы — 2D BlendTree с m_BlendParameter = Speed,
+        // поэтому любой шум velocity у стоящего агента (0.0–0.1 м/с) подмешивал Walk
+        // и NPC «трясся» на месте (замер 28.11: корень 0 мм/кадр, поза головы
+        // 3.9–5.6 мм каждый кадр). Мёртвая зона ниже минимальной ходьбы (0.7 м/с).
+        private const float AnimSpeedDeadZone = 0.25f;
         private const float AnimSpeedSmoothing = 12f;   // 1/с: 63% за ~80 мс
 
         private PrimumNpcCrowdDirector _director;

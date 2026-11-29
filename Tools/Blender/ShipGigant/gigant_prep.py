@@ -72,6 +72,16 @@ FAMILY_MAP = {
     "Glass_Nav_White": "M_PC_Glass",
 }
 
+# Окна/остекление, у которых в исходнике стоит металлический материал:
+# без этого они уезжают в бронзу/сталь и стекло выглядит глухим.
+# Матчим только полотно, не рамы/откосы/штапики и не плафоны ламп (*_LAMP_*_GLASS).
+GLASS_OBJECT_RE = re.compile(r"(GLAZING(_GLASS)?_A|WINDOWS?_GLASS(_A)?)$")
+
+
+def is_glass_object(obj_name):
+    base = re.sub(r"\.\d+$", "", obj_name or "").upper()
+    return bool(GLASS_OBJECT_RE.search(base))
+
 
 def argv_mode():
     mode = "dry-run"
@@ -446,10 +456,13 @@ def main():
         old_mats = [s.material for s in o.material_slots]
         new_mats = []
         remap = {}
+        glazing = is_glass_object(o.name)
         for idx in used:
             src = old_mats[idx] if idx < len(old_mats) else None
             target_name = family_of(src.name if src else "")
-            if classify(info[o.name]["path"], o.name) == "SHIP_HULL" and target_name == "M_PC_Steel_v2_Dark":
+            if glazing:
+                target_name = "M_PC_Glass_Dark"
+            elif classify(info[o.name]["path"], o.name) == "SHIP_HULL" and target_name == "M_PC_Steel_v2_Dark":
                 target_name = "M_PC_Steel_v2_Hull_Dark"
             if target_name not in palette:
                 mat = bpy.data.materials.get(target_name)
@@ -465,6 +478,8 @@ def main():
         for m in new_mats:
             me.materials.append(m)
     print("MATERIALS", {k: v.users for k, v in palette.items()})
+    glass_objs = sorted(o.name for o in meshes if is_glass_object(o.name))
+    print("GLAZING OBJECTS", len(glass_objs), glass_objs[:24])
     print("PHASE materials done %.1fs" % (time.time() - t0))
 
     # 2. двери и коллайдеры ------------------------------------------------

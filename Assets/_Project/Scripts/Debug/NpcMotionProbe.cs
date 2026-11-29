@@ -40,9 +40,10 @@ namespace ProjectC.DebugTools
             public Renderer bodyRenderer;
             public bool primed;
             public Vector3 prevRoot;
+            public Quaternion prevRot;
             public Vector3 prevHeadLocal;
             public Vector3 prevVisual;
-            public int rootMaxMm, boneMaxMm, animToggles, rendToggles;
+            public int rootMaxMm, boneMaxMm, rotMaxDegX100, animToggles, rendToggles;
             public int lastAnimator = -1;
             public int lastRenderer = -1;
         }
@@ -183,7 +184,8 @@ namespace ProjectC.DebugTools
             if (!t.primed || foFrame)
             {
                 t.primed = true;
-                t.prevRoot = p; t.prevHeadLocal = headLocal; t.prevVisual = visLocal;
+                t.prevRoot = p; t.prevRot = t.root.rotation;
+                t.prevHeadLocal = headLocal; t.prevVisual = visLocal;
                 t.lastAnimator = t.animator != null && t.animator.enabled ? 1 : 0;
                 t.lastRenderer = t.bodyRenderer != null && t.bodyRenderer.enabled ? 1 : 0;
                 return;
@@ -194,6 +196,7 @@ namespace ProjectC.DebugTools
             float rootMm = (p - t.prevRoot).magnitude * 1000f;
             float boneMm = (headLocal - t.prevHeadLocal).magnitude * 1000f;
             float visMm = (visLocal - t.prevVisual).magnitude * 1000f;
+            float rotDeg = Quaternion.Angle(t.prevRot, t.root.rotation);
             float vel = t.agent != null ? t.agent.velocity.magnitude : 0f;
             bool idle = vel < IdleVelocity;
 
@@ -214,10 +217,15 @@ namespace ProjectC.DebugTools
 
             if (rootMm > t.rootMaxMm) t.rootMaxMm = (int)rootMm;
             if (boneMm > t.boneMaxMm) t.boneMaxMm = (int)boneMm;
+            if ((int)(rotDeg * 100f) > t.rotMaxDegX100) t.rotMaxDegX100 = (int)(rotDeg * 100f);
 
             if (rootMm > RootThreshold * 1000f)
                 Event("ROOT " + t.label + ": " + rootMm.ToString("F1") + "mm idle=" + idle +
                       " vel=" + vel.ToString("F2") + " dist=" + (int)(p - camPos).magnitude);
+            if (idle && rotDeg > 0.05f)
+                Event("ROT " + t.label + ": " + rotDeg.ToString("F3") + "deg/frame vel=" + vel.ToString("F3") +
+                      " desired=" + (t.agent != null ? t.agent.desiredVelocity.magnitude.ToString("F3") : "-") +
+                      " updateRot=" + (t.agent != null && t.agent.updateRotation));
             if (boneMm > BoneThreshold * 1000f)
                 Event("BONE " + t.label + ": " + boneMm.ToString("F1") + "mm idle=" + idle +
                       " anim=" + (t.animator != null && t.animator.enabled) +
@@ -225,7 +233,8 @@ namespace ProjectC.DebugTools
             if (visMm > 1f)
                 Event("VIS " + t.label + ": " + visMm.ToString("F1") + "mm");
 
-            t.prevRoot = p; t.prevHeadLocal = headLocal; t.prevVisual = visLocal;
+            t.prevRoot = p; t.prevRot = t.root.rotation;
+            t.prevHeadLocal = headLocal; t.prevVisual = visLocal;
         }
 
         private void Event(string text)
@@ -253,6 +262,7 @@ namespace ProjectC.DebugTools
                 sb.Append(" | ").Append(t.root != null ? t.label : "destroyed")
                   .Append(" rootMax=").Append(t.rootMaxMm).Append("mm")
                   .Append(" boneMax=").Append(t.boneMaxMm).Append("mm")
+                  .Append(" rotMax=").Append((t.rotMaxDegX100 / 100f).ToString("F2")).Append("deg/frame")
                   .Append(" anim×").Append(t.animToggles)
                   .Append(" rend×").Append(t.rendToggles);
             }

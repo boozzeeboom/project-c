@@ -16,6 +16,7 @@ namespace ProjectC.Editor.Audio
     {
         private const string AmbienceRoot = "Assets/_Project/Resources/Audio/Ambience";
         private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
+        private const string MusicRoot = "Assets/_Project/Resources/Audio/Music";
         private const string BarkFolderMarker = "/Barks/";
 
         private static readonly string[] LoopMarkers =
@@ -81,6 +82,47 @@ namespace ProjectC.Editor.Audio
             Debug.Log("[AmbientImport] Обновлено клипов: " + changed);
 
             ApplyUi();
+            ApplyMusic();
+        }
+
+        /// <summary>
+        /// T-SOUND07: музыка — длинные треки (2–8 минут), поэтому Streaming: в памяти
+        /// держится только буфер. Stereo и без Normalize — громкость уже выровнена LUFS.
+        /// </summary>
+        private static void ApplyMusic()
+        {
+            if (!AssetDatabase.IsValidFolder(MusicRoot))
+            {
+                Debug.Log("[AmbientImport] Нет папки " + MusicRoot + " — музыка не настроена.");
+                return;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicRoot });
+            int changed = 0;
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".mp3")) continue;
+
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.loadType = AudioClipLoadType.Streaming;
+                settings.quality = 0.85f;
+                settings.preloadAudioData = false;
+
+                importer.defaultSampleSettings = settings;
+                importer.loadInBackground = true;
+                importer.forceToMono = false;
+                DisableNormalize(importer);
+                importer.SaveAndReimport();
+                changed++;
+            }
+
+            Debug.Log("[AmbientImport] Музыка: " + changed + " трек(ов) -> Streaming, Normalize off");
         }
 
         private static void ApplyUi()

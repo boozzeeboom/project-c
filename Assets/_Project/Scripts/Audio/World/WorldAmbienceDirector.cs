@@ -36,6 +36,10 @@ namespace ProjectC.Audio
         [SerializeField] private bool _enableShips = true;
         [SerializeField] private bool _enableWind = true;
 
+        [Header("Музыка (меню + дальний мир)")]
+        [SerializeField] private bool _enableMusic = true;
+        [SerializeField, Range(0f, 1f)] private float _musicVolume = 0.35f;
+
         [Header("Громкость")]
         [Tooltip("Локальный мастер эмбиента. Общая громкость игры идёт отдельно через AudioListener.volume.")]
         [SerializeField, Range(0f, 1.5f)] private float _masterVolume = 0.8f;
@@ -68,6 +72,8 @@ namespace ProjectC.Audio
         private ShipController _antiGravityShip;
         private AudioClip _antiGravityHumClip;
         private AudioClip _antiGravityThrusterClip;
+
+        private DistantMusicDirector _music;
 
         private AudioListener _listener;
         private PortDispatcher _dispatcher;
@@ -112,7 +118,23 @@ namespace ProjectC.Audio
 
         private void Start()
         {
+            CreateMusic();
             StartCoroutine(BuildRoutine());
+        }
+
+        /// <summary>
+        /// T-SOUND07: музыка меню стартует сразу, ещё до загрузки мира; дальняя музыка
+        /// мира включается сама, когда появляется локальный игрок.
+        /// </summary>
+        private void CreateMusic()
+        {
+            if (!_enableMusic || _music != null) return;
+
+            var musicObject = new GameObject("DistantMusic");
+            musicObject.transform.SetParent(transform, false);
+            _music = musicObject.AddComponent<DistantMusicDirector>();
+            _music.MusicVolume = _musicVolume;
+            _music.Initialize();
         }
 
         private IEnumerator BuildRoutine()
@@ -158,7 +180,8 @@ namespace ProjectC.Audio
                 Debug.Log("[WorldAmbience] готов: зон " + _zones.Length + ", падов " + _pads.Length +
                           ", реплик толпы " + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
                           ", линий диспетчера " + (_dispatcher != null ? _dispatcher.LineCount : 0) +
-                          ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл"));
+                          ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл") +
+                          ", музыка " + MenuTrackCount + "меню/" + WorldTrackCount + "мир");
                 StartCoroutine(LogDiagnostics());
             }
         }
@@ -182,7 +205,8 @@ namespace ProjectC.Audio
                       ", zones=" + _zones.Length +
                       ", barks=" + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
                       ", pa=" + (_dispatcher != null ? _dispatcher.LineCount : 0) +
-                      ", wind=" + (_windBed != null ? _windBed.name : "<none>"));
+                      ", wind=" + (_windBed != null ? _windBed.name : "<none>") +
+                      ", music=" + (MusicInWorld ? "мир" : "меню") + " " + MusicVolume.ToString("0.00"));
         }
 
         private void Update()
@@ -444,6 +468,21 @@ namespace ProjectC.Audio
             get => _antiGravity != null ? _antiGravity.ThrusterGain : 0f;
             set { if (_antiGravity != null) _antiGravity.ThrusterGain = value; }
         }
+
+        /// <summary>T-SOUND07: единственная ручка музыки — меню и дальний мир сразу.</summary>
+        public float MusicVolume
+        {
+            get => _musicVolume;
+            set
+            {
+                _musicVolume = Mathf.Clamp01(value);
+                if (_music != null) _music.MusicVolume = _musicVolume;
+            }
+        }
+
+        public int MenuTrackCount => _music != null ? _music.MenuClipCount : 0;
+        public int WorldTrackCount => _music != null ? _music.WorldClipCount : 0;
+        public bool MusicInWorld => _music != null && _music.InWorld;
 
         public int ZoneCount => _zones.Length;
         public int CrowdBarkCount => _crowdBarks != null ? _crowdBarks.ClipCount : 0;

@@ -44,6 +44,9 @@ namespace ProjectC.Audio.Tools
         private float _humGain = 0.17f;
         private float _thrusterGain = 0.16f;
 
+        // Музыка (меню + дальний мир), T-SOUND07.
+        private float _musicVolume = 0.35f;
+
         // Шаги.
         private float _stepsVolume = 0.25f;
         private bool _stepsCaptured;
@@ -206,6 +209,7 @@ namespace ProjectC.Audio.Tools
             _engineGain = _director.EngineGain;
             _humGain = _director.AntiGravHumGain;
             _thrusterGain = _director.AntiGravThrusterGain;
+            _musicVolume = _director.MusicVolume;
             if (_ui != null)
             {
                 _uiVolume = _ui.UiVolume;
@@ -240,6 +244,7 @@ namespace ProjectC.Audio.Tools
             _director.EngineGain = _engineGain;
             _director.AntiGravHumGain = _humGain;
             _director.AntiGravThrusterGain = _thrusterGain;
+            _director.MusicVolume = _musicVolume;
         }
 
         private void ApplyUi()
@@ -299,6 +304,13 @@ namespace ProjectC.Audio.Tools
             Section("Ветер");
             _windBase = Slider("База", _windBase, 0f, 1.5f);
             _windGust = Slider("Порывы", _windGust, 0f, 1.5f);
+
+            Section("Музыка");
+            _musicVolume = Slider("Меню + дальний мир", _musicVolume, 0f, 1f);
+            GUILayout.Label(_director != null
+                ? "треков: меню " + _director.MenuTrackCount + ", мир " + _director.WorldTrackCount +
+                  "  ·  сейчас " + (_director.MusicInWorld ? "мир" : "меню")
+                : "музыка: ждём WorldAmbience", _hintStyle);
 
             Section("Город");
             _cityBed = Slider("Постель 2D", _cityBed, 0f, 1f);
@@ -455,6 +467,7 @@ namespace ProjectC.Audio.Tools
             Set("engineGain", _engineGain);
             Set("humGain", _humGain);
             Set("thrusterGain", _thrusterGain);
+            Set("musicVolume", _musicVolume);
             Set("stepsVolume", _stepsVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
@@ -497,6 +510,7 @@ namespace ProjectC.Audio.Tools
             _engineGain = Get("engineGain", _engineGain);
             _humGain = Get("humGain", _humGain);
             _thrusterGain = Get("thrusterGain", _thrusterGain);
+            _musicVolume = Get("musicVolume", _musicVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
@@ -540,6 +554,7 @@ namespace ProjectC.Audio.Tools
             _engineGain = 0.77f;
             _humGain = 0.17f;
             _thrusterGain = 0.16f;
+            _musicVolume = 0.35f;
             _stepsVolume = 0.25f;
             _uiVolume = 0.5f;
             _hoverGain = 0.32f;

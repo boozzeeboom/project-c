@@ -32,6 +32,7 @@ namespace ProjectC.Editor.Audio
             }
 
             float mix = PlayerPrefs.GetFloat(Prefix + "mixMaster", 0.8f);
+            float music = PlayerPrefs.GetFloat(Prefix + "musicVolume", 0.35f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
@@ -42,10 +43,14 @@ namespace ProjectC.Editor.Audio
                 if (property != null)
                 {
                     property.floatValue = mix;
-                    serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
+                SerializedProperty musicProperty = serialized.FindProperty("_musicVolume");
+                if (musicProperty != null) musicProperty.floatValue = music;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
                 EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
                 Debug.Log("[AudioBake] WorldAmbience._masterVolume = " + mix.ToString("0.000") +
+                          ", _musicVolume = " + music.ToString("0.000") +
                           "; сцена помечена изменённой (Ctrl+S).");
             }
             else
@@ -86,6 +91,7 @@ namespace ProjectC.Editor.Audio
                 "exists", "masterListener", "mixMaster", "windBase", "windGust", "cityBed", "portBed",
                 "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
+                "musicVolume",
                 "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
@@ -101,7 +107,8 @@ namespace ProjectC.Editor.Audio
                    "\nchime=" + Get("chimeVolume") + " dispatcher=" + Get("dispatcherVolume") +
                    " clankGain=" + Get("clankGain") + " screechGain=" + Get("screechGain") +
                    "\nengineGain=" + Get("engineGain") + " humGain=" + Get("humGain") +
-                   " thrusterGain=" + Get("thrusterGain") + " steps=" + Get("stepsVolume") +
+                   " thrusterGain=" + Get("thrusterGain") + " music=" + Get("musicVolume") +
+                   " steps=" + Get("stepsVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +
                    " open=" + Get("openGain") + " close=" + Get("closeGain") +

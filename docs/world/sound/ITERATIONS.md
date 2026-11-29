@@ -1,5 +1,28 @@
 # Звук — журнал итераций
 
+## 2026-11-30 — Музыка меню и дальняя музыка мира (T-SOUND07)
+
+**Запрос:** отдалённая музыка в стилистике проекта (хор «Аааа», этника, synthwave, бас),
+`Zenith Silence (2)-intro` целиком в главное меню и один ползунок в F11.
+
+**Сделано:**
+
+- Банк `Resources/Audio/Music/{Menu,World,Choir}`: 9 треков из `Q:\...\PROJECT-C\SOUNDS`
+  (`Zenith Silence Intro`, `Spaceport Silence`, `Sky Terminal Silence`,
+  `Under The Clouds`, `Cloud Cover`, `Spaceport Winds`, `Touch The Sky`, `Ether Peak`,
+  `Aaaa`). Меню нормализовано в −20 LUFS, мир/хор в −28 LUFS.
+- Импорт: Streaming, Vorbis 0.85, stereo, Normalize off (расширен
+  `AmbientImportSettingsApplier`, применён в редакторе — 9 треков).
+- `DistantMusicDirector`: режим меню/мир по локальному `NetworkPlayer`, затухание 2,5 с,
+  фейды трека 4/6 с, паузы в мире 25–70 с, low-pass 2,4 кГц, хор раз в 90–180 с.
+- Одна ручка `MusicVolume` (0,35) + ползунок F11 «Музыка» и ключ пресета `musicVolume`;
+  bake пишет значение в `WorldAmbienceDirector._musicVolume`.
+- Документ: `07_DISTANT_MUSIC.md`; обновлены `03_SOUND_AUDIT_AND_PHASES.md` §10 и
+  `05_RUNTIME_AUDIO_TUNER.md`.
+
+**Проверено без Play Mode:** Unity compile — 0 ошибок; импорт подтверждён логом
+`[AmbientImport] Музыка: 9 трек(ов) -> Streaming, Normalize off`. Слух — за пользователем.
+
 ## 2026-11-30 — F11-пресет закреплён в дефолтах (T-SOUND06)
 
 **Запрос:** настройки, сделанные в F11 и сохранённые кнопкой «Сохранить пресет», должны

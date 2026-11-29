@@ -48,7 +48,7 @@ namespace ProjectC.Audio
                 _frame = Time.frameCount;
                 _playsThisFrame = 0;
             }
-            if (_playsThisFrame >= 3) return;
+            if (_playsThisFrame >= 4) return;
             _playsThisFrame++;
 
             AudioSource source = null;

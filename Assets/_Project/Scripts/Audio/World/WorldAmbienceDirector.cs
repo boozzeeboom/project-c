@@ -70,14 +70,11 @@ namespace ProjectC.Audio
         private AudioClip _antiGravityThrusterClip;
 
         private AudioListener _listener;
-        private AudioSource _announcementSource;
-        private AudioClip _announcementChime;
-        private AudioClip[] _announcementVoices = System.Array.Empty<AudioClip>();
+        private PortDispatcher _dispatcher;
         private AudioClip[] _clankClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _screechClips = System.Array.Empty<AudioClip>();
         private Transform[] _pads = System.Array.Empty<Transform>();
 
-        private float _nextAnnouncement;
         private float _nextClank;
         private float _nextScreech;
         private float _gustRemaining;
@@ -87,7 +84,6 @@ namespace ProjectC.Audio
         private float _nextPlayerScan;
         private float _nextListenerFix;
         private NetworkPlayer _localPlayer;
-        private bool _announcing;
         private bool _ready;
         private bool _building;
         private float _nextBuildAttempt;
@@ -148,7 +144,6 @@ namespace ProjectC.Audio
 
             _listener = FindAnyObjectByType<AudioListener>();
             _ready = true;
-            _nextAnnouncement = Time.time + Random.Range(8f, 16f);
             _nextClank = Time.time + Random.Range(6f, 12f);
             _nextScreech = Time.time + Random.Range(9f, 18f);
             _building = false;
@@ -156,6 +151,8 @@ namespace ProjectC.Audio
             if (_logInitialization)
             {
                 Debug.Log("[WorldAmbience] готов: зон " + _zones.Length + ", падов " + _pads.Length +
+                          ", реплик толпы " + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
+                          ", линий диспетчера " + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл"));
                 StartCoroutine(LogDiagnostics());
             }
@@ -178,6 +175,8 @@ namespace ProjectC.Audio
                       ", ships=" + SplineWindZone.AllShips.Count +
                       ", crowd=" + crowdAlive +
                       ", zones=" + _zones.Length +
+                      ", barks=" + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
+                      ", pa=" + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                       ", wind=" + (_windBed != null ? _windBed.name : "<none>"));
         }
 
@@ -231,7 +230,7 @@ namespace ProjectC.Audio
 
             if (_flyover != null && _enableShips) _flyover.Tick(listenerPosition, deltaTime);
 
-            TickAnnouncements(portWeight);
+            if (_dispatcher != null) _dispatcher.Tick(listenerPosition, portWeight);
             TickPortClanks(listenerPosition, portDistance);
             TickPortScreech(listenerPosition, portDistance);
             if (_crowdBarks != null) _crowdBarks.Tick(listenerPosition, cityWeight);
@@ -248,8 +247,7 @@ namespace ProjectC.Audio
             _dockStation = null;
             _ferryStation = null;
             _dockStationSource = null;
-            _announcementSource = null;
-            _announcementVoices = System.Array.Empty<AudioClip>();
+            _dispatcher = null;
             _clankClips = System.Array.Empty<AudioClip>();
             _screechClips = System.Array.Empty<AudioClip>();
             _pads = System.Array.Empty<Transform>();
@@ -273,8 +271,7 @@ namespace ProjectC.Audio
         /// <summary>Событийное объявление для T-SOUND03 (посадка, отстыковка, назначение пада).</summary>
         public void AnnounceNow()
         {
-            if (!_ready || _announcing || _announcementSource == null) return;
-            StartCoroutine(AnnounceRoutine());
+            if (_ready && _dispatcher != null) _dispatcher.AnnounceNow();
         }
 
         private void CreateContainerAndAnchors()
@@ -299,10 +296,10 @@ namespace ProjectC.Audio
         private void CreateBeds()
         {
             AudioClip wind = Load("Audio/Ambience/Wind/Amb_Wind_Loop_01");
-            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.035f);
-            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.10f);
-            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.18f);
-            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.10f);
+            if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.5f);
+            if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.45f);
+            if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.2f);
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.18f);
         }
 
         private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
@@ -321,7 +318,7 @@ namespace ProjectC.Audio
             var poolObject = new GameObject("SfxPool");
             poolObject.transform.SetParent(transform, false);
             _sfxPool = poolObject.AddComponent<WorldSfxPool>();
-            _sfxPool.Initialize(8, _masterVolume);
+            _sfxPool.Initialize(12, _masterVolume);
         }
 
         private void CreateCrowdBarks()
@@ -329,12 +326,19 @@ namespace ProjectC.Audio
             if (!_enableCity || _sfxPool == null) return;
 
             AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
-            if (chatter.Length == 0) return;
+            AudioClip[] bank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/Barks");
+            var clips = new List<AudioClip>(bank.Length + chatter.Length);
+            for (int i = 0; i < bank.Length; i++)
+            {
+                if (bank[i] != null) clips.Add(bank[i]);
+            }
+            clips.AddRange(chatter);
+            if (clips.Count == 0) return;
 
             var barkObject = new GameObject("CrowdBarks");
             barkObject.transform.SetParent(_container, false);
             _crowdBarks = barkObject.AddComponent<CrowdBarkEmitter>();
-            _crowdBarks.Initialize(_sfxPool, chatter, _masterVolume);
+            _crowdBarks.Initialize(_sfxPool, clips.ToArray(), _masterVolume);
         }
 
         private void CreateShipAudio()
@@ -355,16 +359,16 @@ namespace ProjectC.Audio
             var zones = new List<AmbientZone>(5);
             zones.Add(CreateZone("City_MainMarket",
                 ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
-                140f, PickLoop(walla, 0), 0.88f, chatter, 0.90f, new Vector2(6f, 15f), 95f));
+                140f, PickLoop(walla, 0), 0.44f, chatter, 0.8f, new Vector2(5f, 12f), 95f));
             zones.Add(CreateZone("City_TradeAlley",
                 ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
-                120f, PickLoop(walla, 1), 0.80f, chatter, 0.84f, new Vector2(7f, 18f), 90f));
+                120f, PickLoop(walla, 1), 0.40f, chatter, 0.76f, new Vector2(6f, 14f), 90f));
             zones.Add(CreateZone("City_FerryAlley",
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
-                110f, PickLoop(walla, 0), 0.74f, chatter, 0.78f, new Vector2(8f, 19f), 85f));
+                110f, PickLoop(walla, 0), 0.36f, chatter, 0.7f, new Vector2(7f, 16f), 85f));
             zones.Add(CreateZone("City_FarmMarket",
                 ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
-                130f, PickLoop(walla, 1), 0.86f, chatter, 0.88f, new Vector2(6f, 16f), 92f));
+                130f, PickLoop(walla, 1), 0.42f, chatter, 0.78f, new Vector2(5f, 13f), 92f));
 
             _zones = zones.ToArray();
         }
@@ -374,8 +378,12 @@ namespace ProjectC.Audio
             if (!_enablePort) return;
 
             AudioClip portWalla = Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01");
+            AudioClip stationHum = Load("Audio/Ambience/Port/Amb_Port_StationHum_Loop_01");
+            AudioClip[] portLoops = stationHum != null
+                ? new[] { portWalla, stationHum }
+                : new[] { portWalla };
             var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
-                new[] { portWalla }, 0.95f, null, 0f, Vector2.zero, 1f);
+                portLoops, 0.34f, null, 0f, Vector2.zero, 1f);
 
             _clankClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
             _screechClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Platform_Screech_", 1, 1);
@@ -400,22 +408,21 @@ namespace ProjectC.Audio
 
         private void CreateAnnouncements()
         {
-            _announcementChime = Load("Audio/Ambience/Port/Amb_Port_Announce_Chime_01");
-            _announcementVoices = LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Voice_", 1, 3);
-            if (_announcementChime == null && _announcementVoices.Length == 0) return;
+            AudioClip[] chimes = LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Chime_", 1, 1);
+            var lines = new List<AudioClip>(16);
+            lines.AddRange(LoadMany("Audio/Ambience/Port/Dispatch", "Amb_Port_Dispatch_", 1, 10));
+            lines.AddRange(LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Voice_", 1, 3));
+            if (chimes.Length == 0 && lines.Count == 0) return;
 
-            var speakerObject = new GameObject("PA_Speaker");
-            speakerObject.transform.SetParent(_container, false);
-            speakerObject.transform.position = _dockStation.position + Vector3.up * 8f;
+            var anchors = new List<Transform>(5);
+            if (_dockStation != null) anchors.Add(_dockStation);
+            int step = Mathf.Max(1, _pads.Length / 4);
+            for (int i = 0; i < _pads.Length && anchors.Count < 5; i += step) anchors.Add(_pads[i]);
 
-            _announcementSource = speakerObject.AddComponent<AudioSource>();
-            _announcementSource.playOnAwake = false;
-            _announcementSource.loop = false;
-            _announcementSource.spatialBlend = 1f;
-            _announcementSource.dopplerLevel = 0f;
-            _announcementSource.rolloffMode = AudioRolloffMode.Linear;
-            _announcementSource.minDistance = 12f;
-            _announcementSource.maxDistance = 450f;
+            var dispatcherObject = new GameObject("PortDispatcher");
+            dispatcherObject.transform.SetParent(_container, false);
+            _dispatcher = dispatcherObject.AddComponent<PortDispatcher>();
+            _dispatcher.Initialize(anchors.ToArray(), chimes, lines.ToArray(), _masterVolume);
         }
 
         private void CreateFlyover()
@@ -431,21 +438,6 @@ namespace ProjectC.Audio
             _flyover.Initialize(engine, _masterVolume);
         }
 
-        private void TickAnnouncements(float portWeight)
-        {
-            if (_announcementSource == null || _announcing) return;
-
-            if (portWeight <= 0.05f)
-            {
-                _nextAnnouncement = Mathf.Max(_nextAnnouncement, Time.time + 15f);
-                return;
-            }
-
-            if (Time.time < _nextAnnouncement) return;
-            _nextAnnouncement = Time.time + Random.Range(20f, 40f);
-            StartCoroutine(AnnounceRoutine());
-        }
-
         private void TickPortClanks(Vector3 listenerPosition, float portDistance)
         {
             if (_sfxPool == null || _clankClips.Length == 0 || Time.time < _nextClank) return;
@@ -456,7 +448,7 @@ namespace ProjectC.Audio
                 return;
             }
 
-            _nextClank = Time.time + Random.Range(7f, 16f);
+            _nextClank = Time.time + Random.Range(6f, 14f);
             if (_pads.Length == 0) return;
 
             Transform pad = _pads[Random.Range(0, _pads.Length)];
@@ -492,34 +484,9 @@ namespace ProjectC.Audio
 
             _sfxPool.PlayAt(position + Vector3.up * 2f,
                 _screechClips[Random.Range(0, _screechClips.Length)],
-                Mathf.Clamp01(0.4f * _masterVolume),
+                Mathf.Clamp01(0.45f * _masterVolume),
                 420f,
                 Random.Range(0.88f, 1f));
-        }
-
-        private IEnumerator AnnounceRoutine()
-        {
-            _announcing = true;
-
-            float wait = 1.2f;
-            if (_announcementChime != null)
-            {
-                _announcementSource.PlayOneShot(_announcementChime, Mathf.Clamp01(0.5f * _masterVolume));
-                wait = Mathf.Max(1.2f, _announcementChime.length * 0.8f);
-            }
-
-            yield return new WaitForSeconds(wait);
-
-            if (_announcementVoices.Length > 0)
-            {
-                AudioClip voice = _announcementVoices[Random.Range(0, _announcementVoices.Length)];
-                if (voice != null)
-                {
-                    _announcementSource.PlayOneShot(voice, Mathf.Clamp01(0.72f * _masterVolume));
-                }
-            }
-
-            _announcing = false;
         }
 
         private AmbientZone CreateZone(

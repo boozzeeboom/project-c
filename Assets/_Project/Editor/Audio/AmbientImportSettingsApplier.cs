@@ -6,17 +6,23 @@ namespace ProjectC.Editor.Audio
     /// <summary>
     /// T-SOUND02: единые настройки импорта для эмбиента мира.
     /// Петли — Streaming/Vorbis 70 % (память), one-shot — Decompress On Load.
+    /// T-SOUND04: Normalize выключен у всех клипов. Unity Normalize поднимает каждый файл
+    /// до 0 dBFS по пику, из-за чего тихий ветер получал +15 dB и звучал громче голосов.
+    /// Громкость выставляем в коде по реальной LUFS-нормализации файлов.
+    /// Папка Barks — CompressedInMemory (120 коротких реплик толпы).
     /// Запуск: Tools/Project C/Audio/Apply Ambience Import Settings.
     /// </summary>
     public static class AmbientImportSettingsApplier
     {
         private const string AmbienceRoot = "Assets/_Project/Resources/Audio/Ambience";
         private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
+        private const string BarkFolderMarker = "/Barks/";
 
         private static readonly string[] LoopMarkers =
         {
             "Amb_City_Walla_Loop",
             "Amb_Port_Walla_Loop",
+            "Amb_Port_StationHum_Loop",
             "Amb_Wind_Loop",
             "Amb_Ship_Engine_Loop",
             "Amb_Ship_AntiGrav_Loop",
@@ -26,6 +32,7 @@ namespace ProjectC.Editor.Audio
         private static readonly string[] MonoMarkers =
         {
             "Amb_Port_Announce_",
+            "Amb_Port_Dispatch_",
             "Amb_Port_Clank_",
             "Amb_City_Chatter_",
             "Amb_Ship_Engine_Loop",
@@ -54,15 +61,19 @@ namespace ProjectC.Editor.Audio
                 if (importer == null) continue;
 
                 bool isLoop = ContainsAny(path, LoopMarkers);
+                bool isBark = path.Contains(BarkFolderMarker);
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
-                settings.loadType = isLoop ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
-                settings.quality = isLoop ? 0.7f : 0.8f;
-                settings.preloadAudioData = !isLoop;
+                settings.loadType = isLoop
+                    ? AudioClipLoadType.Streaming
+                    : (isBark ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad);
+                settings.quality = isLoop || isBark ? 0.7f : 0.8f;
+                settings.preloadAudioData = !isLoop && !isBark;
 
                 importer.defaultSampleSettings = settings;
                 importer.loadInBackground = isLoop;
-                importer.forceToMono = ContainsAny(path, MonoMarkers);
+                importer.forceToMono = isBark || isLoop || ContainsAny(path, MonoMarkers);
+                DisableNormalize(importer);
                 importer.SaveAndReimport();
                 changed++;
             }
@@ -96,6 +107,7 @@ namespace ProjectC.Editor.Audio
                 importer.defaultSampleSettings = settings;
                 importer.loadInBackground = false;
                 importer.forceToMono = true;
+                DisableNormalize(importer);
                 importer.SaveAndReimport();
                 changed++;
             }
@@ -110,6 +122,21 @@ namespace ProjectC.Editor.Audio
                 if (path.Contains(markers[i])) return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Unity 6 убрал AudioImporter.normalize из C# API, но сериализованное поле осталось
+        /// и по умолчанию поднимает каждый клип до 0 dBFS. Правим его через SerializedObject.
+        /// </summary>
+        private static void DisableNormalize(AudioImporter importer)
+        {
+            var serialized = new SerializedObject(importer);
+            SerializedProperty normalize = serialized.FindProperty("m_Normalize")
+                ?? serialized.FindProperty("normalize")
+                ?? serialized.FindProperty("defaultSettings.normalize");
+            if (normalize == null) return;
+            normalize.boolValue = false;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

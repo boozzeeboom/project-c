@@ -16,6 +16,8 @@ namespace ProjectC.Core
         private const string KEY_INVERT_Y = "Settings.InvertY";
         private const string KEY_CAMERA_ZOOM_SENSITIVITY = "Settings.CameraZoomSensitivity";
         private const string KEY_MASTER_VOLUME = "Settings.MasterVolume";
+        private const string KEY_AUDIO_MIX_REVISION = "Settings.AudioMixRevision";
+        private const int AudioMixRevision = 4; // T-SOUND04: микшер стал ~20 дБ тише
         private const string KEY_SUBTITLES = "Settings.Subtitles";
         private const string KEY_QUALITY_LEVEL = "Settings.QualityLevel";
         private const string KEY_VIEW_DISTANCE = "Settings.ViewDistance"; // T-LOD01
@@ -232,6 +234,16 @@ namespace ProjectC.Core
             InvertY = PlayerPrefs.GetInt(KEY_INVERT_Y, 0) == 1;
             CameraZoomSensitivity = PlayerPrefs.GetFloat(KEY_CAMERA_ZOOM_SENSITIVITY, 3f);
             MasterVolume = PlayerPrefs.GetFloat(KEY_MASTER_VOLUME, 1f);
+
+            // T-SOUND04: до этой ревизии Unity Normalize поднимал клипы до 0 dBFS, и мастер
+            // уводили в 5–10 %, чтобы слушать. Теперь уровни реальные — возвращаем 80 %.
+            if (PlayerPrefs.GetInt(KEY_AUDIO_MIX_REVISION, 0) < AudioMixRevision)
+            {
+                if (MasterVolume < 0.5f) MasterVolume = 0.8f;
+                PlayerPrefs.SetFloat(KEY_MASTER_VOLUME, MasterVolume);
+                PlayerPrefs.SetInt(KEY_AUDIO_MIX_REVISION, AudioMixRevision);
+                PlayerPrefs.Save();
+            }
             Subtitles = PlayerPrefs.GetInt(KEY_SUBTITLES, 0) == 1;
             QualityLevel = PlayerPrefs.GetInt(KEY_QUALITY_LEVEL, 2);
             ViewDistance = (ViewDistance)Mathf.Clamp(PlayerPrefs.GetInt(KEY_VIEW_DISTANCE, (int)ViewDistance.Medium), 0, 3); // T-LOD01

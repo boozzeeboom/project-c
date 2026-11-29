@@ -20,6 +20,8 @@ namespace ProjectC.Audio
         private float _nextBark;
         private float _nextCrowdScan;
 
+        public int ClipCount => _clips.Length;
+
         public void Initialize(WorldSfxPool pool, AudioClip[] clips, float master)
         {
             _pool = pool;
@@ -67,9 +69,9 @@ namespace ProjectC.Audio
 
                 _pool.PlayAt(position + Vector3.up * 1.6f,
                     _clips[Random.Range(0, _clips.Length)],
-                    0.8f * _master,
+                    Random.Range(0.75f, 1f) * _master,
                     BarkRadius,
-                    Random.Range(0.92f, 1.06f));
+                    Random.Range(0.9f, 1.12f));
                 played++;
             }
         }

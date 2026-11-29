@@ -76,8 +76,8 @@ namespace ProjectC.Audio
                 {
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
-                    target = Mathf.Clamp01(0.35f + speed / 22f) * _master;
-                    source.pitch = Mathf.Lerp(0.7f, 0.9f, Mathf.Clamp01(speed / 35f));
+                    target = Mathf.Clamp01(0.45f + speed / 30f) * _master;
+                    source.pitch = Mathf.Lerp(0.66f, 0.86f, Mathf.Clamp01(speed / 35f));
                 }
 
                 _currentVolumes[i] = Mathf.Lerp(_currentVolumes[i], target, smoothing);

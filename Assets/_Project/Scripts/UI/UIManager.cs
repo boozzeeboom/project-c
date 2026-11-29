@@ -31,18 +31,34 @@ namespace ProjectC.UI
         [Header("Audio Feedback")]
         [Tooltip("Звук клика по кнопке")]
         public AudioClip ClickSound;
+        [Tooltip("Звук наведения на кнопку")]
+        public AudioClip HoverSound;
+        [Tooltip("Звук нажатия (до отпускания)")]
+        public AudioClip PressSound;
         [Tooltip("Звук открытия панели")]
         public AudioClip OpenSound;
         [Tooltip("Звук закрытия панели")]
         public AudioClip CloseSound;
         [Tooltip("Звук ошибки")]
         public AudioClip ErrorSound;
-        [Tooltip("Громкость UI-звуков (клип уже нормализован, поэтому множитель небольшой).")]
-        [SerializeField, Range(0f, 1f)] private float _uiVolume = 0.22f;
+        [Tooltip("Звук переключения вкладки")]
+        public AudioClip TabSound;
+        [Tooltip("Тик слайдера")]
+        public AudioClip SliderSound;
+        [Tooltip("Щелчок переключателя")]
+        public AudioClip ToggleSound;
+        [Tooltip("Опорная громкость UI (клипы нормализованы до −30 LUFS).")]
+        [SerializeField, Range(0f, 1f)] private float _uiVolume = 0.5f;
 
         private AudioSource _audioSource;
         private float _lastClickTime;
+        private float _lastHoverTime;
+        private float _lastSliderTime;
         private float _lastPanelSoundTime;
+        private Selectable _hoveredSelectable;
+        private Selectable _pressedSelectable;
+        private Vector2 _lastMousePosition;
+        private UnityEngine.UIElements.VisualElement _hoveredToolkitTarget;
         private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>();
         private readonly HashSet<UnityEngine.UIElements.VisualElement> _hookedUiRoots = new HashSet<UnityEngine.UIElements.VisualElement>();
         private readonly List<UnityEngine.UIElements.UIDocument> _uiDocuments = new List<UnityEngine.UIElements.UIDocument>();
@@ -94,12 +110,19 @@ namespace ProjectC.UI
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.playOnAwake = false;
             _audioSource.outputAudioMixerGroup = null;
+            _audioSource.spatialBlend = 0f;
+            _audioSource.bypassReverbZones = true;
 
             // T-SOUND03: клипы UI лежат в Resources, ссылки в сцене не нужны.
             if (ClickSound == null) ClickSound = Resources.Load<AudioClip>("Audio/UI/Ui_Click_01");
             if (OpenSound == null) OpenSound = Resources.Load<AudioClip>("Audio/UI/Ui_Open_01");
             if (CloseSound == null) CloseSound = Resources.Load<AudioClip>("Audio/UI/Ui_Close_01");
             if (ErrorSound == null) ErrorSound = Resources.Load<AudioClip>("Audio/UI/Ui_Error_01");
+            if (HoverSound == null) HoverSound = Resources.Load<AudioClip>("Audio/UI/Ui_Hover_01");
+            if (PressSound == null) PressSound = Resources.Load<AudioClip>("Audio/UI/Ui_Press_01");
+            if (TabSound == null) TabSound = Resources.Load<AudioClip>("Audio/UI/Ui_Tab_01");
+            if (SliderSound == null) SliderSound = Resources.Load<AudioClip>("Audio/UI/Ui_Slider_01");
+            if (ToggleSound == null) ToggleSound = Resources.Load<AudioClip>("Audio/UI/Ui_Toggle_02");
             Debug.Log("[UIManager] Awake complete");
         }
 
@@ -114,7 +137,7 @@ namespace ProjectC.UI
             }
 
             HandleGlobalInput();
-            HandleUiClickSound();
+            HandleUiPointerSounds();
             HandleUiToolkitHooks();
             HandleUiDocumentVisibility();
         }
@@ -405,7 +428,7 @@ namespace ProjectC.UI
             }
 
             // Звук закрытия — со следующего кадра, когда панель уже скрыта.
-            StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f));
+            StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f, 0.04f));
 
             Debug.Log($"[UIManager] Закрыта панель: {panelName}");
         }
@@ -485,26 +508,107 @@ namespace ProjectC.UI
             PlaySound(ClickSound);
         }
 
-        /// <summary>
-        /// Единый клик UI для uGUI-элементов: не требует правок в каждой кнопке.
-        /// UI Toolkit-панели обрабатываются отдельным этапом.
-        /// </summary>
-        private void HandleUiClickSound()
+        /// <summary>Тихий тик наведения (троттлинг против «пулемёта» при движении по меню).</summary>
+        public void PlayHover()
         {
-            if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
-            EventSystem eventSystem = EventSystem.current;
-            if (eventSystem == null) return;
+            if (Time.unscaledTime - _lastHoverTime < 0.05f) return;
+            _lastHoverTime = Time.unscaledTime;
+            PlaySound(HoverSound, _uiVolume * 0.32f);
+        }
 
-            var pointer = new PointerEventData(eventSystem) { position = Mouse.current.position.ReadValue() };
+        public void PlayPress()
+        {
+            PlaySound(PressSound, _uiVolume * 0.7f);
+        }
+
+        public void PlayTab()
+        {
+            PlaySound(TabSound != null ? TabSound : ClickSound, _uiVolume * 0.9f);
+        }
+
+        public void PlaySlider()
+        {
+            PlaySound(SliderSound, _uiVolume * 0.5f);
+        }
+
+        public void PlayToggle()
+        {
+            PlaySound(ToggleSound != null ? ToggleSound : ClickSound, _uiVolume * 0.9f);
+        }
+
+        /// <summary>
+        /// Глобальные звуки uGUI без правок в каждой кнопке: hover, press, click (release).
+        /// UI Toolkit обрабатывают callbacks ниже.
+        /// </summary>
+        private void HandleUiPointerSounds()
+        {
+            Mouse mouse = Mouse.current;
+            EventSystem eventSystem = EventSystem.current;
+            if (mouse == null || eventSystem == null) return;
+
+            Vector2 position = mouse.position.ReadValue();
+            bool moved = (position - _lastMousePosition).sqrMagnitude > 4f;
+            _lastMousePosition = position;
+
+            if (moved && !mouse.leftButton.isPressed)
+            {
+                Selectable hovered = RaycastSelectable(position, eventSystem);
+                if (hovered != _hoveredSelectable)
+                {
+                    _hoveredSelectable = hovered;
+                    if (hovered != null && hovered.IsInteractable()) PlayHover();
+                }
+            }
+
+            if (mouse.leftButton.wasPressedThisFrame)
+            {
+                _pressedSelectable = RaycastSelectable(position, eventSystem);
+                if (_pressedSelectable != null) PlayPress();
+            }
+            else if (mouse.leftButton.wasReleasedThisFrame)
+            {
+                Selectable released = RaycastSelectable(position, eventSystem);
+                if (released != null && released == _pressedSelectable)
+                {
+                    if (IsTabObject(released.gameObject)) PlayTab();
+                    else if (released is UnityEngine.UI.Toggle) PlayToggle();
+                    else PlayClick();
+                }
+                _pressedSelectable = null;
+            }
+        }
+
+        private static Selectable RaycastSelectable(Vector2 screenPosition, EventSystem eventSystem)
+        {
+            var pointer = new PointerEventData(eventSystem) { position = screenPosition };
             UiRaycastResults.Clear();
             eventSystem.RaycastAll(pointer, UiRaycastResults);
-
             for (int i = 0; i < UiRaycastResults.Count; i++)
             {
-                if (UiRaycastResults[i].gameObject.GetComponentInParent<Selectable>() == null) continue;
-                PlayClick();
-                return;
+                Selectable selectable = UiRaycastResults[i].gameObject.GetComponentInParent<Selectable>();
+                if (selectable != null) return selectable;
             }
+            return null;
+        }
+
+        private static bool IsTabObject(GameObject target)
+        {
+            Transform current = target != null ? target.transform : null;
+            for (int depth = 0; current != null && depth < 4; depth++, current = current.parent)
+            {
+                if (IsTabName(current.name)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>«tab», «tab-button», «Tabs», но не «table»/«stable».</summary>
+        private static bool IsTabName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            string lower = name.ToLowerInvariant();
+            if (lower.StartsWith("table") || lower.Contains("stable")) return false;
+            return lower.StartsWith("tab") || lower.Contains("-tab") || lower.Contains("_tab")
+                || lower.EndsWith("tab") || lower.Contains("tabbutton") || lower.Contains("tab_button");
         }
 
         /// <summary>
@@ -525,12 +629,14 @@ namespace ProjectC.UI
             }
 
             yield return null;
+            yield return new WaitForSecondsRealtime(0.12f);
             PlayPanelSound(OpenSound, _uiVolume * 0.8f);
         }
 
-        private System.Collections.IEnumerator PlayAfterFrame(AudioClip clip, float volume)
+        private System.Collections.IEnumerator PlayAfterFrame(AudioClip clip, float volume, float delay = 0f)
         {
-            yield return null;
+            if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
+            else yield return null;
             PlayPanelSound(clip, volume);
         }
 
@@ -569,16 +675,75 @@ namespace ProjectC.UI
 
                 root.RegisterCallback<UnityEngine.UIElements.PointerUpEvent>(
                     OnUiToolkitPointerUp, UnityEngine.UIElements.TrickleDown.TrickleDown);
+                root.RegisterCallback<UnityEngine.UIElements.PointerEnterEvent>(
+                    OnUiToolkitPointerEnter, UnityEngine.UIElements.TrickleDown.TrickleDown);
+                root.RegisterCallback<UnityEngine.UIElements.PointerDownEvent>(
+                    OnUiToolkitPointerDown, UnityEngine.UIElements.TrickleDown.TrickleDown);
+                root.RegisterCallback<UnityEngine.UIElements.ChangeEvent<float>>(
+                    OnUiToolkitFloatChange, UnityEngine.UIElements.TrickleDown.TrickleDown);
+                root.RegisterCallback<UnityEngine.UIElements.ChangeEvent<bool>>(
+                    OnUiToolkitBoolChange, UnityEngine.UIElements.TrickleDown.TrickleDown);
             }
+        }
+
+        private void OnUiToolkitPointerEnter(UnityEngine.UIElements.PointerEnterEvent evt)
+        {
+            var target = FindUiToolkitInteractive(evt.target as UnityEngine.UIElements.VisualElement);
+            if (target == _hoveredToolkitTarget) return;
+            _hoveredToolkitTarget = target;
+            if (target != null) PlayHover();
+        }
+
+        private void OnUiToolkitPointerDown(UnityEngine.UIElements.PointerDownEvent evt)
+        {
+            if (FindUiToolkitInteractive(evt.target as UnityEngine.UIElements.VisualElement) != null) PlayPress();
         }
 
         private void OnUiToolkitPointerUp(UnityEngine.UIElements.PointerUpEvent evt)
         {
-            UnityEngine.UIElements.VisualElement element = evt.target as UnityEngine.UIElements.VisualElement;
-            while (element != null && !(element is UnityEngine.UIElements.Button))
-                element = element.parent;
+            var target = FindUiToolkitInteractive(evt.target as UnityEngine.UIElements.VisualElement);
+            if (target == null) return;
+            if (IsTabElement(target)) PlayTab();
+            else if (target is UnityEngine.UIElements.Toggle) PlayToggle();
+            else PlayClick();
+        }
 
-            if (element != null) PlayClick();
+        private void OnUiToolkitFloatChange(UnityEngine.UIElements.ChangeEvent<float> evt)
+        {
+            if (!(evt.target is UnityEngine.UIElements.Slider)) return;
+            if (Time.unscaledTime - _lastSliderTime < 0.045f) return;
+            _lastSliderTime = Time.unscaledTime;
+            PlaySlider();
+        }
+
+        private void OnUiToolkitBoolChange(UnityEngine.UIElements.ChangeEvent<bool> evt)
+        {
+            if (evt.target is UnityEngine.UIElements.Toggle) PlayToggle();
+        }
+
+        private static UnityEngine.UIElements.VisualElement FindUiToolkitInteractive(
+            UnityEngine.UIElements.VisualElement element)
+        {
+            while (element != null &&
+                   !(element is UnityEngine.UIElements.Button) &&
+                   !(element is UnityEngine.UIElements.Toggle) &&
+                   !(element is UnityEngine.UIElements.Slider) &&
+                   !(element is UnityEngine.UIElements.DropdownField))
+            {
+                element = element.parent;
+            }
+            return element;
+        }
+
+        private static bool IsTabElement(UnityEngine.UIElements.VisualElement element)
+        {
+            for (int depth = 0; element != null && depth < 6; depth++, element = element.parent)
+            {
+                if (!string.IsNullOrEmpty(element.name) &&
+                    IsTabName(element.name)) return true;
+                if (element.ClassListContains("tab") || element.ClassListContains("tab-button")) return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -604,8 +769,8 @@ namespace ProjectC.UI
                 if (visible == wasVisible) continue;
 
                 _uiDocumentVisible[document] = visible;
-                if (visible) PlayPanelSound(OpenSound, _uiVolume * 0.7f);
-                else PlayPanelSound(CloseSound, _uiVolume * 0.6f);
+                if (visible) StartCoroutine(PlayAfterFrame(OpenSound, _uiVolume * 0.8f, 0.12f));
+                else StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f, 0.02f));
             }
         }
 

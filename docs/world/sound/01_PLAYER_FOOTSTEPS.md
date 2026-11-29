@@ -39,7 +39,13 @@ Play Mode не запускался — приёмку выполняет пол
 | `Assets/_Project/Scripts/Audio/FootstepSurfaceMarker.cs` | Явная метка поверхности на коллайдере/предке (override) |
 | `Assets/_Project/Scripts/Audio/FootstepSurfaceType.cs` | Перечисление поверхностей (`Metal`, `Wood`, `Stone`, …) |
 
-Префаб: `Assets/_Project/Prefabs/NetworkPlayer.prefab` (корень).
+Префабы (оба обязательны): `Assets/_Project/Prefabs/NetworkPlayer.prefab` и
+`Assets/_Project/Prefabs/FloatingOrigin/NetworkPlayer_GlobalPilot.prefab`.
+**В Play сейчас спавнится именно GlobalPilot** (`GlobalMotionPlayerBootstrap` →
+`SpawnAsPlayerObject`, в логе `NetworkPlayer_GlobalPilot(Clone)`), поэтому компонент без
+этого префаба не работает вообще.
+
+На корне каждого из них:
 
 - `AudioSource`: `playOnAwake = false`, `loop = false`, `spatialBlend = 0` (2D для своего игрока),
   `dopplerLevel = 0`.
@@ -54,7 +60,7 @@ Play Mode не запускался — приёмку выполняет пол
 3. **Пол под ногами.** Раз в `0.2 с` луч вниз из центра капсулы (на 0.45 м ниже подошвы).
    Приоритет определения:
    - `FootstepSurfaceMarker` на коллайдере/предке — явная поверхность;
-   - `ShipController` в предках коллайдера или на `Rigidbody` — `Metal`;
+   - `ShipController` или `ParomTrolley` (кабинка парома) в предках коллайдера/на `Rigidbody` — `Metal`;
    - имя физического материала или материалов `Renderer` содержит
      `metal / steel / iron / bronze / brass / plate / hull / rivet` — `Metal`;
    - иначе `None` — шаг не играет.
@@ -97,7 +103,8 @@ Play Mode не запускался — приёмку выполняет пол
 ## Проверка (выполняет пользователь)
 
 1. Compile: Console → **0 errors** (проверено: `No compile errors`).
-2. `BootstrapScene` → Play (host). Подняться на металлическую палубу корабля, пройтись/пробежать:
+2. `BootstrapScene` → Play (host). Подняться на металлическую палубу корабля **или кабинки парома**,
+   пройтись/пробежать:
    шаг на каждую постановку стопы, звук металла, вариации не повторяются один-в-один.
 3. Сойти на камень/землю города: шагов нет (поверхность ещё не назначена).
 4. Прыжок и приземление на металл: один звук приземления.

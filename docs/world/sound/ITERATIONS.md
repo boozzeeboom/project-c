@@ -28,3 +28,24 @@
 **Следующие шаги:** дерево/камень/трава — только данные в банке + при необходимости маркеры;
 сетевые шаги других игроков — отдельная задача.
 
+## 2026-11-29 — Фикс: «звуков вообще нет»
+
+**Симптом:** после первого этапа шагов не слышно ни на одном объекте.
+
+**Причина (по `Logs/Editor.log`):** Play спавнит `NetworkPlayer_GlobalPilot(Clone)`
+(`GlobalMotionPlayerBootstrap` → `SpawnAsPlayerObject`), а компоненты шагов были добавлены только
+в `NetworkPlayer.prefab`. У GlobalPilot их не было вовсе. Дополнительно: пол кабинки парома
+(`Паром_City_1`, `BC_0000_B1_Floor`) не имеет `ShipController` — его корень получает
+`ParomTrolley` в рантайме, поэтому детект металла его не узнавал.
+
+**Исправлено:**
+
+- `AudioSource` + `FootstepAudioController` добавлены и на
+  `Assets/_Project/Prefabs/FloatingOrigin/NetworkPlayer_GlobalPilot.prefab` (банк назначен).
+- Детект металла: добавлен `ParomTrolley` в предках коллайдера/на `Rigidbody` (кабинки парома).
+
+**Проверено без Play Mode:** GlobalPilot-префаб содержит оба компонента, у визуала
+`PlayerAnimation_Default` с параметром `Speed`; у коллайдера `BC_0000_B1_Floor` после добавления
+`ParomTrolley` на корень `GetComponentInParent<ParomTrolley>()` находит предка. Unity compile —
+**No compile errors**. Звук на слух — за пользователем.
+

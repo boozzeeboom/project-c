@@ -271,7 +271,7 @@ namespace ProjectC.Audio
             var marker = hit.collider.GetComponentInParent<FootstepSurfaceMarker>();
             if (marker != null) return marker.Surface;
 
-            if (IsShipDeck(hit)) return FootstepSurfaceType.Metal;
+            if (IsMetalVehicleDeck(hit)) return FootstepSurfaceType.Metal;
 
             var physicsMaterial = hit.collider.sharedMaterial;
             if (physicsMaterial != null && MatchesKeyword(physicsMaterial.name))
@@ -291,12 +291,16 @@ namespace ProjectC.Audio
             return FootstepSurfaceType.None;
         }
 
-        private static bool IsShipDeck(RaycastHit hit)
+        /// <summary>Палуба корабля (ShipController) или кабинки парома (ParomTrolley) — металл.</summary>
+        private static bool IsMetalVehicleDeck(RaycastHit hit)
         {
             if (hit.collider.GetComponentInParent<ShipController>() != null) return true;
+            if (hit.collider.GetComponentInParent<ProjectC.World.Parom.ParomTrolley>() != null) return true;
 
             Rigidbody body = hit.rigidbody != null ? hit.rigidbody : hit.collider.attachedRigidbody;
-            return body != null && body.GetComponent<ShipController>() != null;
+            if (body == null) return false;
+            return body.GetComponent<ShipController>() != null ||
+                   body.GetComponent<ProjectC.World.Parom.ParomTrolley>() != null;
         }
 
         private bool MatchesKeyword(string materialName)

@@ -19,11 +19,24 @@ namespace ProjectC.Audio
         private ShipController[] _ships;
         private float[] _currentVolumes;
         private float _master = 1f;
+        private float _gain = 1f;
         private float _nextScan;
+
+        public float Gain
+        {
+            get => _gain;
+            set => _gain = Mathf.Max(0f, value);
+        }
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
 
         public void Initialize(AudioClip clip, float master)
         {
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             _sources = new AudioSource[MaxSources];
             _ships = new ShipController[MaxSources];
             _currentVolumes = new float[MaxSources];
@@ -76,7 +89,7 @@ namespace ProjectC.Audio
                 {
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
-                    target = Mathf.Clamp01(0.45f + speed / 30f) * _master;
+                    target = Mathf.Clamp01(0.45f + speed / 30f) * _master * _gain;
                     source.pitch = Mathf.Lerp(0.66f, 0.86f, Mathf.Clamp01(speed / 35f));
                 }
 

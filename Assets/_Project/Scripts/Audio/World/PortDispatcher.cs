@@ -24,9 +24,27 @@ namespace ProjectC.Audio
         public int LineCount => _lines.Length;
         public int SpeakerCount => _speakers.Length;
 
+        public float VoiceVolume
+        {
+            get => _voiceVolume;
+            set => _voiceVolume = Mathf.Max(0f, value);
+        }
+
+        public float ChimeVolume
+        {
+            get => _chimeVolume;
+            set => _chimeVolume = Mathf.Max(0f, value);
+        }
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
+
         public void Initialize(Transform[] speakerAnchors, AudioClip[] chimes, AudioClip[] lines, float master)
         {
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             _chimes = chimes ?? System.Array.Empty<AudioClip>();
             _lines = lines ?? System.Array.Empty<AudioClip>();
 

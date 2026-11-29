@@ -16,9 +16,15 @@ namespace ProjectC.Audio
         private int _frame = -1;
         private int _playsThisFrame;
 
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
+
         public void Initialize(int count, float master)
         {
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             int size = Mathf.Max(1, count);
             _sources = new AudioSource[size];
 

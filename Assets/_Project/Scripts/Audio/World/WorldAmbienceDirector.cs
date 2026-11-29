@@ -73,6 +73,8 @@ namespace ProjectC.Audio
         private PortDispatcher _dispatcher;
         private AudioClip[] _clankClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _screechClips = System.Array.Empty<AudioClip>();
+        private float _clankGain = 1f;
+        private float _screechGain = 1f;
         private Transform[] _pads = System.Array.Empty<Transform>();
 
         private float _nextClank;
@@ -274,6 +276,154 @@ namespace ProjectC.Audio
             if (_ready && _dispatcher != null) _dispatcher.AnnounceNow();
         }
 
+        // ==================== RUNTIME TUNING (T-SOUND05) ====================
+
+        public float MixMaster
+        {
+            get => _masterVolume;
+            set { _masterVolume = Mathf.Max(0f, value); ApplyMixMaster(); }
+        }
+
+        public float WindBaseVolume
+        {
+            get => _windBed != null ? _windBed.BaseVolume : 0f;
+            set { if (_windBed != null) _windBed.BaseVolume = value; }
+        }
+
+        public float WindGustVolume
+        {
+            get => _windGustBed != null ? _windGustBed.BaseVolume : 0f;
+            set { if (_windGustBed != null) _windGustBed.BaseVolume = value; }
+        }
+
+        public float CityBedVolume
+        {
+            get => _cityBed != null ? _cityBed.BaseVolume : 0f;
+            set { if (_cityBed != null) _cityBed.BaseVolume = value; }
+        }
+
+        public float PortBedVolume
+        {
+            get => _portBed != null ? _portBed.BaseVolume : 0f;
+            set { if (_portBed != null) _portBed.BaseVolume = value; }
+        }
+
+        public float CityZoneLoopGain
+        {
+            get => ReadZoneGain("Zone_City_", true);
+            set => WriteZoneGain("Zone_City_", true, value);
+        }
+
+        public float CityZoneOneShotGain
+        {
+            get => ReadZoneGain("Zone_City_", false);
+            set => WriteZoneGain("Zone_City_", false, value);
+        }
+
+        public float PortZoneLoopGain
+        {
+            get => ReadZoneGain("Zone_Port_", true);
+            set => WriteZoneGain("Zone_Port_", true, value);
+        }
+
+        public float CrowdVolume
+        {
+            get => _crowdBarks != null ? _crowdBarks.Volume : 0f;
+            set { if (_crowdBarks != null) _crowdBarks.Volume = value; }
+        }
+
+        public float ChimeVolume
+        {
+            get => _dispatcher != null ? _dispatcher.ChimeVolume : 0f;
+            set { if (_dispatcher != null) _dispatcher.ChimeVolume = value; }
+        }
+
+        public float DispatcherVolume
+        {
+            get => _dispatcher != null ? _dispatcher.VoiceVolume : 0f;
+            set { if (_dispatcher != null) _dispatcher.VoiceVolume = value; }
+        }
+
+        /// <summary>Металл падов и парома (одна ручка для всех clank).</summary>
+        public float ClankGain
+        {
+            get => _clankGain;
+            set
+            {
+                _clankGain = Mathf.Max(0f, value);
+                WriteZoneGain("Zone_Ferry_", false, _clankGain);
+            }
+        }
+
+        public float ScreechGain
+        {
+            get => _screechGain;
+            set => _screechGain = Mathf.Max(0f, value);
+        }
+
+        public float EngineGain
+        {
+            get => _flyover != null ? _flyover.Gain : 0f;
+            set { if (_flyover != null) _flyover.Gain = value; }
+        }
+
+        public float AntiGravHumGain
+        {
+            get => _antiGravity != null ? _antiGravity.HumGain : 0f;
+            set { if (_antiGravity != null) _antiGravity.HumGain = value; }
+        }
+
+        public float AntiGravThrusterGain
+        {
+            get => _antiGravity != null ? _antiGravity.ThrusterGain : 0f;
+            set { if (_antiGravity != null) _antiGravity.ThrusterGain = value; }
+        }
+
+        public int ZoneCount => _zones.Length;
+        public int CrowdBarkCount => _crowdBarks != null ? _crowdBarks.ClipCount : 0;
+        public int DispatcherLineCount => _dispatcher != null ? _dispatcher.LineCount : 0;
+        public bool Ready => _ready;
+
+        private void ApplyMixMaster()
+        {
+            if (_windBed != null) _windBed.Master = _masterVolume;
+            if (_windGustBed != null) _windGustBed.Master = _masterVolume;
+            if (_cityBed != null) _cityBed.Master = _masterVolume;
+            if (_portBed != null) _portBed.Master = _masterVolume;
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                if (_zones[i] != null) _zones[i].Master = _masterVolume;
+            }
+            if (_sfxPool != null) _sfxPool.Master = _masterVolume;
+            if (_crowdBarks != null) _crowdBarks.Master = _masterVolume;
+            if (_dispatcher != null) _dispatcher.Master = _masterVolume;
+            if (_flyover != null) _flyover.Master = _masterVolume;
+            if (_antiGravity != null) _antiGravity.Master = _masterVolume;
+        }
+
+        private float ReadZoneGain(string prefix, bool loop)
+        {
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                AmbientZone zone = _zones[i];
+                if (zone == null || !zone.name.StartsWith(prefix)) continue;
+                return loop ? zone.LoopGain : zone.OneShotGain;
+            }
+            return 1f;
+        }
+
+        private void WriteZoneGain(string prefix, bool loop, float value)
+        {
+            float safe = Mathf.Max(0f, value);
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                AmbientZone zone = _zones[i];
+                if (zone == null || !zone.name.StartsWith(prefix)) continue;
+                if (loop) zone.LoopGain = safe;
+                else zone.OneShotGain = safe;
+            }
+        }
+
         private void CreateContainerAndAnchors()
         {
             var containerObject = new GameObject("[WorldAmbience]");
@@ -458,7 +608,7 @@ namespace ProjectC.Audio
             if (clip == null) return;
 
             _sfxPool.PlayAt(pad.position + Vector3.up * 1.5f, clip,
-                Mathf.Clamp01(0.5f * _masterVolume), 180f, Random.Range(0.94f, 1.05f));
+                Mathf.Clamp01(0.5f * _masterVolume * _clankGain), 180f, Random.Range(0.94f, 1.05f));
         }
 
         /// <summary>Дальний скрежет платформ: редко, тихо, с большой дистанцией — деталь порта.</summary>
@@ -484,7 +634,7 @@ namespace ProjectC.Audio
 
             _sfxPool.PlayAt(position + Vector3.up * 2f,
                 _screechClips[Random.Range(0, _screechClips.Length)],
-                Mathf.Clamp01(0.45f * _masterVolume),
+                Mathf.Clamp01(0.45f * _masterVolume * _screechGain),
                 420f,
                 Random.Range(0.88f, 1f));
         }

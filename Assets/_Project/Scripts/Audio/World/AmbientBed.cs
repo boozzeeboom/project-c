@@ -12,6 +12,19 @@ namespace ProjectC.Audio
         private AudioSource _source;
         private float _baseVolume;
         private float _current;
+        private float _master = 1f;
+
+        public float BaseVolume
+        {
+            get => _baseVolume;
+            set => _baseVolume = Mathf.Max(0f, value);
+        }
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
 
         public void Initialize(AudioClip clip, float baseVolume, float startOffset)
         {
@@ -39,7 +52,7 @@ namespace ProjectC.Audio
         {
             if (_source == null) return;
 
-            float target = Mathf.Clamp01(weight) * _baseVolume;
+            float target = Mathf.Clamp01(weight) * _baseVolume * _master;
             float smoothing = 1f - Mathf.Exp(-2.5f * deltaTime);
             _current = Mathf.Lerp(_current, target, smoothing);
             _source.volume = _current;

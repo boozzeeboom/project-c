@@ -16,12 +16,32 @@ namespace ProjectC.Audio
         private ShipController _ship;
         private ShipInputReader _input;
         private float _master = 1f;
+        private float _humGain = 1f;
+        private float _thrusterGain = 1f;
         private float _humValue;
         private float _thrusterValue;
 
+        public float HumGain
+        {
+            get => _humGain;
+            set => _humGain = Mathf.Max(0f, value);
+        }
+
+        public float ThrusterGain
+        {
+            get => _thrusterGain;
+            set => _thrusterGain = Mathf.Max(0f, value);
+        }
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
+
         public void Initialize(AudioClip humClip, AudioClip thrusterClip, float master)
         {
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             _ship = GetComponent<ShipController>();
             _input = GetComponent<ShipInputReader>();
             _hum = CreateLoop("AntiGrav_Hum", humClip, 140f);
@@ -63,8 +83,8 @@ namespace ProjectC.Audio
             }
 
             float speed = _ship != null ? _ship.CurrentSpeed : 0f;
-            float humTarget = Mathf.Clamp01(0.45f + vertical * 0.25f + boost * 0.12f + speed / 80f * 0.18f) * _master;
-            float thrusterTarget = Mathf.Clamp01(vertical * 0.75f + boost * 0.3f) * _master;
+            float humTarget = Mathf.Clamp01(0.45f + vertical * 0.25f + boost * 0.12f + speed / 80f * 0.18f) * _master * _humGain;
+            float thrusterTarget = Mathf.Clamp01(vertical * 0.75f + boost * 0.3f) * _master * _thrusterGain;
 
             float smoothing = 1f - Mathf.Exp(-6f * Time.deltaTime);
             _humValue = Mathf.Lerp(_humValue, humTarget, smoothing);

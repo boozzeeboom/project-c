@@ -49,6 +49,27 @@ namespace ProjectC.UI
         public AudioClip ToggleSound;
         [Tooltip("Опорная громкость UI (клипы нормализованы до −30 LUFS).")]
         [SerializeField, Range(0f, 1f)] private float _uiVolume = 0.5f;
+        [SerializeField, Range(0f, 2f)] private float _hoverGain = 0.32f;
+        [SerializeField, Range(0f, 2f)] private float _pressGain = 0.7f;
+        [SerializeField, Range(0f, 2f)] private float _clickGain = 1f;
+        [SerializeField, Range(0f, 2f)] private float _openGain = 0.8f;
+        [SerializeField, Range(0f, 2f)] private float _closeGain = 0.7f;
+        [SerializeField, Range(0f, 2f)] private float _tabGain = 0.9f;
+        [SerializeField, Range(0f, 2f)] private float _sliderGain = 0.5f;
+        [SerializeField, Range(0f, 2f)] private float _toggleGain = 0.9f;
+        [SerializeField, Range(0f, 2f)] private float _errorGain = 1.2f;
+
+        // T-SOUND05: публичные ручки для runtime-тюнера.
+        public float UiVolume { get => _uiVolume; set => _uiVolume = Mathf.Max(0f, value); }
+        public float HoverGain { get => _hoverGain; set => _hoverGain = Mathf.Max(0f, value); }
+        public float PressGain { get => _pressGain; set => _pressGain = Mathf.Max(0f, value); }
+        public float ClickGain { get => _clickGain; set => _clickGain = Mathf.Max(0f, value); }
+        public float OpenGain { get => _openGain; set => _openGain = Mathf.Max(0f, value); }
+        public float CloseGain { get => _closeGain; set => _closeGain = Mathf.Max(0f, value); }
+        public float TabGain { get => _tabGain; set => _tabGain = Mathf.Max(0f, value); }
+        public float SliderGain { get => _sliderGain; set => _sliderGain = Mathf.Max(0f, value); }
+        public float ToggleGain { get => _toggleGain; set => _toggleGain = Mathf.Max(0f, value); }
+        public float ErrorGain { get => _errorGain; set => _errorGain = Mathf.Max(0f, value); }
 
         private AudioSource _audioSource;
         private float _lastClickTime;
@@ -428,7 +449,7 @@ namespace ProjectC.UI
             }
 
             // Звук закрытия — со следующего кадра, когда панель уже скрыта.
-            StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f, 0.04f));
+            StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * _closeGain, 0.04f));
 
             Debug.Log($"[UIManager] Закрыта панель: {panelName}");
         }
@@ -505,7 +526,7 @@ namespace ProjectC.UI
             // Глобальный клик и явный PlayClick у кнопки не должны дублироваться.
             if (Time.unscaledTime - _lastClickTime < 0.08f) return;
             _lastClickTime = Time.unscaledTime;
-            PlaySound(ClickSound);
+            PlaySound(ClickSound, _uiVolume * _clickGain);
         }
 
         /// <summary>Тихий тик наведения (троттлинг против «пулемёта» при движении по меню).</summary>
@@ -513,27 +534,27 @@ namespace ProjectC.UI
         {
             if (Time.unscaledTime - _lastHoverTime < 0.05f) return;
             _lastHoverTime = Time.unscaledTime;
-            PlaySound(HoverSound, _uiVolume * 0.32f);
+            PlaySound(HoverSound, _uiVolume * _hoverGain);
         }
 
         public void PlayPress()
         {
-            PlaySound(PressSound, _uiVolume * 0.7f);
+            PlaySound(PressSound, _uiVolume * _pressGain);
         }
 
         public void PlayTab()
         {
-            PlaySound(TabSound != null ? TabSound : ClickSound, _uiVolume * 0.9f);
+            PlaySound(TabSound != null ? TabSound : ClickSound, _uiVolume * _tabGain);
         }
 
         public void PlaySlider()
         {
-            PlaySound(SliderSound, _uiVolume * 0.5f);
+            PlaySound(SliderSound, _uiVolume * _sliderGain);
         }
 
         public void PlayToggle()
         {
-            PlaySound(ToggleSound != null ? ToggleSound : ClickSound, _uiVolume * 0.9f);
+            PlaySound(ToggleSound != null ? ToggleSound : ClickSound, _uiVolume * _toggleGain);
         }
 
         /// <summary>
@@ -616,7 +637,7 @@ namespace ProjectC.UI
         /// </summary>
         public void PlayError()
         {
-            PlaySound(ErrorSound, _uiVolume * 1.2f);
+            PlaySound(ErrorSound, _uiVolume * _errorGain);
         }
 
         private System.Collections.IEnumerator PlayOpenWhenVisible(GameObject panelObject)
@@ -630,7 +651,7 @@ namespace ProjectC.UI
 
             yield return null;
             yield return new WaitForSecondsRealtime(0.12f);
-            PlayPanelSound(OpenSound, _uiVolume * 0.8f);
+            PlayPanelSound(OpenSound, _uiVolume * _openGain);
         }
 
         private System.Collections.IEnumerator PlayAfterFrame(AudioClip clip, float volume, float delay = 0f)
@@ -769,8 +790,8 @@ namespace ProjectC.UI
                 if (visible == wasVisible) continue;
 
                 _uiDocumentVisible[document] = visible;
-                if (visible) StartCoroutine(PlayAfterFrame(OpenSound, _uiVolume * 0.8f, 0.12f));
-                else StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * 0.7f, 0.02f));
+                if (visible) StartCoroutine(PlayAfterFrame(OpenSound, _uiVolume * _openGain, 0.12f));
+                else StartCoroutine(PlayAfterFrame(CloseSound, _uiVolume * _closeGain, 0.02f));
             }
         }
 

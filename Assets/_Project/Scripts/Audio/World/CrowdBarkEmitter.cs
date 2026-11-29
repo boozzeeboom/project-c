@@ -17,16 +17,29 @@ namespace ProjectC.Audio
         private AudioClip[] _clips = System.Array.Empty<AudioClip>();
         private PrimumNpcCrowdDirector _crowd;
         private float _master = 1f;
+        private float _volume = 1f;
         private float _nextBark;
         private float _nextCrowdScan;
 
         public int ClipCount => _clips.Length;
 
+        public float Volume
+        {
+            get => _volume;
+            set => _volume = Mathf.Max(0f, value);
+        }
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
+
         public void Initialize(WorldSfxPool pool, AudioClip[] clips, float master)
         {
             _pool = pool;
             _clips = clips ?? System.Array.Empty<AudioClip>();
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             _nextBark = Time.time + Random.Range(1f, 3f);
         }
 
@@ -69,7 +82,7 @@ namespace ProjectC.Audio
 
                 _pool.PlayAt(position + Vector3.up * 1.6f,
                     _clips[Random.Range(0, _clips.Length)],
-                    Random.Range(0.75f, 1f) * _master,
+                    Mathf.Clamp01(Random.Range(0.75f, 1f) * _volume * _master),
                     BarkRadius,
                     Random.Range(0.9f, 1.12f));
                 played++;

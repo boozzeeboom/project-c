@@ -21,6 +21,28 @@ namespace ProjectC.Audio
         private float _oneShotRadius;
         private float _nextOneShot;
         private float _master = 1f;
+        private float _loopGain = 1f;
+        private float _oneShotGain = 1f;
+
+        public float Master
+        {
+            get => _master;
+            set => _master = Mathf.Max(0f, value);
+        }
+
+        /// <summary>Множитель петель зоны для runtime-тюнера (1 = как при создании).</summary>
+        public float LoopGain
+        {
+            get => _loopGain;
+            set => _loopGain = Mathf.Max(0f, value);
+        }
+
+        /// <summary>Множитель one-shot акцентов зоны (разговоры, металл).</summary>
+        public float OneShotGain
+        {
+            get => _oneShotGain;
+            set => _oneShotGain = Mathf.Max(0f, value);
+        }
 
         public void Initialize(
             string zoneId,
@@ -34,7 +56,7 @@ namespace ProjectC.Audio
             float master)
         {
             name = "Zone_" + zoneId;
-            _master = Mathf.Clamp01(master);
+            _master = Mathf.Max(0f, master);
             _oneShots = oneShots ?? System.Array.Empty<AudioClip>();
             _oneShotVolume = oneShotVolume;
             _oneShotRadius = Mathf.Max(1f, oneShotRadius);
@@ -98,7 +120,7 @@ namespace ProjectC.Audio
                 AudioSource source = _loopSources[i];
                 if (source == null) continue;
 
-                float target = _loopVolumes[i] * _master;
+                float target = _loopVolumes[i] * _master * _loopGain;
                 float smoothing = 1f - Mathf.Exp(-2f * deltaTime);
                 _loopCurrent[i] = Mathf.Lerp(_loopCurrent[i], target, smoothing);
                 source.volume = _loopCurrent[i];
@@ -118,7 +140,7 @@ namespace ProjectC.Audio
             if (clip == null) return;
 
             _oneShotSource.pitch = Random.Range(0.96f, 1.04f);
-            _oneShotSource.PlayOneShot(clip, Mathf.Clamp01(_oneShotVolume * _master));
+            _oneShotSource.PlayOneShot(clip, Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain));
         }
     }
 }

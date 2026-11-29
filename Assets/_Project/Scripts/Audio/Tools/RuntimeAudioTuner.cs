@@ -1,0 +1,527 @@
+using ProjectC.Core;
+using ProjectC.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ProjectC.Audio.Tools
+{
+    /// <summary>
+    /// T-SOUND05: runtime-панель настройки звука (F11). Открывается поверх игры,
+    /// разблокирует курсор, но не останавливает движение — можно бегать по городу
+    /// и слушать каждый слой. Значения применяются сразу, пресет сохраняется в PlayerPrefs.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class RuntimeAudioTuner : MonoBehaviour
+    {
+        private const string Prefix = "AudioTuner.";
+        private const int WindowId = 0x5A0D1;
+
+        [SerializeField] private Key _toggleKey = Key.F11;
+
+        // Мастер.
+        private float _masterListener = 1f;
+        private float _mixMaster = 0.8f;
+
+        // Ветер и постели.
+        private float _windBase = 0.5f;
+        private float _windGust = 0.45f;
+        private float _cityBed = 0.2f;
+        private float _portBed = 0.18f;
+
+        // Город/порт.
+        private float _cityZoneLoop = 1f;
+        private float _cityZoneOneShot = 1f;
+        private float _portZoneLoop = 1f;
+        private float _crowdVolume = 1f;
+        private float _chimeVolume = 0.4f;
+        private float _dispatcherVolume = 0.42f;
+        private float _clankGain = 1f;
+        private float _screechGain = 1f;
+
+        // Корабли.
+        private float _engineGain = 1f;
+        private float _humGain = 1f;
+        private float _thrusterGain = 1f;
+
+        // UI.
+        private float _uiVolume = 0.5f;
+        private float _hoverGain = 0.32f;
+        private float _pressGain = 0.7f;
+        private float _clickGain = 1f;
+        private float _openGain = 0.8f;
+        private float _closeGain = 0.7f;
+        private float _tabGain = 0.9f;
+        private float _sliderGain = 0.5f;
+        private float _toggleGain = 0.9f;
+        private float _errorGain = 1.2f;
+
+        private bool _visible;
+        private bool _muteAmbience;
+        private bool _hasPreset;
+        private bool _captured;
+        private bool _wasReady;
+        private float _nextFind;
+        private Vector2 _scroll;
+        private Rect _windowRect = new Rect(24f, 56f, 470f, 720f);
+        private WorldAmbienceDirector _director;
+        private UIManager _ui;
+        private UIManager _uiApplied;
+        private CursorLockMode _cursorLockBefore;
+        private bool _cursorVisibleBefore;
+        private GUIStyle _sectionStyle;
+        private GUIStyle _hintStyle;
+        private string _toast;
+        private float _toastUntil;
+        private readonly float[] _meterSamples = new float[256];
+        private float _meterDb = -80f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Bootstrap()
+        {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            return;
+#else
+            if (FindAnyObjectByType<RuntimeAudioTuner>() != null) return;
+            var go = new GameObject("[RuntimeAudioTuner]");
+            DontDestroyOnLoad(go);
+            go.AddComponent<RuntimeAudioTuner>();
+#endif
+        }
+
+        private void Awake()
+        {
+            _masterListener = SettingsManager.MasterVolume;
+            float x = PlayerPrefs.GetFloat(Prefix + "winX", _windowRect.x);
+            float y = PlayerPrefs.GetFloat(Prefix + "winY", _windowRect.y);
+            _windowRect.x = x;
+            _windowRect.y = y;
+            LoadPreset(false);
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            var toggle = keyboard != null ? keyboard[_toggleKey] : null;
+            if (toggle != null && toggle.wasPressedThisFrame) SetVisible(!_visible);
+
+            if (Time.unscaledTime >= _nextFind)
+            {
+                _nextFind = Time.unscaledTime + 0.5f;
+                if (_director == null) _director = WorldAmbienceDirector.Instance;
+                if (_ui == null) _ui = UIManager.Instance;
+                if (_ui != null && _uiApplied != _ui)
+                {
+                    ApplyUi();
+                    _uiApplied = _ui;
+                }
+            }
+
+            bool ready = _director != null && _director.Ready;
+            if (ready && !_wasReady)
+            {
+                if (!_captured)
+                {
+                    if (_hasPreset) LoadPreset(true);
+                    else CaptureFromRuntime();
+                    _captured = true;
+                }
+                ApplyDirector();
+                AudioListener.volume = Mathf.Clamp01(_masterListener);
+            }
+            _wasReady = ready;
+            if (_visible) UpdateMeter();
+        }
+
+        /// <summary>RMS общего выхода AudioListener — видно, насколько «горячо» сейчас.</summary>
+        private void UpdateMeter()
+        {
+            AudioListener.GetOutputData(_meterSamples, 0);
+            double sum = 0d;
+            for (int i = 0; i < _meterSamples.Length; i++) sum += _meterSamples[i] * (double)_meterSamples[i];
+            float rms = Mathf.Sqrt((float)(sum / _meterSamples.Length));
+            _meterDb = 20f * Mathf.Log10(Mathf.Max(rms, 1e-5f));
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (visible == _visible) return;
+            _visible = visible;
+
+            if (visible)
+            {
+                _cursorLockBefore = Cursor.lockState;
+                _cursorVisibleBefore = Cursor.visible;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                _director = WorldAmbienceDirector.Instance;
+                _ui = UIManager.Instance;
+            }
+            else
+            {
+                bool panelOpen = _ui != null && _ui.GetTopPanel() != null;
+                Cursor.lockState = panelOpen ? CursorLockMode.None : _cursorLockBefore;
+                Cursor.visible = panelOpen || _cursorVisibleBefore;
+                PlayerPrefs.SetFloat(Prefix + "winX", _windowRect.x);
+                PlayerPrefs.SetFloat(Prefix + "winY", _windowRect.y);
+                PlayerPrefs.Save();
+            }
+        }
+
+        private void CaptureFromRuntime()
+        {
+            if (_director == null) return;
+            _mixMaster = _director.MixMaster;
+            _windBase = _director.WindBaseVolume;
+            _windGust = _director.WindGustVolume;
+            _cityBed = _director.CityBedVolume;
+            _portBed = _director.PortBedVolume;
+            _cityZoneLoop = _director.CityZoneLoopGain;
+            _cityZoneOneShot = _director.CityZoneOneShotGain;
+            _portZoneLoop = _director.PortZoneLoopGain;
+            _crowdVolume = _director.CrowdVolume;
+            _chimeVolume = _director.ChimeVolume;
+            _dispatcherVolume = _director.DispatcherVolume;
+            _clankGain = _director.ClankGain;
+            _screechGain = _director.ScreechGain;
+            _engineGain = _director.EngineGain;
+            _humGain = _director.AntiGravHumGain;
+            _thrusterGain = _director.AntiGravThrusterGain;
+            if (_ui != null)
+            {
+                _uiVolume = _ui.UiVolume;
+                _hoverGain = _ui.HoverGain;
+                _pressGain = _ui.PressGain;
+                _clickGain = _ui.ClickGain;
+                _openGain = _ui.OpenGain;
+                _closeGain = _ui.CloseGain;
+                _tabGain = _ui.TabGain;
+                _sliderGain = _ui.SliderGain;
+                _toggleGain = _ui.ToggleGain;
+                _errorGain = _ui.ErrorGain;
+            }
+        }
+
+        private void ApplyDirector()
+        {
+            if (_director == null) return;
+            _director.MixMaster = _muteAmbience ? 0f : _mixMaster;
+            _director.WindBaseVolume = _windBase;
+            _director.WindGustVolume = _windGust;
+            _director.CityBedVolume = _cityBed;
+            _director.PortBedVolume = _portBed;
+            _director.CityZoneLoopGain = _cityZoneLoop;
+            _director.CityZoneOneShotGain = _cityZoneOneShot;
+            _director.PortZoneLoopGain = _portZoneLoop;
+            _director.CrowdVolume = _crowdVolume;
+            _director.ChimeVolume = _chimeVolume;
+            _director.DispatcherVolume = _dispatcherVolume;
+            _director.ClankGain = _clankGain;
+            _director.ScreechGain = _screechGain;
+            _director.EngineGain = _engineGain;
+            _director.AntiGravHumGain = _humGain;
+            _director.AntiGravThrusterGain = _thrusterGain;
+        }
+
+        private void ApplyUi()
+        {
+            if (_ui == null) return;
+            _ui.UiVolume = _uiVolume;
+            _ui.HoverGain = _hoverGain;
+            _ui.PressGain = _pressGain;
+            _ui.ClickGain = _clickGain;
+            _ui.OpenGain = _openGain;
+            _ui.CloseGain = _closeGain;
+            _ui.TabGain = _tabGain;
+            _ui.SliderGain = _sliderGain;
+            _ui.ToggleGain = _toggleGain;
+            _ui.ErrorGain = _errorGain;
+        }
+
+        private void OnGUI()
+        {
+            if (!_visible) return;
+
+            EnsureStyles();
+            _windowRect.height = Mathf.Min(720f, Mathf.Max(240f, Screen.height - 72f));
+            _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width - 120f));
+            _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height - 80f));
+            _windowRect = GUI.Window(WindowId, _windowRect, DrawWindow, "AUDIO TUNER  ·  F11");
+        }
+
+        private void DrawWindow(int id)
+        {
+            GUILayout.BeginVertical();
+            GUILayout.Label("Курсор свободен, WASD работают. Значения применяются сразу.", _hintStyle);
+            DrawMeter();
+
+            _scroll = GUILayout.BeginScrollView(_scroll,
+                GUILayout.Height(Mathf.Clamp(Screen.height - 210f, 180f, 560f)));
+
+            Section("Мастер");
+            _masterListener = Slider("Общая (AudioListener)", _masterListener, 0f, 1f);
+            AudioListener.volume = Mathf.Clamp01(_masterListener);
+            _mixMaster = Slider("Эмбиент (mix)", _mixMaster, 0f, 1.5f);
+            _muteAmbience = GUILayout.Toggle(_muteAmbience, " Mute эмбиента (A/B)");
+
+            Section("Ветер");
+            _windBase = Slider("База", _windBase, 0f, 1.5f);
+            _windGust = Slider("Порывы", _windGust, 0f, 1.5f);
+
+            Section("Город");
+            _cityBed = Slider("Постель 2D", _cityBed, 0f, 1f);
+            _cityZoneLoop = Slider("Зоны: петли ×", _cityZoneLoop, 0f, 3f);
+            _cityZoneOneShot = Slider("Зоны: разговоры ×", _cityZoneOneShot, 0f, 3f);
+            _crowdVolume = Slider("Реплики NPC ×", _crowdVolume, 0f, 3f);
+
+            Section("Порт");
+            _portBed = Slider("Постель 2D", _portBed, 0f, 1f);
+            _portZoneLoop = Slider("Зона + гул станции ×", _portZoneLoop, 0f, 3f);
+            _chimeVolume = Slider("Гонг", _chimeVolume, 0f, 1f);
+            _dispatcherVolume = Slider("Диспетчер", _dispatcherVolume, 0f, 1f);
+            _clankGain = Slider("Металл падов/парома ×", _clankGain, 0f, 2f);
+            _screechGain = Slider("Скрежет платформ ×", _screechGain, 0f, 2f);
+
+            Section("Корабли");
+            _engineGain = Slider("Двигатель пролёта ×", _engineGain, 0f, 3f);
+            _humGain = Slider("Антигравий: гул ×", _humGain, 0f, 3f);
+            _thrusterGain = Slider("Антигравий: Q/E ×", _thrusterGain, 0f, 3f);
+
+            Section("Интерфейс");
+            _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
+            _hoverGain = Slider("Hover ×", _hoverGain, 0f, 2f);
+            _pressGain = Slider("Press ×", _pressGain, 0f, 2f);
+            _clickGain = Slider("Click ×", _clickGain, 0f, 2f);
+            _openGain = Slider("Open ×", _openGain, 0f, 2f);
+            _closeGain = Slider("Close ×", _closeGain, 0f, 2f);
+            _tabGain = Slider("Tab ×", _tabGain, 0f, 2f);
+            _sliderGain = Slider("Slider tick ×", _sliderGain, 0f, 2f);
+            _toggleGain = Slider("Toggle ×", _toggleGain, 0f, 2f);
+            _errorGain = Slider("Error ×", _errorGain, 0f, 2f);
+
+            Section("Тест звуков");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Hover")) PlayUiSound(_ui != null ? _ui.HoverSound : null);
+            if (GUILayout.Button("Press")) PlayUiSound(_ui != null ? _ui.PressSound : null);
+            if (GUILayout.Button("Click")) PlayUiSound(_ui != null ? _ui.ClickSound : null);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Open")) PlayUiSound(_ui != null ? _ui.OpenSound : null);
+            if (GUILayout.Button("Close")) PlayUiSound(_ui != null ? _ui.CloseSound : null);
+            if (GUILayout.Button("Error")) PlayUiSound(_ui != null ? _ui.ErrorSound : null);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Tab")) PlayUiSound(_ui != null ? _ui.TabSound : null);
+            if (GUILayout.Button("Slider")) PlayUiSound(_ui != null ? _ui.SliderSound : null);
+            if (GUILayout.Button("Toggle")) PlayUiSound(_ui != null ? _ui.ToggleSound : null);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Объявление в порту") && _director != null) _director.AnnounceNow();
+            GUILayout.EndHorizontal();
+
+            Section("Диагностика");
+            GUILayout.Label(_director != null
+                ? "director: ready=" + _director.Ready + ", zones=" + _director.ZoneCount +
+                  ", реплик=" + _director.CrowdBarkCount + ", линий PA=" + _director.DispatcherLineCount
+                : "director: <нет>", _hintStyle);
+            GUILayout.Label(_ui != null ? "UIManager: есть" : "UIManager: <нет>", _hintStyle);
+
+            GUILayout.Space(8f);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Сохранить пресет")) SavePreset();
+            if (GUILayout.Button("Загрузить")) LoadPreset(true);
+            if (GUILayout.Button("Сброс")) ResetDefaults();
+            GUILayout.EndHorizontal();
+            GUILayout.Label(_hasPreset ? "Пресет: сохранён в PlayerPrefs" : "Пресет: используется текущий", _hintStyle);
+
+            if (!string.IsNullOrEmpty(_toast) && Time.unscaledTime < _toastUntil)
+                GUILayout.Label(_toast, _hintStyle);
+
+            GUILayout.EndScrollView();
+            GUILayout.EndVertical();
+            GUI.DragWindow(new Rect(0f, 0f, 10000f, 22f));
+
+            ApplyDirector();
+            ApplyUi();
+        }
+
+        private void PlayUiSound(AudioClip clip)
+        {
+            if (_ui == null || clip == null) return;
+            _ui.PlaySound(clip, _ui.UiVolume);
+        }
+
+        private void DrawMeter()
+        {
+            Rect bar = GUILayoutUtility.GetRect(10f, 14f, GUILayout.ExpandWidth(true));
+            GUI.Box(bar, GUIContent.none);
+            float norm = Mathf.InverseLerp(-60f, 0f, _meterDb);
+            var fill = new Rect(bar.x + 1f, bar.y + 1f, Mathf.Max(0f, (bar.width - 2f) * norm), bar.height - 2f);
+            Color previous = GUI.color;
+            GUI.color = norm > 0.9f ? new Color(1f, 0.35f, 0.3f)
+                : norm > 0.7f ? new Color(1f, 0.85f, 0.3f)
+                : new Color(0.4f, 0.9f, 0.5f);
+            GUI.DrawTexture(fill, Texture2D.whiteTexture);
+            GUI.color = previous;
+            GUILayout.Label("Выход: " + _meterDb.ToString("0") + " dB RMS", _hintStyle);
+        }
+
+        private float Slider(string label, float value, float min, float max)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(190f));
+            float result = GUILayout.HorizontalSlider(value, min, max, GUILayout.MinWidth(160f));
+            GUILayout.Label(result.ToString("0.00"), GUILayout.Width(44f));
+            GUILayout.EndHorizontal();
+            return result;
+        }
+
+        private void Section(string title)
+        {
+            GUILayout.Space(8f);
+            GUILayout.Label(title.ToUpperInvariant(), _sectionStyle);
+        }
+
+        private void EnsureStyles()
+        {
+            if (_sectionStyle != null) return;
+            _sectionStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                fontSize = 12,
+                normal = { textColor = new Color(0.55f, 0.85f, 1f) }
+            };
+            _hintStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                wordWrap = true,
+                normal = { textColor = new Color(0.75f, 0.78f, 0.82f) }
+            };
+        }
+
+        private void SavePreset()
+        {
+            PlayerPrefs.SetInt(Prefix + "exists", 1);
+            Set("masterListener", _masterListener);
+            Set("mixMaster", _mixMaster);
+            Set("windBase", _windBase);
+            Set("windGust", _windGust);
+            Set("cityBed", _cityBed);
+            Set("portBed", _portBed);
+            Set("cityZoneLoop", _cityZoneLoop);
+            Set("cityZoneOneShot", _cityZoneOneShot);
+            Set("portZoneLoop", _portZoneLoop);
+            Set("crowdVolume", _crowdVolume);
+            Set("chimeVolume", _chimeVolume);
+            Set("dispatcherVolume", _dispatcherVolume);
+            Set("clankGain", _clankGain);
+            Set("screechGain", _screechGain);
+            Set("engineGain", _engineGain);
+            Set("humGain", _humGain);
+            Set("thrusterGain", _thrusterGain);
+            Set("uiVolume", _uiVolume);
+            Set("hoverGain", _hoverGain);
+            Set("pressGain", _pressGain);
+            Set("clickGain", _clickGain);
+            Set("openGain", _openGain);
+            Set("closeGain", _closeGain);
+            Set("tabGain", _tabGain);
+            Set("sliderGain", _sliderGain);
+            Set("toggleGain", _toggleGain);
+            Set("errorGain", _errorGain);
+            PlayerPrefs.Save();
+            SettingsManager.SetMasterVolume(_masterListener);
+            _hasPreset = true;
+            Toast("Пресет сохранён");
+        }
+
+        private void LoadPreset(bool apply)
+        {
+            if (PlayerPrefs.GetInt(Prefix + "exists", 0) == 0)
+            {
+                _hasPreset = false;
+                return;
+            }
+
+            _masterListener = Get("masterListener", _masterListener);
+            _mixMaster = Get("mixMaster", _mixMaster);
+            _windBase = Get("windBase", _windBase);
+            _windGust = Get("windGust", _windGust);
+            _cityBed = Get("cityBed", _cityBed);
+            _portBed = Get("portBed", _portBed);
+            _cityZoneLoop = Get("cityZoneLoop", _cityZoneLoop);
+            _cityZoneOneShot = Get("cityZoneOneShot", _cityZoneOneShot);
+            _portZoneLoop = Get("portZoneLoop", _portZoneLoop);
+            _crowdVolume = Get("crowdVolume", _crowdVolume);
+            _chimeVolume = Get("chimeVolume", _chimeVolume);
+            _dispatcherVolume = Get("dispatcherVolume", _dispatcherVolume);
+            _clankGain = Get("clankGain", _clankGain);
+            _screechGain = Get("screechGain", _screechGain);
+            _engineGain = Get("engineGain", _engineGain);
+            _humGain = Get("humGain", _humGain);
+            _thrusterGain = Get("thrusterGain", _thrusterGain);
+            _uiVolume = Get("uiVolume", _uiVolume);
+            _hoverGain = Get("hoverGain", _hoverGain);
+            _pressGain = Get("pressGain", _pressGain);
+            _clickGain = Get("clickGain", _clickGain);
+            _openGain = Get("openGain", _openGain);
+            _closeGain = Get("closeGain", _closeGain);
+            _tabGain = Get("tabGain", _tabGain);
+            _sliderGain = Get("sliderGain", _sliderGain);
+            _toggleGain = Get("toggleGain", _toggleGain);
+            _errorGain = Get("errorGain", _errorGain);
+            _hasPreset = true;
+
+            if (apply)
+            {
+                ApplyDirector();
+                ApplyUi();
+                AudioListener.volume = Mathf.Clamp01(_masterListener);
+                Toast("Пресет загружен");
+            }
+        }
+
+        private void ResetDefaults()
+        {
+            _masterListener = SettingsManager.MasterVolume;
+            _mixMaster = 0.8f;
+            _windBase = 0.5f;
+            _windGust = 0.45f;
+            _cityBed = 0.2f;
+            _portBed = 0.18f;
+            _cityZoneLoop = 1f;
+            _cityZoneOneShot = 1f;
+            _portZoneLoop = 1f;
+            _crowdVolume = 1f;
+            _chimeVolume = 0.4f;
+            _dispatcherVolume = 0.42f;
+            _clankGain = 1f;
+            _screechGain = 1f;
+            _engineGain = 1f;
+            _humGain = 1f;
+            _thrusterGain = 1f;
+            _uiVolume = 0.5f;
+            _hoverGain = 0.32f;
+            _pressGain = 0.7f;
+            _clickGain = 1f;
+            _openGain = 0.8f;
+            _closeGain = 0.7f;
+            _tabGain = 0.9f;
+            _sliderGain = 0.5f;
+            _toggleGain = 0.9f;
+            _errorGain = 1.2f;
+            ApplyDirector();
+            ApplyUi();
+            AudioListener.volume = Mathf.Clamp01(_masterListener);
+            Toast("Сброшено к значениям проекта");
+        }
+
+        private void Toast(string message)
+        {
+            _toast = message;
+            _toastUntil = Time.unscaledTime + 2f;
+        }
+
+        private static void Set(string key, float value) => PlayerPrefs.SetFloat(Prefix + key, value);
+        private static float Get(string key, float fallback) => PlayerPrefs.GetFloat(Prefix + key, fallback);
+    }
+}

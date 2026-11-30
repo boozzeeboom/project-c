@@ -29,7 +29,9 @@ public static class BakeGameplayAlphabet
         if (atlas.glyphTable.Any(glyph => glyph.atlasIndex < 0 || glyph.atlasIndex >= textures.Length || !textures[glyph.atlasIndex]))
             throw new InvalidOperationException("Glyph refers to a missing texture.");
         atlas.fallbackFontAssetTable = new List<FontAsset>();
-        atlas.atlasPopulationMode = AtlasPopulationMode.Static;
+        var settings = new SerializedObject(atlas);
+        settings.FindProperty("m_ClearDynamicDataOnBuild").boolValue = false;
+        settings.ApplyModifiedPropertiesWithoutUndo();
         atlas.name = "GameplayAlphabet";
         atlas.material.name = "GameplayAlphabet Material";
         atlas.hideFlags = atlas.material.hideFlags = HideFlags.None;

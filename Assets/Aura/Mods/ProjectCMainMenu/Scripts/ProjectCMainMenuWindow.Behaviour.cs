@@ -22,6 +22,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -29,6 +30,10 @@ namespace ProjectCMainMenu
 {
     public sealed partial class ProjectCMainMenuWindow
     {
+        private static readonly ProfilerMarker _navPressMarker = new("ProjectC.Startup.Menu.NavPress");
+        private static readonly ProfilerMarker _openSettingsMarker = new("ProjectC.Startup.Menu.OpenSettings");
+        private static readonly ProfilerMarker _settingsTabMarker = new("ProjectC.Startup.Menu.RequestSettingsTab");
+
         // ui.js PRESS_MS / APPEAR_STAGGER / DISSOLVE_STAGGER
         public const float PressMs = 120f;
         public const float AppearStagger = 0.058f;
@@ -580,6 +585,7 @@ namespace ProjectCMainMenu
         {
             if (Busy) return;
 
+            using var sample = _navPressMarker.Auto();
             Busy = true;
 
             var button = NavButtons[index];
@@ -638,6 +644,7 @@ namespace ProjectCMainMenu
                 return;
             }
 
+            using var sample = _openSettingsMarker.Auto();
             SettingsOpen = true;
             View = "settings";
             RefreshSettingsControls();
@@ -794,6 +801,7 @@ namespace ProjectCMainMenu
         public void RequestTab(int index, bool focus = false, bool blow = true, bool instant = false,
             bool force = false)
         {
+            using var sample = _settingsTabMarker.Auto();
             var total = Tabs.Length;
             var i = ((index % total) + total) % total;
             var previous = ActiveTab;

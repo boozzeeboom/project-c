@@ -2,6 +2,7 @@
 // Статический Singleton. Хранит настройки, читает/пишет PlayerPrefs,
 // применяет к QualitySettings/Screen/AudioListener при старте.
 using System;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Core
@@ -12,6 +13,11 @@ namespace ProjectC.Core
     /// </summary>
     public static class SettingsManager
     {
+        private static readonly ProfilerMarker _applySettingsMarker = new("ProjectC.Startup.Settings.ApplySaved");
+        private static readonly ProfilerMarker _qualityMarker = new("ProjectC.Startup.Settings.SetQuality");
+        private static readonly ProfilerMarker _fullscreenMarker = new("ProjectC.Startup.Settings.SetFullscreen");
+        private static readonly ProfilerMarker _resolutionMarker = new("ProjectC.Startup.Settings.SetResolution");
+
         private const string KEY_MOUSE_SENSITIVITY = "Settings.MouseSensitivity";
         private const string KEY_INVERT_Y = "Settings.InvertY";
         private const string KEY_CAMERA_ZOOM_SENSITIVITY = "Settings.CameraZoomSensitivity";
@@ -86,6 +92,7 @@ namespace ProjectC.Core
         /// <summary>Применить все настройки к движку. Вызвать при старте игры.</summary>
         public static void ApplyAll()
         {
+            using var sample = _applySettingsMarker.Auto();
             Debug.Log("[SettingsManager] ApplyAll");
 
             QualitySettings.SetQualityLevel(QualityLevel, applyExpensiveChanges: true);
@@ -193,6 +200,7 @@ namespace ProjectC.Core
         public static void SetQualityLevel(int index)
         {
             if (QualityLevel == index) return;
+            using var sample = _qualityMarker.Auto();
             QualityLevel = index;
             QualitySettings.SetQualityLevel(index, applyExpensiveChanges: true);
             PlayerPrefs.SetInt(KEY_QUALITY_LEVEL, index);
@@ -214,6 +222,7 @@ namespace ProjectC.Core
         public static void SetFullscreen(bool value)
         {
             if (Fullscreen == value) return;
+            using var sample = _fullscreenMarker.Auto();
             Fullscreen = value;
             Screen.fullScreenMode = value ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
             PlayerPrefs.SetInt(KEY_FULLSCREEN, value ? 1 : 0);
@@ -248,6 +257,7 @@ namespace ProjectC.Core
 
         public static void SetResolution(int width, int height, FullScreenMode mode)
         {
+            using var sample = _resolutionMarker.Auto();
             Screen.SetResolution(width, height, mode);
             PlayerPrefs.SetString(KEY_RESOLUTION, $"{width}x{height}");
             PlayerPrefs.Save();

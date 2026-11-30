@@ -37,6 +37,7 @@
 // connect; without an equivalent the opaque atmosphere camera would stay on top of the
 // loaded world, which is the exact regression the earlier IsShown() fix addressed.
 using ProjectC.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -46,6 +47,9 @@ namespace ProjectCMainMenu
     [DisallowMultipleComponent]
     public class ProjectCMainMenuUiHost : MonoBehaviour
     {
+        private static readonly ProfilerMarker _mountMarker = new("ProjectC.Startup.Menu.Mount");
+        private static readonly ProfilerMarker _handoffMarker = new("ProjectC.Startup.Menu.Handoff");
+
         [Header("References")]
         [Tooltip("Defaults to the UIDocument on this GameObject.")]
         [SerializeField] private UIDocument document;
@@ -123,6 +127,7 @@ namespace ProjectCMainMenu
             var root = document.rootVisualElement;
             if (root == null) return;
 
+            using var sample = _mountMarker.Auto();
             if (styleSheet != null && !root.styleSheets.Contains(styleSheet)) root.styleSheets.Add(styleSheet);
 
             _window = new ProjectCMainMenuWindow { AutoTick = false };
@@ -226,6 +231,7 @@ namespace ProjectCMainMenu
         /// <summary>Игра забирает мышь только теперь — когда локальный игрок действительно есть.</summary>
         private void HideForGameplay()
         {
+            using var sample = _handoffMarker.Auto();
             SetShown(false);
             UnityEngine.Cursor.lockState = UnityEngine.CursorLockMode.Locked;
             UnityEngine.Cursor.visible = false;

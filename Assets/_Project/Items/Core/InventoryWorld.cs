@@ -24,6 +24,7 @@
 using System.Collections.Generic;
 using ProjectC.Core;
 using ProjectC.Items.Dto;
+using Unity.Profiling;
 using UnityEngine;
 namespace ProjectC.Items
 {
@@ -33,6 +34,8 @@ namespace ProjectC.Items
     /// </summary>
     public class InventoryWorld
     {
+        private static readonly ProfilerMarker _registerItemsMarker = new("ProjectC.Startup.Items.RegisterAll");
+
         // ===========================================================
         // Singleton
         // ===========================================================
@@ -961,6 +964,7 @@ namespace ProjectC.Items
         // ===========================================================
         private void RegisterAllItems()
         {
+            using var sample = _registerItemsMarker.Auto();
             // T-Q26: use ItemRegistry as single source of truth (replaces dual registration).
             // Fallback: Resources/Items/ scan if ItemRegistry unavailable (e.g. tests).
             ProjectC.Items.ItemRegistry registry = null;

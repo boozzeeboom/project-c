@@ -1,5 +1,6 @@
 using System.Collections;
 using Unity.Netcode;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -14,6 +15,14 @@ namespace ProjectC.World.FloatingOrigin.Pilot
     [DisallowMultipleComponent]
     public sealed class GlobalMotionPilotRuntime : MonoBehaviour
     {
+        private static readonly ProfilerMarker _showLoadingMarker = new("ProjectC.Startup.Loading.ShowOverlay");
+        private static readonly ProfilerMarker _loadWorldMarker = new("ProjectC.Startup.World.RequestLoad");
+        private static readonly ProfilerMarker _allowActivationMarker = new("ProjectC.Startup.World.AllowActivation");
+        private static readonly ProfilerMarker _prepareContentMarker = new("ProjectC.Startup.World.PrepareContent");
+        private static readonly ProfilerMarker _prepareHostMarker = new("ProjectC.Startup.Network.PrepareHost");
+        private static readonly ProfilerMarker _startHostMarker = new("ProjectC.Startup.Network.StartHost");
+        private static readonly ProfilerMarker _hideLoadingMarker = new("ProjectC.Startup.Loading.HideOverlay");
+
         [SerializeField] private GlobalMotionNetworkProfile _profile;
         [SerializeField] private GlobalMotionPlayerBootstrap _bootstrap;
         [SerializeField] private bool _autoStartHost = true;
@@ -92,7 +101,9 @@ namespace ProjectC.World.FloatingOrigin.Pilot
             if (!TryFindLoadedSceneHandle(worldScenePath, out var worldScene))
             {
                 // Загрузка мира по нажатию «Старт» (без фонового preload).
-                var load = SceneManager.LoadSceneAsync(worldScenePath, LoadSceneMode.Additive);
+                AsyncOperation load;
+                using (_loadWorldMarker.Auto())
+                    load = SceneManager.LoadSceneAsync(worldScenePath, LoadSceneMode.Additive);
                 if (load == null)
                 {
                     _startRequested = false;
@@ -114,7 +125,8 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 }
 
                 UpdateLoadingProgress(0.9f, "Загрузка мира... 90%");
-                load.allowSceneActivation = true;
+                using (_allowActivationMarker.Auto())
+                    load.allowSceneActivation = true;
                 while (!load.isDone) yield return null;
                 UpdateLoadingProgress(0.94f, "Подготовка мира...");
                 // Allow SceneManager to publish the final loaded-scene handle before binding content.
@@ -150,7 +162,10 @@ namespace ProjectC.World.FloatingOrigin.Pilot
             }
 
             var source = GetComponent<GlobalMotionPilotSpawnSource>();
-            if (source == null || !source.RefreshPreparedContent(worldScene))
+            bool contentReady;
+            using (_prepareContentMarker.Auto())
+                contentReady = source != null && source.RefreshPreparedContent(worldScene);
+            if (!contentReady)
             {
                 _startRequested = false;
                 Debug.LogError("[T-FO06L] Pilot spawn source could not prepare the loaded world scene.", this);
@@ -216,14 +231,21 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
             UpdateLoadingProgress(0.96f, "Подготовка мира...");
             yield return null; // дать экрану показать фазу до тяжёлого native preparation
-            if (!GlobalMotionNetworkStartup.TryPrepare(_manager, _profile, _bootstrap, GlobalMotionStartRole.Host, out _startup, out var error))
+            bool hostPrepared;
+            string error;
+            using (_prepareHostMarker.Auto())
+                hostPrepared = GlobalMotionNetworkStartup.TryPrepare(_manager, _profile, _bootstrap, GlobalMotionStartRole.Host, out _startup, out error);
+            if (!hostPrepared)
             {
                 _startRequested = false;
                 Debug.LogError("[T-FO06L] Pilot global startup refused: " + error, this);
                 yield break;
             }
 
-            if (!_manager.StartHost())
+            bool hostStarted;
+            using (_startHostMarker.Auto())
+                hostStarted = _manager.StartHost();
+            if (!hostStarted)
             {
                 _startup.CancelBeforeStart();
                 _startup = null;
@@ -476,6 +498,7 @@ namespace ProjectC.World.FloatingOrigin.Pilot
         {
             if (_loadingCanvas != null) return;
 
+            using var sample = _showLoadingMarker.Auto();
             var canvasGo = new GameObject("WorldLoadingScreen");
             DontDestroyOnLoad(canvasGo);
             _loadingCanvas = canvasGo.AddComponent<Canvas>();
@@ -566,6 +589,7 @@ namespace ProjectC.World.FloatingOrigin.Pilot
         {
             if (_loadingCanvas != null)
             {
+                using var sample = _hideLoadingMarker.Auto();
                 Destroy(_loadingCanvas.gameObject);
                 _loadingCanvas = null;
                 _loadingFill = null;

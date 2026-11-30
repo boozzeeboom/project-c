@@ -27,7 +27,7 @@ namespace ProjectC.Audio.Tools
         private float _windBase = 0.33f;
         private float _windGust = 0.43f;
         private float _cityBed = 0.2f;
-        private float _portBed = 0.14f;
+        private float _portBed = 0.18f;
 
         // Город/порт.
         private float _cityZoneLoop = 1f;
@@ -568,7 +568,7 @@ namespace ProjectC.Audio.Tools
             _windBase = 0.33f;
             _windGust = 0.43f;
             _cityBed = 0.2f;
-            _portBed = 0.14f;
+            _portBed = 0.18f;
             _cityZoneLoop = 1f;
             _cityZoneOneShot = 1f;
             _portZoneLoop = 1f;

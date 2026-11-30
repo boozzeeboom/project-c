@@ -18,8 +18,9 @@ namespace ProjectC.Audio
         private AudioClip[] _chimes = System.Array.Empty<AudioClip>();
         private AudioClip[] _lines = System.Array.Empty<AudioClip>();
         private float _master = 1f;
-        private float _voiceVolume = 0.3f;
-        private float _chimeVolume = 0.22f;
+        // T-SOUND11: порт PRIMUM снова слышен нормально; «тихо» остаётся только у ферм.
+        private float _voiceVolume = 0.5f;
+        private float _chimeVolume = 0.4f;
         private bool _announcing;
         private float _next;
 
@@ -74,16 +75,15 @@ namespace ProjectC.Audio
                 source.loop = false;
                 source.spatialBlend = 1f;
                 source.dopplerLevel = 0f;
-                // T-SOUND10: порт — небольшой местный аэродром: объявление слышно у своих падов,
-                // а не на пол-станции. Дальность и громкость сильно срезаны.
-                source.rolloffMode = AudioRolloffMode.Logarithmic;
-                source.minDistance = 8f;
-                source.maxDistance = 190f;
+                // T-SOUND11: слышимость вернули, но источник по-прежнему у конкретного пада.
+                source.rolloffMode = AudioRolloffMode.Linear;
+                source.minDistance = 16f;
+                source.maxDistance = 480f;
                 source.volume = 1f;
                 source.priority = 96;
 
                 var lowPass = speakerObject.AddComponent<AudioLowPassFilter>();
-                lowPass.cutoffFrequency = 2600f;
+                lowPass.cutoffFrequency = 3000f;
                 lowPass.lowpassResonanceQ = 0.6f;
 
                 // Вместо ангарного эха большой станции — короткий «жестяной» отзвук
@@ -120,7 +120,7 @@ namespace ProjectC.Audio
             }
             if (Time.time < _next) return;
 
-            _next = Time.time + Mathf.Lerp(80f, 45f, Mathf.Clamp01(portWeight)) + Random.Range(0f, 12f);
+            _next = Time.time + Mathf.Lerp(52f, 28f, Mathf.Clamp01(portWeight)) + Random.Range(0f, 10f);
             StartCoroutine(AnnounceRoutine());
         }
 
@@ -165,15 +165,15 @@ namespace ProjectC.Audio
                 speaker.PlayOneShot(line, _voiceVolume * _master);
 
                 // Лёгкий повтор с соседнего динамика — редко и тихо, без «эха большого зала».
-                if (_speakers.Length > 1 && Random.value < 0.18f)
+                if (_speakers.Length > 1 && Random.value < 0.25f)
                 {
-                    yield return new WaitForSeconds(Random.Range(0.12f, 0.28f));
+                    yield return new WaitForSeconds(Random.Range(0.15f, 0.35f));
                     int second = FindSpeaker(0, first);
                     AudioSource echo = _speakers[second];
                     if (echo != null)
                     {
                         echo.pitch = Random.Range(0.985f, 1.015f);
-                        echo.PlayOneShot(line, _voiceVolume * 0.22f * _master);
+                        echo.PlayOneShot(line, _voiceVolume * 0.35f * _master);
                     }
                 }
             }

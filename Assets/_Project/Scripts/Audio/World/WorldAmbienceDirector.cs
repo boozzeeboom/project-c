@@ -770,8 +770,7 @@ namespace ProjectC.Audio
             if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.33f);
             if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.43f);
             if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.07f);
-            // T-SOUND10: порт — местный аэродром, поэтому и 2D-постель тише.
-            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.14f);
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.18f);
         }
 
         private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
@@ -830,28 +829,28 @@ namespace ProjectC.Audio
             }
 
             var sites = new List<FarmBarkSite>(6);
-            AddFarm(sites, voices, index, "Market_zone_farm_0_0", "Farm00", 95f, new[]
+            AddFarm(sites, voices, all, index, "Market_zone_farm_0_0", "Farm00", 95f, new[]
             {
-                ("Farm00_Ru", 0.30f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.15f),
-                ("Common_Ru", 0.15f), ("Common_En", 0.12f), ("Common_Zh", 0.08f),
+                ("Farm00_Ru", 0.28f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.16f),
+                ("Common_Ru", 0.14f), ("Common_En", 0.12f), ("Common_Zh", 0.10f),
             });
-            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
+            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
             {
-                ("Farm01_Ru", 0.35f), ("Farm01_En", 0.25f),
-                ("Common_Ru", 0.22f), ("Common_En", 0.18f),
+                ("Farm01_Ru", 0.38f), ("Farm01_En", 0.27f),
+                ("Common_Ru", 0.20f), ("Common_En", 0.15f),
             });
-            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
+            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
             {
-                ("Farm02_Ko", 0.62f), ("Common_En", 0.18f), ("Common_Ru", 0.12f), ("Common_Zh", 0.08f),
+                ("Farm02_Ko", 0.70f), ("Common_Ko", 0.30f),
             });
-            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
+            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
             {
-                ("Farm03_Zh", 0.62f), ("Common_Zh", 0.20f), ("Common_En", 0.11f), ("Common_Ru", 0.07f),
+                ("Farm03_Zh", 0.72f), ("Common_Zh", 0.28f),
             });
-            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
+            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
             {
-                ("Farm04_Zh", 0.28f), ("Farm04_Ko", 0.22f), ("Farm04_En", 0.14f),
-                ("Common_Zh", 0.14f), ("Common_En", 0.12f), ("Common_Ru", 0.10f),
+                ("Farm04_Zh", 0.30f), ("Farm04_Ko", 0.24f), ("Farm04_En", 0.16f),
+                ("Common_Zh", 0.12f), ("Common_Ko", 0.10f), ("Common_En", 0.08f),
             });
 
             if (sites.Count == 0) return;
@@ -859,25 +858,22 @@ namespace ProjectC.Audio
             var go = new GameObject("FarmBarks");
             go.transform.SetParent(_container, false);
             _farmBarks = go.AddComponent<FarmBarkEmitter>();
-            _farmBarks.Initialize(_sfxPool, sites, _masterVolume);
+            _farmBarks.Initialize(sites, _masterVolume);
             _farmBarks.Volume = _farmVolume;
         }
 
         private void AddFarm(List<FarmBarkSite> sites, Dictionary<string, AudioClip[]> voices,
-            Dictionary<string, Transform> index, string zoneName, string bankPrefix, float radius,
+            Transform[] all, Dictionary<string, Transform> index, string zoneName, string bankPrefix, float radius,
             (string Bank, float Weight)[] banks)
         {
             Transform anchor = ResolveWorldTransform(zoneName, index);
             if (anchor == null) return;
 
+            Transform[] homes = CollectFarmBuildings(all, anchor.position, radius * 1.6f, 8);
+
             var day = new List<BarkBank>(banks.Length);
             for (int i = 0; i < banks.Length; i++) AddBank(day, voices, banks[i].Bank, banks[i].Weight);
             if (day.Count == 0) return;
-
-            var night = new List<BarkBank>(4);
-            AddBank(night, voices, "Night_Ru", 0.10f);
-            AddBank(night, voices, "Night_En", 0.07f);
-            AddBank(night, voices, "Night_Zh", 0.04f);
 
             // Средняя 0_0 — живое торговое поселение: говорит чаще и плотнее остальных ферм.
             bool busy = bankPrefix == "Farm00";
@@ -885,13 +881,56 @@ namespace ProjectC.Audio
             {
                 Name = bankPrefix,
                 Anchor = anchor,
+                Homes = homes,
                 Day = day.ToArray(),
-                Night = night.ToArray(),
+                // Ночью ферма остаётся на своём языке: меняются только громкость, темп и питч.
+                Night = day.ToArray(),
                 Radius = radius,
                 IntervalMin = busy ? 3f : 5f,
                 IntervalMax = busy ? 8f : 13f,
                 Volume = busy ? 1.1f : 1f,
             });
+        }
+
+        /// <summary>
+        /// T-SOUND11: здания фермы для «голосов из дома». У ферм нет HouseMarker (они только
+        /// в городе), поэтому ищем ближайшие постройки по именам: склады, контейнеры,
+        /// сараи, мастерские. Позиции берём Transform-ами — Floating Origin их двигает.
+        /// </summary>
+        private static Transform[] CollectFarmBuildings(Transform[] all, Vector3 anchor, float radius, int max)
+        {
+            if (all == null || all.Length == 0) return System.Array.Empty<Transform>();
+
+            float r2 = radius * radius;
+            var found = new List<Transform>(24);
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t == null) continue;
+                Vector3 position = t.position;
+                if ((position - anchor).sqrMagnitude > r2) continue;
+
+                string lower = t.name.ToLowerInvariant();
+                if (!(lower.Contains("warehouse") || lower.Contains("container") ||
+                      lower.Contains("cabinet") || lower.Contains("primumfarm") ||
+                      lower.Contains("barn") || lower.Contains("shed") || lower.Contains("storage") ||
+                      lower.Contains("house")))
+                    continue;
+
+                bool duplicate = false;
+                for (int j = 0; j < found.Count; j++)
+                {
+                    if ((found[j].position - position).sqrMagnitude < 64f) { duplicate = true; break; }
+                }
+                if (duplicate) continue;
+                found.Add(t);
+            }
+
+            found.Sort((a, b) => ((a.position - anchor).sqrMagnitude)
+                .CompareTo((b.position - anchor).sqrMagnitude));
+            if (found.Count > max) found.RemoveRange(max, found.Count - max);
+            return found.ToArray();
         }
 
         private static void AddBank(List<BarkBank> list, Dictionary<string, AudioClip[]> voices,
@@ -948,8 +987,8 @@ namespace ProjectC.Audio
         {
             if (!_enablePort) return;
 
-            var portZone = CreateZone("Port_Concourse", _dockStation, 220f,
-                portLoops, 0.26f, null, 0f, Vector2.zero, 1f);
+            var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
+                portLoops, 0.34f, null, 0f, Vector2.zero, 1f);
             AmbientZone ferry = CreateZone("Ferry_Station", _ferryStation, 90f,
                 null, 0f, _clankClips, 0.55f, new Vector2(12f, 30f), 70f);
             var list = new List<AmbientZone>(_zones) { portZone, ferry };
@@ -1135,6 +1174,7 @@ namespace ProjectC.Audio
         {
             "City_Ru", "City_En", "City_Zh",
             "Common_Ru", "Common_En", "Common_Zh",
+            "Common_Ko",
             "Night_Ru", "Night_En", "Night_Zh",
             "Farm00_Ru", "Farm00_En", "Farm00_Zh",
             "Farm01_Ru", "Farm01_En",

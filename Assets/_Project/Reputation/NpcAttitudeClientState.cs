@@ -71,7 +71,7 @@ namespace ProjectC.Reputation
             }
 
             OnNpcAttitudeUpdated?.Invoke(snapshot);
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[NpcAttitudeClientState] OnNpcAttitudeSnapshotReceived: {snapshot.entries?.Length ?? 0} NPCs, {KnownNpcIds.Count} known");
         }
 

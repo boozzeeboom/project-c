@@ -357,7 +357,7 @@ namespace ProjectC.World.Parom
             // (WorldRoot_0_0 двигают rebase/пилот) и residual = факт − расчёт:
             // ненулевой residual при гладком s = кабинку дёрнул кто-то снаружи
             // ( rebase-коррекции ), а не путь.
-            if (_debugLog && Time.frameCount % 60 == 0)
+            if (_debugLog && ProjectC.Core.ProjectLog.Verbose && Time.frameCount % 60 == 0)
             {
                 string rbInfo = "no-trolley";
                 if (_trolley != null)

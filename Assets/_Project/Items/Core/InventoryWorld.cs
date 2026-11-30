@@ -175,7 +175,7 @@ namespace ProjectC.Items
             // (Order: InventoryServer.OnNetworkSpawn → CreateAndInitialize → LoadPlayer).
             // В этом случае — не чистим, вернём всё как есть.
             if (_itemDatabase.Count == 0) return;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -317,7 +317,7 @@ namespace ProjectC.Items
         {
             if (itemId <= 0) return false;
             if (!_playerInventories.TryGetValue(clientId, out var data)) return false;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -341,7 +341,7 @@ namespace ProjectC.Items
             var requested = new HashSet<int>();
             for (int i = 0; i < itemIds.Length; i++) requested.Add(itemIds[i]);
             // Пройдём по всем слотам игрока
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -358,7 +358,7 @@ namespace ProjectC.Items
         {
             if (itemIds == null || itemIds.Length == 0) return false;
             if (!_playerInventories.TryGetValue(clientId, out var data)) return false;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -378,7 +378,7 @@ namespace ProjectC.Items
             if (itemId <= 0) return 0;
             if (!_playerInventories.TryGetValue(clientId, out var data)) return 0;
             int n = 0;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -579,7 +579,7 @@ namespace ProjectC.Items
             ItemType foundType = ItemType.Resources;
             List<int> foundList = null;
             int indexInList = -1;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
@@ -704,7 +704,7 @@ namespace ProjectC.Items
             }
 
             // T-IE DIAG: точное состояние при попытке добавить (даже при fail)
-            Debug.Log($"[InventoryWorld] AddItemDirect: client={clientId} itemId={itemType}({itemId}) dbHasItem={_itemDatabase.ContainsKey(itemId)} have={GetOrCreate(clientId).TotalCount}/{_maxSlots}");
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[InventoryWorld] AddItemDirect: client={clientId} itemId={itemType}({itemId}) dbHasItem={_itemDatabase.ContainsKey(itemId)} have={GetOrCreate(clientId).TotalCount}/{_maxSlots}");
             if (!_itemDatabase.ContainsKey(itemId))
                 return Fail(InventoryResultCode.ItemNotFound, $"ID={itemId}", itemId, -1);
             var data = GetOrCreate(clientId);
@@ -888,13 +888,49 @@ namespace ProjectC.Items
         // ===========================================================
         // Snapshot — проекция для клиента
         // ===========================================================
+        private static readonly ItemType[] ItemTypes = (ItemType[])System.Enum.GetValues(typeof(ItemType));
+
+        internal Dictionary<int, (byte type, int count, int total)> BuildServiceItemCounts(ulong clientId)
+        {
+            var grouped = new Dictionary<int, (byte type, int count, int total)>();
+            var data = GetOrCreate(clientId);
+            foreach (ItemType type in ItemTypes)
+            {
+                if (type == ItemType.Key)
+                {
+                    for (int index = 0; index < data.KeySlotCount; index++)
+                    {
+                        int keyId = data.GetKeySlotAt(index).itemId;
+                        if (keyId <= 0) continue;
+                        grouped.TryGetValue(keyId, out var keyGroup);
+                        keyGroup.total++;
+                        grouped[keyId] = keyGroup;
+                    }
+                    continue;
+                }
+                var ids = data.GetIdsForType(type);
+                if (ids == null) continue;
+                for (int index = 0; index < ids.Count; index++)
+                {
+                    int id = ids[index];
+                    if (id <= 0) continue;
+                    grouped.TryGetValue(id, out var group);
+                    if (group.count == 0) group.type = (byte)type;
+                    group.count++;
+                    group.total++;
+                    grouped[id] = group;
+                }
+            }
+            return grouped;
+        }
+
         public InventorySnapshotDto BuildSnapshot(ulong clientId, string locationId)
         {
             var data = GetOrCreate(clientId);
             var items = new List<InventoryItemDto>();
             int slotIndex = 0;
             int typeCount = 0, idsNull = 0;
-            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            foreach (ItemType type in ItemTypes)
             {
                 typeCount++;
                 // T-KEY-02: для Key-предметов используем KeySlot API с instanceId
@@ -918,7 +954,7 @@ namespace ProjectC.Items
                             itemName   = keyName ?? $"Key#{slot.itemId}",
                         });
                     }
-                    Debug.Log($"[InventoryWorld.BuildSnapshot] Key type: added {keyCount} slots");
+                    if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[InventoryWorld.BuildSnapshot] Key type: added {keyCount} slots");
                 }
                 else
                 {
@@ -950,7 +986,7 @@ namespace ProjectC.Items
                     }
                 }
             }
-            Debug.Log($"[InventoryWorld.BuildSnapshot] client={clientId} types={typeCount} idsNull={idsNull} itemsBuilt={items.Count}");
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[InventoryWorld.BuildSnapshot] client={clientId} types={typeCount} idsNull={idsNull} itemsBuilt={items.Count}");
             return new InventorySnapshotDto
             {
                 locationId = locationId,

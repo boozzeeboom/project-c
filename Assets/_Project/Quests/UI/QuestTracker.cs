@@ -142,8 +142,7 @@ namespace ProjectC.Quests.UI
  _doc.rootVisualElement.styleSheets.Add(questTrackerUss);
 
  _root = questTrackerUxml.CloneTree();
- QuestUiFont.Apply(_root);
- _root.Query<TextElement>().ForEach(QuestUiFont.Apply);
+ ProjectC.UI.GameplayUiFont.ApplyTree(_root);
  _root.style.position = Position.Absolute;
  _root.style.left =0;
  _root.style.top =0;
@@ -157,7 +156,7 @@ namespace ProjectC.Quests.UI
  _objectivesContainer = _root.Q<VisualElement>("quest-objectives-container");
  _hideBtn = _root.Q<Button>("hide-btn");
 
- if (_hideBtn != null) { _hideBtn.clicked += OnHideClicked; QuestUiFont.SetText(_hideBtn, Loc.Get("ui.quest.btn.hide")); }
+ if (_hideBtn != null) { _hideBtn.clicked += OnHideClicked; ProjectC.UI.GameplayUiFont.SetText(_hideBtn, Loc.Get("ui.quest.btn.hide")); }
 
  // Initially hidden (no tracked quest).
  if (_root != null) _root.style.display = DisplayStyle.None;
@@ -283,7 +282,7 @@ namespace ProjectC.Quests.UI
  // Показываем panel с данными.
  _root.style.display = DisplayStyle.Flex;
  if (_nameLabel != null)
- QuestUiFont.SetText(_nameLabel, !string.IsNullOrEmpty(tracked.displayName)
+ ProjectC.UI.GameplayUiFont.SetText(_nameLabel, !string.IsNullOrEmpty(tracked.displayName)
      ? Loc.Get(tracked.displayName, tracked.displayName)
      : tracked.questId);
 
@@ -328,13 +327,13 @@ namespace ProjectC.Quests.UI
  _label.style.flexShrink = 1;
  _label.style.minWidth = 0;
  _label.AddToClassList("quest-tracker-objective-line");
- QuestUiFont.Apply(_label);
+ ProjectC.UI.GameplayUiFont.Apply(_label);
  Add(_label);
  }
 
  internal void SetObjective(string text, bool completed)
  {
- QuestUiFont.SetText(_label, text);
+ ProjectC.UI.GameplayUiFont.SetText(_label, text);
  if (_completed == completed) return;
  _completed = completed;
  _label.EnableInClassList("quest-tracker-objective-line-done", completed);

@@ -137,7 +137,7 @@ namespace ProjectC.Core.ShipPosition
                 _pendingPlayers = collected;
             }
 
-            if (_debugMode)
+            if (_debugMode && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[PlayerPositionServer] Collected {collected.Count} players for save");
         }
 

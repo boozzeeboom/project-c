@@ -289,10 +289,25 @@ namespace ProjectC.Ship
         private Collider _interactionCollider;
         private float _interactionBoundingRadius;
         private bool _interactionBoundingRadiusCached;
+        internal int DoorGridOrder { get; set; }
+        internal bool HasFixedInteractionOrigin { get; private set; }
 
         private void OnEnable()
         {
             if (_registeredInInteractableManager) return;
+            bool movesRoot = doorType switch
+            {
+                DoorType.SlidingSingle => SinglePanel == transform,
+                DoorType.LiftUp => LiftPanel == transform,
+                DoorType.HingedSingle => HingePanelOrSelf == transform,
+                DoorType.SlidingDouble => leftPanel == transform || rightPanel == transform,
+                DoorType.HingedDouble => leftHingePanel == transform || rightHingePanel == transform
+                    || leftPanel == transform || rightPanel == transform,
+                _ => true
+            };
+            HasFixedInteractionOrigin = !movesRoot && ShipController == null
+                && (gameObject.isStatic || GetComponentInParent<ProjectC.World.HouseMarker>() != null)
+                && (InteractionCollider == null || InteractionCollider.attachedRigidbody == null);
             _registeredInInteractableManager = true;
             ProjectC.Core.InteractableManager.RegisterDoor(this);
         }

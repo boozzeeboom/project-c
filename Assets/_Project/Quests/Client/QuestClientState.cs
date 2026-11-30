@@ -118,7 +118,7 @@ namespace ProjectC.Quests.Client
         public void RaiseOnDialogActionResultReceived(DialogActionResultDto result)
         {
         OnDialogActionResultReceived?.Invoke(result);
-        if (Debug.isDebugBuild) Debug.Log($"[QuestClientState] RaiseOnDialogActionResultReceived: type={result.actionType} success={result.success}");
+        if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestClientState] RaiseOnDialogActionResultReceived: type={result.actionType} success={result.success}");
         }
 
         /// <summary>T-MERCH01: Server → client handler для снимка магазина NPC.</summary>
@@ -135,7 +135,7 @@ namespace ProjectC.Quests.Client
         {
             LastMerchantTradeResult = result;
             OnMerchantTradeResultReceived?.Invoke(result);
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[QuestClientState] RaiseOnMerchantTradeResultReceived: npc={result.npcId} isBuy={result.isBuy} code={result.code} msg='{result.message}'");
         }
 
@@ -175,7 +175,7 @@ namespace ProjectC.Quests.Client
         {
             LastBlacksmithUpgradeResult = result;
             OnBlacksmithUpgradeResultReceived?.Invoke(result);
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[QuestClientState] RaiseOnBlacksmithUpgradeResultReceived: npc={result.npcId} code={result.code} msg='{result.message}'");
         }
 

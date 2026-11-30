@@ -32,12 +32,7 @@ namespace ProjectC.Core
         // Регистрация — из DoorController.OnEnable/OnDisable, т.е. ровно "active and enabled".
         private static readonly List<DoorController> _doors = new List<DoorController>(4096);
 
-        // T-PERF20: повторный отрицательный запрос в почти той же позиции не обходит
-        // тысячи дверей. Регистрация/снятие двери немедленно инвалидирует кэш.
         private static int _doorsVersion;
-        private static int _emptyDoorQueryVersion = -1;
-        private static Vector3 _emptyDoorQueryPosition;
-        private static float _emptyDoorQueryRange;
         private const float EmptyDoorQueryReuseRadius = 0.25f;
 
         // T-PERF21: отдельный bool-кэш только для observation-подсказки.
@@ -47,13 +42,13 @@ namespace ProjectC.Core
         private static float _hintDoorRange;
         private static DoorController _hintDoor;
 
-        // T-PERF24: пространственный индекс дверей ТОЛЬКО для observation-подсказки.
+        // T-PERF24/T-PERF33: пространственный индекс дверей для подсказки и действия.
         // Замер 24.11 19-11-11: NetworkPlayer.InteractionHint = 0.448 мс/кадр — самый
         // дорогой project-side участок. Запрос идёт на 5 Гц, а игрок за 0.2 с успевает
         // сдвинуться больше 0.25 м, поэтому кэш промахивался и каждый запрос заново
         // обходил все ~2 800 дверей (transform.position + InteractionBoundingRadius).
         // Сетка XZ по 24 м сводит запрос к клеткам вокруг игрока (единицы дверей).
-        // Фактический FindNearestDoor при нажатии по-прежнему полный и точный.
+        // Для действия подвижные и неклассифицированные двери дополнительно проверяются по живой позе.
         private const float DoorGridCellSize = 24f;
         // Пересборка сетки: смена состава реестра (version) или мировой сдвиг (rebase).
         // Мировой сдвиг детектируется по одной «пробирной» двери — O(1) на запрос.
@@ -63,6 +58,8 @@ namespace ProjectC.Core
         // Двери, которые нельзя держать в статической сетке: на движущихся кораблях
         // и с не-боксовым коллайдером (InteractionBoundingRadius = +inf). Их немного.
         private static readonly List<DoorController> _doorGridDynamic = new List<DoorController>(64);
+        private static readonly List<DoorController> _doorActionFallback = new();
+        private static Vector3 _doorGridOriginOffset;
         private static int _doorGridVersion = -1;
         private static bool _doorGridBuilt;
         private static float _doorGridMaxRadius;
@@ -370,46 +367,7 @@ namespace ProjectC.Core
         /// </summary>
         public static DoorController FindNearestDoor(Vector3 position, float range, out float distance)
         {
-            if (_emptyDoorQueryVersion == _doorsVersion
-                && Mathf.Approximately(_emptyDoorQueryRange, range)
-                && (position - _emptyDoorQueryPosition).sqrMagnitude
-                    <= EmptyDoorQueryReuseRadius * EmptyDoorQueryReuseRadius)
-            {
-                distance = 0f;
-                return null;
-            }
-
-            DoorController nearest = null;
-            float minDist = float.MaxValue;
-            for (int i = 0; i < _doors.Count; i++)
-            {
-                var door = _doors[i];
-                if (door == null) { _doors.RemoveAt(i--); continue; }
-                if (!door.isActiveAndEnabled) continue;
-
-                // T-PERF09: сначала отсекаем двери консервативной сферой,
-                // чтобы не читать bounds у всех ~2 800 коллайдеров на каждый запрос.
-                float broadphaseRange = range + door.InteractionBoundingRadius;
-                if ((position - door.transform.position).sqrMagnitude > broadphaseRange * broadphaseRange)
-                    continue;
-
-                float dist = door.DistanceToInteraction(position);
-                if (dist < range && dist < minDist) { minDist = dist; nearest = door; }
-            }
-
-            if (nearest == null)
-            {
-                _emptyDoorQueryVersion = _doorsVersion;
-                _emptyDoorQueryPosition = position;
-                _emptyDoorQueryRange = range;
-            }
-            else
-            {
-                _emptyDoorQueryVersion = -1;
-            }
-
-            distance = nearest != null ? minDist : 0f;
-            return nearest;
+            return FindDoorInGrid(position, range, true, out distance);
         }
 
         /// <summary>Быстрый observation-запрос для contextual hint, без изменения выбора цели действия.</summary>
@@ -431,7 +389,7 @@ namespace ProjectC.Core
             // T-PERF24: вместо полного обхода реестра — клетки сетки вокруг игрока.
             // Условие «дверь в радиусе» то же (broadphase по transform + DistanceToInteraction),
             // поэтому bool-ответ не меняется; пары отрицательный/положительный кэш выше сохранены.
-            _hintDoor = FindDoorInGrid(position, range);
+            _hintDoor = FindDoorInGrid(position, range, false, out _);
             _hintDoorVersion = _doorsVersion;
             _hintDoorPosition = position;
             _hintDoorRange = range;
@@ -447,7 +405,8 @@ namespace ProjectC.Core
         /// </summary>
         private static void EnsureDoorGrid()
         {
-            if (_doorGridBuilt && _doorGridVersion == _doorsVersion)
+            if (_doorGridBuilt && _doorGridVersion == _doorsVersion
+                && _doorGridOriginOffset == ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset)
             {
                 if (_doorGridProbe == null) return;
                 if ((_doorGridProbe.transform.position - _doorGridProbePosition).sqrMagnitude
@@ -461,7 +420,9 @@ namespace ProjectC.Core
         {
             _doorGrid.Clear();
             _doorGridDynamic.Clear();
+            _doorActionFallback.Clear();
             _doorGridMaxRadius = 0f;
+            _doorGridOriginOffset = ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
             _doorGridProbe = null;
 
             for (int i = 0; i < _doors.Count; i++)
@@ -469,6 +430,7 @@ namespace ProjectC.Core
                 var door = _doors[i];
                 if (door == null) continue;
 
+                door.DoorGridOrder = i;
                 float radius = door.InteractionBoundingRadius;
                 // Корабельные двери уезжают вместе с кораблём, а не-боксовый коллайдер
                 // отключает broadphase (радиус = +inf): и те, и другие — линейно.
@@ -478,6 +440,7 @@ namespace ProjectC.Core
                     continue;
                 }
 
+                if (!door.HasFixedInteractionOrigin) _doorActionFallback.Add(door);
                 Vector3 p = door.transform.position;
                 long key = DoorCellKey(Mathf.FloorToInt(p.x / DoorGridCellSize), Mathf.FloorToInt(p.z / DoorGridCellSize));
                 if (!_doorGrid.TryGetValue(key, out var bucket))
@@ -500,22 +463,18 @@ namespace ProjectC.Core
         /// FindNearestDoor: broadphase по transform.position + InteractionBoundingRadius,
         /// затем точное DistanceToInteraction. Позиция двери читается живьём (FO-safe).
         /// </summary>
-        private static DoorController FindDoorInGrid(Vector3 position, float range)
+        private static DoorController FindDoorInGrid(Vector3 position, float range, bool exactAction, out float distance)
         {
             EnsureDoorGrid();
 
             DoorController nearest = null;
             float minDist = float.MaxValue;
 
-            for (int i = 0; i < _doorGridDynamic.Count; i++)
-            {
-                var door = _doorGridDynamic[i];
-                if (door == null || !door.isActiveAndEnabled) continue;
-                float broad = range + door.InteractionBoundingRadius;
-                if ((position - door.transform.position).sqrMagnitude > broad * broad) continue;
-                float dist = door.DistanceToInteraction(position);
-                if (dist < range && dist < minDist) { minDist = dist; nearest = door; }
-            }
+            for (int index = 0; index < _doorGridDynamic.Count; index++)
+                ConsiderDoor(_doorGridDynamic[index], position, range, ref nearest, ref minDist);
+            if (exactAction)
+                for (int index = 0; index < _doorActionFallback.Count; index++)
+                    ConsiderDoor(_doorActionFallback[index], position, range, ref nearest, ref minDist);
 
             // Клетки, которые может задеть радиус: расширены на максимальный
             // InteractionBoundingRadius, иначе дверь с далёким transform и большим
@@ -534,16 +493,27 @@ namespace ProjectC.Core
                     for (int k = 0; k < bucket.Count; k++)
                     {
                         var door = bucket[k];
-                        if (door == null || !door.isActiveAndEnabled) continue;
-                        float broad = range + door.InteractionBoundingRadius;
-                        if ((position - door.transform.position).sqrMagnitude > broad * broad) continue;
-                        float dist = door.DistanceToInteraction(position);
-                        if (dist < range && dist < minDist) { minDist = dist; nearest = door; }
+                        if (!exactAction || (door != null && door.HasFixedInteractionOrigin))
+                            ConsiderDoor(door, position, range, ref nearest, ref minDist);
                     }
                 }
             }
 
+            distance = nearest != null ? minDist : 0f;
             return nearest;
+        }
+
+        private static void ConsiderDoor(DoorController door, Vector3 position, float range, ref DoorController nearest, ref float minDist)
+        {
+            if (door == null || !door.isActiveAndEnabled) return;
+            float broad = range + door.InteractionBoundingRadius;
+            if ((position - door.transform.position).sqrMagnitude > broad * broad) return;
+            float dist = door.DistanceToInteraction(position);
+            if (dist < range && (dist < minDist || (dist == minDist && nearest != null && door.DoorGridOrder < nearest.DoorGridOrder)))
+            {
+                minDist = dist;
+                nearest = door;
+            }
         }
 
         /// <summary>
@@ -589,6 +559,7 @@ namespace ProjectC.Core
             _doors.Clear();
             _doorGrid.Clear();
             _doorGridDynamic.Clear();
+            _doorActionFallback.Clear();
             _doorGridBuilt = false;
             _doorGridVersion = -1;
             _shipBoardingTargets.Clear();

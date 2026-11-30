@@ -71,7 +71,7 @@ namespace ProjectC.Reputation
             }
             // The server is authoritative; do not inject a hardcoded faction ID on the client.
             OnReputationUpdated?.Invoke(snapshot);
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[ReputationClientState] OnReputationSnapshotReceived: {snapshot.entries?.Length ?? 0} factions, {KnownFactionIds.Count} known");
         }
     }

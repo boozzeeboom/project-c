@@ -82,8 +82,7 @@ namespace ProjectC.Items.Client
             CurrentSnapshot = snapshot;
             try
             {
-                int handlerCount = OnSnapshotUpdated?.GetInvocationList().Length ?? 0;
-                Debug.Log($"[InventoryClientState] OnSnapshotReceived: items={(snapshot.items!=null?snapshot.items.Length:0)}, handlers={handlerCount}");
+                if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[InventoryClientState] OnSnapshotReceived: items={snapshot.items?.Length ?? 0}, handlers={OnSnapshotUpdated?.GetInvocationList().Length ?? 0}");
                 OnSnapshotUpdated?.Invoke(snapshot);
             }
             catch (Exception ex)

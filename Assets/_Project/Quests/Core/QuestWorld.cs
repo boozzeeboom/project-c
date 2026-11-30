@@ -271,7 +271,7 @@ namespace ProjectC.Quests
             float exactAtt = GetNpcAttitudeExact(clientId, npcId);
             float exactRep = GetReputationExact(clientId, factionWireId);
 
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
             {
                 Debug.Log($"[QuestWorld.Merchant] Player {clientId} spent {creditsReceivedFromPlayer} CR at NPC '{npcId}' → " +
                           $"gain=+{gain:0.###}, attitude={exactAtt:0.##}, faction({factionWireId})={exactRep:0.##}");
@@ -385,6 +385,7 @@ namespace ProjectC.Quests
                 ? table.shopTitle
                 : (!string.IsNullOrEmpty(npc.displayName) ? $"Лавка: {Loc.Get(npc.displayName, npc.displayName)}" : $"Лавка {npc.npcId}");
 
+            var owned = inv?.BuildServiceItemCounts(clientId);
             var shopList = new List<MerchantItemDto>();
             var customSellPriceByItemId = new Dictionary<int, (int customBuy, int customSell, int currentBuy)>();
 
@@ -413,7 +414,7 @@ namespace ProjectC.Quests
                             buyPrice = buyP,
                             sellPrice = sellP,
                             stock = -1,
-                            playerOwnedCount = inv.CountOf(clientId, id),
+                            playerOwnedCount = owned.TryGetValue(id, out var quantity) ? quantity.total : 0,
                             isUnlocked = !isRefused,
                             lockedReason = isRefused ? "Отказ от торговли" : ""
                         });
@@ -457,7 +458,7 @@ namespace ProjectC.Quests
                         buyPrice = buyP,
                         sellPrice = sellP,
                         stock = curStock,
-                        playerOwnedCount = inv != null ? inv.CountOf(clientId, id) : 0,
+                        playerOwnedCount = owned != null && owned.TryGetValue(id, out var quantity) ? quantity.total : 0,
                         isUnlocked = unlocked,
                         lockedReason = reason ?? ""
                     });
@@ -468,23 +469,12 @@ namespace ProjectC.Quests
             var sellList = new List<MerchantPlayerSellItemDto>();
             if (allowSell && inv != null)
             {
-                var snap = inv.BuildSnapshot(clientId, null);
-                if (snap.items != null)
+                var grouped = owned;
+                if (grouped.Count != 0)
                 {
-                    var grouped = new Dictionary<int, (byte type, string name, int count)>();
-                    for (int i = 0; i < snap.items.Length; i++)
-                    {
-                        var it = snap.items[i];
-                        if (it.quantity <= 0 || it.itemId <= 0) continue;
-                        if ((ProjectC.Items.ItemType)it.type == ProjectC.Items.ItemType.Key) continue; // ключи кораблей не продаются
-                        if (grouped.TryGetValue(it.itemId, out var prev))
-                            grouped[it.itemId] = (prev.type, prev.name, prev.count + it.quantity);
-                        else
-                            grouped[it.itemId] = (it.type, it.itemName, it.quantity);
-                    }
-
                     foreach (var kvp in grouped)
                     {
+                        if (kvp.Value.count == 0) continue;
                         int id = kvp.Key;
                         var itemDef = inv.GetItemDefinition(id);
                         int customBuy = 0, customSell = 0, buyLimit = 0;
@@ -494,7 +484,7 @@ namespace ProjectC.Quests
                             customSell = customTuple.customSell;
                             buyLimit = customTuple.currentBuy;
                         }
-                        string displayItemName = itemDef != null && !string.IsNullOrEmpty(itemDef.itemName) ? itemDef.itemName : kvp.Value.name;
+                        string displayItemName = itemDef?.itemName ?? $"Item#{id}";
                         if (TryGetPlayerUpgradedItem(clientId, id, out var upgEntry) && upgEntry != null)
                         {
                             if (!string.IsNullOrEmpty(upgEntry.displayName))
@@ -954,29 +944,18 @@ namespace ProjectC.Quests
             var itemsList = new List<BlacksmithTargetItemDto>();
             if (inv != null)
             {
-                var snap = inv.BuildSnapshot(clientId, null);
-                if (snap.items != null)
+                var grouped = inv.BuildServiceItemCounts(clientId);
+                if (grouped.Count != 0)
                 {
-                    var grouped = new Dictionary<int, (byte type, string name, int count)>();
-                    for (int i = 0; i < snap.items.Length; i++)
-                    {
-                        var it = snap.items[i];
-                        if (it.quantity <= 0 || it.itemId <= 0) continue;
-                        if ((ProjectC.Items.ItemType)it.type == ProjectC.Items.ItemType.Key) continue;
-                        if (grouped.TryGetValue(it.itemId, out var prev))
-                            grouped[it.itemId] = (prev.type, prev.name, prev.count + it.quantity);
-                        else
-                            grouped[it.itemId] = (it.type, it.itemName, it.quantity);
-                    }
-
                     foreach (var kvp in grouped)
                     {
+                        if (kvp.Value.count == 0) continue;
                         int id = kvp.Key;
                         var itemDef = inv.GetItemDefinition(id);
                         if (itemDef == null) continue;
 
                         int curTier = -1;
-                        string dispName = itemDef.itemName ?? kvp.Value.name;
+                        string dispName = itemDef.itemName ?? $"Item#{id}";
                         string curStats = MerchantPriceResolver.BuildItemSpecsSummary(itemDef);
                         if (TryGetPlayerUpgradedItem(clientId, id, out var upg) && upg != null)
                         {

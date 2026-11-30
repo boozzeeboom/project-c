@@ -108,6 +108,7 @@ namespace ProjectC.Quests.UI
                 pickingMode = PickingMode.Ignore
             };
             _label.style.color = new StyleColor(new Color(0.85f, 0.95f, 1f, 1f));
+            ProjectC.UI.GameplayUiFont.Apply(_label);
             _label.style.fontSize = 18;
             _label.style.unityFontStyleAndWeight = FontStyle.Bold;
             _label.style.unityTextAlign = TextAnchor.MiddleCenter;

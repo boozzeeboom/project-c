@@ -12,7 +12,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using ProjectC.Items;
 using ProjectC.Items.Client;
 using ProjectC.Items.Dto;
@@ -55,6 +54,9 @@ namespace ProjectC.UI.Client
 
         // Caches
         private List<InventoryListItem> _inventoryCache = new List<InventoryListItem>();
+        private readonly List<InventoryListItem> _filteredItems = new();
+        private bool _projectionDirty = true;
+        private static readonly Unity.Profiling.ProfilerMarker ProjectionMarker = new("Character.Inventory.ProjectSnapshot");
         public List<InventoryListItem> InventoryCache => _inventoryCache;
 
         private List<string> _inventoryFilterSourceOptionsCache; // динамически по ItemType
@@ -156,8 +158,10 @@ namespace ProjectC.UI.Client
         private void OnEquipmentUpdated(ProjectC.Equipment.Dto.EquipmentSnapshotDto _snap)
         {
             // Обновляем кнопки НАДЕТЬ/СНЯТЬ в инвентаре при изменении экипировки
-            if (_inventoryList != null)
-                _inventoryList.RefreshItems();
+            if (_owner != null && _owner.IsVisible() && _owner.GetActiveTab() == "inventory")
+                _inventoryList?.RefreshItems();
+            else
+                _projectionDirty = true;
         }
 
         private bool _isEquipmentSubscribed = false;
@@ -186,6 +190,7 @@ namespace ProjectC.UI.Client
                 }).StartingIn(50);
 
             // Configure filters
+            _projectionDirty = true;
             ConfigureInventoryFilters();
 
             // BUGFIX T-P19: RequestRefresh при каждом открытии таба.
@@ -197,20 +202,18 @@ namespace ProjectC.UI.Client
                 if (_isInventorySubscribed)
                 {
                     invState.RequestRefresh();
-                    Debug.Log("[InventoryTab] OnTabShown: RequestRefresh");
+                    if (ProjectC.Core.ProjectLog.Verbose) Debug.Log("[InventoryTab] OnTabShown: RequestRefresh");
                 }
                 else
                 {
                     // Не подписаны — подписываемся и запрашиваем
                     SubscribeInventory();
                     invState.RequestRefresh();
-                    Debug.Log("[InventoryTab] OnTabShown: Subscribe + RequestRefresh");
+                    if (ProjectC.Core.ProjectLog.Verbose) Debug.Log("[InventoryTab] OnTabShown: Subscribe + RequestRefresh");
                 }
             }
 
-            // Refresh data
-            RefreshInventoryCache();
-            ApplyInventoryFilters();
+            RefreshIfDirty();
         }
 
         /// <summary>
@@ -277,7 +280,7 @@ namespace ProjectC.UI.Client
         public void HandleSnapshotUpdated(InventorySnapshotDto snap)
         {
             // DIAG: логируем
-            Debug.Log($"[InventoryTab] HandleSnapshotUpdated: items={(snap.items!=null?snap.items.Length:0)}, cacheBefore={_inventoryCache.Count}");
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[InventoryTab] HandleSnapshotUpdated: items={(snap.items!=null?snap.items.Length:0)}, cacheBefore={_inventoryCache.Count}");
 
             // Cross-tab: обновляем credits в header
             if (_creditsLabel != null)
@@ -285,12 +288,18 @@ namespace ProjectC.UI.Client
             if (_statCredits != null)
                 _statCredits.text = $"{snap.credits:F0} CR";
 
-            // Refresh cache unconditionally (cross-tab cache rule)
-            RefreshInventoryCache();
+            _projectionDirty = true;
+            if (_owner != null && _owner.IsVisible() && _owner.GetActiveTab() == "inventory")
+                RefreshIfDirty();
+        }
 
-            // Apply filters only if this tab is active
-            if (_owner != null && _owner.GetActiveTab() == "inventory")
-                ApplyInventoryFilters();
+        internal void RefreshIfDirty()
+        {
+            if (!_projectionDirty) return;
+            using var marker = ProjectionMarker.Auto();
+            _projectionDirty = false;
+            RefreshInventoryCache();
+            ApplyInventoryFilters();
         }
 
         /// <summary>
@@ -373,7 +382,6 @@ public void RefreshLocalization()
             {
                 // Данных ещё нет — пустой кэш. UI покажет пустой список.
                 // СESSION 2 ROLLBACK: вернулись к ListView (было рабочее)
-                SyncListView();
                 return;
             }
 
@@ -381,7 +389,6 @@ public void RefreshLocalization()
             var items = snap.items;
             if (items == null)
             {
-                SyncListView();
                 return;
             }
 
@@ -435,7 +442,7 @@ public void RefreshLocalization()
             });
 
             // DIAG T-P19: выводим порядок сортировки
-            if (_inventoryCache.Count > 0)
+            if (ProjectC.Core.ProjectLog.Verbose && _inventoryCache.Count > 0)
             {
                 var diag = new System.Text.StringBuilder();
                 diag.Append("[InventoryTab] Sorted items: ");
@@ -447,7 +454,6 @@ public void RefreshLocalization()
                 Debug.Log(diag.ToString());
             }
 
-            SyncListView();
         }
 
         /// <summary>T-KEY-07: для Key-предметов с instanceId подставляет имя корабля из телепатрии.</summary>
@@ -548,17 +554,6 @@ public void RefreshLocalization()
         }
 
 
-        private void SyncListView()
-        {
-            if (_inventoryList == null) return;
-            // BUGFIX T-P19: ВСЕГДА проверяем itemsSource, не только при itemsSourceNull=true.
-            // Без этого после первого пустого кэша itemsSource остаётся пустым списком,
-            // и RefreshItems() ничего не показывает.
-            if (!ReferenceEquals(_inventoryList.itemsSource, _inventoryCache))
-                _inventoryList.itemsSource = _inventoryCache;
-            _inventoryList.RefreshItems();
-        }
-
         // ============================================================
         // Filters
         // ============================================================
@@ -589,23 +584,23 @@ public void RefreshLocalization()
         private void ApplyInventoryFilters()
         {
             if (_inventoryList == null) return;
-            IEnumerable<InventoryListItem> src = _inventoryCache;
-
             string allTypesLabel = Loc.Get("ui.character.filter.all_types");
             string source = _filterSource != null ? _filterSource.value : allTypesLabel;
-            if (source != allTypesLabel)
+            string search = _filterSearch?.value;
+            var visibleItems = _inventoryCache;
+            if (source != allTypesLabel || !string.IsNullOrEmpty(search))
             {
-                src = src.Where(i => ItemTypeNames.GetDisplayName(i.type) == source);
+                _filteredItems.Clear();
+                foreach (var item in _inventoryCache)
+                {
+                    if (source != allTypesLabel && ItemTypeNames.GetDisplayName(item.type) != source) continue;
+                    if (!string.IsNullOrEmpty(search) && (item.displayName ?? "").IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    _filteredItems.Add(item);
+                }
+                visibleItems = _filteredItems;
             }
-            string search = _filterSearch != null ? (_filterSearch.value ?? "").ToLowerInvariant() : "";
-            if (!string.IsNullOrEmpty(search))
-            {
-                src = src.Where(i => (i.displayName ?? "").ToLowerInvariant().Contains(search));
-            }
-
-            var filteredList = src.ToList();
-            if (!ReferenceEquals(_inventoryList.itemsSource, filteredList))
-                _inventoryList.itemsSource = filteredList;
+            if (!ReferenceEquals(_inventoryList.itemsSource, visibleItems))
+                _inventoryList.itemsSource = visibleItems;
             _inventoryList.RefreshItems();
         }
 

@@ -1,6 +1,7 @@
 using ProjectC.Core;
 using ProjectC.Quests;
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -48,6 +49,9 @@ namespace ProjectC.World.NpcPrimum
         private Transform _visual;
         private Renderer[] _renderers;
         private Renderer[] _visualRenderers;
+        private static readonly ProfilerMarker ModelSpawnMarker = new("PRIMUM.Crowd.InstantiateVisual");
+        private static readonly ProfilerMarker ShowModelMarker = new("PRIMUM.Crowd.EnableRenderers");
+        private static readonly ProfilerMarker HideModelMarker = new("PRIMUM.Crowd.DisableRenderers");
         private bool _hasSpeedParam;
         private bool _groundAligned;
         private float _groundAlignAt;
@@ -106,6 +110,7 @@ namespace ProjectC.World.NpcPrimum
             // Визуал: инстанс FBX (в нём уже есть Animator с валидным humanoid-аватаром).
             if (modelPrefab != null)
             {
+                using var spawnSample = ModelSpawnMarker.Auto();
                 var model = Instantiate(modelPrefab, transform, false);
                 model.name = "Visual";
                 model.transform.localPosition = Vector3.zero;
@@ -390,6 +395,7 @@ namespace ProjectC.World.NpcPrimum
             bool showVisual = sqr <= _config.visualRadius * _config.visualRadius;
             if (showVisual != _visualActive && _renderers != null)
             {
+                using var visibilitySample = (showVisual ? ShowModelMarker : HideModelMarker).Auto();
                 _visualActive = showVisual;
                 for (int i = 0; i < _renderers.Length; i++)
                     if (_renderers[i] != null) _renderers[i].enabled = showVisual;

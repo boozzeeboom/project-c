@@ -2140,7 +2140,7 @@ namespace ProjectC.Player
             if (nearest == null)
             {
                 // Один раз в секунду лог чтобы не спамить
-                if (Time.unscaledTime - _lastCanUseRequestTime > 1f) Debug.Log($"[NetworkPlayer] F-crafting: no station in range (range={pickupRange}, pos={GetEffectivePosition()})");
+                if (ProjectLog.Verbose && Time.unscaledTime - _lastCanUseRequestTime > 1f) Debug.Log($"[NetworkPlayer] F-crafting: no station in range (range={pickupRange}, pos={GetEffectivePosition()})");
                 return false;
             }
             Debug.Log($"[NetworkPlayer] F-crafting: found station {nearest.NetworkObjectId} '{nearest.DisplayName}' at {nearest.transform.position}");
@@ -2781,7 +2781,7 @@ namespace ProjectC.Player
         [Rpc(SendTo.Owner)]
         public void ReceiveDialogActionResultTargetRpc(ProjectC.Quests.Dto.DialogActionResultDto result, RpcParams rpcParams = default)
         {
-            if (Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveDialogActionResult: type={result.actionType} success={result.success}");
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveDialogActionResult: type={result.actionType} success={result.success}");
             ProjectC.Quests.Client.QuestClientState.Instance?.RaiseOnDialogActionResultReceived(result);
         }
 

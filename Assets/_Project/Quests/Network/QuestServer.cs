@@ -390,7 +390,7 @@ namespace ProjectC.Quests
             tree.displayName = $"{npc.displayName} (runtime fallback)";
             tree.rootNodeId = "greeting";
             tree.nodes = nodes.ToArray();
-            if (debugMode)
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose)
             {
                 Debug.Log($"[QuestServer] T-Q28: built fallback DialogTree for NPC '{npc.npcId}' clientId={clientId} " +
                           $"(offers: shown={shownOffers} locked={lockedShown} hidden={hiddenOffers} / " +
@@ -594,7 +594,7 @@ namespace ProjectC.Quests
             ulong clientId = rpcParams.Receive.SenderClientId;
             if (!CheckRateLimit(clientId)) return;
             if (QuestWorld.Instance == null || questDatabase == null) return;
-            if (debugMode) Debug.Log($"[QuestServer] RequestAdvanceDialogue client={clientId} tree={dialogTreeId} node={currentNodeId} option={optionIndex}");
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] RequestAdvanceDialogue client={clientId} tree={dialogTreeId} node={currentNodeId} option={optionIndex}");
 
             // Validate session
             var session = QuestWorld.Instance.GetDialogSession(clientId);
@@ -691,7 +691,7 @@ namespace ProjectC.Quests
             if (QuestWorld.Instance == null) return;
             var session = QuestWorld.Instance.GetDialogSession(clientId);
             if (session == null) return;
-            if (debugMode) Debug.Log($"[QuestServer] RequestEndConversation client={clientId}");
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] RequestEndConversation client={clientId}");
             QuestWorld.Instance.CloseDialog(clientId);
         }
 
@@ -1179,7 +1179,7 @@ namespace ProjectC.Quests
             if (w == null) return new NpcAttitudeSnapshotDto { entries = null };
             // S6: discover known NPC ids from questDatabase.npcs (registered NpcDefinitions),
             // not from quest objectives (objectives may miss NPCs or reference unregistered ids).
-            var allNpcIds = new System.Collections.Generic.HashSet<string>();
+            using var idLease = UnityEngine.Pool.HashSetPool<string>.Get(out var allNpcIds);
             if (w.Database != null && w.Database.npcs != null)
             {
                 for (int i = 0; i < w.Database.npcs.Length; i++)
@@ -1191,19 +1191,20 @@ namespace ProjectC.Quests
             }
 
             // T-KNOW: build entries + knownNpcIds filtering
-            var arr = new System.Collections.Generic.List<NpcAttitudeEntryDto>();
-            var knownNpcList = new System.Collections.Generic.List<string>();
+            var entries = new NpcAttitudeEntryDto[allNpcIds.Count];
+            using var knownLease = UnityEngine.Pool.ListPool<string>.Get(out var knownNpcList);
+            int index = 0;
             foreach (var npcId in allNpcIds)
             {
                 int v = w.GetNpcAttitude(clientId, npcId);
-                arr.Add(new NpcAttitudeEntryDto { npcId = npcId, value = v });
+                entries[index++] = new NpcAttitudeEntryDto { npcId = npcId, value = v };
                 if (w.IsNpcKnown(clientId, npcId))
                     knownNpcList.Add(npcId);
             }
 
             return new NpcAttitudeSnapshotDto
             {
-                entries = arr.ToArray(),
+                entries = entries,
                 knownNpcIds = knownNpcList.ToArray()
             };
         }
@@ -1261,7 +1262,7 @@ namespace ProjectC.Quests
             if (!IsServer) return;
             var snapshot = BuildReputationSnapshot(clientId);
             SendReputationSnapshotToClient(clientId, snapshot);
-            if (debugMode) Debug.Log($"[QuestServer] BroadcastReputationChange: client={clientId} factions={snapshot.entries?.Length ?? 0}");
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] BroadcastReputationChange: client={clientId} factions={snapshot.entries?.Length ?? 0}");
         }
 
         /// <summary>T-Q13: вызывается из любого server-side кода после изменения npcAttitude. Push snapshot клиенту.</summary>
@@ -1270,7 +1271,7 @@ namespace ProjectC.Quests
             if (!IsServer) return;
             var snapshot = BuildNpcAttitudeSnapshot(clientId);
             SendNpcAttitudeSnapshotToClient(clientId, snapshot);
-            if (debugMode) Debug.Log($"[QuestServer] BroadcastNpcAttitudeChange: client={clientId} npcs={snapshot.entries?.Length ?? 0}");
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] BroadcastNpcAttitudeChange: client={clientId} npcs={snapshot.entries?.Length ?? 0}");
         }
 
         /// <summary>T-Q13: push и reputation, и npcAttitude snapshot'ы. Удобно для cross-fallback (attitude → faction тоже).</summary>
@@ -1765,7 +1766,7 @@ namespace ProjectC.Quests
                 case DialogueActionType.EndConversation:
                     {
                         // T-Q15: stubs — SetFlag/SwitchDialogTree/EndConversation — handled elsewhere or out of scope.
-                        if (debugMode) Debug.Log($"[QuestServer] FireDialogAction: {action.type} (T-Q15 stub — T-Q18+ fill)");
+                        if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] FireDialogAction: {action.type} (T-Q15 stub — T-Q18+ fill)");
                         SendDialogActionResultToClient(clientId, new DialogActionResultDto
                         {
                             actionType = (byte)action.type,

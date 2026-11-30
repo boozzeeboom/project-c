@@ -172,7 +172,7 @@ namespace ProjectC.Quests
             if (!other.CompareTag("Player")) return;
             if (!IsLocalPlayerCollider(other)) return;
             _playerInRange = true;
-            if (Debug.isDebugBuild) Debug.Log($"[NpcController:{NpcId}] Player entered range");
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[NpcController:{NpcId}] Player entered range");
         }
 
         private void OnTriggerExit(Collider other)
@@ -180,7 +180,7 @@ namespace ProjectC.Quests
             if (!other.CompareTag("Player")) return;
             if (!IsLocalPlayerCollider(other)) return;
             _playerInRange = false;
-            if (Debug.isDebugBuild) Debug.Log($"[NpcController:{NpcId}] Player exited range");
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[NpcController:{NpcId}] Player exited range");
         }
 
         /// <summary>True если local player в trigger range. T-Q11b: cheap check без raycast.</summary>

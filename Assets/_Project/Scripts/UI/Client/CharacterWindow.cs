@@ -671,6 +671,7 @@ private void SubscribeLocale()
             _doc.rootVisualElement.Clear();
             if (characterWindowUss != null) _doc.rootVisualElement.styleSheets.Add(characterWindowUss);
             _root = characterWindowUxml.CloneTree();
+            ProjectC.UI.GameplayUiFont.ApplyTree(_root);
             // FIX: TemplateContainer (НЕ VisualElement) с дефолт 0×0 → нужно явно растянуть.
             _root.style.position = Position.Absolute;
             _root.style.left = 0;
@@ -3767,6 +3768,7 @@ private void SubscribeLocale()
                 // FIX: Включаем приём pointer events на root, чтобы клики по окну работали.
                 if (_root != null) _root.pickingMode = PickingMode.Position;
                 SetVisible(true);
+                if (_activeTab == "inventory") _inventoryTab?.RefreshIfDirty();
             }
             finally
             {

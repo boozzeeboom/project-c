@@ -7,7 +7,6 @@ using Unity.Collections;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
 
 namespace ProjectC.World.FloatingOrigin.Network
@@ -41,6 +40,10 @@ namespace ProjectC.World.FloatingOrigin.Network
         [Header("Automatic threshold trigger (T-FO09B)")]
         [Tooltip("T-FO09B: автосдвиг при выходе фокуса за порог. Тот же путь транзакции, что F8.")]
         [SerializeField] private bool _autoRebaseEnabled = true;
+        [SerializeField, Min(1f), Tooltip("Пешком после первой центровки, вне транспорта. F8/F9 используют обычный порог.")]
+        private float _walkingAutoThreshold = 1024f;
+        private static bool _hasCommittedRebase;
+        private static readonly ProfilerMarker AutoShiftMarker = new("FO.Rebase.Automatic");
         [SerializeField, Min(1f)] private float _autoCheckIntervalSec = 5f;
         [Tooltip("T-FO09B: пауза после Completed/Rollback. 35с > 30с кулдауна палуб (06DF).")]
         [SerializeField, Min(1f)] private float _autoCooldownSec = 35f;
@@ -94,6 +97,7 @@ namespace ProjectC.World.FloatingOrigin.Network
         {
             CumulativeRebaseOffset = Vector3.zero;
             CumulativeRebaseFrame = 0;
+            _hasCommittedRebase = false;
         }
 
         // T-FO06DH: именованный канал сдвига для второго клиента.
@@ -167,9 +171,16 @@ namespace ProjectC.World.FloatingOrigin.Network
             _nextAutoCheckTime = Time.unscaledTime + _autoCheckIntervalSec;
             if (Time.unscaledTime - _lastShiftEndTime < _autoCooldownSec) return;
             // T-FO09H-fix: вне фрейма обычный TryCreate молчит — recover даёт шанс.
-            if (!ProjectC.World.FloatingOrigin.OriginRebasePlan.TryCreate(_frame, playerRoot.position, _threshold, _quantum, out _) &&
-                !ProjectC.World.FloatingOrigin.OriginRebasePlan.TryCreateRecover(_frame, playerRoot.position, _threshold, _quantum, out _)) return;
-            RequestControlledRebase(false, "auto_threshold");
+            Vector3 focus = playerRoot.position;
+            float threshold = _threshold;
+            if (_hasCommittedRebase && playerRoot.TryGetComponent<ProjectC.Player.NetworkPlayer>(out var player)
+                && !player.IsInShip && !player.DiagnosticOnPlatform)
+                threshold = Mathf.Clamp(_walkingAutoThreshold, _threshold, _frame.MaxLocalCoordinate);
+            bool shouldShift = _frame.ContainsLocal(focus)
+                ? OriginRebasePlan.TryCreate(_frame, focus, threshold, _quantum, out _)
+                : OriginRebasePlan.TryCreateRecover(_frame, focus, _threshold, _quantum, out _);
+            if (shouldShift)
+                using (AutoShiftMarker.Auto()) RequestControlledRebase(false, "auto_threshold");
         }
 
         // T-FO06DH: приём серверного broadcast сдвига (Host + второй клиент).
@@ -433,7 +444,8 @@ namespace ProjectC.World.FloatingOrigin.Network
                 "runtimeRebase", "Completed",
                 "transaction=" + request.TransactionId.ToString("N") + ";frame=" + _frameGeneration +
                 ";origin=" + _frame.Origin);
-            Debug.Log("[T-FO06CY] Controlled rebase completed: translation=" + plan.LocalTranslation + ";origin=" + _frame.Origin, this);
+            _hasCommittedRebase = true;
+            Debug.Log("[T-FO06CY] Controlled rebase completed: translation=" + plan.LocalTranslation + ";origin=" + _frame.Origin + ";reason=" + reason, this);
             // T-FO09B: точка кулдауна автотриггера (второй конец — конец Rollback).
             _lastShiftEndTime = Time.unscaledTime;
             // T-FO06DH: уведомить второго клиента о сдвиге (только success-путь).
@@ -596,25 +608,18 @@ namespace ProjectC.World.FloatingOrigin.Network
                 return;
             }
             int teleported = 0, skipped = 0, errors = 0;
-            using var writerLease = ListPool<NetworkTransform>.Get(out var writers);
-            for (int i = 0; i < _participants.Count; i++)
+            foreach (var nt in Resources.FindObjectsOfTypeAll<NetworkTransform>())
             {
-                Transform target = _participants[i].Target;
-                if (target == null) continue;
-                target.GetComponentsInChildren(false, writers);
-                for (int j = 0; j < writers.Count; j++)
+                if (!IsActiveParticipantComponent(nt)) continue;
+                if (!nt.IsSpawned) { skipped++; continue; }
+                try
                 {
-                    NetworkTransform nt = writers[j];
-                    if (nt == null || !nt.IsSpawned) { skipped++; continue; }
-                    try
-                    {
-                        if (!nt.CanCommitToTransform) { skipped++; continue; }
-                        Transform t = nt.transform;
-                        nt.Teleport(t.position, t.rotation, t.localScale);
-                        teleported++;
-                    }
-                    catch (Exception) { errors++; }
+                    if (!nt.CanCommitToTransform) { skipped++; continue; }
+                    Transform target = nt.transform;
+                    nt.Teleport(target.position, target.rotation, target.localScale);
+                    teleported++;
                 }
+                catch (Exception) { errors++; }
             }
             GlobalMotionRuntimeEvidenceProbe.RecordEvent(
                 "runtimeRebase", "NetworkPublished",
@@ -1057,27 +1062,18 @@ namespace ProjectC.World.FloatingOrigin.Network
         private void ShiftCarryCaches(Vector3 translation)
         {
             using var sample = CarryMarker.Auto();
-            using var rideLease = ListPool<ProjectC.Core.PickupDeckRide>.Get(out var rides);
-            using var brainLease = ListPool<ProjectC.AI.NpcBrain>.Get(out var brains);
             int pickups = 0, npcs = 0;
-            for (int i = 0; i < _participants.Count; i++)
+            foreach (var ride in Resources.FindObjectsOfTypeAll<ProjectC.Core.PickupDeckRide>())
             {
-                Transform target = _participants[i].Target;
-                if (target == null) continue;
-                target.GetComponentsInChildren(false, rides);
-                for (int j = 0; j < rides.Count; j++)
-                {
-                    if (rides[j] == null) continue;
-                    try { rides[j].ApplyRebaseTranslation(translation); pickups++; }
-                    catch (Exception) { }
-                }
-                target.GetComponentsInChildren(false, brains);
-                for (int j = 0; j < brains.Count; j++)
-                {
-                    if (brains[j] == null) continue;
-                    try { brains[j].ApplyRebaseTranslation(translation); npcs++; }
-                    catch (Exception) { }
-                }
+                if (!IsActiveParticipantComponent(ride)) continue;
+                try { ride.ApplyRebaseTranslation(translation); pickups++; }
+                catch (Exception) { }
+            }
+            foreach (var brain in Resources.FindObjectsOfTypeAll<ProjectC.AI.NpcBrain>())
+            {
+                if (!IsActiveParticipantComponent(brain)) continue;
+                try { brain.ApplyRebaseTranslation(translation); npcs++; }
+                catch (Exception) { }
             }
             // T-FO09G-fix: RespawnManager сдвигается ОДИН раз на вызов, ВНЕ цикла
             // по участникам. Внутри цикла FindObjectsByType находил тот же
@@ -1101,38 +1097,24 @@ namespace ProjectC.World.FloatingOrigin.Network
         private void ClearShiftedParticles()
         {
             using var sample = ParticlesMarker.Auto();
-            using var systemLease = ListPool<ParticleSystem>.Get(out var systems);
-            using var trailLease = ListPool<TrailRenderer>.Get(out var trails);
-            using var lineLease = ListPool<LineRenderer>.Get(out var lines);
             int cleared = 0;
-            for (int i = 0; i < _participants.Count; i++)
+            foreach (var system in Resources.FindObjectsOfTypeAll<ParticleSystem>())
             {
-                Transform target = _participants[i].Target;
-                if (target == null) continue;
-                target.GetComponentsInChildren(false, systems);
-                for (int j = 0; j < systems.Count; j++)
-                {
-                    if (systems[j] == null) continue;
-                    try { systems[j].Clear(); cleared++; }
-                    catch (Exception) { }
-                }
-                // T-FO09B (микрофикс, та же семья что 07C): world-space шлейфы хранят
-                // печёные точки — после сдвига короткая полоса на десятки км.
-                // Транзиентно, но гасится здесь же заодно с частицами.
-                target.GetComponentsInChildren(false, trails);
-                for (int j = 0; j < trails.Count; j++)
-                {
-                    if (trails[j] == null) continue;
-                    try { trails[j].Clear(); cleared++; }
-                    catch (Exception) { }
-                }
-                target.GetComponentsInChildren(false, lines);
-                for (int j = 0; j < lines.Count; j++)
-                {
-                    if (lines[j] == null) continue;
-                    try { lines[j].positionCount = 0; cleared++; }
-                    catch (Exception) { }
-                }
+                if (!IsActiveParticipantComponent(system)) continue;
+                try { system.Clear(); cleared++; }
+                catch (Exception) { }
+            }
+            foreach (var trail in Resources.FindObjectsOfTypeAll<TrailRenderer>())
+            {
+                if (!IsActiveParticipantComponent(trail)) continue;
+                try { trail.Clear(); cleared++; }
+                catch (Exception) { }
+            }
+            foreach (var line in Resources.FindObjectsOfTypeAll<LineRenderer>())
+            {
+                if (!IsActiveParticipantComponent(line)) continue;
+                try { line.positionCount = 0; cleared++; }
+                catch (Exception) { }
             }
             GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "ParticlesCleared", "n=" + cleared);
         }
@@ -1267,6 +1249,9 @@ namespace ProjectC.World.FloatingOrigin.Network
             _participantRoots.Add(target);
             return true;
         }
+
+        private bool IsActiveParticipantComponent(Component component) => component != null
+            && component.gameObject.activeInHierarchy && IsContainedByRegisteredRoot(component.transform);
 
         private bool IsContainedByRegisteredRoot(Transform candidate)
         {

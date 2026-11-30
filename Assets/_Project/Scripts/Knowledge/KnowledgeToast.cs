@@ -112,6 +112,7 @@ namespace ProjectC.Knowledge
                 pickingMode = PickingMode.Ignore
             };
             _label.style.color = new StyleColor(new Color(0.9f, 0.85f, 1f, 1f));
+            ProjectC.UI.GameplayUiFont.Apply(_label);
             _label.style.fontSize = 17;
             _label.style.unityFontStyleAndWeight = FontStyle.Bold;
             _label.style.unityTextAlign = TextAnchor.MiddleCenter;

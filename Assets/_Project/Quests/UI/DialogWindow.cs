@@ -26,41 +26,6 @@ using ProjectC.Items.Client;
 
 namespace ProjectC.Quests.UI
 {
- internal static class QuestUiFont
- {
- private static UnityEngine.TextCore.Text.FontAsset _shared;
- private static readonly ProfilerMarker PrepareTextMarker = new("Quest.UI.PrepareGlyphs");
-
- internal static void Apply(VisualElement root)
- {
- if (_shared == null)
- {
- var source = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
- if (source == null) return;
- _shared = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(source, 64, 4,
- UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
- UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, false);
- if (_shared == null) return;
- _shared.getFontFeatures = false;
- }
- root.style.unityFontDefinition = FontDefinition.FromSDFFont(_shared);
- }
-
- internal static void PrepareText(string text)
- {
- if (_shared == null || string.IsNullOrEmpty(text)) return;
- using var marker = PrepareTextMarker.Auto();
- _shared.TryAddCharacters(text, includeFontFeatures: false);
- }
-
- internal static void SetText(TextElement element, string text)
- {
- if (element.text == text) return;
- PrepareText(text);
- element.text = text;
- }
- }
-
  /// <summary>
  /// Dialog window на UIDocument. Mouse events properly routed через Event System.
  /// </summary>
@@ -378,8 +343,7 @@ namespace ProjectC.Quests.UI
  _doc.rootVisualElement.styleSheets.Add(dialogWindowUss);
 
  _root = dialogWindowUxml.CloneTree();
- QuestUiFont.Apply(_root);
- _root.Query<TextElement>().ForEach(QuestUiFont.Apply);
+ ProjectC.UI.GameplayUiFont.ApplyTree(_root);
  // CloneTree возвращает TemplateContainer с position:relative0x0. Растягиваем на
  // весь rootVE — иначе .dialog-root (position:absolute) уезжает в (-W/2,0).
  _root.style.position = Position.Absolute;
@@ -476,18 +440,22 @@ namespace ProjectC.Quests.UI
  /// </summary>
  private void StyleButton(Button btn, bool enabled)
  {
- QuestUiFont.Apply(btn);
- QuestUiFont.PrepareText(btn.text);
+ ProjectC.UI.GameplayUiFont.Apply(btn);
  btn.AddToClassList("dialog-button");
  if (!enabled) btn.AddToClassList("dialog-button-disabled");
  }
 
+ private string _lastActionLabel;
+ private int _serviceDisplayFrame = -1;
+ private static readonly ProfilerMarker ServiceUiMarker = new("Quest.Dialog.PresentServices");
  private static readonly ProfilerMarker StepUiMarker = new("Quest.Dialog.RenderStep");
 
  private void HandleStepReceived(DialogStepDto step)
  {
  using var marker = StepUiMarker.Auto();
  string prevNpcId = _currentStep.speakerNpcId;
+ bool sameServices = IsOpen && prevNpcId == step.speakerNpcId
+     && _currentStep.hasMerchant == step.hasMerchant && _currentStep.hasBlacksmith == step.hasBlacksmith;
  _currentStep = step;
  EnsureBuilt();
  if (_root == null) return;
@@ -507,7 +475,19 @@ namespace ProjectC.Quests.UI
      }
      Show();
      BuildUI();
+     if (!sameServices)
+     {
+         _serviceDisplayFrame = step.hasMerchant || step.hasBlacksmith ? Time.frameCount + 1 : -1;
+         SetMerchantPanelVisible(false);
+     }
+ }
+ }
+
+ private void PresentServices(DialogStepDto step)
+ {
+     using var marker = ServiceUiMarker.Auto();
      UpdateServicePanelsLayout();
+     UpdateNpcAttitudeBadge();
      if (step.hasMerchant)
      {
          if (_hasShopSnapshot && _currentShopSnapshot.npcId == step.speakerNpcId)
@@ -522,7 +502,6 @@ namespace ProjectC.Quests.UI
          else if (!string.IsNullOrEmpty(step.speakerNpcId))
              QuestClientState.Instance?.RequestBlacksmithShop(step.speakerNpcId);
      }
- }
  }
 
  // T-Q23: format DialogActionResultDto → human-readable text.
@@ -559,8 +538,9 @@ namespace ProjectC.Quests.UI
  {
      // T-Q23 fix: format human-readable text instead of "OK: 30 200".
      _lastActionMessage = FormatActionResultForDialog(result);
+     _lastActionLabel = $"[Action] {_lastActionMessage}";
      _lastActionMessageTime = Time.time;
-     if (Debug.isDebugBuild) Debug.Log($"[DialogWindow] Action result: {_lastActionMessage}");
+     if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Action result: {_lastActionMessage}");
 
      // T-Q17: client-side dispatch по action type.
      // OpenMarket → close dialog + MarketInteractor.TryOpenMarket (использует local player zone).
@@ -596,6 +576,7 @@ namespace ProjectC.Quests.UI
 
  public void Close()
  {
+     _serviceDisplayFrame = -1;
      IsOpen = false;
      _hasShopSnapshot = false;
      _hasBlacksmithSnapshot = false;
@@ -624,7 +605,7 @@ namespace ProjectC.Quests.UI
  string npcLabel = !string.IsNullOrEmpty(_currentStep.speakerDisplayName)
      ? _currentStep.speakerDisplayName
      : _currentStep.speakerNpcId;
- QuestUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
+ ProjectC.UI.GameplayUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
      ? $"💬 {npcLabel}"
      : "💬 NPC");
  }
@@ -681,7 +662,6 @@ StartTypewriter(locText ?? "");
  return;
  }
  _fullText = fullText;
- QuestUiFont.PrepareText(fullText);
  _displayedCharCount =0;
  _typewriterCoroutine = StartCoroutine(TypewriterRoutine(fullText));
  if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Typewriter started: '{Truncate(fullText,40)}' ({fullText.Length} chars @ {charsPerSecond}/sec)");
@@ -693,9 +673,10 @@ StartTypewriter(locText ?? "");
  _textLabel.text = fullText.Substring(0,1);
  _displayedCharCount =1;
  float interval =1f / Mathf.Max(0.1f, charsPerSecond);
+ var wait = new WaitForSeconds(interval);
  while (_displayedCharCount < fullText.Length)
  {
- yield return new WaitForSeconds(interval);
+ yield return wait;
  if (_textLabel == null) yield break;
  _displayedCharCount++;
  _textLabel.text = fullText.Substring(0, _displayedCharCount);
@@ -708,7 +689,7 @@ StartTypewriter(locText ?? "");
  if (_typewriterCoroutine == null) return;
  StopTypewriterImmediate();
  if (_textLabel != null && _fullText != null) _textLabel.text = _fullText;
- if (Debug.isDebugBuild) Debug.Log($"[DialogWindow] Typewriter skipped (full={(_fullText?.Length ??0)} chars)");
+ if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Typewriter skipped (full={(_fullText?.Length ??0)} chars)");
  }
 
  private void StopTypewriterImmediate()
@@ -757,7 +738,7 @@ StartTypewriter(locText ?? "");
  if (_toastLabel == null) return;
  if (Time.time - _lastActionMessageTime <5f && !string.IsNullOrEmpty(_lastActionMessage))
  {
- _toastLabel.text = $"[Action] {_lastActionMessage}";
+ _toastLabel.text = _lastActionLabel;
  _toastLabel.style.display = DisplayStyle.Flex;
  }
  else
@@ -947,7 +928,7 @@ StartTypewriter(locText ?? "");
  {
      _currentShopSnapshot = snapshot;
      _hasShopSnapshot = true;
- if (!IsOpen || !_currentStep.hasMerchant || _currentStep.speakerNpcId != snapshot.npcId) return;
+ if (!IsOpen || _serviceDisplayFrame >= 0 || !_currentStep.hasMerchant || _currentStep.speakerNpcId != snapshot.npcId) return;
 
      UpdateServicePanelsLayout();
      UpdateNpcAttitudeBadge();
@@ -1045,6 +1026,7 @@ StartTypewriter(locText ?? "");
                  whiteSpace = WhiteSpace.Normal
              }
          };
+         ProjectC.UI.GameplayUiFont.Apply(embargoBanner);
          _merchantItemsList.Add(embargoBanner);
      }
 
@@ -1170,6 +1152,7 @@ StartTypewriter(locText ?? "");
      if (!item.isUnlocked)
      {
          var lockLbl = new Label($"🔒 {item.lockedReason}");
+         ProjectC.UI.GameplayUiFont.Apply(lockLbl);
          lockLbl.AddToClassList("merchant-item-locked-label");
          right.Add(lockLbl);
      }
@@ -1604,7 +1587,7 @@ StartTypewriter(locText ?? "");
  {
      _currentBlacksmithSnapshot = snapshot;
      _hasBlacksmithSnapshot = true;
- if (!IsOpen || !_currentStep.hasBlacksmith || _currentStep.speakerNpcId != snapshot.npcId) return;
+ if (!IsOpen || _serviceDisplayFrame >= 0 || !_currentStep.hasBlacksmith || _currentStep.speakerNpcId != snapshot.npcId) return;
 
      UpdateServicePanelsLayout();
      UpdateNpcAttitudeBadge();
@@ -1790,6 +1773,7 @@ StartTypewriter(locText ?? "");
          {
              text = allowedByNpc ? $"⚒ {tName}" : $"🔒 {tName}"
          };
+         ProjectC.UI.GameplayUiFont.Apply(btn);
          btn.AddToClassList("blacksmith-tier-btn");
          if (tierEnum == _selectedUpgradeTier)
              btn.AddToClassList("blacksmith-tier-btn-selected");
@@ -1922,7 +1906,12 @@ StartTypewriter(locText ?? "");
 
  private void Update()
  {
- UpdateToast();
+ if (IsOpen && _serviceDisplayFrame >= 0 && Time.frameCount >= _serviceDisplayFrame)
+ {
+     _serviceDisplayFrame = -1;
+     PresentServices(_currentStep);
+ }
+ if (IsOpen) UpdateToast();
  // T-Q12: lazy-subscribe PlayerInputReader если ещё не подписан (race с NMC.Awake).
  if (!_inputSubscribed) TrySubscribeInput();
  // T-Q12-fix: lazy-subscribe QuestClientState — race condition между scene-placed GO

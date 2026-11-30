@@ -1,4 +1,4 @@
-// Project C: Audio Settings Section (T-ESC03b)
+// Project C: Audio Settings Section (T-ESC03b, T-SOUND09)
 // Страница настроек звука внутри EscMenu.
 using UnityEngine.UIElements;
 using ProjectC.Core;

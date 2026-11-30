@@ -11,6 +11,9 @@
 //     Button, so the default .unity-button theme can never leak through and
 //     PCMM_Menu.uss stays the only source of appearance.
 using System.Collections.Generic;
+using System;
+using ProjectC.Core;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace ProjectCMainMenu
@@ -422,41 +425,154 @@ namespace ProjectCMainMenu
         // tab contents (ui.js buildVideoTab / buildAudioTab / buildGameTab)
         // ------------------------------------------------------------------
 
+        // The three tabs are the project's own settings (the same SettingsManager the
+        // in-game Esc menu uses). Every control reads its value here and writes it back
+        // through the setter, so both menus always show and change one setting.
         private void BuildTabContent(VisualElement panel, string tabId)
         {
             switch (tabId)
             {
                 case "video":
+                {
                     Add(panel, GroupTitle("Качество"));
-                    Add(panel, SelectRow("Качество", new[] { "Низкое", "Среднее", "Высокое", "Ультра" }, "Высокое"));
+                    var quality = QualitySettings.names;
+                    if (quality.Length == 0) quality = new[] { "Среднее" };
+                    Add(panel, SelectRow("Качество", quality,
+                        Mathf.Clamp(SettingsManager.QualityLevel, 0, quality.Length - 1),
+                        idx => SettingsManager.SetQualityLevel(idx),
+                        () => Mathf.Clamp(SettingsManager.QualityLevel, 0, quality.Length - 1)));
+
                     Add(panel, GroupTitle("Экран"));
-                    Add(panel, SelectRow("Разрешение",
-                        new[] { "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440" }, "1920 × 1080"));
-                    Add(panel, SwitchRow("Полный экран", true, null));
-                    Add(panel, SwitchRow("Вертикальная синхронизация", true, null));
-                    Add(panel, SelectRow("Сглаживание", new[] { "Выкл.", "2x", "4x", "8x" }, "4x"));
-                    Add(panel, NoteLine("Страница повторяет GraphicsSettingsSection проекта."));
+                    var resolutions = Screen.resolutions;
+                    var resLabels = new string[resolutions.Length];
+                    var currentRes = Screen.currentResolution;
+                    var resIndex = 0;
+                    for (var i = 0; i < resolutions.Length; i++)
+                    {
+                        var r = resolutions[i];
+                        resLabels[i] = r.width + " × " + r.height + " @ " + r.refreshRateRatio.value.ToString("F0") + " Гц";
+                        if (r.width == currentRes.width && r.height == currentRes.height) resIndex = i;
+                    }
+                    if (resLabels.Length == 0)
+                    {
+                        resLabels = new[] { currentRes.width + " × " + currentRes.height };
+                    }
+                    Add(panel, SelectRow("Разрешение", resLabels,
+                        Mathf.Clamp(resIndex, 0, resLabels.Length - 1),
+                        idx =>
+                        {
+                            if (idx < 0 || idx >= resolutions.Length) return;
+                            var r = resolutions[idx];
+                            SettingsManager.SetResolution(r.width, r.height,
+                                SettingsManager.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
+                        },
+                        () =>
+                        {
+                            var current = Screen.currentResolution;
+                            for (var i = 0; i < resolutions.Length; i++)
+                            {
+                                if (resolutions[i].width == current.width && resolutions[i].height == current.height)
+                                    return i;
+                            }
+                            return 0;
+                        }));
+                    Add(panel, SwitchRow("Полный экран", SettingsManager.Fullscreen, null,
+                        () => SettingsManager.Fullscreen, v => SettingsManager.SetFullscreen(v)));
+                    Add(panel, SwitchRow("Вертикальная синхронизация", SettingsManager.VSync, null,
+                        () => SettingsManager.VSync, v => SettingsManager.SetVSync(v)));
+                    Add(panel, SelectRow("Сглаживание", new[] { "Выкл.", "2x", "4x", "8x" },
+                        AntiAliasingIndex(SettingsManager.AntiAliasing),
+                        idx => SettingsManager.SetAntiAliasing(AntiAliasingValue(idx)),
+                        () => AntiAliasingIndex(SettingsManager.AntiAliasing)));
+
+                    Add(panel, GroupTitle("Дальность"));
+                    Add(panel, SelectRow("Дальность прорисовки",
+                        new[] { "Близкая — максимум FPS", "Средняя — баланс", "Дальняя — кинематографично" },
+                        Mathf.Clamp((int)SettingsManager.ViewDistance, 0, 2),
+                        idx =>
+                        {
+                            SettingsManager.SetViewDistance((ViewDistance)idx);
+                            ProjectC.World.ViewDistanceApplier.ApplyAll();
+                        },
+                        () => Mathf.Clamp((int)SettingsManager.ViewDistance, 0, 2)));
+
+                    Add(panel, GroupTitle("Эффекты"));
+                    Add(panel, SwitchRow("Глубина резкости (фокус)", SettingsManager.DepthOfField, null,
+                        () => SettingsManager.DepthOfField,
+                        v =>
+                        {
+                            SettingsManager.SetDepthOfField(v);
+                            ProjectC.Rendering.GraphicsEffectsApplier.ApplyDepthOfField(v);
+                        }));
+                    Add(panel, SwitchRow("Контурный едж", SettingsManager.EdgeDetection, null,
+                        () => SettingsManager.EdgeDetection,
+                        v =>
+                        {
+                            SettingsManager.SetEdgeDetection(v);
+                            ProjectC.Rendering.GraphicsEffectsApplier.ApplyEdgeDetection(v);
+                        }));
+                    Add(panel, SwitchRow("Температура день/ночь", SettingsManager.TemperatureFilter, null,
+                        () => SettingsManager.TemperatureFilter, v => SettingsManager.SetTemperatureFilter(v)));
                     break;
+                }
 
                 case "audio":
                     Add(panel, GroupTitle("Микшер"));
-                    Add(panel, RangeRow("Общая громкость", 78f, null));
-                    Add(panel, RangeRow("Музыка", 55f, "placeholder до AudioMixer"));
-                    Add(panel, RangeRow("Эффекты", 84f, "placeholder до AudioMixer"));
-                    Add(panel, RangeRow("Голос", 70f, "placeholder до AudioMixer"));
-                    Add(panel, RangeRow("Интерфейс", 70f, "placeholder до AudioMixer"));
-                    Add(panel, NoteLine("Страница повторяет AudioSettingsSection проекта."));
+                    Add(panel, RangeRow("Общая громкость", SettingsManager.MasterVolume * 100f, null,
+                        () => SettingsManager.MasterVolume * 100f,
+                        v => SettingsManager.SetMasterVolume(v / 100f)));
+                    Add(panel, RangeRow("Музыка", SettingsManager.MusicVolume * 100f, null,
+                        () => SettingsManager.MusicVolume * 100f,
+                        v => SettingsManager.SetMusicVolume(v / 100f)));
+                    Add(panel, RangeRow("Эффекты", SettingsManager.SfxVolume * 100f, null,
+                        () => SettingsManager.SfxVolume * 100f,
+                        v => SettingsManager.SetSfxVolume(v / 100f)));
+                    Add(panel, RangeRow("Голос", SettingsManager.VoiceVolume * 100f, null,
+                        () => SettingsManager.VoiceVolume * 100f,
+                        v => SettingsManager.SetVoiceVolume(v / 100f)));
+                    Add(panel, RangeRow("Интерфейс", SettingsManager.UiVolume * 100f, null,
+                        () => SettingsManager.UiVolume * 100f,
+                        v => SettingsManager.SetUiVolume(v / 100f)));
                     break;
 
                 case "game":
                     Add(panel, GroupTitle("Управление"));
-                    Add(panel, RangeRow("Чувствительность прицела", 48f, null));
-                    Add(panel, SwitchRow("Инверсия по вертикали", false, null));
-                    Add(panel, GroupTitle("Сессия"));
-                    Add(panel, SwitchRow("Автосохранение", false, "Чекпойнт каждые 5 минут"));
-                    Add(panel, KeysRow("Пауза", new[] { "Esc" }));
-                    Add(panel, NoteLine("Страница повторяет GameplaySettingsSection проекта."));
+                    Add(panel, RangeRow("Чувствительность прицела",
+                        (SettingsManager.MouseSensitivity - 0.1f) / 9.9f * 100f, null,
+                        () => (SettingsManager.MouseSensitivity - 0.1f) / 9.9f * 100f,
+                        v => SettingsManager.SetMouseSensitivity(0.1f + v / 100f * 9.9f)));
+                    Add(panel, SwitchRow("Инверсия по вертикали", SettingsManager.InvertY, null,
+                        () => SettingsManager.InvertY, v => SettingsManager.SetInvertY(v)));
+                    Add(panel, RangeRow("Чувствительность зума",
+                        (SettingsManager.CameraZoomSensitivity - 0.5f) / 14.5f * 100f, null,
+                        () => (SettingsManager.CameraZoomSensitivity - 0.5f) / 14.5f * 100f,
+                        v => SettingsManager.SetCameraZoomSensitivity(0.5f + v / 100f * 14.5f)));
+                    Add(panel, GroupTitle("Доступность"));
+                    Add(panel, SwitchRow("Субтитры", SettingsManager.Subtitles, null,
+                        () => SettingsManager.Subtitles, v => SettingsManager.SetSubtitles(v)));
                     break;
+            }
+        }
+
+        private static int AntiAliasingIndex(int aa)
+        {
+            switch (aa)
+            {
+                case 2: return 1;
+                case 4: return 2;
+                case 8: return 3;
+                default: return 0;
+            }
+        }
+
+        private static int AntiAliasingValue(int idx)
+        {
+            switch (idx)
+            {
+                case 1: return 2;
+                case 2: return 4;
+                case 3: return 8;
+                default: return 0;
             }
         }
 
@@ -493,7 +609,8 @@ namespace ProjectCMainMenu
             return Txt(text, "pc-note-line");
         }
 
-        private static VisualElement RangeRow(string label, float value, string note)
+        private VisualElement RangeRow(string label, float value, string note,
+            Func<float> read = null, Action<float> set = null)
         {
             // CSS styled ::-webkit-slider-*; UI Toolkit has none, so the track, the
             // thumb's glow (its box-shadow) and the thumb are real children, placed by
@@ -519,10 +636,14 @@ namespace ProjectCMainMenu
             ctl.pickingMode = PickingMode.Ignore;
             Add(ctl, range);
             Add(ctl, output);
+
+            if (set != null) _rangeSetters[range] = set;
+            if (read != null) _settingsRefreshers.Add(() => PlaceRange(range, read(), false));
             return Row(label, ctl, note);
         }
 
-        private static VisualElement SwitchRow(string label, bool isOn, string note)
+        private VisualElement SwitchRow(string label, bool isOn, string note,
+            Func<bool> read = null, Action<bool> set = null)
         {
             var glow = El("pc-switch__glow");
             glow.pickingMode = PickingMode.Ignore;
@@ -535,15 +656,20 @@ namespace ProjectCMainMenu
             if (isOn) toggle.AddToClassList("is-on");
             toggle.Add(glow);
             toggle.Add(knob);
+
+            if (set != null) _switchSetters[toggle] = set;
+            if (read != null) _settingsRefreshers.Add(() => ApplySwitchState(toggle, read()));
             return Row(label, toggle, note);
         }
 
-        private static VisualElement SelectRow(string label, string[] options, string selected)
+        private VisualElement SelectRow(string label, string[] options, int selectedIndex,
+            Action<int> set = null, Func<int> read = null)
         {
             // The mod used a real <select>. UI Toolkit has no styleable one, so the
             // closed control is a label inside the chevron wrapper; a click or the arrow
             // keys step through the options kept on the element.
-            var select = Txt(selected ?? (options.Length > 0 ? options[0] : string.Empty), "pc-select");
+            selectedIndex = Mathf.Clamp(selectedIndex, 0, Mathf.Max(0, options.Length - 1));
+            var select = Txt(options.Length > 0 ? options[selectedIndex] : string.Empty, "pc-select");
             select.pickingMode = PickingMode.Position;
             select.focusable = true;
             select.userData = options;
@@ -560,6 +686,17 @@ namespace ProjectCMainMenu
             wrap.Add(glow);
             Add(wrap, select);
             wrap.Add(chevron);
+
+            if (set != null) _selectSetters[select] = set;
+            if (read != null)
+            {
+                _settingsRefreshers.Add(() =>
+                {
+                    if (options.Length == 0) return;
+                    var index = Mathf.Clamp(read(), 0, options.Length - 1);
+                    select.text = options[index];
+                });
+            }
             return Row(label, wrap, null);
         }
 

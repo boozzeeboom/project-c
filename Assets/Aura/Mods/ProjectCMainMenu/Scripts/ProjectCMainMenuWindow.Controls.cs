@@ -13,6 +13,7 @@
 //                ← steps back through the options kept in userData;
 //   .pc-close  — CloseHaloHover on hover / focus.
 using System.Collections.Generic;
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,6 +22,24 @@ namespace ProjectCMainMenu
     public sealed partial class ProjectCMainMenuWindow
     {
         private const float RangeKeyStep = 5f;
+
+        // The controls are the mod's own drawing of a slider/switch/select, so unlike the
+        // browser they carry no value of their own: each one is bound to the project's
+        // SettingsManager (the same store the in-game Esc menu writes), which keeps both
+        // menus one and the same setting instead of two independent pictures of it.
+        private readonly Dictionary<VisualElement, Action<float>> _rangeSetters =
+            new Dictionary<VisualElement, Action<float>>();
+        private readonly Dictionary<VisualElement, Action<bool>> _switchSetters =
+            new Dictionary<VisualElement, Action<bool>>();
+        private readonly Dictionary<VisualElement, Action<int>> _selectSetters =
+            new Dictionary<VisualElement, Action<int>>();
+        private readonly List<Action> _settingsRefreshers = new List<Action>();
+
+        /// <summary>Re-read every bound control from SettingsManager (the in-game menu may have written them).</summary>
+        private void RefreshSettingsControls()
+        {
+            for (var i = 0; i < _settingsRefreshers.Count; i++) _settingsRefreshers[i]();
+        }
 
         private void WireControls()
         {
@@ -52,9 +71,16 @@ namespace ProjectCMainMenu
             }
         }
 
-        private static void FlipSwitch(VisualElement toggle)
+        private void FlipSwitch(VisualElement toggle)
         {
-            toggle.ToggleInClassList("is-on");
+            var on = !toggle.ClassListContains("is-on");
+            ApplySwitchState(toggle, on);
+            if (_switchSetters.TryGetValue(toggle, out var set)) set(on);
+        }
+
+        private static void ApplySwitchState(VisualElement toggle, bool on)
+        {
+            toggle.EnableInClassList("is-on", on);
             RefreshSwitch(toggle);
         }
 
@@ -73,7 +99,7 @@ namespace ProjectCMainMenu
             for (var i = 0; i < ranges.Length; i++)
             {
                 var range = ranges[i];
-                PlaceRange(range, RangeValue(range));
+                PlaceRange(range, RangeValue(range), false);
 
                 range.RegisterCallback<PointerDownEvent>(evt =>
                 {
@@ -123,7 +149,7 @@ namespace ProjectCMainMenu
         private static float RangeValue(VisualElement range) =>
             range.userData is float f ? f : 0f;
 
-        private static void SetRangeFromPointer(VisualElement range, Vector3 panelPosition)
+        private void SetRangeFromPointer(VisualElement range, Vector3 panelPosition)
         {
             var width = range.layout.width;
             if (float.IsNaN(width) || width <= 1f) return;
@@ -132,7 +158,7 @@ namespace ProjectCMainMenu
             PlaceRange(range, Mathf.Round(Mathf.Clamp01(local.x / width) * 100f));
         }
 
-        private static void PlaceRange(VisualElement range, float value)
+        private void PlaceRange(VisualElement range, float value, bool notify = true)
         {
             value = Mathf.Clamp(value, 0f, 100f);
             range.userData = value;
@@ -150,6 +176,8 @@ namespace ProjectCMainMenu
 
             var output = range.parent?.Q<Label>(className: "pc-out");
             if (output != null) output.text = Mathf.RoundToInt(value) + "%";
+
+            if (notify && _rangeSetters.TryGetValue(range, out var set)) set(value);
         }
 
         // ---- selects ----------------------------------------------------------
@@ -198,7 +226,7 @@ namespace ProjectCMainMenu
             public bool Focus;
         }
 
-        private static void StepSelect(Label select, int step)
+        private void StepSelect(Label select, int step)
         {
             if (!(select.userData is string[] options) || options.Length == 0) return;
 
@@ -206,6 +234,8 @@ namespace ProjectCMainMenu
             if (index < 0) index = 0;
             index = (index + step + options.Length) % options.Length;
             select.text = options[index];
+
+            if (_selectSetters.TryGetValue(select, out var set)) set(index);
         }
 
         // ---- close ------------------------------------------------------------

@@ -640,6 +640,7 @@ namespace ProjectCMainMenu
 
             SettingsOpen = true;
             View = "settings";
+            RefreshSettingsControls();
 
             Settings.RemoveFromClassList("is-hidden");
             Settings.RemoveFromClassList("is-closing");

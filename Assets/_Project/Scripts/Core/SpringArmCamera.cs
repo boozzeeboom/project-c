@@ -239,6 +239,9 @@ namespace ProjectC.Core
         private bool _cameraInitialized;
         private Camera _camera;
         private AudioListener _audioListener;
+        private static Camera _parkedBootstrapCamera;
+        private static SpringArmCamera _parkingOwner;
+        private bool _screenWasOwned;
 
         private ProjectC.UI.ControlHintsUI _cachedControlHintsUI;
         private Canvas _cachedCanvas;
@@ -564,6 +567,7 @@ namespace ProjectC.Core
             _cameraInitialized = true;
 
             Billboard.ActiveCamera = transform;
+            UpdateBootstrapCamera();
             RefreshSettings();
             SettingsManager.OnMouseSensitivityChanged += v => _cachedMouseSensitivity = v;
             SettingsManager.OnInvertYChanged += v => _cachedInvertY = v;
@@ -595,7 +599,49 @@ namespace ProjectC.Core
         }
 
         private void OnEnable() { _lookAction.Enable(); _zoomAction.Enable(); }
-        private void OnDisable() { _lookAction.Disable(); _zoomAction.Disable(); }
+        private void OnDisable()
+        {
+            _lookAction.Disable(); _zoomAction.Disable();
+            _screenWasOwned = false;
+            ReleaseBootstrapCamera();
+        }
+
+        private void UpdateBootstrapCamera()
+        {
+            bool ownsScreen = _cameraInitialized && Billboard.ActiveCamera == transform && target != null &&
+                NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening &&
+                _camera != null && _camera.enabled && _camera.CompareTag("MainCamera") && _camera.targetTexture == null &&
+                _camera.rect == new Rect(0f, 0f, 1f, 1f) &&
+                (_camera.clearFlags == CameraClearFlags.Skybox || _camera.clearFlags == CameraClearFlags.SolidColor);
+            if (ownsScreen == _screenWasOwned) return;
+            _screenWasOwned = ownsScreen;
+            if (!ownsScreen) { ReleaseBootstrapCamera(); return; }
+            if (_parkedBootstrapCamera != null && _parkedBootstrapCamera.targetDisplay == _camera.targetDisplay)
+            {
+                _parkingOwner = this;
+                return;
+            }
+            var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath("Assets/_Project/Scenes/BootstrapScene.unity");
+            if (!scene.IsValid() || !scene.isLoaded) return;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name != "MainCamera" || !root.CompareTag("MainCamera") || !root.TryGetComponent(out Camera parking) ||
+                    !parking.isActiveAndEnabled || parking == _camera || parking.targetTexture != null ||
+                    parking.targetDisplay != _camera.targetDisplay || parking.depth > _camera.depth) continue;
+                parking.enabled = false;
+                _parkedBootstrapCamera = parking;
+                _parkingOwner = this;
+                break;
+            }
+        }
+
+        private void ReleaseBootstrapCamera()
+        {
+            if (_parkingOwner != this) return;
+            if (_parkedBootstrapCamera != null) _parkedBootstrapCamera.enabled = true;
+            _parkedBootstrapCamera = null;
+            _parkingOwner = null;
+        }
 
         private void OnDestroy()
         {
@@ -637,6 +683,7 @@ namespace ProjectC.Core
 
         private void LateUpdate()
         {
+            UpdateBootstrapCamera();
             if (target == null || Cursor.lockState != CursorLockMode.Locked)
             {
                 if (GlobalMotionRuntimeEvidenceProbe.IsActive)

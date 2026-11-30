@@ -368,7 +368,8 @@ namespace ProjectC.Ship.Key
                         // Rebind: обновить registeredShipId на актуальный netId новой сессии.
                         // Если кораблю назначили новый уникальный ItemData, мигрируем itemId
                         // у уже сохранённого экземпляра вместо создания дубликата.
-                        if (existingInst.itemId != itemId)
+                        bool itemChanged = existingInst.itemId != itemId;
+                        if (itemChanged)
                         {
                             Debug.Log($"[KeyRodInstanceWorld] CreateInstance: migrate persistent key " +
                                       $"instanceId={existingId}, itemId {existingInst.itemId} → {itemId}");
@@ -381,10 +382,10 @@ namespace ProjectC.Ship.Key
                                 _primaryInstanceByShipId.Remove(oldShipId);
                             _primaryInstanceByShipId[registeredShipId] = existingId;
                             existingInst.registeredShipId = registeredShipId;
-                            Debug.Log($"[KeyRodInstanceWorld] CreateInstance: REBIND persistentShipId='{persistentShipId}' " +
+                            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[KeyRodInstanceWorld] CreateInstance: REBIND persistentShipId='{persistentShipId}' " +
                                       $"instanceId={existingId}, netId {oldShipId} → {registeredShipId}, owner={existingInst.ownerPlayerId}");
                         }
-                        AutoSave();
+                        if (itemChanged || oldShipId != registeredShipId) AutoSave();
                         return existingId;
                     }
                 }
@@ -453,7 +454,7 @@ namespace ProjectC.Ship.Key
                 list.Add(inst.instanceId);
             }
 
-            Debug.Log($"[KeyRodInstanceWorld] CreateInstance: id={inst.instanceId}, itemId={itemId}, " +
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[KeyRodInstanceWorld] CreateInstance: id={inst.instanceId}, itemId={itemId}, " +
                       $"ship={registeredShipId}, persistentShipId='{persistentShipId}', owner={ownerPlayerId}");
 
             OnOwnershipChanged?.Invoke(inst.instanceId, ownerPlayerId);

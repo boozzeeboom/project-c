@@ -56,6 +56,7 @@ namespace ProjectC.Audio
             sourceObject.transform.SetParent(transform, false);
 
             var source = sourceObject.AddComponent<AudioSource>();
+            AudioMixRouting.Apply(source, AudioChannel.Sfx);
             source.clip = clip;
             source.loop = true;
             source.playOnAwake = false;

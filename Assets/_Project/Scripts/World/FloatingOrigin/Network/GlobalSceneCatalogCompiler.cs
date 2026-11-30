@@ -21,11 +21,18 @@ namespace ProjectC.World.FloatingOrigin.Network
         }
         public static bool IsSourceId(string id, string guid)
         {
-            if (id == null || !IsHex(guid, 32)) return false;
-            var parts = id.Split(':');
-            return parts.Length == 3 && parts[0] == guid && ulong.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var objectId) && objectId != 0 &&
-                ulong.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var prefabId) &&
-                parts[1] == objectId.ToString(CultureInfo.InvariantCulture) && parts[2] == prefabId.ToString(CultureInfo.InvariantCulture);
+            if (id == null || id.Length < 36 || id.Length > 74 || !IsHex(guid, 32) || id[32] != ':' ||
+                string.CompareOrdinal(id, 0, guid, 0, 32) != 0) return false;
+            int separator = id.IndexOf(':', 33);
+            return separator > 33 && id[33] != '0' && IsCanonicalUInt64(id.AsSpan(33, separator - 33)) &&
+                IsCanonicalUInt64(id.AsSpan(separator + 1));
+        }
+
+        private static bool IsCanonicalUInt64(ReadOnlySpan<char> digits)
+        {
+            if (digits.Length == 0 || digits.Length > 20 || (digits.Length > 1 && digits[0] == '0')) return false;
+            foreach (char digit in digits) if (digit < '0' || digit > '9') return false;
+            return digits.Length < 20 || ulong.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out _);
         }
         public static bool TryCompile(GlobalSceneCatalogData data, out GlobalScenePlan plan, out string error)
         {
@@ -132,7 +139,7 @@ namespace ProjectC.World.FloatingOrigin.Network
                         writer.Write(entry.worldPosition.X); writer.Write(entry.worldPosition.Y); writer.Write(entry.worldPosition.Z);
                         Vector(writer, entry.parentLocalPosition); writer.Write(entry.rotation.x); writer.Write(entry.rotation.y); writer.Write(entry.rotation.z); writer.Write(entry.rotation.w); Vector(writer, entry.scale); CheckSize(stream);
                     }
-                    writer.Flush(); using (var sha = SHA256.Create()) digest = sha.ComputeHash(stream.ToArray());
+                    writer.Flush(); stream.Position = 0; using (var sha = SHA256.Create()) digest = sha.ComputeHash(stream);
                 }
                 plan = new GlobalScenePlan(ordered, expected, digest); return true;
             }

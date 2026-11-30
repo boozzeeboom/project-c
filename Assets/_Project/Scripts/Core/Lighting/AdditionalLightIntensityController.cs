@@ -675,7 +675,7 @@ namespace ProjectC.Core
         {
             if (_dayNightController == null)
             {
-                _dayNightController = GetComponent<DayNightController>();
+                TryGetComponent(out _dayNightController);
             }
 
             if (_dayNightController != null)

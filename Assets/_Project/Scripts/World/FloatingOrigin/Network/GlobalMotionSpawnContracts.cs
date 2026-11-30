@@ -73,6 +73,11 @@ namespace ProjectC.World.FloatingOrigin.Network
         bool TryGetPlayerPlan(ulong approvedClientId, out GlobalMotionPlayerSpawnPlan plan);
         bool TryGetReplicaFrame(GlobalMotionSpawnSeed seed, out int localFrameId);
     }
+    internal interface IGlobalMotionSpawnInputValidation
+    {
+        bool ValidateSpawnInputs(GlobalMotionStartRole role, GlobalMotionNetworkProfile profile, GlobalSceneNativeExecutor executor, out string error);
+    }
+
     /// <summary>Optional leased-source lifecycle. Validation is read-only; confirm/cancel are explicit server factory operations.</summary>
     public interface IGlobalMotionPlayerSpawnPlanGuard
     {

@@ -37,6 +37,7 @@ namespace ProjectC.Audio
             }
 
             _source = gameObject.AddComponent<AudioSource>();
+            AudioMixRouting.Apply(_source, AudioChannel.Sfx);
             _source.clip = clip;
             _source.loop = true;
             _source.playOnAwake = false;

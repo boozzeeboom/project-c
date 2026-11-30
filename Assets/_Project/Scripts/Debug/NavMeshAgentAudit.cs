@@ -81,6 +81,7 @@ namespace ProjectC.Diagnostics
 
         private static void TakeSnapshot(string tag)
         {
+            if (!Enabled || !ProjectC.Core.ProjectLog.Verbose) return;
             NavMeshAgent[] agents = FindObjectsByType<NavMeshAgent>(
                 FindObjectsInactive.Include, FindObjectsSortMode.None);
 

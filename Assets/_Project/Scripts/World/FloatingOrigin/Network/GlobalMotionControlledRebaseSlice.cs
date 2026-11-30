@@ -4,8 +4,10 @@ using System.Globalization;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using Unity.Collections;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
 
 namespace ProjectC.World.FloatingOrigin.Network
@@ -46,6 +48,11 @@ namespace ProjectC.World.FloatingOrigin.Network
         private float _nextAutoCheckTime;
 
         private readonly List<SceneParticipant> _participants = new List<SceneParticipant>();
+        private readonly HashSet<Transform> _participantRoots = new();
+        private static readonly ProfilerMarker BuildParticipantsMarker = new("FO.Rebase.BuildParticipants");
+        private static readonly ProfilerMarker NetworkTeleportMarker = new("FO.Rebase.PublishNetworkTeleport");
+        private static readonly ProfilerMarker CarryMarker = new("FO.Rebase.ShiftCarryCaches");
+        private static readonly ProfilerMarker ParticlesMarker = new("FO.Rebase.ClearParticles");
         private LocalCoordinateFrame _frame;
         private ulong _frameGeneration;
         private bool _initialized;
@@ -152,14 +159,12 @@ namespace ProjectC.World.FloatingOrigin.Network
         /// </summary>
         private void TryAutoRebase()
         {
-            if (!_autoRebaseEnabled) return;
-            // T-FO09J: игрока резолвим ДО троттлинга — иначе слот проверки
-            // сгорает до спавна, и после спавна сдвиг ждёт полные 5с.
-            if (!TryResolveLocalPlayer(out Transform playerRoot, out _)) return;
-            if (Time.unscaledTime < _nextAutoCheckTime) return;
-            _nextAutoCheckTime = Time.unscaledTime + _autoCheckIntervalSec;
+            if (!_autoRebaseEnabled || Time.unscaledTime < _nextAutoCheckTime) return;
             NetworkManager manager = NetworkManager.Singleton;
             if (manager == null || !manager.IsServer) return;
+            // T-FO09J: слот проверки не расходуется до появления игрока.
+            if (!TryResolveLocalPlayer(out Transform playerRoot, out _)) return;
+            _nextAutoCheckTime = Time.unscaledTime + _autoCheckIntervalSec;
             if (Time.unscaledTime - _lastShiftEndTime < _autoCooldownSec) return;
             // T-FO09H-fix: вне фрейма обычный TryCreate молчит — recover даёт шанс.
             if (!ProjectC.World.FloatingOrigin.OriginRebasePlan.TryCreate(_frame, playerRoot.position, _threshold, _quantum, out _) &&
@@ -277,12 +282,6 @@ namespace ProjectC.World.FloatingOrigin.Network
             }
             _rollbackPlayerRoot = playerRoot;
 
-            if (!TryBuildParticipants(playerRoot, NetworkManager.Singleton, out GlobalMotionRebaseParticipantSet participantSet, out string participantError))
-            {
-                Reject("participant_scope_refused:" + participantError);
-                return;
-            }
-
             Vector3 localFocus = playerRoot.position;
             bool recovered = false;
             if (!OriginRebasePlan.TryCreate(_frame, localFocus, _threshold, _quantum, out OriginRebasePlan plan))
@@ -312,6 +311,12 @@ namespace ProjectC.World.FloatingOrigin.Network
                     return;
                 }
                 recovered = true;
+            }
+
+            if (!TryBuildParticipants(playerRoot, NetworkManager.Singleton, out GlobalMotionRebaseParticipantSet participantSet, out string participantError))
+            {
+                Reject("participant_scope_refused:" + participantError);
+                return;
             }
 
             var request = GlobalMotionRebaseRequest.Create(
@@ -583,6 +588,7 @@ namespace ProjectC.World.FloatingOrigin.Network
         /// </summary>
         private void PublishNetworkTeleport()
         {
+            using var sample = NetworkTeleportMarker.Auto();
             NetworkManager manager = NetworkManager.Singleton;
             if (manager == null || !manager.IsServer)
             {
@@ -590,12 +596,13 @@ namespace ProjectC.World.FloatingOrigin.Network
                 return;
             }
             int teleported = 0, skipped = 0, errors = 0;
+            using var writerLease = ListPool<NetworkTransform>.Get(out var writers);
             for (int i = 0; i < _participants.Count; i++)
             {
                 Transform target = _participants[i].Target;
                 if (target == null) continue;
-                NetworkTransform[] writers = target.GetComponentsInChildren<NetworkTransform>(false);
-                for (int j = 0; j < writers.Length; j++)
+                target.GetComponentsInChildren(false, writers);
+                for (int j = 0; j < writers.Count; j++)
                 {
                     NetworkTransform nt = writers[j];
                     if (nt == null || !nt.IsSpawned) { skipped++; continue; }
@@ -1049,20 +1056,23 @@ namespace ProjectC.World.FloatingOrigin.Network
 
         private void ShiftCarryCaches(Vector3 translation)
         {
+            using var sample = CarryMarker.Auto();
+            using var rideLease = ListPool<ProjectC.Core.PickupDeckRide>.Get(out var rides);
+            using var brainLease = ListPool<ProjectC.AI.NpcBrain>.Get(out var brains);
             int pickups = 0, npcs = 0;
             for (int i = 0; i < _participants.Count; i++)
             {
                 Transform target = _participants[i].Target;
                 if (target == null) continue;
-                ProjectC.Core.PickupDeckRide[] rides = target.GetComponentsInChildren<ProjectC.Core.PickupDeckRide>(false);
-                for (int j = 0; j < rides.Length; j++)
+                target.GetComponentsInChildren(false, rides);
+                for (int j = 0; j < rides.Count; j++)
                 {
                     if (rides[j] == null) continue;
                     try { rides[j].ApplyRebaseTranslation(translation); pickups++; }
                     catch (Exception) { }
                 }
-                ProjectC.AI.NpcBrain[] brains = target.GetComponentsInChildren<ProjectC.AI.NpcBrain>(false);
-                for (int j = 0; j < brains.Length; j++)
+                target.GetComponentsInChildren(false, brains);
+                for (int j = 0; j < brains.Count; j++)
                 {
                     if (brains[j] == null) continue;
                     try { brains[j].ApplyRebaseTranslation(translation); npcs++; }
@@ -1090,13 +1100,17 @@ namespace ProjectC.World.FloatingOrigin.Network
 
         private void ClearShiftedParticles()
         {
+            using var sample = ParticlesMarker.Auto();
+            using var systemLease = ListPool<ParticleSystem>.Get(out var systems);
+            using var trailLease = ListPool<TrailRenderer>.Get(out var trails);
+            using var lineLease = ListPool<LineRenderer>.Get(out var lines);
             int cleared = 0;
             for (int i = 0; i < _participants.Count; i++)
             {
                 Transform target = _participants[i].Target;
                 if (target == null) continue;
-                ParticleSystem[] systems = target.GetComponentsInChildren<ParticleSystem>(false);
-                for (int j = 0; j < systems.Length; j++)
+                target.GetComponentsInChildren(false, systems);
+                for (int j = 0; j < systems.Count; j++)
                 {
                     if (systems[j] == null) continue;
                     try { systems[j].Clear(); cleared++; }
@@ -1105,15 +1119,15 @@ namespace ProjectC.World.FloatingOrigin.Network
                 // T-FO09B (микрофикс, та же семья что 07C): world-space шлейфы хранят
                 // печёные точки — после сдвига короткая полоса на десятки км.
                 // Транзиентно, но гасится здесь же заодно с частицами.
-                TrailRenderer[] trails = target.GetComponentsInChildren<TrailRenderer>(false);
-                for (int j = 0; j < trails.Length; j++)
+                target.GetComponentsInChildren(false, trails);
+                for (int j = 0; j < trails.Count; j++)
                 {
                     if (trails[j] == null) continue;
                     try { trails[j].Clear(); cleared++; }
                     catch (Exception) { }
                 }
-                LineRenderer[] lines = target.GetComponentsInChildren<LineRenderer>(false);
-                for (int j = 0; j < lines.Length; j++)
+                target.GetComponentsInChildren(false, lines);
+                for (int j = 0; j < lines.Count; j++)
                 {
                     if (lines[j] == null) continue;
                     try { lines[j].positionCount = 0; cleared++; }
@@ -1141,9 +1155,11 @@ namespace ProjectC.World.FloatingOrigin.Network
             out GlobalMotionRebaseParticipantSet participantSet,
             out string error)
         {
+            using var sample = BuildParticipantsMarker.Auto();
             participantSet = new GlobalMotionRebaseParticipantSet();
             error = null;
             _participants.Clear();
+            _participantRoots.Clear();
 
             UnityEngine.SceneManagement.Scene worldScene = SceneManager.GetSceneByPath(_worldScenePath);
             if (!worldScene.IsValid() || !worldScene.isLoaded)
@@ -1248,17 +1264,14 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (!set.TryAdd(participant, out error))
                 return false;
             _participants.Add(participant);
+            _participantRoots.Add(target);
             return true;
         }
 
         private bool IsContainedByRegisteredRoot(Transform candidate)
         {
-            for (int i = 0; i < _participants.Count; i++)
-            {
-                Transform registered = _participants[i].Target;
-                if (registered == null) continue;
-                if (candidate == registered || candidate.IsChildOf(registered)) return true;
-            }
+            for (Transform ancestor = candidate; ancestor != null; ancestor = ancestor.parent)
+                if (_participantRoots.Contains(ancestor)) return true;
             return false;
         }
 
@@ -1414,7 +1427,7 @@ namespace ProjectC.World.FloatingOrigin.Network
                 }
                 if (!IsCurrent) { error = "target_missing_or_inactive"; return false; }
                 Target.SetPositionAndRotation(typed.Position, typed.Rotation);
-                Target.localScale = typed.LocalScale;
+                if (!Target.localScale.Equals(typed.LocalScale)) Target.localScale = typed.LocalScale;
                 _captured = false;
                 return true;
             }

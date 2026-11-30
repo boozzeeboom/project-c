@@ -910,7 +910,7 @@ namespace ProjectC.Player
             if (itemId > 0)
             {
                 int instId = KeyRodInstanceWorld.CreateInstance(itemId, NetworkObjectId, KeyRodInstance.OWNER_NONE, ShipPersistentId);
-                if (Debug.isDebugBuild)
+                if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                     Debug.Log($"[ShipController] Created KeyRodInstance: id={instId}, ship={NetworkObjectId}, persistentId='{ShipPersistentId}', item={_keyItemData.name}");
             }
         }

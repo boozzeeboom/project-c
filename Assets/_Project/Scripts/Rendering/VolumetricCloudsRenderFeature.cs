@@ -180,6 +180,7 @@ namespace ProjectC.Rendering
 
         private Material _material;
         private RTHandle _cloudHistoryA, _cloudHistoryB;
+        private VolumetricCloudsPass _pass;
         private int _historyIdx;
 
         // Shader property IDs
@@ -303,6 +304,7 @@ namespace ProjectC.Rendering
 
         public override void Create()
         {
+            _pass = new VolumetricCloudsPass();
             EnsureLayerDefaults();
             _historyValid = false;
         }
@@ -349,11 +351,10 @@ namespace ProjectC.Rendering
             RTHandle writeHandle = _historyIdx == 0 ? _cloudHistoryB : _cloudHistoryA;
             _historyIdx ^= 1;
 
-            var pass = new VolumetricCloudsPass(mat, HalfResRender, TemporalReprojection,
+            _pass.Setup(mat, HalfResRender, TemporalReprojection,
                 DebugDensityDirect, readHandle, writeHandle,
                 ShadowsActive(GetSunDirection()), ShadowMapResolution);
-            pass.renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
-            renderer.EnqueuePass(pass);
+            renderer.EnqueuePass(_pass);
         }
 
         private static Vector3 GetSunDirection()
@@ -573,9 +574,9 @@ namespace ProjectC.Rendering
     {
         private const string PassName = "VolumetricClouds";
         private Material _material;
-        private readonly bool _halfRes, _temporal, _debugDirect;
-        private readonly bool _shadows;
-        private readonly int _shadowResolution;
+        private bool _halfRes, _temporal, _debugDirect;
+        private bool _shadows;
+        private int _shadowResolution;
         private RTHandle _historyRead, _historyWrite;
 
         private class PassData
@@ -586,7 +587,14 @@ namespace ProjectC.Rendering
             public Matrix4x4 ViewToWorld, InvProjection;
         }
 
-        public VolumetricCloudsPass(Material material, bool halfRes, bool temporal,
+        public VolumetricCloudsPass()
+        {
+            renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
+            profilingSampler = new ProfilingSampler(PassName);
+            ConfigureInput(ScriptableRenderPassInput.Depth);
+        }
+
+        public void Setup(Material material, bool halfRes, bool temporal,
             bool debugDirect, RTHandle historyRead, RTHandle historyWrite,
             bool shadows, int shadowResolution)
         {
@@ -594,8 +602,6 @@ namespace ProjectC.Rendering
             _debugDirect = debugDirect;
             _historyRead = historyRead; _historyWrite = historyWrite;
             _shadows = shadows; _shadowResolution = shadowResolution;
-            profilingSampler = new ProfilingSampler(PassName);
-            ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

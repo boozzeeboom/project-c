@@ -17,7 +17,7 @@ namespace ProjectC.World.FloatingOrigin.Pilot
     /// тихий fallback на Respawn_Default, игрок обязан заспавниться.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class GlobalMotionPilotSpawnSource : MonoBehaviour, IGlobalMotionPlayerSpawnSource
+    public sealed class GlobalMotionPilotSpawnSource : MonoBehaviour, IGlobalMotionPlayerSpawnSource, IGlobalMotionSpawnInputValidation
     {
         [SerializeField] private string _worldScenePath = "Assets/_Project/Scenes/World/WorldScene_0_0.unity";
         [SerializeField] private string _respawnObjectName = "Respawn_Default";
@@ -58,16 +58,22 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
         public bool ValidatePreparedContent(GlobalMotionStartRole role, GlobalMotionNetworkProfile profile, out string error)
         {
+            var executor = GetComponent<GlobalSceneNativeExecutor>();
+            return ValidateSpawnInputs(role, profile, executor, out error) &&
+                executor.ValidatePreparation(NetworkManager.Singleton, profile, _frames, out error);
+        }
+
+        public bool ValidateSpawnInputs(GlobalMotionStartRole role, GlobalMotionNetworkProfile profile, GlobalSceneNativeExecutor executor, out string error)
+        {
             error = null;
             if (!_prepared || _frames.Count != 1 || !_frames[0].IsValid)
             { error = "pilot_frame_not_prepared"; return false; }
             if (profile == null || !profile.EnforceGlobalContracts)
             { error = "pilot_profile_missing_or_disabled"; return false; }
             var manager = GetComponent<NetworkManager>();
-            var executor = GetComponent<GlobalSceneNativeExecutor>();
-            if (manager == null || manager != NetworkManager.Singleton || executor == null || !executor.isActiveAndEnabled)
+            if (manager == null || manager != NetworkManager.Singleton || executor == null || executor.gameObject != gameObject || !executor.isActiveAndEnabled)
             { error = "pilot_manager_or_scene_executor_missing"; return false; }
-            return executor.ValidatePreparation(manager, profile, _frames, out error);
+            return true;
         }
 
         public bool TryGetPlayerPlan(ulong approvedClientId, out GlobalMotionPlayerSpawnPlan plan)
@@ -166,9 +172,11 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
         private static GameObject FindInScene(UnityEngine.SceneManagement.Scene scene, string objectName)
         {
-            foreach (var root in scene.GetRootGameObjects())
-            {
+            var roots = scene.GetRootGameObjects();
+            foreach (var root in roots)
                 if (root.name == objectName) return root;
+            foreach (var root in roots)
+            {
                 foreach (var transform in root.GetComponentsInChildren<Transform>(true))
                     if (transform.name == objectName) return transform.gameObject;
             }

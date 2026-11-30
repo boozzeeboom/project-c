@@ -234,6 +234,16 @@ namespace ProjectC.Audio
                     yield return LoadWorldClips(scene, CityLifeAudio.ClipPaths(), houseClips);
                     if (!CanLoadWorldClips(scene)) yield break;
                     using (_buildCityLifeMarker.Auto()) CreateCityLife(houseClips.ToArray());
+                    if (_cityLife != null)
+                    {
+                        bool built;
+                        do
+                        {
+                            yield return null;
+                            if (!CanLoadWorldClips(scene) || _cityLife == null) yield break;
+                            using (_buildCityLifeMarker.Auto()) built = _cityLife.BuildEmitterBatch(2);
+                        } while (!built);
+                    }
                     CreateCrowdBarks(cityChatter.ToArray(), System.Array.Empty<AudioClip>());
                 }
 
@@ -289,7 +299,7 @@ namespace ProjectC.Audio
                           ", линий диспетчера " + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл") +
                           ", музыка " + MenuTrackCount + "меню/" + WorldTrackCount + "мир");
-                StartCoroutine(LogDiagnostics());
+                if (ProjectC.Core.ProjectLog.Verbose) StartCoroutine(LogDiagnostics());
             }
         }
 
@@ -315,7 +325,7 @@ namespace ProjectC.Audio
         private IEnumerator LogDiagnostics()
         {
             yield return new WaitForSeconds(10f);
-            if (!_ready) yield break;
+            if (!_ready || !ProjectC.Core.ProjectLog.Verbose) yield break;
 
             string listenerInfo = _listener != null
                 ? _listener.gameObject.name + " @ " + _listener.transform.position.ToString("F0")
@@ -768,7 +778,7 @@ namespace ProjectC.Audio
             var go = new GameObject("CityLife");
             go.transform.SetParent(_container, false);
             _cityLife = go.AddComponent<CityLifeAudio>();
-            _cityLife.Initialize(_worldRoot, _container, _masterVolume, clips);
+            _cityLife.Prepare(_worldRoot, _container, _masterVolume, clips);
             _cityLife.Volume = _cityLifeVolume;
         }
 

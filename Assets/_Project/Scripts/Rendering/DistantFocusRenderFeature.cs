@@ -56,6 +56,7 @@ namespace ProjectC.Rendering
         [SerializeField] private Shader _distantFocusShader;
 
         private Material _material;
+        private DistantFocusPass _pass;
 
         private static readonly int SourceTexId = Shader.PropertyToID("_FarFocusSource");
         private static readonly int TexelId = Shader.PropertyToID("_FarFocusTexel");
@@ -70,7 +71,7 @@ namespace ProjectC.Rendering
             return _material;
         }
 
-        public override void Create() { }
+        public override void Create() => _pass = new DistantFocusPass();
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
@@ -87,9 +88,8 @@ namespace ProjectC.Rendering
             mat.SetFloat("_CharMax", CharMax);
             mat.SetFloat("_DebugView", (float)DebugView);
 
-            var pass = new DistantFocusPass(mat);
-            pass.renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
-            renderer.EnqueuePass(pass);
+            _pass.Setup(mat);
+            renderer.EnqueuePass(_pass);
         }
 
         protected override void Dispose(bool disposing)
@@ -111,7 +111,7 @@ namespace ProjectC.Rendering
         private const string PassName = "DistantFocusFar";
         private const string CopyName = "CopyColorForFarFocus";
 
-        private readonly Material _material;
+        private Material _material;
 
         private static readonly int SourceTexId = Shader.PropertyToID("_FarFocusSource");
         private static readonly int TexelId = Shader.PropertyToID("_FarFocusTexel");
@@ -123,9 +123,11 @@ namespace ProjectC.Rendering
             public Vector4 Texel; // w,h,1/w,1/h цели
         }
 
-        public DistantFocusPass(Material material)
+        public void Setup(Material material) => _material = material;
+
+        public DistantFocusPass()
         {
-            _material = material;
+            renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
             profilingSampler = new ProfilingSampler(PassName);
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }

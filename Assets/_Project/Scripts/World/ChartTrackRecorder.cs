@@ -70,6 +70,7 @@ namespace ProjectC.World
 
         // WORLD-MAP-PERSIST: ленивая загрузка + грязный автосейв
         private bool _loaded;
+        private ChartJournalData _saveData;
         private ulong _clientId;
         private bool _dirty;
         private float _lastSaveTime;
@@ -156,6 +157,7 @@ namespace ProjectC.World
             _lastSaveTime = Time.unscaledTime;
             if (ChartJournalStore.TryLoad(_clientId, out var data))
             {
+                _saveData = data;
                 RestoreFromDtos(data.tracks);
                 ChartMarkManager.Instance?.RestoreFromDtos(data.marks, data.nextMarkId);
                 Debug.Log($"[ChartJournal] Loaded: {Count} точек, " +
@@ -184,16 +186,15 @@ namespace ProjectC.World
 
         private void ExportToDtos(System.Collections.Generic.List<ChartTrackDto> outDtos)
         {
-            outDtos.Clear();
-            foreach (var p in _points)
+            for (int index = 0; index < _points.Count; index++)
             {
-                outDtos.Add(new ChartTrackDto
-                {
-                    x = p.worldPos.x, y = p.worldPos.y, z = p.worldPos.z,
-                    utc = p.utcSeconds,
-                    source = (int)p.source,
-                });
+                if (index == outDtos.Count) outDtos.Add(new ChartTrackDto());
+                var dto = outDtos[index] ?? (outDtos[index] = new ChartTrackDto());
+                var point = _points[index];
+                dto.x = point.worldPos.x; dto.y = point.worldPos.y; dto.z = point.worldPos.z;
+                dto.utc = point.utcSeconds; dto.source = (int)point.source;
             }
+            if (outDtos.Count > _points.Count) outDtos.RemoveRange(_points.Count, outDtos.Count - _points.Count);
         }
 
         /// <summary>
@@ -203,13 +204,18 @@ namespace ProjectC.World
         public void SaveJournal()
         {
             if (!_loaded) return;
-            var data = new ChartJournalData();
+            var data = _saveData ??= new ChartJournalData();
             ExportToDtos(data.tracks);
             var marks = ChartMarkManager.Instance;
             if (marks != null)
             {
                 marks.ExportToDtos(data.marks);
                 data.nextMarkId = marks.ExportNextId();
+            }
+            else
+            {
+                data.marks.Clear();
+                data.nextMarkId = 1;
             }
             ChartJournalStore.Save(_clientId, data);
             _dirty = false;

@@ -129,6 +129,7 @@ namespace ProjectC.UI
 
             // Создаём AudioSource для UI звуков
             _audioSource = gameObject.AddComponent<AudioSource>();
+            ProjectC.Audio.AudioMixRouting.Apply(_audioSource, ProjectC.Audio.AudioChannel.Ui);
             _audioSource.playOnAwake = false;
             _audioSource.outputAudioMixerGroup = null;
             _audioSource.spatialBlend = 0f;

@@ -153,7 +153,8 @@ namespace ProjectC.World.FloatingOrigin.Network
                     {
                         if (!ParticipantAlive(actor)) throw new InvalidOperationException("A required baseline participant was destroyed.");
                         actor.OnGlobalBaselineApplied(snapshot.Binding);
-                        GlobalMotionRuntimeEvidenceProbe.RecordEvent("baseline", "ActorApplied", $"binding={snapshot.Binding.SessionId}/{snapshot.Binding.NetworkObjectId}/{snapshot.Binding.SpawnGeneration}/{snapshot.Binding.AuthorityGeneration}/{snapshot.Binding.DiscontinuityGeneration}");
+                        if (GlobalMotionRuntimeEvidenceProbe.IsActive)
+                            GlobalMotionRuntimeEvidenceProbe.RecordEvent("baseline", "ActorApplied", $"binding={snapshot.Binding.SessionId}/{snapshot.Binding.NetworkObjectId}/{snapshot.Binding.SpawnGeneration}/{snapshot.Binding.AuthorityGeneration}/{snapshot.Binding.DiscontinuityGeneration}");
                         if (!ContextValid() || !ReferenceEquals(frame, Frame) || _transport.Control.Baseline.Binding != snapshot.Binding)
                             return Block(MotionAdapterStatus.WaitingForControl);
                     }
@@ -165,7 +166,8 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (!ParticipantsReady(role)) return Block(MotionAdapterStatus.WaitingForActors);
             if (!IsBaselinePlaced || _transport.Control.Baseline.Binding != snapshot.Binding) return Block(MotionAdapterStatus.WaitingForControl);
             if (!_transport.AcknowledgeBaselineApplied(snapshot.Binding)) return Block(MotionAdapterStatus.DriverBlocked);
-            GlobalMotionRuntimeEvidenceProbe.RecordEvent("baseline", "AdapterReady", $"status={Status} binding={snapshot.Binding.SessionId}/{snapshot.Binding.NetworkObjectId}/{snapshot.Binding.SpawnGeneration}/{snapshot.Binding.AuthorityGeneration}/{snapshot.Binding.DiscontinuityGeneration}");
+            if (GlobalMotionRuntimeEvidenceProbe.IsActive)
+                GlobalMotionRuntimeEvidenceProbe.RecordEvent("baseline", "AdapterReady", $"status={Status} binding={snapshot.Binding.SessionId}/{snapshot.Binding.NetworkObjectId}/{snapshot.Binding.SpawnGeneration}/{snapshot.Binding.AuthorityGeneration}/{snapshot.Binding.DiscontinuityGeneration}");
             Status = MotionAdapterStatus.Ready; return true;
         }
 

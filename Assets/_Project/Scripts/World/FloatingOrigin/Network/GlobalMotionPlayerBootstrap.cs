@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using Unity.Netcode.Components;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
@@ -40,6 +41,8 @@ namespace ProjectC.World.FloatingOrigin.Network
         private readonly List<GlobalMotionReplicator> _instanceWork = new List<GlobalMotionReplicator>();
         private const double WaitSeconds = 60d;
         private const int PerFrameBudget = 4;
+        private static readonly ProfilerMarker NativePreflightMarker = new("ProjectC.Startup.Network.NativePreflight");
+        private static readonly ProfilerMarker NativeInstallMarker = new("ProjectC.Startup.Network.NativeInstall");
         private sealed class Placement
         {
             public GlobalMotionSpawnFrame Frame;
@@ -65,7 +68,13 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (_active || manager == null || manager != NetworkManager.Singleton || manager.gameObject != gameObject ||
                 _sourceBehaviour == null || !_sourceBehaviour.isActiveAndEnabled || Source == null)
             { error = "explicit_prepared_spawn_source_and_singleton_manager_required"; return false; }
-            if (!Source.ValidatePreparedContent(role, profile, out error)) return false;
+            var scenes = GetComponent<GlobalSceneNativeExecutor>();
+            if (scenes == null || !scenes.isActiveAndEnabled) { error = "prepared_native_scene_executor_missing"; return false; }
+            if (Source is IGlobalMotionSpawnInputValidation inputs)
+            {
+                if (!inputs.ValidateSpawnInputs(role, profile, scenes, out error)) return false;
+            }
+            else if (!Source.ValidatePreparedContent(role, profile, out error)) return false;
             var definitions = Source.PreparedFrames;
             if (definitions == null || definitions.Count == 0 || definitions.Count > 32) { error = "invalid_prepared_frame_count"; return false; }
             var ids = new HashSet<int>(); var physics = new HashSet<PhysicsScene>();
@@ -95,9 +104,7 @@ namespace ProjectC.World.FloatingOrigin.Network
             var controller = prefab.GetComponent<CharacterController>();
             foreach (var collider in prefab.GetComponentsInChildren<Collider>(true))
                 if (collider != controller) { error = "player_factory_requires_root_controller_only"; return false; }
-            var scenes = GetComponent<GlobalSceneNativeExecutor>();
-            if (scenes == null || !scenes.isActiveAndEnabled) { error = "prepared_native_scene_executor_missing"; return false; }
-            return scenes.ValidatePreparation(manager, profile, definitions, out error);
+            using (NativePreflightMarker.Auto()) return scenes.ValidatePreparation(manager, profile, definitions, out error);
         }
 
         public void InstallNetworkStart(NetworkManager manager, GlobalMotionStartRole role, GlobalMotionNetworkProfile profile)
@@ -107,7 +114,7 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (_world == null || !_world.AttachManagerForStartup(manager)) throw new InvalidOperationException("Motion world manager unavailable.");
             _frames.Clear(); foreach (var frame in Source.PreparedFrames) _frames.Add(frame.Id, frame);
             _sceneExecutor = GetComponent<GlobalSceneNativeExecutor>();
-            _sceneExecutor.PrepareBeforeNetworkStart(manager, profile, Source.PreparedFrames);
+            using (NativeInstallMarker.Auto()) _sceneExecutor.PrepareBeforeNetworkStart(manager, profile, Source.PreparedFrames);
             _handler = new PlayerHandler(this);
             // Add fails without replacing somebody else's handler. Runtime replacement of our exclusive registration is unsupported.
             if (!manager.PrefabHandler.AddHandler(_prefab, _handler)) throw new InvalidOperationException("Player prefab handler already owned.");

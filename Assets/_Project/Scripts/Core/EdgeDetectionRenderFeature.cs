@@ -57,6 +57,7 @@ namespace ProjectC.Rendering
 
         private Material _material;
         private Material _targetMaskMaterial;
+        private EdgeDetectionPass _pass;
 
         private static readonly int UseTargetMaskId = Shader.PropertyToID("_UseEdgeTargetMask");
         private static readonly int TargetExcludeFromGlobalId = Shader.PropertyToID("_TargetExcludeFromGlobal");
@@ -104,7 +105,7 @@ namespace ProjectC.Rendering
             return _targetMaskMaterial;
         }
 
-        public override void Create() { }
+        public override void Create() => _pass = new EdgeDetectionPass();
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
@@ -123,13 +124,8 @@ namespace ProjectC.Rendering
 
             ApplyProperties(mat, target, targetMaskMaterial != null);
 
-            var pass = new EdgeDetectionPass(
-                mat,
-                targetMaskMaterial,
-                target,
-                UseAdaptiveColor);
-            pass.renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
-            renderer.EnqueuePass(pass);
+            _pass.Setup(mat, targetMaskMaterial, target, UseAdaptiveColor);
+            renderer.EnqueuePass(_pass);
         }
 
         private void ApplyProperties(Material mat, EdgeDetectionTarget target, bool targetMaskEnabled)
@@ -194,10 +190,12 @@ namespace ProjectC.Rendering
         private const string PassName = "EdgeDetection";
         private const string MaskPassName = "EdgeDetectionTargetMask";
 
-        private readonly Material _material;
-        private readonly Material _targetMaskMaterial;
-        private readonly EdgeDetectionTarget _target;
-        private readonly bool _needsSourceTex;
+        private Material _material;
+        private Material _targetMaskMaterial;
+        private EdgeDetectionTarget _target;
+        private bool _needsSourceTex;
+        private readonly ProfilingSampler _maskSampler = new(MaskPassName);
+        private readonly List<Renderer> _renderers = new();
 
         private static readonly int SourceTexId = Shader.PropertyToID("_EdgeSourceTex");
         private static readonly int TargetMaskId = Shader.PropertyToID("_EdgeTargetMask");
@@ -215,7 +213,14 @@ namespace ProjectC.Rendering
             public TextureHandle TargetMask;
         }
 
-        public EdgeDetectionPass(
+        public EdgeDetectionPass()
+        {
+            renderPassEvent = RenderPassEvent.AfterRenderingOpaques;
+            profilingSampler = new ProfilingSampler(PassName);
+            ConfigureInput(ScriptableRenderPassInput.Normal | ScriptableRenderPassInput.Depth);
+        }
+
+        public void Setup(
             Material material,
             Material targetMaskMaterial,
             EdgeDetectionTarget target,
@@ -225,10 +230,6 @@ namespace ProjectC.Rendering
             _targetMaskMaterial = targetMaskMaterial;
             _target = target;
             _needsSourceTex = needsSourceTex;
-            profilingSampler = new ProfilingSampler(PassName);
-
-            var inputs = ScriptableRenderPassInput.Normal | ScriptableRenderPassInput.Depth;
-            ConfigureInput(inputs);
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -240,9 +241,9 @@ namespace ProjectC.Rendering
             TextureHandle targetMask = default;
             if (_target != null && _targetMaskMaterial != null)
             {
-                var renderers = new List<Renderer>();
-                EdgeDetectionTarget.CollectActiveRenderers(renderers);
-                if (renderers.Count > 0)
+                _renderers.Clear();
+                EdgeDetectionTarget.CollectActiveRenderers(_renderers);
+                if (_renderers.Count > 0)
                 {
                     var maskDesc = colorTarget.GetDescriptor(renderGraph);
                     maskDesc.depthBufferBits = 0;
@@ -256,10 +257,10 @@ namespace ProjectC.Rendering
                     using (var maskBuilder = renderGraph.AddRasterRenderPass<MaskPassData>(
                                MaskPassName,
                                out var maskPassData,
-                               new ProfilingSampler(MaskPassName)))
+                               _maskSampler))
                     {
                         maskPassData.Material = _targetMaskMaterial;
-                        maskPassData.Renderers = renderers.ToArray();
+                        maskPassData.Renderers = _renderers.ToArray();
                         maskBuilder.SetRenderAttachment(targetMask, 0, AccessFlags.Write);
                         maskBuilder.AllowPassCulling(false);
 

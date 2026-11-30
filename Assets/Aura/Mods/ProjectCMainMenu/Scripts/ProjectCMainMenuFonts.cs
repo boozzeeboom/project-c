@@ -94,6 +94,7 @@ namespace ProjectCMainMenu
 
             if (asset == null) return null;
 
+            asset.getFontFeatures = false;
             asset.name = "PCMM " + font.name + " SDF";
             asset.hideFlags = HideFlags.DontSave;
             if (asset.material != null) asset.material.hideFlags = HideFlags.DontSave;

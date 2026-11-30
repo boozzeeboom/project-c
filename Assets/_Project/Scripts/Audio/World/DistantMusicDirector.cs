@@ -270,6 +270,7 @@ namespace ProjectC.Audio
             go.transform.SetParent(transform, false);
 
             var source = go.AddComponent<AudioSource>();
+            AudioMixRouting.Apply(source, AudioChannel.Music);
             source.playOnAwake = false;
             source.loop = false;
             source.spatialBlend = 0f;

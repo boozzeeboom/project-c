@@ -160,9 +160,7 @@ namespace ProjectC.Audio
     }
 
     /// <summary>
-    /// Разводит уже созданные источники звука по группам микшера. Сканирует
-    /// системы, а не каждый источник: новые источники внутри них подхватываются
-    /// со следующим проходом (раз в 2.5 с), поэтому порядок инициализации не важен.
+    /// Страховочная маршрутизация для сценовых, переподчинённых и сторонних источников.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AudioMixRouter : MonoBehaviour
@@ -171,8 +169,8 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker ScanStageMarker = new("Audio.Mixer.RouteStage");
 
         private float _nextScan;
-        private int _scanStage = -1;
-        private readonly List<AudioSource> _childSources = new();
+        private readonly Dictionary<Transform, AudioChannel> _owners = new();
+        private readonly List<Transform> _path = new();
         private AudioSource[] _remainingSources;
         private int _remainingIndex;
 
@@ -187,84 +185,55 @@ namespace ProjectC.Audio
 
         private void Update()
         {
-            if (_scanStage < 0)
+            if (_remainingSources == null)
             {
                 if (Time.unscaledTime < _nextScan) return;
                 _nextScan = Time.unscaledTime + ScanInterval;
                 if (!AudioMixRouting.Ready) return;
-                _scanStage = 0;
+                using (ScanStageMarker.Auto())
+                    _remainingSources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include);
+                _remainingIndex = 0;
+                return;
             }
 
             using var marker = ScanStageMarker.Auto();
-            switch (_scanStage++)
-            {
-                case 0: RouteAll<DistantMusicDirector>(AudioChannel.Music); break;
-                case 1: RouteAll<WorldSfxPool>(AudioChannel.Sfx); break;
-                case 2: RouteAll<ShipFlyoverAudio>(AudioChannel.Sfx); break;
-                case 3: RouteAll<ShipAntiGravityAudio>(AudioChannel.Sfx); break;
-                case 4: RouteAll<AmbientZone>(AudioChannel.Sfx); break;
-                case 5: RouteAll<AmbientBed>(AudioChannel.Sfx); break;
-                case 6: RouteAll<FootstepAudioController>(AudioChannel.Sfx); break;
-                case 7: RouteAll<PortDispatcher>(AudioChannel.Voice); break;
-                case 8: RouteUi(); break;
-                case 9:
-                    _remainingSources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                    _remainingIndex = 0;
-                    break;
-                default:
-                    _scanStage = RouteRemainingToSfx() ? -1 : 10;
-                    break;
-            }
-        }
-
-        private void RouteAll<T>(AudioChannel channel) where T : Component
-        {
-            T[] owners = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < owners.Length; i++)
-            {
-                T owner = owners[i];
-                if (owner == null) continue;
-                RouteChildren(owner.transform, channel);
-            }
-        }
-
-        private void RouteUi()
-        {
-            UIManager ui = UIManager.Instance;
-            if (ui == null)
-            {
-                ui = Object.FindAnyObjectByType<UIManager>(FindObjectsInactive.Include);
-            }
-            if (ui == null) return;
-            RouteChildren(ui.transform, AudioChannel.Ui);
-        }
-
-        private void RouteChildren(Transform root, AudioChannel channel)
-        {
-            root.GetComponentsInChildren(true, _childSources);
-            for (int i = 0; i < _childSources.Count; i++)
-            {
-                AudioMixRouting.Apply(_childSources[i], channel);
-            }
-            _childSources.Clear();
-        }
-
-        /// <summary>
-        /// Всё, что не опознано выше (быт домов, будущие системы), уходит в эффекты:
-        /// ни один источник не должен остаться вне микшера.
-        /// </summary>
-        private bool RouteRemainingToSfx()
-        {
-            int end = Mathf.Min(_remainingIndex + 128, _remainingSources.Length);
+            int end = Mathf.Min(_remainingIndex + 32, _remainingSources.Length);
             for (; _remainingIndex < end; _remainingIndex++)
             {
                 AudioSource source = _remainingSources[_remainingIndex];
-                if (source == null || source.outputAudioMixerGroup != null) continue;
-                AudioMixRouting.Apply(source, AudioChannel.Sfx);
+                if (source == null) continue;
+                AudioChannel channel = OwnerChannel(source.transform);
+                if (channel != AudioChannel.Master) AudioMixRouting.Apply(source, channel);
+                else if (source.outputAudioMixerGroup == null) AudioMixRouting.Apply(source, AudioChannel.Sfx);
             }
-            if (end < _remainingSources.Length) return false;
+            if (end != _remainingSources.Length) return;
             _remainingSources = null;
-            return true;
+            _owners.Clear();
+        }
+
+        private AudioChannel OwnerChannel(Transform leaf)
+        {
+            AudioChannel channel = AudioChannel.Master;
+            for (Transform node = leaf; node != null; node = node.parent)
+            {
+                if (_owners.TryGetValue(node, out channel)) break;
+                _path.Add(node);
+            }
+            for (int index = _path.Count - 1; index >= 0; index--)
+            {
+                Transform node = _path[index];
+                if (channel != AudioChannel.Ui && node.TryGetComponent(out UIManager ui) &&
+                    (UIManager.Instance == null || ui == UIManager.Instance)) channel = AudioChannel.Ui;
+                else if (channel < AudioChannel.Voice && node.TryGetComponent<PortDispatcher>(out _)) channel = AudioChannel.Voice;
+                else if (channel < AudioChannel.Sfx && (node.TryGetComponent<WorldSfxPool>(out _) ||
+                    node.TryGetComponent<ShipFlyoverAudio>(out _) || node.TryGetComponent<ShipAntiGravityAudio>(out _) ||
+                    node.TryGetComponent<AmbientZone>(out _) || node.TryGetComponent<AmbientBed>(out _) ||
+                    node.TryGetComponent<FootstepAudioController>(out _))) channel = AudioChannel.Sfx;
+                else if (channel == AudioChannel.Master && node.TryGetComponent<DistantMusicDirector>(out _)) channel = AudioChannel.Music;
+                _owners[node] = channel;
+            }
+            _path.Clear();
+            return channel;
         }
     }
 }

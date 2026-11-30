@@ -26,47 +26,35 @@ namespace ProjectC.UI
         // ======================================================================
         public static Transform ActiveCamera { get; set; }
 
-        private Transform _cam;
-
-        private void Start()
-        {
-            ResolveCamera();
-        }
+        private static int _fallbackFrame = -1;
+        private static Transform _fallbackCamera;
 
         private void LateUpdate()
         {
-            // Если статик обновился (другая камера стала активной) — подхватываем
-            if (_cam != ActiveCamera)
-                ResolveCamera();
-
-            if (_cam == null)
+            var cameraTransform = ActiveCamera != null ? ActiveCamera : ResolveFallback();
+            if (cameraTransform == null)
                 return;
 
             if (keepVertical)
             {
-                transform.LookAt(
-                    transform.position + _cam.rotation * Vector3.forward,
-                    _cam.rotation * Vector3.up
-                );
+                Quaternion facing = cameraTransform.rotation;
+                if (transform.rotation != facing) transform.rotation = facing;
             }
             else
             {
-                transform.LookAt(_cam);
+                transform.LookAt(cameraTransform);
             }
         }
 
-        private void ResolveCamera()
+        private static Transform ResolveFallback()
         {
-            if (ActiveCamera != null)
+            if (_fallbackFrame != Time.frameCount)
             {
-                _cam = ActiveCamera;
-                return;
+                _fallbackFrame = Time.frameCount;
+                var main = Camera.main;
+                _fallbackCamera = main != null ? main.transform : null;
             }
-
-            // Fallback для редактора / тестов без ThirdPersonCamera
-            var main = Camera.main;
-            if (main != null)
-                _cam = main.transform;
+            return _fallbackCamera;
         }
     }
 }

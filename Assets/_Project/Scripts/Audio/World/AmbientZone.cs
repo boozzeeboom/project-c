@@ -92,6 +92,7 @@ namespace ProjectC.Audio
                 loopObject.transform.localPosition = new Vector3(Mathf.Cos(angle) * 6f, 0f, Mathf.Sin(angle) * 6f);
 
                 var source = loopObject.AddComponent<AudioSource>();
+                AudioMixRouting.Apply(source, AudioChannel.Sfx);
                 source.clip = clip;
                 source.loop = true;
                 source.playOnAwake = false;
@@ -113,6 +114,7 @@ namespace ProjectC.Audio
                 var oneShotObject = new GameObject("OneShots");
                 oneShotObject.transform.SetParent(transform, false);
                 _oneShotSource = oneShotObject.AddComponent<AudioSource>();
+                AudioMixRouting.Apply(_oneShotSource, AudioChannel.Sfx);
                 _oneShotSource.playOnAwake = false;
                 _oneShotSource.loop = false;
                 _oneShotSource.spatialBlend = 1f;

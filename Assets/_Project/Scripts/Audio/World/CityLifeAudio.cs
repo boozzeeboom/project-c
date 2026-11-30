@@ -71,6 +71,7 @@ namespace ProjectC.Audio
         private float[] _nextEvent = System.Array.Empty<float>();
 
         private int _assigned;
+        private int _builtEmitters;
         private float _night;
         private float _nightTarget;
         private float _nextReselect;
@@ -100,6 +101,12 @@ namespace ProjectC.Audio
 
         public void Initialize(Transform worldRoot, Transform container, float master, AudioClip[] clips)
         {
+            Prepare(worldRoot, container, master, clips);
+            BuildEmitterBatch(_emitterObjects.Length);
+        }
+
+        internal void Prepare(Transform worldRoot, Transform container, float master, AudioClip[] clips)
+        {
             _worldRoot = worldRoot;
             _container = container;
             _master = Mathf.Max(0f, master);
@@ -113,7 +120,7 @@ namespace ProjectC.Audio
             _indoorLoop = System.Array.Find(clips, clip => clip.name == "Amb_House_Indoor_Loop_01");
 
             BuildSites();
-            CreateEmitters();
+            AllocateEmitters();
         }
 
         internal static IEnumerable<string> ClipPaths()
@@ -132,7 +139,7 @@ namespace ProjectC.Audio
 
         public void Tick(Vector3 listenerPosition, float cityWeight, float deltaTime)
         {
-            if (_worldRoot == null || _emitterObjects.Length == 0) return;
+            if (_worldRoot == null || _emitterObjects.Length == 0 || _builtEmitters < _emitterObjects.Length) return;
 
             _night = Mathf.MoveTowards(_night, _nightTarget, deltaTime * 0.3f);
 
@@ -201,16 +208,23 @@ namespace ProjectC.Audio
             _sites = sites.ToArray();
         }
 
-        private void CreateEmitters()
+        private void AllocateEmitters()
         {
             int count = Mathf.Max(1, _emitters) + 1; // последний — админздание
+            _builtEmitters = 0;
             _emitterObjects = new GameObject[count];
             _oneshot = new AudioSource[count];
             _loop = new AudioSource[count];
             _siteOf = new int[count];
             _nextEvent = new float[count];
+        }
 
-            for (int i = 0; i < count; i++)
+        internal bool BuildEmitterBatch(int budget)
+        {
+            int count = _emitterObjects.Length;
+            if (_builtEmitters == count) return true;
+            int end = Mathf.Min(count, _builtEmitters + budget);
+            for (int i = _builtEmitters; i < end; i++)
             {
                 var go = new GameObject("House_" + i.ToString("00"));
                 go.transform.SetParent(_container != null ? _container : transform, false);
@@ -222,6 +236,8 @@ namespace ProjectC.Audio
                 _loop[i].loop = true;
                 _nextEvent[i] = Random.Range(1f, 6f);
             }
+            _builtEmitters = end;
+            if (end < count) return false;
 
             // Админздание — фиксированный эмиттер на своём месте.
             int adminIndex = count - 1;
@@ -231,6 +247,7 @@ namespace ProjectC.Audio
                 Assign(adminIndex, i);
                 break;
             }
+            return true;
         }
 
         private AudioSource CreateSource(GameObject host, string name)
@@ -238,6 +255,7 @@ namespace ProjectC.Audio
             var go = new GameObject(name);
             go.transform.SetParent(host.transform, false);
             var source = go.AddComponent<AudioSource>();
+            AudioMixRouting.Apply(source, AudioChannel.Sfx);
             source.playOnAwake = false;
             source.spatialBlend = 1f;
             source.rolloffMode = AudioRolloffMode.Logarithmic;

@@ -34,6 +34,7 @@ namespace ProjectC.Audio
                 sourceObject.transform.SetParent(transform, false);
 
                 var source = sourceObject.AddComponent<AudioSource>();
+                AudioMixRouting.Apply(source, AudioChannel.Sfx);
                 source.playOnAwake = false;
                 source.loop = false;
                 source.spatialBlend = 1f;

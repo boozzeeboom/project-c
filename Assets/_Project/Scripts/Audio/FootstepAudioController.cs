@@ -110,6 +110,7 @@ namespace ProjectC.Audio
         private void Awake()
         {
             _source = GetComponent<AudioSource>();
+            AudioMixRouting.Apply(_source, AudioChannel.Sfx);
             _controller = GetComponent<CharacterController>();
             _network = GetComponent<NetworkBehaviour>();
             _lastPosition = transform.position;

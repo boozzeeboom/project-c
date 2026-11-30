@@ -69,6 +69,7 @@ namespace ProjectC.Audio
                 speakerObject.transform.localPosition = Vector3.up * 8f;
 
                 var source = speakerObject.AddComponent<AudioSource>();
+                AudioMixRouting.Apply(source, AudioChannel.Voice);
                 source.playOnAwake = false;
                 source.loop = false;
                 source.spatialBlend = 1f;

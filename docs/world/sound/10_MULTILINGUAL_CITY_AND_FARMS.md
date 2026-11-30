@@ -31,6 +31,7 @@
 Assets/_Project/Resources/Audio/Ambience/Voices/
 ├── City_Ru / City_En / City_Zh        12 / 10 / 10  улица, рынок, быт
 ├── Common_Ru / Common_En / Common_Zh  10 /  8 /  8  «жизнь над облаками»
+├── Common_Ko                           8              «жизнь над облаками» (KO)
 ├── Night_Ru / Night_En / Night_Zh      5 /  4 /  4  ночная тематика
 ├── Farm00_Ru / _En / _Zh               5 /  4 /  4  Средняя 0_0: порт, грузы, склады
 ├── Farm01_Ru / _En                     6 /  5        Ферма Примума 0_1: скот

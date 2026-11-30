@@ -106,7 +106,7 @@ namespace ProjectC.Ship.Client
             // чужих трюмов). Подписку держим для совместимости события; payload отбрасывается.
             // Детали — через приватный канал ShipCargoClientState (только владелец).
             ship.OnTelemetryCargoChanged += (prev, next) => OnShipCargoUpdated(shipNetId, next);
-            if (Debug.isDebugBuild)
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[ShipTelemetryClientState] SubscribeToShip: ship={shipNetId} ({initial.displayName})");
         }
 

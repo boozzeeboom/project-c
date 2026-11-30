@@ -181,8 +181,9 @@ namespace ProjectC.MetaRequirement
             if (req == null) return;
             if (_ownershipRequirements.TryGetValue(netId, out var existing) && existing == req) return;
             _ownershipRequirements[netId] = req;
-            Debug.Log($"[MetaRequirementRegistry] Registered ship ownership: netId={netId}, " +
-                      $"display='{req.GetComponent<ShipController>()?.CustomDisplayName ?? "no ShipController"}')");
+            if (ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[MetaRequirementRegistry] Registered ship ownership: netId={netId}, " +
+                          $"display='{req.GetComponent<ShipController>()?.CustomDisplayName ?? "no ShipController"}')");
         }
 
         /// <summary>Отписка ship ownership. Вызывается из ShipOwnershipRequirement.OnNetworkDespawn.</summary>

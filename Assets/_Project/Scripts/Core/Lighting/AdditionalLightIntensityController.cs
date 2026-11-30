@@ -149,13 +149,13 @@ namespace ProjectC.Core
                     return false;
                 }
 
-                if (string.IsNullOrWhiteSpace(nameContains))
-                {
-                    return true;
-                }
-
-                return light.name.IndexOf(nameContains, StringComparison.OrdinalIgnoreCase) >= 0;
+                string cachedName = null;
+                return MatchesName(light, ref cachedName);
             }
+
+            internal bool MatchesName(Light light, ref string cachedName) =>
+                string.IsNullOrWhiteSpace(nameContains) ||
+                (cachedName ??= light.name).IndexOf(nameContains, StringComparison.OrdinalIgnoreCase) >= 0;
 
             public float Evaluate(float timeOfDay)
             {
@@ -600,8 +600,11 @@ namespace ProjectC.Core
         }
 #endif
 
+        private bool _started;
+
         private void Start()
         {
+            _started = true;
             RefreshLights();
             ApplyIntensity(_currentTimeOfDay, true);
         }
@@ -667,6 +670,7 @@ namespace ProjectC.Core
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (!_started) return;
             RefreshLights();
             ApplyIntensity(_currentTimeOfDay, true);
         }
@@ -1182,11 +1186,12 @@ namespace ProjectC.Core
 
         private int FindGroupIndex(Light light)
         {
-            if (groups == null) return -1;
+            if (groups == null || light == null || light.type == LightType.Directional) return -1;
 
+            string cachedName = null;
             for (int i = 0; i < groups.Length; i++)
             {
-                if (groups[i] != null && groups[i].Matches(light)) return i;
+                if (groups[i] != null && groups[i].MatchesName(light, ref cachedName)) return i;
             }
 
             return -1;
@@ -1360,20 +1365,7 @@ namespace ProjectC.Core
 
         private LightGroup FindGroup(Light light)
         {
-            if (groups == null)
-            {
-                return null;
-            }
-
-            foreach (LightGroup group in groups)
-            {
-                if (group != null && group.Matches(light))
-                {
-                    return group;
-                }
-            }
-
-            return null;
+            return GroupAt(FindGroupIndex(light));
         }
 
         private static LightState CaptureState(Light light)

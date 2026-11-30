@@ -33,6 +33,7 @@ namespace ProjectC.Combat.Client
 
         // Пул
         private readonly Queue<DamageNumberInstance> _pool = new Queue<DamageNumberInstance>();
+        private int _createdCount;
 
         // Подписка на CombatClientState
         private CombatClientState _combatState;
@@ -69,11 +70,8 @@ namespace ProjectC.Combat.Client
             }
         }
 
-        private void Start()
+        private System.Collections.IEnumerator Start()
         {
-            // Prewarm pool
-            PrewarmPool();
-
             // Subscribe to combat events
             _combatState = CombatClientState.Instance;
             if (_combatState != null)
@@ -83,6 +81,13 @@ namespace ProjectC.Combat.Client
             else
             {
                 Debug.LogWarning("[DamageNumberService] CombatClientState.Instance is null. Damage numbers won't appear until it's created.");
+            }
+
+            while (_prefab != null && _createdCount < _poolPrewarm)
+            {
+                yield return null;
+                if (_createdCount < _poolPrewarm && _prefab != null)
+                    ReturnToPool(CreateInstance());
             }
         }
 
@@ -164,28 +169,13 @@ namespace ProjectC.Combat.Client
 
         // === Object Pool ===
 
-        private void PrewarmPool()
-        {
-            if (_prefab == null) return;
-            for (int i = 0; i < _poolPrewarm; i++)
-            {
-                var go = Instantiate(_prefab, transform);
-                go.SetActive(false);
-                var inst = go.GetComponent<DamageNumberInstance>();
-                if (inst == null)
-                {
-                    inst = go.AddComponent<DamageNumberInstance>();
-                    Debug.LogWarning("[DamageNumberService] PF_DamageNumber missing DamageNumberInstance component — added at runtime.");
-                }
-                _pool.Enqueue(inst);
-            }
-            Debug.Log($"[DamageNumberService] Pool prewarmed: {_pool.Count} instances.");
-        }
-
         private DamageNumberInstance GetOrCreate()
         {
-            if (_pool.Count > 0) return _pool.Dequeue();
+            return _pool.Count > 0 ? _pool.Dequeue() : CreateInstance();
+        }
 
+        private DamageNumberInstance CreateInstance()
+        {
             if (_prefab == null) return null;
 
             var go = Instantiate(_prefab, transform);
@@ -195,6 +185,7 @@ namespace ProjectC.Combat.Client
                 inst = go.AddComponent<DamageNumberInstance>();
                 Debug.LogWarning("[DamageNumberService] PF_DamageNumber missing DamageNumberInstance component — added at runtime.");
             }
+            _createdCount++;
             return inst;
         }
 

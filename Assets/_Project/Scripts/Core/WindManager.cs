@@ -65,12 +65,20 @@ namespace ProjectC.Core
 
         // T-PERF20: раздельная атрибуция двух частей FixedUpdate без Deep Profile.
         private static readonly ProfilerMarker s_PerfDetect = new("Wind.Spline.Detect");
+        private static readonly ProfilerMarker s_PerfNearest = new("Wind.Spline.NearestMiss");
         private static readonly ProfilerMarker s_PerfApply = new("Wind.Spline.Apply");
 
         private struct CachedShipEntry
         {
             public ShipController ship;
             public SplineWindZone.ShipSplineEntry spline;
+        }
+
+        private struct NearestSample
+        {
+            public bool valid;
+            public float3 position, nearest;
+            public float distance, splineT;
         }
 
         private class ZoneRuntimeState
@@ -81,11 +89,13 @@ namespace ProjectC.Core
             public int frameCounter;
             public Bounds worldBounds;       // AABB сплайна + corridorRadius (мировой), для предфильтра
             public bool boundsValid;
+            public float boundsRadius;
+            public Matrix4x4 boundsTransform;
+            public Spline querySpline;
+            public NearestSample[] samples = System.Array.Empty<NearestSample>();
         }
 
         // T-FO09L: сдвиг кэшированных world-AABB сплайн-зон вместе с миром.
-        // boundsValid защёлкнут раз и навсегда; без сдвига после F8 предфильтр
-        // Contains отсекает корабли внутри уехавших зон (ветер молча умирает).
         // entries пересчитываются каждый detect (Clear) — их трогать не надо.
         public int ApplyRebaseTranslation(Vector3 translation)
         {
@@ -137,6 +147,25 @@ namespace ProjectC.Core
             _targetSpeed = CurrentWindSpeed;
             _lastLoggedDirection = CurrentWindDirection;
             _lastLoggedSpeed = CurrentWindSpeed;
+        }
+
+        private void OnEnable()
+        {
+            if (Instance == this) Spline.Changed += OnSplineChanged;
+        }
+
+        private void OnDisable()
+        {
+            Spline.Changed -= OnSplineChanged;
+            _zoneStates.Clear();
+        }
+
+        internal void ForgetZone(SplineWindZone zone) => _zoneStates.Remove(zone);
+
+        private void OnSplineChanged(Spline spline, int knotIndex, SplineModification modification)
+        {
+            foreach (var state in _zoneStates.Values)
+                if (ReferenceEquals(state.querySpline, spline)) state.querySpline = null;
         }
 
         private void Update()
@@ -279,10 +308,19 @@ namespace ProjectC.Core
             bool reverse = zone.reverseDirection;
 
             // Lazy precompute AABB расширенный на corridorRadius
-            if (!state.boundsValid)
+            if (!ReferenceEquals(state.querySpline, spline))
+            {
+                state.querySpline = spline;
+                System.Array.Clear(state.samples, 0, state.samples.Length);
+                state.boundsValid = false;
+            }
+            Matrix4x4 worldMatrix = splineTransform.localToWorldMatrix;
+            if (!state.boundsValid || state.boundsRadius != radius || !state.boundsTransform.Equals(worldMatrix))
             {
                 state.worldBounds = ComputeSplineWorldBounds(spline, splineTransform);
                 state.worldBounds.Expand(radius * 2f);
+                state.boundsTransform = worldMatrix;
+                state.boundsRadius = radius;
                 state.boundsValid = true;
             }
 
@@ -301,12 +339,19 @@ namespace ProjectC.Core
                 float3 localPos = splineTransform.InverseTransformPoint(worldPos);
 
 
-                float distance = SplineUtility.GetNearestPoint(
-                    spline,
-                    localPos,
-                    out float3 nearestLocal,
-                    out float t
-                );
+                if (i >= state.samples.Length)
+                    System.Array.Resize(ref state.samples, Mathf.NextPowerOfTwo(shipCount));
+                ref NearestSample sample = ref state.samples[i];
+                if (!sample.valid || !math.all(sample.position == localPos))
+                {
+                    using (s_PerfNearest.Auto())
+                        sample.distance = SplineUtility.GetNearestPoint(spline, localPos, out sample.nearest, out sample.splineT);
+                    sample.position = localPos;
+                    sample.valid = true;
+                }
+                float distance = sample.distance;
+                float3 nearestLocal = sample.nearest;
+                float t = sample.splineT;
 
                 if (distance > radius)
                     continue;

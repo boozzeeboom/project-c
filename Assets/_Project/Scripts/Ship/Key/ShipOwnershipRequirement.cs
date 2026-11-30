@@ -70,8 +70,9 @@ namespace ProjectC.Ship.Key
             {
                 registry.RegisterShipOwnership(NetworkObjectId, this);
                 PendingRegistrations.Remove(NetworkObjectId);
-                Debug.Log($"[ShipOwnershipRequirement] Registered: netId={NetworkObjectId}, " +
-                          $"displayName='{ResolveDisplayName()}'");
+                if (ProjectC.Core.ProjectLog.Verbose)
+                    Debug.Log($"[ShipOwnershipRequirement] Registered: netId={NetworkObjectId}, " +
+                              $"displayName='{ResolveDisplayName()}'");
             }
             else
             {

@@ -128,14 +128,14 @@ namespace ProjectC.Combat
         {
             if (attacker == null) return;
             _attackers[id] = attacker;
-            if (_debugLog) Debug.Log($"[CombatServer] Registered attacker id={id} ({attacker.GetType().Name})");
+            if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] Registered attacker id={id} ({attacker.GetType().Name})");
         }
 
         public void RegisterTarget(ulong id, IDamageTarget target)
         {
             if (target == null) return;
             _targets[id] = target;
-            if (_debugLog) Debug.Log($"[CombatServer] Registered target id={id} ({target.GetType().Name})");
+            if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] Registered target id={id} ({target.GetType().Name})");
         }
 
         public void UnregisterAttacker(ulong id) { _attackers.Remove(id); }

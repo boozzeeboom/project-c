@@ -121,6 +121,7 @@ namespace ProjectC.Ship
         private void OnDisable()
         {
             AllZones.Remove(this);
+            if (ProjectC.Core.WindManager.Instance != null) ProjectC.Core.WindManager.Instance.ForgetZone(this);
         }
 
         // ============================================================

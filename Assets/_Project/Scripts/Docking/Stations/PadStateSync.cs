@@ -185,7 +185,7 @@ namespace ProjectC.Docking.Stations
 
             _initialized = true;
 
-            if (debugMode)
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[PadStateSync:{name}] Initialized {_triggerBoxes.Length} pads");
 
             // Первичная рассылка клиентам

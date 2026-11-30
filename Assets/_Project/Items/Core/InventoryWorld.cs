@@ -288,7 +288,8 @@ namespace ProjectC.Items
             int newId = 1;
             while (_itemDatabase.ContainsKey(newId)) newId++;
             RegisterItem(newId, item);
-            Debug.Log($"[InventoryWorld] Авто-регистрация: ID {newId} - {item.itemName}");
+            if (ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[InventoryWorld] Авто-регистрация: ID {newId} - {item.itemName}");
             return newId;
         }
         // ===========================================================

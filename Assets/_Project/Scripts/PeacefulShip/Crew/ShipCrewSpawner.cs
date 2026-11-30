@@ -114,7 +114,7 @@ namespace ProjectC.PeacefulShip.Crew
                 {
                     _spawnedByMemberId[member.memberId] = existing;
                     AttachMemberToShipDeck(member.memberId, existing);
-                    if (debugLogs)
+                    if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                         Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Reused existing crew member '{member.memberId}' ({member.npcDefinition.npcId}).", this);
                     continue;
                 }
@@ -195,7 +195,7 @@ namespace ProjectC.PeacefulShip.Crew
             AttachMemberToShipDeck(member.memberId, networkObject);
 
             _spawnedByMemberId[member.memberId] = networkObject;
-            if (debugLogs)
+            if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Spawned '{member.memberId}' ({member.npcDefinition.npcId}) at anchor '{member.spawnAnchorId}'.", this);
         }
 
@@ -215,7 +215,7 @@ namespace ProjectC.PeacefulShip.Crew
                 ?? _shipNetworkObject.GetComponentInChildren<ShipDeckNav>(true);
             brain.AttachToShipDeck(_shipNetworkObject, deckNav);
 
-            if (debugLogs)
+            if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Requested explicit ship-deck attachment for '{memberId}'.", this);
         }
 

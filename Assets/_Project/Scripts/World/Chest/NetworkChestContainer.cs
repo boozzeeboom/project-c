@@ -83,7 +83,7 @@ namespace ProjectC.World.Chest
             _startRotation = transform.eulerAngles;
             _startScale = transform.localScale;
 
-            if (debugMode)
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[NetworkChestContainer] OnNetworkSpawn - IsServer={IsServer}, OwnerClientId={OwnerClientId}");
 
             // Subscribe to network state changes

@@ -4,6 +4,7 @@ using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.Ship;
 using ProjectC.World.NpcPrimum;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,10 +24,19 @@ namespace ProjectC.Audio
         private const string WorldSceneName = "WorldScene_0_0";
         private const string WorldRootName = "WorldRoot_0_0";
 
-        // Мировые координаты взяты из WorldScene_0_0 (см. docs/world/sound/02_WORLD_AMBIENCE.md).
-        private static readonly Vector3 CityCenterWorld = new Vector3(40000f, 2500f, 40000f);
-        private static readonly Vector3 DockStationWorld = new Vector3(40222f, 2477f, 39859f);
-        private static readonly Vector3 FerryStationWorld = new Vector3(40246f, 2479f, 40007f);
+        private static readonly Vector3 CityCenterLocal = new Vector3(40000f, 2500f, 40000f);
+        private static readonly Vector3 DockStationLocal = new Vector3(40222f, 2477f, 39859f);
+        private static readonly Vector3 FerryStationLocal = new Vector3(40246f, 2479f, 40007f);
+
+        private static readonly ProfilerMarker _buildAnchorsMarker = new("ProjectC.Startup.Audio.AnchorsAndPool");
+        private static readonly ProfilerMarker _buildBedsMarker = new("ProjectC.Startup.Audio.Beds");
+        private static readonly ProfilerMarker _buildCityZonesMarker = new("ProjectC.Startup.Audio.CityZones");
+        private static readonly ProfilerMarker _buildCityLifeMarker = new("ProjectC.Startup.Audio.CityLife");
+        private static readonly ProfilerMarker _buildPortMarker = new("ProjectC.Startup.Audio.PortZones");
+        private static readonly ProfilerMarker _buildAnnouncementsMarker = new("ProjectC.Startup.Audio.Announcements");
+        private static readonly ProfilerMarker _buildShipMarker = new("ProjectC.Startup.Audio.ShipLoops");
+        private static readonly ProfilerMarker _buildCrowdDayMarker = new("ProjectC.Startup.Audio.CrowdDay");
+        private static readonly ProfilerMarker _buildCrowdNightMarker = new("ProjectC.Startup.Audio.CrowdNight");
 
         public static WorldAmbienceDirector Instance { get; private set; }
 
@@ -103,7 +113,7 @@ namespace ProjectC.Audio
         private NetworkPlayer _localPlayer;
         private PrimumNpcCrowdDirector _crowdDirector;
         private bool _ready;
-        private bool _building;
+        private Coroutine _buildRoutine;
         private float _nextBuildAttempt;
         private float _nextZoneTick;
 
@@ -126,7 +136,15 @@ namespace ProjectC.Audio
         private void Start()
         {
             CreateMusic();
-            StartCoroutine(BuildRoutine());
+        }
+
+        private void OnDisable()
+        {
+            if (_buildRoutine == null) return;
+            Coroutine pending = _buildRoutine;
+            _buildRoutine = null;
+            StopCoroutine(pending);
+            HandleWorldLost();
         }
 
         /// <summary>
@@ -145,44 +163,48 @@ namespace ProjectC.Audio
             _music.Initialize();
         }
 
-        private IEnumerator BuildRoutine()
+        private void TryStartBuild()
         {
-            if (_building) yield break;
-            _building = true;
+            _nextBuildAttempt = Time.time + 0.5f;
+            Scene scene = SceneManager.GetSceneByName(WorldSceneName);
+            if (!scene.IsValid() || !scene.isLoaded) return;
 
-            while (_worldRoot == null)
+            foreach (GameObject root in scene.GetRootGameObjects())
             {
-                Scene worldScene = SceneManager.GetSceneByName(WorldSceneName);
-                if (worldScene.IsValid() && worldScene.isLoaded)
+                if (root.name != WorldRootName) continue;
+                _worldRoot = root.transform;
+                _buildRoutine = StartCoroutine(BuildRoutine(scene, _localPlayer));
+                return;
+            }
+        }
+
+        private IEnumerator BuildRoutine(Scene scene, NetworkPlayer player)
+        {
+            try
+            {
+                foreach (var stage in BuildStages())
                 {
-                    foreach (GameObject root in worldScene.GetRootGameObjects())
-                    {
-                        if (root.name != WorldRootName) continue;
-                        _worldRoot = root.transform;
-                        break;
-                    }
+                    yield return null;
+                    if (!scene.isLoaded || _worldRoot == null || player == null || !player.IsSpawned || !player.IsOwner)
+                        yield break;
+
+                    using (stage.Marker.Auto())
+                        stage.Run();
                 }
 
-                if (_worldRoot == null) yield return new WaitForSeconds(0.5f);
+                _listener = FindAnyObjectByType<AudioListener>();
+                _nextClank = Time.time + Random.Range(6f, 12f);
+                _nextScreech = Time.time + Random.Range(9f, 18f);
+                _ready = true;
             }
-
-            CreateContainerAndAnchors();
-            CreateSfxPool();
-            CreateBeds();
-            CreateCityZones();
-            CreateCityLife();
-            CreatePortSources();
-            CreateFerryZone();
-            CreateAnnouncements();
-            CreateShipAudio();
-            CreateCrowdBarks();
-            CreateFlyover();
-
-            _listener = FindAnyObjectByType<AudioListener>();
-            _ready = true;
-            _nextClank = Time.time + Random.Range(6f, 12f);
-            _nextScreech = Time.time + Random.Range(9f, 18f);
-            _building = false;
+            finally
+            {
+                if (_buildRoutine != null)
+                {
+                    _buildRoutine = null;
+                    if (!_ready) HandleWorldLost();
+                }
+            }
 
             if (_logInitialization)
             {
@@ -192,6 +214,46 @@ namespace ProjectC.Audio
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл") +
                           ", музыка " + MenuTrackCount + "меню/" + WorldTrackCount + "мир");
                 StartCoroutine(LogDiagnostics());
+            }
+        }
+
+        private IEnumerable<(ProfilerMarker Marker, System.Action Run)> BuildStages()
+        {
+            yield return (_buildAnchorsMarker, () =>
+            {
+                CreateContainerAndAnchors();
+                CreateSfxPool();
+            });
+            yield return (_buildBedsMarker, CreateBeds);
+
+            if (_enableCity)
+            {
+                yield return (_buildCityZonesMarker, CreateCityZones);
+                yield return (_buildCityLifeMarker, CreateCityLife);
+            }
+            if (_enablePort)
+            {
+                yield return (_buildPortMarker, () =>
+                {
+                    CreatePortSources();
+                    CreateFerryZone();
+                });
+                yield return (_buildAnnouncementsMarker, CreateAnnouncements);
+            }
+            if (_enableCity && _sfxPool != null)
+            {
+                AudioClip[] dayBank = null;
+                yield return (_buildCrowdDayMarker, () => dayBank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/Barks"));
+                yield return (_buildCrowdNightMarker, () => CreateCrowdBarks(dayBank,
+                    Resources.LoadAll<AudioClip>("Audio/Ambience/City/BarksNight")));
+            }
+            if (_enableShips)
+            {
+                yield return (_buildShipMarker, () =>
+                {
+                    CreateShipAudio();
+                    CreateFlyover();
+                });
             }
         }
 
@@ -243,7 +305,7 @@ namespace ProjectC.Audio
             {
                 if (_cityBed != null) _cityBed.SetWeight(0f, deltaTime);
                 if (_portBed != null) _portBed.SetWeight(0f, deltaTime);
-                if (!_building && Time.time >= _nextBuildAttempt) StartCoroutine(BuildRoutine());
+                if (gameplayActive && _buildRoutine == null && Time.time >= _nextBuildAttempt) TryStartBuild();
                 return;
             }
 
@@ -590,12 +652,12 @@ namespace ProjectC.Audio
             _container.localRotation = Quaternion.identity;
             _container.localScale = Vector3.one;
 
-            _cityCenter = CreateAnchor("CityCenter", CityCenterWorld);
+            _cityCenter = CreateAnchor("CityCenter", CityCenterLocal);
 
             _dockStationSource = _worldRoot.Find("DockStation_Primium");
             _dockStation = CreateAnchor("DockStation",
-                _dockStationSource != null ? _dockStationSource.position : DockStationWorld);
-            _ferryStation = ResolveAnchor("ParomRoute_01/Parom_A_Start", FerryStationWorld);
+                _dockStationSource != null ? _container.InverseTransformPoint(_dockStationSource.position) : DockStationLocal);
+            _ferryStation = ResolveAnchor("ParomRoute_01/Parom_A_Start", FerryStationLocal);
 
             _pads = CollectPads(_dockStationSource);
         }
@@ -628,13 +690,11 @@ namespace ProjectC.Audio
             _sfxPool.Initialize(12, _masterVolume);
         }
 
-        private void CreateCrowdBarks()
+        private void CreateCrowdBarks(AudioClip[] bank, AudioClip[] nightBank)
         {
             if (!_enableCity || _sfxPool == null) return;
 
             AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
-            AudioClip[] bank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/Barks");
-            AudioClip[] nightBank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/BarksNight");
             var clips = new List<AudioClip>(bank.Length + chatter.Length);
             for (int i = 0; i < bank.Length; i++)
             {
@@ -842,19 +902,20 @@ namespace ProjectC.Audio
             return zone;
         }
 
-        private Transform CreateAnchor(string anchorName, Vector3 worldPosition)
+        private Transform CreateAnchor(string anchorName, Vector3 localPosition)
         {
             var anchorObject = new GameObject("Anchor_" + anchorName);
             Transform anchor = anchorObject.transform;
             anchor.SetParent(_container, false);
-            anchor.position = worldPosition;
+            anchor.localPosition = localPosition;
             return anchor;
         }
 
-        private Transform ResolveAnchor(string path, Vector3 fallbackWorld)
+        private Transform ResolveAnchor(string path, Vector3 fallbackLocal)
         {
             Transform found = _worldRoot.Find(path);
-            return CreateAnchor(path.Replace('/', '_'), found != null ? found.position : fallbackWorld);
+            return CreateAnchor(path.Replace('/', '_'),
+                found != null ? _container.InverseTransformPoint(found.position) : fallbackLocal);
         }
 
         private static Transform[] CollectPads(Transform dockStation)

@@ -104,11 +104,13 @@ namespace ProjectC.Audio
             _container = container;
             _master = Mathf.Max(0f, master);
 
-            _dishes = Load(HouseFolder, "Amb_House_Dishes_");
-            _cups = Load(HouseFolder, "Amb_House_Cups_");
-            _glass = Load(HouseFolder, "Amb_House_Glass_");
-            _paper = Load(AdminFolder, "Amb_Admin_Paper_");
-            _stamp = Load(AdminFolder, "Amb_Admin_Stamp_");
+            AudioClip[] houseClips = Resources.LoadAll<AudioClip>(HouseFolder);
+            _dishes = SelectClips(houseClips, "Amb_House_Dishes_");
+            _cups = SelectClips(houseClips, "Amb_House_Cups_");
+            _glass = SelectClips(houseClips, "Amb_House_Glass_");
+            AudioClip[] adminClips = Resources.LoadAll<AudioClip>(AdminFolder);
+            _paper = SelectClips(adminClips, "Amb_Admin_Paper_");
+            _stamp = SelectClips(adminClips, "Amb_Admin_Stamp_");
             _coffeeLoop = Resources.Load<AudioClip>(HouseFolder + "/Amb_House_Coffee_Loop_01");
             _indoorLoop = Resources.Load<AudioClip>(HouseFolder + "/Amb_House_Indoor_Loop_01");
 
@@ -448,13 +450,12 @@ namespace ProjectC.Audio
             }
         }
 
-        private static AudioClip[] Load(string folder, string prefix)
+        private static AudioClip[] SelectClips(AudioClip[] clips, string prefix)
         {
-            AudioClip[] all = Resources.LoadAll<AudioClip>(folder);
-            var list = new List<AudioClip>(all.Length);
-            for (int i = 0; i < all.Length; i++)
+            var list = new List<AudioClip>(clips.Length);
+            for (int i = 0; i < clips.Length; i++)
             {
-                if (all[i] != null && all[i].name.StartsWith(prefix)) list.Add(all[i]);
+                if (clips[i] != null && clips[i].name.StartsWith(prefix)) list.Add(clips[i]);
             }
             return list.ToArray();
         }

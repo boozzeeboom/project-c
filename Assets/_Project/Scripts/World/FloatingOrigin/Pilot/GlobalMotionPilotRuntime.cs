@@ -38,8 +38,7 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
         // Экран загрузки мира (создаётся программно, поверх меню).
         private Canvas _loadingCanvas;
-        private Image _loadingFill;
-        private Text _loadingText;
+        private RectTransform _loadingFill;
 
         private void Start()
         {
@@ -73,7 +72,6 @@ namespace ProjectC.World.FloatingOrigin.Pilot
         private IEnumerator PrepareAndStartHost()
         {
             ShowLoadingScreen();
-            UpdateLoadingProgress(0f, "Подготовка...");
             try
             {
             _manager = GetComponent<NetworkManager>();
@@ -93,7 +91,6 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
             // Экран загрузки создан в StartPilotHost(); даём панели отрисоваться,
             // прежде чем LoadSceneAsync заблокирует главный поток на десериализации сцены.
-            UpdateLoadingProgress(0f, "Загрузка мира... 0%");
             yield return null;
             yield return null;
 
@@ -118,17 +115,15 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 // не гарантировано; иначе цикл мог бы зависнуть навсегда.
                 while (load.progress < 0.8999f)
                 {
-                    var loaded = Mathf.Clamp01(load.progress / 0.9f);
-                    UpdateLoadingProgress(loaded * 0.9f,
-                        "Загрузка мира... " + Mathf.RoundToInt(loaded * 100f) + "%");
+                    UpdateLoadingProgress(load.progress);
                     yield return null;
                 }
 
-                UpdateLoadingProgress(0.9f, "Загрузка мира... 90%");
+                UpdateLoadingProgress(0.9f);
                 using (_allowActivationMarker.Auto())
                     load.allowSceneActivation = true;
                 while (!load.isDone) yield return null;
-                UpdateLoadingProgress(0.94f, "Подготовка мира...");
+                UpdateLoadingProgress(0.94f);
                 // Allow SceneManager to publish the final loaded-scene handle before binding content.
                 yield return null;
                 if (!TryFindLoadedSceneHandle(worldScenePath, out worldScene))
@@ -229,7 +224,7 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 yield break;
             }
 
-            UpdateLoadingProgress(0.96f, "Подготовка мира...");
+            UpdateLoadingProgress(0.96f);
             yield return null; // дать экрану показать фазу до тяжёлого native preparation
             bool hostPrepared;
             string error;
@@ -256,9 +251,9 @@ namespace ProjectC.World.FloatingOrigin.Pilot
 
             _startedByPilot = true;
             _startRequested = false;
-            UpdateLoadingProgress(0.98f, "Создание персонажа...");
+            UpdateLoadingProgress(0.98f);
             yield return CloseStartupMenusWhenLocalPlayerReady();
-            UpdateLoadingProgress(1f, "Готово");
+            UpdateLoadingProgress(1f);
             _startRoutine = null;
             }
             finally
@@ -521,21 +516,6 @@ namespace ProjectC.World.FloatingOrigin.Pilot
             bgRect.offsetMin = Vector2.zero;
             bgRect.offsetMax = Vector2.zero;
 
-            // Заголовок
-            var titleGo = new GameObject("Title");
-            titleGo.transform.SetParent(canvasGo.transform, false);
-            var titleText = titleGo.AddComponent<Text>();
-            titleText.text = "Загрузка мира";
-            titleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            titleText.fontSize = 32;
-            titleText.alignment = TextAnchor.MiddleCenter;
-            titleText.color = Color.white;
-            var titleRect = titleGo.GetComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0.5f, 0.5f);
-            titleRect.anchorMax = new Vector2(0.5f, 0.5f);
-            titleRect.anchoredPosition = new Vector2(0f, 80f);
-            titleRect.sizeDelta = new Vector2(600f, 40f);
-
             // Полоса прогресса (фон)
             var barBgGo = new GameObject("BarBackground");
             barBgGo.transform.SetParent(canvasGo.transform, false);
@@ -550,39 +530,22 @@ namespace ProjectC.World.FloatingOrigin.Pilot
             // Заполнение
             var fillGo = new GameObject("Fill");
             fillGo.transform.SetParent(barBgGo.transform, false);
-            _loadingFill = fillGo.AddComponent<Image>();
-            _loadingFill.color = new Color(0.25f, 0.55f, 0.95f, 1f);
-            _loadingFill.type = Image.Type.Filled;
-            _loadingFill.fillMethod = Image.FillMethod.Horizontal;
-            _loadingFill.fillAmount = 0f;
-            var fillRect = fillGo.GetComponent<RectTransform>();
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = Vector2.one;
-            fillRect.offsetMin = Vector2.zero;
-            fillRect.offsetMax = Vector2.zero;
-
-            // Текст прогресса
-            var progressGo = new GameObject("ProgressText");
-            progressGo.transform.SetParent(canvasGo.transform, false);
-            _loadingText = progressGo.AddComponent<Text>();
-            _loadingText.text = "Подготовка... 0%";
-            _loadingText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _loadingText.fontSize = 18;
-            _loadingText.alignment = TextAnchor.MiddleCenter;
-            _loadingText.color = Color.white;
-            var progressRect = progressGo.GetComponent<RectTransform>();
-            progressRect.anchorMin = new Vector2(0.5f, 0.5f);
-            progressRect.anchorMax = new Vector2(0.5f, 0.5f);
-            progressRect.anchoredPosition = new Vector2(0f, -40f);
-            progressRect.sizeDelta = new Vector2(600f, 30f);
+            var fillImage = fillGo.AddComponent<Image>();
+            fillImage.color = new Color(0.25f, 0.55f, 0.95f, 1f);
+            fillImage.raycastTarget = false;
+            _loadingFill = fillImage.rectTransform;
+            _loadingFill.anchorMin = Vector2.zero;
+            _loadingFill.anchorMax = Vector2.up;
+            _loadingFill.offsetMin = Vector2.zero;
+            _loadingFill.offsetMax = Vector2.zero;
         }
 
-        private void UpdateLoadingProgress(float progress, string status)
+        private void UpdateLoadingProgress(float progress)
         {
-            if (_loadingFill != null)
-                _loadingFill.fillAmount = Mathf.Clamp01(progress);
-            if (_loadingText != null)
-                _loadingText.text = status;
+            if (_loadingFill == null) return;
+            progress = Mathf.Clamp01(progress);
+            if (_loadingFill.anchorMax.x != progress)
+                _loadingFill.anchorMax = new Vector2(progress, 1f);
         }
 
         private void HideLoadingScreen()
@@ -593,7 +556,6 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 Destroy(_loadingCanvas.gameObject);
                 _loadingCanvas = null;
                 _loadingFill = null;
-                _loadingText = null;
             }
         }
 

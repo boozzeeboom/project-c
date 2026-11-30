@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 using ProjectC.Combat.Core;
 using Unity.Profiling;
@@ -98,10 +99,9 @@ namespace ProjectC.Combat.Client
                     var dt = LockedTargetObject.GetComponentInParent<IDamageTarget>();
                     if (dt != null && dt.IsAlive())
                     {
-                        float dist = Vector3.Distance(
-                            LockedTargetObject.transform.position,
-                            GetPlayerPosition());
-                        if (dist <= _maxCycleRange * 1.5f)
+                        float maxRange = _maxCycleRange * 1.5f;
+                        float distanceSq = (LockedTargetObject.transform.position - GetPlayerPosition()).sqrMagnitude;
+                        if (distanceSq <= maxRange * maxRange)
                         {
                             valid = true;
                         }
@@ -291,6 +291,7 @@ namespace ProjectC.Combat.Client
 
             _cachedTargets.Clear();
             Vector3 playerPos = GetPlayerPosition();
+            ulong localPlayerId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0UL;
             float rangeSq = _maxCycleRange * _maxCycleRange;
 
             foreach (var npc in FindObjectsByType<NpcTarget>())
@@ -310,7 +311,7 @@ namespace ProjectC.Combat.Client
             foreach (var pt in FindObjectsByType<PlayerTarget>())
             {
                 if (pt == null || !pt.IsAlive()) continue;
-                if (pt.GetTargetId() == GetLocalPlayerId()) continue;
+                if (pt.GetTargetId() == localPlayerId) continue;
                 float dSq = (pt.transform.position - playerPos).sqrMagnitude;
                 if (dSq > rangeSq) continue;
                 _cachedTargets.Add(new TargetEntry
@@ -323,16 +324,12 @@ namespace ProjectC.Combat.Client
             }
         }
 
-        private Vector3 GetPlayerPosition()
+        private static Vector3 GetPlayerPosition()
         {
-            var np = FindAnyObjectByType<ProjectC.Player.NetworkPlayer>();
-            return np != null ? np.transform.position : Vector3.zero;
-        }
-
-        private ulong GetLocalPlayerId()
-        {
-            var np = FindAnyObjectByType<ProjectC.Player.NetworkPlayer>();
-            return np != null ? np.OwnerClientId : 0UL;
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsClient || !network.IsListening) return Vector3.zero;
+            var player = network.SpawnManager?.GetLocalPlayerObject();
+            return player != null ? player.transform.position : Vector3.zero;
         }
 
         private GameObject FindGameObjectByTargetId(ulong targetId)

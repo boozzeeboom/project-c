@@ -124,6 +124,7 @@ namespace ProjectC.Quests.UI
  return;
  }
  if (_doc.rootVisualElement == null) return;
+ if (_root != null && _root.parent == _doc.rootVisualElement) return;
 
  if (questTrackerUxml == null)
  questTrackerUxml = Resources.Load<VisualTreeAsset>("UI/QuestTracker");
@@ -137,11 +138,12 @@ namespace ProjectC.Quests.UI
 
  // КРИТИЧНО (T-Q11c fix): clear + styleSheets.Add + CloneTree.
  _doc.rootVisualElement.Clear();
- if (questTrackerUss != null)
+ if (questTrackerUss != null && !_doc.rootVisualElement.styleSheets.Contains(questTrackerUss))
  _doc.rootVisualElement.styleSheets.Add(questTrackerUss);
 
  _root = questTrackerUxml.CloneTree();
  QuestUiFont.Apply(_root);
+ _root.Query<TextElement>().ForEach(QuestUiFont.Apply);
  _root.style.position = Position.Absolute;
  _root.style.left =0;
  _root.style.top =0;
@@ -238,7 +240,6 @@ namespace ProjectC.Quests.UI
 
  private void RefreshDisplay()
  {
- Debug.Log($"[QuestTracker] RefreshDisplay: _built={_built} _root={(_root!=null?_root.name:"null")} _trackedQuestId={_trackedQuestId}");
  if (!_built || _root == null) return;
  if (string.IsNullOrEmpty(_trackedQuestId))
  {
@@ -289,21 +290,28 @@ namespace ProjectC.Quests.UI
  // T-Q22: ВСЕ objectives — каждый на своей строке ☐/☑ (pattern: CharacterWindow quest-row, T-Q21).
  if (_objectivesContainer != null)
  {
- _objectivesContainer.Clear();
  var objs = tracked.objectives;
- if (objs != null)
+ int count = objs?.Length ?? 0;
+ while (_objectivesContainer.childCount > count)
+ _objectivesContainer.RemoveAt(_objectivesContainer.childCount - 1);
+ for (int index = 0; index < count; index++)
  {
- foreach (var o in objs)
+ var o = objs[index];
+ Label lbl;
+ if (index < _objectivesContainer.childCount)
+ lbl = (Label)_objectivesContainer[index];
+ else
  {
- var lbl = new Label();
+ lbl = new Label();
+ QuestUiFont.Apply(lbl);
  lbl.AddToClassList("quest-tracker-objective-line");
+ _objectivesContainer.Add(lbl);
+ }
  string bullet = o.completed ? "☑" : "☐";
  string counter = o.requiredQuantity > 1 ? $" ({o.currentValue}/{o.requiredQuantity})" : "";
  string objText = Loc.Get(o.description, o.description);
  lbl.text = $"{bullet} {objText}{counter}";
- if (o.completed) lbl.AddToClassList("quest-tracker-objective-line-done");
- _objectivesContainer.Add(lbl);
- }
+ lbl.EnableInClassList("quest-tracker-objective-line-done", o.completed);
  }
  }
  }

@@ -13,6 +13,7 @@
 
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Profiling;
 using System.Collections;
 using System.Collections.Generic;
 using ProjectC.Localization;
@@ -342,6 +343,7 @@ namespace ProjectC.Quests.UI
  return;
  }
  if (_doc.rootVisualElement == null) return;
+ if (_root != null && _root.parent == _doc.rootVisualElement) return;
 
  // Re-load fallback если Inspector не привязал.
  if (dialogWindowUxml == null)
@@ -357,7 +359,7 @@ namespace ProjectC.Quests.UI
  // КРИТИЧНО: очищаем и подвешиваем стили КАЖДЫЙ раз (после UIDocument.OnEnable
  // может подвесить свой UXML-auto-load поверх нашего, и USS слетит).
  _doc.rootVisualElement.Clear();
- if (dialogWindowUss != null)
+ if (dialogWindowUss != null && !_doc.rootVisualElement.styleSheets.Contains(dialogWindowUss))
  _doc.rootVisualElement.styleSheets.Add(dialogWindowUss);
 
  _root = dialogWindowUxml.CloneTree();
@@ -448,7 +450,7 @@ namespace ProjectC.Quests.UI
  _textLabel.RegisterCallback<PointerDownEvent>(OnTextPointerDown);
  }
 
- if (Debug.isDebugBuild)
+ if (ProjectC.Core.ProjectLog.Verbose)
  Debug.Log($"[DialogWindow] Built: rootVE.children={_doc.rootVisualElement.childCount}, styleSheets={_doc.rootVisualElement.styleSheets.count}");
  }
 
@@ -462,8 +464,11 @@ namespace ProjectC.Quests.UI
  if (!enabled) btn.AddToClassList("dialog-button-disabled");
  }
 
+ private static readonly ProfilerMarker StepUiMarker = new("Quest.Dialog.RenderStep");
+
  private void HandleStepReceived(DialogStepDto step)
  {
+ using var marker = StepUiMarker.Auto();
  string prevNpcId = _currentStep.speakerNpcId;
  _currentStep = step;
  EnsureBuilt();
@@ -660,7 +665,7 @@ StartTypewriter(locText ?? "");
  _fullText = fullText;
  _displayedCharCount =0;
  _typewriterCoroutine = StartCoroutine(TypewriterRoutine(fullText));
- if (Debug.isDebugBuild) Debug.Log($"[DialogWindow] Typewriter started: '{Truncate(fullText,40)}' ({fullText.Length} chars @ {charsPerSecond}/sec)");
+ if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Typewriter started: '{Truncate(fullText,40)}' ({fullText.Length} chars @ {charsPerSecond}/sec)");
  }
 
  private IEnumerator TypewriterRoutine(string fullText)
@@ -923,7 +928,7 @@ StartTypewriter(locText ?? "");
  {
      _currentShopSnapshot = snapshot;
      _hasShopSnapshot = true;
-     if (!IsOpen) return;
+ if (!IsOpen || !_currentStep.hasMerchant || _currentStep.speakerNpcId != snapshot.npcId) return;
 
      UpdateServicePanelsLayout();
      UpdateNpcAttitudeBadge();
@@ -1580,7 +1585,7 @@ StartTypewriter(locText ?? "");
  {
      _currentBlacksmithSnapshot = snapshot;
      _hasBlacksmithSnapshot = true;
-     if (!IsOpen) return;
+ if (!IsOpen || !_currentStep.hasBlacksmith || _currentStep.speakerNpcId != snapshot.npcId) return;
 
      UpdateServicePanelsLayout();
      UpdateNpcAttitudeBadge();

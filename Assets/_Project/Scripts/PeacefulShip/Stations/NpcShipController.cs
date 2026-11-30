@@ -844,6 +844,7 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker DockedScheduleMarker = new("NPC.Nav.Docked.AdvanceSchedule");
         private static readonly ProfilerMarker DockedKinematicMarker = new("NPC.Nav.Docked.SetKinematic");
         private static readonly ProfilerMarker DockedCargoMarker = new("NPC.Nav.Docked.CargoTrade");
+        private static readonly ProfilerMarker RestoreRouteMarker = new("NPC.Nav.RestoreFlightRoute");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
         public void NavTick(float dt) {
@@ -2820,7 +2821,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// Задать цель круиза + пересчитать эшелон (стабилен весь leg).
         /// Коридор — рамка: эшелон зажимается внутрь min/max активного коридора.
         /// </summary>
-        void SetCruiseTarget(Vector3 stationPos) {
+        void SetCruiseTarget(Vector3 stationPos, bool planRoute = true) {
             CruiseTargetPos = stationPos;
             _echelonOffset = 0f;
             // T-NS-LOG02: новая цель — свежий замер сближения и сброс медленных replan.
@@ -2842,7 +2843,14 @@ namespace ProjectC.PeacefulShip.Stations
             }
             // T-NS-NAV11: цель задана — планируем обходы (точки на ProfileY).
             // Всегда (не только с эшелонами): план не зависит от флага useEchelons.
-            PlanRoute(stationPos);
+            if (planRoute)
+                PlanRoute(stationPos);
+            else
+            {
+                _navPlan.Clear();
+                _navIdx = 0;
+                _departGateActive = false;
+            }
         }
 
         /// <summary>Активная цель: точка плана или станция (план пуст/пройден).</summary>
@@ -3383,7 +3391,11 @@ namespace ProjectC.PeacefulShip.Stations
             _cargoTradeDone = data.cargoTradeDone;
             AssignedPadId = string.IsNullOrEmpty(data.assignedPadId) ? null : data.assignedPadId;
             CruiseTargetPos = new Vector3(data.pxCruise, data.pyCruise, data.pzCruise);
-            if (useEchelons) SetCruiseTarget(CruiseTargetPos); // пересчитать эшелон под текущий коридор
+            if (useEchelons)
+            {
+                using var marker = RestoreRouteMarker.Auto();
+                SetCruiseTarget(CruiseTargetPos, planRoute: savedMode != NavMode.Docked && savedMode != NavMode.Lifting);
+            }
             LiftStartY = data.liftStartY;
 
             var ship = Ship;

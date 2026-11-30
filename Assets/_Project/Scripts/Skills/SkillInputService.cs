@@ -140,6 +140,9 @@ namespace ProjectC.Skills
         // Например, Ctrl+ЛКМ должен попасть в Slot1 (modifier=LeftCtrl), а НЕ в Primary (modifier=None),
         // даже если Primary идёт раньше в списке.
 
+        private static readonly Unity.Profiling.ProfilerMarker SkillActivateMarker = new("SkillInput.Activate");
+        private static readonly Unity.Profiling.ProfilerMarker SkillCycleTargetMarker = new("SkillInput.CycleTarget");
+
         private void Update()
         {
             // 1) Owner-only guard.
@@ -179,6 +182,7 @@ namespace ProjectC.Skills
             }
             if (bestSlot != SkillInputSlot.None)
             {
+                using var marker = SkillActivateMarker.Auto();
                 TryActivate(bestSlot);
             }
 
@@ -189,9 +193,11 @@ namespace ProjectC.Skills
                 if (kb != null)
                 {
                     if (kb[cfg.targetPrevKey].wasPressedThisFrame)
-                        TargetLockService.Instance.CyclePrev();
+                        using (SkillCycleTargetMarker.Auto())
+                            TargetLockService.Instance.CyclePrev();
                     if (kb[cfg.targetNextKey].wasPressedThisFrame)
-                        TargetLockService.Instance.CycleNext();
+                        using (SkillCycleTargetMarker.Auto())
+                            TargetLockService.Instance.CycleNext();
                 }
             }
         }

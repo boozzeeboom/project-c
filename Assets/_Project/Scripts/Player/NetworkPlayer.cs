@@ -2774,7 +2774,7 @@ namespace ProjectC.Player
         [Rpc(SendTo.Owner)]
         public void ReceiveDialogStepTargetRpc(ProjectC.Quests.Dto.DialogStepDto step, RpcParams rpcParams = default)
         {
-            if (Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveDialogStep: tree={step.treeId} node={step.nodeId} options={step.options?.Length ?? 0} isEnd={step.isEnd}");
+            if (ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveDialogStep: tree={step.treeId} node={step.nodeId} options={step.options?.Length ?? 0} isEnd={step.isEnd}");
             ProjectC.Quests.Client.QuestClientState.Instance?.RaiseOnDialogStepReceived(step);
         }
 

@@ -111,7 +111,7 @@ namespace ProjectC.Quests.Client
         public void RaiseOnDialogStepReceived(DialogStepDto step)
         {
             OnDialogStepReceived?.Invoke(step);
-            if (Debug.isDebugBuild) Debug.Log($"[QuestClientState] RaiseOnDialogStepReceived: tree={step.treeId} node={step.nodeId} isEnd={step.isEnd}");
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestClientState] RaiseOnDialogStepReceived: tree={step.treeId} node={step.nodeId} isEnd={step.isEnd}");
         }
 
         /// <summary>Public raiser for OnDialogActionResultReceived (T-Q10). Вызывается из NetworkPlayer.ReceiveDialogActionResultTargetRpc.</summary>
@@ -126,7 +126,7 @@ namespace ProjectC.Quests.Client
         {
             CurrentMerchantShop = snapshot;
             OnMerchantShopReceived?.Invoke(snapshot);
-            if (Debug.isDebugBuild)
+            if (ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[QuestClientState] RaiseOnMerchantShopReceived: npc={snapshot.npcId} items={snapshot.shopItems?.Length ?? 0} sellable={snapshot.playerSellableItems?.Length ?? 0}");
         }
 
@@ -166,7 +166,7 @@ namespace ProjectC.Quests.Client
         {
             CurrentBlacksmithShop = snapshot;
             OnBlacksmithShopReceived?.Invoke(snapshot);
-            if (Debug.isDebugBuild)
+            if (ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[QuestClientState] RaiseOnBlacksmithShopReceived: npc={snapshot.npcId} items={snapshot.playerItems?.Length ?? 0}");
         }
 

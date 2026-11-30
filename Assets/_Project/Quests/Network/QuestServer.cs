@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using Unity.Profiling;
 using ProjectC.Core;
 using ProjectC.Quests.Dto;
 using ProjectC.Dialogue;
@@ -35,6 +36,9 @@ namespace ProjectC.Quests
     public class QuestServer : NetworkBehaviour
     {
         public static QuestServer Instance { get; private set; }
+        private static readonly ProfilerMarker TalkKnowledgeMarker = new("Quest.Dialog.RecordKnowledge");
+        private static readonly ProfilerMarker TalkBuildStepMarker = new("Quest.Dialog.BuildStep");
+        private static readonly ProfilerMarker TalkServicesMarker = new("Quest.Dialog.InitialServices");
 
         [Header("Quest Database")]
         [Tooltip("T-Q09: QuestDatabase SO с auto-discovery. Содержит factions, npcs, dialog trees, quests.")]
@@ -507,7 +511,7 @@ namespace ProjectC.Quests
                 }
             }
 
-            if (debugMode) Debug.Log($"[QuestServer] RequestTalkToNpc client={clientId} npc={npcId} treeHint={treeIdHint}");
+            if (debugMode && ProjectLog.Verbose) Debug.Log($"[QuestServer] RequestTalkToNpc client={clientId} npc={npcId} treeHint={treeIdHint}");
 
             // T-Q11c-fix: если сессия уже открыта (повторный E / stale state) — закрыть и открыть заново.
             // Иначе OpenDialog возвращает null и игрок видит "failed to open session".
@@ -559,24 +563,25 @@ namespace ProjectC.Quests
             // A valid dialog interaction is a transient TalkToNpc event.
             // Marking happens only after the session opens; failed/invalid dialog requests
             // must not satisfy quest objectives.
-            QuestWorld.Instance?.MarkNpcTalked(clientId, npcId);
-            BroadcastKnowledgeChange(clientId);
+            using (TalkKnowledgeMarker.Auto())
+            {
+                if (QuestWorld.Instance.MarkNpcTalked(clientId, npcId))
+                    BroadcastKnowledgeChange(clientId);
+            }
 
-            // Build first step
-            var step = BuildDialogStep(tree, session.currentNodeId, clientId);
+            DialogStepDto step;
+            using (TalkBuildStepMarker.Auto())
+                step = BuildDialogStep(tree, session.currentNodeId, clientId);
+
+            if (!step.isEnd && step.speakerNpcId == npcId && (step.hasMerchant || step.hasBlacksmith))
+            {
+                using var marker = TalkServicesMarker.Auto();
+                if (step.hasMerchant)
+                    SendMerchantShopSnapshotToClient(clientId, npc);
+                if (step.hasBlacksmith)
+                    SendBlacksmithShopSnapshotToClient(clientId, npc);
+            }
             SendDialogStepToClient(clientId, step);
-
-            // T-MERCH01: если NPC является торговцем — сразу отправляем снапшот магазина для правого блока DialogWindow
-            if (npc.IsMerchant)
-            {
-                SendMerchantShopSnapshotToClient(clientId, npc);
-            }
-
-            // T-SMITH01: если NPC является кузнецом — сразу отправляем снапшот кузницы
-            if (npc.IsBlacksmith)
-            {
-                SendBlacksmithShopSnapshotToClient(clientId, npc);
-            }
         }
 
         /// <summary>
@@ -1062,10 +1067,8 @@ namespace ProjectC.Quests
         {
             // T-Q22: mark NPC as talked-to (consumed by polling path for TalkToNpc objectives).
             if (QuestWorld.Instance == null) return;
-            if (!string.IsNullOrEmpty(ev.NpcId))
-            {
-                QuestWorld.Instance.MarkNpcTalked(ev.PlayerId, ev.NpcId);
-            }
+            if (QuestWorld.Instance.MarkNpcTalked(ev.PlayerId, ev.NpcId))
+                BroadcastKnowledgeChange(ev.PlayerId);
         }
 
         // ============================================================
@@ -1285,7 +1288,7 @@ namespace ProjectC.Quests
             SendReputationSnapshotToClient(clientId, snapshot);
             var npcSnapshot = BuildNpcAttitudeSnapshot(clientId);
             SendNpcAttitudeSnapshotToClient(clientId, npcSnapshot);
-            if (debugMode) Debug.Log($"[QuestServer] BroadcastKnowledgeChange: client={clientId}");
+            if (debugMode && ProjectLog.Verbose) Debug.Log($"[QuestServer] BroadcastKnowledgeChange: client={clientId}");
         }
 
         /// <summary>T-Q13: NetworkManager.OnClientConnectedCallback handler. Push initial snapshots новому клиенту.

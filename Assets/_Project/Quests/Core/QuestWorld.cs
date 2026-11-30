@@ -2048,9 +2048,9 @@ namespace ProjectC.Quests
             _npcTalkEvents.Remove(clientId);
         }
 
-        public void MarkNpcTalked(ulong clientId, string npcId)
+        public bool MarkNpcTalked(ulong clientId, string npcId)
         {
-            if (string.IsNullOrEmpty(npcId)) return;
+            if (string.IsNullOrEmpty(npcId)) return false;
 
             if (!_npcTalkEvents.TryGetValue(clientId, out var talkEvents))
             {
@@ -2065,6 +2065,7 @@ namespace ProjectC.Quests
                 _npcTalkedTo[clientId] = set;
             }
             bool needSave = set.Add(npcId); // T-Q18
+            bool knowledgeChanged = !IsNpcKnown(clientId, npcId);
 
             // T-KNOW: unlock NPC knowledge (always — даже если уже был в _npcTalkedTo,
             // чтобы наверняка знание было; idempotent через HashSet)
@@ -2074,13 +2075,16 @@ namespace ProjectC.Quests
             if (Database != null && !string.IsNullOrEmpty(npcId))
             {
                 var npcDef = Database.GetNpc(npcId);
-                if (npcDef != null && npcDef.EffectiveFactionWireId > 0)
+                int wireId = npcDef != null ? npcDef.EffectiveFactionWireId : 0;
+                if (wireId > 0 && wireId <= byte.MaxValue)
                 {
-                    UnlockFactionKnowledge(clientId, npcDef.EffectiveFactionWireId);
+                    knowledgeChanged |= !IsFactionKnown(clientId, wireId);
+                    UnlockFactionKnowledge(clientId, wireId);
                 }
             }
 
-            if (needSave) SavePlayer(clientId);
+            if (needSave || knowledgeChanged) SavePlayer(clientId);
+            return knowledgeChanged;
         }
 
         // ============ T-KNOW: Knowledge ============

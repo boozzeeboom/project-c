@@ -816,26 +816,39 @@ namespace ProjectC.Audio
         {
             if (!_enableCity || _sfxPool == null || voices == null) return;
 
+            // Один проход по дереву мира: имена зон ферм нужны пять раз, а обход
+            // GetComponentsInChildren на 65-МБ сцене недешёвый.
+            var index = new Dictionary<string, Transform>(4096);
+            Transform[] all = _worldRoot != null
+                ? _worldRoot.GetComponentsInChildren<Transform>(true)
+                : System.Array.Empty<Transform>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t == null || index.ContainsKey(t.name)) continue;
+                index[t.name] = t;
+            }
+
             var sites = new List<FarmBarkSite>(6);
-            AddFarm(sites, voices, "Market_zone_farm_0_0", "Farm00", 95f, new[]
+            AddFarm(sites, voices, index, "Market_zone_farm_0_0", "Farm00", 95f, new[]
             {
                 ("Farm00_Ru", 0.30f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.15f),
                 ("Common_Ru", 0.15f), ("Common_En", 0.12f), ("Common_Zh", 0.08f),
             });
-            AddFarm(sites, voices, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
+            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
             {
                 ("Farm01_Ru", 0.35f), ("Farm01_En", 0.25f),
                 ("Common_Ru", 0.22f), ("Common_En", 0.18f),
             });
-            AddFarm(sites, voices, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
+            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
             {
                 ("Farm02_Ko", 0.62f), ("Common_En", 0.18f), ("Common_Ru", 0.12f), ("Common_Zh", 0.08f),
             });
-            AddFarm(sites, voices, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
+            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
             {
                 ("Farm03_Zh", 0.62f), ("Common_Zh", 0.20f), ("Common_En", 0.11f), ("Common_Ru", 0.07f),
             });
-            AddFarm(sites, voices, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
+            AddFarm(sites, voices, index, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
             {
                 ("Farm04_Zh", 0.28f), ("Farm04_Ko", 0.22f), ("Farm04_En", 0.14f),
                 ("Common_Zh", 0.14f), ("Common_En", 0.12f), ("Common_Ru", 0.10f),
@@ -851,10 +864,10 @@ namespace ProjectC.Audio
         }
 
         private void AddFarm(List<FarmBarkSite> sites, Dictionary<string, AudioClip[]> voices,
-            string zoneName, string bankPrefix, float radius,
+            Dictionary<string, Transform> index, string zoneName, string bankPrefix, float radius,
             (string Bank, float Weight)[] banks)
         {
-            Transform anchor = ResolveWorldTransform(zoneName);
+            Transform anchor = ResolveWorldTransform(zoneName, index);
             if (anchor == null) return;
 
             var day = new List<BarkBank>(banks.Length);
@@ -1110,19 +1123,11 @@ namespace ProjectC.Audio
         /// T-SOUND10: ищем объект сцены по имени на любой глубине (фермы лежат под Primum_farms).
         /// Возвращает реальный Transform — эмиттеры ферм едут вместе с Floating Origin.
         /// </summary>
-        private Transform ResolveWorldTransform(string objectName)
+        private Transform ResolveWorldTransform(string objectName, Dictionary<string, Transform> index)
         {
             if (_worldRoot == null || string.IsNullOrEmpty(objectName)) return null;
-
-            Transform direct = _worldRoot.Find(objectName);
-            if (direct != null) return direct;
-
-            Transform[] all = _worldRoot.GetComponentsInChildren<Transform>(true);
-            for (int i = 0; i < all.Length; i++)
-            {
-                if (all[i] != null && all[i].name == objectName) return all[i];
-            }
-            return null;
+            if (index != null && index.TryGetValue(objectName, out Transform found)) return found;
+            return _worldRoot.Find(objectName);
         }
 
         /// <summary>Папки с репликами: город и общий фон (RU/EN/ZH), ночь, пять ферм.</summary>

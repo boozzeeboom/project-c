@@ -27,7 +27,7 @@ namespace ProjectC.Audio.Tools
         private float _windBase = 0.33f;
         private float _windGust = 0.43f;
         private float _cityBed = 0.2f;
-        private float _portBed = 0.18f;
+        private float _portBed = 0.14f;
 
         // Город/порт.
         private float _cityZoneLoop = 1f;
@@ -50,6 +50,7 @@ namespace ProjectC.Audio.Tools
 
         // Быт города (дома, кафе, стекло, админздание), T-SOUND08.
         private float _cityLifeVolume = 1f;
+        private float _farmVolume = 1f;
 
         // Шаги.
         private float _stepsVolume = 0.25f;
@@ -216,6 +217,7 @@ namespace ProjectC.Audio.Tools
             _menuMusicVolume = _director.MenuMusicVolume;
             _worldMusicVolume = _director.WorldMusicVolume;
             _cityLifeVolume = _director.CityLifeVolume;
+            _farmVolume = _director.FarmVolume;
             if (_ui != null)
             {
                 _uiVolume = _ui.UiVolume;
@@ -253,6 +255,7 @@ namespace ProjectC.Audio.Tools
             _director.MenuMusicVolume = _menuMusicVolume;
             _director.WorldMusicVolume = _worldMusicVolume;
             _director.CityLifeVolume = _cityLifeVolume;
+            _director.FarmVolume = _farmVolume;
         }
 
         private void ApplyUi()
@@ -324,11 +327,14 @@ namespace ProjectC.Audio.Tools
             Section("Город");
             _cityBed = Slider("Постель 2D", _cityBed, 0f, 1f);
             _cityLifeVolume = Slider("Быт домов ×", _cityLifeVolume, 0f, 2f);
+            _farmVolume = Slider("Фермы ×", _farmVolume, 0f, 2f);
             _cityZoneLoop = Slider("Зоны: петли ×", _cityZoneLoop, 0f, 3f);
             _cityZoneOneShot = Slider("Зоны: разговоры ×", _cityZoneOneShot, 0f, 3f);
             _crowdVolume = Slider("Реплики NPC ×", _crowdVolume, 0f, 3f);
             GUILayout.Label(_director != null
                 ? "домов: " + _director.CityHouseCount + ", эмиттеров " + _director.CityLifeAssigned +
+                  "  ·  ферм " + _director.FarmCount + "/" + _director.FarmActiveCount +
+                  "  ·  банков " + _director.CrowdBankCount + "/" + _director.CrowdNightBankCount +
                   "  ·  ночь " + (_director.NightFactor * 100f).ToString("0") + "%"
                 : "быт: ждём мир", _hintStyle);
 
@@ -484,6 +490,7 @@ namespace ProjectC.Audio.Tools
             Set("menuMusicVolume", _menuMusicVolume);
             Set("worldMusicVolume", _worldMusicVolume);
             Set("cityLifeVolume", _cityLifeVolume);
+            Set("farmVolume", _farmVolume);
             Set("stepsVolume", _stepsVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
@@ -529,6 +536,7 @@ namespace ProjectC.Audio.Tools
             _menuMusicVolume = Get("menuMusicVolume", _menuMusicVolume);
             _worldMusicVolume = Get("worldMusicVolume", _worldMusicVolume);
             _cityLifeVolume = Get("cityLifeVolume", _cityLifeVolume);
+            _farmVolume = Get("farmVolume", _farmVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
@@ -560,7 +568,7 @@ namespace ProjectC.Audio.Tools
             _windBase = 0.33f;
             _windGust = 0.43f;
             _cityBed = 0.2f;
-            _portBed = 0.18f;
+            _portBed = 0.14f;
             _cityZoneLoop = 1f;
             _cityZoneOneShot = 1f;
             _portZoneLoop = 1f;
@@ -575,6 +583,7 @@ namespace ProjectC.Audio.Tools
             _menuMusicVolume = 0.30f;
             _worldMusicVolume = 0.35f;
             _cityLifeVolume = 1f;
+            _farmVolume = 1f;
             _stepsVolume = 0.25f;
             _uiVolume = 0.5f;
             _hoverGain = 0.5f;

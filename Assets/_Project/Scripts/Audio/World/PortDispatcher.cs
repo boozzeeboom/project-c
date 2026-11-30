@@ -18,8 +18,8 @@ namespace ProjectC.Audio
         private AudioClip[] _chimes = System.Array.Empty<AudioClip>();
         private AudioClip[] _lines = System.Array.Empty<AudioClip>();
         private float _master = 1f;
-        private float _voiceVolume = 0.5f;
-        private float _chimeVolume = 0.4f;
+        private float _voiceVolume = 0.3f;
+        private float _chimeVolume = 0.22f;
         private bool _announcing;
         private float _next;
 
@@ -74,29 +74,33 @@ namespace ProjectC.Audio
                 source.loop = false;
                 source.spatialBlend = 1f;
                 source.dopplerLevel = 0f;
-                source.rolloffMode = AudioRolloffMode.Linear;
-                source.minDistance = 24f;
-                source.maxDistance = 720f;
+                // T-SOUND10: порт — небольшой местный аэродром: объявление слышно у своих падов,
+                // а не на пол-станции. Дальность и громкость сильно срезаны.
+                source.rolloffMode = AudioRolloffMode.Logarithmic;
+                source.minDistance = 8f;
+                source.maxDistance = 190f;
                 source.volume = 1f;
                 source.priority = 96;
 
                 var lowPass = speakerObject.AddComponent<AudioLowPassFilter>();
-                lowPass.cutoffFrequency = 3200f;
+                lowPass.cutoffFrequency = 2600f;
                 lowPass.lowpassResonanceQ = 0.6f;
 
+                // Вместо ангарного эха большой станции — короткий «жестяной» отзвук
+                // динамика над падом.
                 var reverb = speakerObject.AddComponent<AudioReverbFilter>();
-                reverb.reverbPreset = AudioReverbPreset.Hangar;
-                reverb.dryLevel = -600f;
-                reverb.room = -400f;
-                reverb.roomHF = -1800f;
-                reverb.decayTime = 4.2f;
-                reverb.decayHFRatio = 0.6f;
-                reverb.reflectionsLevel = -1400f;
-                reverb.reflectionsDelay = 0.05f;
-                reverb.reverbLevel = -500f;
-                reverb.reverbDelay = 0.06f;
-                reverb.diffusion = 92f;
-                reverb.density = 88f;
+                reverb.reverbPreset = AudioReverbPreset.Room;
+                reverb.dryLevel = -120f;
+                reverb.room = -1700f;
+                reverb.roomHF = -3400f;
+                reverb.decayTime = 0.9f;
+                reverb.decayHFRatio = 0.5f;
+                reverb.reflectionsLevel = -2600f;
+                reverb.reflectionsDelay = 0.012f;
+                reverb.reverbLevel = -2600f;
+                reverb.reverbDelay = 0.02f;
+                reverb.diffusion = 60f;
+                reverb.density = 55f;
 
                 _speakers[i] = source;
             }
@@ -116,7 +120,7 @@ namespace ProjectC.Audio
             }
             if (Time.time < _next) return;
 
-            _next = Time.time + Mathf.Lerp(38f, 15f, Mathf.Clamp01(portWeight)) + Random.Range(0f, 8f);
+            _next = Time.time + Mathf.Lerp(80f, 45f, Mathf.Clamp01(portWeight)) + Random.Range(0f, 12f);
             StartCoroutine(AnnounceRoutine());
         }
 
@@ -160,16 +164,16 @@ namespace ProjectC.Audio
             {
                 speaker.PlayOneShot(line, _voiceVolume * _master);
 
-                // Эхо-повтор на соседнем терминале — объявление «разносится» по станции.
-                if (_speakers.Length > 1 && Random.value < 0.45f)
+                // Лёгкий повтор с соседнего динамика — редко и тихо, без «эха большого зала».
+                if (_speakers.Length > 1 && Random.value < 0.18f)
                 {
-                    yield return new WaitForSeconds(Random.Range(0.35f, 0.9f));
+                    yield return new WaitForSeconds(Random.Range(0.12f, 0.28f));
                     int second = FindSpeaker(0, first);
                     AudioSource echo = _speakers[second];
                     if (echo != null)
                     {
                         echo.pitch = Random.Range(0.985f, 1.015f);
-                        echo.PlayOneShot(line, _voiceVolume * 0.55f * _master);
+                        echo.PlayOneShot(line, _voiceVolume * 0.22f * _master);
                     }
                 }
             }

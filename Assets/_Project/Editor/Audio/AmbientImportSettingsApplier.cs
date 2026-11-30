@@ -18,6 +18,7 @@ namespace ProjectC.Editor.Audio
         private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
         private const string MusicRoot = "Assets/_Project/Resources/Audio/Music";
         private const string BarkFolderMarker = "/Barks/";
+        private const string VoiceFolderMarker = "/Voices/";
 
         private static readonly string[] LoopMarkers =
         {
@@ -64,7 +65,9 @@ namespace ProjectC.Editor.Audio
                 if (importer == null) continue;
 
                 bool isLoop = ContainsAny(path, LoopMarkers);
-                bool isBark = path.Contains(BarkFolderMarker) || path.Contains("/BarksNight/");
+                // T-SOUND10: /Voices/ — короткие реплики толпы и ферм, грузятся как Barks.
+                bool isBark = path.Contains(BarkFolderMarker) || path.Contains("/BarksNight/") ||
+                              path.Contains(VoiceFolderMarker);
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.loadType = isLoop

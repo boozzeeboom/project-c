@@ -4,9 +4,11 @@ using UnityEngine;
 namespace ProjectC.Audio
 {
     /// <summary>
-    /// Голоса реальной толпы PRIMUM (T-SOUND03): изредка берёт NPC рядом со слушателем
-    /// и проигрывает короткую реплику в его точке. Частота растёт с AliveCount, поэтому
-    /// густой рынок звучит чаще пустой улицы. Источники — общий <see cref="WorldSfxPool"/>.
+    /// Голоса реальной толпы PRIMUM (T-SOUND03, переработано в T-SOUND10).
+    /// Берёт NPC рядом со слушателем и проигрывает короткую реплику в его точке.
+    /// Реплики разложены по банкам (RU/EN/ZH + общий «жизнь над облаками»), выбор банка
+    /// взвешенный; один и тот же клип не повторяется подряд, поэтому «один и тот же смех»
+    /// больше не звучит по кругу.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CrowdBarkEmitter : MonoBehaviour
@@ -14,8 +16,8 @@ namespace ProjectC.Audio
         private const float BarkRadius = 38f;
 
         private WorldSfxPool _pool;
-        private AudioClip[] _clips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _nightClips = System.Array.Empty<AudioClip>();
+        private BarkBank[] _dayBanks = System.Array.Empty<BarkBank>();
+        private BarkBank[] _nightBanks = System.Array.Empty<BarkBank>();
         private PrimumNpcCrowdDirector _crowd;
         private float _master = 1f;
         private float _volume = 1f;
@@ -23,9 +25,12 @@ namespace ProjectC.Audio
         private float _nightTarget;
         private float _nextBark;
         private float _nextCrowdScan;
+        private AudioClip _lastClip;
 
-        public int ClipCount => _clips.Length;
-        public int NightClipCount => _nightClips.Length;
+        public int ClipCount => CountClips(_dayBanks);
+        public int NightClipCount => CountClips(_nightBanks);
+        public int BankCount => CountBanks(_dayBanks);
+        public int NightBankCount => CountBanks(_nightBanks);
 
         /// <summary>0 — день, 1 — ночь: тише, реже, ниже и другой набор реплик.</summary>
         public float NightFactor
@@ -46,24 +51,25 @@ namespace ProjectC.Audio
             set => _master = Mathf.Max(0f, value);
         }
 
-        public void Initialize(WorldSfxPool pool, AudioClip[] clips, AudioClip[] nightClips, float master)
+        public void Initialize(WorldSfxPool pool, BarkBank[] dayBanks, BarkBank[] nightBanks, float master)
         {
             _pool = pool;
-            SetClips(clips, nightClips);
+            SetBanks(dayBanks, nightBanks);
             _master = Mathf.Max(0f, master);
             _nextBark = Time.time + Random.Range(1f, 3f);
         }
 
-        internal void SetClips(AudioClip[] clips, AudioClip[] nightClips)
+        public void SetBanks(BarkBank[] dayBanks, BarkBank[] nightBanks)
         {
-            _clips = clips ?? System.Array.Empty<AudioClip>();
-            _nightClips = nightClips ?? System.Array.Empty<AudioClip>();
+            _dayBanks = dayBanks ?? System.Array.Empty<BarkBank>();
+            _nightBanks = nightBanks ?? System.Array.Empty<BarkBank>();
+            _lastClip = null;
         }
 
         public void Tick(Vector3 listenerPosition, float cityWeight)
         {
             _night = Mathf.MoveTowards(_night, _nightTarget, Time.deltaTime * 0.3f);
-            if (_pool == null || _clips.Length == 0) return;
+            if (_pool == null || ClipCount == 0) return;
 
             if (cityWeight <= 0.05f)
             {
@@ -89,7 +95,6 @@ namespace ProjectC.Audio
             float radius = BarkRadius * Mathf.Lerp(1f, 0.62f, night);
             float sqrRadius = radius * radius;
             float volumeScale = Mathf.Lerp(1f, 0.45f, night);
-            AudioClip[] bank = night >= 0.5f && _nightClips.Length > 0 ? _nightClips : _clips;
             int played = 0;
             int count = npcs.Count;
             int start = Random.Range(0, count);
@@ -102,13 +107,95 @@ namespace ProjectC.Audio
                 Vector3 position = npc.transform.position;
                 if (Vector3.SqrMagnitude(position - listenerPosition) > sqrRadius) continue;
 
-                _pool.PlayAt(position + Vector3.up * 1.6f,
-                    bank[Random.Range(0, bank.Length)],
+                AudioClip clip = PickClip(night);
+                if (clip == null) continue;
+
+                _pool.PlayAt(position + Vector3.up * 1.6f, clip,
                     Mathf.Clamp01(Random.Range(0.55f, 0.85f) * _volume * _master * volumeScale),
                     radius,
                     night >= 0.5f ? Random.Range(0.85f, 0.98f) : Random.Range(0.9f, 1.12f));
                 played++;
             }
+        }
+
+        /// <summary>
+        /// Ночь: ночной банк 60 % + общий/дневной 40 % — ночью город не замолкает совсем,
+        /// но говорит другими репликами. Днём — взвешенный выбор между языками.
+        /// </summary>
+        private AudioClip PickClip(float night)
+        {
+            BarkBank[] banks = night >= 0.5f && NightClipCount > 0 ? _nightBanks : _dayBanks;
+            AudioClip clip = PickFrom(banks);
+            if (clip != null && night >= 0.5f && NightClipCount > 0 && Random.value < 0.4f)
+                clip = PickFrom(_dayBanks) ?? clip;
+            return clip;
+        }
+
+        private AudioClip PickFrom(BarkBank[] banks)
+        {
+            if (banks == null || banks.Length == 0) return null;
+
+            float total = 0f;
+            for (int i = 0; i < banks.Length; i++)
+            {
+                if (banks[i].HasClips) total += banks[i].Weight;
+            }
+            if (total <= 0f)
+            {
+                for (int i = 0; i < banks.Length; i++)
+                {
+                    if (!banks[i].HasClips) continue;
+                    return Take(banks[i].Clips);
+                }
+                return null;
+            }
+
+            float roll = Random.value * total;
+            int lastNonEmpty = -1;
+            for (int i = 0; i < banks.Length; i++)
+            {
+                if (!banks[i].HasClips) continue;
+                lastNonEmpty = i;
+                roll -= banks[i].Weight;
+                if (roll <= 0f) return Take(banks[i].Clips);
+            }
+            return lastNonEmpty >= 0 ? Take(banks[lastNonEmpty].Clips) : null;
+        }
+
+        /// <summary>Берёт клип, избегая повтора того же самого подряд.</summary>
+        private AudioClip Take(AudioClip[] clips)
+        {
+            if (clips == null || clips.Length == 0) return null;
+            if (clips.Length == 1) return clips[0];
+
+            AudioClip picked = null;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                picked = clips[Random.Range(0, clips.Length)];
+                if (picked != _lastClip) break;
+            }
+            _lastClip = picked;
+            return picked;
+        }
+
+        private static int CountClips(BarkBank[] banks)
+        {
+            int total = 0;
+            for (int i = 0; i < banks.Length; i++)
+            {
+                if (banks[i].HasClips) total += banks[i].Clips.Length;
+            }
+            return total;
+        }
+
+        private static int CountBanks(BarkBank[] banks)
+        {
+            int total = 0;
+            for (int i = 0; i < banks.Length; i++)
+            {
+                if (banks[i].HasClips) total++;
+            }
+            return total;
         }
     }
 }

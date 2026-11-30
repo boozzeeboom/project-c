@@ -35,6 +35,7 @@ namespace ProjectC.Editor.Audio
             float menuMusic = PlayerPrefs.GetFloat(Prefix + "menuMusicVolume", 0.30f);
             float worldMusic = PlayerPrefs.GetFloat(Prefix + "worldMusicVolume", 0.35f);
             float cityLife = PlayerPrefs.GetFloat(Prefix + "cityLifeVolume", 1f);
+            float farm = PlayerPrefs.GetFloat(Prefix + "farmVolume", 1f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
@@ -52,6 +53,8 @@ namespace ProjectC.Editor.Audio
                 if (worldProperty != null) worldProperty.floatValue = worldMusic;
                 SerializedProperty lifeProperty = serialized.FindProperty("_cityLifeVolume");
                 if (lifeProperty != null) lifeProperty.floatValue = cityLife;
+                SerializedProperty farmProperty = serialized.FindProperty("_farmVolume");
+                if (farmProperty != null) farmProperty.floatValue = farm;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
@@ -59,6 +62,7 @@ namespace ProjectC.Editor.Audio
                           ", menuMusic = " + menuMusic.ToString("0.000") +
                           ", worldMusic = " + worldMusic.ToString("0.000") +
                           ", cityLife = " + cityLife.ToString("0.000") +
+                          ", farm = " + farm.ToString("0.000") +
                           "; сцена помечена изменённой (Ctrl+S).");
             }
             else
@@ -99,7 +103,7 @@ namespace ProjectC.Editor.Audio
                 "exists", "masterListener", "mixMaster", "windBase", "windGust", "cityBed", "portBed",
                 "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
-                "menuMusicVolume", "worldMusicVolume", "cityLifeVolume",
+                "menuMusicVolume", "worldMusicVolume", "cityLifeVolume", "farmVolume",
                 "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
@@ -118,6 +122,7 @@ namespace ProjectC.Editor.Audio
                    " thrusterGain=" + Get("thrusterGain") +
                    " menuMusic=" + Get("menuMusicVolume") + " worldMusic=" + Get("worldMusicVolume") +
                    " cityLife=" + Get("cityLifeVolume") +
+                   " farm=" + Get("farmVolume") +
                    " steps=" + Get("stepsVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +

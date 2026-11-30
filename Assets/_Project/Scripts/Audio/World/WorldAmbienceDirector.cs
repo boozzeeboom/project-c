@@ -55,6 +55,7 @@ namespace ProjectC.Audio
 
         [Header("Быт города")]
         [SerializeField, Range(0f, 2f)] private float _cityLifeVolume = 1f;
+        [SerializeField, Range(0f, 2f)] private float _farmVolume = 1f;
 
         [Header("Громкость")]
         [Tooltip("Локальный мастер эмбиента. Общая громкость игры идёт отдельно через AudioListener.volume.")]
@@ -84,6 +85,7 @@ namespace ProjectC.Audio
         private ShipFlyoverAudio _flyover;
         private WorldSfxPool _sfxPool;
         private CrowdBarkEmitter _crowdBarks;
+        private FarmBarkEmitter _farmBarks;
         private CityLifeAudio _cityLife;
         private ShipAntiGravityAudio _antiGravity;
         private ShipController _antiGravityShip;
@@ -244,7 +246,6 @@ namespace ProjectC.Audio
                             using (_buildCityLifeMarker.Auto()) built = _cityLife.BuildEmitterBatch(2);
                         } while (!built);
                     }
-                    CreateCrowdBarks(cityChatter.ToArray(), System.Array.Empty<AudioClip>());
                 }
 
                 if (_enablePort)
@@ -271,16 +272,28 @@ namespace ProjectC.Audio
 
                 if (_enableCity && _sfxPool != null)
                 {
-                    var dayBank = new List<AudioClip>(122);
-                    var nightBank = new List<AudioClip>(20);
-                    yield return LoadWorldClips(scene, CrowdDayPaths(), dayBank);
+                    // T-SOUND10: реплики — по банкам языков (RU/EN/ZH) и темам, а не 120
+                    // питч-копий десяти клипов: именно копии и давали повторяющийся смех.
+                    var voices = new Dictionary<string, AudioClip[]>(20);
+                    yield return LoadVoiceFolders(scene, voices);
                     if (!CanLoadWorldClips(scene)) yield break;
-                    dayBank.AddRange(cityChatter);
-                    var dayClips = dayBank.ToArray();
-                    using (_buildCrowdDayMarker.Auto()) CreateCrowdBarks(dayClips, System.Array.Empty<AudioClip>());
-                    yield return LoadWorldClips(scene, ClipPaths("City/BarksNight/Amb_City_Night_", 20), nightBank);
-                    if (!CanLoadWorldClips(scene)) yield break;
-                    using (_buildCrowdNightMarker.Auto()) CreateCrowdBarks(dayClips, nightBank.ToArray());
+
+                    var cityDay = new List<BarkBank>(8);
+                    AddBank(cityDay, voices, "Common_Ru", 0.18f);
+                    AddBank(cityDay, voices, "City_Ru", 0.27f);
+                    AddBank(cityDay, voices, "Common_En", 0.14f);
+                    AddBank(cityDay, voices, "City_En", 0.21f);
+                    AddBank(cityDay, voices, "Common_Zh", 0.09f);
+                    AddBank(cityDay, voices, "City_Zh", 0.11f);
+                    if (cityChatter.Count > 0) cityDay.Add(new BarkBank(cityChatter.ToArray(), 0.08f));
+
+                    var cityNight = new List<BarkBank>(4);
+                    AddBank(cityNight, voices, "Night_Ru", 0.27f);
+                    AddBank(cityNight, voices, "Night_En", 0.21f);
+                    AddBank(cityNight, voices, "Night_Zh", 0.12f);
+
+                    using (_buildCrowdDayMarker.Auto()) CreateCrowdBarks(cityDay.ToArray(), cityNight.ToArray());
+                    using (_buildCrowdNightMarker.Auto()) CreateFarmBarks(voices);
                 }
             }
             finally
@@ -296,6 +309,8 @@ namespace ProjectC.Audio
             {
                 Debug.Log("[WorldAmbience] готов: зон " + _zones.Length + ", падов " + _pads.Length +
                           ", реплик толпы " + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
+                          " (банков " + CrowdBankCount + "/" + CrowdNightBankCount + ")" +
+                          ", ферм " + FarmCount +
                           ", линий диспетчера " + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл") +
                           ", музыка " + MenuTrackCount + "меню/" + WorldTrackCount + "мир");
@@ -345,6 +360,8 @@ namespace ProjectC.Audio
                       ", music=" + (MusicInWorld ? "мир" : "меню") +
                       " menu=" + MenuMusicVolume.ToString("0.00") + " world=" + WorldMusicVolume.ToString("0.00") +
                       ", homes=" + CityHouseCount + "/" + CityLifeAssigned +
+                      ", farms=" + FarmCount + "/" + FarmActiveCount +
+                      ", banks=" + CrowdBankCount + "/" + CrowdNightBankCount +
                       ", night=" + NightFactor.ToString("0.00"));
         }
 
@@ -424,8 +441,10 @@ namespace ProjectC.Audio
                 _nightFactor = dayNight != null ? Mathf.Clamp01(1f - dayNight.DayFactor) : 0f;
                 if (_crowdBarks != null) _crowdBarks.NightFactor = _nightFactor;
                 if (_cityLife != null) _cityLife.NightFactor = _nightFactor;
+                if (_farmBarks != null) _farmBarks.NightFactor = _nightFactor;
             }
             if (_cityLife != null) _cityLife.Tick(listenerPosition, cityWeight, deltaTime);
+            if (_farmBarks != null && gameplayActive) _farmBarks.Tick(listenerPosition, deltaTime);
 
             if (gameplayActive && Time.time >= _nextDensityScan)
             {
@@ -497,6 +516,7 @@ namespace ProjectC.Audio
             _pads = System.Array.Empty<Transform>();
             _zones = System.Array.Empty<AmbientZone>();
             _crowdBarks = null;
+            _farmBarks = null;
             _cityLife = null;
             _antiGravity = null;
             _antiGravityShip = null;
@@ -662,6 +682,22 @@ namespace ProjectC.Audio
         public int CityHouseCount => _cityLife != null ? _cityLife.SiteCount : 0;
         public int CityLifeAssigned => _cityLife != null ? _cityLife.AssignedCount : 0;
 
+        /// <summary>T-SOUND10: громкость реплик фермерских поселений.</summary>
+        public float FarmVolume
+        {
+            get => _farmVolume;
+            set
+            {
+                _farmVolume = Mathf.Max(0f, value);
+                if (_farmBarks != null) _farmBarks.Volume = _farmVolume;
+            }
+        }
+
+        public int FarmCount => _farmBarks != null ? _farmBarks.FarmCount : 0;
+        public int FarmActiveCount => _farmBarks != null ? _farmBarks.ActiveCount : 0;
+        public int CrowdBankCount => _crowdBarks != null ? _crowdBarks.BankCount : 0;
+        public int CrowdNightBankCount => _crowdBarks != null ? _crowdBarks.NightBankCount : 0;
+
         public int ZoneCount => _zones.Length;
         public int CrowdBarkCount => _crowdBarks != null ? _crowdBarks.ClipCount : 0;
         public int DispatcherLineCount => _dispatcher != null ? _dispatcher.LineCount : 0;
@@ -683,6 +719,7 @@ namespace ProjectC.Audio
             if (_flyover != null) _flyover.Master = _masterVolume;
             if (_antiGravity != null) _antiGravity.Master = _masterVolume;
             if (_cityLife != null) _cityLife.Master = _masterVolume;
+            if (_farmBarks != null) _farmBarks.Master = _masterVolume;
         }
 
         private float ReadZoneGain(string prefix, bool loop)
@@ -733,7 +770,8 @@ namespace ProjectC.Audio
             if (_windBed == null) _windBed = CreateBed("Bed_Wind", wind, 0.33f);
             if (_windGustBed == null) _windGustBed = CreateBed("Bed_WindGust", wind, 0.43f);
             if (_cityBed == null) _cityBed = CreateBed("Bed_City", Load("Audio/Ambience/City/Amb_City_Walla_Loop_01"), 0.07f);
-            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.18f);
+            // T-SOUND10: порт — местный аэродром, поэтому и 2D-постель тише.
+            if (_portBed == null) _portBed = CreateBed("Bed_Port", Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01"), 0.14f);
         }
 
         private AmbientBed CreateBed(string bedName, AudioClip clip, float volume)
@@ -755,19 +793,100 @@ namespace ProjectC.Audio
             _sfxPool.Initialize(12, _masterVolume);
         }
 
-        private void CreateCrowdBarks(AudioClip[] bank, AudioClip[] nightBank)
+        private void CreateCrowdBarks(BarkBank[] dayBanks, BarkBank[] nightBanks)
         {
-            if (!_enableCity || _sfxPool == null || bank.Length == 0) return;
+            if (!_enableCity || _sfxPool == null || dayBanks == null || dayBanks.Length == 0) return;
             if (_crowdBarks != null)
             {
-                _crowdBarks.SetClips(bank, nightBank);
+                _crowdBarks.SetBanks(dayBanks, nightBanks);
                 return;
             }
 
             var barkObject = new GameObject("CrowdBarks");
             barkObject.transform.SetParent(_container, false);
             _crowdBarks = barkObject.AddComponent<CrowdBarkEmitter>();
-            _crowdBarks.Initialize(_sfxPool, bank, nightBank, _masterVolume);
+            _crowdBarks.Initialize(_sfxPool, dayBanks, nightBanks, _masterVolume);
+        }
+
+        /// <summary>
+        /// T-SOUND10: пять фермерских поселений. Тематика банка задана названием зоны
+        /// в WorldScene_0_0, общий банк «жизнь над облаками» подмешивается всем.
+        /// </summary>
+        private void CreateFarmBarks(Dictionary<string, AudioClip[]> voices)
+        {
+            if (!_enableCity || _sfxPool == null || voices == null) return;
+
+            var sites = new List<FarmBarkSite>(6);
+            AddFarm(sites, voices, "Market_zone_farm_0_0", "Farm00", 95f, new[]
+            {
+                ("Farm00_Ru", 0.30f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.15f),
+                ("Common_Ru", 0.15f), ("Common_En", 0.12f), ("Common_Zh", 0.08f),
+            });
+            AddFarm(sites, voices, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
+            {
+                ("Farm01_Ru", 0.35f), ("Farm01_En", 0.25f),
+                ("Common_Ru", 0.22f), ("Common_En", 0.18f),
+            });
+            AddFarm(sites, voices, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
+            {
+                ("Farm02_Ko", 0.62f), ("Common_En", 0.18f), ("Common_Ru", 0.12f), ("Common_Zh", 0.08f),
+            });
+            AddFarm(sites, voices, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
+            {
+                ("Farm03_Zh", 0.62f), ("Common_Zh", 0.20f), ("Common_En", 0.11f), ("Common_Ru", 0.07f),
+            });
+            AddFarm(sites, voices, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
+            {
+                ("Farm04_Zh", 0.28f), ("Farm04_Ko", 0.22f), ("Farm04_En", 0.14f),
+                ("Common_Zh", 0.14f), ("Common_En", 0.12f), ("Common_Ru", 0.10f),
+            });
+
+            if (sites.Count == 0) return;
+
+            var go = new GameObject("FarmBarks");
+            go.transform.SetParent(_container, false);
+            _farmBarks = go.AddComponent<FarmBarkEmitter>();
+            _farmBarks.Initialize(_sfxPool, sites, _masterVolume);
+            _farmBarks.Volume = _farmVolume;
+        }
+
+        private void AddFarm(List<FarmBarkSite> sites, Dictionary<string, AudioClip[]> voices,
+            string zoneName, string bankPrefix, float radius,
+            (string Bank, float Weight)[] banks)
+        {
+            Transform anchor = ResolveWorldTransform(zoneName);
+            if (anchor == null) return;
+
+            var day = new List<BarkBank>(banks.Length);
+            for (int i = 0; i < banks.Length; i++) AddBank(day, voices, banks[i].Bank, banks[i].Weight);
+            if (day.Count == 0) return;
+
+            var night = new List<BarkBank>(4);
+            AddBank(night, voices, "Night_Ru", 0.10f);
+            AddBank(night, voices, "Night_En", 0.07f);
+            AddBank(night, voices, "Night_Zh", 0.04f);
+
+            // Средняя 0_0 — живое торговое поселение: говорит чаще и плотнее остальных ферм.
+            bool busy = bankPrefix == "Farm00";
+            sites.Add(new FarmBarkSite
+            {
+                Name = bankPrefix,
+                Anchor = anchor,
+                Day = day.ToArray(),
+                Night = night.ToArray(),
+                Radius = radius,
+                IntervalMin = busy ? 3f : 5f,
+                IntervalMax = busy ? 8f : 13f,
+                Volume = busy ? 1.1f : 1f,
+            });
+        }
+
+        private static void AddBank(List<BarkBank> list, Dictionary<string, AudioClip[]> voices,
+            string key, float weight)
+        {
+            if (list == null || !voices.TryGetValue(key, out AudioClip[] clips)) return;
+            if (clips == null || clips.Length == 0) return;
+            list.Add(new BarkBank(clips, weight));
         }
 
         /// <summary>T-SOUND08: быт домов и админздания — посуда, кофе, редкое стекло.</summary>
@@ -816,8 +935,8 @@ namespace ProjectC.Audio
         {
             if (!_enablePort) return;
 
-            var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
-                portLoops, 0.34f, null, 0f, Vector2.zero, 1f);
+            var portZone = CreateZone("Port_Concourse", _dockStation, 220f,
+                portLoops, 0.26f, null, 0f, Vector2.zero, 1f);
             AmbientZone ferry = CreateZone("Ferry_Station", _ferryStation, 90f,
                 null, 0f, _clankClips, 0.55f, new Vector2(12f, 30f), 70f);
             var list = new List<AmbientZone>(_zones) { portZone, ferry };
@@ -846,14 +965,6 @@ namespace ProjectC.Audio
         private static IEnumerable<string> ClipPaths(string prefix, int count)
         {
             for (int number = 1; number <= count; number++) yield return $"Audio/Ambience/{prefix}{number:D2}";
-        }
-
-        private static IEnumerable<string> CrowdDayPaths()
-        {
-            const string prefix = "Audio/Ambience/City/Barks/Amb_City_Bark_";
-            for (int number = 1; number <= 40; number++) yield return $"{prefix}{number:D2}";
-            for (int number = 1; number <= 10; number++)
-                for (int variant = 1; variant <= 8; variant++) yield return $"{prefix}{number:D2}_V{variant:D2}";
         }
 
         private static IEnumerable<(string Path, bool IsChime)> DispatchClipPaths()
@@ -993,6 +1104,51 @@ namespace ProjectC.Audio
             Transform found = _worldRoot.Find(path);
             return CreateAnchor(path.Replace('/', '_'),
                 found != null ? _container.InverseTransformPoint(found.position) : fallbackLocal);
+        }
+
+        /// <summary>
+        /// T-SOUND10: ищем объект сцены по имени на любой глубине (фермы лежат под Primum_farms).
+        /// Возвращает реальный Transform — эмиттеры ферм едут вместе с Floating Origin.
+        /// </summary>
+        private Transform ResolveWorldTransform(string objectName)
+        {
+            if (_worldRoot == null || string.IsNullOrEmpty(objectName)) return null;
+
+            Transform direct = _worldRoot.Find(objectName);
+            if (direct != null) return direct;
+
+            Transform[] all = _worldRoot.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name == objectName) return all[i];
+            }
+            return null;
+        }
+
+        /// <summary>Папки с репликами: город и общий фон (RU/EN/ZH), ночь, пять ферм.</summary>
+        private static readonly string[] VoiceFolders =
+        {
+            "City_Ru", "City_En", "City_Zh",
+            "Common_Ru", "Common_En", "Common_Zh",
+            "Night_Ru", "Night_En", "Night_Zh",
+            "Farm00_Ru", "Farm00_En", "Farm00_Zh",
+            "Farm01_Ru", "Farm01_En",
+            "Farm02_Ko",
+            "Farm03_Zh",
+            "Farm04_Zh", "Farm04_Ko", "Farm04_En",
+        };
+
+        /// <summary>Грузит банки по одной папке за кадр, чтобы не было пика на старте.</summary>
+        private IEnumerator LoadVoiceFolders(Scene scene, Dictionary<string, AudioClip[]> voices)
+        {
+            const string root = "Audio/Ambience/Voices/";
+            for (int i = 0; i < VoiceFolders.Length; i++)
+            {
+                yield return null;
+                if (!CanLoadWorldClips(scene)) yield break;
+                AudioClip[] clips = Resources.LoadAll<AudioClip>(root + VoiceFolders[i]);
+                if (clips != null && clips.Length > 0) voices[VoiceFolders[i]] = clips;
+            }
         }
 
         private static Transform[] CollectPads(Transform dockStation)

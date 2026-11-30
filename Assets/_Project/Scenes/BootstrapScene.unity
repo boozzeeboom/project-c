@@ -17699,6 +17699,10 @@ MonoBehaviour:
   _enablePort: 1
   _enableShips: 1
   _enableWind: 1
+  _enableMusic: 1
+  _menuMusicVolume: 0.3
+  _worldMusicVolume: 0.35
+  _cityLifeVolume: 1
   _masterVolume: 0.8
   _cityInnerRadius: 250
   _cityOuterRadius: 650
@@ -21114,7 +21118,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.UI.MainMenu.MainMenuWindow
   mainUxml: {fileID: 0}
   mainUss: {fileID: 0}
-  versionText: 0.2.1
+  versionText: 0.2.20
   changelogUrl: https://raw.githubusercontent.com/boozzeeboom/project-c/main/docs/UI/MainMenu/changelogs.md
   changelogTimeoutSeconds: 8
 --- !u!114 &1567705307

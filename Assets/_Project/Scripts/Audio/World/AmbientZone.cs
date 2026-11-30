@@ -20,6 +20,7 @@ namespace ProjectC.Audio
         private float _oneShotVolume;
         private float _oneShotRadius;
         private float _nextOneShot;
+        private AudioClip _lastOneShot;
         private float _master = 1f;
         private float _loopGain = 1f;
         private float _oneShotGain = 1f;
@@ -150,12 +151,28 @@ namespace ProjectC.Audio
             }
 
             _nextOneShot = Time.time + Random.Range(_oneShotInterval.x, _oneShotInterval.y);
-            AudioClip clip = _oneShots[Random.Range(0, _oneShots.Length)];
+            AudioClip clip = PickOneShot();
             if (clip == null) return;
+            _lastOneShot = clip;
 
             _oneShotSource.pitch = Random.Range(0.96f, 1.04f);
             _oneShotSource.PlayOneShot(clip,
                 Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain * _densityGain));
+        }
+
+        /// <summary>T-SOUND11: не играем один и тот же one-shot два раза подряд.</summary>
+        private AudioClip PickOneShot()
+        {
+            if (_oneShots == null || _oneShots.Length == 0) return null;
+            if (_oneShots.Length == 1) return _oneShots[0];
+
+            AudioClip picked = null;
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                picked = _oneShots[Random.Range(0, _oneShots.Length)];
+                if (picked != null && picked != _lastOneShot) break;
+            }
+            return picked;
         }
     }
 }

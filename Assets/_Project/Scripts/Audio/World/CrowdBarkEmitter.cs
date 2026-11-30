@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectC.World.NpcPrimum;
 using UnityEngine;
 
@@ -26,6 +27,10 @@ namespace ProjectC.Audio
         private float _nextBark;
         private float _nextCrowdScan;
         private AudioClip _lastClip;
+        private readonly Dictionary<AudioClip, float> _playedAt = new Dictionary<AudioClip, float>();
+
+        // Одна и та же фраза не возвращается ~30 секунд, даже если банк небольшой.
+        private const float ClipCooldown = 30f;
 
         public int ClipCount => CountClips(_dayBanks);
         public int NightClipCount => CountClips(_nightBanks);
@@ -90,16 +95,17 @@ namespace ProjectC.Audio
 
             float density = Mathf.Clamp01(_crowd.AliveCount / 300f);
             float night = _night;
-            _nextBark = Time.time + Random.Range(0.8f, 1.9f) / (0.6f + density * (1f - 0.5f * night));
+            _nextBark = Time.time + Random.Range(1.4f, 2.8f) / (0.6f + density * (1f - 0.5f * night));
 
             float radius = BarkRadius * Mathf.Lerp(1f, 0.62f, night);
             float sqrRadius = radius * radius;
             float volumeScale = Mathf.Lerp(1f, 0.45f, night);
             int played = 0;
+            int maxVoices = Random.value < 0.7f ? 1 : 2;
             int count = npcs.Count;
             int start = Random.Range(0, count);
 
-            for (int i = 0; i < count && played < 2; i++)
+            for (int i = 0; i < count && played < maxVoices; i++)
             {
                 PrimumCrowdNpc npc = npcs[(start + i) % count];
                 if (npc == null || !npc.isActiveAndEnabled) continue;
@@ -162,19 +168,44 @@ namespace ProjectC.Audio
             return lastNonEmpty >= 0 ? Take(banks[lastNonEmpty].Clips) : null;
         }
 
-        /// <summary>Берёт клип, избегая повтора того же самого подряд.</summary>
+        /// <summary>
+        /// Берёт клип с «остыванием»: не только не тот же подряд, но и вообще не игранный
+        /// последние 30 секунд. Если весь банк на кулдауне — берём самый давний.
+        /// </summary>
         private AudioClip Take(AudioClip[] clips)
         {
             if (clips == null || clips.Length == 0) return null;
             if (clips.Length == 1) return clips[0];
 
             AudioClip picked = null;
-            for (int attempt = 0; attempt < 4; attempt++)
+            float now = Time.time;
+            for (int attempt = 0; attempt < 16; attempt++)
             {
-                picked = clips[Random.Range(0, clips.Length)];
-                if (picked != _lastClip) break;
+                AudioClip candidate = clips[Random.Range(0, clips.Length)];
+                if (candidate == null || candidate == _lastClip) continue;
+                if (_playedAt.TryGetValue(candidate, out float played) && now - played < ClipCooldown)
+                    continue;
+                picked = candidate;
+                break;
             }
+
+            if (picked == null)
+            {
+                float oldest = float.MaxValue;
+                for (int i = 0; i < clips.Length; i++)
+                {
+                    AudioClip candidate = clips[i];
+                    if (candidate == null) continue;
+                    float played = _playedAt.TryGetValue(candidate, out float time) ? time : -1000f;
+                    if (played >= oldest) continue;
+                    oldest = played;
+                    picked = candidate;
+                }
+            }
+
+            if (picked == null) return null;
             _lastClip = picked;
+            _playedAt[picked] = now;
             return picked;
         }
 

@@ -208,7 +208,7 @@ namespace ProjectC.Audio
                     yield return LoadWorldClips(scene, ClipPaths("City/Amb_City_Walla_Loop_", 2), walla);
                     yield return LoadWorldClips(scene, ClipPaths("City/Amb_City_Chatter_", 2), cityChatter);
                     if (!CanLoadWorldClips(scene)) yield break;
-                    using (_buildCityZonesMarker.Auto()) CreateCityZones(walla.ToArray(), cityChatter.ToArray());
+                    using (_buildCityZonesMarker.Auto()) CreateCityZones(walla.ToArray());
                 }
 
                 if (_enablePort)
@@ -960,7 +960,7 @@ namespace ProjectC.Audio
             _antiGravityThrusterClip = Load("Audio/Ambience/Ships/Amb_Ship_Thruster_Loop_01");
         }
 
-        private void CreateCityZones(AudioClip[] walla, AudioClip[] chatter)
+        private void CreateCityZones(AudioClip[] walla)
         {
             if (!_enableCity) return;
 
@@ -969,16 +969,16 @@ namespace ProjectC.Audio
             var zones = new List<AmbientZone>(5);
             zones.Add(CreateZone("City_MainMarket",
                 ResolveAnchor("Primum/MarketZone_Primium", new Vector3(40096.5f, 2510f, 40140.6f)),
-                140f, PickLoop(walla, 0), 0.34f, chatter, 0.8f, new Vector2(5f, 12f), 95f));
+                140f, PickLoop(walla, 0), 0.34f, null, 0f, Vector2.zero, 1f));
             zones.Add(CreateZone("City_TradeAlley",
                 ResolveAnchor("Primum_roads/Торговая аллея-3", new Vector3(40130.7f, 2481f, 40021.3f)),
-                120f, PickLoop(walla, 1), 0.32f, chatter, 0.76f, new Vector2(6f, 14f), 90f));
+                120f, PickLoop(walla, 1), 0.32f, null, 0f, Vector2.zero, 1f));
             zones.Add(CreateZone("City_FerryAlley",
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
-                110f, PickLoop(walla, 0), 0.30f, chatter, 0.7f, new Vector2(7f, 16f), 85f));
+                110f, PickLoop(walla, 0), 0.30f, null, 0f, Vector2.zero, 1f));
             zones.Add(CreateZone("City_FarmMarket",
                 ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
-                130f, PickLoop(walla, 1), 0.33f, chatter, 0.78f, new Vector2(5f, 13f), 92f));
+                130f, PickLoop(walla, 1), 0.33f, null, 0f, Vector2.zero, 1f));
 
             _zones = zones.ToArray();
         }

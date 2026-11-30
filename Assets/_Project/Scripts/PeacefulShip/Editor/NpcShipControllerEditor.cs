@@ -210,6 +210,7 @@ namespace ProjectC.PeacefulShip.EditorTools
             {
                 EditorGUI.indentLevel++;
                 DrawProp("avoidSeparateSpeed");
+                DrawProp("trafficLookAheadSec");
                 DrawProp("avoidSeparateTime");
                 DrawProp("avoidStopTime");
                 DrawProp("avoidBackOffSpeed");

@@ -131,7 +131,9 @@ namespace ProjectC.PeacefulShip.Network
             {
                 if (kv.Key == npcId) continue;
                 if (now - kv.Value.at > WallSlotExpireSec) { staleId = kv.Key; hasStale = true; continue; }
-                if (Vector3.Distance(kv.Value.pos, pos) <= radius) return false;
+                var holder = NpcShipZoneRegistry.Get(kv.Key);
+                Vector3 occupied = holder != null ? holder.transform.position : kv.Value.pos;
+                if ((occupied - pos).sqrMagnitude <= radius * radius) return false;
             }
             if (hasStale) _wallSlots.Remove(staleId);
             _wallSlots[npcId] = (pos, now);
@@ -151,6 +153,7 @@ namespace ProjectC.PeacefulShip.Network
             // T-NS-MESH01: один раз за сдвиг (не per-ship): меш-кэш протух,
             // следующий запрос перестроит резолвом живых трансформов.
             Core.PeakRegistry.InvalidateMeshCache();
+            NpcShipZoneRegistry.InvalidateCells();
             if (_wallSlots.Count > 0)
             {
                 var keys = new List<ulong>(_wallSlots.Keys);

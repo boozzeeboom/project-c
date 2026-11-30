@@ -67,6 +67,7 @@ namespace ProjectC.PeacefulShip.Core
             Vector2 perp = PerpDir(a, b);
             var layers = new List<Vector3>(discs.Count * GatesPerDisc);
             var layerOf = new List<int>(discs.Count * GatesPerDisc);
+            var sectorOf = new List<int>(discs.Count * GatesPerDisc);
             for (int i = 0; i < discs.Count; i++)
             {
                 float rr = discs[i].r + gateMargin;
@@ -80,6 +81,7 @@ namespace ProjectC.PeacefulShip.Core
                     if (gateValid != null && !gateValid(gate)) continue;
                     layers.Add(gate);
                     layerOf.Add(i);
+                    sectorOf.Add(g);
                     added++;
                 }
                 if (added == 0) { failReason = "layer-empty"; return false; }
@@ -114,7 +116,14 @@ namespace ProjectC.PeacefulShip.Core
                 for (int v = 1; v <= n; v++)
                 {
                     int vl = layerOf[v - 1];
-                    if (vl <= ul) continue;
+                    if (vl < ul) continue;
+                    if (vl == ul) {
+                        int sectorGap = Math.Abs(sectorOf[u - 1] - sectorOf[v - 1]);
+                        sectorGap = Math.Min(sectorGap, GatesPerDisc - sectorGap);
+                        // ±1 — обычный шаг по кольцу; ±2 перекрывает один выпавший
+                        // (зарытый/занятый) гейт. Хорда через диск всё равно режется legClear.
+                        if (sectorGap > 2) continue;
+                    }
                     if (vl > ul + 2) continue;
                     if (closed[v]) continue;
                     if (!legClear(up, layers[v - 1])) continue;
@@ -158,7 +167,7 @@ namespace ProjectC.PeacefulShip.Core
             // Развод встречных: чётные тянет в одну сторону кольца, нечётных — в другую.
             Vector2 off = new Vector2(gate.x - disc.c.x, gate.z - disc.c.z);
             if (off.sqrMagnitude > 0.001f)
-                cost += -paritySide * Vector2.Dot(off.normalized, perp) * 50f;
+                cost += (1f - Mathf.Clamp(paritySide * Vector2.Dot(off.normalized, perp), -1f, 1f)) * 50f;
             if (hotspot != null) cost += hotspot(gate);
             return cost;
         }

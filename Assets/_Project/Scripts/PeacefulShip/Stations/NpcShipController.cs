@@ -411,6 +411,12 @@ namespace ProjectC.PeacefulShip.Stations
 
         [Tooltip("Интервал поиска конфликтов, с. Фазы NPC разнесены, чтобы не собирать все проверки в один FixedUpdate.")]
         [Min(0.02f)] [SerializeField] private float avoidanceCheckInterval = 0.1f;
+        [Tooltip("Горизонт прогноза сближения (с). Ноль отключает упреждающий манёвр.")]
+        [Range(0f, 15f)] [SerializeField] private float trafficLookAheadSec = 8f;
+        private bool _trafficSampleDue;
+        private float _trafficTurn;
+        private float _trafficScale = 1f;
+        private Vector3 _trafficIntent;
 
         private float _avoidCooldownUntil;
         private float _nextAvoidanceCheckAt;
@@ -439,6 +445,9 @@ namespace ProjectC.PeacefulShip.Stations
         private Vector3 _avoidWallDir;
         private bool _avoidHasWallDir;
         private Vector3 _escapeDir; // T-NS-BZ07: raycast-computed escape direction
+        private static readonly float[] SeparationAngles = { 0f, 40f, -40f, 75f, -75f, 90f, -90f };
+        private Vector3 _separationVelocity;
+        private float _nextSeparationAt;
 
         // PAD-ASSIGN-THROTTLE: не долбим диспетчер каждый FixedUpdate
         private float _lastPadAssignAttemptTime = float.MinValue;
@@ -682,7 +691,7 @@ namespace ProjectC.PeacefulShip.Stations
         private float _nextCruiseWatchdogCheckAt;
         private float _wallCooldownUntil;
         // T-NS-WF18: мин. клиренс с прошлого скана (для скорости по просвету).
-        private float _wallMinClear = float.MaxValue;
+        private float _wallCourseClear = float.MaxValue;
         // T-NS-WF17: retreat из вогнутой ловушки (server-only, относительное — F8-safe).
         [Tooltip("Разворот азимута в обходе (град), при котором без приближения — ловушка, идём назад.")]
         [Min(90f)] [SerializeField] private float wallRetreatTurnDeg = 180f;
@@ -790,6 +799,18 @@ namespace ProjectC.PeacefulShip.Stations
         /// Здания имеют виртуальный приоритет 0 (ниже любого корабля).
         /// </summary>
         public uint AvoidancePriority => (uint)npcInstanceId;
+        internal Vector3 TrafficVelocityFor(NpcShipController observer) {
+            if (!IsPlayerControlled && observer != null && npcInstanceId > observer.NpcInstanceId
+                && (_trafficScale < 1f || _trafficTurn != 0f) && _trafficIntent.sqrMagnitude > 0.01f
+                && Vector3.Dot(_trafficIntent, observer._trafficIntent) <= 0f) return _trafficIntent;
+            var body = Body;
+            return body != null ? body.linearVelocity : Vector3.zero;
+        }
+        private bool IsTravelMode => CurrentMode == NavMode.Cruising || CurrentMode == NavMode.WallFollow
+            || CurrentMode == NavMode.GateApproach || CurrentMode == NavMode.CorridorLeg;
+        private bool CanSeparateFor(NpcShipController requester) => !IsPlayerControlled && useNewNavTick
+            && ((IsTravelMode && _wallWaitStartedAt <= 0f && Time.time >= _avoidCooldownUntil)
+                || (CurrentMode == NavMode.Avoiding && _avoidOther == requester));
 
         private NpcProximityZone _proximityZone;
         private bool _proximityZoneResolved;
@@ -917,9 +938,8 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-AVOID4: cooldown после манёвра — летим прямо, не дребезжим Avoiding↔Cruising.
             // T-NS-WF02: ship-to-ship проверка расширена на WallFollow (расход за хребтом).
             // Корабль важнее горы: EnterAvoid из WallFollow, _resumeMode помнит WallFollow.
-            if ((CurrentMode == NavMode.Lifting || CurrentMode == NavMode.Yawing || CurrentMode == NavMode.Cruising
-                    || CurrentMode == NavMode.WallFollow)
-                && Time.time >= _avoidCooldownUntil && Time.time >= _nextAvoidanceCheckAt)
+            if ((CurrentMode == NavMode.Lifting || CurrentMode == NavMode.Yawing || IsTravelMode)
+                && Time.time >= _nextAvoidanceCheckAt)
             {
                 // T-PERF12: 10 Гц вместо 50 Гц на NPC, с небольшой детерминированной фазой.
                 _nextAvoidanceCheckAt = Time.time + avoidanceCheckInterval + (npcInstanceId % 10) * 0.002f;
@@ -929,13 +949,18 @@ namespace ProjectC.PeacefulShip.Stations
                     // Ship-to-ship: в Cruising и WallFollow
                     NpcShipController intruder = null;
                     float shipDist = float.MaxValue;
-                    if (CurrentMode == NavMode.Cruising || CurrentMode == NavMode.WallFollow)
+                    if (IsTravelMode) {
                         intruder = pz.FindClosestConflict(out shipDist);
+                        _trafficSampleDue = true;
+                    }
 
                     // Ship-to-build: во всех свободных режимах
-                    var build = pz.FindClosestBuildConflict(out float buildDist);
+                    bool canInterrupt = Time.time >= _avoidCooldownUntil;
+                    float buildDist = float.MaxValue;
+                    var build = canInterrupt && CurrentMode != NavMode.GateApproach && CurrentMode != NavMode.CorridorLeg
+                        ? pz.FindClosestBuildConflict(out buildDist) : null;
 
-                    if (intruder != null && (build == null || shipDist <= buildDist))
+                    if (canInterrupt && _wallWaitStartedAt <= 0f && intruder != null && (build == null || shipDist <= buildDist))
                     {
                         EnterAvoid(rb, intruder);
                     }
@@ -962,6 +987,7 @@ namespace ProjectC.PeacefulShip.Stations
                     rb.linearVelocity.magnitude, distBT, rb.position, beatDetail);
             }
 
+            _trafficIntent = Vector3.zero;
             switch (CurrentMode) {
                 case NavMode.Lifting: TickLift(rb); break;
                 case NavMode.Yawing: TickYaw(rb); break;
@@ -983,6 +1009,11 @@ namespace ProjectC.PeacefulShip.Stations
             if (CurrentMode == m) return;
             var old = CurrentMode;
             CurrentMode = m;
+            _trafficScale = 1f;
+            _trafficTurn = 0f;
+            _trafficSampleDue = false;
+            _trafficIntent = Vector3.zero;
+            _nextAvoidanceCheckAt = 0f;
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
                 reason ?? "", detail ?? "");
             if (m == NavMode.Docked) {
@@ -1177,6 +1208,7 @@ namespace ProjectC.PeacefulShip.Stations
                 Vector3 dir = Quaternion.AngleAxis(baseYaw + k * step, Vector3.up) * Vector3.forward;
                 Vector3 gate = _departStartPos + dir * radius;
                 gate.y = pos.y;
+                if (!IsGateValid(gate) || !LegClear(pos, gate)) continue;
                 float score = Mathf.Abs(k);
                 for (int n = 0; n < _gateNeighborScratch.Count; n++) {
                     var other = _gateNeighborScratch[n];
@@ -1190,6 +1222,7 @@ namespace ProjectC.PeacefulShip.Stations
                 if (score < 1f) break; // гейт по курсу свободен
             }
             _gateNeighborScratch.Clear();
+            if (bestScore == float.MaxValue) return;
             _navPlan.Insert(0, best);
             _navIdx = 0;
             _departGateActive = true;
@@ -1384,7 +1417,7 @@ namespace ProjectC.PeacefulShip.Stations
                 // 112 с без единого перехода (лог 205734, NPC ...001F): comm-зона не
                 // резолвится, watchdog слеп. Вблизи — не recovery, а форсированный
                 // Berthing (там holding/пад/watchdog доведут или уведут в divert).
-                if (_cruiseLastProgressAt <= 0f) {
+                if (_cruiseLastProgressAt <= 0f || _wallWaitStartedAt > 0f) {
                     _cruiseLastPos = position;
                     _cruiseLastProgressAt = now;
                 } else if ((position - _cruiseLastPos).sqrMagnitude >= cruiseStuckDist * cruiseStuckDist) {
@@ -1506,61 +1539,9 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-WF08 + WF10: вход одним веером лидара (stagger — задел на 200+).
             // Вблизи цели не зондируем — там разбирается Berthing.
             // Слот занят → защёлка hover-wait (висим до слота/таймаута, не ползём).
-            if (dist > 100f && now >= _wallCooldownUntil) {
-                if (_wallWaitStartedAt > 0f) {
-                    if (now - _wallWaitStartedAt > wallWaitTimeoutSec) {
-                        _wallWaitStartedAt = 0f;
-                        NpcShipTrafficManager.Instance?.RecordHotspot(position);
-                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                            "wall-slot-divert", "");
-                        if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Wall slot wait timeout — diverting");
-                        DivertToNextStation(rb);
-                        return;
-                    }
-                    if (now >= _wallProbeNextAt) {
-                        _wallProbeNextAt = now + wallProbeIntervalSec;
-                        int retry = CheckWallEntry(rb, toTarget, dist);
-                        if (retry == 1) { _wallWaitStartedAt = 0f; _wallWaitClearStrikes = 0; return; }
-                        // T-NS-WF10b: «чисто» только серией ×3 (фликер границы слота),
-                        // иначе висим дальше.
-                        if (retry == 0 && ++_wallWaitClearStrikes >= 3) {
-                            _wallWaitStartedAt = 0f;
-                            _wallWaitClearStrikes = 0;
-                        } else if (retry == 2) {
-                            _wallWaitClearStrikes = 0;
-                        }
-                    }
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                    return;
-                }
-                if (now >= _wallProbeNextAt) {
-                    _wallProbeNextAt = now + wallProbeIntervalSec + ProbePhaseOffset();
-                    int entry = CheckWallEntry(rb, toTarget, dist);
-                    if (entry == 1) return;
-                    if (entry == 2) {
-                        _wallWaitStartedAt = now;
-                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                            "wall-slot-wait", "");
-                        if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Wall slot busy — hovering");
-                        rb.linearVelocity = Vector3.zero;
-                        rb.angularVelocity = Vector3.zero;
-                        return;
-                    }
-                }
-            } else if (_wallWaitStartedAt > 0f) {
-                // Кулдаун после манёвра — ожидание сбрасываем (начнём заново).
-                _wallWaitStartedAt = 0f;
-            }
+            if (HandleWallApproach(rb, toTarget, dist, _navIdx < _navPlan.Count - 1 ? navWpTol : 100f)) return;
 
             Vector3 dir = toTarget / dist; // dist уже вычислен выше: без второго sqrt.
-            float targetYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            float currentYaw = rb.rotation.eulerAngles.y;
-            float deltaYaw = Mathf.DeltaAngle(currentYaw, targetYaw);
-
-            float yawStep = Mathf.Sign(deltaYaw) * Mathf.Min(Mathf.Abs(deltaYaw), MaxYawRate * Time.fixedDeltaTime);
-            rb.MoveRotation(Quaternion.AngleAxis(currentYaw + yawStep, Vector3.up));
-
             float speed = (dist > 200f && !wpBlockedAhead) ? CruiseSpeed : ApproachSpeed;
             // T-NS-DEPART5: на плече к курс-гейту держим высоту гейта (верх chimney) —
             // не снижаемся к профилю цели над доком/соседями.
@@ -1570,7 +1551,7 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-ALT01: поверх — возврат в глобальные границы.
             float vyCruise = ClampVyToLimits(
                 Mathf.Clamp(altHold, -returnVerticalCap, returnVerticalCap), position.y);
-            rb.linearVelocity = new Vector3(dir.x * speed, vyCruise, dir.z * speed);
+            FlyTrafficCourse(rb, new Vector3(dir.x * speed, vyCruise, dir.z * speed));
         }
 
         void TickBerth(Rigidbody rb) {
@@ -2135,14 +2116,13 @@ namespace ProjectC.PeacefulShip.Stations
                 ? NavMode.Cruising : CurrentMode;
             _avoidOther = other;
             _avoidBuild = null;
-            _avoidFromPos = other.ProximityZone?.ClosestPoint(rb.position) ?? other.transform.position;
-            _escapeDir = ComputeEscapeDir(rb.position);
+            _nextSeparationAt = 0f;
             // T-NS-WF04b: из обхода запоминаем касательную — манёвр не отбросит назад в кучу.
             _avoidHasWallDir = (CurrentMode == NavMode.WallFollow);
             if (_avoidHasWallDir) _avoidWallDir = _wallMoveDir;
 
             // T-NS-BZ05: приоритет — выше делает full avoidance, ниже yield'ит
-            if (AvoidancePriority < other.AvoidancePriority)
+            if (npcInstanceId < other.NpcInstanceId && other.CanSeparateFor(this))
             {
                 if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] YIELD to {other.NpcInstanceId:X} " +
                     $"(myPrio={AvoidancePriority} otherPrio={other.AvoidancePriority})");
@@ -2167,6 +2147,7 @@ namespace ProjectC.PeacefulShip.Stations
                 ? NavMode.Cruising : CurrentMode;
             _avoidOther = null;
             _avoidBuild = build;
+            _avoidHasWallDir = false;
             _avoidFromPos = build.ClosestPoint(rb.position);
             _escapeDir = ComputeEscapeDir(rb.position);
             // Здания всегда имеют приоритет 0 → корабль всегда делает full avoidance
@@ -2191,11 +2172,56 @@ namespace ProjectC.PeacefulShip.Stations
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             if (IsClearOfConflict()) ResumeFromAvoid(rb, true);
+            else if (_avoidOther != null && !_avoidOther.CanSeparateFor(this)) {
+                _nextSeparationAt = 0f;
+                _avoidStartedAt = Time.time;
+                _avoidPhaseEnteredAt = Time.time;
+                SetMode(NavMode.Avoiding, "yield-blocked");
+            }
+        }
+
+        Vector3 ShipSeparationVelocity(Rigidbody rb) {
+            Vector3 pos = rb.position;
+            Vector3 away = pos - _avoidOther.transform.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = npcInstanceId < _avoidOther.NpcInstanceId ? Vector3.left : Vector3.right;
+            away.Normalize();
+            Vector3 forward = Vector3.ProjectOnPlane(rb.rotation * Vector3.forward, Vector3.up).normalized;
+            Vector3 preferred = _avoidHasWallDir ? Vector3.Lerp(away, _avoidWallDir, avoidWallBlend)
+                : away + Vector3.Cross(Vector3.up, forward) * Mathf.Max(0f, -Vector3.Dot(away, forward));
+            const float horizon = 3f;
+            float length = avoidSeparateSpeed * horizon;
+            float width = TerrainHalfWidth();
+            var zone = ProximityZone;
+            zone.FindClosestConflict(out _);
+            float best = 0f;
+            Vector3 motion = Vector3.zero;
+            foreach (float angle in SeparationAngles) {
+                Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * away;
+                float terrain = WallDistance(pos, direction, length, width);
+                Vector3 velocity = direction * avoidSeparateSpeed;
+                float clear = Mathf.Min(1f, Mathf.Min(terrain / Mathf.Max(1f, length), zone.SafeSeconds(velocity, horizon, _avoidOther.NpcInstanceId) / horizon));
+                float score = clear * (2f + Vector3.Dot(direction, preferred.normalized));
+                if (score > best) { best = score; motion = velocity * clear; }
+            }
+            return motion;
         }
 
         void TickAvoid(Rigidbody rb) {
             // Предохранитель — не зависаем в манёвре
             if (Time.time - _avoidStartedAt > avoidTimeout) { ResumeFromAvoid(rb, false); return; }
+
+            if (_avoidBuild == null) {
+                if (_avoidOther == null) { ResumeFromAvoid(rb, true); return; }
+                if (Time.time >= _nextSeparationAt) {
+                    if (IsClearOfConflict()) { ResumeFromAvoid(rb, true); return; }
+                    _nextSeparationAt = Time.time + wallProbeIntervalSec;
+                    _separationVelocity = ShipSeparationVelocity(rb);
+                }
+                rb.linearVelocity = _separationVelocity;
+                rb.angularVelocity = Vector3.zero;
+                return;
+            }
 
             // Горизонтальный вектор "от препятствия"
             Vector3 away = rb.position - _avoidFromPos;
@@ -2289,16 +2315,43 @@ namespace ProjectC.PeacefulShip.Stations
         /// Триггеры уже отсечены QueryTriggerInteraction.Ignore. Террейн и non-convex
         /// меши бьются лучом без ограничений (в отличие от Collider.ClosestPoint).
         /// </summary>
-        bool IsWallHit(RaycastHit hit) {
-            return IsWallCollider(hit.collider);
+        private static RaycastHit[] _wallHitBuffer = new RaycastHit[16];
+
+        float TerrainHalfWidth() {
+            var zone = ProximityZone;
+            float hull = zone == null ? wallProbeRadius : HorizontalFootprint(zone.GetShipBounds());
+            return Mathf.Max(wallProbeRadius, hull) + wallClearance;
+        }
+
+        float WallDistance(Vector3 origin, Vector3 direction, float length, float halfWidth = 0f) {
+            Vector3 rail = halfWidth > 0f ? Vector3.Cross(Vector3.up, direction).normalized * Mathf.Max(0f, halfWidth - wallProbeRadius) : Vector3.zero;
+            Vector3 left = origin - rail, right = origin + rail;
+            RaycastHit first;
+            bool hit = halfWidth > 0f
+                ? Physics.CapsuleCast(left, right, wallProbeRadius, direction, out first, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
+                : Physics.Raycast(origin, direction, out first, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
+            if (!hit) return float.PositiveInfinity;
+            if (IsWallCollider(first.collider)) return first.distance;
+            int count;
+            while (true) {
+                count = halfWidth > 0f
+                    ? Physics.CapsuleCastNonAlloc(left, right, wallProbeRadius, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
+                    : Physics.RaycastNonAlloc(origin, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
+                if (count < _wallHitBuffer.Length) break;
+                System.Array.Resize(ref _wallHitBuffer, _wallHitBuffer.Length * 2);
+            }
+            float nearest = float.PositiveInfinity;
+            for (int index = 0; index < count; index++) {
+                var candidate = _wallHitBuffer[index];
+                if (candidate.distance < nearest && IsWallCollider(candidate.collider)) nearest = candidate.distance;
+            }
+            return nearest;
         }
 
         /// <summary>Тот же фильтр стен, но по коллайдеру (для Overlap-проверок).</summary>
         bool IsWallCollider(Collider c) {
             if (c == null) return false;
-            if (c.GetComponentInParent<ShipController>() != null) return false;
-            if (c.GetComponentInParent<NpcShipController>() != null) return false;
-            return true;
+            return c.GetComponentInParent<ShipController>() == null;
         }
 
         /// <summary>
@@ -2309,32 +2362,43 @@ namespace ProjectC.PeacefulShip.Stations
         /// Корабли в веере — не стены (их ведёт proximity): считаются чистыми.
         /// </summary>
         void LidarScan(Vector3 pos, Vector3 goalDir, float look, Vector3 keepDir,
-            out Vector3 bestDir, out float centerClear, out float minClear, out float downClear,
+            out Vector3 bestDir, out float centerClear, out float courseClear, out float downClear,
             out float flatMin) {
             Vector3 origin = pos + Vector3.up * 2f;
             bestDir = goalDir;
             centerClear = look;
-            minClear = look;
-            flatMin = look;
+            courseClear = 0f;
             float bestScore = float.MinValue;
             float devW = 1f - lidarClearWeight;
-            float half = Mathf.Max(1f, lidarHalfAngle);
             Vector3 kn = keepDir.sqrMagnitude > 0.001f ? keepDir.normalized : goalDir;
-            for (float a = -lidarHalfAngle; a <= lidarHalfAngle + 0.01f; a += lidarStepDeg) {
+            float width = TerrainHalfWidth();
+            Vector3 starboard = Vector3.Cross(Vector3.up, kn).normalized;
+            float flankRange = width * 1.25f;
+            float toLeft = WallDistance(origin, -starboard, flankRange);
+            float toRight = WallDistance(origin, starboard, flankRange);
+            float flankBias = Mathf.Clamp01(1f - toLeft / flankRange) - Mathf.Clamp01(1f - toRight / flankRange);
+            float half = CurrentMode == NavMode.WallFollow ? 110f : Mathf.Max(1f, lidarHalfAngle);
+            float reactionDistance = Mathf.Max(1f, Mathf.Min(look, wallProbeRadius + CruiseSpeed * 3f));
+            int steps = Mathf.Max(1, Mathf.CeilToInt(half / Mathf.Max(1f, lidarStepDeg)));
+            for (int sample = 0; sample <= steps * 2; sample++) {
+                int sector = ((sample + 1) / 2) * ((sample & 1) == 1 ? 1 : -1);
+                float a = sector * half / steps;
                 Vector3 d = Quaternion.AngleAxis(a, Vector3.up) * goalDir;
-                float raw = look;
-                if (Physics.Raycast(origin, d, out var hit, look,
-                        wallObstacleMask, QueryTriggerInteraction.Ignore) && IsWallHit(hit))
-                    raw = hit.distance;
-                float eff = Mathf.Max(0f, raw - wallClearance); // габарит корпуса
-                if (Mathf.Abs(a) < 0.01f) centerClear = eff;
-                if (eff < minClear) minClear = eff;
-                if (eff < flatMin) flatMin = eff;
-                float score = lidarClearWeight * (eff / look)
-                    - devW * (Mathf.Abs(a) / half)
-                    + lidarKeepWeight * Vector3.Dot(d, kn);
-                if (score > bestScore) { bestScore = score; bestDir = d; }
+                float raw = WallDistance(origin, d, look, sector == 0 ? width : 0f);
+                float eff = Mathf.Clamp(raw - (sector == 0 ? 0f : wallClearance), 0f, look);
+                if (sector == 0) centerClear = eff;
+                float bias = -devW * (Mathf.Abs(a) / half)
+                    + lidarKeepWeight * Vector3.Dot(d, kn)
+                    + flankBias * Vector3.Dot(d, starboard) * 2f;
+                float score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
+                if (score <= bestScore) continue;
+                if (sector != 0) {
+                    eff = Mathf.Min(eff, WallDistance(origin, d, look, width));
+                    score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
+                }
+                if (score > bestScore) { bestScore = score; bestDir = d; courseClear = eff; }
             }
+            flatMin = Mathf.Min(centerClear, lidarSideTrigger * (Mathf.Min(toLeft, toRight) / width));
             // T-NS-WF12: нижний луч (детекция only, в steering не участвует):
             // склон/земля впереди-снизу. Идёт в minClear (триггер входа).
             // Знак плюс: вокруг оси (up × goal) положительный угол кладёт луч вниз.
@@ -2346,12 +2410,7 @@ namespace ProjectC.PeacefulShip.Stations
             downClear = look;
             if (downDir.sqrMagnitude > 0.001f) {
                 downDir.Normalize();
-                float draw = look;
-                if (Physics.Raycast(origin, downDir, out var dhit, look,
-                        wallObstacleMask, QueryTriggerInteraction.Ignore) && IsWallHit(dhit))
-                    draw = dhit.distance;
-                downClear = Mathf.Max(0f, draw - wallClearance);
-                if (downClear < minClear) minClear = downClear;
+                downClear = Mathf.Clamp(WallDistance(origin, downDir, look) - wallClearance, 0f, look);
             }
         }
 
@@ -2367,10 +2426,12 @@ namespace ProjectC.PeacefulShip.Stations
             fwdN.Normalize();
             float lookN = Mathf.Min(WallLookAhead(), dist);
             LidarScan(rb.position, fwdN, lookN, fwdN,
-                out _, out float centerN, out _, out float downN, out float flatN);
+                out Vector3 best, out float centerN, out float courseClear, out float downN, out float flatN);
             // T-NS-WF14: бок — горизонталь; низ — отдельным ближним порогом
             // (далёкая земля не повод для обхода).
             bool enter = flatN < lidarSideTrigger || downN < lidarDownTrigger;
+            if (Time.time < _wallCooldownUntil && centerN > wallProbeRadius + CruiseSpeed * 2f
+                && flatN > lidarSideTrigger * 0.65f && downN > lidarDownTrigger) return 0;
             if (!enter) {
                 // T-NS-WF09: центр — только внутренняя доля lookahead (дальние
                 // скалы на краю не дёргают в обход каждые 8 с).
@@ -2384,11 +2445,54 @@ namespace ProjectC.PeacefulShip.Stations
             if (tm != null && !tm.TryAcquireWallSlot(npcInstanceId, rb.position, wallSlotRadius))
                 return 2;
             _wallWaitStartedAt = 0f;
-            return TryEnterWallFollow(rb, toTarget, dist) ? 1 : 0;
+            if (!TryEnterWallFollow(rb, toTarget, dist)) {
+                tm?.ReleaseWallSlot(npcInstanceId);
+                rb.linearVelocity = Vector3.zero;
+                return 1;
+            }
+            _wallMoveDir = best;
+            _wallCourseClear = courseClear;
+            _downClear = downN;
+            rb.linearVelocity = Vector3.zero;
+            return 1;
         }
 
-        // T-NS-WF10: ожидание слота инлайнится в TickCruise/TickCorridorLeg
-        // (защёлка _wallWaitStartedAt) — отдельный метод не нужен, нового NavMode нет.
+        bool HandleWallApproach(Rigidbody rb, Vector3 toGoal, float distance, float arrivalTolerance) {
+            if (distance <= arrivalTolerance) {
+                _wallWaitStartedAt = 0f;
+                _wallWaitClearStrikes = 0;
+                return false;
+            }
+            float now = Time.time;
+            bool waiting = _wallWaitStartedAt > 0f;
+            if (waiting && now - _wallWaitStartedAt > wallWaitTimeoutSec) {
+                _wallWaitStartedAt = 0f;
+                _wallWaitClearStrikes = 0;
+                NpcShipTrafficManager.Instance?.RecordHotspot(rb.position);
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(), "wall-slot-divert", "");
+                DivertToNextStation(rb);
+                return true;
+            }
+            if (now >= _wallProbeNextAt) {
+                _wallProbeNextAt = now + wallProbeIntervalSec + (waiting ? 0f : ProbePhaseOffset());
+                int entry = CheckWallEntry(rb, toGoal, distance);
+                if (entry == 1) { _wallWaitClearStrikes = 0; return true; }
+                if (entry == 2) {
+                    _wallWaitClearStrikes = 0;
+                    if (!waiting) {
+                        _wallWaitStartedAt = now;
+                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(), "wall-slot-wait", "");
+                    }
+                } else if (waiting && ++_wallWaitClearStrikes >= 3) {
+                    _wallWaitStartedAt = 0f;
+                    _wallWaitClearStrikes = 0;
+                }
+            }
+            if (_wallWaitStartedAt <= 0f) return false;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            return true;
+        }
 
         /// <summary>
         /// Вход в обход из Cruising/CorridorLeg. Возврат — в тот же режим (_wallReturnMode).
@@ -2406,7 +2510,7 @@ namespace ProjectC.PeacefulShip.Stations
                 _wallSameSpotCount++;
             else _wallSameSpotCount = 1;
             _lastWallEntryPos = rb.position;
-            if (_wallSameSpotCount >= wallSameSpotEntries) {
+            if (CurrentMode == NavMode.Cruising && _wallSameSpotCount >= wallSameSpotEntries) {
                 _wallSameSpotCount = 0;
                 NpcShipNavLog.Transition(gameObject.name, npcInstanceId,
                     CurrentMode.ToString(), CurrentMode.ToString(), "nav-replan", "");
@@ -2430,12 +2534,11 @@ namespace ProjectC.PeacefulShip.Stations
             _wallLosStrikes = 0;
             _downClear = float.MaxValue;
             _wallEntryDir = fwd; // T-NS-WF17: помним вход — из ловушки выходим назад по нему
-            _wallMinClear = float.MaxValue; // T-NS-WF18: до первого скана — открытое небо, полный ход
             _retreatUntil = 0f; // сброс просрочки (иначе новый эпизод сразу «закончит» retreat)
             _retreatDir = Vector3.zero;
             _wallMoveDir = fwd;
-            _wallReturnMode = (CurrentMode == NavMode.CorridorLeg || CurrentMode == NavMode.GateApproach)
-                ? NavMode.CorridorLeg : NavMode.Cruising;
+            _wallReturnMode = CurrentMode;
+            if (_wallReturnMode != NavMode.Cruising) _wallCityGoal = rb.position + toTarget;
             if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Cruising → WallFollow (lidar)");
             SetMode(NavMode.WallFollow, "probe");
             return true;
@@ -2443,11 +2546,13 @@ namespace ProjectC.PeacefulShip.Stations
 
         private Vector3 _wallMoveDir = Vector3.forward;
         private NavMode _wallReturnMode = NavMode.Cruising; // enum — F8-безопасно
+        private Vector3 _wallCityGoal;
+        private Vector3 _cityGateOffset;
 
         void TickWallFollow(Rigidbody rb) {
             if (CruiseTargetPos == Vector3.zero) { ResumeWallFollow(rb); return; }
             // T-NS-NAV11: в обходе цель — точка плана (станция, если план пройден).
-            Vector3 wgoal = NavGoal();
+            Vector3 wgoal = _wallReturnMode == NavMode.Cruising ? NavGoal() : _wallCityGoal;
             Vector3 toTarget = wgoal - rb.position;
             float dist = toTarget.magnitude;
             // Вблизи цели выходим — дальше Berthing (fallback как в TickCruise).
@@ -2569,13 +2674,14 @@ namespace ProjectC.PeacefulShip.Stations
                 fwd.Normalize();
                 float look = Mathf.Min(WallLookAhead(), dist);
                 LidarScan(rb.position, fwd, look, _wallMoveDir,
-                    out Vector3 best, out float centerW, out float minW, out float downW, out _);
+                    out Vector3 best, out float centerW, out float courseClear, out float downW, out float flatW);
                 _wallMoveDir = best;
                 _downClear = downW;
-                _wallMinClear = minW;
+                _wallCourseClear = courseClear;
                 // Выход: dwell + LOS + нос свободен по лидару (согласие).
                 bool exitOk = (Time.time - _wallStartedAt >= wallMinDwellSec)
-                    && centerW > 0f && HasLineOfSight(rb.position, toTarget, dist);
+                    && centerW >= look * lidarCenterFraction && flatW >= Mathf.Min(look, lidarSideTrigger)
+                    && downW >= Mathf.Min(look, lidarDownTrigger) && HasLineOfSight(rb.position, toTarget, dist);
                 if (exitOk) {
                     if (++_wallLosStrikes >= wallExitStrikes) { ResumeWallFollow(rb); return; }
                 } else {
@@ -2606,22 +2712,16 @@ namespace ProjectC.PeacefulShip.Stations
             if (nose.sqrMagnitude < 0.001f) nose = _wallMoveDir;
             nose.Normalize();
             float align = Vector3.Dot(nose, _wallMoveDir);
-            Vector3 velDir;
-            if (align <= 0.05f) {
-                velDir = nose;
-            } else {
-                Vector3 side = _wallMoveDir - nose * align;
-                velDir = (nose * align + side * align).normalized;
-                if (velDir.sqrMagnitude < 0.001f) velDir = nose;
-            }
             // T-NS-WF13 + WF14 + WF18: скорость — max(выравнивание, просвет).
             // Рассинхрон в чистом небе = быстрый доворот (незачем ползти);
             // у скалы = осторожно. WF13 один давал creep-lock: медленно → дольше
             // у скалы → ещё медленнее (гринд Жука/Ската 2–5 м/с минутами).
             float alignScale = Mathf.Clamp01((align + 0.5f) / 1.5f);
-            float openScale = Mathf.Clamp01(_wallMinClear / 150f);
+            float openScale = Mathf.Clamp01(_wallCourseClear / 150f);
             alignScale = Mathf.Max(alignScale, openScale);
-            rb.linearVelocity = new Vector3(velDir.x * speed * alignScale, vy, velDir.z * speed * alignScale);
+            if (!retreating) speed = Mathf.Min(speed, _wallCourseClear / Mathf.Max(0.5f, wallProbeIntervalSec * 2f));
+            rb.linearVelocity = TrafficCourse(rb.position,
+                new Vector3(_wallMoveDir.x * speed * alignScale, vy, _wallMoveDir.z * speed * alignScale), false);
             rb.angularVelocity = Vector3.zero;
         }
 
@@ -2754,8 +2854,10 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 a = new Vector3(from.x, y, from.z);
             Vector3 b = new Vector3(target.x, y, target.z);
             if ((b - a).sqrMagnitude < 1f) { _navPlan.Add(b); return; }
-            // Стартовый завал (порт отправления) пропускаем: шагаем вперёд, план — дальше.
-            for (int s = 0; s < 3 && !LegClear(a, b); s++) {
+            // Стартовый завал (порт отправления): шагаем вперёд, только если сам
+            // старт ещё в габарите постройки/скалы. Свободный старт не сдвигаем —
+            // прежние 3×navBypassDist молча теряли до 750 м проверки маршрута.
+            for (int s = 0; s < 3 && !StartClear(a); s++) {
                 Vector3 step = b - a;
                 step.y = 0f;
                 if (step.sqrMagnitude < 1f) break;
@@ -2781,7 +2883,8 @@ namespace ProjectC.PeacefulShip.Stations
                 string goalLoc = NpcShipWorld.Instance?.GetNpc(npcInstanceId)?.CurrentRoute.toLocationId;
                 if (AirwayDirectory.TryBuildRoute(a, b, goalLoc, airwayMinUseDist, airwayEntryRadius,
                         airwayMaxDetour, airwayMaxWp, _graphWps, out string airFail)
-                    && _graphWps.Count > 0)
+                    && _graphWps.Count > 0 && LegClear(a, _graphWps[0])
+                    && LegClearGoal(_graphWps[_graphWps.Count - 1], b))
                 {
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
                     how = "air" + _graphWps.Count;
@@ -2793,6 +2896,7 @@ namespace ProjectC.PeacefulShip.Stations
                         "nav-plan", $"wp={_navPlan.Count}:{how}{wpPosA} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
                     return;
                 }
+                if (_graphWps.Count > 0) airFail = "blocked-connector";
                 if (airFail != "no-airways" && airFail != "short-hop" && airFail != "same-box" && airFail != "near-box")
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
                         "air-fail", airFail);
@@ -2811,10 +2915,10 @@ namespace ProjectC.PeacefulShip.Stations
                         LegClear, LegClearGoal, IsGateValid,
                         c => tmGraph != null ? tmGraph.HotspotPenalty(c, 500f) : 0f,
                         parity, _graphWps, out int graphDiscs, out string graphFail);
-                if (graphOk && _graphWps.Count > 0)
+                if (graphOk)
                 {
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
-                    how = "graph" + _graphWps.Count;
+                    how = _graphWps.Count == 0 ? "direct" : "graph" + _graphWps.Count;
                     _navPlan.Add(b);
                     string wpPosG = "";
                     for (int i = 0; i < _graphWps.Count && i < 3; i++)
@@ -2836,15 +2940,20 @@ namespace ProjectC.PeacefulShip.Stations
                 // T-NS-LOG02d: слепую точку в склон не коммитим (лог 234308:
                 // tangent-точки внутри рельефа → вечный контурный гринд).
                 // Дальше — probe-петля (со штрафами hotspot) или прямая со страховкой.
-                if (!IsGateValid(twp)) break;
+                if (!IsGateValid(twp) || !LegClear(a, twp)) break;
                 _navPlan.Add(twp);
                 a = twp;
                 how = "peak" + _navPlan.Count;
             }
             // T-NS-NAV11b: строго не больше navMaxBypass обходов (было off-by-one: 3 вместо 2).
             for (int it = 0; it < navMaxBypass + 1 && _navPlan.Count < navMaxBypass; it++) {
-                if (LegClear(a, b)) break;
-                Vector3 hit = LegHit(a, b);
+                Vector3 leg = b - a;
+                float length = leg.magnitude;
+                if (length < 1f) break;
+                Vector3 heading = leg / length;
+                float obstacle = WallDistance(a, heading, length, TerrainHalfWidth());
+                if (obstacle >= length) break;
+                Vector3 hit = a + heading * obstacle;
                 // Близко к цели — там разберутся Berthing/коридор, обход не вставляем.
                 if (Vector3.Distance(hit, b) < navFinishGuardDist) break;
                 Vector3 wp = PickBypass(a, b, hit);
@@ -2926,21 +3035,7 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 d = b - a;
             float len = d.magnitude;
             if (len < 1f) return true;
-            if (Physics.Raycast(a, d / len, out var hit, len,
-                    wallObstacleMask, QueryTriggerInteraction.Ignore))
-                return !IsWallHit(hit);
-            return true;
-        }
-
-        /// <summary>Ближайшая точка препятствия на прямой (для обхода).</summary>
-        Vector3 LegHit(Vector3 a, Vector3 b) {
-            Vector3 d = b - a;
-            float len = d.magnitude;
-            if (len < 1f) return a;
-            if (Physics.Raycast(a, d / len, out var hit, len,
-                    wallObstacleMask, QueryTriggerInteraction.Ignore) && IsWallHit(hit))
-                return hit.point;
-            return (a + b) * 0.5f;
+            return WallDistance(a, d / len, len, TerrainHalfWidth()) >= len;
         }
 
         /// <summary>
@@ -2969,8 +3064,8 @@ namespace ProjectC.PeacefulShip.Stations
             }
             // T-NS-LOG02d: зарытые кандидаты отбрасываем (как гейты графа):
             // commit в склон = вечный гринд. Оба зарыты — летим прямо со страховкой.
-            bool ok0 = IsGateValid(cands[0]);
-            bool ok1 = IsGateValid(cands[1]);
+            bool ok0 = IsGateValid(cands[0]) && LegClear(a, cands[0]);
+            bool ok1 = IsGateValid(cands[1]) && LegClear(a, cands[1]);
             if (!ok0 && !ok1) return Vector3.zero;
             if (!ok0) return cands[1];
             if (!ok1) return cands[0];
@@ -2987,10 +3082,7 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 d = to - from;
             float len = d.magnitude;
             if (len < 1f) return 0f;
-            if (Physics.Raycast(from, d / len, out var hit, len,
-                    wallObstacleMask, QueryTriggerInteraction.Ignore) && IsWallHit(hit))
-                return hit.distance;
-            return len;
+            return Mathf.Min(len, WallDistance(from, d / len, len));
         }
 
         /// <summary>
@@ -3001,7 +3093,8 @@ namespace ProjectC.PeacefulShip.Stations
         bool LegClearGoal(Vector3 from, Vector3 to) {
             float len = Vector3.Distance(from, to);
             if (len < 1f) return true;
-            return RayClear(from, to) >= len - wallArriveMargin;
+            float checkLength = Mathf.Max(0f, len - wallArriveMargin);
+            return checkLength <= 0f || WallDistance(from, (to - from) / len, checkLength, TerrainHalfWidth()) >= checkLength;
         }
 
         /// <summary>
@@ -3010,7 +3103,11 @@ namespace ProjectC.PeacefulShip.Stations
         /// а legacy коммитит слепые точки. Корабли — не стены (как в лидаре).
         /// </summary>
         bool IsGateValid(Vector3 gate) {
-            foreach (var c in Physics.OverlapSphere(gate, wallProbeRadius,
+            return StartClear(gate);
+        }
+
+        bool StartClear(Vector3 point) {
+            foreach (var c in Physics.OverlapSphere(point, TerrainHalfWidth(),
                          wallObstacleMask, QueryTriggerInteraction.Ignore))
                 if (IsWallCollider(c)) return false;
             return true;
@@ -3038,10 +3135,7 @@ namespace ProjectC.PeacefulShip.Stations
             float bestClear = -1f;
             for (int i = 0; i < fan.Length; i++) {
                 Vector3 d = Quaternion.AngleAxis(fan[i], Vector3.up) * back;
-                float clear = need;
-                if (Physics.Raycast(origin, d, out var hit, need,
-                        wallObstacleMask, QueryTriggerInteraction.Ignore) && IsWallHit(hit))
-                    clear = hit.distance;
+                float clear = Mathf.Min(need, WallDistance(origin, d, need));
                 if (clear > bestClear) { bestClear = clear; best = d; }
                 if (clear >= need) break; // полностью чисто — берём не глядя дальше
             }
@@ -3053,13 +3147,9 @@ namespace ProjectC.PeacefulShip.Stations
         /// это геометрия станции, не стена: считаем чисто (дальше Berthing).
         /// </summary>
         bool HasLineOfSight(Vector3 pos, Vector3 toTarget, float dist) {
-            Vector3 dir = toTarget / dist;
-            if (Physics.Raycast(pos + Vector3.up * 2f, dir, out var hit, dist,
-                    wallObstacleMask, QueryTriggerInteraction.Ignore)) {
-                if (!IsWallHit(hit)) return true;
-                return hit.distance >= dist - wallArriveMargin;
-            }
-            return true;
+            bool terminal = _wallReturnMode == NavMode.CorridorLeg || (_wallReturnMode == NavMode.Cruising && _navIdx >= _navPlan.Count - 1);
+            float checkLength = terminal ? Mathf.Max(0f, dist - wallArriveMargin) : dist;
+            return checkLength <= 0f || WallDistance(pos + Vector3.up * 2f, toTarget / dist, checkLength, TerrainHalfWidth()) >= checkLength;
         }
 
         void ResumeWallFollow(Rigidbody rb) {
@@ -3067,7 +3157,7 @@ namespace ProjectC.PeacefulShip.Stations
             rb.angularVelocity = Vector3.zero;
             // T-NS-WF10: вышли из обхода — слот свободен для ждущих.
             NpcShipTrafficManager.Instance?.ReleaseWallSlot(npcInstanceId);
-            NavMode back = (_wallReturnMode == NavMode.CorridorLeg) ? NavMode.CorridorLeg : NavMode.Cruising;
+            NavMode back = _wallReturnMode;
             // T-NS-WF01b: длинная пауза зонда — корабль уходит прямо, не клюёт кромку.
             _wallCooldownUntil = Time.time + wallResumeCooldownSec;
             _wallLosStrikes = 0;
@@ -3136,6 +3226,7 @@ namespace ProjectC.PeacefulShip.Stations
                 SetMode(NavMode.CorridorLeg, "gate-inside");
             } else {
                 if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Cruising → GateApproach ({corridor.corridorId})");
+                _cityGateOffset = ComputeGatePoint(rb.position, corridor) - corridor.cityCenter;
                 SetMode(NavMode.GateApproach, "gate");
             }
             return true;
@@ -3145,16 +3236,19 @@ namespace ProjectC.PeacefulShip.Stations
         void TickGateApproach(Rigidbody rb) {
             var corridor = ResolveCityCorridor();
             if (corridor == null) { SetMode(NavMode.Cruising, "gate-lost"); return; }
-            Vector3 gate = ComputeGatePoint(rb.position, corridor);
+            Vector3 gate = corridor.cityCenter + _cityGateOffset;
             Vector3 toGate = gate - rb.position;
             // Ворота позади (корабль уже внутри) — сразу CorridorLeg.
             if (Vector3.Distance(rb.position, corridor.cityCenter) <= corridor.cityRadius) {
                 SetMode(NavMode.CorridorLeg, "gate-reached");
                 return;
             }
-            FlyToward(rb, toGate, CruiseSpeed);
             Vector3 flat = new Vector3(toGate.x, 0f, toGate.z);
-            if (flat.magnitude < gateArrivalTol) SetMode(NavMode.CorridorLeg, "gate-reached");
+            if (flat.sqrMagnitude < gateArrivalTol * gateArrivalTol) {
+                SetMode(NavMode.CorridorLeg, "gate-reached");
+                return;
+            }
+            if (!HandleWallApproach(rb, toGate, toGate.magnitude, gateArrivalTol)) FlyToward(rb, toGate, CruiseSpeed);
         }
 
         /// <summary>
@@ -3185,49 +3279,7 @@ namespace ProjectC.PeacefulShip.Stations
                 SetMode(NavMode.Berthing, "near-station");
                 return;
             }
-            if (dist > 100f && Time.time >= _wallCooldownUntil) {
-                if (_wallWaitStartedAt > 0f) {
-                    if (Time.time - _wallWaitStartedAt > wallWaitTimeoutSec) {
-                        _wallWaitStartedAt = 0f;
-                        NpcShipTrafficManager.Instance?.RecordHotspot(rb.position);
-                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "CorridorLeg", "CorridorLeg",
-                            "wall-slot-divert", "");
-                        if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Wall slot wait timeout — diverting");
-                        DivertToNextStation(rb);
-                        return;
-                    }
-                    if (Time.time >= _wallProbeNextAt) {
-                        _wallProbeNextAt = Time.time + wallProbeIntervalSec;
-                        int retry = CheckWallEntry(rb, toTarget, dist);
-                        if (retry == 1) { _wallWaitStartedAt = 0f; _wallWaitClearStrikes = 0; return; }
-                        if (retry == 0 && ++_wallWaitClearStrikes >= 3) {
-                            _wallWaitStartedAt = 0f;
-                            _wallWaitClearStrikes = 0;
-                        } else if (retry == 2) {
-                            _wallWaitClearStrikes = 0;
-                        }
-                    }
-                    rb.linearVelocity = Vector3.zero;
-                    rb.angularVelocity = Vector3.zero;
-                    return;
-                }
-                if (Time.time >= _wallProbeNextAt) {
-                    _wallProbeNextAt = Time.time + wallProbeIntervalSec + ProbePhaseOffset();
-                    int entry = CheckWallEntry(rb, toTarget, dist);
-                    if (entry == 1) return;
-                    if (entry == 2) {
-                        _wallWaitStartedAt = Time.time;
-                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "CorridorLeg", "CorridorLeg",
-                            "wall-slot-wait", "");
-                        if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Wall slot busy — hovering");
-                        rb.linearVelocity = Vector3.zero;
-                        rb.angularVelocity = Vector3.zero;
-                        return;
-                    }
-                }
-            } else if (_wallWaitStartedAt > 0f) {
-                _wallWaitStartedAt = 0f;
-            }
+            if (HandleWallApproach(rb, toTarget, dist, 100f)) return;
             FlyToward(rb, toTarget, dist > 200f ? CruiseSpeed : ApproachSpeed);
         }
 
@@ -3235,15 +3287,37 @@ namespace ProjectC.PeacefulShip.Stations
         void FlyToward(Rigidbody rb, Vector3 toTarget, float speed) {
             if (toTarget.sqrMagnitude < 0.01f) { rb.linearVelocity = Vector3.zero; return; }
             Vector3 dir = toTarget.normalized;
-            float targetYaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-            float currentYaw = rb.rotation.eulerAngles.y;
-            float deltaYaw = Mathf.DeltaAngle(currentYaw, targetYaw);
-            float yawStep = Mathf.Sign(deltaYaw) * Mathf.Min(Mathf.Abs(deltaYaw), MaxYawRate * Time.fixedDeltaTime);
-            rb.MoveRotation(Quaternion.AngleAxis(currentYaw + yawStep, Vector3.up));
             float vy = Mathf.Clamp(toTarget.y * 0.5f, -returnVerticalCap, returnVerticalCap);
             // T-NS-ALT01: ворота/плечо — тоже внутри глобальных границ.
             vy = ClampVyToLimits(vy, rb.position.y);
-            rb.linearVelocity = new Vector3(dir.x * speed, vy, dir.z * speed);
+            FlyTrafficCourse(rb, new Vector3(dir.x * speed, vy, dir.z * speed));
+        }
+
+        internal bool IsTrafficLaneClear(Vector3 origin, Vector3 velocity, float horizon) {
+            return LegClear(origin, origin + velocity * horizon);
+        }
+
+        Vector3 TrafficCourse(Vector3 origin, Vector3 preferred, bool mayTurn) {
+            _trafficIntent = preferred;
+            if (_trafficSampleDue) {
+                _trafficSampleDue = false;
+                ProximityZone.ChooseTrafficCourse(origin, preferred, trafficLookAheadSec, mayTurn,
+                    _trafficTurn, out _trafficTurn, out _trafficScale);
+            }
+            if (_trafficTurn == 0f && _trafficScale == 1f) return preferred;
+            Vector3 adjusted = Quaternion.AngleAxis(_trafficTurn, Vector3.up) * preferred * _trafficScale;
+            adjusted.y = _trafficScale < 0.15f ? 0f : preferred.y;
+            return adjusted;
+        }
+
+        void FlyTrafficCourse(Rigidbody rb, Vector3 preferred) {
+            Vector3 motion = TrafficCourse(rb.position, preferred, true);
+            if (motion.x * motion.x + motion.z * motion.z > 0.01f) {
+                float yaw = Mathf.Atan2(motion.x, motion.z) * Mathf.Rad2Deg;
+                float next = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, yaw, MaxYawRate * Time.fixedDeltaTime);
+                rb.MoveRotation(Quaternion.AngleAxis(next, Vector3.up));
+            }
+            rb.linearVelocity = motion;
             rb.angularVelocity = Vector3.zero;
         }
 
@@ -3256,9 +3330,14 @@ namespace ProjectC.PeacefulShip.Stations
         /// </summary>
         public int ApplyRebaseTranslation(Vector3 translation) {
             if (!IsServer) return 0;
-            CruiseTargetPos += translation;
+            if (CruiseTargetPos != Vector3.zero) CruiseTargetPos += translation;
             _avoidFromPos += translation;
             _wallEntryY += translation.y;
+            _wallLastPos += translation;
+            _wallCityGoal += translation;
+            _cruiseLastPos += translation;
+            if (_recoverArmed) _recoverStartPos += translation;
+            if (_wallSameSpotCount > 0) _lastWallEntryPos += translation;
             LiftStartY += translation.y;
             // T-NS-DEPART4: точка старта слота вылета — мировая.
             _departStartPos += translation;

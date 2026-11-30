@@ -77,6 +77,35 @@ namespace ProjectC.PeacefulShip.Stations
         // T-PERF06/6: переиспользуемый буфер broadphase — QueryNearby больше не аллоцирует
         // (замер 13-47-22: 26,4 КБ/кадр на `new List` в реестре).
         private readonly List<NpcShipController> _candidates = new List<NpcShipController>(16);
+        private readonly List<TrafficContact> _traffic = new List<TrafficContact>(8);
+        private static readonly float[] CourseAngles = { 0f, 25f, -25f, 55f, -55f, 85f, -85f };
+        private static readonly float[] SpeedScales = { 1f, 0.7f, 0.4f, 0f };
+
+        private struct TrafficContact {
+            public ulong Id;
+            public Vector3 Offset, Velocity, BoxExtents;
+            public float Radius;
+
+            public float TimeToContact(Vector3 course, float horizon) {
+                Vector3 closing = course - Velocity;
+                float approach = Vector3.Dot(Offset, closing);
+                float speedSqr = closing.sqrMagnitude;
+                if (speedSqr < 0.0001f) return horizon;
+                if (Radius > 0f) {
+                    if (approach <= 0f) return horizon;
+                    float gap = Offset.sqrMagnitude - Radius * Radius;
+                    if (gap <= 0f) return 0f;
+                    float discriminant = approach * approach - speedSqr * gap;
+                    if (discriminant <= 0f) return horizon;
+                    return Mathf.Min(horizon, gap / (approach + Mathf.Sqrt(discriminant)));
+                }
+                var envelope = new Bounds(Offset, BoxExtents * 2f);
+                if (envelope.Contains(Vector3.zero)) return approach > 0f ? 0f : horizon;
+                float speed = Mathf.Sqrt(speedSqr);
+                return envelope.IntersectRay(new Ray(Vector3.zero, closing / speed), out float enter)
+                    ? Mathf.Min(horizon, enter / speed) : horizon;
+            }
+        }
 
         private void Awake()
         {
@@ -98,7 +127,6 @@ namespace ProjectC.PeacefulShip.Stations
                 float vol = sz.x * sz.y * sz.z;
                 if (vol > bestVol) { bestVol = vol; best = c; }
             }
-            if (best == null && all.Length > 0) best = all[0]; // fallback: any collider
             return best;
         }
 
@@ -109,9 +137,8 @@ namespace ProjectC.PeacefulShip.Stations
         /// <summary>Padded bounds around ship collider (box mode only).</summary>
         public Bounds GetAvoidanceBounds()
         {
-            if (_shipCollider == null) return new Bounds(transform.position, Vector3.zero);
-            Bounds b = _shipCollider.bounds;
-            b.Expand(avoidancePadding);
+            Bounds b = GetShipBounds();
+            b.Expand(2f * avoidancePadding);
             return b;
         }
 
@@ -124,9 +151,8 @@ namespace ProjectC.PeacefulShip.Stations
         /// <summary>Padded bounds for clear check (box mode, with hysteresis).</summary>
         private Bounds GetClearBounds()
         {
-            if (_shipCollider == null) return new Bounds(transform.position, Vector3.zero);
-            Bounds b = _shipCollider.bounds;
-            b.Expand(ClearExtent);
+            Bounds b = GetShipBounds();
+            b.Expand(2f * ClearExtent);
             return b;
         }
 
@@ -196,10 +222,7 @@ namespace ProjectC.PeacefulShip.Stations
             // Box vs Box: check if AABBs overlap
             Bounds a = useClear ? GetClearBounds() : GetAvoidanceBounds();
             Bounds b = useClear ? other.GetClearBounds() : other.GetAvoidanceBounds();
-            float dx = Mathf.Max(0, a.min.x - b.max.x, b.min.x - a.max.x);
-            float dy = Mathf.Max(0, a.min.y - b.max.y, b.min.y - a.max.y);
-            float dz = Mathf.Max(0, a.min.z - b.max.z, b.min.z - a.max.z);
-            return (dx * dx + dy * dy + dz * dz) < 0.0001f;
+            return a.Intersects(b);
         }
 
         /// <summary>Метрика дистанции до конфликта (меньше = ближе).</summary>
@@ -234,6 +257,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// </summary>
         public NpcShipController FindClosestConflict(out float dist)
         {
+            _traffic.Clear();
             dist = float.MaxValue;
             NpcShipController closest = null;
             Vector3 myPos = transform.position;
@@ -242,18 +266,16 @@ namespace ProjectC.PeacefulShip.Stations
             var candidates = _candidates;
             float awareSqr = awarenessRadius * awarenessRadius;
             bool mySphere = zoneShape == ZoneShape.Sphere;
+            Bounds mine = mySphere ? new Bounds(myPos, Vector3.one * (2f * avoidanceRadius)) : GetAvoidanceBounds();
             // T-NS-DEPART5: пары вылетов под координатором (очередь + разные гейты) не
             // расходятся манёвром — Separate/Yield внутри дока и толкал корабли друг на друга.
             // Корабль на плече к гейту видит заходящих (Berthing): они сами не уклоняются.
             bool selfCoordinated = _self != null && _self.IsDepartureCoordinated;
-            bool selfOnGate = _self != null && _self.HasDepartGate;
             for (int i = 0; i < candidates.Count; i++)
             {
                 var other = candidates[i];
                 if (other == null || other == _self) continue;
-                if (!IsAvoidable(other)
-                    && !(selfOnGate && other.CurrentMode == NpcShipController.NavMode.Berthing)) continue;
-                if (selfCoordinated && other.IsDepartureCoordinated) continue;
+                if (!IsAvoidable(other) && !other.IsPlayerControlled) continue;
 
                 var oz = other.ProximityZone;
                 if (oz == null) continue;
@@ -263,6 +285,18 @@ namespace ProjectC.PeacefulShip.Stations
                 Vector3 otherPos = other.transform.position;
                 float centerSqr = (otherPos - myPos).sqrMagnitude;
                 if (centerSqr > awareSqr) continue;
+
+                bool spheres = mySphere && oz.zoneShape == ZoneShape.Sphere;
+                if (selfCoordinated && other.IsDepartureCoordinated) continue;
+                Bounds theirs = oz.zoneShape == ZoneShape.Sphere
+                    ? new Bounds(otherPos, Vector3.one * (2f * oz.AvoidanceRadius)) : oz.GetAvoidanceBounds();
+                const float buffer = 10f;
+                _traffic.Add(new TrafficContact {
+                    Id = other.NpcInstanceId,
+                    Offset = theirs.center - mine.center, Velocity = other.TrafficVelocityFor(_self),
+                    Radius = spheres ? avoidanceRadius + oz.avoidanceRadius + buffer : 0f,
+                    BoxExtents = mine.extents + theirs.extents + Vector3.one * buffer
+                });
 
                 // Sphere-vs-sphere (основной случай): та же метрика, что IntersectsWith/
                 // DistanceToConflict, без повторных чтений transform и второго sqrt.
@@ -292,6 +326,46 @@ namespace ProjectC.PeacefulShip.Stations
             return closest;
         }
 
+        internal void ChooseTrafficCourse(Vector3 origin, Vector3 preferred, float horizon, bool mayTurn,
+            float previousTurn, out float turn, out float scale) {
+            turn = 0f;
+            scale = 1f;
+            if (_traffic.Count == 0 || horizon <= 0f) return;
+            float directTime = SafeSeconds(preferred, horizon);
+            if (directTime >= horizon) return;
+            Vector3 flat = new Vector3(preferred.x, 0f, preferred.z);
+            if (flat.sqrMagnitude < 0.01f) return;
+            float best = 6f * (1f - directTime / horizon);
+            for (int heading = 0; heading < (mayTurn ? CourseAngles.Length : 1); heading++) {
+                float angle = CourseAngles[heading];
+                Vector3 rotated = Quaternion.AngleAxis(angle, Vector3.up) * flat;
+                for (int index = 0; index < SpeedScales.Length; index++) {
+                    float factor = SpeedScales[index];
+                    if (angle == 0f && factor == 1f || angle != 0f && factor == 0f) continue;
+                    float cost = (1f - factor) * 0.85f + Mathf.Abs(angle) / 120f
+                        + (angle < 0f ? 0.12f : 0f) + (angle * previousTurn < 0f ? 0.25f : 0f);
+                    if (cost >= best) continue;
+                    Vector3 velocity = rotated * factor;
+                    velocity.y = preferred.y;
+                    cost += 6f * (1f - SafeSeconds(velocity, horizon) / horizon);
+                    if (cost >= best) continue;
+                    if (angle != 0f && !_self.IsTrafficLaneClear(origin, velocity, horizon)) continue;
+                    best = cost;
+                    turn = angle;
+                    scale = factor;
+                }
+            }
+        }
+
+        internal float SafeSeconds(Vector3 velocity, float horizon, ulong except = 0) {
+            float safe = horizon;
+            for (int index = 0; index < _traffic.Count && safe > 0f; index++) {
+                var contact = _traffic[index];
+                if (contact.Id != except) safe = contact.TimeToContact(velocity, safe);
+            }
+            return safe;
+        }
+
         private static bool IsAvoidable(NpcShipController c)
         {
             var m = c.CurrentMode;
@@ -300,6 +374,9 @@ namespace ProjectC.PeacefulShip.Stations
                 || m == NpcShipController.NavMode.Cruising
                 || m == NpcShipController.NavMode.Avoiding
                 || m == NpcShipController.NavMode.AvoidYield
+                || m == NpcShipController.NavMode.Berthing
+                || m == NpcShipController.NavMode.GateApproach
+                || m == NpcShipController.NavMode.CorridorLeg
                 // T-NS-WF02: застывший в обходе корабль — тоже препятствие (расход за хребтом).
                 || m == NpcShipController.NavMode.WallFollow;
         }

@@ -27,6 +27,7 @@ namespace ProjectC.PeacefulShip.Network
             ulong id = npc.NpcInstanceId;
             if (id == 0) return; // sentinel not set yet
             _byNpcInstanceId[id] = npc;
+            InvalidateCells();
         }
 
         /// <summary>Удаление NPC из реестра (при OnNetworkDespawn или UnregisterNpc).</summary>
@@ -38,6 +39,7 @@ namespace ProjectC.PeacefulShip.Network
             if (_byNpcInstanceId.TryGetValue(id, out var existing) && existing == npc)
             {
                 _byNpcInstanceId.Remove(id);
+                InvalidateCells();
             }
         }
 
@@ -60,6 +62,7 @@ namespace ProjectC.PeacefulShip.Network
         private const float CellSize = 500f;
         private const float CellRebuildSec = 0.2f;
         private static float _cellsBuiltAt = -1000f;
+        internal static void InvalidateCells() => _cellsBuiltAt = -1000f;
         private static readonly Dictionary<Vector2Int, List<Stations.NpcShipController>> _cells
             = new Dictionary<Vector2Int, List<Stations.NpcShipController>>();
 

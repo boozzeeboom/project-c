@@ -55,3 +55,14 @@
 - `Assets/_Project/Quests/UI/DialogWindow.cs` — отображение ступени отношений (`[★ Свой человек]`, `[Уважаемый]`, `[🚫 Бойкот]` и т.д.), баннера причины отказа и блокировки кнопок покупки/продажи/ковки.
 - `Assets/_Project/Quests/Editor/NpcMerchantTableEditor.cs`, `Assets/_Project/Quests/Editor/NpcBlacksmithConfigEditor.cs`, `Tools/MerchantPrimumn80/Generator.cs` — поля настройки наценки и порогов отказа в инспекторе и генераторе.
 - `docs/NPC_quests/merchants/README.md`, `00_NPC_MERCHANT_GUIDE.md`, `01_NPC_BLACKSMITH_GUIDE.md`, `docs/dev/T_MERCH80_PRIMUM_MERCHANTS.md` — документация формул и таблицы уровней.
+
+## Итерация от 2026-11-30 — T-MERCH81
+
+**Задача:** расставить 80 именных торговцев из `NPC_PRIMUM_MERCHANTS` по торговым домам трёх аллей: 1 торговец = 1 дом, дома обеих сторон улицы.
+
+**Коммит:** T-MERCH81 (см. `git log`).
+
+**Изменения:**
+- `Assets/_Project/Scenes/World/WorldScene_0_0.unity` — 80 торговцев перенесены с временной сетки в дома `S2_TRD_P1_28H` (28), `S3_TRD_P2_26H` (26), `S4_TRD_P3_26H` (26); позиция на 3 м вглубь от витрины, на NavMesh, лицом к улице.
+- `Assets/_Project/Editor/Npc/MerchantHousePlacement.cs` — идемпотентный инструмент расстановки и проверки (меню `ProjectC → World → PRIMUM`), отчёт в `docs/world/primum_city/data/merchant_house_placement.csv`.
+- `docs/dev/T_MERCH80_PRIMUM_MERCHANTS.md` — правила постановки, карта аллей, результат проверки 80/80.

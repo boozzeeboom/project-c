@@ -278,8 +278,10 @@ namespace ProjectC.World.FloatingOrigin.Network
         {
             if (!Application.isPlaying) throw new InvalidOperationException("Native preparation requires user-started Play Mode or player runtime.");
             if (!ValidateCatalogedDdolRoots(profile, out var restoreError)) throw new InvalidOperationException("scene_preparation:" + restoreError);
-            _prepared = BuildPreparation(manager, profile, frames); _manager = manager; _world = manager.GetComponent<GlobalMotionWorld>();
-            if (_world == null) throw new InvalidOperationException("Motion world missing.");
+            var prepared = BuildPreparation(manager, profile, frames);
+            var world = manager.GetComponent<GlobalMotionWorld>();
+            if (world == null || !world.AttachManagerForStartup(manager)) throw new InvalidOperationException("Motion world manager unavailable.");
+            _prepared = prepared; _manager = manager; _world = world;
             _installed = true; _faulted = false; _networkRan = false; _retiring = false; CanAcceptScenePeer = false;
             _steadyReadySince = -1d; _nextSteadyAdvanceAt = 0d;
             try

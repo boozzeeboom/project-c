@@ -575,7 +575,20 @@ namespace ProjectC.Quests
 
             if (!step.isEnd && step.speakerNpcId == npcId && (step.hasMerchant || step.hasBlacksmith))
             {
-                using var marker = TalkServicesMarker.Auto();
+                StartCoroutine(SendInitialDialogWithServices(clientId, npc, session, step));
+                return;
+            }
+            SendDialogStepToClient(clientId, step);
+        }
+
+        private System.Collections.IEnumerator SendInitialDialogWithServices(ulong clientId, NpcDefinition npc, QuestWorld.DialogSession session, DialogStepDto step)
+        {
+            yield return null;
+            if (!IsSpawned || !IsServer || !ReferenceEquals(QuestWorld.Instance?.GetDialogSession(clientId), session) ||
+                session.currentNodeId != step.nodeId) yield break;
+
+            using (TalkServicesMarker.Auto())
+            {
                 if (step.hasMerchant)
                     SendMerchantShopSnapshotToClient(clientId, npc);
                 if (step.hasBlacksmith)

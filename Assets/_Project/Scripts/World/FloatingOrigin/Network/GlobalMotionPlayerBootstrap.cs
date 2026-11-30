@@ -64,18 +64,27 @@ namespace ProjectC.World.FloatingOrigin.Network
 
         public bool ValidateNetworkStart(NetworkManager manager, GlobalMotionStartRole role, GlobalMotionNetworkProfile profile, out string error)
         {
+            if (!ValidateNetworkInputs(manager, role, profile, out var scenes, out var definitions, out error)) return false;
+            using (NativePreflightMarker.Auto()) return scenes.ValidatePreparation(manager, profile, definitions, out error);
+        }
+
+        private bool ValidateNetworkInputs(NetworkManager manager, GlobalMotionStartRole role, GlobalMotionNetworkProfile profile,
+            out GlobalSceneNativeExecutor scenes, out IReadOnlyList<GlobalMotionSpawnFrame> definitions, out string error)
+        {
+            scenes = null;
+            definitions = null;
             error = null;
             if (_active || manager == null || manager != NetworkManager.Singleton || manager.gameObject != gameObject ||
                 _sourceBehaviour == null || !_sourceBehaviour.isActiveAndEnabled || Source == null)
             { error = "explicit_prepared_spawn_source_and_singleton_manager_required"; return false; }
-            var scenes = GetComponent<GlobalSceneNativeExecutor>();
+            scenes = GetComponent<GlobalSceneNativeExecutor>();
             if (scenes == null || !scenes.isActiveAndEnabled) { error = "prepared_native_scene_executor_missing"; return false; }
             if (Source is IGlobalMotionSpawnInputValidation inputs)
             {
                 if (!inputs.ValidateSpawnInputs(role, profile, scenes, out error)) return false;
             }
             else if (!Source.ValidatePreparedContent(role, profile, out error)) return false;
-            var definitions = Source.PreparedFrames;
+            definitions = Source.PreparedFrames;
             if (definitions == null || definitions.Count == 0 || definitions.Count > 32) { error = "invalid_prepared_frame_count"; return false; }
             var ids = new HashSet<int>(); var physics = new HashSet<PhysicsScene>();
             foreach (var frame in definitions)
@@ -104,17 +113,17 @@ namespace ProjectC.World.FloatingOrigin.Network
             var controller = prefab.GetComponent<CharacterController>();
             foreach (var collider in prefab.GetComponentsInChildren<Collider>(true))
                 if (collider != controller) { error = "player_factory_requires_root_controller_only"; return false; }
-            using (NativePreflightMarker.Auto()) return scenes.ValidatePreparation(manager, profile, definitions, out error);
+            return true;
         }
 
         public void InstallNetworkStart(NetworkManager manager, GlobalMotionStartRole role, GlobalMotionNetworkProfile profile)
         {
-            if (!ValidateNetworkStart(manager, role, profile, out var error)) throw new InvalidOperationException(error);
+            if (!ValidateNetworkInputs(manager, role, profile, out var scenes, out var definitions, out var error))
+                throw new InvalidOperationException(error);
             _manager = manager; _world = GetComponent<GlobalMotionWorld>(); _prefab = manager.NetworkConfig.PlayerPrefab;
-            if (_world == null || !_world.AttachManagerForStartup(manager)) throw new InvalidOperationException("Motion world manager unavailable.");
-            _frames.Clear(); foreach (var frame in Source.PreparedFrames) _frames.Add(frame.Id, frame);
-            _sceneExecutor = GetComponent<GlobalSceneNativeExecutor>();
-            using (NativeInstallMarker.Auto()) _sceneExecutor.PrepareBeforeNetworkStart(manager, profile, Source.PreparedFrames);
+            _frames.Clear(); foreach (var frame in definitions) _frames.Add(frame.Id, frame);
+            using (NativeInstallMarker.Auto()) scenes.PrepareBeforeNetworkStart(manager, profile, definitions);
+            _sceneExecutor = scenes;
             _handler = new PlayerHandler(this);
             // Add fails without replacing somebody else's handler. Runtime replacement of our exclusive registration is unsupported.
             if (!manager.PrefabHandler.AddHandler(_prefab, _handler)) throw new InvalidOperationException("Player prefab handler already owned.");

@@ -6,12 +6,14 @@
 // Q7 (принято 2026-06-19): Двусторонняя связь — pending assignment (ждёт подтверждения игрока).
 
 using System.Collections.Generic;
+using ProjectC.Core;
 using ProjectC.Docking.Dto;
 using ProjectC.Docking.Network; // DockStationController
 using ProjectC.Docking.Stations; // DockingPadTriggerBox
 using ProjectC.Player;
 using Unity.Netcode;  // T-NS03: NetworkManager для ReleaseNpcAssignmentStub
 using UnityEngine;
+using UnityEngine.Pool;
 // NetworkingUtils живёт в ProjectC.Trade.Network — см. MarketTimeService.cs:157.
 // Используем fully-qualified name ниже чтобы не пачкать using-секцию.
 
@@ -150,11 +152,13 @@ namespace ProjectC.Docking.Core
 
             // T-DOCK-SRV-5 (refactored): pads ТОЛЬКО из DockingPadTriggerBox в сцене.
             // DockPadLayout SO больше не используется — только scene-placed trigger boxes.
-            var triggerBoxes = station.GetComponentsInChildren<DockingPadTriggerBox>();
-            if (triggerBoxes == null || triggerBoxes.Length == 0)
+            using var padLease = ListPool<DockingPadTriggerBox>.Get(out var triggerBoxes);
+            station.GetComponentsInChildren(false, triggerBoxes);
+            if (triggerBoxes.Count == 0)
                 return MakeFail("NO_PADS_IN_SCENE", ship.NetworkObjectId);
 
-            Debug.Log($"[DockingWorld] AssignPad: station={def.StationId} ship={ship.name} shipClass={shipClass} scenePads={triggerBoxes.Length}");
+            if (ProjectLog.Verbose)
+                Debug.Log($"[DockingWorld] AssignPad: station={def.StationId} ship={ship.name} shipClass={shipClass} scenePads={triggerBoxes.Count}");
             foreach (var tb in triggerBoxes)
             {
                 // Ship class compatibility
@@ -193,7 +197,7 @@ namespace ProjectC.Docking.Core
                         if (!_occupiedPads.ContainsKey(padKey))
                         {
                             _occupiedPads[padKey] = shipNetId;
-                            if (Debug.isDebugBuild)
+                            if (Debug.isDebugBuild && ProjectLog.Verbose)
                                 Debug.Log($"[DockingWorld] Pad {tb.PadId} auto-registered: ship={foundShip.name} netId={shipNetId} (was missing from _occupiedPads)");
                         }
                         break;
@@ -442,40 +446,41 @@ namespace ProjectC.Docking.Core
             if (!ProjectC.Trade.Network.NetworkingUtils.IsServerSafe()) return;
 
             // Истечение pending assignment (клиент не подтвердил за 30 сек)
-            var expiredPending = new List<ulong>();
+            using var expiredLease = ListPool<ulong>.Get(out var expired);
+            float now = Time.time;
             foreach (var kv in _pendingByClient)
             {
-                if (Time.time - kv.Value.assignedAt > 30f)
+                if (now - kv.Value.assignedAt > 30f)
                 {
-                    expiredPending.Add(kv.Key);
+                    expired.Add(kv.Key);
                 }
             }
-            foreach (var cId in expiredPending)
+            foreach (var cId in expired)
             {
                 if (_pendingByClient.TryGetValue(cId, out var a))
                 {
                     CancelPendingAssignment(cId, a.shipNetId);
                     // T-DOCK-01 sends status to client. Skip RPC here — DockingServer
                     // will be wired in T-DOCK-01; placeholder log for now.
-                    Debug.Log($"[DockingWorld] pending expired for client {cId}");
+                    if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] pending expired for client {cId}");
                 }
             }
 
             // Истечение окна посадки (confirmed, но не приземлился)
-            var expiredAssigned = new List<ulong>();
+            expired.Clear();
             foreach (var kv in _assignmentsByClient)
             {
-                if (Time.time - kv.Value.assignedAt > kv.Value.landingWindowSec && !kv.Value.used)
+                if (now - kv.Value.assignedAt > kv.Value.landingWindowSec && !kv.Value.used)
                 {
-                    expiredAssigned.Add(kv.Key);
+                    expired.Add(kv.Key);
                 }
             }
-            foreach (var cId in expiredAssigned)
+            foreach (var cId in expired)
             {
                 if (_assignmentsByClient.TryGetValue(cId, out var a))
                 {
                     ReleaseAssignment(cId, a.shipNetId);
-                    Debug.Log($"[DockingWorld] assigned window expired for client {cId}");
+                    if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] assigned window expired for client {cId}");
                 }
             }
         }

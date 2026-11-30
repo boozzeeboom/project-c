@@ -385,7 +385,8 @@ namespace ProjectC.Ship
             // FO-сдвиги по-прежнему сбрасывают кулдаун явно (T-FO06DF).
             _nextReregistrationTime = Time.time + 30f;
 #if UNITY_EDITOR
-            Debug.Log($"[ShipDeckNav:{name}] Registered at {_navFrameOrigin}", this);
+            if (ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[ShipDeckNav:{name}] Registered at {_navFrameOrigin}", this);
 #endif
             return true;
         }

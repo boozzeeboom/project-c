@@ -232,6 +232,7 @@ namespace ProjectC.PeacefulShip.Stations
 
         public override void OnNetworkDespawn()
         {
+            CancelRestoredRoute();
             base.OnNetworkDespawn();
 
             if (IsServer)
@@ -859,6 +860,7 @@ namespace ProjectC.PeacefulShip.Stations
             {
                 if (!_playerControlled)
                 {
+                    CancelRestoredRoute();
                     _playerControlled = true;
                     // T-NS-LOG02e: yield виден в Nav-логе (молчание стоило 3 сессии
                     // гаданий, лог 000914: корабль «не слушается», а им рулит игрок).
@@ -893,6 +895,14 @@ namespace ProjectC.PeacefulShip.Stations
             // M3.2.6: isKinematic guard — пропускаем только если НЕ в Docked.
             // В Docked mode сами ставим isKinematic; без этого guard выходит до dwell-check.
             if (rb.isKinematic && CurrentMode != NavMode.Docked) return;
+
+            if (_restoreRoutePending)
+            {
+                if (rb.linearVelocity != Vector3.zero) rb.linearVelocity = Vector3.zero;
+                if (rb.angularVelocity != Vector3.zero) rb.angularVelocity = Vector3.zero;
+                if (rb.useGravity && !rb.IsSleeping()) rb.AddForce(-Physics.gravity, ForceMode.Acceleration);
+                return;
+            }
 
             // Dwell logic: после touchdown начать dwell, после dwell -> lift
             if (CurrentMode == NavMode.Docked) {
@@ -1017,6 +1027,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// </summary>
         public void SetMode(NavMode m, string reason = null, string detail = "") {
             if (CurrentMode == m) return;
+            CancelRestoredRoute();
             var old = CurrentMode;
             CurrentMode = m;
             _trafficScale = 1f;
@@ -2816,12 +2827,15 @@ namespace ProjectC.PeacefulShip.Stations
         private readonly List<Vector3> _graphWps = new List<Vector3>(8); // буфер графа — F8-безопасно (пересчёт)
         private readonly List<Vector3> _navPlan = new List<Vector3>(8);
         private int _navIdx; // мировые точки — сдвиг в ApplyRebaseTranslation
+        private bool _restoreRoutePending;
+        private int _restoreRouteRevision;
 
         /// <summary>
         /// Задать цель круиза + пересчитать эшелон (стабилен весь leg).
         /// Коридор — рамка: эшелон зажимается внутрь min/max активного коридора.
         /// </summary>
         void SetCruiseTarget(Vector3 stationPos, bool planRoute = true) {
+            CancelRestoredRoute();
             CruiseTargetPos = stationPos;
             _echelonOffset = 0f;
             // T-NS-LOG02: новая цель — свежий замер сближения и сброс медленных replan.
@@ -2861,20 +2875,28 @@ namespace ProjectC.PeacefulShip.Stations
         /// (макс navMaxBypass). Чистая прямая = одна точка-цель (как раньше).
         /// </summary>
         void PlanRoute(Vector3 target) {
+            CancelRestoredRoute();
+            using var steps = PlanRouteSteps(target, null);
+            while (steps.MoveNext()) { }
+        }
+
+        private IEnumerator<object> PlanRouteSteps(Vector3 target, System.Func<bool> sliceExpired) {
             _navPlan.Clear();
             _navIdx = 0;
             // T-NS-DEPART5: перепланирование (обход/divert/replan) — гейт снимается.
             _departGateActive = false;
-            if (!useNavigator) return;
+            if (!useNavigator) yield break;
             float y = ProfileY();
             Vector3 from = transform.position;
             Vector3 a = new Vector3(from.x, y, from.z);
             Vector3 b = new Vector3(target.x, y, target.z);
-            if ((b - a).sqrMagnitude < 1f) { _navPlan.Add(b); return; }
+            if ((b - a).sqrMagnitude < 1f) { _navPlan.Add(b); yield break; }
             // Стартовый завал (порт отправления): шагаем вперёд, только если сам
             // старт ещё в габарите постройки/скалы. Свободный старт не сдвигаем —
             // прежние 3×navBypassDist молча теряли до 750 м проверки маршрута.
-            for (int s = 0; s < 3 && !StartClear(a); s++) {
+            for (int s = 0; s < 3; s++) {
+                if (sliceExpired?.Invoke() == true) yield return null;
+                if (StartClear(a)) break;
                 Vector3 step = b - a;
                 step.y = 0f;
                 if (step.sqrMagnitude < 1f) break;
@@ -2898,10 +2920,20 @@ namespace ProjectC.PeacefulShip.Stations
             {
                 _graphWps.Clear(); // транзитный буфер (общий с графом, пересчёт)
                 string goalLoc = NpcShipWorld.Instance?.GetNpc(npcInstanceId)?.CurrentRoute.toLocationId;
-                if (AirwayDirectory.TryBuildRoute(a, b, goalLoc, airwayMinUseDist, airwayEntryRadius,
-                        airwayMaxDetour, airwayMaxWp, _graphWps, out string airFail)
-                    && _graphWps.Count > 0 && LegClear(a, _graphWps[0])
-                    && LegClearGoal(_graphWps[_graphWps.Count - 1], b))
+                if (sliceExpired?.Invoke() == true) yield return null;
+                bool airOk = AirwayDirectory.TryBuildRoute(a, b, goalLoc, airwayMinUseDist, airwayEntryRadius,
+                        airwayMaxDetour, airwayMaxWp, _graphWps, out string airFail) && _graphWps.Count > 0;
+                if (airOk)
+                {
+                    if (sliceExpired?.Invoke() == true) yield return null;
+                    airOk = LegClear(a, _graphWps[0]);
+                }
+                if (airOk)
+                {
+                    if (sliceExpired?.Invoke() == true) yield return null;
+                    airOk = LegClearGoal(_graphWps[_graphWps.Count - 1], b);
+                }
+                if (airOk)
                 {
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
                     how = "air" + _graphWps.Count;
@@ -2911,7 +2943,7 @@ namespace ProjectC.PeacefulShip.Stations
                         wpPosA += $"W{i + 1}=({_graphWps[i].x:F0},{_graphWps[i].y:F0},{_graphWps[i].z:F0})";
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
                         "nav-plan", $"wp={_navPlan.Count}:{how}{wpPosA} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
-                    return;
+                    yield break;
                 }
                 if (_graphWps.Count > 0) airFail = "blocked-connector";
                 if (airFail != "no-airways" && airFail != "short-hop" && airFail != "same-box" && airFail != "near-box")
@@ -2928,11 +2960,13 @@ namespace ProjectC.PeacefulShip.Stations
                 float parityBase = (npcInstanceId % 2UL == 0UL) ? 1f : -1f;
                 // T-NS-LOG02d: после slow-replan идём зеркально (петля на той же точке).
                 float parity = _graphParityFlip ? -parityBase : parityBase;
-                bool graphOk = RouteGraph.TryBuild(a, b, y, navBypassDist, routeGraphMaxWp,
+                var graph = new RouteGraph.BuildResult();
+                using var graphSteps = RouteGraph.BuildSteps(a, b, y, navBypassDist, routeGraphMaxWp,
                         LegClear, LegClearGoal, IsGateValid,
                         c => tmGraph != null ? tmGraph.HotspotPenalty(c, 500f) : 0f,
-                        parity, _graphWps, out int graphDiscs, out string graphFail);
-                if (graphOk)
+                        parity, _graphWps, graph, sliceExpired);
+                while (graphSteps.MoveNext()) yield return null;
+                if (graph.Success)
                 {
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
                     how = _graphWps.Count == 0 ? "direct" : "graph" + _graphWps.Count;
@@ -2942,15 +2976,16 @@ namespace ProjectC.PeacefulShip.Stations
                         wpPosG += $"W{i + 1}=({_graphWps[i].x:F0},{_graphWps[i].y:F0},{_graphWps[i].z:F0})";
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
                         "nav-plan", $"wp={_navPlan.Count}:{how}{wpPosG} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
-                    return;
+                    yield break;
                 }
-                if (!graphOk && graphFail != "ok-direct")
+                if (graph.Reason != "ok-direct")
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                        "graph-fail", $"{graphFail} discs={graphDiscs}");
+                        "graph-fail", $"{graph.Reason} discs={graph.DiscCount}");
             }
             // T-NS-NAV16: сначала известные пики — точно, по касательным.
             // Зонд потом доберёт меши-скалы, которых в дисках нет.
             for (int it = 0; it < 2 && !mountainHome; it++) {
+                if (sliceExpired?.Invoke() == true) yield return null;
                 if (!PeakRegistry.FindBlockingDisc(a, b, y, navBypassDist, out Vector3 pc, out float pr)) break;
                 Vector3 twp = TangentBypass(a, b, pc, pr);
                 if (twp.sqrMagnitude < 0.001f) break; // не нашли — летим прямо, страховка разберётся
@@ -2964,6 +2999,7 @@ namespace ProjectC.PeacefulShip.Stations
             }
             // T-NS-NAV11b: строго не больше navMaxBypass обходов (было off-by-one: 3 вместо 2).
             for (int it = 0; it < navMaxBypass + 1 && _navPlan.Count < navMaxBypass; it++) {
+                if (sliceExpired?.Invoke() == true) yield return null;
                 Vector3 leg = b - a;
                 float length = leg.magnitude;
                 if (length < 1f) break;
@@ -2973,6 +3009,7 @@ namespace ProjectC.PeacefulShip.Stations
                 Vector3 hit = a + heading * obstacle;
                 // Близко к цели — там разберутся Berthing/коридор, обход не вставляем.
                 if (Vector3.Distance(hit, b) < navFinishGuardDist) break;
+                if (sliceExpired?.Invoke() == true) yield return null;
                 Vector3 wp = PickBypass(a, b, hit);
                 if (wp.sqrMagnitude < 0.001f) break; // не нашли — летим прямо, страховка разберётся
                 _navPlan.Add(wp);
@@ -3347,6 +3384,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// </summary>
         public int ApplyRebaseTranslation(Vector3 translation) {
             if (!IsServer) return 0;
+            if (_restoreRoutePending) _restoreRouteRevision++;
             if (CruiseTargetPos != Vector3.zero) CruiseTargetPos += translation;
             _avoidFromPos += translation;
             _wallEntryY += translation.y;
@@ -3371,6 +3409,49 @@ namespace ProjectC.PeacefulShip.Stations
 
         // === T-PERSIST: RestoreFromSave ===
 
+        internal bool HasRestoredFlightRoutePending => _restoreRoutePending;
+
+        private void CancelRestoredRoute()
+        {
+            if (!_restoreRoutePending) return;
+            _restoreRoutePending = false;
+            _restoreRouteRevision++;
+            _navPlan.Clear();
+            _navIdx = 0;
+        }
+
+        internal IEnumerator BuildRestoredFlightRoute()
+        {
+            yield return null;
+            try
+            {
+                long deadline = 0;
+                long sliceTicks = System.Diagnostics.Stopwatch.Frequency * 3L / 1000L;
+                while (_restoreRoutePending && IsSpawned && IsServer && Ship != null && Ship.PilotCount == 0)
+                {
+                    int revision = _restoreRouteRevision;
+                    using var plan = PlanRouteSteps(CruiseTargetPos, () => System.Diagnostics.Stopwatch.GetTimestamp() >= deadline);
+                    while (_restoreRoutePending && IsSpawned && IsServer && Ship != null && Ship.PilotCount == 0
+                        && revision == _restoreRouteRevision)
+                    {
+                        deadline = System.Diagnostics.Stopwatch.GetTimestamp() + sliceTicks;
+                        bool running;
+                        using (RestoreRouteMarker.Auto()) running = plan.MoveNext();
+                        if (!running)
+                        {
+                            _restoreRoutePending = false;
+                            yield break;
+                        }
+                        yield return null;
+                    }
+                }
+            }
+            finally
+            {
+                CancelRestoredRoute();
+            }
+        }
+
         /// <summary>Восстановление NavTick-состояния после перезапуска сервера. Server-only.</summary>
         public void RestoreFromSave(ShipPositionSaveData data)
         {
@@ -3393,8 +3474,9 @@ namespace ProjectC.PeacefulShip.Stations
             CruiseTargetPos = new Vector3(data.pxCruise, data.pyCruise, data.pzCruise);
             if (useEchelons)
             {
-                using var marker = RestoreRouteMarker.Auto();
-                SetCruiseTarget(CruiseTargetPos, planRoute: savedMode != NavMode.Docked && savedMode != NavMode.Lifting);
+                SetCruiseTarget(CruiseTargetPos, planRoute: false);
+                _restoreRoutePending = useNavigator && CruiseTargetPos != Vector3.zero
+                    && savedMode != NavMode.Docked && savedMode != NavMode.Lifting;
             }
             LiftStartY = data.liftStartY;
 

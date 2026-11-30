@@ -5,6 +5,7 @@ using UnityEngine;
 using ProjectC.AI;
 using ProjectC.Ship;
 using ProjectC.Quests;
+using Unity.Profiling;
 
 namespace ProjectC.PeacefulShip.Crew
 {
@@ -20,7 +21,10 @@ namespace ProjectC.PeacefulShip.Crew
         [SerializeField] private bool debugLogs = false;
 
         private readonly Dictionary<string, NetworkObject> _spawnedByMemberId = new Dictionary<string, NetworkObject>();
+        private static readonly ProfilerMarker SpawnMemberMarker = new("NPC.Crew.SpawnMember");
+        private static int _lastCrewSpawnFrame = -1;
         private NetworkObject _shipNetworkObject;
+        private Coroutine _spawnRoutine;
         private bool _spawnStarted;
 
         public ShipCrewManifest Manifest => manifest;
@@ -38,11 +42,13 @@ namespace ProjectC.PeacefulShip.Crew
 
             _shipNetworkObject = NetworkObject;
             if (spawnOnNetworkSpawn)
-                StartCoroutine(SpawnWhenReady());
+                EnsureCrewSpawned();
         }
 
         public override void OnNetworkDespawn()
         {
+            if (_spawnRoutine != null) StopCoroutine(_spawnRoutine);
+            _spawnRoutine = null;
             _spawnedByMemberId.Clear();
             _shipNetworkObject = null;
             _spawnStarted = false;
@@ -51,12 +57,33 @@ namespace ProjectC.PeacefulShip.Crew
 
         public void EnsureCrewSpawned()
         {
-            if (!IsServer || _shipNetworkObject == null || !_shipNetworkObject.IsSpawned)
-                return;
+            if (CanSpawnCrew() && _spawnRoutine == null)
+                _spawnRoutine = StartCoroutine(SpawnWhenReady());
+        }
+
+        private bool CanSpawnCrew() => IsServer && _shipNetworkObject != null && _shipNetworkObject.IsSpawned;
+
+        private IEnumerator SpawnWhenReady()
+        {
+            yield return null;
+            try
+            {
+                if (!CanSpawnCrew()) yield break;
+                using var crew = SpawnCrew();
+                while (crew.MoveNext()) yield return null;
+            }
+            finally
+            {
+                _spawnRoutine = null;
+            }
+        }
+
+        private IEnumerator<object> SpawnCrew()
+        {
             if (manifest == null)
             {
                 Debug.LogError($"[{nameof(ShipCrewSpawner)}:{name}] manifest is null.", this);
-                return;
+                yield break;
             }
 
             if (crewAnchors == null)
@@ -65,7 +92,7 @@ namespace ProjectC.PeacefulShip.Crew
             if (crewAnchors == null)
             {
                 Debug.LogError($"[{nameof(ShipCrewSpawner)}:{name}] CrewAnchors is not assigned and was not found under ShipRoot.", this);
-                return;
+                yield break;
             }
 
             _spawnStarted = true;
@@ -73,7 +100,7 @@ namespace ProjectC.PeacefulShip.Crew
 
             var existingByNpcId = FindExistingCrewByNpcId();
             if (manifest.members == null)
-                return;
+                yield break;
 
             foreach (var member in manifest.members)
             {
@@ -92,7 +119,10 @@ namespace ProjectC.PeacefulShip.Crew
                     continue;
                 }
 
-                SpawnMember(member);
+                while (_lastCrewSpawnFrame == Time.frameCount && CanSpawnCrew()) yield return null;
+                if (!CanSpawnCrew()) yield break;
+                _lastCrewSpawnFrame = Time.frameCount;
+                using (SpawnMemberMarker.Auto()) SpawnMember(member);
             }
         }
 
@@ -100,12 +130,6 @@ namespace ProjectC.PeacefulShip.Crew
         {
             CleanupSpawnedMap();
             return _spawnedByMemberId.TryGetValue(memberId, out networkObject) && networkObject != null && networkObject.IsSpawned;
-        }
-
-        private IEnumerator SpawnWhenReady()
-        {
-            yield return null;
-            EnsureCrewSpawned();
         }
 
         private bool ValidateEntry(ShipCrewMemberEntry member)
@@ -236,10 +260,10 @@ namespace ProjectC.PeacefulShip.Crew
         private Dictionary<string, NetworkObject> FindExistingCrewByNpcId()
         {
             var result = new Dictionary<string, NetworkObject>();
-            var controllers = FindObjectsByType<NpcController>(FindObjectsInactive.Include);
-            foreach (var controller in controllers)
+            for (int index = 0; index < transform.childCount; index++)
             {
-                if (controller == null || controller.transform.parent != transform || string.IsNullOrEmpty(controller.NpcId))
+                if (!transform.GetChild(index).TryGetComponent<NpcController>(out var controller)
+                    || string.IsNullOrEmpty(controller.NpcId))
                     continue;
 
                 var networkObject = controller.GetComponent<NetworkObject>();

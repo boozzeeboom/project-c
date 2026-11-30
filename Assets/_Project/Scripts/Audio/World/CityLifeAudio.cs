@@ -98,24 +98,36 @@ namespace ProjectC.Audio
         public int AssignedCount => _assigned;
         public int ClipCount => _dishes.Length + _cups.Length + _glass.Length;
 
-        public void Initialize(Transform worldRoot, Transform container, float master)
+        public void Initialize(Transform worldRoot, Transform container, float master, AudioClip[] clips)
         {
             _worldRoot = worldRoot;
             _container = container;
             _master = Mathf.Max(0f, master);
 
-            AudioClip[] houseClips = Resources.LoadAll<AudioClip>(HouseFolder);
-            _dishes = SelectClips(houseClips, "Amb_House_Dishes_");
-            _cups = SelectClips(houseClips, "Amb_House_Cups_");
-            _glass = SelectClips(houseClips, "Amb_House_Glass_");
-            AudioClip[] adminClips = Resources.LoadAll<AudioClip>(AdminFolder);
-            _paper = SelectClips(adminClips, "Amb_Admin_Paper_");
-            _stamp = SelectClips(adminClips, "Amb_Admin_Stamp_");
-            _coffeeLoop = Resources.Load<AudioClip>(HouseFolder + "/Amb_House_Coffee_Loop_01");
-            _indoorLoop = Resources.Load<AudioClip>(HouseFolder + "/Amb_House_Indoor_Loop_01");
+            _dishes = SelectClips(clips, "Amb_House_Dishes_");
+            _cups = SelectClips(clips, "Amb_House_Cups_");
+            _glass = SelectClips(clips, "Amb_House_Glass_");
+            _paper = SelectClips(clips, "Amb_Admin_Paper_");
+            _stamp = SelectClips(clips, "Amb_Admin_Stamp_");
+            _coffeeLoop = System.Array.Find(clips, clip => clip.name == "Amb_House_Coffee_Loop_01");
+            _indoorLoop = System.Array.Find(clips, clip => clip.name == "Amb_House_Indoor_Loop_01");
 
             BuildSites();
             CreateEmitters();
+        }
+
+        internal static IEnumerable<string> ClipPaths()
+        {
+            for (int number = 1; number <= 3; number++) yield return $"{HouseFolder}/Amb_House_Dishes_{number:D2}";
+            for (int number = 1; number <= 2; number++)
+            {
+                yield return $"{HouseFolder}/Amb_House_Cups_{number:D2}";
+                yield return $"{HouseFolder}/Amb_House_Glass_{number:D2}";
+            }
+            yield return HouseFolder + "/Amb_House_Coffee_Loop_01";
+            yield return HouseFolder + "/Amb_House_Indoor_Loop_01";
+            yield return AdminFolder + "/Amb_Admin_Paper_01";
+            yield return AdminFolder + "/Amb_Admin_Stamp_01";
         }
 
         public void Tick(Vector3 listenerPosition, float cityWeight, float deltaTime)

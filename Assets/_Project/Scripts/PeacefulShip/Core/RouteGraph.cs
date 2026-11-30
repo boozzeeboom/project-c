@@ -27,37 +27,40 @@ namespace ProjectC.PeacefulShip.Core
         private const int GatesPerDisc = 8; // кольцо гейтов вокруг диска
         private const int MaxDiscs = 8;     // больше — идём legacy-петлёй
 
+        internal sealed class BuildResult
+        {
+            internal int DiscCount;
+            internal string Reason = "no-discs";
+            internal bool Success;
+        }
+
         /// <summary>
-        /// Построить точки обхода. true = граф дал путь (может быть пустым:
-        /// прямая чиста — летим прямо). false = граф неприменим, идти legacy.
-        /// legClear — та же проверка прямой, что LegClear контроллера.
-        /// legClearGoal — lenient-проверка финального прыжка (геометрия станции
-        /// у цели — не стена); null = как legClear.
-        /// gateValid — гейт стоит в открытом месте (не зарыт в склон); null = все ок.
-        /// hotspot — штраф HotspotPenalty (память заторов) или null.
-        /// paritySide: +1 (чётный id) / −1 (нечётный) — развод встречных.
-        /// failReason: ok-direct / ok / no-discs / too-many-discs /
-        /// layer-empty / no-path / too-long (для Nav-лога).
+        /// Построить точки обхода. Success = граф дал путь (может быть пустым: прямая чиста).
+        /// legClearGoal — проверка финального отрезка с учётом геометрии станции; null = legClear.
+        /// gateValid — не закопан ли гейт; hotspot — штраф затора; paritySide — развод встречных.
         /// </summary>
-        public static bool TryBuild(Vector3 a, Vector3 b, float y,
+        internal static IEnumerator<object> BuildSteps(Vector3 a, Vector3 b, float y,
             float gateMargin, int maxWp,
             Func<Vector3, Vector3, bool> legClear, Func<Vector3, Vector3, bool> legClearGoal,
             Func<Vector3, bool> gateValid, Func<Vector3, float> hotspot,
-            float paritySide, List<Vector3> outWaypoints, out int discCount, out string failReason)
+            float paritySide, List<Vector3> outWaypoints, BuildResult result, Func<bool> sliceExpired)
         {
             outWaypoints.Clear();
-            discCount = 0;
-            failReason = "no-discs";
-            if (legClear == null) return false;
-            if ((b - a).sqrMagnitude < 1f) { failReason = "ok-direct"; return true; }
-            if (legClear(a, b)) { failReason = "ok-direct"; return true; }
+            if (legClear == null) yield break;
+            if (sliceExpired?.Invoke() == true) yield return null;
+            if ((b - a).sqrMagnitude < 1f || legClear(a, b))
+            {
+                result.Reason = "ok-direct";
+                result.Success = true;
+                yield break;
+            }
 
             // Диски, пересекающие отрезок (по порядку от старта).
             var discs = new List<(Vector3 c, float r, float t)>(MaxDiscs + 1);
             PeakRegistry.CollectBlockingDiscs(a, b, y, gateMargin, discs, MaxDiscs + 1);
-            if (discs.Count == 0) return false;  // мешает меш, не диск — legacy-зонд
-            discCount = discs.Count;
-            if (discs.Count > MaxDiscs) { failReason = "too-many-discs"; return false; }
+            if (discs.Count == 0) yield break;
+            result.DiscCount = discs.Count;
+            if (discs.Count > MaxDiscs) { result.Reason = "too-many-discs"; yield break; }
             discs.Sort((x, y2) => x.t.CompareTo(y2.t));
             var HopClear = legClearGoal ?? legClear;
 
@@ -78,13 +81,14 @@ namespace ProjectC.PeacefulShip.Core
                     Vector3 gate = new Vector3(
                         discs[i].c.x + Mathf.Cos(ang) * rr, y,
                         discs[i].c.z + Mathf.Sin(ang) * rr);
+                    if (sliceExpired?.Invoke() == true) yield return null;
                     if (gateValid != null && !gateValid(gate)) continue;
                     layers.Add(gate);
                     layerOf.Add(i);
                     sectorOf.Add(g);
                     added++;
                 }
-                if (added == 0) { failReason = "layer-empty"; return false; }
+                if (added == 0) { result.Reason = "layer-empty"; yield break; }
             }
 
             int n = layers.Count;
@@ -126,38 +130,43 @@ namespace ProjectC.PeacefulShip.Core
                     }
                     if (vl > ul + 2) continue;
                     if (closed[v]) continue;
+                    float next = dist[u] + (Vector3.Distance(up, layers[v - 1])
+                        + NodeCost(layers[v - 1], discs[vl], perp, paritySide, hotspot));
+                    if (next >= dist[v]) continue;
+                    if (sliceExpired?.Invoke() == true) yield return null;
                     if (!legClear(up, layers[v - 1])) continue;
-                    float w = Vector3.Distance(up, layers[v - 1]) + NodeCost(layers[v - 1], discs[vl], perp, paritySide, hotspot);
-                    if (dist[u] + w < dist[v])
-                    {
-                        dist[v] = dist[u] + w;
-                        prev[v] = u;
-                        if (!open.Contains(v)) open.Add(v);
-                    }
+                    dist[v] = next;
+                    prev[v] = u;
+                    if (!open.Contains(v)) open.Add(v);
                 }
                 // Цель достижима с последних двух слоёв (и со старта — проверено выше чистотой прямой).
                 // T-NS-LOG02: lenient-финал — хит у самой цели (геометрия станции,
                 // как в HasLineOfSight) — не стена: граф дотягивается до порога горы-дома.
                 if (ul >= discs.Count - 2)
                 {
-                    if (!closed[goal] && HopClear(up, b))
+                    float next = dist[u] + Vector3.Distance(up, b);
+                    if (!closed[goal] && next < dist[goal])
                     {
-                        float w = Vector3.Distance(up, b);
-                        if (dist[u] + w < dist[goal]) { dist[goal] = dist[u] + w; prev[goal] = u; }
-                        if (!open.Contains(goal)) open.Add(goal);
+                        if (sliceExpired?.Invoke() == true) yield return null;
+                        if (HopClear(up, b))
+                        {
+                            dist[goal] = next;
+                            prev[goal] = u;
+                            if (!open.Contains(goal)) open.Add(goal);
+                        }
                     }
                 }
             }
 
-            if (prev[goal] < 0) { failReason = "no-path"; return false; } // пути нет — legacy
+            if (prev[goal] < 0) { result.Reason = "no-path"; yield break; }
             // Восстановить цепочку гейтов (без старта/цели), в порядке полёта.
             var chain = new List<int>(8);
             for (int v = prev[goal]; v > start; v = prev[v]) chain.Add(v);
             chain.Reverse();
-            if (chain.Count > Math.Max(1, maxWp)) { failReason = "too-long"; return false; }
+            if (chain.Count > Math.Max(1, maxWp)) { result.Reason = "too-long"; yield break; }
             for (int i = 0; i < chain.Count; i++) outWaypoints.Add(layers[chain[i] - 1]);
-            failReason = "ok";
-            return true;
+            result.Reason = "ok";
+            result.Success = true;
         }
 
         private static float NodeCost(Vector3 gate, (Vector3 c, float r, float t) disc,

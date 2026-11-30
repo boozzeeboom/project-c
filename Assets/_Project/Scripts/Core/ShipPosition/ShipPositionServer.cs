@@ -248,6 +248,7 @@ namespace ProjectC.Core.ShipPosition
             int restored = 0;
 
             var savedById = new Dictionary<string, ShipPositionSaveData>(savedList.Count, StringComparer.Ordinal);
+            var routesToBuild = new List<NpcShipController>();
             foreach (var savedShip in savedList)
             {
                 if (savedShip != null)
@@ -266,7 +267,10 @@ namespace ProjectC.Core.ShipPosition
                 }
 
                 using (RestoreApplyMarker.Auto())
-                    ApplyRestore(ship, match);
+                {
+                    var npc = ApplyRestore(ship, match);
+                    if (npc != null && npc.HasRestoredFlightRoutePending) routesToBuild.Add(npc);
+                }
                 restored++;
             }
 
@@ -274,6 +278,13 @@ namespace ProjectC.Core.ShipPosition
 
             _restoreCompleted = true;
             _nextSaveTime = Time.time + saveIntervalSec;
+
+            foreach (var npc in routesToBuild)
+            {
+                if (!IsServerSafe()) yield break;
+                if (npc != null && npc.HasRestoredFlightRoutePending)
+                    yield return npc.BuildRestoredFlightRoute();
+            }
         }
 
         /// <summary>
@@ -458,7 +469,7 @@ namespace ProjectC.Core.ShipPosition
             Debug.Log($"[ShipPositionServer] Restored {restored}/{savedParoms.Count} parom routes from save");
         }
 
-        private void ApplyRestore(ShipController ship, ShipPositionSaveData data)
+        private NpcShipController ApplyRestore(ShipController ship, ShipPositionSaveData data)
         {
             // T-PERF06/7: TryGetComponent вместо GetComponent — на отсутствующем компоненте
             // GetComponent строит строку GetComponentNullErrorMessage (~0.7 КБ) на каждый вызов.
@@ -484,12 +495,13 @@ namespace ProjectC.Core.ShipPosition
                 ship.ApplyPersistenceFreeze();
             }
 
-            if (!data.isNpc) return;
+            if (!data.isNpc) return null;
 
             // T-PERF06/7: GetComponent на отсутствующем компоненте строит строку
             // GetComponentNullErrorMessage (~0.7 КБ) на каждый корабль каждый тик сейва.
             if (ship.TryGetComponent(out NpcShipController npc))
                 npc.RestoreFromSave(data);
+            return npc;
         }
 
         // === Helpers ===

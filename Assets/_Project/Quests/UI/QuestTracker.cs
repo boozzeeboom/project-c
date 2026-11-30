@@ -157,7 +157,7 @@ namespace ProjectC.Quests.UI
  _objectivesContainer = _root.Q<VisualElement>("quest-objectives-container");
  _hideBtn = _root.Q<Button>("hide-btn");
 
- if (_hideBtn != null) { _hideBtn.clicked += OnHideClicked; _hideBtn.text = Loc.Get("ui.quest.btn.hide"); }
+ if (_hideBtn != null) { _hideBtn.clicked += OnHideClicked; QuestUiFont.SetText(_hideBtn, Loc.Get("ui.quest.btn.hide")); }
 
  // Initially hidden (no tracked quest).
  if (_root != null) _root.style.display = DisplayStyle.None;
@@ -283,9 +283,9 @@ namespace ProjectC.Quests.UI
  // Показываем panel с данными.
  _root.style.display = DisplayStyle.Flex;
  if (_nameLabel != null)
- _nameLabel.text = !string.IsNullOrEmpty(tracked.displayName)
+ QuestUiFont.SetText(_nameLabel, !string.IsNullOrEmpty(tracked.displayName)
      ? Loc.Get(tracked.displayName, tracked.displayName)
-     : tracked.questId;
+     : tracked.questId);
 
  // T-Q22: ВСЕ objectives — каждый на своей строке ☐/☑ (pattern: CharacterWindow quest-row, T-Q21).
  if (_objectivesContainer != null)
@@ -297,22 +297,68 @@ namespace ProjectC.Quests.UI
  for (int index = 0; index < count; index++)
  {
  var o = objs[index];
- Label lbl;
- if (index < _objectivesContainer.childCount)
- lbl = (Label)_objectivesContainer[index];
- else
- {
- lbl = new Label();
- QuestUiFont.Apply(lbl);
- lbl.AddToClassList("quest-tracker-objective-line");
- _objectivesContainer.Add(lbl);
- }
- string bullet = o.completed ? "☑" : "☐";
+ if (index == _objectivesContainer.childCount)
+ _objectivesContainer.Add(new ObjectiveRow());
+ var row = (ObjectiveRow)_objectivesContainer[index];
  string counter = o.requiredQuantity > 1 ? $" ({o.currentValue}/{o.requiredQuantity})" : "";
  string objText = Loc.Get(o.description, o.description);
- lbl.text = $"{bullet} {objText}{counter}";
- lbl.EnableInClassList("quest-tracker-objective-line-done", o.completed);
+ row.SetObjective(objText + counter, o.completed);
  }
+ }
+ }
+
+ private sealed class ObjectiveRow : VisualElement
+ {
+ private readonly Label _label;
+ private readonly VisualElement _indicator;
+ private bool _completed;
+
+ internal ObjectiveRow()
+ {
+ style.flexDirection = FlexDirection.Row;
+ _indicator = new VisualElement { pickingMode = PickingMode.Ignore };
+ _indicator.style.width = 10;
+ _indicator.style.height = 13;
+ _indicator.style.marginRight = 3;
+ _indicator.style.flexShrink = 0;
+ _indicator.generateVisualContent += DrawIndicator;
+ Add(_indicator);
+
+ _label = new Label();
+ _label.style.flexShrink = 1;
+ _label.style.minWidth = 0;
+ _label.AddToClassList("quest-tracker-objective-line");
+ QuestUiFont.Apply(_label);
+ Add(_label);
+ }
+
+ internal void SetObjective(string text, bool completed)
+ {
+ QuestUiFont.SetText(_label, text);
+ if (_completed == completed) return;
+ _completed = completed;
+ _label.EnableInClassList("quest-tracker-objective-line-done", completed);
+ _indicator.MarkDirtyRepaint();
+ }
+
+ private void DrawIndicator(MeshGenerationContext context)
+ {
+ var painter = context.painter2D;
+ painter.strokeColor = _completed ? new Color32(100, 180, 100, 255) : new Color32(180, 200, 180, 255);
+ painter.lineWidth = 1f;
+ painter.BeginPath();
+ painter.MoveTo(new Vector2(1.5f, 3.5f));
+ painter.LineTo(new Vector2(8.5f, 3.5f));
+ painter.LineTo(new Vector2(8.5f, 10.5f));
+ painter.LineTo(new Vector2(1.5f, 10.5f));
+ painter.ClosePath();
+ painter.Stroke();
+ if (!_completed) return;
+ painter.BeginPath();
+ painter.MoveTo(new Vector2(2.8f, 7f));
+ painter.LineTo(new Vector2(4.5f, 8.6f));
+ painter.LineTo(new Vector2(7.6f, 5.3f));
+ painter.Stroke();
  }
  }
 

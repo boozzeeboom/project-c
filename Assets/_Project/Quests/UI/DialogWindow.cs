@@ -29,6 +29,7 @@ namespace ProjectC.Quests.UI
  internal static class QuestUiFont
  {
  private static UnityEngine.TextCore.Text.FontAsset _shared;
+ private static readonly ProfilerMarker PrepareTextMarker = new("Quest.UI.PrepareGlyphs");
 
  internal static void Apply(VisualElement root)
  {
@@ -43,6 +44,20 @@ namespace ProjectC.Quests.UI
  _shared.getFontFeatures = false;
  }
  root.style.unityFontDefinition = FontDefinition.FromSDFFont(_shared);
+ }
+
+ internal static void PrepareText(string text)
+ {
+ if (_shared == null || string.IsNullOrEmpty(text)) return;
+ using var marker = PrepareTextMarker.Auto();
+ _shared.TryAddCharacters(text, includeFontFeatures: false);
+ }
+
+ internal static void SetText(TextElement element, string text)
+ {
+ if (element.text == text) return;
+ PrepareText(text);
+ element.text = text;
  }
  }
 
@@ -364,6 +379,7 @@ namespace ProjectC.Quests.UI
 
  _root = dialogWindowUxml.CloneTree();
  QuestUiFont.Apply(_root);
+ _root.Query<TextElement>().ForEach(QuestUiFont.Apply);
  // CloneTree возвращает TemplateContainer с position:relative0x0. Растягиваем на
  // весь rootVE — иначе .dialog-root (position:absolute) уезжает в (-W/2,0).
  _root.style.position = Position.Absolute;
@@ -460,6 +476,8 @@ namespace ProjectC.Quests.UI
  /// </summary>
  private void StyleButton(Button btn, bool enabled)
  {
+ QuestUiFont.Apply(btn);
+ QuestUiFont.PrepareText(btn.text);
  btn.AddToClassList("dialog-button");
  if (!enabled) btn.AddToClassList("dialog-button-disabled");
  }
@@ -606,9 +624,9 @@ namespace ProjectC.Quests.UI
  string npcLabel = !string.IsNullOrEmpty(_currentStep.speakerDisplayName)
      ? _currentStep.speakerDisplayName
      : _currentStep.speakerNpcId;
- _npcNameLabel.text = !string.IsNullOrEmpty(npcLabel)
+ QuestUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
      ? $"💬 {npcLabel}"
-     : "💬 NPC";
+     : "💬 NPC");
  }
 
  // T-Q13: update NpcAttitude badge для текущего NPC.
@@ -663,6 +681,7 @@ StartTypewriter(locText ?? "");
  return;
  }
  _fullText = fullText;
+ QuestUiFont.PrepareText(fullText);
  _displayedCharCount =0;
  _typewriterCoroutine = StartCoroutine(TypewriterRoutine(fullText));
  if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Typewriter started: '{Truncate(fullText,40)}' ({fullText.Length} chars @ {charsPerSecond}/sec)");

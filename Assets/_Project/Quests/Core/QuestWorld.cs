@@ -15,6 +15,7 @@ using ProjectC.Factions;
 using ProjectC.Quests.Dto;
 using ProjectC.Localization;
 using ProjectC.Knowledge;
+using Unity.Profiling;
 
 namespace ProjectC.Quests
 {
@@ -2124,7 +2125,7 @@ namespace ProjectC.Quests
             }
             if (set.Add(wireId))
             {
-                if (Debug.isDebugBuild)
+                if (ProjectLog.Verbose)
                 {
                     var definition = GetFactionCatalog().GetByWireId(wireId);
                     string label = definition != null ? definition.EffectiveFactionKey : wireId.ToString();
@@ -2681,12 +2682,16 @@ namespace ProjectC.Quests
             data.stringSets.Add(entry);
         }
 
+        private static readonly ProfilerMarker BuildSaveMarker = new("Quest.Save.BuildSnapshot");
+        private static readonly ProfilerMarker PersistSaveMarker = new("Quest.Save.Persist");
+
         /// <summary>T-Q18: save player state via Repository. No-op если Repository == null.</summary>
         public void SavePlayer(ulong clientId)
         {
             if (Repository == null) return;
-            var data = BuildSaveData(clientId);
-            Repository.Save(clientId, data);
+            ProjectC.Quests.Persistence.QuestSaveData data;
+            using (BuildSaveMarker.Auto()) data = BuildSaveData(clientId);
+            using (PersistSaveMarker.Auto()) Repository.Save(clientId, data);
         }
 
         /// <summary>T-Q18: load player state from Repository → populate dictionaries. Returns true если loaded.</summary>

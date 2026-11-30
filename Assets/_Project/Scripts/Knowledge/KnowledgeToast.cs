@@ -249,7 +249,7 @@ namespace ProjectC.Knowledge
 
             string template = Loc.Get("ui.knowledge.toast_format", "📖 Открыто знание — {0}: {1}");
             string message = string.Format(template, category, displayNames);
-            Debug.Log($"[KnowledgeToast] {message}");
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[KnowledgeToast] {message}");
             EnqueueToast(message);
         }
 

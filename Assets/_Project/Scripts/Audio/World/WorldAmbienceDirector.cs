@@ -38,6 +38,7 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _buildShipMarker = new("ProjectC.Startup.Audio.ShipLoops");
         private static readonly ProfilerMarker _buildCrowdDayMarker = new("ProjectC.Startup.Audio.CrowdDay");
         private static readonly ProfilerMarker _buildCrowdNightMarker = new("ProjectC.Startup.Audio.CrowdNight");
+        private static readonly ProfilerMarker _requestWorldClipMarker = new("Audio.World.RequestClip");
 
         public static WorldAmbienceDirector Instance { get; private set; }
 
@@ -198,6 +199,44 @@ namespace ProjectC.Audio
                 _nextScreech = Time.time + Random.Range(9f, 18f);
                 _ready = true;
 
+                var cityChatter = new List<AudioClip>(2);
+                if (_enableCity)
+                {
+                    var walla = new List<AudioClip>(2);
+                    yield return LoadWorldClips(scene, ClipPaths("City/Amb_City_Walla_Loop_", 2), walla);
+                    yield return LoadWorldClips(scene, ClipPaths("City/Amb_City_Chatter_", 2), cityChatter);
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    using (_buildCityZonesMarker.Auto()) CreateCityZones(walla.ToArray(), cityChatter.ToArray());
+                }
+
+                if (_enablePort)
+                {
+                    var portLoops = new List<AudioClip>(2);
+                    var clanks = new List<AudioClip>(2);
+                    var screeches = new List<AudioClip>(1);
+                    yield return LoadWorldClips(scene, new[] {
+                        "Audio/Ambience/Port/Amb_Port_Walla_Loop_01", "Audio/Ambience/Port/Amb_Port_StationHum_Loop_01"
+                    }, portLoops);
+                    yield return LoadWorldClips(scene, ClipPaths("Port/Amb_Port_Clank_", 2), clanks);
+                    yield return LoadWorldClips(scene, ClipPaths("Port/Amb_Port_Platform_Screech_", 1), screeches);
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    using (_buildPortMarker.Auto())
+                    {
+                        _clankClips = clanks.ToArray();
+                        _screechClips = screeches.ToArray();
+                        CreatePortZones(portLoops.ToArray());
+                    }
+                }
+
+                if (_enableCity)
+                {
+                    var houseClips = new List<AudioClip>(12);
+                    yield return LoadWorldClips(scene, CityLifeAudio.ClipPaths(), houseClips);
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    using (_buildCityLifeMarker.Auto()) CreateCityLife(houseClips.ToArray());
+                    CreateCrowdBarks(cityChatter.ToArray(), System.Array.Empty<AudioClip>());
+                }
+
                 if (_enablePort)
                 {
                     var chimes = new List<AudioClip>(1);
@@ -205,19 +244,33 @@ namespace ProjectC.Audio
                     foreach (var clipPath in DispatchClipPaths())
                     {
                         yield return null;
-                        if (!CanLoadAnnouncements(scene, player)) yield break;
+                        if (!CanLoadWorldClips(scene)) yield break;
 
                         ResourceRequest request;
                         using (_requestAnnouncementMarker.Auto())
                             request = Resources.LoadAsync<AudioClip>(clipPath.Path);
                         yield return request;
-                        if (!CanLoadAnnouncements(scene, player)) yield break;
+                        if (!CanLoadWorldClips(scene)) yield break;
                         if (request.asset is AudioClip clip)
                             (clipPath.IsChime ? chimes : lines).Add(clip);
                     }
 
                     using (_buildAnnouncementsMarker.Auto())
                         CreateAnnouncements(chimes.ToArray(), lines.ToArray());
+                }
+
+                if (_enableCity && _sfxPool != null)
+                {
+                    var dayBank = new List<AudioClip>(122);
+                    var nightBank = new List<AudioClip>(20);
+                    yield return LoadWorldClips(scene, CrowdDayPaths(), dayBank);
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    dayBank.AddRange(cityChatter);
+                    var dayClips = dayBank.ToArray();
+                    using (_buildCrowdDayMarker.Auto()) CreateCrowdBarks(dayClips, System.Array.Empty<AudioClip>());
+                    yield return LoadWorldClips(scene, ClipPaths("City/BarksNight/Amb_City_Night_", 20), nightBank);
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    using (_buildCrowdNightMarker.Auto()) CreateCrowdBarks(dayClips, nightBank.ToArray());
                 }
             }
             finally
@@ -249,26 +302,6 @@ namespace ProjectC.Audio
             });
             yield return (_buildBedsMarker, CreateBeds);
 
-            if (_enableCity)
-            {
-                yield return (_buildCityZonesMarker, CreateCityZones);
-                yield return (_buildCityLifeMarker, CreateCityLife);
-            }
-            if (_enablePort)
-            {
-                yield return (_buildPortMarker, () =>
-                {
-                    CreatePortSources();
-                    CreateFerryZone();
-                });
-            }
-            if (_enableCity && _sfxPool != null)
-            {
-                AudioClip[] dayBank = null;
-                yield return (_buildCrowdDayMarker, () => dayBank = Resources.LoadAll<AudioClip>("Audio/Ambience/City/Barks"));
-                yield return (_buildCrowdNightMarker, () => CreateCrowdBarks(dayBank,
-                    Resources.LoadAll<AudioClip>("Audio/Ambience/City/BarksNight")));
-            }
             if (_enableShips)
             {
                 yield return (_buildShipMarker, () =>
@@ -714,32 +747,28 @@ namespace ProjectC.Audio
 
         private void CreateCrowdBarks(AudioClip[] bank, AudioClip[] nightBank)
         {
-            if (!_enableCity || _sfxPool == null) return;
-
-            AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
-            var clips = new List<AudioClip>(bank.Length + chatter.Length);
-            for (int i = 0; i < bank.Length; i++)
+            if (!_enableCity || _sfxPool == null || bank.Length == 0) return;
+            if (_crowdBarks != null)
             {
-                if (bank[i] != null) clips.Add(bank[i]);
+                _crowdBarks.SetClips(bank, nightBank);
+                return;
             }
-            clips.AddRange(chatter);
-            if (clips.Count == 0) return;
 
             var barkObject = new GameObject("CrowdBarks");
             barkObject.transform.SetParent(_container, false);
             _crowdBarks = barkObject.AddComponent<CrowdBarkEmitter>();
-            _crowdBarks.Initialize(_sfxPool, clips.ToArray(), nightBank, _masterVolume);
+            _crowdBarks.Initialize(_sfxPool, bank, nightBank, _masterVolume);
         }
 
         /// <summary>T-SOUND08: быт домов и админздания — посуда, кофе, редкое стекло.</summary>
-        private void CreateCityLife()
+        private void CreateCityLife(AudioClip[] clips)
         {
             if (!_enableCity || _cityLife != null) return;
 
             var go = new GameObject("CityLife");
             go.transform.SetParent(_container, false);
             _cityLife = go.AddComponent<CityLifeAudio>();
-            _cityLife.Initialize(_worldRoot, _container, _masterVolume);
+            _cityLife.Initialize(_worldRoot, _container, _masterVolume, clips);
             _cityLife.Volume = _cityLifeVolume;
         }
 
@@ -750,12 +779,10 @@ namespace ProjectC.Audio
             _antiGravityThrusterClip = Load("Audio/Ambience/Ships/Amb_Ship_Thruster_Loop_01");
         }
 
-        private void CreateCityZones()
+        private void CreateCityZones(AudioClip[] walla, AudioClip[] chatter)
         {
             if (!_enableCity) return;
 
-            AudioClip[] walla = LoadMany("Audio/Ambience/City", "Amb_City_Walla_Loop_", 1, 2);
-            AudioClip[] chatter = LoadMany("Audio/Ambience/City", "Amb_City_Chatter_", 1, 2);
             if (walla.Length == 0) return;
 
             var zones = new List<AmbientZone>(5);
@@ -775,43 +802,48 @@ namespace ProjectC.Audio
             _zones = zones.ToArray();
         }
 
-        private void CreatePortSources()
+        private void CreatePortZones(AudioClip[] portLoops)
         {
             if (!_enablePort) return;
 
-            AudioClip portWalla = Load("Audio/Ambience/Port/Amb_Port_Walla_Loop_01");
-            AudioClip stationHum = Load("Audio/Ambience/Port/Amb_Port_StationHum_Loop_01");
-            AudioClip[] portLoops = stationHum != null
-                ? new[] { portWalla, stationHum }
-                : new[] { portWalla };
             var portZone = CreateZone("Port_Concourse", _dockStation, 260f,
                 portLoops, 0.34f, null, 0f, Vector2.zero, 1f);
-
-            _clankClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
-            _screechClips = LoadMany("Audio/Ambience/Port", "Amb_Port_Platform_Screech_", 1, 1);
-
-            var list = new List<AmbientZone>(_zones);
-            list.Add(portZone);
-            _zones = list.ToArray();
-        }
-
-        private void CreateFerryZone()
-        {
-            if (!_enablePort) return;
-
-            AudioClip[] clanks = LoadMany("Audio/Ambience/Port", "Amb_Port_Clank_", 1, 2);
             AmbientZone ferry = CreateZone("Ferry_Station", _ferryStation, 90f,
-                null, 0f, clanks, 0.55f, new Vector2(12f, 30f), 70f);
-
-            var list = new List<AmbientZone>(_zones);
-            list.Add(ferry);
+                null, 0f, _clankClips, 0.55f, new Vector2(12f, 30f), 70f);
+            var list = new List<AmbientZone>(_zones) { portZone, ferry };
             _zones = list.ToArray();
         }
 
-        private bool CanLoadAnnouncements(Scene scene, NetworkPlayer player)
+        private bool CanLoadWorldClips(Scene scene)
         {
-            return _ready && scene.isLoaded && _container != null && player != null
-                && player.IsSpawned && player.IsOwner;
+            return _ready && scene.isLoaded && _container != null;
+        }
+
+        private IEnumerator LoadWorldClips(Scene scene, IEnumerable<string> paths, List<AudioClip> clips)
+        {
+            foreach (string path in paths)
+            {
+                yield return null;
+                if (!CanLoadWorldClips(scene)) yield break;
+                ResourceRequest request;
+                using (_requestWorldClipMarker.Auto()) request = Resources.LoadAsync<AudioClip>(path);
+                yield return request;
+                if (!CanLoadWorldClips(scene)) yield break;
+                if (request.asset is AudioClip clip) clips.Add(clip);
+            }
+        }
+
+        private static IEnumerable<string> ClipPaths(string prefix, int count)
+        {
+            for (int number = 1; number <= count; number++) yield return $"Audio/Ambience/{prefix}{number:D2}";
+        }
+
+        private static IEnumerable<string> CrowdDayPaths()
+        {
+            const string prefix = "Audio/Ambience/City/Barks/Amb_City_Bark_";
+            for (int number = 1; number <= 40; number++) yield return $"{prefix}{number:D2}";
+            for (int number = 1; number <= 10; number++)
+                for (int variant = 1; variant <= 8; variant++) yield return $"{prefix}{number:D2}_V{variant:D2}";
         }
 
         private static IEnumerable<(string Path, bool IsChime)> DispatchClipPaths()
@@ -1100,17 +1132,6 @@ namespace ProjectC.Audio
         private static AudioClip Load(string resourcePath)
         {
             return Resources.Load<AudioClip>(resourcePath);
-        }
-
-        private static AudioClip[] LoadMany(string folder, string prefix, int first, int last)
-        {
-            var clips = new List<AudioClip>(last - first + 1);
-            for (int i = first; i <= last; i++)
-            {
-                AudioClip clip = Resources.Load<AudioClip>(folder + "/" + prefix + i.ToString("00"));
-                if (clip != null) clips.Add(clip);
-            }
-            return clips.ToArray();
         }
 
         private static AudioClip[] PickLoop(AudioClip[] clips, int index)

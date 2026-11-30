@@ -83,7 +83,7 @@ namespace ProjectC.Quests.Persistence
                     File.Move(tmp, path);
                     _cache[clientId] = data;
                 }
-                if (Debug.isDebugBuild) Debug.Log($"[JsonQuestStateRepository] Saved player {clientId} state ({json.Length / 1024.0:F1} KB)");
+                if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[JsonQuestStateRepository] Saved player {clientId} state ({json.Length / 1024.0:F1} KB)");
                 return true;
             }
             catch (Exception ex)

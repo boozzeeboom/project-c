@@ -49,10 +49,15 @@ namespace ProjectC.Audio
         public void Initialize(WorldSfxPool pool, AudioClip[] clips, AudioClip[] nightClips, float master)
         {
             _pool = pool;
-            _clips = clips ?? System.Array.Empty<AudioClip>();
-            _nightClips = nightClips ?? System.Array.Empty<AudioClip>();
+            SetClips(clips, nightClips);
             _master = Mathf.Max(0f, master);
             _nextBark = Time.time + Random.Range(1f, 3f);
+        }
+
+        internal void SetClips(AudioClip[] clips, AudioClip[] nightClips)
+        {
+            _clips = clips ?? System.Array.Empty<AudioClip>();
+            _nightClips = nightClips ?? System.Array.Empty<AudioClip>();
         }
 
         public void Tick(Vector3 listenerPosition, float cityWeight)

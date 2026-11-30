@@ -384,6 +384,16 @@ namespace ProjectC.Admin
             {
                 if (int.TryParse(_peakIndex, out int i)) Facade().TeleportToPeak(i);
             });
+
+            // T-ADM-11: основные фермы WorldScene_0_0 (зоны Market_zone_*).
+            // Позиции резолвятся фасадом в момент нажатия — FO-безопасно.
+            AddLabel("Фермы (WorldScene_0_0):", 14);
+            var farms = Facade().GetFarmPoints();
+            for (int i = 0; i < farms.Count; i++)
+            {
+                int idx = i;
+                AddButton($"→ {farms[i].Label}", () => Facade().TeleportPlayerToFarm(idx));
+            }
         }
 
         // ==================== Вкладка «Выдача» (T-ADM-10) ====================

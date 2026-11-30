@@ -113,6 +113,7 @@
 | Список пиков (индекс + имя) + Go | `WorldCamera.TeleportToPeak(i)` |
 | Тест-позиции стриминга (список + Go) | `StreamingTest.TeleportToPeak/TeleportToCoordinates` (бывшие F5/F6 по D2) |
 | Координаты текущего фокуса (read-only строка) | Grove `playerRoot.position` — только чтение, не храним (FO 🟡) |
+| Фермы WorldScene_0_0: `Средняя 0_0`, `Ферма 0_1…0_4` | `AdminFacade.TeleportPlayerToFarm(i)` (T-ADM-11): зоны `Market_zone_farm_0_0` / `Market_zone_Primium_farm_0_1…0_4` ищутся по имени в момент нажатия (+3 м над зоной), координаты не кэшируются (FO 🟢) |
 
 ### В2a «Выдача» (T-ADM-10, 2026-11-27)
 

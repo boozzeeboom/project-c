@@ -167,6 +167,82 @@ namespace ProjectC.Admin
             return peak.name;
         }
 
+        // ==================== Телепорт: основные фермы (T-ADM-11) ====================
+
+        /// <summary>
+        /// T-ADM-11: точка телепорта к ферме. ZoneName — имя зоны-маркера в WorldScene_0_0
+        /// (уникально: Market_zone_farm_0_0 / Market_zone_Primium_farm_0_1…0_4),
+        /// Label — подпись кнопки. Сами координаты не храним: трансформ ищется в момент
+        /// нажатия, поэтому сдвиг Floating Origin подхватывается автоматически.
+        /// </summary>
+        public readonly struct FarmPoint
+        {
+            public readonly string Label;
+            public readonly string ZoneName;
+
+            public FarmPoint(string label, string zoneName)
+            {
+                Label = label;
+                ZoneName = zoneName;
+            }
+        }
+
+        private static readonly FarmPoint[] FarmPoints =
+        {
+            new FarmPoint("Средняя 0_0", "Market_zone_farm_0_0"),
+            new FarmPoint("Ферма 0_1", "Market_zone_Primium_farm_0_1"),
+            new FarmPoint("Ферма 0_2", "Market_zone_Primium_farm_0_2"),
+            new FarmPoint("Ферма 0_3", "Market_zone_Primium_farm_0_3"),
+            new FarmPoint("Ферма 0_4", "Market_zone_Primium_farm_0_4"),
+        };
+
+        /// <summary>Над уровнем зоны: CharacterController не застревает в полу/навесах.</summary>
+        private const float FarmTeleportHeight = 3f;
+
+        public IReadOnlyList<FarmPoint> GetFarmPoints() => FarmPoints;
+
+        /// <summary>Телепорт игрока к ферме по индексу FarmPoints. Возвращает подпись или null.</summary>
+        public string TeleportPlayerToFarm(int index)
+        {
+            if (index < 0 || index >= FarmPoints.Length)
+            {
+                Debug.LogWarning($"[AdminFacade] TeleportPlayerToFarm: bad index {index} (всего {FarmPoints.Length})");
+                return null;
+            }
+
+            FarmPoint farm = FarmPoints[index];
+            Transform anchor = FindSceneTransform(farm.ZoneName);
+            if (anchor == null)
+            {
+                Debug.LogWarning($"[AdminFacade] TeleportPlayerToFarm: '{farm.ZoneName}' не найдена (WorldScene_0_0 не загружена?)");
+                return null;
+            }
+
+            Vector3 pos = anchor.position + Vector3.up * FarmTeleportHeight;
+            // Как и у кнопки координат: на host — через PlayerPositionServer, иначе локально.
+            var p = LocalPlayer();
+            bool ok = p != null ? AdminTeleportPlayer(p.OwnerClientId, pos) : TeleportLocalPlayer(pos);
+            if (!ok) return null;
+            Debug.Log($"[AdminFacade] Player teleported to farm '{farm.Label}' at {pos} (anchor={anchor.name})");
+            return farm.Label;
+        }
+
+        /// <summary>
+        /// Поиск объекта сцены по имени: сначала GameObject.Find (активные), затем
+        /// полный обход загруженных сцен (включая неактивные поддеревья ферм).
+        /// Дорогой обход — только как fallback, на нажатие кнопки, не каждый кадр.
+        /// </summary>
+        private static Transform FindSceneTransform(string objectName)
+        {
+            var direct = GameObject.Find(objectName);
+            if (direct != null) return direct.transform;
+
+            var all = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].name == objectName) return all[i];
+            return null;
+        }
+
         // ==================== Респавн ====================
 
         public List<Vector3> GetRespawnPositions()

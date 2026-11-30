@@ -135,13 +135,10 @@ namespace ProjectC.Player
                     // T-DOCK-09: физическая блокировка — двигатель заблокирован.
                     // Также обнуляем linearVelocity чтобы корабль не «прыгнул» при
                     // последующем physics-step (см. AUDIT_AND_REFACTOR.md §6 R3).
-                    if (_rb != null)
+                    if (_rb != null && !_rb.isKinematic)
                     {
-                        if (!_rb.isKinematic)
-                        {
-                            _rb.linearVelocity = Vector3.zero;
-                            _rb.angularVelocity = Vector3.zero;
-                        }
+                        _rb.linearVelocity = Vector3.zero;
+                        _rb.angularVelocity = Vector3.zero;
                         _rb.isKinematic = true;
                     }
                     if (_debugLog) Debug.Log($"[ShipController:{name}] EnterDocked — engine locked");
@@ -161,7 +158,7 @@ namespace ProjectC.Player
                     _netIsDocked.Value = false;
                     _lastUndockTime = Time.time; // T-HULL: старт грейс-периода урона корпусу
                     // T-DOCK-09: снимаем kinematic — корабль снова под управлением.
-                    if (_rb != null)
+                    if (_rb != null && _rb.isKinematic)
                     {
                         _rb.isKinematic = false;
                     }

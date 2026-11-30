@@ -1,4 +1,5 @@
 using ProjectC.Player;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -288,13 +289,11 @@ namespace ProjectC.Audio
 
         private static bool HasLocalPlayer()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player != null && player.IsSpawned && player.IsOwner) return true;
-            }
-            return false;
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsClient || !network.IsListening) return false;
+            var playerObject = network.SpawnManager?.GetLocalPlayerObject();
+            return playerObject != null && playerObject.TryGetComponent<NetworkPlayer>(out var player)
+                && player.IsSpawned && player.IsOwner && player.gameObject.activeInHierarchy;
         }
     }
 }

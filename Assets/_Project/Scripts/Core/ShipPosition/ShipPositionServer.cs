@@ -24,6 +24,7 @@ using ProjectC.Player;
 using ProjectC.World.FloatingOrigin.Network;
 using ProjectC.World.Parom; // T-PAROM-20: персистенция веток
 using Unity.Netcode;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -36,6 +37,9 @@ namespace ProjectC.Core.ShipPosition
     /// </summary>
     public class ShipPositionServer : MonoBehaviour
     {
+        private static readonly ProfilerMarker RestoreReadMarker = new("ShipPosition.Restore.ReadSave");
+        private static readonly ProfilerMarker RestoreApplyMarker = new("ShipPosition.Restore.ApplyShip");
+
         public static ShipPositionServer Instance { get; private set; }
 
         [Header("Save")]
@@ -213,7 +217,9 @@ namespace ProjectC.Core.ShipPosition
 
             Debug.Log("[ShipPositionServer] RestoreCoroutine: loading save...");
 
-            var wrapper = _repo.LoadAllWrapper();
+            ShipPositionListWrapper wrapper;
+            using (RestoreReadMarker.Auto())
+                wrapper = _repo.LoadAllWrapper();
 
             Debug.Log($"[ShipPositionServer] Loaded: {wrapper.ships?.Count ?? 0} ships, {wrapper.players?.Count ?? 0} players");
 
@@ -241,19 +247,26 @@ namespace ProjectC.Core.ShipPosition
             Debug.Log($"[ShipPositionServer] Found {allShips.Count} ShipControllers in loaded scenes");
             int restored = 0;
 
+            var savedById = new Dictionary<string, ShipPositionSaveData>(savedList.Count, StringComparer.Ordinal);
+            foreach (var savedShip in savedList)
+            {
+                if (savedShip != null)
+                    savedById.TryAdd(savedShip.shipId ?? string.Empty, savedShip);
+            }
+
             foreach (var ship in allShips)
             {
                 if (!ship.IsSpawned) continue;
 
-                var match = savedList.Find(s => s.shipId == ship.ShipPersistentId);
-                if (match == null)
+                if (!savedById.TryGetValue(ship.ShipPersistentId ?? string.Empty, out var match))
                 {
                     if (debugMode)
                         Debug.Log($"[ShipPositionServer] No save for {ship.ShipPersistentId} — keeping scene position");
                     continue;
                 }
 
-                ApplyRestore(ship, match);
+                using (RestoreApplyMarker.Auto())
+                    ApplyRestore(ship, match);
                 restored++;
             }
 

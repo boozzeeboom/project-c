@@ -841,6 +841,9 @@ namespace ProjectC.PeacefulShip.Stations
             new("NPC.Nav.AvoidYield"), new("NPC.Nav.WallFollow"), new("NPC.Nav.GateApproach"),
             new("NPC.Nav.CorridorLeg")
         };
+        private static readonly ProfilerMarker DockedScheduleMarker = new("NPC.Nav.Docked.AdvanceSchedule");
+        private static readonly ProfilerMarker DockedKinematicMarker = new("NPC.Nav.Docked.SetKinematic");
+        private static readonly ProfilerMarker DockedCargoMarker = new("NPC.Nav.Docked.CargoTrade");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
         public void NavTick(float dt) {
@@ -895,14 +898,20 @@ namespace ProjectC.PeacefulShip.Stations
                 if (DockedSinceTime < 0) DockedSinceTime = Time.time;
                 // При первом входе в Docked после завершения полёта — advance schedule
                 if (DockedSinceTime > 1f && !_scheduleAdvancedAfterDock) {
-                    AdvanceScheduleForCurrentNpc();
+                    using (DockedScheduleMarker.Auto())
+                        AdvanceScheduleForCurrentNpc();
                     _scheduleAdvancedAfterDock = true;
                 }
-                if (!rb.isKinematic) rb.isKinematic = true;
+                if (!rb.isKinematic)
+                {
+                    using var marker = DockedKinematicMarker.Auto();
+                    rb.isKinematic = true;
+                }
                 // T-CARGO-NPC-01: dwell trade (unload + load) выполняется ОДИН раз за docking.
                 // Запускаем сразу после schedule advance (~1s в Docked), чтобы не задерживать lift.
                 if (DockedSinceTime > 1f && !_cargoTradeDone) {
-                    RunDwellCargoTrade();
+                    using (DockedCargoMarker.Auto())
+                        RunDwellCargoTrade();
                     _cargoTradeDone = true;
                 }
                 if (Time.time - DockedSinceTime > DwellTime) {
@@ -3386,26 +3395,26 @@ namespace ProjectC.PeacefulShip.Stations
                 case NavMode.Docked:
                     CurrentMode = NavMode.Docked;
                     DockedSinceTime = Time.time - Mathf.Min(data.dockedSinceTimeOffset, DwellTime * 0.9f);
-                    if (rb != null) rb.isKinematic = true;
+                    if (rb != null && !rb.isKinematic) rb.isKinematic = true;
                     if (ship != null && !ship.IsDocked) ship.EnterDocked();
                     break;
 
                 case NavMode.Lifting:
                     CurrentMode = NavMode.Lifting;
-                    if (rb != null) rb.isKinematic = false;
+                    if (rb != null && rb.isKinematic) rb.isKinematic = false;
                     if (ship != null && ship.IsDocked) ship.ExitDocked();
                     break;
 
                 case NavMode.Yawing:
                 case NavMode.Cruising:
                     CurrentMode = savedMode;
-                    if (rb != null) rb.isKinematic = false;
+                    if (rb != null && rb.isKinematic) rb.isKinematic = false;
                     if (ship != null && ship.IsDocked) ship.ExitDocked();
                     break;
 
                 case NavMode.Berthing:
                     CurrentMode = NavMode.Berthing;
-                    if (rb != null) rb.isKinematic = false;
+                    if (rb != null && rb.isKinematic) rb.isKinematic = false;
                     if (ship != null && ship.IsDocked) ship.ExitDocked();
                     // Если пад назначен и мы на дистанции касания — док сработает на первом NavTick
                     break;

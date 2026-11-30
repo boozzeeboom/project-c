@@ -34,6 +34,7 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _buildCityLifeMarker = new("ProjectC.Startup.Audio.CityLife");
         private static readonly ProfilerMarker _buildPortMarker = new("ProjectC.Startup.Audio.PortZones");
         private static readonly ProfilerMarker _buildAnnouncementsMarker = new("ProjectC.Startup.Audio.Announcements");
+        private static readonly ProfilerMarker _requestAnnouncementMarker = new("Audio.Announcements.RequestClip");
         private static readonly ProfilerMarker _buildShipMarker = new("ProjectC.Startup.Audio.ShipLoops");
         private static readonly ProfilerMarker _buildCrowdDayMarker = new("ProjectC.Startup.Audio.CrowdDay");
         private static readonly ProfilerMarker _buildCrowdNightMarker = new("ProjectC.Startup.Audio.CrowdNight");
@@ -196,6 +197,28 @@ namespace ProjectC.Audio
                 _nextClank = Time.time + Random.Range(6f, 12f);
                 _nextScreech = Time.time + Random.Range(9f, 18f);
                 _ready = true;
+
+                if (_enablePort)
+                {
+                    var chimes = new List<AudioClip>(1);
+                    var lines = new List<AudioClip>(32);
+                    foreach (var clipPath in DispatchClipPaths())
+                    {
+                        yield return null;
+                        if (!CanLoadAnnouncements(scene, player)) yield break;
+
+                        ResourceRequest request;
+                        using (_requestAnnouncementMarker.Auto())
+                            request = Resources.LoadAsync<AudioClip>(clipPath.Path);
+                        yield return request;
+                        if (!CanLoadAnnouncements(scene, player)) yield break;
+                        if (request.asset is AudioClip clip)
+                            (clipPath.IsChime ? chimes : lines).Add(clip);
+                    }
+
+                    using (_buildAnnouncementsMarker.Auto())
+                        CreateAnnouncements(chimes.ToArray(), lines.ToArray());
+                }
             }
             finally
             {
@@ -238,7 +261,6 @@ namespace ProjectC.Audio
                     CreatePortSources();
                     CreateFerryZone();
                 });
-                yield return (_buildAnnouncementsMarker, CreateAnnouncements);
             }
             if (_enableCity && _sfxPool != null)
             {
@@ -786,17 +808,30 @@ namespace ProjectC.Audio
             _zones = list.ToArray();
         }
 
-        private void CreateAnnouncements()
+        private bool CanLoadAnnouncements(Scene scene, NetworkPlayer player)
         {
-            AudioClip[] chimes = LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Chime_", 1, 1);
-            var lines = new List<AudioClip>(32);
-            AudioClip[] dispatch = Resources.LoadAll<AudioClip>("Audio/Ambience/Port/Dispatch");
-            for (int i = 0; i < dispatch.Length; i++)
-            {
-                if (dispatch[i] != null) lines.Add(dispatch[i]);
-            }
-            lines.AddRange(LoadMany("Audio/Ambience/Port", "Amb_Port_Announce_Voice_", 1, 3));
-            if (chimes.Length == 0 && lines.Count == 0) return;
+            return _ready && scene.isLoaded && _container != null && player != null
+                && player.IsSpawned && player.IsOwner;
+        }
+
+        private static IEnumerable<(string Path, bool IsChime)> DispatchClipPaths()
+        {
+            const string port = "Audio/Ambience/Port/";
+            const string dispatch = port + "Dispatch/Amb_Port_Dispatch_";
+            yield return (port + "Amb_Port_Announce_Chime_01", true);
+            for (int number = 1; number <= 10; number++)
+                yield return ($"{dispatch}{number:D2}", false);
+            for (int number = 1; number <= 6; number++)
+                yield return ($"{dispatch}Ctx{number:D2}", false);
+            for (int number = 1; number <= 10; number++)
+                yield return ($"{dispatch}Pad{number:D2}_01", false);
+            for (int number = 1; number <= 3; number++)
+                yield return ($"{port}Amb_Port_Announce_Voice_{number:D2}", false);
+        }
+
+        private void CreateAnnouncements(AudioClip[] chimes, AudioClip[] lines)
+        {
+            if (chimes.Length == 0 && lines.Length == 0) return;
 
             var anchors = new List<Transform>(12);
             var padNumbers = new List<int>(12);
@@ -814,7 +849,7 @@ namespace ProjectC.Audio
             var dispatcherObject = new GameObject("PortDispatcher");
             dispatcherObject.transform.SetParent(_container, false);
             _dispatcher = dispatcherObject.AddComponent<PortDispatcher>();
-            _dispatcher.Initialize(anchors.ToArray(), padNumbers.ToArray(), chimes, lines.ToArray(), _masterVolume);
+            _dispatcher.Initialize(anchors.ToArray(), padNumbers.ToArray(), chimes, lines, _masterVolume);
         }
 
         private void CreateFlyover()

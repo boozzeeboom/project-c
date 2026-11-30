@@ -25,6 +25,26 @@ using ProjectC.Items.Client;
 
 namespace ProjectC.Quests.UI
 {
+ internal static class QuestUiFont
+ {
+ private static UnityEngine.TextCore.Text.FontAsset _shared;
+
+ internal static void Apply(VisualElement root)
+ {
+ if (_shared == null)
+ {
+ var source = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+ if (source == null) return;
+ _shared = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(source, 64, 4,
+ UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
+ UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, false);
+ if (_shared == null) return;
+ _shared.getFontFeatures = false;
+ }
+ root.style.unityFontDefinition = FontDefinition.FromSDFFont(_shared);
+ }
+ }
+
  /// <summary>
  /// Dialog window на UIDocument. Mouse events properly routed через Event System.
  /// </summary>
@@ -341,6 +361,7 @@ namespace ProjectC.Quests.UI
  _doc.rootVisualElement.styleSheets.Add(dialogWindowUss);
 
  _root = dialogWindowUxml.CloneTree();
+ QuestUiFont.Apply(_root);
  // CloneTree возвращает TemplateContainer с position:relative0x0. Растягиваем на
  // весь rootVE — иначе .dialog-root (position:absolute) уезжает в (-W/2,0).
  _root.style.position = Position.Absolute;

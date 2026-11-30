@@ -3,6 +3,8 @@
 // поэтому ссылку не нужно тянуть через сцены и префабы.
 using ProjectC.Core;
 using ProjectC.UI;
+using System.Collections.Generic;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -166,8 +168,13 @@ namespace ProjectC.Audio
     public sealed class AudioMixRouter : MonoBehaviour
     {
         private const float ScanInterval = 2.5f;
+        private static readonly ProfilerMarker ScanStageMarker = new("Audio.Mixer.RouteStage");
 
         private float _nextScan;
+        private int _scanStage = -1;
+        private readonly List<AudioSource> _childSources = new();
+        private AudioSource[] _remainingSources;
+        private int _remainingIndex;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -180,30 +187,39 @@ namespace ProjectC.Audio
 
         private void Update()
         {
-            if (Time.unscaledTime < _nextScan) return;
-            _nextScan = Time.unscaledTime + ScanInterval;
-            Scan();
+            if (_scanStage < 0)
+            {
+                if (Time.unscaledTime < _nextScan) return;
+                _nextScan = Time.unscaledTime + ScanInterval;
+                if (!AudioMixRouting.Ready) return;
+                _scanStage = 0;
+            }
+
+            using var marker = ScanStageMarker.Auto();
+            switch (_scanStage++)
+            {
+                case 0: RouteAll<DistantMusicDirector>(AudioChannel.Music); break;
+                case 1: RouteAll<WorldSfxPool>(AudioChannel.Sfx); break;
+                case 2: RouteAll<ShipFlyoverAudio>(AudioChannel.Sfx); break;
+                case 3: RouteAll<ShipAntiGravityAudio>(AudioChannel.Sfx); break;
+                case 4: RouteAll<AmbientZone>(AudioChannel.Sfx); break;
+                case 5: RouteAll<AmbientBed>(AudioChannel.Sfx); break;
+                case 6: RouteAll<FootstepAudioController>(AudioChannel.Sfx); break;
+                case 7: RouteAll<PortDispatcher>(AudioChannel.Voice); break;
+                case 8: RouteUi(); break;
+                case 9:
+                    _remainingSources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                    _remainingIndex = 0;
+                    break;
+                default:
+                    _scanStage = RouteRemainingToSfx() ? -1 : 10;
+                    break;
+            }
         }
 
-        private void Scan()
+        private void RouteAll<T>(AudioChannel channel) where T : Component
         {
-            if (!AudioMixRouting.Ready) return;
-
-            RouteAll<DistantMusicDirector>(AudioChannel.Music);
-            RouteAll<WorldSfxPool>(AudioChannel.Sfx);
-            RouteAll<ShipFlyoverAudio>(AudioChannel.Sfx);
-            RouteAll<ShipAntiGravityAudio>(AudioChannel.Sfx);
-            RouteAll<AmbientZone>(AudioChannel.Sfx);
-            RouteAll<AmbientBed>(AudioChannel.Sfx);
-            RouteAll<FootstepAudioController>(AudioChannel.Sfx);
-            RouteAll<PortDispatcher>(AudioChannel.Voice);
-            RouteUi();
-            RouteRemainingToSfx();
-        }
-
-        private static void RouteAll<T>(AudioChannel channel) where T : Component
-        {
-            T[] owners = Object.FindObjectsByType<T>(FindObjectsInactive.Include);
+            T[] owners = Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < owners.Length; i++)
             {
                 T owner = owners[i];
@@ -212,7 +228,7 @@ namespace ProjectC.Audio
             }
         }
 
-        private static void RouteUi()
+        private void RouteUi()
         {
             UIManager ui = UIManager.Instance;
             if (ui == null)
@@ -223,28 +239,32 @@ namespace ProjectC.Audio
             RouteChildren(ui.transform, AudioChannel.Ui);
         }
 
-        private static void RouteChildren(Transform root, AudioChannel channel)
+        private void RouteChildren(Transform root, AudioChannel channel)
         {
-            AudioSource[] sources = root.GetComponentsInChildren<AudioSource>(true);
-            for (int i = 0; i < sources.Length; i++)
+            root.GetComponentsInChildren(true, _childSources);
+            for (int i = 0; i < _childSources.Count; i++)
             {
-                AudioMixRouting.Apply(sources[i], channel);
+                AudioMixRouting.Apply(_childSources[i], channel);
             }
+            _childSources.Clear();
         }
 
         /// <summary>
         /// Всё, что не опознано выше (быт домов, будущие системы), уходит в эффекты:
         /// ни один источник не должен остаться вне микшера.
         /// </summary>
-        private static void RouteRemainingToSfx()
+        private bool RouteRemainingToSfx()
         {
-            AudioSource[] sources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include);
-            for (int i = 0; i < sources.Length; i++)
+            int end = Mathf.Min(_remainingIndex + 128, _remainingSources.Length);
+            for (; _remainingIndex < end; _remainingIndex++)
             {
-                AudioSource source = sources[i];
+                AudioSource source = _remainingSources[_remainingIndex];
                 if (source == null || source.outputAudioMixerGroup != null) continue;
                 AudioMixRouting.Apply(source, AudioChannel.Sfx);
             }
+            if (end < _remainingSources.Length) return false;
+            _remainingSources = null;
+            return true;
         }
     }
 }

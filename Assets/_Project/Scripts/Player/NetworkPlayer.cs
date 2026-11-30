@@ -1857,6 +1857,11 @@ namespace ProjectC.Player
         private static readonly ProfilerMarker s_PerfInputHeld = new("NetworkPlayer.Input.Held");
         private static readonly ProfilerMarker s_PerfInputJustPressed = new("NetworkPlayer.Input.JustPressed");
         private static readonly ProfilerMarker s_PerfInteractionHint = new("NetworkPlayer.InteractionHint");
+        private static readonly ProfilerMarker s_PerfMetaInteraction = new("NetworkPlayer.Interact.MetaRequirement");
+        private static readonly ProfilerMarker s_PerfRepairInteraction = new("NetworkPlayer.Interact.Repair");
+        private static readonly ProfilerMarker s_PerfDoorInteraction = new("NetworkPlayer.Interact.Door");
+        private static readonly ProfilerMarker s_PerfNpcInteraction = new("NetworkPlayer.Interact.Npc");
+        private static readonly ProfilerMarker s_PerfNpcTalkRequest = new("NetworkPlayer.Interact.Npc.TalkRequest");
         private static readonly ProfilerMarker s_PerfChunkTracker = new("NetworkPlayer.ChunkTracker");
         private static readonly ProfilerMarker s_PerfMovement = new("NetworkPlayer.Movement");
         private static readonly ProfilerMarker s_PerfPlatformCarry = new("NetworkPlayer.Movement.PlatformCarry");
@@ -2049,25 +2054,22 @@ namespace ProjectC.Player
         }
 
         // ==================== META REQUIREMENT (E-key для LockBox, дверей и т.д.) ====================
-        // Использует FindObjectsByType<NetworkObject> с MetaRequirement в радиусе interactDistance.
-        // Сейчас используем простой FindObjectsByType (на каждый E — единичный поиск, без GC issues
-        // потому что список обычно < 50 объектов). При необходимости — кэшировать в InteractableManager.
 
         /// <summary>Возвращает true если нашёл interactable с MetaRequirement и обработал E.
         /// Возвращает false если рядом ничего нет — тогда caller fallback на chest/pickup/market.</summary>
         private bool TryInteractNearestMetaRequirement()
         {
             if (_inShip) return false;
+            using var marker = s_PerfMetaInteraction.Auto();
 
-            // Ищем ближайший MetaRequirement с NetworkBehaviour и активным GO
-            var all = FindObjectsByType<ProjectC.MetaRequirement.MetaRequirement>(FindObjectsInactive.Exclude);
+            var all = ProjectC.MetaRequirement.MetaRequirement.Spawned;
             ProjectC.MetaRequirement.MetaRequirement nearest = null;
             float minDist = float.MaxValue;
             Vector3 pos = GetEffectivePosition();
             float range = Mathf.Max(pickupRange, boardDistance); // reuse ranges
             foreach (var mr in all)
             {
-                if (mr == null || !mr.IsSpawned) continue;
+                if (mr == null || !mr.IsSpawned || !mr.gameObject.activeInHierarchy) continue;
                 // Пропускаем корабли (ShipController) — у них свой flow через F
                 if (mr.GetComponent<ShipController>() != null) continue;
                 float dist;
@@ -2166,6 +2168,7 @@ namespace ProjectC.Player
         private bool TryInteractNearestRepairManager()
         {
             if (_inShip) return false;
+            using var marker = s_PerfRepairInteraction.Auto();
             var nearest = InteractableManager.FindNearestRepairManager(GetEffectivePosition(), pickupRange);
             if (nearest == null) return false;
 
@@ -2219,11 +2222,12 @@ namespace ProjectC.Player
         private bool TryInteractNearestDoor()
         {
             if (_inShip) return false;
+            using var marker = s_PerfDoorInteraction.Auto();
 
             var nearest = InteractableManager.FindNearestDoor(GetEffectivePosition(), Mathf.Max(pickupRange, boardDistance), out float minDist);
             if (nearest == null) return false;
 
-            Debug.Log($"[NetworkPlayer:{OwnerClientId}] F → Door '{nearest.name}' (dist={minDist:F2}m)");
+            if (ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] F → Door '{nearest.name}' (dist={minDist:F2}m)");
             nearest.Toggle();
             return true;
         }
@@ -2233,12 +2237,14 @@ namespace ProjectC.Player
         private bool TryInteractNearestNpc()
         {
             if (_inShip) return false;
+            using var marker = s_PerfNpcInteraction.Auto();
             var nearest = ProjectC.Quests.NpcController.FindNearest(GetEffectivePosition(), out float minDist);
             if (nearest == null || string.IsNullOrEmpty(nearest.NpcId)) return false;
 
-            if (Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] E → NPC '{nearest.NpcId}' (dist={minDist:F2}m)");
+            if (ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] E → NPC '{nearest.NpcId}' (dist={minDist:F2}m)");
             // Forward to QuestServer (server validates + sends DialogStepDto back)
-            ProjectC.Quests.QuestServer.Instance?.RequestTalkToNpcRpc(nearest.NpcId, null);
+            using (s_PerfNpcTalkRequest.Auto())
+                ProjectC.Quests.QuestServer.Instance?.RequestTalkToNpcRpc(nearest.NpcId, null);
             return true;
         }
 

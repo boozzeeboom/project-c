@@ -141,6 +141,7 @@ namespace ProjectC.Quests.UI
  _doc.rootVisualElement.styleSheets.Add(questTrackerUss);
 
  _root = questTrackerUxml.CloneTree();
+ QuestUiFont.Apply(_root);
  _root.style.position = Position.Absolute;
  _root.style.left =0;
  _root.style.top =0;

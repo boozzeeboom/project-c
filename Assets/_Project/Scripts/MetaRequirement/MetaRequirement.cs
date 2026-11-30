@@ -18,6 +18,7 @@
 //     MetaRequirement только авторизует доступ и эмитит event.
 // =====================================================================================
 
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using ProjectC.Items;
@@ -32,6 +33,12 @@ namespace ProjectC.MetaRequirement
     [DisallowMultipleComponent]
     public class MetaRequirement : NetworkBehaviour
     {
+        private static readonly HashSet<MetaRequirement> _spawned = new();
+        internal static IReadOnlyCollection<MetaRequirement> Spawned => _spawned;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSpawned() => _spawned.Clear();
+
         [Header("Требования (предметы)")]
         [Tooltip("ItemData, которые требуются. Должны лежать в Resources/Items/. " +
                  "Порядок не важен; дубликаты игнорируются (HasAllItems через HashSet).")]
@@ -177,6 +184,7 @@ namespace ProjectC.MetaRequirement
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            _spawned.Add(this);
             if (!IsServer) return;
 
             ResolveItemIds();
@@ -199,6 +207,7 @@ namespace ProjectC.MetaRequirement
 
         public override void OnNetworkDespawn()
         {
+            _spawned.Remove(this);
             if (IsServer && MetaRequirementRegistry.Instance != null)
             {
                 MetaRequirementRegistry.Instance.UnregisterRequirement(NetworkObjectId);

@@ -66,6 +66,7 @@ namespace ProjectC.Core
         // T-PERF20: раздельная атрибуция двух частей FixedUpdate без Deep Profile.
         private static readonly ProfilerMarker s_PerfDetect = new("Wind.Spline.Detect");
         private static readonly ProfilerMarker s_PerfNearest = new("Wind.Spline.NearestMiss");
+        private static readonly ProfilerMarker s_PerfSplineBuild = new("Wind.Spline.BuildQueryCache");
         private static readonly ProfilerMarker s_PerfApply = new("Wind.Spline.Apply");
 
         private struct CachedShipEntry
@@ -81,6 +82,35 @@ namespace ProjectC.Core
             public float distance, splineT;
         }
 
+        private sealed class CachedQuerySpline : ISpline
+        {
+            private readonly Spline _source;
+            private readonly (BezierCurve Curve, float Length)[] _curves;
+            private readonly float _length;
+
+            public CachedQuerySpline(Spline source)
+            {
+                _source = source;
+                Count = source.Count;
+                Closed = source.Closed;
+                _length = source.GetLength();
+                _curves = new (BezierCurve, float)[Count - (Closed ? 0 : 1)];
+                for (int index = 0; index < _curves.Length; index++)
+                    _curves[index] = (source.GetCurve(index), source.GetCurveLength(index));
+            }
+
+            public int Count { get; }
+            public bool Closed { get; }
+            public BezierKnot this[int index] => _source[index];
+            public float GetLength() => _length;
+            public BezierCurve GetCurve(int index) => index < _curves.Length ? _curves[index].Curve : _source.GetCurve(index);
+            public float GetCurveLength(int index) => index < _curves.Length ? _curves[index].Length : _source.GetCurveLength(index);
+            public float GetCurveInterpolation(int index, float distance) => _source.GetCurveInterpolation(index, distance);
+            public float3 GetCurveUpVector(int index, float splineT) => _source.GetCurveUpVector(index, splineT);
+            public IEnumerator<BezierKnot> GetEnumerator() => _source.GetEnumerator();
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+
         private class ZoneRuntimeState
         {
             // T-PERF19: записи только пересоздаются и последовательно обходятся,
@@ -93,6 +123,28 @@ namespace ProjectC.Core
             public Matrix4x4 boundsTransform;
             public Spline querySpline;
             public NearestSample[] samples = System.Array.Empty<NearestSample>();
+
+            private CachedQuerySpline _cachedQuerySpline;
+
+            public float GetNearestPoint(float3 localPosition, out float3 nearest, out float splineT)
+            {
+                if (querySpline.Count < 2)
+                    return SplineUtility.GetNearestPoint(querySpline, localPosition, out nearest, out splineT);
+
+                if (_cachedQuerySpline == null)
+                {
+                    using (s_PerfSplineBuild.Auto())
+                        _cachedQuerySpline = new CachedQuerySpline(querySpline);
+                }
+
+                return SplineUtility.GetNearestPoint(_cachedQuerySpline, localPosition, out nearest, out splineT);
+            }
+
+            public void InvalidateQuerySpline()
+            {
+                _cachedQuerySpline = null;
+                querySpline = null;
+            }
         }
 
         // T-FO09L: сдвиг кэшированных world-AABB сплайн-зон вместе с миром.
@@ -165,7 +217,7 @@ namespace ProjectC.Core
         private void OnSplineChanged(Spline spline, int knotIndex, SplineModification modification)
         {
             foreach (var state in _zoneStates.Values)
-                if (ReferenceEquals(state.querySpline, spline)) state.querySpline = null;
+                if (ReferenceEquals(state.querySpline, spline)) state.InvalidateQuerySpline();
         }
 
         private void Update()
@@ -310,6 +362,7 @@ namespace ProjectC.Core
             // Lazy precompute AABB расширенный на corridorRadius
             if (!ReferenceEquals(state.querySpline, spline))
             {
+                state.InvalidateQuerySpline();
                 state.querySpline = spline;
                 System.Array.Clear(state.samples, 0, state.samples.Length);
                 state.boundsValid = false;
@@ -345,7 +398,7 @@ namespace ProjectC.Core
                 if (!sample.valid || !math.all(sample.position == localPos))
                 {
                     using (s_PerfNearest.Auto())
-                        sample.distance = SplineUtility.GetNearestPoint(spline, localPos, out sample.nearest, out sample.splineT);
+                        sample.distance = state.GetNearestPoint(localPos, out sample.nearest, out sample.splineT);
                     sample.position = localPos;
                     sample.valid = true;
                 }

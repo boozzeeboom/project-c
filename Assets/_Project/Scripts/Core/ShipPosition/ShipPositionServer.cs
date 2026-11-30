@@ -52,6 +52,7 @@ namespace ProjectC.Core.ShipPosition
         [Header("Debug")]
         [SerializeField] private bool debugMode = false;
 
+        private bool LogRestoreDetails => debugMode || ProjectLog.Verbose;
 
         private IShipPositionRepository _repo;
         private float _nextSaveTime;
@@ -211,17 +212,19 @@ namespace ProjectC.Core.ShipPosition
 
         private IEnumerator RestoreCoroutine()
         {
-            Debug.Log($"[ShipPositionServer] RestoreCoroutine: waiting {restoreDelaySec}s for scenes to load...");
+            if (LogRestoreDetails)
+                Debug.Log($"[ShipPositionServer] RestoreCoroutine: waiting {restoreDelaySec}s for scenes to load...");
 
             yield return new WaitForSeconds(restoreDelaySec);
 
-            Debug.Log("[ShipPositionServer] RestoreCoroutine: loading save...");
+            if (LogRestoreDetails) Debug.Log("[ShipPositionServer] RestoreCoroutine: loading save...");
 
             ShipPositionListWrapper wrapper;
             using (RestoreReadMarker.Auto())
                 wrapper = _repo.LoadAllWrapper();
 
-            Debug.Log($"[ShipPositionServer] Loaded: {wrapper.ships?.Count ?? 0} ships, {wrapper.players?.Count ?? 0} players");
+            if (LogRestoreDetails)
+                Debug.Log($"[ShipPositionServer] Loaded: {wrapper.ships?.Count ?? 0} ships, {wrapper.players?.Count ?? 0} players");
 
             // T-FO-PERSIST01: привести сейв из сдвинутого фрейма к исходному origin
             // до применения (корабли + игроки ниже читают уже скорректированные списки).
@@ -244,7 +247,8 @@ namespace ProjectC.Core.ShipPosition
 
             _shipCacheDirty = true;
             var allShips = GetCachedShips();
-            Debug.Log($"[ShipPositionServer] Found {allShips.Count} ShipControllers in loaded scenes");
+            if (LogRestoreDetails)
+                Debug.Log($"[ShipPositionServer] Found {allShips.Count} ShipControllers in loaded scenes");
             int restored = 0;
 
             var savedById = new Dictionary<string, ShipPositionSaveData>(savedList.Count, StringComparer.Ordinal);
@@ -261,7 +265,7 @@ namespace ProjectC.Core.ShipPosition
 
                 if (!savedById.TryGetValue(ship.ShipPersistentId ?? string.Empty, out var match))
                 {
-                    if (debugMode)
+                    if (LogRestoreDetails)
                         Debug.Log($"[ShipPositionServer] No save for {ship.ShipPersistentId} — keeping scene position");
                     continue;
                 }

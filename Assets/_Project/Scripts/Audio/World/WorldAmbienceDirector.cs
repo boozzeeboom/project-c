@@ -7,6 +7,7 @@ using ProjectC.World.NpcPrimum;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace ProjectC.Audio
 {
@@ -37,8 +38,42 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _requestAnnouncementMarker = new("Audio.Announcements.RequestClip");
         private static readonly ProfilerMarker _buildShipMarker = new("ProjectC.Startup.Audio.ShipLoops");
         private static readonly ProfilerMarker _buildCrowdDayMarker = new("ProjectC.Startup.Audio.CrowdDay");
-        private static readonly ProfilerMarker _buildCrowdNightMarker = new("ProjectC.Startup.Audio.CrowdNight");
+        private static readonly ProfilerMarker _scanFarmBuildingsMarker = new("ProjectC.Startup.Audio.FarmScan");
+        private static readonly ProfilerMarker _buildFarmMarker = new("ProjectC.Startup.Audio.FarmSite");
         private static readonly ProfilerMarker _requestWorldClipMarker = new("Audio.World.RequestClip");
+
+        private const int FarmScanOperationsPerFrame = 1536;
+        private static readonly long _farmScanBudgetTicks = Stopwatch.Frequency * 3 / 2000;
+        private static readonly string[] _farmBuildingNames =
+        {
+            "warehouse", "container", "cabinet", "primumfarm", "barn", "shed", "storage", "house",
+        };
+        private static readonly (string ZoneName, string BankPrefix, float Radius, (string Bank, float Weight)[] Banks)[] _farmSites =
+        {
+            ("Market_zone_farm_0_0", "Farm00", 95f, new[]
+            {
+                ("Farm00_Ru", 0.28f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.16f),
+                ("Common_Ru", 0.14f), ("Common_En", 0.12f), ("Common_Zh", 0.10f),
+            }),
+            ("Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
+            {
+                ("Farm01_Ru", 0.38f), ("Farm01_En", 0.27f),
+                ("Common_Ru", 0.20f), ("Common_En", 0.15f),
+            }),
+            ("Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
+            {
+                ("Farm02_Ko", 0.70f), ("Common_Ko", 0.30f),
+            }),
+            ("Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
+            {
+                ("Farm03_Zh", 0.72f), ("Common_Zh", 0.28f),
+            }),
+            ("Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
+            {
+                ("Farm04_Zh", 0.30f), ("Farm04_Ko", 0.24f), ("Farm04_En", 0.16f),
+                ("Common_Zh", 0.12f), ("Common_Ko", 0.10f), ("Common_En", 0.08f),
+            }),
+        };
 
         public static WorldAmbienceDirector Instance { get; private set; }
 
@@ -293,7 +328,7 @@ namespace ProjectC.Audio
                     AddBank(cityNight, voices, "Night_Zh", 0.12f);
 
                     using (_buildCrowdDayMarker.Auto()) CreateCrowdBarks(cityDay.ToArray(), cityNight.ToArray());
-                    using (_buildCrowdNightMarker.Auto()) CreateFarmBarks(voices);
+                    yield return BuildFarmBarks(scene, voices);
                 }
             }
             finally
@@ -811,80 +846,88 @@ namespace ProjectC.Audio
         /// T-SOUND10: пять фермерских поселений. Тематика банка задана названием зоны
         /// в WorldScene_0_0, общий банк «жизнь над облаками» подмешивается всем.
         /// </summary>
-        private void CreateFarmBarks(Dictionary<string, AudioClip[]> voices)
+        private IEnumerator BuildFarmBarks(Scene scene, Dictionary<string, AudioClip[]> voices)
         {
-            if (!_enableCity || _sfxPool == null || voices == null) return;
+            var root = _worldRoot;
+            if (root == null || _sfxPool == null) yield break;
 
-            // Один проход по дереву мира: имена зон ферм нужны пять раз, а обход
-            // GetComponentsInChildren на 65-МБ сцене недешёвый.
-            var index = new Dictionary<string, Transform>(4096);
-            Transform[] all = _worldRoot != null
-                ? _worldRoot.GetComponentsInChildren<Transform>(true)
-                : System.Array.Empty<Transform>();
-            for (int i = 0; i < all.Length; i++)
+            var anchors = new Transform[_farmSites.Length];
+            var buildings = new List<Transform>(256);
+            var pending = new Stack<(Transform Node, int NextChild)>(32);
+            pending.Push((root, -1));
+            while (pending.Count > 0)
             {
-                Transform t = all[i];
-                if (t == null || index.ContainsKey(t.name)) continue;
-                index[t.name] = t;
+                yield return null;
+                if (!CanLoadWorldClips(scene) || _worldRoot != root || root == null) yield break;
+                using (_scanFarmBuildingsMarker.Auto())
+                {
+                    long deadline = Stopwatch.GetTimestamp() + _farmScanBudgetTicks;
+                    for (int operation = 0; pending.Count > 0 && operation < FarmScanOperationsPerFrame; operation++)
+                    {
+                        if (operation > 0 && (operation & 31) == 0 && Stopwatch.GetTimestamp() >= deadline) break;
+                        var (node, nextChild) = pending.Pop();
+                        if (node == null) continue;
+                        if (nextChild < 0)
+                        {
+                            string objectName = node.name;
+                            for (int index = 0; index < _farmSites.Length; index++)
+                                if (anchors[index] == null && objectName == _farmSites[index].ZoneName)
+                                    anchors[index] = node;
+
+                            if (IsFarmBuildingName(objectName)) buildings.Add(node);
+                            nextChild = 0;
+                        }
+
+                        if (nextChild >= node.childCount) continue;
+                        pending.Push((node, nextChild + 1));
+                        pending.Push((node.GetChild(nextChild), -1));
+                    }
+                }
             }
 
-            var sites = new List<FarmBarkSite>(6);
-            AddFarm(sites, voices, all, index, "Market_zone_farm_0_0", "Farm00", 95f, new[]
+            var sites = new List<FarmBarkSite>(_farmSites.Length);
+            for (int index = 0; index < _farmSites.Length; index++)
             {
-                ("Farm00_Ru", 0.28f), ("Farm00_En", 0.20f), ("Farm00_Zh", 0.16f),
-                ("Common_Ru", 0.14f), ("Common_En", 0.12f), ("Common_Zh", 0.10f),
-            });
-            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_1", "Farm01", 85f, new[]
-            {
-                ("Farm01_Ru", 0.38f), ("Farm01_En", 0.27f),
-                ("Common_Ru", 0.20f), ("Common_En", 0.15f),
-            });
-            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_2", "Farm02", 85f, new[]
-            {
-                ("Farm02_Ko", 0.70f), ("Common_Ko", 0.30f),
-            });
-            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_3", "Farm03", 85f, new[]
-            {
-                ("Farm03_Zh", 0.72f), ("Common_Zh", 0.28f),
-            });
-            AddFarm(sites, voices, all, index, "Market_zone_Primium_farm_0_4", "Farm04", 85f, new[]
-            {
-                ("Farm04_Zh", 0.30f), ("Farm04_Ko", 0.24f), ("Farm04_En", 0.16f),
-                ("Common_Zh", 0.12f), ("Common_Ko", 0.10f), ("Common_En", 0.08f),
-            });
+                yield return null;
+                if (!CanLoadWorldClips(scene) || _worldRoot != root || root == null) yield break;
+                var site = _farmSites[index];
+                using (_buildFarmMarker.Auto())
+                    AddFarm(sites, voices, buildings, anchors[index], site.BankPrefix, site.Radius, site.Banks);
+            }
 
-            if (sites.Count == 0) return;
+            if (sites.Count == 0) yield break;
 
-            var go = new GameObject("FarmBarks");
-            go.transform.SetParent(_container, false);
-            _farmBarks = go.AddComponent<FarmBarkEmitter>();
-            _farmBarks.Initialize(sites, _masterVolume);
-            _farmBarks.Volume = _farmVolume;
+            using (_buildFarmMarker.Auto())
+            {
+                var emitterObject = new GameObject("FarmBarks");
+                emitterObject.transform.SetParent(_container, false);
+                _farmBarks = emitterObject.AddComponent<FarmBarkEmitter>();
+                _farmBarks.Initialize(sites, _masterVolume);
+                _farmBarks.Volume = _farmVolume;
+            }
         }
 
         private void AddFarm(List<FarmBarkSite> sites, Dictionary<string, AudioClip[]> voices,
-            Transform[] all, Dictionary<string, Transform> index, string zoneName, string bankPrefix, float radius,
+            List<Transform> buildings, Transform anchor, string bankPrefix, float radius,
             (string Bank, float Weight)[] banks)
         {
-            Transform anchor = ResolveWorldTransform(zoneName, index);
             if (anchor == null) return;
-
-            Transform[] homes = CollectFarmBuildings(all, anchor.position, radius * 1.6f, 8);
 
             var day = new List<BarkBank>(banks.Length);
             for (int i = 0; i < banks.Length; i++) AddBank(day, voices, banks[i].Bank, banks[i].Weight);
             if (day.Count == 0) return;
 
+            var siteBanks = day.ToArray();
             // Средняя 0_0 — живое торговое поселение: говорит чаще и плотнее остальных ферм.
             bool busy = bankPrefix == "Farm00";
             sites.Add(new FarmBarkSite
             {
                 Name = bankPrefix,
                 Anchor = anchor,
-                Homes = homes,
-                Day = day.ToArray(),
+                Homes = CollectFarmBuildings(buildings, anchor.position, radius * 1.6f, 8),
+                Day = siteBanks,
                 // Ночью ферма остаётся на своём языке: меняются только громкость, темп и питч.
-                Night = day.ToArray(),
+                Night = siteBanks,
                 Radius = radius,
                 IntervalMin = busy ? 3f : 5f,
                 IntervalMax = busy ? 8f : 13f,
@@ -897,40 +940,42 @@ namespace ProjectC.Audio
         /// в городе), поэтому ищем ближайшие постройки по именам: склады, контейнеры,
         /// сараи, мастерские. Позиции берём Transform-ами — Floating Origin их двигает.
         /// </summary>
-        private static Transform[] CollectFarmBuildings(Transform[] all, Vector3 anchor, float radius, int max)
+        private static Transform[] CollectFarmBuildings(List<Transform> buildings, Vector3 anchor, float radius, int max)
         {
-            if (all == null || all.Length == 0) return System.Array.Empty<Transform>();
+            if (buildings.Count == 0) return System.Array.Empty<Transform>();
 
-            float r2 = radius * radius;
-            var found = new List<Transform>(24);
+            float radiusSquared = radius * radius;
+            var found = new List<(Transform Building, Vector3 Position, float DistanceSquared)>(24);
 
-            for (int i = 0; i < all.Length; i++)
+            for (int i = 0; i < buildings.Count; i++)
             {
-                Transform t = all[i];
-                if (t == null) continue;
-                Vector3 position = t.position;
-                if ((position - anchor).sqrMagnitude > r2) continue;
-
-                string lower = t.name.ToLowerInvariant();
-                if (!(lower.Contains("warehouse") || lower.Contains("container") ||
-                      lower.Contains("cabinet") || lower.Contains("primumfarm") ||
-                      lower.Contains("barn") || lower.Contains("shed") || lower.Contains("storage") ||
-                      lower.Contains("house")))
-                    continue;
+                Transform building = buildings[i];
+                if (building == null) continue;
+                Vector3 position = building.position;
+                float distanceSquared = (position - anchor).sqrMagnitude;
+                if (distanceSquared > radiusSquared) continue;
 
                 bool duplicate = false;
                 for (int j = 0; j < found.Count; j++)
                 {
-                    if ((found[j].position - position).sqrMagnitude < 64f) { duplicate = true; break; }
+                    if ((found[j].Position - position).sqrMagnitude < 64f) { duplicate = true; break; }
                 }
                 if (duplicate) continue;
-                found.Add(t);
+                found.Add((building, position, distanceSquared));
             }
 
-            found.Sort((a, b) => ((a.position - anchor).sqrMagnitude)
-                .CompareTo((b.position - anchor).sqrMagnitude));
-            if (found.Count > max) found.RemoveRange(max, found.Count - max);
-            return found.ToArray();
+            found.Sort((left, right) => left.DistanceSquared.CompareTo(right.DistanceSquared));
+            var nearest = new Transform[Mathf.Min(max, found.Count)];
+            for (int index = 0; index < nearest.Length; index++) nearest[index] = found[index].Building;
+            return nearest;
+        }
+
+        private static bool IsFarmBuildingName(string objectName)
+        {
+            for (int index = 0; index < _farmBuildingNames.Length; index++)
+                if (objectName.IndexOf(_farmBuildingNames[index], System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            return false;
         }
 
         private static void AddBank(List<BarkBank> list, Dictionary<string, AudioClip[]> voices,
@@ -1162,13 +1207,6 @@ namespace ProjectC.Audio
         /// T-SOUND10: ищем объект сцены по имени на любой глубине (фермы лежат под Primum_farms).
         /// Возвращает реальный Transform — эмиттеры ферм едут вместе с Floating Origin.
         /// </summary>
-        private Transform ResolveWorldTransform(string objectName, Dictionary<string, Transform> index)
-        {
-            if (_worldRoot == null || string.IsNullOrEmpty(objectName)) return null;
-            if (index != null && index.TryGetValue(objectName, out Transform found)) return found;
-            return _worldRoot.Find(objectName);
-        }
-
         /// <summary>Папки с репликами: город и общий фон (RU/EN/ZH), ночь, пять ферм.</summary>
         private static readonly string[] VoiceFolders =
         {

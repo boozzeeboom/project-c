@@ -381,11 +381,14 @@ namespace ProjectC.World.FloatingOrigin.Network
                 var scene = SceneManager.GetSceneAt(i);
                 // DDOL is intentionally outside the authored scene set. Its cataloged markers are checked by
                 // ValidateCatalogedDdolRoots and by the marker/network census, not by scene-handle identity.
-                if (IsDontDestroyOnLoadScene(scene)) continue;
+                if (!scene.IsValid())
+                { error = "invalid_or_pending_scene:" + DescribeScene(scene); return false; }
+                string path = scene.path;
+                if (IsDontDestroyOnLoadScene(scene, path)) continue;
                 authoredLoadedSceneCount++;
                 // Do not silently accept pathless, pending or unknown scenes. A matching path alone
                 // also cannot prove identity: an additive duplicate/reload has a different handle.
-                if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path))
+                if (!scene.isLoaded || string.IsNullOrEmpty(path))
                 { error = "invalid_or_pending_scene:" + DescribeScene(scene); return false; }
                 bool isPrepared = false;
                 foreach (var prepared in _prepared.Scenes.Values)
@@ -730,11 +733,15 @@ namespace ProjectC.World.FloatingOrigin.Network
 
 
         private static bool IsDontDestroyOnLoadScene(UnityEngine.SceneManagement.Scene scene)
+            => scene.IsValid() && IsDontDestroyOnLoadScene(scene, scene.path);
+
+        private static bool IsDontDestroyOnLoadScene(UnityEngine.SceneManagement.Scene scene, string path)
         {
             // Unity exposes the DDOL pseudo-scene without an asset path; its name is empty in some editor/runtime versions.
-            return scene.IsValid() &&
-                (string.IsNullOrEmpty(scene.path) || string.Equals(scene.path, "DontDestroyOnLoad", StringComparison.Ordinal)) &&
-                (string.IsNullOrEmpty(scene.name) || string.Equals(scene.name, "DontDestroyOnLoad", StringComparison.Ordinal));
+            if (!string.IsNullOrEmpty(path) && !string.Equals(path, "DontDestroyOnLoad", StringComparison.Ordinal))
+                return false;
+            string name = scene.name;
+            return string.IsNullOrEmpty(name) || string.Equals(name, "DontDestroyOnLoad", StringComparison.Ordinal);
         }
 
         private static bool ValidateCatalogedDdolRoots(GlobalMotionNetworkProfile profile, out string error)

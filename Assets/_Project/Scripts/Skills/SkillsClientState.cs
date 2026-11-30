@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectC.Skills.Dto;
+using ProjectC.World.FloatingOrigin.Network;
 
 namespace ProjectC.Skills
 {
@@ -51,7 +52,10 @@ namespace ProjectC.Skills
             }
             else if (Instance != this)
             {
-                Destroy(gameObject);
+                if (GetComponent<GlobalSceneSourceMarker>() != null)
+                    Destroy(this);
+                else
+                    Destroy(gameObject);
             }
         }
 

@@ -174,7 +174,17 @@ namespace ProjectC.World.FloatingOrigin.Network
                 result.BySource.Add(entry.SourceId, node);
             }
             if (liveMarkerCount != plan.SpawnOrder.Count || result.BySource.Count != plan.SpawnOrder.Count)
-                throw new InvalidOperationException("catalog_markers_bound_mismatch:catalog=" + plan.SpawnOrder.Count + ";markers=" + liveMarkerCount + ";bound=" + result.BySource.Count);
+            {
+                string details = $"catalog_markers_bound_mismatch:catalog={plan.SpawnOrder.Count};markers={liveMarkerCount};bound={result.BySource.Count}";
+                foreach (var entry in plan.SpawnOrder)
+                {
+                    if (result.BySource.ContainsKey(entry.SourceId)) continue;
+                    scenePathsByGuid.TryGetValue(entry.SceneGuid, out var scenePath);
+                    details += $";missingSourceId={entry.SourceId};authoredScene={scenePath};sceneLoaded={result.Scenes.ContainsKey(entry.SceneGuid)}";
+                    break;
+                }
+                throw new InvalidOperationException(details);
+            }
             foreach (var entry in plan.SpawnOrder)
             {
                 if (!result.Scenes.ContainsKey(entry.SceneGuid)) continue;

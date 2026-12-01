@@ -914,6 +914,11 @@ def measure(co, report, tmpl=None):
                 continue
             keep = outer_cluster(vals, 0.018 * H)
             cl = co[sel[keep]]
+            # T-CHAR-RES01: у A-pose рука отделена от корпуса и mean ≈ max.
+            # У I-pose (руки у бедра) кисть сливается с силуэтом тела, и кластер
+            # тянется до оси: такой band не описывает линию руки — пропускаем.
+            if float(cl[:, 0].mean()) * sgn < 0.45 * float(vals.max()):
+                continue
             pts.append([float(cl[:, 0].mean()), float(cl[:, 1].mean()), float(cl[:, 2].mean())])
         pts = np.array(pts)
         if len(pts) < 3:
@@ -963,12 +968,15 @@ def measure(co, report, tmpl=None):
     z_hi_leg = max(z_hi_leg, z_lo_leg + 0.05 * H)
     for side, sgn, suffix in (("L", 1.0, ".L"), ("R", -1.0, ".R")):
         pts = []
+        # T-CHAR-RES01: разреженные меши жителей дают <20 вершин на срез 16 мм.
+        # Порог адаптивный; для плотных каталоговых мешей он остаётся 20.
+        need_min = int(np.clip(len(co) // 900, 6, 20))
         for z in np.arange(z_lo_leg, z_hi_leg, 0.01 * H):
             sel = np.where(np.abs(co[:, 2] - z) < 0.008)[0]
-            if len(sel) < 20:
+            if len(sel) < need_min:
                 continue
             sel = sel[co[sel, 0] * sgn > 0]
-            if len(sel) < 20:
+            if len(sel) < need_min:
                 continue
             cl = co[sel]
             pts.append([float(cl[:, 0].mean()), float(cl[:, 1].mean()), float(z)])

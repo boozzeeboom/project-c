@@ -1444,6 +1444,60 @@ MCP-client notices). Play Mode — за пользователем (см. §7 р
 
 ---
 
+## Итерация от 2026-12-01 (T-CAPTAIN01) — визуал, дроп ключа и диалоги капитанов
+
+**Задача:** всем капитанам из `Assets/_Project/Prefabs/NPC/Ships/Captains` дать модели пилотов,
+проверить палубную навигацию, включить дроп ключа своего корабля и диалоги для квестовых связей.
+
+**Инструмент:** `ProjectC → NPC → Captains` (`Assets/_Project/Editor/Npc/CaptainSetupTool.cs`):
+`1. Apply visuals`, `2. Setup loot`, `3. Setup dialogs`, `4. Verify deck + wiring`,
+`Apply all`. Отчёт — `docs/dev/CAPTAINS_SETUP_REPORT.md`.
+
+**Визуал:**
+- Модели — `Assets/Generated_Models_Rigged_NPC/01_Characters/Pilots/PC_Char_Pilot_*` (12 вариантов).
+- В каждом captain-префабе базовый `Visual` (Mira) заменён на `Visual/Model` — вложенный инстанс FBX;
+  модель выровнена по нижней границе рендереров (0.10–0.19 м), высота 1.89–2.08 м.
+- Аниматоры — новые `CaptainNpc_Male/Female.controller` (`Assets/_Project/Animation/NPC/`):
+  Speed + Idle/Walk (Kevin Iglesias humanoid), Attack/Death, параметры IsAttacking/IsGrounded/
+  Surrender/Skill/SkillSpeed под `NpcBrain`.
+- Женские модели: «Сильфида» (Female_Composite), «Лорейн» (Female_VioletJacket);
+  остальные 18 — мужские. Переименование не потребовалось.
+
+**Лут:**
+- `NpcDefinition.lootTable` — новое поле; `NpcTarget.OnNetworkSpawn` берёт таблицу оттуда,
+  если спавнер не задал свою (fixed crew идёт через `ShipCrewSpawner`, а не `NpcSpawner`).
+- `Assets/_Project/Resources/Loot/Captains/Loot_<slug>_Captain.asset` — по одному ключу
+  `Key_<Корабль>` в `guaranteedItems` (у reference ship — `Key_Ship_Medium`).
+- Подбор дропа идёт через `NpcLootPickup → InventoryWorld.AddItem(Key)`, который захватывает
+  активный `KeyRodInstance` корабля, созданный `ShipController` — ключ даёт ownership своего корабля.
+
+**Диалоги:**
+- `Assets/_Project/Quests/Data/Dialogs/Captains/dlg_captain_<slug>.asset` — 20 деревьев:
+  приветствие, рассказ о корабле, ветка помощи (`AddNpcAttitude +5`), прощание.
+- `NpcDefinition.defaultDialogTree` назначен; `QuestDatabase` пополнен авто-сканером
+  (20 диалогов и 20 NPC). `questOfferRefs`/`questTurnInRefs`/`attitudeLinks` остаются пустыми
+  и готовы к связке с линейками квестов.
+
+**Палуба:**
+- `NpcDeckPatrol` (новый, runtime) — патруль по `activityAnchorIds` манифеста
+  (`patrol_01..03`), ставит `ShipCrewSpawner` после `AttachToShipDeck`.
+- `NpcBrain.SetDeckActivityDestination/ClearDeckActivityDestination/IsDeckActivityArrived` —
+  палубный destination через прокси, бой имеет приоритет.
+- Исправлен масштаб прокси: навмеш палубы в локальных единицах корня, поэтому скорость,
+  ускорение, stoppingDistance и порог прибытия переводятся через `1/sqrt(|sx*sz|)`
+  (корабли с корнем 6×0.9×12 больше не «летают» по палубе).
+
+**Проверка (static):** `check_compile_errors` — No compile errors. Verify: 19/20 кораблей —
+палубный навмеш OK, 5/5 якорей на меше, `CaptainSpawn` ≤ 3 м от `PilotSeat`.
+`DONT-DELETE-NPC REFERENCE SHIP` — эталонный ассет, в сцены не ставится; его старый
+навмеш (mask 64, DeckNavSurface y=-0.37) намеренно не трогали.
+
+**Ручная проверка (Play Mode — выполняет пользователь):** капитан стоит у кресла на палубе,
+патрулирует `patrol_01→02→03`, при смерти дропает ключ, ключ даёт управление кораблём,
+E открывает диалог капитана.
+
+---
+
 ## Итерация от 2026-08-24 (T-CARGO-NPC-01) — Cargo limits from assigned ship
 
 **Задача:** убрать max load slots/weight из `NpcCargoTradeListConfig` и брать capacity конкретного корабля, на который назначен schedule.

@@ -311,6 +311,26 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 591f5459268627d4b8911b8fc63c26d2, type: 2}
   - {fileID: 11400000, guid: 59409174383a88b47b03a3348fc9b073, type: 2}
   dialogTrees:
+  - {fileID: 11400000, guid: 733aa1dac686a3f4aacc26634555f1b1, type: 2}
+  - {fileID: 11400000, guid: bd4f2749d793dab459f4c6b5daacbcdc, type: 2}
+  - {fileID: 11400000, guid: 0a7e93849b8af724e9086590f3d927c9, type: 2}
+  - {fileID: 11400000, guid: e7dc4009c7f1f5a46a06dc9de040fa40, type: 2}
+  - {fileID: 11400000, guid: a8c02f40ca7647b44b6570307eca9bbd, type: 2}
+  - {fileID: 11400000, guid: 30194d3880a8aa348b3b58b5f340dfd4, type: 2}
+  - {fileID: 11400000, guid: 5ac6988a92b664347b3a941c1abe3999, type: 2}
+  - {fileID: 11400000, guid: 29442c247102b1c46966fac7aff24903, type: 2}
+  - {fileID: 11400000, guid: 1a860abb6e24c364da526ac0ebc40672, type: 2}
+  - {fileID: 11400000, guid: 674e745ba552c7749b48d4f6a71c3c60, type: 2}
+  - {fileID: 11400000, guid: 123e0cf646837694bbf47f122ba059cf, type: 2}
+  - {fileID: 11400000, guid: 36233cb6c8841cf45a58d117d3d666dd, type: 2}
+  - {fileID: 11400000, guid: 5511f51e8f0117a428ac111b0eef22e9, type: 2}
+  - {fileID: 11400000, guid: 551e13271c29a4e488a669e75012126a, type: 2}
+  - {fileID: 11400000, guid: c01712a5dcad2f247b9e5103d62bafd8, type: 2}
+  - {fileID: 11400000, guid: e6294e7ec489f9f4e94f1207faab8dea, type: 2}
+  - {fileID: 11400000, guid: 1359990e2aaeedd49a5e2353c24068ca, type: 2}
+  - {fileID: 11400000, guid: cadb3dce97300c04293ab5c808593273, type: 2}
+  - {fileID: 11400000, guid: 6c07cda85606dd241a7a1b9dea8e546e, type: 2}
+  - {fileID: 11400000, guid: 9d6e0d053dda9894481a598fd44fbb26, type: 2}
   - {fileID: 11400000, guid: 1d61d3ad3078db542bf34042811f83b5, type: 2}
   - {fileID: 11400000, guid: 802c895812ba68d40b54b09a416ce745, type: 2}
   - {fileID: 11400000, guid: dcd905998e279634586796d9441e62df, type: 2}

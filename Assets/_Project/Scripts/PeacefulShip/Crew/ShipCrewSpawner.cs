@@ -113,7 +113,7 @@ namespace ProjectC.PeacefulShip.Crew
                 if (existingByNpcId.TryGetValue(member.npcDefinition.npcId, out var existing) && existing != null && existing.IsSpawned)
                 {
                     _spawnedByMemberId[member.memberId] = existing;
-                    AttachMemberToShipDeck(member.memberId, existing);
+                    AttachMemberToShipDeck(member, existing);
                     if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                         Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Reused existing crew member '{member.memberId}' ({member.npcDefinition.npcId}).", this);
                     continue;
@@ -192,18 +192,19 @@ namespace ProjectC.PeacefulShip.Crew
                 return;
             }
 
-            AttachMemberToShipDeck(member.memberId, networkObject);
+            AttachMemberToShipDeck(member, networkObject);
 
             _spawnedByMemberId[member.memberId] = networkObject;
             if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Spawned '{member.memberId}' ({member.npcDefinition.npcId}) at anchor '{member.spawnAnchorId}'.", this);
         }
 
-        private void AttachMemberToShipDeck(string memberId, NetworkObject networkObject)
+        private void AttachMemberToShipDeck(ShipCrewMemberEntry member, NetworkObject networkObject)
         {
             if (networkObject == null || !networkObject.IsSpawned || _shipNetworkObject == null)
                 return;
 
+            var memberId = member.memberId;
             var brain = networkObject.GetComponent<NpcBrain>();
             if (brain == null)
             {
@@ -214,9 +215,42 @@ namespace ProjectC.PeacefulShip.Crew
             var deckNav = _shipNetworkObject.GetComponent<ShipDeckNav>()
                 ?? _shipNetworkObject.GetComponentInChildren<ShipDeckNav>(true);
             brain.AttachToShipDeck(_shipNetworkObject, deckNav);
+            ConfigureDeckPatrol(member, networkObject, brain);
 
             if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Requested explicit ship-deck attachment for '{memberId}'.", this);
+        }
+
+        /// <summary>
+        /// T-CAPTAIN01: экипаж ходит по палубе между activity-якорями манифеста
+        /// (patrol_01..03). Движение идёт через палубный прокси NpcBrain, бой имеет приоритет.
+        /// </summary>
+        private void ConfigureDeckPatrol(ShipCrewMemberEntry member, NetworkObject networkObject, NpcBrain brain)
+        {
+            if (member.activityAnchorIds == null || member.activityAnchorIds.Length == 0)
+                return;
+
+            var waypoints = new List<Transform>(member.activityAnchorIds.Length);
+            foreach (var anchorId in member.activityAnchorIds)
+            {
+                var anchor = FindAnchor(anchorId);
+                if (anchor != null) waypoints.Add(anchor);
+            }
+
+            if (waypoints.Count == 0)
+            {
+                if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
+                    Debug.LogWarning($"[{nameof(ShipCrewSpawner)}:{name}] '{member.memberId}' has no resolvable activity anchors; deck patrol disabled.", this);
+                return;
+            }
+
+            var patrol = networkObject.GetComponent<NpcDeckPatrol>();
+            if (patrol == null)
+                patrol = networkObject.gameObject.AddComponent<NpcDeckPatrol>();
+            patrol.Configure(brain, waypoints.ToArray());
+
+            if (debugLogs && ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[{nameof(ShipCrewSpawner)}:{name}] Deck patrol for '{member.memberId}': {waypoints.Count} anchor(s).", this);
         }
 
         private Transform FindAnchor(string anchorId)

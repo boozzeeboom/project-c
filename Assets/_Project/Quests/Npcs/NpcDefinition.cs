@@ -9,6 +9,7 @@
 using System;
 using UnityEngine;
 using ProjectC.Dialogue;
+using ProjectC.Items;
 
 namespace ProjectC.Quests
 {
@@ -107,6 +108,11 @@ namespace ProjectC.Quests
 
         [Tooltip("Квесты, которые этот NPC может принять (turn-in). Перетащи .asset из Data/Quests/. Приоритетнее questTurnIns (string[]).")]
         public QuestDefinition[] questTurnInRefs = Array.Empty<QuestDefinition>();
+
+        [Header("Loot (T-CAPTAIN01)")]
+        [Tooltip("Дроп при смерти. NpcTarget берёт таблицу отсюда, если спавнер не задал свою " +
+                 "(fixed crew корабля спавнится ShipCrewSpawner, а не NpcSpawner).")]
+        public LootTable lootTable;
 
         /// <summary>
         /// Get all quest IDs that this NPC can offer. Object references take priority over string IDs.

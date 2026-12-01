@@ -265,6 +265,12 @@ namespace ProjectC.AI
         private bool _explicitShipAttachmentRequested;
         private bool _explicitShipAttachmentActive;
 
+        // T-CAPTAIN01: палубная активность (патруль по CrewAnchors) — отдельный источник
+        // destination для DriveDeckNav, чтобы капитан не стоял на месте между боями.
+        private Vector3 _deckActivityWorldTarget;
+        private bool _hasDeckActivityTarget;
+        private float _deckActivitySpeedOverride = -1f;
+
         // T-CNPC-01: respawn tracking
         private int _respawnCount;
 
@@ -299,6 +305,81 @@ namespace ProjectC.AI
         /// <summary>Identity of the currently resolved ShipDeckNav.</summary>
         public string DeckNavName => _deckNav != null ? _deckNav.name : string.Empty;
 
+        /// <summary>T-CAPTAIN01: идёт бой на палубе — палубная активность уступает погоне.</summary>
+        public bool IsDeckCombatActive => _aggroTarget != null && _aggroTarget.IsAlive();
+
+        /// <summary>T-CAPTAIN01: задана ли точка палубной активности.</summary>
+        public bool HasDeckActivityTarget => _hasDeckActivityTarget;
+
+        /// <summary>
+        /// T-CAPTAIN01: точка палубной активности в мировых координатах. Двигает прокси-агента
+        /// в nav-frame палубы, поэтому работает и на движущемся корабле.
+        /// </summary>
+        public void SetDeckActivityDestination(Vector3 worldPosition, float speedOverride = -1f)
+        {
+            if (!IsServer) return;
+
+            _deckActivityWorldTarget = worldPosition;
+            _hasDeckActivityTarget = true;
+            _deckActivitySpeedOverride = speedOverride;
+
+            if (!_deckNavActive || _deckNav == null || _proxyAgent == null ||
+                !_proxyAgent.enabled || !_proxyAgent.isOnNavMesh)
+                return;
+            if (IsDeckCombatActive) return;
+
+            Vector3 deckLocal = _parentedToShip
+                ? _deckNav.transform.InverseTransformPoint(worldPosition)
+                : _deckNav.WorldToDeckLocal(worldPosition);
+            float worldSpeed = speedOverride > 0f
+                ? speedOverride
+                : (_agent != null ? _agent.speed : 3.5f);
+            float unitsPerMeter = DeckNavUnitsPerMeter();
+            _proxyAgent.speed = worldSpeed * unitsPerMeter;
+            // Патруль должен доходить до самого якоря, а не вставать за 2.25 м (агентский stoppingDistance).
+            _proxyAgent.stoppingDistance = 0.05f * unitsPerMeter;
+            _proxyAgent.isStopped = false;
+            _proxyAgent.SetDestination(_deckNav.DeckLocalToNav(deckLocal));
+        }
+
+        /// <summary>T-CAPTAIN01: снять палубную активность (стоп на месте).</summary>
+        public void ClearDeckActivityDestination()
+        {
+            _hasDeckActivityTarget = false;
+            _deckActivitySpeedOverride = -1f;
+            if (_proxyAgent != null)
+            {
+                _proxyAgent.isStopped = true;
+                if (_agent != null)
+                {
+                    float unitsPerMeter = DeckNavUnitsPerMeter();
+                    _proxyAgent.speed = _agent.speed * unitsPerMeter;
+                    _proxyAgent.stoppingDistance = _agent.stoppingDistance * unitsPerMeter;
+                }
+            }
+        }
+
+        /// <summary>T-CAPTAIN01: прокси-агент дошёл до текущей палубной цели.</summary>
+        public bool IsDeckActivityArrived(float threshold)
+        {
+            if (_proxyAgent == null || !_proxyAgent.enabled || !_proxyAgent.isOnNavMesh) return false;
+            if (_proxyAgent.pathPending || !_proxyAgent.hasPath) return false;
+            return _proxyAgent.remainingDistance <= Mathf.Max(0.01f, threshold * DeckNavUnitsPerMeter());
+        }
+
+        /// <summary>
+        /// T-CAPTAIN01: навмеш палубы живёт в локальных единицах корня, а у части кораблей
+        /// корень отмасштабирован (6, 0.9, 12). Скорость/дистанции прокси задаются в этих
+        /// локальных единицах — переводим метры мира в единицы навмеша.
+        /// </summary>
+        private float DeckNavUnitsPerMeter()
+        {
+            if (_deckNav == null) return 1f;
+            Vector3 s = _deckNav.transform.lossyScale;
+            float mean = Mathf.Sqrt(Mathf.Max(0.0001f, Mathf.Abs(s.x * s.z)));
+            return 1f / mean;
+        }
+
         public void AttachToShipDeck(NetworkObject shipNetworkObject, ShipDeckNav deckNav = null)
         {
             if (!IsServer || shipNetworkObject == null)
@@ -320,6 +401,7 @@ namespace ProjectC.AI
             if (!IsServer)
                 return;
 
+            ClearDeckActivityDestination();
             _explicitShipAttachmentRequested = false;
             _explicitShipAttachmentActive = false;
             _explicitShipNetworkObject = null;
@@ -971,10 +1053,11 @@ namespace ProjectC.AI
                 _proxyAgent.agentTypeID = _agent.agentTypeID;
                 _proxyAgent.radius = _agent.radius;
                 _proxyAgent.height = _agent.height;
-                _proxyAgent.speed = _agent.speed;
+                float unitsPerMeter = DeckNavUnitsPerMeter();
+                _proxyAgent.speed = _agent.speed * unitsPerMeter;
                 _proxyAgent.angularSpeed = _agent.angularSpeed;
-                _proxyAgent.acceleration = _agent.acceleration;
-                _proxyAgent.stoppingDistance = _agent.stoppingDistance;
+                _proxyAgent.acceleration = _agent.acceleration * unitsPerMeter;
+                _proxyAgent.stoppingDistance = _agent.stoppingDistance * unitsPerMeter;
                 _proxyAgent.autoBraking = _agent.autoBraking;
             }
             _proxyAgent.updateRotation = false;
@@ -1026,12 +1109,27 @@ namespace ProjectC.AI
             if (!_proxyAgent.enabled) return;
             if (!_proxyAgent.isOnNavMesh) { WarpProxyToNpc(); return; }
 
-            if (_state == BrainState.Chase && _aggroTarget != null)
+            if (IsDeckCombatActive)
             {
                 Vector3 tgtLocal = _parentedToShip
                     ? _deckNav.transform.InverseTransformPoint(_aggroTarget.GetPosition())
                     : _deckNav.WorldToDeckLocal(_aggroTarget.GetPosition());
                 _proxyAgent.isStopped = false;
+                _proxyAgent.speed = (_agent != null ? _agent.speed : 3.5f) * DeckNavUnitsPerMeter();
+                _proxyAgent.SetDestination(_deckNav.DeckLocalToNav(tgtLocal));
+            }
+            else if (_hasDeckActivityTarget)
+            {
+                Vector3 tgtLocal = _parentedToShip
+                    ? _deckNav.transform.InverseTransformPoint(_deckActivityWorldTarget)
+                    : _deckNav.WorldToDeckLocal(_deckActivityWorldTarget);
+                _proxyAgent.isStopped = false;
+                float worldSpeed = _deckActivitySpeedOverride > 0f
+                    ? _deckActivitySpeedOverride
+                    : (_agent != null ? _agent.speed : 3.5f);
+                float unitsPerMeter = DeckNavUnitsPerMeter();
+                _proxyAgent.speed = worldSpeed * unitsPerMeter;
+                _proxyAgent.stoppingDistance = 0.05f * unitsPerMeter;
                 _proxyAgent.SetDestination(_deckNav.DeckLocalToNav(tgtLocal));
             }
             else

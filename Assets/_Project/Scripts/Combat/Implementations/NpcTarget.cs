@@ -55,6 +55,15 @@ namespace ProjectC.Combat
             base.OnNetworkSpawn();
             if (!IsServer) return;
 
+            // T-CAPTAIN01: fixed crew (ShipCrewSpawner) не проходит через NpcSpawner,
+            // поэтому таблица дропа берётся из NpcDefinition.
+            if (_lootTable == null)
+            {
+                var npcController = GetComponent<ProjectC.Quests.NpcController>();
+                if (npcController != null && npcController.Definition != null)
+                    _lootTable = npcController.Definition.lootTable;
+            }
+
             // Fallback init: если _targetId == 0 → Initialize не вызывался → init HP из _data
             if (_targetId == 0 && _data != null)
             {

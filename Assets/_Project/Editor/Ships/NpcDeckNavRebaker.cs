@@ -48,7 +48,44 @@ namespace ProjectC.EditorTools.Ships
         private static readonly string[] ShipNames =
         {
             "Берег", "Вавилон", "Ветроворот", "Горгона", "Жук", "Летучий", "Мастодонт", "Олимп",
-            "Пещера", "Река", "Сильфида", "Скат", "Странник", "Торренс", "Угольщик", "Цитадель", "Шмель"
+            "Пещера", "Река", "Сильфида", "Скат", "Странник", "Торренс", "Угольщик", "Цитадель", "Шмель",
+            // T-SHIPNAV01: корабли вне первого списка (без корректного палубного навмеша).
+            "Альбатрос", "Гигант", "Лорейн"
+        };
+
+        /// <summary>
+        /// Корабли, у которых внешний корпус (<c>Hull*</c>, <c>Contour*</c>, <c>Skirt*</c>) исключается
+        /// из печи. Без этого навмеш ложится на днище/обшивку снаружи корабля (NPC ходят «по корпусу»),
+        /// а у «Лорейн» — на кольцо <c>Hull_Torus</c> вокруг кабины.
+        /// Горгона/Жук/… (Medium) и Скат/Шмель (Light) в список НЕ входят: у них Hull_Main — это и есть
+        /// несущая палуба, фильтр оставил бы пустой навмеш.
+        /// </summary>
+        private static readonly HashSet<string> HullExcludedShips = new HashSet<string>
+        {
+            // Heavy / HeavyII: днище корпуса (Hull_Bottom) — снаружи, в навмеш не должно попадать.
+            "Берег", "Ветроворот", "Олимп", "Река", "Странник", "Цитадель",
+            "Вавилон", "Мастодонт", "Пещера",
+            "Альбатрос", "Гигант", "Лорейн"
+        };
+
+        /// <summary>
+        /// Радиус агента в ЛОКАЛЬНЫХ единицах корня для тесных кораблей (переопределяет деление по масштабу).
+        /// «Лорейн» — 5.16 м: кабина 2.1×1.67 м с просветом 0.66 м; только крыша кабины (1.82 м) даёт
+        /// площадку под 2-метрового NPC, и радиус 0.5 стирает её целиком.
+        /// </summary>
+        private static readonly Dictionary<string, float> AgentRadiusOverride = new Dictionary<string, float>
+        {
+            { "Лорейн", 0.25f }
+        };
+
+        /// <summary>
+        /// Радиус кольца точек экипажа (метры мира) для тесных кораблей.
+        /// У «Лорейн» крыша кабины 2.1×1.67 м, а кресло стоит у передней кромки: кольцо 0.5 м
+        /// выносит CaptainSpawn за навмеш — экипаж падает мимо палубы.
+        /// </summary>
+        private static readonly Dictionary<string, float> AnchorRingRadiusOverride = new Dictionary<string, float>
+        {
+            { "Лорейн", 0.2f }
         };
 
         private sealed class ShipResult
@@ -249,6 +286,13 @@ namespace ProjectC.EditorTools.Ships
             WriteReport(AppendReport("verify", report.ToString()));
         }
 
+        /// <summary>T-SHIPNAV01: добор кораблей вне первого списка — Альбатрос, Гигант, Лорейн.</summary>
+        [MenuItem("ProjectC/Ships/NPC DeckNav/4. Apply gap ships (Альбатрос, Гигант, Лорейн)", priority = 113)]
+        public static void ApplyGapShips()
+        {
+            ApplyRange(ShipNames.Length - 3, 3);
+        }
+
         [MenuItem("ProjectC/Ships/NPC DeckNav/9. Rollback (из бэкапа)", priority = 200)]
         public static void Rollback()
         {
@@ -419,6 +463,9 @@ namespace ProjectC.EditorTools.Ships
 
                 var plan = (AnchorPlan)null;
                 root.transform.localScale = Vector3.one;
+                // T-SHIPNAV01: без синхронизации collider.bounds остаются от авторского масштаба корня —
+                // build bounds печи уезжают на 6/12×, а на маленьких кораблях это решает, будет навмеш или нет.
+                UnityEngine.Physics.SyncTransforms();
                 try
                 {
                     var nmsSo = new SerializedObject(nms);
@@ -427,7 +474,9 @@ namespace ProjectC.EditorTools.Ships
                     nmsSo.FindProperty("m_UseGeometry").intValue = (int)NavMeshCollectGeometry.PhysicsColliders;
                     nmsSo.ApplyModifiedPropertiesWithoutUndo();
 
-                    baked = BuildLocalNavMesh(root, nms, authoredScale);
+                    bool excludeHull = HullExcludedShips.Contains(name);
+                    float radiusOverride = AgentRadiusOverride.TryGetValue(name, out var radius) ? radius : 0f;
+                    baked = BuildLocalNavMesh(root, nms, authoredScale, excludeHull, radiusOverride);
                     if (baked == null)
                     {
                         result.Problems.Add("бейк вернул null (нет коллайдеров под маску)");
@@ -491,7 +540,8 @@ namespace ProjectC.EditorTools.Ships
         /// на палубе шириной 1.7 локальных единиц (Скат, Шмель) стирает навмеш целиком, а у Medium/HeavyII
         /// обрезает точки экипажа. agentTypeID не меняется, поэтому пути NPC того же Agent Type валидны.
         /// </summary>
-        private static NavMeshData BuildLocalNavMesh(GameObject root, NavMeshSurface nms, Vector3 authoredScale)
+        private static NavMeshData BuildLocalNavMesh(GameObject root, NavMeshSurface nms, Vector3 authoredScale,
+            bool excludeHull, float agentRadiusOverride)
         {
             var settings = nms.GetBuildSettings();
             float sx = Mathf.Max(Mathf.Abs(authoredScale.x), 0.0001f);
@@ -503,11 +553,17 @@ namespace ProjectC.EditorTools.Ships
             settings.agentHeight = Mathf.Max(settings.agentHeight / sy, 0.05f);
             settings.agentClimb = Mathf.Max(settings.agentClimb / sy, 0.005f);
             settings.voxelSize = Mathf.Max(settings.voxelSize / horizontal, 0.001f);
+            if (agentRadiusOverride > 0f)
+            {
+                // T-SHIPNAV01: тесный корабль — узкий агент, иначе площадка стирается эрозией.
+                settings.agentRadius = agentRadiusOverride;
+                settings.voxelSize = Mathf.Max(0.15f / horizontal, 0.001f);
+            }
             settings.overrideVoxelSize = true;
 
             var sources = new List<NavMeshBuildSource>();
             Bounds bounds;
-            if (!TryCollectSources(root, sources, out bounds)) return null;
+            if (!TryCollectSources(root, sources, out bounds, excludeHull)) return null;
 
             return NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
         }
@@ -517,7 +573,8 @@ namespace ProjectC.EditorTools.Ships
         /// на prefab contents возвращает 0 объектов, а вариант по Bounds сканирует открытую сцену.
         /// Корень во время бейка в origin со scale 1 → localToWorld и есть пространство бейка.
         /// </summary>
-        private static bool TryCollectSources(GameObject root, List<NavMeshBuildSource> sources, out Bounds bounds)
+        private static bool TryCollectSources(GameObject root, List<NavMeshBuildSource> sources, out Bounds bounds,
+            bool excludeHull)
         {
             sources.Clear();
             bounds = new Bounds();
@@ -529,6 +586,7 @@ namespace ProjectC.EditorTools.Ships
                 var collider = colliders[i];
                 if (collider == null || collider.isTrigger) continue;
                 if ((DeckLayerMask & (1 << collider.gameObject.layer)) == 0) continue;
+                if (excludeHull && IsHullCollider(collider)) continue;
 
                 var tr = collider.transform;
                 var lossy = tr.lossyScale;
@@ -579,6 +637,19 @@ namespace ProjectC.EditorTools.Ships
             return true;
         }
 
+        /// <summary>
+        /// T-SHIPNAV01: внешний корпус, который не должен давать ходибельную поверхность.
+        /// Имена конвенцией проекта: Hull_Bottom/Hull_Torus/Hull_Main, Contour_*, Skirt_*.
+        /// </summary>
+        private static bool IsHullCollider(Collider collider)
+        {
+            string n = collider.gameObject.name;
+            return n.IndexOf("hull", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("contour", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("skirt", StringComparison.OrdinalIgnoreCase) >= 0
+                || n.IndexOf("keel", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         // ------------------------------------------------------------------ точки экипажа
 
         /// <summary>
@@ -622,6 +693,10 @@ namespace ProjectC.EditorTools.Ships
             var seatOnDeckLocal = new Vector3(pilotLocal.x, seatHit.position.y, pilotLocal.z);
 
             var plan = new AnchorPlan { CrewAnchors = crew, CrewLocal = seatOnDeckLocal };
+            float ringRadius = AnchorRingRadiusOverride.TryGetValue(result.Name, out var ringOverride)
+                ? ringOverride
+                : AnchorRingRadius;
+            float ringSnapRadius = LocalSampleRadius(Mathf.Max(0.6f, ringRadius + 0.6f), authoredScale, 0.05f);
 
             var savedLocal = crew.localPosition;
             crew.localPosition = plan.CrewLocal;
@@ -638,16 +713,18 @@ namespace ProjectC.EditorTools.Ships
 
                     // Кольцо задано в метрах, поэтому по осям корня радиус делится на масштаб.
                     var ringLocal = seatOnDeckLocal + new Vector3(
-                        direction.x * AnchorRingRadius / scaleX,
+                        direction.x * ringRadius / scaleX,
                         0f,
-                        direction.z * AnchorRingRadius / scaleZ);
+                        direction.z * ringRadius / scaleZ);
 
                     var worldLocal = ringLocal;
                     NavMeshHit kidHit;
-                    if (NavMesh.SamplePosition(ringLocal, out kidHit, LocalSampleRadius(0.6f, authoredScale, 0.05f), NavMesh.AllAreas))
+                    if (NavMesh.SamplePosition(ringLocal, out kidHit, ringSnapRadius, NavMesh.AllAreas))
                     {
                         maxDelta = Mathf.Max(maxDelta, Mathf.Abs(kidHit.position.y - ringLocal.y) * scaleY);
-                        worldLocal.y = kidHit.position.y;
+                        // T-SHIPNAV01: точка ставится НА меш целиком (XZ тоже), иначе у тесной палубы
+                        // кольцо выносит анкор за кромку и NPC спавнится мимо навмеша.
+                        worldLocal = kidHit.position;
                     }
                     else
                     {

@@ -27919,6 +27919,8 @@ MonoBehaviour:
   avoidCooldownSec: 2.5
   avoidEscalateAfter: 3
   avoidEscalationWindowSec: 10
+  avoidanceCheckInterval: 0.1
+  trafficLookAheadSec: 8
   avoidEscapeRays: 16
   avoidEscapeMaxDist: 200
   avoidEscapeBlend: 0.6
@@ -27937,6 +27939,10 @@ MonoBehaviour:
   departClimbMeters: 60
   liftStuckSec: 40
   liftStuckMin: 10
+  departClearanceMargin: 20
+  departClimbMaxMeters: 250
+  liftLevelRateDeg: 60
+  liftHoldXZSpeed: 2
   wallProbeRadius: 12
   wallLookAheadSec: 8
   wallLookAheadMin: 150
@@ -27986,6 +27992,14 @@ MonoBehaviour:
   wallRetreatSec: 8
   useDepartureSpacing: 1
   departureMutexRadius: 300
+  departurePollSec: 1
+  departureMinGapSec: 4
+  departureClearDistance: 120
+  departureHoldMaxSec: 150
+  useDepartGates: 1
+  departGateRadius: 500
+  departGateCount: 8
+  departGateSeparation: 150
   useCityGates: 0
   gateTriggerDist: 1500
   gateMargin: 100

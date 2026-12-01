@@ -792,7 +792,7 @@ Transform:
   m_GameObject: {fileID: 458744321178614537}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.12787747}
+  m_LocalPosition: {x: -0.0412664, y: 0, z: 0.10829374}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2786,7 +2786,7 @@ Transform:
   m_GameObject: {fileID: 1923483562004018772}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.17598376, y: 0, z: -0.10345488}
+  m_LocalPosition: {x: 0.11520586, y: 0, z: -0.1322978}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8491,6 +8491,8 @@ MonoBehaviour:
   avoidCooldownSec: 2.5
   avoidEscalateAfter: 3
   avoidEscalationWindowSec: 10
+  avoidanceCheckInterval: 0.1
+  trafficLookAheadSec: 8
   avoidEscapeRays: 16
   avoidEscapeMaxDist: 200
   avoidEscapeBlend: 0.6
@@ -8509,6 +8511,10 @@ MonoBehaviour:
   departClimbMeters: 60
   liftStuckSec: 40
   liftStuckMin: 10
+  departClearanceMargin: 20
+  departClimbMaxMeters: 250
+  liftLevelRateDeg: 60
+  liftHoldXZSpeed: 2
   wallProbeRadius: 12
   wallLookAheadSec: 8
   wallLookAheadMin: 150
@@ -8558,6 +8564,14 @@ MonoBehaviour:
   wallRetreatSec: 8
   useDepartureSpacing: 1
   departureMutexRadius: 300
+  departurePollSec: 1
+  departureMinGapSec: 4
+  departureClearDistance: 120
+  departureHoldMaxSec: 150
+  useDepartGates: 1
+  departGateRadius: 500
+  departGateCount: 8
+  departGateSeparation: 150
   useCityGates: 0
   gateTriggerDist: 1500
   gateMargin: 100
@@ -9682,7 +9696,7 @@ Transform:
   m_GameObject: {fileID: 5897935133602126208}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2847476, y: 0, z: 0.03951651}
+  m_LocalPosition: {x: 0.06980425, y: 0, z: -0.062488105}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

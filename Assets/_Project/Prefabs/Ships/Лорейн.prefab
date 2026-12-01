@@ -7820,7 +7820,7 @@ Transform:
   m_GameObject: {fileID: 2020555760219631144}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 1.8445001, z: 0.822}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -8396,7 +8396,7 @@ Transform:
   m_GameObject: {fileID: 2120677524337965474}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 2.7120001, z: 0}
+  m_LocalPosition: {x: -0.11755708, y: 0, z: -0.372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21064,7 +21064,7 @@ Transform:
   m_GameObject: {fileID: 5220460909982995852}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.37, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21089,7 +21089,7 @@ MonoBehaviour:
   m_Center: {x: 0, y: 0.45, z: 0}
   m_LayerMask:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 65
   m_UseGeometry: 1
   m_DefaultArea: 0
   m_GenerateLinks: 0
@@ -26480,6 +26480,8 @@ MonoBehaviour:
   avoidCooldownSec: 2.5
   avoidEscalateAfter: 3
   avoidEscalationWindowSec: 10
+  avoidanceCheckInterval: 0.1
+  trafficLookAheadSec: 8
   avoidEscapeRays: 16
   avoidEscapeMaxDist: 200
   avoidEscapeBlend: 0.6
@@ -26498,6 +26500,10 @@ MonoBehaviour:
   departClimbMeters: 60
   liftStuckSec: 40
   liftStuckMin: 10
+  departClearanceMargin: 20
+  departClimbMaxMeters: 250
+  liftLevelRateDeg: 60
+  liftHoldXZSpeed: 2
   wallProbeRadius: 12
   wallLookAheadSec: 8
   wallLookAheadMin: 150
@@ -26547,6 +26553,14 @@ MonoBehaviour:
   wallRetreatSec: 8
   useDepartureSpacing: 1
   departureMutexRadius: 300
+  departurePollSec: 1
+  departureMinGapSec: 4
+  departureClearDistance: 120
+  departureHoldMaxSec: 150
+  useDepartGates: 1
+  departGateRadius: 500
+  departGateCount: 8
+  departGateSeparation: 150
   useCityGates: 0
   gateTriggerDist: 1500
   gateMargin: 100
@@ -26629,7 +26643,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipDeckNav
   ShowTopMostFoldoutHeaderGroup: 1
-  _deckNavMeshData: {fileID: 0}
+  _deckNavMeshData: {fileID: 23800000, guid: c26fa1b32628b4a488ccb6483d4fb2af, type: 2}
   _registerServerOnly: 1
   _navFrameSeparation: 5000
   _registerUnderShip: 1
@@ -27141,7 +27155,7 @@ Transform:
   m_GameObject: {fileID: 6592390865925368679}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.7120001, z: 2.2}
+  m_LocalPosition: {x: 0.1902113, y: 0, z: -0.372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -29703,7 +29717,7 @@ Transform:
   m_GameObject: {fileID: 7250243576502035334}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: 2.7120001, z: -0.90000004}
+  m_LocalPosition: {x: -0.1902113, y: 0, z: -0.372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32745,7 +32759,7 @@ Transform:
   m_GameObject: {fileID: 7986058895692048686}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: 2.7120001, z: 0.90000004}
+  m_LocalPosition: {x: 0.11755704, y: 0, z: -0.372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -35074,7 +35088,7 @@ Transform:
   m_GameObject: {fileID: 8509066204667712933}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.7120001, z: 1.2}
+  m_LocalPosition: {x: 0, y: 0, z: -0.372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

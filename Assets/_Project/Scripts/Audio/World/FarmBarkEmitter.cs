@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectC.World.NpcPrimum;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -47,6 +48,7 @@ namespace ProjectC.Audio
         private const float HearDistance = 165f;
         private const int NpcScanLimit = 4000;
         private const int PoolSize = 10;
+        private static readonly ProfilerMarker _playMarker = new("Audio.World.Play.FarmBark");
 
         private FarmBarkSite[] _sites = System.Array.Empty<FarmBarkSite>();
         private PrimumNpcCrowdDirector _crowd;
@@ -178,7 +180,7 @@ namespace ProjectC.Audio
 
         private void Play(Vector3 position, AudioClip clip, float volume, float pitch, bool muffled)
         {
-            if (clip == null || _sources.Length == 0) return;
+            if (_sources.Length == 0 || volume <= 0f || !WorldOneShotBudget.TryReserve(clip)) return;
 
             int index = -1;
             for (int i = 0; i < _sources.Length; i++)
@@ -207,7 +209,7 @@ namespace ProjectC.Audio
                 filter.cutoffFrequency = muffled ? Random.Range(700f, 1100f) : 22000f;
             }
 
-            source.PlayOneShot(clip, Mathf.Clamp01(volume));
+            using (_playMarker.Auto()) source.PlayOneShot(clip, Mathf.Clamp01(volume));
         }
 
         /// <summary>Живой NPC у фермы: голос звучит напрямую, без «домашнего» фильтра.</summary>

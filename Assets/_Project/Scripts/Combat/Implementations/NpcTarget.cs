@@ -6,6 +6,7 @@ using System;
 using UnityEngine;
 using Unity.Netcode;
 using ProjectC.Combat.Core;
+using ProjectLog = ProjectC.Core.ProjectLog;
 
 namespace ProjectC.Combat
 {
@@ -115,7 +116,7 @@ namespace ProjectC.Combat
             _currentHp.Value = newHp;
             OnHpChanged?.Invoke(newHp, delta, attackerClientId);  // T-NPC-14: passive aggro tracking
 
-            if (_debugLog)
+            if (_debugLog && ProjectLog.Verbose)
             {
                 Debug.Log($"[NpcTarget] npc={_targetId} took {result.finalDamage} from attacker={attackerClientId} (HP {_currentHp.Value + result.finalDamage} → {newHp}, isCrit={result.isCrit}, type={result.damageType})");
             }
@@ -140,7 +141,7 @@ namespace ProjectC.Combat
             // T-CNPC-01: при смерти — уведомляем NpcBrain о смерти (респавн + штраф).
             if (newHp == 0)
             {
-                if (_debugLog) Debug.Log($"[NpcTarget] npc={_targetId} killed.");
+                if (_debugLog && ProjectLog.Verbose) Debug.Log($"[NpcTarget] npc={_targetId} killed.");
                 OnKilled(attackerClientId);
                 var brain = GetComponent<ProjectC.AI.NpcBrain>();
                 if (brain != null)

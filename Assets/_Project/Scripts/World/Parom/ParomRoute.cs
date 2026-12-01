@@ -707,7 +707,8 @@ namespace ProjectC.World.Parom
             Vector3 moveDir = segDir * dir;
             if (moveDir.sqrMagnitude > 0.0001f) _lastMoveDir = moveDir.normalized;
             Vector3 worldPos = pathPoint + Vector3.down * _cabinHangDepth;
-            Quaternion worldRot = _trolley.rotation;
+            Quaternion currentRotation = _trolley.rotation;
+            Quaternion worldRot = currentRotation;
             if (_lastMoveDir.sqrMagnitude > 0.0001f)
             {
                 // T-PAROM-13 (replay T-PAROM-07): только yaw, БЕЗ тангажа.
@@ -734,9 +735,10 @@ namespace ProjectC.World.Parom
             // T-PERF18: стоящая кабинка не грязнит transform и не запускает глобальный SyncTransforms.
             // При Floating Origin worldPos меняется, поэтому ребейз проходит обычным moved-путём.
             bool moved = (_trolley.position - worldPos).sqrMagnitude > 0.00000001f;
-            bool rotated = Quaternion.Angle(_trolley.rotation, worldRot) > 0.0001f;
-            if (moved) _trolley.position = worldPos;
-            if (rotated) _trolley.rotation = worldRot;
+            bool rotated = Quaternion.Angle(currentRotation, worldRot) > 0.0001f;
+            if (moved && rotated) _trolley.SetPositionAndRotation(worldPos, worldRot);
+            else if (moved) _trolley.position = worldPos;
+            else if (rotated) _trolley.rotation = worldRot;
             if (_syncPhysicsOnMove && (moved || rotated))
                 ProjectC.Core.PhysicsSyncCoordinator.Request();
         }

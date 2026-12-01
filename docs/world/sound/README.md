@@ -19,5 +19,6 @@
 | `09_SETTINGS_AUDIO_MIXER.md` | Настройки звука: ProjectMixer, каналы Music/SFX/Voice/UI, развод источников |
 | `10_MULTILINGUAL_CITY_AND_FARMS.md` | Языки города и ферм, локальный порт PRIMUM |
 | `11_DISTANT_METAL.md` | Очень дальний металл: банки города/ферм и кораблей, F11-ручки |
+| [12_AUDIO_PERFORMANCE.md](12_AUDIO_PERFORMANCE.md) | Замер 09:57:30 и правила ввода звуков без фризов: загрузка, первое воспроизведение, A/B |
 | `ITERATIONS.md` | Журнал итераций по звуку (даты, что сделано, что проверено) |
 

@@ -937,16 +937,18 @@ namespace ProjectC.Audio
             // T-SOUND13: город/корабли не должны зависеть от того, нашлись ли фермы.
             using (_buildMetalMarker.Auto()) CreateMetalAudio(anchors);
 
-            if (sites.Count == 0) yield break;
-
-            using (_buildFarmMarker.Auto())
+            if (sites.Count > 0)
             {
-                var emitterObject = new GameObject("FarmBarks");
-                emitterObject.transform.SetParent(_container, false);
-                _farmBarks = emitterObject.AddComponent<FarmBarkEmitter>();
-                _farmBarks.Initialize(sites, _masterVolume);
-                _farmBarks.Volume = _farmVolume;
+                using (_buildFarmMarker.Auto())
+                {
+                    var emitterObject = new GameObject("FarmBarks");
+                    emitterObject.transform.SetParent(_container, false);
+                    _farmBarks = emitterObject.AddComponent<FarmBarkEmitter>();
+                    _farmBarks.Initialize(sites, _masterVolume);
+                    _farmBarks.Volume = _farmVolume;
+                }
             }
+            if (_metal != null) yield return _metal.BuildBanksAndSources();
         }
 
         /// <summary>

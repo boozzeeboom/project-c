@@ -1,6 +1,7 @@
 using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.UI;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +17,13 @@ namespace ProjectC.Audio.Tools
     {
         private const string Prefix = "AudioTuner.";
         private const int WindowId = 0x5A0D1;
+        private const int SliderReadoutSteps = 300;
+        private const float ReadoutInterval = 0.1f;
+        private static readonly ProfilerMarker _drawMarker = new("Audio.Tuner.DrawWindow");
+        private static readonly GUILayoutOption[] _sliderLabelLayout = { GUILayout.Width(190f) };
+        private static readonly GUILayoutOption[] _sliderLayout = { GUILayout.MinWidth(160f) };
+        private static readonly GUILayoutOption[] _sliderReadoutLayout = { GUILayout.Width(44f) };
+        private static readonly GUILayoutOption[] _meterLayout = { GUILayout.ExpandWidth(true) };
 
         [SerializeField] private Key _toggleKey = Key.F11;
 
@@ -90,6 +98,17 @@ namespace ProjectC.Audio.Tools
         private float _toastUntil;
         private readonly float[] _meterSamples = new float[256];
         private float _meterDb = -80f;
+        private float _nextReadout;
+        private bool _controlsChanged;
+        private GUI.WindowFunction _windowFunction;
+        private string[] _sliderReadouts;
+        private GUILayoutOption[] _scrollLayout;
+        private int _scrollLayoutScreenHeight;
+        private string _meterReadout = "Выход: -80 dB RMS";
+        private string _musicReadout = "музыка: ждём WorldAmbience";
+        private string _cityReadout = "быт: ждём мир";
+        private string _metalReadout = "металл: ждём мир";
+        private string _directorReadout = "director: <нет>";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -130,19 +149,15 @@ namespace ProjectC.Audio.Tools
                     ApplyUi();
                     _uiApplied = _ui;
                 }
-                if (_steps == null) _steps = FindLocalFootsteps();
-            }
-
-            if (_steps != null)
-            {
-                if (!_stepsCaptured)
+                if (_steps == null)
                 {
-                    _stepsVolume = _steps.MasterVolume;
-                    _stepsCaptured = true;
-                }
-                else
-                {
-                    _steps.MasterVolume = _stepsVolume;
+                    _steps = FindLocalFootsteps();
+                    if (_steps != null)
+                    {
+                        if (_stepsCaptured) _steps.MasterVolume = _stepsVolume;
+                        else _stepsVolume = _steps.MasterVolume;
+                        _stepsCaptured = true;
+                    }
                 }
             }
 
@@ -159,7 +174,12 @@ namespace ProjectC.Audio.Tools
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
             }
             _wasReady = ready;
-            if (_visible) UpdateMeter();
+            if (_visible && Time.unscaledTime >= _nextReadout)
+            {
+                _nextReadout = Time.unscaledTime + ReadoutInterval;
+                ApplyDirector();
+                RefreshReadout();
+            }
         }
 
         /// <summary>RMS общего выхода AudioListener — видно, насколько «горячо» сейчас.</summary>
@@ -170,6 +190,30 @@ namespace ProjectC.Audio.Tools
             for (int i = 0; i < _meterSamples.Length; i++) sum += _meterSamples[i] * (double)_meterSamples[i];
             float rms = Mathf.Sqrt((float)(sum / _meterSamples.Length));
             _meterDb = 20f * Mathf.Log10(Mathf.Max(rms, 1e-5f));
+        }
+
+        private void RefreshReadout()
+        {
+            UpdateMeter();
+            _meterReadout = "Выход: " + _meterDb.ToString("0") + " dB RMS";
+            _musicReadout = _director != null
+                ? "треков: меню " + _director.MenuTrackCount + ", мир " + _director.WorldTrackCount +
+                  "  ·  сейчас " + (_director.MusicInWorld ? "мир" : "меню")
+                : "музыка: ждём WorldAmbience";
+            _cityReadout = _director != null
+                ? "домов: " + _director.CityHouseCount + ", эмиттеров " + _director.CityLifeAssigned +
+                  "  ·  ферм " + _director.FarmCount + "/" + _director.FarmActiveCount +
+                  "  ·  банков " + _director.CrowdBankCount + "/" + _director.CrowdNightBankCount +
+                  "  ·  ночь " + (_director.NightFactor * 100f).ToString("0") + "%"
+                : "быт: ждём мир";
+            _metalReadout = _director != null
+                ? "клипов: город " + _director.MetalCityClipCount + ", корабли " + _director.MetalShipClipCount +
+                  "  ·  якорей " + _director.MetalAnchorCount
+                : "металл: ждём мир";
+            _directorReadout = _director != null
+                ? "director: ready=" + _director.Ready + ", zones=" + _director.ZoneCount +
+                  ", реплик=" + _director.CrowdBarkCount + ", линий PA=" + _director.DispatcherLineCount
+                : "director: <нет>";
         }
 
         private void SetVisible(bool visible)
@@ -185,6 +229,7 @@ namespace ProjectC.Audio.Tools
                 Cursor.visible = true;
                 _director = WorldAmbienceDirector.Instance;
                 _ui = UIManager.Instance;
+                _nextReadout = 0f;
             }
             else
             {
@@ -208,9 +253,12 @@ namespace ProjectC.Audio.Tools
             _cityZoneLoop = _director.CityZoneLoopGain;
             _cityZoneOneShot = _director.CityZoneOneShotGain;
             _portZoneLoop = _director.PortZoneLoopGain;
-            _crowdVolume = _director.CrowdVolume;
-            _chimeVolume = _director.ChimeVolume;
-            _dispatcherVolume = _director.DispatcherVolume;
+            if (_director.CrowdBarkCount > 0) _crowdVolume = _director.CrowdVolume;
+            if (_director.DispatcherLineCount > 0)
+            {
+                _chimeVolume = _director.ChimeVolume;
+                _dispatcherVolume = _director.DispatcherVolume;
+            }
             _clankGain = _director.ClankGain;
             _screechGain = _director.ScreechGain;
             _engineGain = _director.EngineGain;
@@ -300,51 +348,52 @@ namespace ProjectC.Audio.Tools
             _windowRect.height = Mathf.Min(720f, Mathf.Max(240f, Screen.height - 72f));
             _windowRect.x = Mathf.Clamp(_windowRect.x, 0f, Mathf.Max(0f, Screen.width - 120f));
             _windowRect.y = Mathf.Clamp(_windowRect.y, 0f, Mathf.Max(0f, Screen.height - 80f));
-            _windowRect = GUI.Window(WindowId, _windowRect, DrawWindow, "AUDIO TUNER  ·  F11");
+            _windowFunction ??= DrawWindow;
+            _windowRect = GUI.Window(WindowId, _windowRect, _windowFunction, "AUDIO TUNER  ·  F11");
         }
 
         private void DrawWindow(int id)
         {
+            using var drawScope = _drawMarker.Auto();
+            _controlsChanged = false;
             GUILayout.BeginVertical();
             GUILayout.Label("Курсор свободен, WASD работают. Значения применяются сразу.", _hintStyle);
             DrawMeter();
 
-            _scroll = GUILayout.BeginScrollView(_scroll,
-                GUILayout.Height(Mathf.Clamp(Screen.height - 210f, 180f, 560f)));
+            int height = Screen.height;
+            if (_scrollLayout == null || _scrollLayoutScreenHeight != height)
+            {
+                _scrollLayoutScreenHeight = height;
+                _scrollLayout = new[] { GUILayout.Height(Mathf.Clamp(height - 210f, 180f, 560f)) };
+            }
+            _scroll = GUILayout.BeginScrollView(_scroll, _scrollLayout);
 
-            Section("Мастер");
+            Section("МАСТЕР");
             _masterListener = Slider("Общая (AudioListener)", _masterListener, 0f, 1f);
-            AudioListener.volume = Mathf.Clamp01(_masterListener);
             _mixMaster = Slider("Эмбиент (mix)", _mixMaster, 0f, 1.5f);
-            _muteAmbience = GUILayout.Toggle(_muteAmbience, " Mute эмбиента (A/B)");
+            bool mute = GUILayout.Toggle(_muteAmbience, " Mute эмбиента (A/B)");
+            _controlsChanged |= mute != _muteAmbience;
+            _muteAmbience = mute;
 
-            Section("Ветер");
+            Section("ВЕТЕР");
             _windBase = Slider("База", _windBase, 0f, 1.5f);
             _windGust = Slider("Порывы", _windGust, 0f, 1.5f);
 
-            Section("Музыка");
+            Section("МУЗЫКА");
             _menuMusicVolume = Slider("Меню", _menuMusicVolume, 0f, 1f);
             _worldMusicVolume = Slider("В игре (дальняя)", _worldMusicVolume, 0f, 1f);
-            GUILayout.Label(_director != null
-                ? "треков: меню " + _director.MenuTrackCount + ", мир " + _director.WorldTrackCount +
-                  "  ·  сейчас " + (_director.MusicInWorld ? "мир" : "меню")
-                : "музыка: ждём WorldAmbience", _hintStyle);
+            GUILayout.Label(_musicReadout, _hintStyle);
 
-            Section("Город");
+            Section("ГОРОД");
             _cityBed = Slider("Постель 2D", _cityBed, 0f, 1f);
             _cityLifeVolume = Slider("Быт домов ×", _cityLifeVolume, 0f, 2f);
             _farmVolume = Slider("Фермы ×", _farmVolume, 0f, 2f);
             _cityZoneLoop = Slider("Зоны: петли ×", _cityZoneLoop, 0f, 3f);
             _cityZoneOneShot = Slider("Зоны: разговоры ×", _cityZoneOneShot, 0f, 3f);
             _crowdVolume = Slider("Реплики NPC ×", _crowdVolume, 0f, 3f);
-            GUILayout.Label(_director != null
-                ? "домов: " + _director.CityHouseCount + ", эмиттеров " + _director.CityLifeAssigned +
-                  "  ·  ферм " + _director.FarmCount + "/" + _director.FarmActiveCount +
-                  "  ·  банков " + _director.CrowdBankCount + "/" + _director.CrowdNightBankCount +
-                  "  ·  ночь " + (_director.NightFactor * 100f).ToString("0") + "%"
-                : "быт: ждём мир", _hintStyle);
+            GUILayout.Label(_cityReadout, _hintStyle);
 
-            Section("Порт");
+            Section("ПОРТ");
             _portBed = Slider("Постель 2D", _portBed, 0f, 1f);
             _portZoneLoop = Slider("Зона + гул станции ×", _portZoneLoop, 0f, 3f);
             _chimeVolume = Slider("Гонг", _chimeVolume, 0f, 1f);
@@ -352,24 +401,23 @@ namespace ProjectC.Audio.Tools
             _clankGain = Slider("Металл падов/парома ×", _clankGain, 0f, 2f);
             _screechGain = Slider("Скрежет платформ ×", _screechGain, 0f, 2f);
 
-            Section("Корабли");
+            Section("КОРАБЛИ");
             _engineGain = Slider("Двигатель пролёта ×", _engineGain, 0f, 3f);
             _humGain = Slider("Антигравий: гул ×", _humGain, 0f, 3f);
             _thrusterGain = Slider("Антигравий: Q/E ×", _thrusterGain, 0f, 3f);
 
-            Section("Дальний металл");
+            Section("ДАЛЬНИЙ МЕТАЛЛ");
             _metalCityVolume = Slider("Город/фермы ×", _metalCityVolume, 0f, 2f);
             _metalShipVolume = Slider("Корабли ×", _metalShipVolume, 0f, 2f);
-            GUILayout.Label(_director != null
-                ? "клипов: город " + _director.MetalCityClipCount + ", корабли " + _director.MetalShipClipCount +
-                  "  ·  якорей " + _director.MetalAnchorCount
-                : "металл: ждём мир", _hintStyle);
+            GUILayout.Label(_metalReadout, _hintStyle);
 
-            Section("Шаги игрока");
-            _stepsVolume = Slider("Громкость шагов", _stepsVolume, 0f, 1f);
+            Section("ШАГИ ИГРОКА");
+            float steps = Slider("Громкость шагов", _stepsVolume, 0f, 1f);
+            if (steps != _stepsVolume) _stepsCaptured = true;
+            _stepsVolume = steps;
             GUILayout.Label(_steps != null ? "FootstepAudioController: найден" : "FootstepAudioController: ждём игрока", _hintStyle);
 
-            Section("Интерфейс");
+            Section("ИНТЕРФЕЙС");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
             _hoverGain = Slider("Hover ×", _hoverGain, 0f, 2f);
             _pressGain = Slider("Press ×", _pressGain, 0f, 2f);
@@ -381,7 +429,7 @@ namespace ProjectC.Audio.Tools
             _toggleGain = Slider("Toggle ×", _toggleGain, 0f, 2f);
             _errorGain = Slider("Error ×", _errorGain, 0f, 2f);
 
-            Section("Тест звуков");
+            Section("ТЕСТ ЗВУКОВ");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Hover")) PlayUiSound(_ui != null ? _ui.HoverSound : null);
             if (GUILayout.Button("Press")) PlayUiSound(_ui != null ? _ui.PressSound : null);
@@ -401,11 +449,8 @@ namespace ProjectC.Audio.Tools
             if (GUILayout.Button("Объявление в порту") && _director != null) _director.AnnounceNow();
             GUILayout.EndHorizontal();
 
-            Section("Диагностика");
-            GUILayout.Label(_director != null
-                ? "director: ready=" + _director.Ready + ", zones=" + _director.ZoneCount +
-                  ", реплик=" + _director.CrowdBarkCount + ", линий PA=" + _director.DispatcherLineCount
-                : "director: <нет>", _hintStyle);
+            Section("ДИАГНОСТИКА");
+            GUILayout.Label(_directorReadout, _hintStyle);
             GUILayout.Label(_ui != null ? "UIManager: есть" : "UIManager: <нет>", _hintStyle);
 
             GUILayout.Space(8f);
@@ -423,8 +468,13 @@ namespace ProjectC.Audio.Tools
             GUILayout.EndVertical();
             GUI.DragWindow(new Rect(0f, 0f, 10000f, 22f));
 
-            ApplyDirector();
-            ApplyUi();
+            if (_controlsChanged)
+            {
+                ApplyDirector();
+                ApplyUi();
+                AudioListener.volume = Mathf.Clamp01(_masterListener);
+                if (_steps != null) _steps.MasterVolume = _stepsVolume;
+            }
         }
 
         private void PlayUiSound(AudioClip clip)
@@ -435,7 +485,7 @@ namespace ProjectC.Audio.Tools
 
         private void DrawMeter()
         {
-            Rect bar = GUILayoutUtility.GetRect(10f, 14f, GUILayout.ExpandWidth(true));
+            Rect bar = GUILayoutUtility.GetRect(10f, 14f, _meterLayout);
             GUI.Box(bar, GUIContent.none);
             float norm = Mathf.InverseLerp(-60f, 0f, _meterDb);
             var fill = new Rect(bar.x + 1f, bar.y + 1f, Mathf.Max(0f, (bar.width - 2f) * norm), bar.height - 2f);
@@ -445,15 +495,19 @@ namespace ProjectC.Audio.Tools
                 : new Color(0.4f, 0.9f, 0.5f);
             GUI.DrawTexture(fill, Texture2D.whiteTexture);
             GUI.color = previous;
-            GUILayout.Label("Выход: " + _meterDb.ToString("0") + " dB RMS", _hintStyle);
+            GUILayout.Label(_meterReadout, _hintStyle);
         }
 
         private float Slider(string label, float value, float min, float max)
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label(label, GUILayout.Width(190f));
-            float result = GUILayout.HorizontalSlider(value, min, max, GUILayout.MinWidth(160f));
-            GUILayout.Label(result.ToString("0.00"), GUILayout.Width(44f));
+            GUILayout.Label(label, _sliderLabelLayout);
+            float result = GUILayout.HorizontalSlider(value, min, max, _sliderLayout);
+            _controlsChanged |= result != value;
+            _sliderReadouts ??= new string[SliderReadoutSteps + 1];
+            int readoutIndex = Mathf.Clamp(Mathf.RoundToInt(result * 100f), 0, SliderReadoutSteps);
+            string readout = _sliderReadouts[readoutIndex] ??= (readoutIndex / 100f).ToString("0.00");
+            GUILayout.Label(readout, _sliderReadoutLayout);
             GUILayout.EndHorizontal();
             return result;
         }
@@ -461,7 +515,7 @@ namespace ProjectC.Audio.Tools
         private void Section(string title)
         {
             GUILayout.Space(8f);
-            GUILayout.Label(title.ToUpperInvariant(), _sectionStyle);
+            GUILayout.Label(title, _sectionStyle);
         }
 
         private void EnsureStyles()

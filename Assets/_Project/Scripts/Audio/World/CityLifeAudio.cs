@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectC.World;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -19,6 +20,7 @@ namespace ProjectC.Audio
         private const string HouseFolder = "Audio/Ambience/City/House";
         private const string AdminFolder = "Audio/Ambience/City/Admin";
         private const string AdminRootName = "PRIMUM_ADMIN_S0_ADM_P1_01H";
+        private static readonly ProfilerMarker _playMarker = new("Audio.World.Play.CityLife");
 
         private enum Role
         {
@@ -398,11 +400,12 @@ namespace ProjectC.Audio
 
                 Role role = _sites[_siteOf[i]].role;
                 AudioClip clip = Pick(role, out float gain);
-                if (clip != null && _oneshot[i] != null)
+                float volume = Mathf.Clamp01(gain * scale * nightVolume);
+                if (volume > 0f && _oneshot[i] != null && WorldOneShotBudget.TryReserve(clip))
                 {
                     _oneshot[i].pitch = Random.Range(0.94f, 1.06f);
-                    _oneshot[i].volume = Mathf.Clamp01(gain * scale * nightVolume);
-                    _oneshot[i].PlayOneShot(clip, 1f);
+                    _oneshot[i].volume = volume;
+                    using (_playMarker.Auto()) _oneshot[i].PlayOneShot(clip, 1f);
                 }
                 _nextEvent[i] = Interval(role);
             }

@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -10,6 +11,7 @@ namespace ProjectC.Audio
     [DisallowMultipleComponent]
     public sealed class AmbientZone : MonoBehaviour
     {
+        private static readonly ProfilerMarker _playMarker = new("Audio.World.Play.Zone");
         private AudioSource[] _loopSources;
         private float[] _loopVolumes;
         private float[] _loopCurrent;
@@ -151,13 +153,14 @@ namespace ProjectC.Audio
             }
 
             _nextOneShot = Time.time + Random.Range(_oneShotInterval.x, _oneShotInterval.y);
+            float volume = Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain * _densityGain);
+            if (volume <= 0f) return;
             AudioClip clip = PickOneShot();
-            if (clip == null) return;
+            if (!WorldOneShotBudget.TryReserve(clip)) return;
             _lastOneShot = clip;
 
             _oneShotSource.pitch = Random.Range(0.96f, 1.04f);
-            _oneShotSource.PlayOneShot(clip,
-                Mathf.Clamp01(_oneShotVolume * _master * _oneShotGain * _densityGain));
+            using (_playMarker.Auto()) _oneShotSource.PlayOneShot(clip, volume);
         }
 
         /// <summary>T-SOUND11: не играем один и тот же one-shot два раза подряд.</summary>

@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using ProjectC.Player;
 using ProjectC.Ship;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -21,6 +23,11 @@ namespace ProjectC.Audio
         private const string ShipFolder = "Audio/Ambience/Metal/Ships";
         private const int PoolSize = 8;
         private const int HistorySize = 8;
+        private static readonly ProfilerMarker _cityBankMarker = new("Audio.Metal.LoadCityBank");
+        private static readonly ProfilerMarker _shipBankMarker = new("Audio.Metal.LoadShipBank");
+        private static readonly ProfilerMarker _poolMarker = new("Audio.Metal.BuildPoolBatch");
+        private static readonly ProfilerMarker _cityPlayMarker = new("Audio.World.Play.MetalCity");
+        private static readonly ProfilerMarker _shipPlayMarker = new("Audio.World.Play.MetalShip");
 
         [SerializeField] private float _cityIntervalMin = 5f;
         [SerializeField] private float _cityIntervalMax = 14f;
@@ -49,6 +56,7 @@ namespace ProjectC.Audio
         private float _nextCity;
         private float _nextShip;
         private int _activeShips;
+        private bool _built;
 
         public int CityClipCount => _cityClips.Length;
         public int ShipClipCount => _shipClips.Length;
@@ -86,18 +94,41 @@ namespace ProjectC.Audio
         {
             _master = Mathf.Max(0f, master);
             _cityAnchors = cityAnchors ?? System.Array.Empty<Transform>();
+        }
 
-            _cityClips = LoadBank(CityFolder);
-            _shipClips = LoadBank(ShipFolder);
-            CreatePool();
+        internal IEnumerator BuildBanksAndSources()
+        {
+            yield return null;
+            if (this == null) yield break;
+            using (_cityBankMarker.Auto()) _cityClips = LoadBank(CityFolder);
+
+            yield return null;
+            if (this == null) yield break;
+            using (_shipBankMarker.Auto()) _shipClips = LoadBank(ShipFolder);
+
+            _sources = new AudioSource[PoolSize];
+            _filters = new AudioLowPassFilter[PoolSize];
+            const int sourcesPerFrame = 2;
+            for (int start = 0; start < PoolSize; start += sourcesPerFrame)
+            {
+                yield return null;
+                if (this == null) yield break;
+                using (_poolMarker.Auto())
+                {
+                    int end = Mathf.Min(start + sourcesPerFrame, PoolSize);
+                    for (int index = start; index < end; index++) CreateSource(index);
+                }
+            }
 
             _nextCity = Time.time + Random.Range(2f, 7f);
             _nextShip = Time.time + Random.Range(3f, 9f);
+            _built = true;
         }
 
         public void Tick(Vector3 listenerPosition, float deltaTime)
         {
             _night = Mathf.MoveTowards(_night, _nightTarget, deltaTime * 0.3f);
+            if (!_built || _master <= 0.001f) return;
 
             if (_cityVolume > 0.001f && Time.time >= _nextCity)
             {
@@ -133,7 +164,8 @@ namespace ProjectC.Audio
             float falloff = 1f - 0.55f * Mathf.Clamp01(distance / Mathf.Max(1f, _cityHearDistance));
             float volume = _cityBaseVolume * _cityVolume * _master * falloff * Mathf.Lerp(1f, 0.75f, _night);
 
-            Play(position, clip, Mathf.Clamp01(volume), Random.Range(0.88f, 1.04f), Random.Range(900f, 1500f));
+            using (_cityPlayMarker.Auto())
+                Play(position, clip, Mathf.Clamp01(volume), Random.Range(0.88f, 1.04f), Random.Range(900f, 1500f));
         }
 
         private void PlayShip(Vector3 listenerPosition)
@@ -152,7 +184,8 @@ namespace ProjectC.Audio
             float falloff = 1f - 0.6f * Mathf.Clamp01(distance / Mathf.Max(1f, _shipHearDistance));
             float volume = _shipBaseVolume * _shipVolume * _master * falloff * Mathf.Lerp(1f, 0.7f, _night);
 
-            Play(position, clip, Mathf.Clamp01(volume), Random.Range(0.82f, 0.98f), Random.Range(700f, 1300f));
+            using (_shipPlayMarker.Auto())
+                Play(position, clip, Mathf.Clamp01(volume), Random.Range(0.82f, 0.98f), Random.Range(700f, 1300f));
         }
 
         private Transform PickNearestAnchor(Vector3 listenerPosition)
@@ -190,7 +223,7 @@ namespace ProjectC.Audio
 
         private void Play(Vector3 position, AudioClip clip, float volume, float pitch, float cutoff)
         {
-            if (clip == null || _sources.Length == 0) return;
+            if (volume <= 0f || !WorldOneShotBudget.TryReserve(clip)) return;
 
             int index = -1;
             for (int i = 0; i < _sources.Length; i++)
@@ -216,34 +249,28 @@ namespace ProjectC.Audio
             source.PlayOneShot(clip, volume);
         }
 
-        private void CreatePool()
+        private void CreateSource(int index)
         {
-            _sources = new AudioSource[PoolSize];
-            _filters = new AudioLowPassFilter[PoolSize];
+            var go = new GameObject("MetalFar_" + index.ToString("00"));
+            go.transform.SetParent(transform, false);
 
-            for (int i = 0; i < PoolSize; i++)
-            {
-                var go = new GameObject("MetalFar_" + i.ToString("00"));
-                go.transform.SetParent(transform, false);
+            var source = go.AddComponent<AudioSource>();
+            AudioMixRouting.Apply(source, AudioChannel.Sfx);
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 1f;
+            source.dopplerLevel = 0f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 35f;
+            source.maxDistance = 900f;
+            source.volume = 1f;
+            source.priority = 120;
+            _sources[index] = source;
 
-                var source = go.AddComponent<AudioSource>();
-                AudioMixRouting.Apply(source, AudioChannel.Sfx);
-                source.playOnAwake = false;
-                source.loop = false;
-                source.spatialBlend = 1f;
-                source.dopplerLevel = 0f;
-                source.rolloffMode = AudioRolloffMode.Linear;
-                source.minDistance = 35f;
-                source.maxDistance = 900f;
-                source.volume = 1f;
-                source.priority = 120;
-                _sources[i] = source;
-
-                var filter = go.AddComponent<AudioLowPassFilter>();
-                filter.cutoffFrequency = 1200f;
-                filter.lowpassResonanceQ = 0.7f;
-                _filters[i] = filter;
-            }
+            var filter = go.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = 1200f;
+            filter.lowpassResonanceQ = 0.7f;
+            _filters[index] = filter;
         }
 
         private static AudioClip Pick(AudioClip[] bank, List<AudioClip> history)

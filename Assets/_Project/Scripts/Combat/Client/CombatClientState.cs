@@ -10,6 +10,7 @@ using UnityEngine;
 using ProjectC.Combat.Core;
 using ProjectC.Combat.Network;
 using ProjectC.Skills.Vfx;  // T-VFX01: SkillVfxService
+using ProjectLog = ProjectC.Core.ProjectLog;
 
 namespace ProjectC.Combat.Client
 {
@@ -75,13 +76,13 @@ namespace ProjectC.Combat.Client
                 Color trailColor = result.damageType == DamageType.Mesium
                     ? new Color(0.2f, 1f, 0.5f)  // green (mesium)
                     : new Color(1f, 0.85f, 0.3f); // yellow/orange (bolt/bullet)
-                if (Debug.isDebugBuild) Debug.Log($"[CombatClientState] Spawning ProjectileVisual: type={result.damageType}, from={result.attackerPosition}, to={result.targetPosition}");
+                if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log($"[CombatClientState] Spawning ProjectileVisual: type={result.damageType}, from={result.attackerPosition}, to={result.targetPosition}");
 
 
                 ProjectileVisual.Fire(result.attackerPosition, result.targetPosition, _projectileTravelTime, trailColor);
             }
 
-            if (Debug.isDebugBuild)
+            if (ProjectLog.Verbose && Debug.isDebugBuild)
             {
                 if (result.isHit)
                 {
@@ -100,7 +101,7 @@ namespace ProjectC.Combat.Client
         {
             var result = ToResult(dto);
             OnEntityKilled?.Invoke(result);
-            if (Debug.isDebugBuild)
+            if (ProjectLog.Verbose && Debug.isDebugBuild)
             {
                 Debug.Log($"[CombatClientState] EntityKilled: target={result.targetId}, finalDmg={result.finalDamage}");
             }
@@ -109,7 +110,7 @@ namespace ProjectC.Combat.Client
         public void HandleError(string code)
         {
             OnAttackError?.Invoke(code);
-            if (Debug.isDebugBuild) Debug.Log($"[CombatClientState] AttackError: {code}");
+            if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log($"[CombatClientState] AttackError: {code}");
         }
 
         private static DamageResult ToResult(DamageResultDto dto)

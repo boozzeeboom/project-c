@@ -846,6 +846,7 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker DockedKinematicMarker = new("NPC.Nav.Docked.SetKinematic");
         private static readonly ProfilerMarker DockedCargoMarker = new("NPC.Nav.Docked.CargoTrade");
         private static readonly ProfilerMarker RestoreRouteMarker = new("NPC.Nav.RestoreFlightRoute");
+        private static readonly ProfilerMarker PlanRouteMarker = new("NPC.Nav.PlanRoute");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
         public void NavTick(float dt) {
@@ -2337,6 +2338,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// меши бьются лучом без ограничений (в отличие от Collider.ClosestPoint).
         /// </summary>
         private static RaycastHit[] _wallHitBuffer = new RaycastHit[16];
+        private static readonly Collider[] _startOverlapBuffer = new Collider[16];
 
         float TerrainHalfWidth() {
             var zone = ProximityZone;
@@ -2875,6 +2877,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// (макс navMaxBypass). Чистая прямая = одна точка-цель (как раньше).
         /// </summary>
         void PlanRoute(Vector3 target) {
+            using var planScope = PlanRouteMarker.Auto();
             CancelRestoredRoute();
             using var steps = PlanRouteSteps(target, null);
             while (steps.MoveNext()) { }
@@ -3161,9 +3164,19 @@ namespace ProjectC.PeacefulShip.Stations
         }
 
         bool StartClear(Vector3 point) {
-            foreach (var c in Physics.OverlapSphere(point, TerrainHalfWidth(),
-                         wallObstacleMask, QueryTriggerInteraction.Ignore))
-                if (IsWallCollider(c)) return false;
+            float radius = TerrainHalfWidth();
+            int count = Physics.OverlapSphereNonAlloc(point, radius, _startOverlapBuffer,
+                wallObstacleMask, QueryTriggerInteraction.Ignore);
+            bool blocked = false;
+            for (int index = 0; index < count; index++) {
+                if (!blocked && IsWallCollider(_startOverlapBuffer[index])) blocked = true;
+                _startOverlapBuffer[index] = null;
+            }
+            if (blocked) return false;
+            if (count < _startOverlapBuffer.Length) return true;
+
+            foreach (var collider in Physics.OverlapSphere(point, radius, wallObstacleMask, QueryTriggerInteraction.Ignore))
+                if (IsWallCollider(collider)) return false;
             return true;
         }
 

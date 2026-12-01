@@ -29,6 +29,7 @@ using ProjectC.Input;  // InputBindingsRuntime
 using ProjectC.Items;  // ItemType, InventoryWorld
 using ProjectC.Items.Client;  // InventoryClientState
 using ProjectC.Skills.Vfx;  // T-VFX01: SkillVfxService
+using ProjectLog = ProjectC.Core.ProjectLog;
 
 namespace ProjectC.Skills
 {
@@ -297,7 +298,7 @@ namespace ProjectC.Skills
             //    cooldown уже учтён в первом вызове TryActivate.
             if (!skipAnimation && IsOnCooldown(slot))
             {
-                if (Debug.isDebugBuild)
+                if (ProjectLog.Verbose && Debug.isDebugBuild)
                 {
                     Debug.Log($"[SkillInputService] slot={slot} skill='{skillId}' — on cooldown, skip");
                 }
@@ -438,7 +439,7 @@ namespace ProjectC.Skills
                 && skillConfig.rangedMaxRange > 0f)
             {
                 targetId = FindNearestNpcInRange(skillConfig.rangedMaxRange);
-                if (targetId != 0UL && Debug.isDebugBuild)
+                if (targetId != 0UL && ProjectLog.Verbose && Debug.isDebugBuild)
                 {
                     Debug.Log($"[SkillInputService/R5] Bows/Crossbows fallback: found target {targetId} within {skillConfig.rangedMaxRange}m (skill='{skillId}')");
                 }
@@ -463,7 +464,7 @@ namespace ProjectC.Skills
                 {
                     animPlayer.Play(skillConfig, slot);
                     _slotCooldownUntil[slot] = Time.unscaledTime + skillConfig.cooldownSeconds;
-                    if (Debug.isDebugBuild)
+                    if (ProjectLog.Verbose && Debug.isDebugBuild)
                     {
                         Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC will fire from OnAttackImpact event");
                     }
@@ -570,7 +571,7 @@ namespace ProjectC.Skills
                 else if (isRangedProjectile)
                 {
                     ulong weaponSourceId = ResolveEquippedWeaponSourceId();
-                    if (Debug.isDebugBuild)
+                    if (ProjectLog.Verbose && Debug.isDebugBuild)
                     {
                         Debug.Log($"[SkillInputService/R5] Ranged projectile: skill='{skillId}' target={targetId} weaponSourceId={weaponSourceId} — routing to RequestSkillCastRpc");
                     }
@@ -609,7 +610,7 @@ namespace ProjectC.Skills
                 }
             }
 
-            if (Debug.isDebugBuild)
+            if (ProjectLog.Verbose && Debug.isDebugBuild)
             {
                 string aoeInfo = skillConfig != null ? $" aoe={skillConfig.aoeFormula}/{skillConfig.aoeSize}m" : "";
                 Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' target={targetId} trigger='{trigger}'{aoeInfo}");
@@ -806,12 +807,12 @@ namespace ProjectC.Skills
                 var snap = ecs.CurrentSnapshot.Value;
                 if (snap.equip.TryGetItemId(EquipSlot.WeaponMain, out int itemId) && itemId > 0)
                 {
-                    if (Debug.isDebugBuild) Debug.Log($"[SkillInputService/R5] ResolveEquippedWeaponSourceId: WeaponMain itemId={itemId}");
+                    if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log($"[SkillInputService/R5] ResolveEquippedWeaponSourceId: WeaponMain itemId={itemId}");
                     return (ulong)itemId;
                 }
                 if (snap.equip.TryGetItemId(EquipSlot.WeaponOff, out itemId) && itemId > 0)
                 {
-                    if (Debug.isDebugBuild) Debug.Log($"[SkillInputService/R5] ResolveEquippedWeaponSourceId: WeaponOff itemId={itemId}");
+                    if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log($"[SkillInputService/R5] ResolveEquippedWeaponSourceId: WeaponOff itemId={itemId}");
                     return (ulong)itemId;
                 }
             }

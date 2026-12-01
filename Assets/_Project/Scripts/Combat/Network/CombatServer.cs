@@ -21,6 +21,8 @@ namespace ProjectC.Combat
     public class CombatServer : NetworkBehaviour
     {
         public static CombatServer Instance { get; private set; }
+        private static readonly IRangePolicy _meleeRange = new MeleeRangePolicy();
+        private static readonly IRangePolicy _rangedRange = new RangedRangePolicy();
 
         [Header("Debug")]
         [Tooltip("Включить подробные логи в консоль.")]
@@ -216,13 +218,13 @@ namespace ProjectC.Combat
                     var obstruction = obsHit.collider.GetComponentInParent<IDamageTarget>();
                     if (obstruction != null && obstruction.GetTargetId() != targetId)
                     {
-                        if (_debugLog) Debug.Log($"[CombatServer/Obstruction] ResolveAttack: target={target.GetDisplayName()} blocked by {obstruction.GetDisplayName()}, redirecting damage");
+                        if (_debugLog && ProjectLog.Verbose) Debug.Log($"[CombatServer/Obstruction] ResolveAttack: target={target.GetDisplayName()} blocked by {obstruction.GetDisplayName()}, redirecting damage");
                         target = obstruction;
                         targetId = target.GetTargetId();
                     }
                     else if (obstruction == null)
                     {
-                        if (_debugLog) Debug.Log($"[CombatServer/Obstruction] ResolveAttack: target={target.GetDisplayName()} blocked by non-damageable ({obsHit.collider.name}), MISS");
+                        if (_debugLog && ProjectLog.Verbose) Debug.Log($"[CombatServer/Obstruction] ResolveAttack: target={target.GetDisplayName()} blocked by non-damageable ({obsHit.collider.name}), MISS");
 
                         SendErrorToClient(attackerId, "LineOfSightBlocked");
                         return;
@@ -231,9 +233,7 @@ namespace ProjectC.Combat
                 }
             }
 
-            IRangePolicy rangePolicy = source.GetRange() < 3.0f
-                ? (IRangePolicy)new MeleeRangePolicy()
-                : new RangedRangePolicy();
+            IRangePolicy rangePolicy = source.GetRange() < 3.0f ? _meleeRange : _rangedRange;
 
             if (!rangePolicy.IsInRange(attacker, target, source))
             {
@@ -244,7 +244,7 @@ namespace ProjectC.Combat
             var result = DamageCalculator.Calculate(attacker, target, source, rangePolicy);
             attacker.SetCooldown(source, now + source.GetCooldownSeconds());
 
-            if (_debugLog)
+            if (_debugLog && ProjectLog.Verbose)
             {
                 if (result.isHit)
                     Debug.Log($"[DamageCalculator] attacker={attackerId} → target={targetId}, source={source.GetDisplayName()}: baseAttack={result.baseAttack}, hitChance={result.hitChance:F2}, isHit=True, isCrit={result.isCrit}, preDefense={result.preDefenseDamage}, defense={result.effectiveDefense}, final={result.finalDamage}, type={result.damageType}");
@@ -300,7 +300,7 @@ namespace ProjectC.Combat
         {
             var rpcParams = new RpcParams { Send = new RpcSendParams { Target = RpcTarget.Single(clientId, RpcTargetUse.Temp) } };
             AttackErrorTargetRpc(clientId, code, rpcParams);
-            if (_debugLog) Debug.Log($"[CombatServer] AttackError → client={clientId}: {code}");
+            if (_debugLog && ProjectLog.Verbose) Debug.Log($"[CombatServer] AttackError → client={clientId}: {code}");
         }
 
         public void ResolveSkillCast(ulong attackerId, string skillId, ulong primaryTargetId, ulong sourceId, Vector3? targetPoint = null)

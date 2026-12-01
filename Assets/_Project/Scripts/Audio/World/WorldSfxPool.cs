@@ -1,7 +1,26 @@
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectC.Audio
 {
+    internal static class WorldOneShotBudget
+    {
+        private static int _coldFrame = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _coldFrame = -1;
+
+        internal static bool TryReserve(AudioClip clip)
+        {
+            if (clip == null) return false;
+            AudioDataLoadState state = clip.loadState;
+            if (state == AudioDataLoadState.Loaded) return true;
+            if (state != AudioDataLoadState.Unloaded || _coldFrame == Time.frameCount) return false;
+            _coldFrame = Time.frameCount;
+            return true;
+        }
+    }
+
     /// <summary>
     /// Небольшой пул 3D one-shot источников (T-SOUND03): не даёт плодить AudioSource
     /// на каждый выкрик/скрежет, ограничивает число одновременных запусков в кадре
@@ -10,6 +29,7 @@ namespace ProjectC.Audio
     [DisallowMultipleComponent]
     public sealed class WorldSfxPool : MonoBehaviour
     {
+        private static readonly ProfilerMarker _playMarker = new("Audio.World.Play.CrowdOrPortSfx");
         private AudioSource[] _sources = System.Array.Empty<AudioSource>();
         private float _master = 1f;
         private int _cursor;
@@ -48,14 +68,14 @@ namespace ProjectC.Audio
 
         public void PlayAt(Vector3 position, AudioClip clip, float volume, float maxDistance, float pitch = 1f)
         {
-            if (clip == null || _sources.Length == 0) return;
+            if (clip == null || _sources.Length == 0 || volume <= 0f || _master <= 0f) return;
 
             if (Time.frameCount != _frame)
             {
                 _frame = Time.frameCount;
                 _playsThisFrame = 0;
             }
-            if (_playsThisFrame >= 4) return;
+            if (_playsThisFrame >= 4 || !WorldOneShotBudget.TryReserve(clip)) return;
             _playsThisFrame++;
 
             AudioSource source = null;
@@ -77,7 +97,7 @@ namespace ProjectC.Audio
             source.transform.position = position;
             source.maxDistance = Mathf.Max(10f, maxDistance);
             source.pitch = pitch;
-            source.PlayOneShot(clip, Mathf.Clamp01(volume * _master));
+            using (_playMarker.Auto()) source.PlayOneShot(clip, Mathf.Clamp01(volume * _master));
         }
     }
 }

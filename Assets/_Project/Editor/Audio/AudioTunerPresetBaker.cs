@@ -36,6 +36,8 @@ namespace ProjectC.Editor.Audio
             float worldMusic = PlayerPrefs.GetFloat(Prefix + "worldMusicVolume", 0.35f);
             float cityLife = PlayerPrefs.GetFloat(Prefix + "cityLifeVolume", 1f);
             float farm = PlayerPrefs.GetFloat(Prefix + "farmVolume", 1f);
+            float metalCity = PlayerPrefs.GetFloat(Prefix + "metalCityVolume", 1f);
+            float metalShip = PlayerPrefs.GetFloat(Prefix + "metalShipVolume", 1f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
@@ -55,6 +57,10 @@ namespace ProjectC.Editor.Audio
                 if (lifeProperty != null) lifeProperty.floatValue = cityLife;
                 SerializedProperty farmProperty = serialized.FindProperty("_farmVolume");
                 if (farmProperty != null) farmProperty.floatValue = farm;
+                SerializedProperty metalCityProperty = serialized.FindProperty("_metalCityVolume");
+                if (metalCityProperty != null) metalCityProperty.floatValue = metalCity;
+                SerializedProperty metalShipProperty = serialized.FindProperty("_metalShipVolume");
+                if (metalShipProperty != null) metalShipProperty.floatValue = metalShip;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 EditorSceneManager.MarkSceneDirty(director.gameObject.scene);
@@ -63,6 +69,8 @@ namespace ProjectC.Editor.Audio
                           ", worldMusic = " + worldMusic.ToString("0.000") +
                           ", cityLife = " + cityLife.ToString("0.000") +
                           ", farm = " + farm.ToString("0.000") +
+                          ", metalCity = " + metalCity.ToString("0.000") +
+                          ", metalShip = " + metalShip.ToString("0.000") +
                           "; сцена помечена изменённой (Ctrl+S).");
             }
             else
@@ -104,6 +112,7 @@ namespace ProjectC.Editor.Audio
                 "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
                 "menuMusicVolume", "worldMusicVolume", "cityLifeVolume", "farmVolume",
+                "metalCityVolume", "metalShipVolume",
                 "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
@@ -123,6 +132,7 @@ namespace ProjectC.Editor.Audio
                    " menuMusic=" + Get("menuMusicVolume") + " worldMusic=" + Get("worldMusicVolume") +
                    " cityLife=" + Get("cityLifeVolume") +
                    " farm=" + Get("farmVolume") +
+                   " metalCity=" + Get("metalCityVolume") + " metalShip=" + Get("metalShipVolume") +
                    " steps=" + Get("stepsVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +

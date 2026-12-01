@@ -1,5 +1,32 @@
 # Звук — журнал итераций
 
+## 2026-12-01 — Дальний металл города/ферм и кораблей (T-SOUND13)
+
+**Запрос:** разделить очень отдалённые звуки металла: у городов/ферм одни, у кораблей
+другие; не меньше 20 клипов на банк; отдельный ползунок в F11 для каждого.
+
+**Сделано:**
+
+- Новые банки `Resources/Audio/Ambience/Metal/City` и `.../Ships` по 24 клипа,
+  −34 LUFS, 44.1 кГц mono; синтез и нормализация —
+  `tools/build_metal_bank.ps1` (`sine` + pink noise, vibrato/tremolo/aecho).
+- `DistantMetalAudio`: пул 8 источников, Linear 35…900 м, low-pass 900–1500 Гц
+  (город) и 700–1300 Гц (корабли), история 8 клипов без повторов, ночное
+  замедление и приглушение.
+- Город/фермы ставятся у `CityCenter` и зон пяти ферм (радиус 700 м); корабли —
+  у ближайшего `ShipController` из `SplineWindZone.AllShips` (45…900 м).
+- `WorldAmbienceDirector`: слой создаётся независимо от того, нашлись ли фермы;
+  публичные `MetalCityVolume/MetalShipVolume`, счётчики, маркер
+  `ProjectC.Startup.Audio.DistantMetal`, строки в ready/диагностике.
+- F11: секция «Дальний металл» — «Город/фермы ×» и «Корабли ×» (0…2), ключи
+  `metalCityVolume`/`metalShipVolume`; Bake/Clear пресета обновлены.
+- `AmbientImportSettingsApplier`: `/Metal/` — `CompressedInMemory`, mono,
+  Vorbis 0.7, `Normalize off`.
+- Документация: `11_DISTANT_METAL.md`, обновлены `03`, `05`, `README`.
+
+**Проверено без Play Mode:** compile — 0 ошибок; у всех 48 `Metal`-клипов
+`loadType=1`, `forceToMono=1`, `normalize=0`; длительности 3–8 с, банки уникальны.
+
 ## 2026-12-01 — Городские реплики без повторов (T-SOUND12)
 
 **Запрос:** при беге по городу одна и та же фраза повторяется через пару секунд.

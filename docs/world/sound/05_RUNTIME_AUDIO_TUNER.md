@@ -26,6 +26,7 @@
 | Город | постель 2D, петли зон ×, разговоры зон ×, реплики NPC × |
 | Порт | постель 2D, зона + гул станции ×, гонг, диспетчер, металл падов/парома ×, скрежет × |
 | Корабли | двигатель пролёта ×, гул антигравия ×, Q/E-тяга × |
+| Дальний металл | город/фермы ×, корабли ×, счётчики клипов и якорей |
 | Шаги | громкость `FootstepAudioController` локального игрока |
 | Интерфейс | общая громкость UI, hover/press/click/open/close/tab/slider/toggle/error × |
 | Тест звуков | кнопки UI-клипов и «Объявление в порту» |
@@ -61,6 +62,9 @@
   `UIManager.UiVolume` + `*Gain`.
 - `WorldAmbienceDirector` прокидывает их наружу (`WindBaseVolume`, `CityZoneLoopGain`,
   `DispatcherVolume`, `EngineGain`, …) и применяет `MixMaster` ко всем созданным слоям.
+- `DistantMetalAudio.CityVolume/ShipVolume/Master` — два банка дальнего металла;
+  `WorldAmbienceDirector.MetalCityVolume/MetalShipVolume` применяют их и в рантайме,
+  и при сборке мира.
 - Никаких изменений сцен/префабов/`.meta`: только runtime-объект и PlayerPrefs.
 
 ## Как перенести удачные значения в код
@@ -118,6 +122,22 @@ Bake-инструмент пишет `menuMusicVolume`/`worldMusicVolume` в
 `WorldAmbienceDirector._menuMusicVolume/_worldMusicVolume` на `BootstrapScene`;
 значения попадают и в таблицу `[AudioBake]`.
 Подробности банка и поведения: `07_DISTANT_MUSIC.md`.
+
+## Дальний металл (T-SOUND13)
+
+Секция **«Дальний металл»** (после «Корабли»):
+
+- «Город/фермы ×» — 0…2, ключ `metalCityVolume`, дефолт 1; скрипы конструкций,
+  стоны крыш и тросов у `CityCenter` и зон пяти ферм (`DistantMetalAudio`).
+- «Корабли ×» — 0…2, ключ `metalShipVolume`, дефолт 1; гул корпуса и стыковочные
+  скрипы у ближайших `ShipController` в радиусе 45…900 м.
+- Строка состояния: `клипов: город N, корабли M · якорей K`.
+- Оба слоя идут через `AudioLowPassFilter` и Linear rolloff 35…900 м, поэтому
+  ручки меняют уровень «дальнего фона», не приближая звук к уху.
+
+Bake пишет `metalCityVolume`/`metalShipVolume` в
+`WorldAmbienceDirector._metalCityVolume/_metalShipVolume` на `BootstrapScene`;
+`Clear F11 Preset` удаляет эти ключи. Подробности банка: `11_DISTANT_METAL.md`.
 
 ## Быт города (T-SOUND08)
 

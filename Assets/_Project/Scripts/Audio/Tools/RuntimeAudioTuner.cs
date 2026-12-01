@@ -51,6 +51,8 @@ namespace ProjectC.Audio.Tools
         // Быт города (дома, кафе, стекло, админздание), T-SOUND08.
         private float _cityLifeVolume = 1f;
         private float _farmVolume = 1f;
+        private float _metalCityVolume = 1f;
+        private float _metalShipVolume = 1f;
 
         // Шаги.
         private float _stepsVolume = 0.25f;
@@ -218,6 +220,8 @@ namespace ProjectC.Audio.Tools
             _worldMusicVolume = _director.WorldMusicVolume;
             _cityLifeVolume = _director.CityLifeVolume;
             _farmVolume = _director.FarmVolume;
+            _metalCityVolume = _director.MetalCityVolume;
+            _metalShipVolume = _director.MetalShipVolume;
             if (_ui != null)
             {
                 _uiVolume = _ui.UiVolume;
@@ -256,6 +260,8 @@ namespace ProjectC.Audio.Tools
             _director.WorldMusicVolume = _worldMusicVolume;
             _director.CityLifeVolume = _cityLifeVolume;
             _director.FarmVolume = _farmVolume;
+            _director.MetalCityVolume = _metalCityVolume;
+            _director.MetalShipVolume = _metalShipVolume;
         }
 
         private void ApplyUi()
@@ -350,6 +356,14 @@ namespace ProjectC.Audio.Tools
             _engineGain = Slider("Двигатель пролёта ×", _engineGain, 0f, 3f);
             _humGain = Slider("Антигравий: гул ×", _humGain, 0f, 3f);
             _thrusterGain = Slider("Антигравий: Q/E ×", _thrusterGain, 0f, 3f);
+
+            Section("Дальний металл");
+            _metalCityVolume = Slider("Город/фермы ×", _metalCityVolume, 0f, 2f);
+            _metalShipVolume = Slider("Корабли ×", _metalShipVolume, 0f, 2f);
+            GUILayout.Label(_director != null
+                ? "клипов: город " + _director.MetalCityClipCount + ", корабли " + _director.MetalShipClipCount +
+                  "  ·  якорей " + _director.MetalAnchorCount
+                : "металл: ждём мир", _hintStyle);
 
             Section("Шаги игрока");
             _stepsVolume = Slider("Громкость шагов", _stepsVolume, 0f, 1f);
@@ -491,6 +505,8 @@ namespace ProjectC.Audio.Tools
             Set("worldMusicVolume", _worldMusicVolume);
             Set("cityLifeVolume", _cityLifeVolume);
             Set("farmVolume", _farmVolume);
+            Set("metalCityVolume", _metalCityVolume);
+            Set("metalShipVolume", _metalShipVolume);
             Set("stepsVolume", _stepsVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
@@ -537,6 +553,8 @@ namespace ProjectC.Audio.Tools
             _worldMusicVolume = Get("worldMusicVolume", _worldMusicVolume);
             _cityLifeVolume = Get("cityLifeVolume", _cityLifeVolume);
             _farmVolume = Get("farmVolume", _farmVolume);
+            _metalCityVolume = Get("metalCityVolume", _metalCityVolume);
+            _metalShipVolume = Get("metalShipVolume", _metalShipVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
@@ -584,6 +602,8 @@ namespace ProjectC.Audio.Tools
             _worldMusicVolume = 0.35f;
             _cityLifeVolume = 1f;
             _farmVolume = 1f;
+            _metalCityVolume = 1f;
+            _metalShipVolume = 1f;
             _stepsVolume = 0.25f;
             _uiVolume = 0.5f;
             _hoverGain = 0.5f;

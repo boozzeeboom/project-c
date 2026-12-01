@@ -40,6 +40,7 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _buildCrowdDayMarker = new("ProjectC.Startup.Audio.CrowdDay");
         private static readonly ProfilerMarker _scanFarmBuildingsMarker = new("ProjectC.Startup.Audio.FarmScan");
         private static readonly ProfilerMarker _buildFarmMarker = new("ProjectC.Startup.Audio.FarmSite");
+        private static readonly ProfilerMarker _buildMetalMarker = new("ProjectC.Startup.Audio.DistantMetal");
         private static readonly ProfilerMarker _requestWorldClipMarker = new("Audio.World.RequestClip");
 
         private const int FarmScanOperationsPerFrame = 1536;
@@ -92,6 +93,10 @@ namespace ProjectC.Audio
         [SerializeField, Range(0f, 2f)] private float _cityLifeVolume = 1f;
         [SerializeField, Range(0f, 2f)] private float _farmVolume = 1f;
 
+        [Header("Дальний металл")]
+        [SerializeField, Range(0f, 2f)] private float _metalCityVolume = 1f;
+        [SerializeField, Range(0f, 2f)] private float _metalShipVolume = 1f;
+
         [Header("Громкость")]
         [Tooltip("Локальный мастер эмбиента. Общая громкость игры идёт отдельно через AudioListener.volume.")]
         [SerializeField, Range(0f, 1.5f)] private float _masterVolume = 0.8f;
@@ -128,6 +133,7 @@ namespace ProjectC.Audio
         private AudioClip _antiGravityThrusterClip;
 
         private DistantMusicDirector _music;
+        private DistantMetalAudio _metal;
 
         private AudioListener _listener;
         private PortDispatcher _dispatcher;
@@ -346,6 +352,7 @@ namespace ProjectC.Audio
                           ", реплик толпы " + (_crowdBarks != null ? _crowdBarks.ClipCount : 0) +
                           " (банков " + CrowdBankCount + "/" + CrowdNightBankCount + ")" +
                           ", ферм " + FarmCount +
+                          ", металл " + MetalCityClipCount + "/" + MetalShipClipCount +
                           ", линий диспетчера " + (_dispatcher != null ? _dispatcher.LineCount : 0) +
                           ", кораблей до 4, ветер " + (_enableWind ? "вкл" : "выкл") +
                           ", музыка " + MenuTrackCount + "меню/" + WorldTrackCount + "мир");
@@ -397,6 +404,7 @@ namespace ProjectC.Audio
                       ", homes=" + CityHouseCount + "/" + CityLifeAssigned +
                       ", farms=" + FarmCount + "/" + FarmActiveCount +
                       ", banks=" + CrowdBankCount + "/" + CrowdNightBankCount +
+                      ", metal=" + MetalCityClipCount + "/" + MetalShipClipCount +
                       ", night=" + NightFactor.ToString("0.00"));
         }
 
@@ -477,9 +485,11 @@ namespace ProjectC.Audio
                 if (_crowdBarks != null) _crowdBarks.NightFactor = _nightFactor;
                 if (_cityLife != null) _cityLife.NightFactor = _nightFactor;
                 if (_farmBarks != null) _farmBarks.NightFactor = _nightFactor;
+                if (_metal != null) _metal.NightFactor = _nightFactor;
             }
             if (_cityLife != null) _cityLife.Tick(listenerPosition, cityWeight, deltaTime);
             if (_farmBarks != null && gameplayActive) _farmBarks.Tick(listenerPosition, deltaTime);
+            if (_metal != null && gameplayActive) _metal.Tick(listenerPosition, deltaTime);
 
             if (gameplayActive && Time.time >= _nextDensityScan)
             {
@@ -552,6 +562,7 @@ namespace ProjectC.Audio
             _zones = System.Array.Empty<AmbientZone>();
             _crowdBarks = null;
             _farmBarks = null;
+            _metal = null;
             _cityLife = null;
             _antiGravity = null;
             _antiGravityShip = null;
@@ -733,6 +744,33 @@ namespace ProjectC.Audio
         public int CrowdBankCount => _crowdBarks != null ? _crowdBarks.BankCount : 0;
         public int CrowdNightBankCount => _crowdBarks != null ? _crowdBarks.NightBankCount : 0;
 
+        /// <summary>T-SOUND13: громкость городского/фермерского дальнего металла (F11).</summary>
+        public float MetalCityVolume
+        {
+            get => _metalCityVolume;
+            set
+            {
+                _metalCityVolume = Mathf.Max(0f, value);
+                if (_metal != null) _metal.CityVolume = _metalCityVolume;
+            }
+        }
+
+        /// <summary>T-SOUND13: громкость корабельного дальнего металла (F11).</summary>
+        public float MetalShipVolume
+        {
+            get => _metalShipVolume;
+            set
+            {
+                _metalShipVolume = Mathf.Max(0f, value);
+                if (_metal != null) _metal.ShipVolume = _metalShipVolume;
+            }
+        }
+
+        public int MetalCityClipCount => _metal != null ? _metal.CityClipCount : 0;
+        public int MetalShipClipCount => _metal != null ? _metal.ShipClipCount : 0;
+        public int MetalAnchorCount => _metal != null ? _metal.AnchorCount : 0;
+        public int MetalActiveShips => _metal != null ? _metal.ActiveShipCount : 0;
+
         public int ZoneCount => _zones.Length;
         public int CrowdBarkCount => _crowdBarks != null ? _crowdBarks.ClipCount : 0;
         public int DispatcherLineCount => _dispatcher != null ? _dispatcher.LineCount : 0;
@@ -755,6 +793,7 @@ namespace ProjectC.Audio
             if (_antiGravity != null) _antiGravity.Master = _masterVolume;
             if (_cityLife != null) _cityLife.Master = _masterVolume;
             if (_farmBarks != null) _farmBarks.Master = _masterVolume;
+            if (_metal != null) _metal.Master = _masterVolume;
         }
 
         private float ReadZoneGain(string prefix, bool loop)
@@ -895,6 +934,9 @@ namespace ProjectC.Audio
                     AddFarm(sites, voices, buildings, anchors[index], site.BankPrefix, site.Radius, site.Banks);
             }
 
+            // T-SOUND13: город/корабли не должны зависеть от того, нашлись ли фермы.
+            using (_buildMetalMarker.Auto()) CreateMetalAudio(anchors);
+
             if (sites.Count == 0) yield break;
 
             using (_buildFarmMarker.Auto())
@@ -905,6 +947,33 @@ namespace ProjectC.Audio
                 _farmBarks.Initialize(sites, _masterVolume);
                 _farmBarks.Volume = _farmVolume;
             }
+        }
+
+        /// <summary>
+        /// T-SOUND13: очень дальний металл. Город/фермы — отдельный банк у якорей,
+        /// корабли — отдельный банк у ближайших бортов. Один слой, две ручки в F11.
+        /// </summary>
+        private void CreateMetalAudio(Transform[] farmAnchors)
+        {
+            if (!_enableCity || _metal != null) return;
+
+            var anchors = new List<Transform>(8);
+            if (_cityCenter != null) anchors.Add(_cityCenter);
+            if (farmAnchors != null)
+            {
+                for (int i = 0; i < farmAnchors.Length; i++)
+                {
+                    if (farmAnchors[i] != null) anchors.Add(farmAnchors[i]);
+                }
+            }
+            if (anchors.Count == 0) return;
+
+            var go = new GameObject("DistantMetal");
+            go.transform.SetParent(_container, false);
+            _metal = go.AddComponent<DistantMetalAudio>();
+            _metal.Initialize(anchors.ToArray(), _masterVolume);
+            _metal.CityVolume = _metalCityVolume;
+            _metal.ShipVolume = _metalShipVolume;
         }
 
         private void AddFarm(List<FarmBarkSite> sites, Dictionary<string, AudioClip[]> voices,

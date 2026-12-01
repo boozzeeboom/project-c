@@ -43,7 +43,8 @@ namespace ProjectCCloudyNavigator.UI
 
         private int _shipCount;
         private string _shipSignature = string.Empty;
-        private string _bagSignature = string.Empty;
+        private (CnShipRow[] ships, int index, string zone, bool allowed) _shipInputs;
+        private (CnBagItem[] items, ulong shipId, string zone, bool allowed, int maxSlots, int cols, int lines) _bagInputs;
         private float _height = MinHeight;
 
         public VisualElement Root => _root;
@@ -114,7 +115,6 @@ namespace ProjectCCloudyNavigator.UI
             _strip = CnStyle.Row("cn-bag__strip");
             _strip.style.flexWrap = Wrap.Wrap;
             _strip.style.alignItems = Align.FlexStart;
-            _strip.RegisterCallback<GeometryChangedEvent>(_ => _bagSignature = string.Empty);
             bag.Add(_strip);
             _root.Add(bag);
         }
@@ -126,7 +126,7 @@ namespace ProjectCCloudyNavigator.UI
             _height = height;
             _root.style.height = height;
             _shipSignature = string.Empty;
-            _bagSignature = string.Empty;
+            _shipInputs = default;
         }
 
         public float Height => _height;
@@ -134,8 +134,10 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed)
         {
             if (feed == null) return;
-            RefreshShip(feed);
-            RefreshBag(feed);
+            var zone = _actions.Zone;
+            int index = TargetShipIndex(feed);
+            RefreshShip(feed, index, zone);
+            RefreshBag(feed, index, zone);
         }
 
         // ------------------------------------------------------------------ корабль
@@ -153,21 +155,22 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (_shipCount <= 1) return;
             _view.selectedShip = (_view.selectedShip + 1) % _shipCount;
-            _shipSignature = string.Empty;
-            _bagSignature = string.Empty;
         }
 
-        private void RefreshShip(CnDataFeed feed)
+        private void RefreshShip(CnDataFeed feed, int index, CnExchangeZone zone)
         {
-            _shipCount = feed.ships.Length;
-            int index = TargetShipIndex(feed);
+            var inputs = (feed.ships, index, zone.label, zone.allowed);
+            if (_shipInputs == inputs) return;
+            _shipInputs = inputs;
 
+            _shipCount = feed.ships.Length;
             var sb = new StringBuilder(128);
-            sb.Append(index).Append('|').Append(_actions.Zone.label).Append('|');
+            sb.Append(index).Append('/').Append(_shipCount).Append('|').Append(zone.label).Append('|').Append(zone.allowed).Append('|');
             if (index >= 0)
             {
                 var s = feed.ships[index];
-                sb.Append(s.displayName).Append(s.className).Append(s.hullCurrent).Append('/').Append(s.hullMax)
+                sb.Append(s.shipNetworkObjectId).Append('|').Append(s.displayName).Append(s.className)
+                  .Append(s.hullCurrent).Append('/').Append(s.hullMax)
                   .Append(Mathf.RoundToInt(s.fuelNormalized * 1000f)).Append(s.cargoUsed).Append('/').Append(s.cargoMax)
                   .Append(s.isEngineRunning);
                 if (s.cargoDetail != null)
@@ -233,7 +236,6 @@ namespace ProjectCCloudyNavigator.UI
                 return;
             }
 
-            var zone = _actions.Zone;
             int shown = Mathf.Min(cargo.Length, rows);
             if (cargo.Length > rows) shown = Mathf.Max(0, rows - 1);
             for (int i = 0; i < shown; i++) _shipBody.Add(CargoRow(cargo[i], ship.shipNetworkObjectId, zone.allowed));
@@ -294,27 +296,23 @@ namespace ProjectCCloudyNavigator.UI
 
         // ------------------------------------------------------------------ багаж
 
-        private void RefreshBag(CnDataFeed feed)
+        private void RefreshBag(CnDataFeed feed, int shipIndex, CnExchangeZone zone)
         {
-            var zone = _actions.Zone;
+            float width = _strip.layout.width;
+            float height = _strip.layout.height;
+            int cols = float.IsNaN(width) || width <= 0f ? 6 : Mathf.Max(1, Mathf.FloorToInt((width + TileGap) / (Tile + TileGap)));
+            int lines = float.IsNaN(height) || height <= 0f ? 1 : Mathf.Max(1, Mathf.FloorToInt((height + TileGap) / (Tile + TileGap)));
+            ulong shipNetId = shipIndex >= 0 ? feed.ships[shipIndex].shipNetworkObjectId : 0;
+            var inputs = (feed.bagItems, shipNetId, zone.label, zone.allowed, feed.bagMaxSlots, cols, lines);
+            if (_bagInputs == inputs) return;
+            _bagInputs = inputs;
+
             _bagHint.text = zone.label;
             _bagHint.EnableInClassList("cn-dock__hint--zone", zone.allowed);
 
             float weight = 0f;
             for (int i = 0; i < feed.bagItems.Length; i++) weight += feed.bagItems[i].quantity * feed.bagItems[i].weightKg;
             _bagSum.text = "СЛОТЫ " + feed.bagItems.Length + " / " + feed.bagMaxSlots + " · " + weight.ToString("0.0") + " КГ";
-
-            int shipIndex = TargetShipIndex(feed);
-            ulong shipNetId = shipIndex >= 0 ? feed.ships[shipIndex].shipNetworkObjectId : 0;
-
-            var sb = new StringBuilder(128);
-            sb.Append(zone.label).Append('|').Append(shipNetId).Append('|');
-            for (int i = 0; i < feed.bagItems.Length; i++)
-                sb.Append(feed.bagItems[i].itemId).Append(':').Append(feed.bagItems[i].quantity).Append(',');
-
-            string signature = sb.ToString();
-            if (signature == _bagSignature) return;
-            _bagSignature = signature;
 
             _strip.Clear();
             if (feed.bagItems.Length == 0)
@@ -323,10 +321,6 @@ namespace ProjectCCloudyNavigator.UI
                 return;
             }
 
-            float w = _strip.layout.width;
-            float h = _strip.layout.height;
-            int cols = float.IsNaN(w) || w <= 0f ? 6 : Mathf.Max(1, Mathf.FloorToInt((w + TileGap) / (Tile + TileGap)));
-            int lines = float.IsNaN(h) || h <= 0f ? 1 : Mathf.Max(1, Mathf.FloorToInt((h + TileGap) / (Tile + TileGap)));
             int capacity = cols * lines;
 
             int shown = feed.bagItems.Length <= capacity ? feed.bagItems.Length : Mathf.Max(0, capacity - 1);

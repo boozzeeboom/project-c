@@ -86,7 +86,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly string[] _slotItem = new string[13];
         private bool _hasEquipData;
 
-        private string _equipSignature = string.Empty;
+        private CnFactionRow[] _repRowsSource;
         private string _repSignature = string.Empty;
         private int _calWeekday = -1;
         private int _hpLast = int.MinValue;   // прошлое значение HP: вспышка chflash только на смене
@@ -501,16 +501,13 @@ namespace ProjectCCloudyNavigator.UI
         {
             var names = feed.equipNames;
             _hasEquipData = feed.hasEquipment;
-            string signature = feed.hasEquipment ? "1" : "0";
-            if (names != null) signature += "|" + string.Join("|", names);
-            if (signature == _equipSignature) return;
-            _equipSignature = signature;
 
             for (int i = 0; i < _slots.Length; i++)
             {
-                string item = names != null && i < names.Length ? names[i] : string.Empty;
-                bool empty = string.IsNullOrEmpty(item);
-                _slotItem[i] = item ?? string.Empty;
+                string item = names != null && i < names.Length ? names[i] ?? string.Empty : string.Empty;
+                if (_slotItem[i] == item) continue;
+                bool empty = item.Length == 0;
+                _slotItem[i] = item;
 
                 var slot = _slots[i];
                 slot.EnableInClassList("cn-slot--empty", empty);
@@ -531,7 +528,8 @@ namespace ProjectCCloudyNavigator.UI
         private void RefreshReputation(CnDataFeed feed)
         {
             var factions = feed.factions;
-            _relCount.text = factions.Length > 0 ? factions.Length.ToString() : string.Empty;
+            if (ReferenceEquals(factions, _repRowsSource)) return;
+            _repRowsSource = factions;
 
             var sb = new System.Text.StringBuilder(64);
             sb.Append(_repFit).Append('#');
@@ -542,6 +540,7 @@ namespace ProjectCCloudyNavigator.UI
             if (signature == _repSignature) return;
             _repSignature = signature;
 
+            _relCount.text = factions.Length > 0 ? factions.Length.ToString() : string.Empty;
             _relRows.Clear();
             if (factions.Length == 0)
             {
@@ -664,6 +663,7 @@ namespace ProjectCCloudyNavigator.UI
             int fit = Mathf.Max(1, Mathf.FloorToInt((_rel.layout.height - 22f) / RepRowHeight));
             if (fit == _repFit) return;
             _repFit = fit;
+            _repRowsSource = null;
             _repSignature = string.Empty;
         }
     }

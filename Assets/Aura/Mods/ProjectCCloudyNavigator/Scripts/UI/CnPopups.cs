@@ -31,14 +31,18 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         private readonly CnPopup _popup;
-        private readonly CnQuestsPanel _quests;
-        private readonly CnSkillsPanel _skills;
-        private readonly CnCalendarPanel _calendar;
-        private readonly CnRelPanel _rel;
-        private readonly CnShipPanel _ship;
-        private readonly CnBagPanel _bag;
-
+        private readonly CnActions _actions;
         private readonly CnViewState _view;
+        private readonly CnTip _tip;
+        private readonly CnHover _hover;
+        private readonly CnMotion _motion;
+
+        private CnQuestsPanel _quests;
+        private CnSkillsPanel _skills;
+        private CnCalendarPanel _calendar;
+        private CnRelPanel _rel;
+        private CnShipPanel _ship;
+        private CnBagPanel _bag;
 
         private Section _section = Section.None;
 
@@ -47,15 +51,12 @@ namespace ProjectCCloudyNavigator.UI
 
         public CnPopups(CnActions actions, CnViewState view, CnTip tip, CnHover hover, CnMotion motion)
         {
+            _actions = actions;
             _view = view != null ? view : new CnViewState();
+            _tip = tip;
+            _hover = hover;
+            _motion = motion;
             _popup = new CnPopup(tip);
-
-            _quests = new CnQuestsPanel(actions, Report, tip, motion);
-            _skills = new CnSkillsPanel(actions, Report, tip);
-            _calendar = new CnCalendarPanel(tip);
-            _rel = new CnRelPanel(tip);
-            _ship = new CnShipPanel(actions, _view, Report, focus => OpenBag(focus), tip, hover, motion);
-            _bag = new CnBagPanel(actions, _view, Report, tip, hover);
         }
 
         public VisualElement Root => _popup.Root;
@@ -70,6 +71,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Окно «ЗАДАНИЯ». focusId — id линии («q:questId» / «c:contractId»), contracts — сразу вкладка контрактов.</summary>
         public void OpenQuests(string focusId, bool contracts)
         {
+            _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion);
             _section = Section.Quests;
             _quests.Focus(focusId);
             _popup.Show("ЗАДАНИЯ", contracts ? "контракты" : "квесты", _quests.Build(), ResetSection);
@@ -78,6 +80,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Граф навыков. social = true — социальный раздел, иначе боевой.</summary>
         public void OpenSkills(bool social)
         {
+            _skills ??= new CnSkillsPanel(_actions, Report, _tip);
             _section = social ? Section.Social : Section.Skills;
             _skills.Open(social);
             _popup.Show("НАВЫКИ", social ? "социальные" : "боевые", _skills.Build(), ResetSection);
@@ -86,6 +89,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Окно корабля: index — корабль, который надо показать первым, tab — сразу нужная вкладка.</summary>
         public void OpenShip(int index, int tab = CnViewState.TabOverview)
         {
+            _ship ??= new CnShipPanel(_actions, _view, Report, focus => OpenBag(focus), _tip, _hover, _motion);
             _view.selectedShip = index < 0 ? 0 : index;
             _section = Section.Ship;
             _ship.Open();
@@ -99,6 +103,7 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public void OpenBag(int focusShip, int filter = CnViewState.FilterAll)
         {
+            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover);
             _view.bagFocus = focusShip;
             _view.bagFilter = filter;
             _section = Section.Bag;
@@ -110,6 +115,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Календарь года: сетка месяцев и сроки контрактов.</summary>
         public void OpenCalendar()
         {
+            _calendar ??= new CnCalendarPanel(_tip);
             _section = Section.Calendar;
             _calendar.Open();
             _popup.Show("КАЛЕНДАРЬ", "год игры", _calendar.Build(), ResetSection);
@@ -118,6 +124,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Отношения: репутация фракций и отношение людей.</summary>
         public void OpenRel()
         {
+            _rel ??= new CnRelPanel(_tip);
             _section = Section.Rel;
             _rel.Open();
             _popup.Show("ОТНОШЕНИЯ", "репутация и люди", _rel.Build(), ResetSection);

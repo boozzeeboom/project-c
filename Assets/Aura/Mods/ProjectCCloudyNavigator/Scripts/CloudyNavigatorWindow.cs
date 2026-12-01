@@ -10,6 +10,7 @@ using System.Text;
 using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using ProjectCCloudyNavigator.UI;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -18,6 +19,9 @@ namespace ProjectCCloudyNavigator
     /// <summary>Дерево и поведение окна. Пока шаг 3 — корень, контракт жизненного цикла и данные.</summary>
     public sealed class CloudyNavigatorWindow
     {
+        private static readonly ProfilerMarker ReadModelMarker = new("UI.CN.ReadModel");
+        private static readonly ProfilerMarker RefreshViewsMarker = new("UI.CN.RefreshViews");
+
         private VisualElement _root;
         private readonly CnDataFeed _feed;
         private readonly CnActions _actions;
@@ -161,12 +165,21 @@ namespace ProjectCCloudyNavigator
                 }
             }
 
-            _feed.Tick(step);
-            _actions.Tick(step);
-            _station.Refresh(_feed);
-            _main.Refresh(_feed, step);
-            _altrail.Refresh(_feed);
-            _popups.Refresh(_feed, step);
+            var section = _popups.Current;
+            using (ReadModelMarker.Auto())
+            {
+                _feed.Tick(step, section == CnPopups.Section.Rel,
+                    section == CnPopups.Section.Skills || section == CnPopups.Section.Social);
+                _actions.Tick(step);
+            }
+
+            using (RefreshViewsMarker.Auto())
+            {
+                _station.Refresh(_feed);
+                _main.Refresh(_feed, step);
+                _altrail.Refresh(_feed);
+                _popups.Refresh(_feed, step);
+            }
             _motion.Tick(step);
             CnHaloFx.Tick(step);        // keyframes ореолов (06 §8) — тот же кадр окна, своих таймеров нет
             _tip.Tick(step);            // задержка 140 мс — из кадра окна, своих таймеров нет
@@ -216,6 +229,8 @@ namespace ProjectCCloudyNavigator
         {
             if (_root == null) return;
 
+            _feed.RefreshOnNextTick();
+            _main.RefreshModelsOnNextTick();
             _station.Root.style.opacity = 0f;
             _main.Root.style.opacity = 0f;
             _altrail.Root.style.opacity = 0f;

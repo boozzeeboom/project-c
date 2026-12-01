@@ -13,6 +13,7 @@
 // поэтому монтирование ленивое (первый Update, когда у UIDocument уже есть panel).
 using ProjectC.UI;
 using ProjectC.UI.Client;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -28,6 +29,8 @@ namespace ProjectCCloudyNavigator
 
         /// <summary>Приоритет в стеке: выше HUD и легаси-окна, ниже модальных подтверждений.</summary>
         public const int PanelPriority = 60;
+
+        private static readonly ProfilerMarker MountMarker = new("UI.CN.Mount");
 
         [Header("References")]
         [Tooltip("Defaults to the UIDocument on this GameObject.")]
@@ -64,7 +67,7 @@ namespace ProjectCCloudyNavigator
                 // Пока идёт рассеивание, корень ещё видим: кадр двигает только движение, данные уже не читаются.
                 if (_window != null && _window.Motion.Busy)
                 {
-                    _window.Update(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
+                    _window.Motion.Tick(Mathf.Min(Time.unscaledDeltaTime, 0.1f));
                     if (!_window.Motion.Busy) ApplyVisibility(false);
                     return;
                 }
@@ -138,6 +141,7 @@ namespace ProjectCCloudyNavigator
             var root = document.rootVisualElement;
             if (root == null) return false;
 
+            using var mountScope = MountMarker.Auto();
             if (styleSheet != null && !root.styleSheets.Contains(styleSheet)) root.styleSheets.Add(styleSheet);
 
             _window = new CloudyNavigatorWindow(debugLogging);

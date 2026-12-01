@@ -847,6 +847,9 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker DockedCargoMarker = new("NPC.Nav.Docked.CargoTrade");
         private static readonly ProfilerMarker RestoreRouteMarker = new("NPC.Nav.RestoreFlightRoute");
         private static readonly ProfilerMarker PlanRouteMarker = new("NPC.Nav.PlanRoute");
+        private static readonly ProfilerMarker PlanDirectProbeMarker = new("NPC.Nav.PlanRoute.DirectProbe");
+        private static readonly ProfilerMarker PlanGraphMarker = new("NPC.Nav.PlanRoute.Graph");
+        private static readonly ProfilerMarker WallHitBufferGrowMarker = new("NPC.Nav.ColliderQuery.HitBufferGrow");
         private static readonly ProfilerMarker LidarProbeMarker = new("NPC.Nav.Lidar.Probe");
         private static readonly ProfilerMarker LidarCourseMarker = new("NPC.Nav.Lidar.Course");
 
@@ -2363,7 +2366,8 @@ namespace ProjectC.PeacefulShip.Stations
                     ? Physics.CapsuleCastNonAlloc(left, right, wallProbeRadius, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
                     : Physics.RaycastNonAlloc(origin, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
                 if (count < _wallHitBuffer.Length) break;
-                System.Array.Resize(ref _wallHitBuffer, _wallHitBuffer.Length * 2);
+                using (WallHitBufferGrowMarker.Auto())
+                    System.Array.Resize(ref _wallHitBuffer, _wallHitBuffer.Length * 2);
             }
             float nearest = float.PositiveInfinity;
             for (int index = 0; index < count; index++) {
@@ -2975,15 +2979,12 @@ namespace ProjectC.PeacefulShip.Stations
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
                     how = "air" + _graphWps.Count;
                     _navPlan.Add(b);
-                    string wpPosA = "";
-                    for (int i = 0; i < _graphWps.Count && i < 3; i++)
-                        wpPosA += $"W{i + 1}=({_graphWps[i].x:F0},{_graphWps[i].y:F0},{_graphWps[i].z:F0})";
-                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                        "nav-plan", $"wp={_navPlan.Count}:{how}{wpPosA} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
+                    LogRoutePlan(how, b, 3);
                     yield break;
                 }
                 if (_graphWps.Count > 0) airFail = "blocked-connector";
-                if (airFail != "no-airways" && airFail != "short-hop" && airFail != "same-box" && airFail != "near-box")
+                if (NpcShipNavLog.Enabled && airFail != "no-airways" && airFail != "short-hop" &&
+                    airFail != "same-box" && airFail != "near-box")
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
                         "air-fail", airFail);
             }
@@ -2991,31 +2992,52 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-GRAPH01: сначала граф (структурно, N пиков), fallback — legacy ниже.
             // T-NS-LOG02: молчаливый fallback — в лог (иначе 22/22 падений графа
             // не видно, лог 205734).
+            float? directObstacle = null;
             if (!mountainHome && useRouteGraph)
             {
+                _graphWps.Clear();
+                if (sliceExpired?.Invoke() == true) yield return null;
+                Vector3 directLeg = b - a;
+                float directLength = directLeg.magnitude;
+                float obstacle = float.PositiveInfinity;
+                if (directLeg.sqrMagnitude >= 1f && directLength >= 1f)
+                {
+                    using (PlanDirectProbeMarker.Auto())
+                        obstacle = WallDistance(a, directLeg / directLength, directLength, TerrainHalfWidth());
+                }
+                if (obstacle >= directLength)
+                {
+                    _navPlan.Add(b);
+                    LogRoutePlan("direct", b, 3);
+                    yield break;
+                }
+                if (sliceExpired == null) directObstacle = obstacle;
+
                 var tmGraph = NpcShipTrafficManager.Instance;
                 float parityBase = (npcInstanceId % 2UL == 0UL) ? 1f : -1f;
                 // T-NS-LOG02d: после slow-replan идём зеркально (петля на той же точке).
                 float parity = _graphParityFlip ? -parityBase : parityBase;
                 var graph = new RouteGraph.BuildResult();
-                using var graphSteps = RouteGraph.BuildSteps(a, b, y, navBypassDist, routeGraphMaxWp,
+                using var graphSteps = RouteGraph.BuildDetourSteps(a, b, y, navBypassDist, routeGraphMaxWp,
                         LegClear, LegClearGoal, IsGateValid,
                         c => tmGraph != null ? tmGraph.HotspotPenalty(c, 500f) : 0f,
                         parity, _graphWps, graph, sliceExpired);
-                while (graphSteps.MoveNext()) yield return null;
+                while (true)
+                {
+                    bool hasStep;
+                    using (PlanGraphMarker.Auto()) hasStep = graphSteps.MoveNext();
+                    if (!hasStep) break;
+                    yield return null;
+                }
                 if (graph.Success)
                 {
                     for (int i = 0; i < _graphWps.Count; i++) _navPlan.Add(_graphWps[i]);
                     how = _graphWps.Count == 0 ? "direct" : "graph" + _graphWps.Count;
                     _navPlan.Add(b);
-                    string wpPosG = "";
-                    for (int i = 0; i < _graphWps.Count && i < 3; i++)
-                        wpPosG += $"W{i + 1}=({_graphWps[i].x:F0},{_graphWps[i].y:F0},{_graphWps[i].z:F0})";
-                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                        "nav-plan", $"wp={_navPlan.Count}:{how}{wpPosG} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
+                    LogRoutePlan(how, b, 3);
                     yield break;
                 }
-                if (graph.Reason != "ok-direct")
+                if (NpcShipNavLog.Enabled)
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
                         "graph-fail", $"{graph.Reason} discs={graph.DiscCount}");
             }
@@ -3032,6 +3054,7 @@ namespace ProjectC.PeacefulShip.Stations
                 if (!IsGateValid(twp) || !LegClear(a, twp)) break;
                 _navPlan.Add(twp);
                 a = twp;
+                directObstacle = null;
                 how = "peak" + _navPlan.Count;
             }
             // T-NS-NAV11b: строго не больше navMaxBypass обходов (было off-by-one: 3 вместо 2).
@@ -3041,7 +3064,8 @@ namespace ProjectC.PeacefulShip.Stations
                 float length = leg.magnitude;
                 if (length < 1f) break;
                 Vector3 heading = leg / length;
-                float obstacle = WallDistance(a, heading, length, TerrainHalfWidth());
+                float obstacle = directObstacle ?? WallDistance(a, heading, length, TerrainHalfWidth());
+                directObstacle = null;
                 if (obstacle >= length) break;
                 Vector3 hit = a + heading * obstacle;
                 // Близко к цели — там разберутся Berthing/коридор, обход не вставляем.
@@ -3055,11 +3079,16 @@ namespace ProjectC.PeacefulShip.Stations
             }
             _navPlan.Add(b);
             // T-NS-NAV11b: координаты точек в логе — видно, куда повели обходы.
+            LogRoutePlan(how, b, 2);
+        }
+
+        private void LogRoutePlan(string how, Vector3 target, int maxPreview) {
+            if (!NpcShipNavLog.Enabled) return;
             string wpPos = "";
-            for (int i = 0; i < _navPlan.Count - 1 && i < 2; i++)
+            for (int i = 0; i < _navPlan.Count - 1 && i < maxPreview; i++)
                 wpPos += $"W{i + 1}=({_navPlan[i].x:F0},{_navPlan[i].y:F0},{_navPlan[i].z:F0})";
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                "nav-plan", $"wp={_navPlan.Count}:{how}{wpPos} tgt=({b.x:F0},{b.y:F0},{b.z:F0})");
+                "nav-plan", $"wp={_navPlan.Count}:{how}{wpPos} tgt=({target.x:F0},{target.y:F0},{target.z:F0})");
         }
 
         /// <summary>
@@ -3142,8 +3171,8 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
             float y = ProfileY();
             var tm = NpcShipTrafficManager.Instance;
-            float[] scores = new float[2];
-            Vector3[] cands = new Vector3[2];
+            System.Span<float> scores = stackalloc float[2];
+            System.Span<Vector3> cands = stackalloc Vector3[2];
             for (int s = 0; s < 2; s++) {
                 float side = s == 0 ? 1f : -1f;
                 Vector3 c = new Vector3(hit.x, y, hit.z) + perp * (side * navBypassDist);

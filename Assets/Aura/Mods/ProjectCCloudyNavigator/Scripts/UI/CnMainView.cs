@@ -174,10 +174,15 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (feed == null) return;
 
+            bool refreshNow = false;
             if (_messageTimer > 0f)
             {
                 _messageTimer -= dt;
-                if (_messageTimer <= 0f) _message = string.Empty;
+                if (_messageTimer <= 0f)
+                {
+                    _message = string.Empty;
+                    refreshNow = true;
+                }
             }
 
             _modelTimer -= dt;
@@ -186,13 +191,16 @@ namespace ProjectCCloudyNavigator.UI
                 _modelTimer = ModelInterval;
                 _models = BuildModels(feed);
                 _lines.Render(_models);
+                refreshNow = true;
             }
 
             _lines.Tick(dt);
-            RefreshNow();
+            if (refreshNow) RefreshNow();
             FitDock();
             _dock.Refresh(feed);
         }
+
+        internal void RefreshModelsOnNextTick() => _modelTimer = 0f;
 
         /// <summary>Результат действия панели попапа показывается той же строкой «СЕЙЧАС».</summary>
         public void Report(CnActionResult result) => Show(result);

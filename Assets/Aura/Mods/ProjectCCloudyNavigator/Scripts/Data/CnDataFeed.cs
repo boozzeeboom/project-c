@@ -19,11 +19,14 @@ using ProjectC.Equipment;
 using ProjectC.Factions;
 using ProjectC.Items;
 using ProjectC.Items.Client;
+using ProjectC.Items.Dto;
+using ProjectC.Items.Network;
 using ProjectC.Knowledge;
 using ProjectC.Localization;
 using ProjectC.Player;
 using ProjectC.Quests;
 using ProjectC.Quests.Client;
+using ProjectC.Quests.Dto;
 using ProjectC.Quests.UI;
 using ProjectC.Reputation;
 using ProjectC.Ship;
@@ -31,6 +34,7 @@ using ProjectC.Ship.Key;
 using ProjectC.Skills;
 using ProjectC.Stats;
 using ProjectC.Trade.Client;
+using ProjectC.Trade.Dto;
 using ProjectC.World.FloatingOrigin;
 using ProjectC.World.FloatingOrigin.Network;
 using Unity.Netcode;
@@ -233,16 +237,26 @@ namespace ProjectCCloudyNavigator.Data
     /// </summary>
     public sealed class CnDataFeed
     {
+        private const float RelationsPollInterval = 0.2f;
         private const float ShipPollInterval = 0.2f;   // как AltitudeUI / MyShipsTab в легаси
         private const float TimePollInterval = 2f;     // как легаси-календарь
         private const float LogRepeatInterval = 1f;
 
         private readonly bool _log;
 
+        private float _relationsTimer;
         private float _shipTimer;
         private float _timeTimer;
         private float _logTimer;
         private string _lastLog;
+        private bool _graphVisible;
+
+        private QuestProgressDto[] _questSnapshotRows;
+        private ContractDto[] _activeContractSnapshotRows;
+        private ContractDto[] _availableContractSnapshotRows;
+        private InventoryItemDto[] _inventorySnapshotRows;
+        private InventoryServer _inventoryServer;
+        private InventoryWorld _inventoryWorld;
 
         // Локальный игрок и его HP (источник — PlayerTarget, как RefreshHpFromNetworkVariable в легаси).
         private PlayerTarget _playerTarget;
@@ -362,9 +376,9 @@ namespace ProjectCCloudyNavigator.Data
         public CnDataFeed(bool log)
         {
             _log = log;
-            quests = new CnQuestRow[0];
-            contracts = new CnContractRow[0];
-            bagItems = new CnBagItem[0];
+            quests = System.Array.Empty<CnQuestRow>();
+            contracts = System.Array.Empty<CnContractRow>();
+            bagItems = System.Array.Empty<CnBagItem>();
             ships = new CnShipRow[0];
             factions = new CnFactionRow[0];
             npcs = new CnNpcRow[0];
@@ -383,16 +397,24 @@ namespace ProjectCCloudyNavigator.Data
         }
 
         /// <summary>Кадр окна. dt уже зажат хостом.</summary>
-        public void Tick(float dt)
+        public void Tick(float dt, bool includeGraph = true, bool includeSkillNodes = true)
         {
             ReadCharacter();
             ReadEquipment();
             ReadQuests();
             ReadContracts();
             ReadInventory();
-            ReadRelations();
-            ReadGraph();
-            ReadSkills();
+
+            _relationsTimer -= dt;
+            if (_relationsTimer <= 0f || (includeGraph && !_graphVisible))
+            {
+                _relationsTimer = RelationsPollInterval;
+                ReadRelations();
+                if (includeGraph) ReadGraph();
+            }
+            _graphVisible = includeGraph;
+
+            ReadSkills(includeSkillNodes);
 
             _shipTimer -= dt;
             if (_shipTimer <= 0f)
@@ -419,6 +441,13 @@ namespace ProjectCCloudyNavigator.Data
             if (text == _lastLog) return;
             _lastLog = text;
             Debug.Log("[CN] " + text);
+        }
+
+        internal void RefreshOnNextTick()
+        {
+            _relationsTimer = 0f;
+            _shipTimer = 0f;
+            _timeTimer = 0f;
         }
 
         /// <summary>
@@ -560,21 +589,18 @@ namespace ProjectCCloudyNavigator.Data
         private void ReadQuests()
         {
             var tracker = QuestTracker.GetOrFindInstance();
-            trackedQuestId = tracker != null ? tracker.TrackedQuestId : string.Empty;
+            string currentTrackedId = tracker != null ? tracker.TrackedQuestId : string.Empty;
+            bool trackingChanged = trackedQuestId != currentTrackedId;
+            trackedQuestId = currentTrackedId;
 
             var state = QuestClientState.Instance;
-            var snap = state != null ? state.CurrentSnapshot : null;
-            if (!snap.HasValue)
-            {
-                quests = new CnQuestRow[0];
-                return;
-            }
+            var list = state != null ? state.CurrentSnapshot?.quests : null;
+            if (ReferenceEquals(list, _questSnapshotRows) && !trackingChanged) return;
 
-            var dto = snap.Value;
-            var list = dto.quests;
+            _questSnapshotRows = list;
             if (list == null || list.Length == 0)
             {
-                quests = new CnQuestRow[0];
+                quests = System.Array.Empty<CnQuestRow>();
                 return;
             }
 
@@ -582,9 +608,10 @@ namespace ProjectCCloudyNavigator.Data
             for (int i = 0; i < list.Length; i++)
             {
                 var q = list[i];
-                var goals = q.objectives ?? new ProjectC.Quests.Dto.ObjectiveProgressDto[0];
-                var goalRows = new CnQuestGoal[goals.Length];
-                for (int g = 0; g < goals.Length; g++)
+                var goals = q.objectives;
+                var goalRows = goals == null || goals.Length == 0
+                    ? System.Array.Empty<CnQuestGoal>() : new CnQuestGoal[goals.Length];
+                for (int g = 0; g < goalRows.Length; g++)
                 {
                     var o = goals[g];
                     goalRows[g] = new CnQuestGoal
@@ -617,18 +644,7 @@ namespace ProjectCCloudyNavigator.Data
         private void ReadContracts()
         {
             var state = ContractClientState.Instance;
-            var snap = state != null ? state.CurrentSnapshot : null;
-            if (!snap.HasValue)
-            {
-                contracts = new CnContractRow[0];
-                canAcceptContracts = false;
-                secondsUntilNextTick = 0f;
-                debtAmount = 0f;
-                debtLevel = 0;
-                return;
-            }
-
-            var dto = snap.Value;
+            var dto = state != null ? state.CurrentSnapshot.GetValueOrDefault() : default;
             canAcceptContracts = dto.canAcceptContracts;
             secondsUntilNextTick = dto.secondsUntilNextTick;
             debtAmount = dto.debtAmount;
@@ -636,13 +652,18 @@ namespace ProjectCCloudyNavigator.Data
 
             var active = dto.active;
             var available = dto.available;
-            if (active == null) active = new ProjectC.Trade.Dto.ContractDto[0];
-            if (available == null) available = new ProjectC.Trade.Dto.ContractDto[0];
+            if (ReferenceEquals(active, _activeContractSnapshotRows) &&
+                ReferenceEquals(available, _availableContractSnapshotRows)) return;
 
-            var rows = new CnContractRow[active.Length + available.Length];
-            int n = 0;
-            for (int i = 0; i < active.Length; i++) rows[n++] = ProjectContract(active[i], true);
-            for (int i = 0; i < available.Length; i++) rows[n++] = ProjectContract(available[i], false);
+            _activeContractSnapshotRows = active;
+            _availableContractSnapshotRows = available;
+            int activeCount = active?.Length ?? 0;
+            int availableCount = available?.Length ?? 0;
+            int count = activeCount + availableCount;
+
+            var rows = count == 0 ? System.Array.Empty<CnContractRow>() : new CnContractRow[count];
+            for (int i = 0; i < activeCount; i++) rows[i] = ProjectContract(active[i], true);
+            for (int i = 0; i < availableCount; i++) rows[activeCount + i] = ProjectContract(available[i], false);
             contracts = rows;
         }
 
@@ -675,23 +696,22 @@ namespace ProjectCCloudyNavigator.Data
         private void ReadInventory()
         {
             var inv = InventoryClientState.Instance;
-            var snap = inv != null ? inv.CurrentSnapshot : null;
-            if (!snap.HasValue)
-            {
-                bagItems = new CnBagItem[0];
-                bagMaxSlots = 0;
-                bagLocationId = string.Empty;
-                return;
-            }
-
-            var dto = snap.Value;
+            var dto = inv != null ? inv.CurrentSnapshot.GetValueOrDefault() : default;
             bagMaxSlots = dto.maxSlots;
             bagLocationId = dto.locationId ?? string.Empty;
 
             var items = dto.items;
+            var server = InventoryServer.Instance;
+            var world = InventoryWorld.Instance;
+            if (ReferenceEquals(items, _inventorySnapshotRows) && ReferenceEquals(server, _inventoryServer) &&
+                ReferenceEquals(world, _inventoryWorld)) return;
+
+            _inventorySnapshotRows = items;
+            _inventoryServer = server;
+            _inventoryWorld = world;
             if (items == null || items.Length == 0)
             {
-                bagItems = new CnBagItem[0];
+                bagItems = System.Array.Empty<CnBagItem>();
                 return;
             }
 
@@ -917,7 +937,7 @@ namespace ProjectCCloudyNavigator.Data
                 var entries = dto.entries;
                 if (entries == null || entries.Length == 0)
                 {
-                    factions = new CnFactionRow[0];
+                    factions = System.Array.Empty<CnFactionRow>();
                 }
                 else
                 {
@@ -960,20 +980,20 @@ namespace ProjectCCloudyNavigator.Data
                     factions = rows;
                 }
             }
-            else factions = new CnFactionRow[0];
+            else factions = System.Array.Empty<CnFactionRow>();
 
             var att = NpcAttitudeClientState.Instance;
             var attSnap = att != null ? att.CurrentNpcAttitude : null;
             if (!attSnap.HasValue)
             {
-                npcs = new CnNpcRow[0];
+                npcs = System.Array.Empty<CnNpcRow>();
                 return;
             }
 
             var entriesNpc = attSnap.Value.entries;
             if (entriesNpc == null || entriesNpc.Length == 0)
             {
-                npcs = new CnNpcRow[0];
+                npcs = System.Array.Empty<CnNpcRow>();
                 return;
             }
 
@@ -1358,7 +1378,7 @@ namespace ProjectCCloudyNavigator.Data
         /// <c>SkillInputService.GetSkillForSlot</c>) и весь каталог для графов. Числа выученных/известных — из
         /// <c>SkillsClientState</c>; своего состояния окно не вводит.
         /// </summary>
-        private void ReadSkills()
+        private void ReadSkills(bool includeNodes)
         {
             var state = SkillsClientState.Instance;
             var input = SkillInputService.Instance;
@@ -1373,6 +1393,7 @@ namespace ProjectCCloudyNavigator.Data
             var known = state != null ? state.KnownSkillIds : null;
 
             ReadSkillSlots(input, learned, known);
+            if (!includeNodes) return;
 
             // Узлов столько же, сколько ассетов навыков, и меняются они только новым снапшотом —
             // пересобираем по смене набора, а не каждый кадр (семь слотов читаются всегда).

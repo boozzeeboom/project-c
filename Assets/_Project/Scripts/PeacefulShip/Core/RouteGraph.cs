@@ -35,11 +35,11 @@ namespace ProjectC.PeacefulShip.Core
         }
 
         /// <summary>
-        /// Построить точки обхода. Success = граф дал путь (может быть пустым: прямая чиста).
+        /// Построить точки обхода после проверки, что прямая занята. Success = граф дал путь.
         /// legClearGoal — проверка финального отрезка с учётом геометрии станции; null = legClear.
         /// gateValid — не закопан ли гейт; hotspot — штраф затора; paritySide — развод встречных.
         /// </summary>
-        internal static IEnumerator<object> BuildSteps(Vector3 a, Vector3 b, float y,
+        internal static IEnumerator<object> BuildDetourSteps(Vector3 a, Vector3 b, float y,
             float gateMargin, int maxWp,
             Func<Vector3, Vector3, bool> legClear, Func<Vector3, Vector3, bool> legClearGoal,
             Func<Vector3, bool> gateValid, Func<Vector3, float> hotspot,
@@ -47,13 +47,6 @@ namespace ProjectC.PeacefulShip.Core
         {
             outWaypoints.Clear();
             if (legClear == null) yield break;
-            if (sliceExpired?.Invoke() == true) yield return null;
-            if ((b - a).sqrMagnitude < 1f || legClear(a, b))
-            {
-                result.Reason = "ok-direct";
-                result.Success = true;
-                yield break;
-            }
 
             // Диски, пересекающие отрезок (по порядку от старта).
             var discs = new List<(Vector3 c, float r, float t)>(MaxDiscs + 1);

@@ -1,0 +1,516 @@
+using System.Collections.Generic;
+using System.Text;
+using ProjectC.World.Wires;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ProjectC.EditorTools.Wires
+{
+    /// <summary>
+    /// Сборка визуала сети: пролёты → ленты с запечённым провисом → чанк-меши в ассеты.
+    /// Рантайм ничего не генерирует: в сцене лежат обычные MeshRenderer'ы в локальных
+    /// координатах сети, поэтому Floating Origin двигает корень вместе с тросами. T-WIRE01.
+    ///
+    /// Почему меш, а не GPU-instancing: 2 треугольника на сегмент и один материал на тип —
+    /// это уже минимум draw call'ов; зато нет буферов инстансов, кастомных данных и хуков
+    /// ребейза. Качание и минимальная ширина — в вершинном шейдере, атрибуты запечены.
+    /// </summary>
+    public static class CableGeometryBuilder
+    {
+        public const string GeneratedRoot = "Assets/_Project/Generated/Wires";
+
+        public struct BuildStats
+        {
+            public int Runs;
+            public int Cables;
+            public int Vertices;
+            public int Triangles;
+            public int Chunks;
+            public int Skipped;
+        }
+
+        private sealed class ChunkMesh
+        {
+            public readonly List<Vector3> Vertices = new List<Vector3>();
+            public readonly List<Vector3> Normals = new List<Vector3>();
+            public readonly List<Vector2> Uv0 = new List<Vector2>();
+            public readonly List<Vector2> Uv1 = new List<Vector2>();
+            public readonly List<Color32> Colors = new List<Color32>();
+            public readonly Dictionary<CableKind, List<int>> Indices = new Dictionary<CableKind, List<int>>();
+
+            public Bounds Bounds;
+            public bool HasBounds;
+            public int Triangles;
+
+            public List<int> GetIndices(CableKind kind)
+            {
+                if (!Indices.TryGetValue(kind, out List<int> list))
+                {
+                    list = new List<int>();
+                    Indices.Add(kind, list);
+                }
+
+                return list;
+            }
+
+            public void Encapsulate(Vector3 point)
+            {
+                if (!HasBounds)
+                {
+                    Bounds = new Bounds(point, Vector3.zero);
+                    HasBounds = true;
+                }
+                else
+                {
+                    Bounds.Encapsulate(point);
+                }
+            }
+        }
+
+        private static readonly Dictionary<CableNetwork, BuildStats> StatsByInstance = new Dictionary<CableNetwork, BuildStats>();
+        private static readonly List<CableNetwork> Dirty = new List<CableNetwork>();
+        private static double _dueTime;
+
+        [InitializeOnLoadMethod]
+        private static void Init()
+        {
+            EditorApplication.update -= Tick;
+            EditorApplication.update += Tick;
+        }
+
+        public static BuildStats GetStats(CableNetwork network)
+        {
+            if (network == null) return default;
+            return StatsByInstance.TryGetValue(network, out BuildStats stats) ? stats : default;
+        }
+
+        /// <summary>Отложенная пересборка: во время перетаскивания не спамим AssetDatabase.</summary>
+        public static void MarkDirty(CableNetwork network, float delaySeconds = 0.35f)
+        {
+            if (network == null) return;
+            if (!Dirty.Contains(network)) Dirty.Add(network);
+            _dueTime = EditorApplication.timeSinceStartup + Mathf.Max(0.05f, delaySeconds);
+        }
+
+        public static void RebuildNow(CableNetwork network)
+        {
+            if (network == null) return;
+            Dirty.Remove(network);
+            Rebuild(network);
+        }
+
+        private static void Tick()
+        {
+            if (Dirty.Count == 0) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            if (EditorApplication.timeSinceStartup < _dueTime) return;
+
+            var batch = Dirty.ToArray();
+            Dirty.Clear();
+            for (int i = 0; i < batch.Length; i++)
+            {
+                if (batch[i] != null)
+                    Rebuild(batch[i]);
+            }
+        }
+
+        public static BuildStats Rebuild(CableNetwork network)
+        {
+            var stats = new BuildStats();
+            if (network == null) return stats;
+
+            if (Application.isPlaying)
+            {
+                Debug.LogWarning("[Wires] Пересборка недоступна в Play Mode.", network);
+                return stats;
+            }
+
+            if (!IsEditableInPrefabContext(network))
+            {
+                Debug.LogWarning("[Wires] Сеть лежит в префаб-ассете. Откройте префаб в Prefab Mode и пересоберите там.", network);
+                return stats;
+            }
+
+            Transform root = network.transform;
+            if (!network.IsTransformValid(out string transformError))
+                Debug.LogWarning($"[Wires] «{root.name}»: {transformError}", network);
+
+            float cell = Mathf.Max(0f, network.CellSize);
+            Vector3 downLocal = root.InverseTransformDirection(Vector3.down);
+            if (downLocal.sqrMagnitude < 1e-6f) downLocal = Vector3.down;
+            downLocal.Normalize();
+
+            var chunks = new Dictionary<Vector2Int, ChunkMesh>();
+            stats.Runs = network.RunCount;
+
+            for (int runIndex = 0; runIndex < network.RunCount; runIndex++)
+            {
+                CableRun run = network.Runs[runIndex];
+                if (run.From < 0 || run.To < 0 ||
+                    run.From >= network.AnchorCount || run.To >= network.AnchorCount)
+                {
+                    stats.Skipped++;
+                    continue;
+                }
+
+                CableProfile profile = network.GetProfile(run.Kind);
+                if (profile == null || profile.BodyMaterial == null)
+                {
+                    stats.Skipped++;
+                    continue;
+                }
+
+                CableAnchor anchorA = network.GetAnchor(run.From);
+                CableAnchor anchorB = network.GetAnchor(run.To);
+
+                Vector3 normalA = anchorA.Normal.sqrMagnitude > 1e-6f ? anchorA.Normal.normalized : Vector3.up;
+                Vector3 normalB = anchorB.Normal.sqrMagnitude > 1e-6f ? anchorB.Normal.normalized : Vector3.up;
+
+                Vector3 pointA = anchorA.Position + normalA * profile.AnchorOffset;
+                Vector3 pointB = anchorB.Position + normalB * profile.AnchorOffset;
+
+                float thickness = run.Thickness > 0f ? run.Thickness : profile.Thickness;
+                int bundle = run.Bundle > 0 ? run.Bundle : Mathf.Max(1, profile.BundleCount);
+                uint seed = run.Seed != 0u ? run.Seed : unchecked((uint)(runIndex + 1) * 2654435761u);
+
+                for (int bundleIndex = 0; bundleIndex < bundle; bundleIndex++)
+                {
+                    uint cableSeed = unchecked(seed + (uint)bundleIndex * 9781u);
+                    var rng = new System.Random(unchecked((int)cableSeed));
+
+                    Vector3 a = pointA;
+                    Vector3 b = pointB;
+                    ApplyBundleOffset(ref a, ref b, bundle, bundleIndex, profile.BundleSpread, rng);
+
+                    float chord = Vector3.Distance(a, b);
+                    if (chord < 0.05f) continue;
+
+                    float sagJitter = 1f + ((float)rng.NextDouble() * 2f - 1f) * profile.SagJitter;
+                    float sag = run.Sag > 0f ? run.Sag : chord * profile.SagRatio * sagJitter;
+                    Vector3 ctrl = CableCurve.Control(a, b, downLocal, sag);
+
+                    int segments = Mathf.Clamp(
+                        Mathf.RoundToInt(chord * profile.SegmentsPerMeter),
+                        Mathf.Max(2, profile.MinSegments),
+                        Mathf.Max(2, profile.MaxSegments));
+
+                    int stationCount = segments + 1;
+                    var centers = new Vector3[stationCount];
+                    var tangents = new Vector3[stationCount];
+                    var arc = new float[stationCount];
+
+                    centers[0] = a;
+                    tangents[0] = CableCurve.Tangent(a, ctrl, b, 0f);
+                    arc[0] = 0f;
+
+                    for (int s = 1; s < stationCount; s++)
+                    {
+                        float t = s / (float)segments;
+                        centers[s] = CableCurve.Evaluate(a, ctrl, b, t);
+                        tangents[s] = CableCurve.Tangent(a, ctrl, b, t);
+                        arc[s] = arc[s - 1] + Vector3.Distance(centers[s - 1], centers[s]);
+                    }
+
+                    Color32 color = MakeVertexColor(profile, thickness, rng);
+                    float phase = (float)rng.NextDouble();
+
+                    int cursor = 0;
+                    while (cursor < segments)
+                    {
+                        Vector3 mid = (centers[cursor] + centers[cursor + 1]) * 0.5f;
+                        Vector2Int key = CellKey(mid, cell);
+                        int end = cursor;
+                        while (end + 1 < segments)
+                        {
+                            Vector3 nextMid = (centers[end + 1] + centers[end + 2]) * 0.5f;
+                            if (CellKey(nextMid, cell) != key) break;
+                            end++;
+                        }
+
+                        AddStrip(chunks, key, run.Kind, centers, tangents, arc, segments,
+                            cursor, end + 1, color, phase);
+                        cursor = end + 1;
+                    }
+
+                    stats.Cables++;
+                }
+            }
+
+            ApplyChunks(network, chunks, ref stats);
+            StatsByInstance[network] = stats;
+            return stats;
+        }
+
+        // ============================================================
+        // Геометрия
+        // ============================================================
+
+        private static void ApplyBundleOffset(ref Vector3 a, ref Vector3 b, int bundle, int bundleIndex,
+            float spread, System.Random rng)
+        {
+            if (bundle <= 1 || spread <= 0.0001f) return;
+
+            Vector3 axis = b - a;
+            float length = axis.magnitude;
+            if (length < 1e-4f) return;
+            axis /= length;
+
+            Vector3 side = Vector3.Cross(axis, Vector3.up);
+            if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(axis, Vector3.right);
+            side.Normalize();
+            Vector3 up = Vector3.Cross(side, axis).normalized;
+
+            float angle = bundleIndex / (float)bundle * Mathf.PI * 2f + (float)rng.NextDouble() * 0.35f;
+            Vector3 offset = side * (Mathf.Cos(angle) * spread) + up * (Mathf.Sin(angle) * spread);
+            a += offset;
+            b += offset;
+        }
+
+        private static Color32 MakeVertexColor(CableProfile profile, float thickness, System.Random rng)
+        {
+            float jitter = 1f + ((float)rng.NextDouble() * 2f - 1f) * profile.TintVariation;
+            Color tint = profile.Tint;
+            float halfThickness = Mathf.Clamp01((thickness * 0.5f) / 0.25f);
+
+            return new Color32(
+                (byte)Mathf.Clamp(Mathf.RoundToInt(tint.r * jitter * 255f), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(tint.g * jitter * 255f), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(tint.b * jitter * 255f), 0, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(halfThickness * 255f), 0, 255));
+        }
+
+        private static void AddStrip(Dictionary<Vector2Int, ChunkMesh> chunks, Vector2Int key, CableKind kind,
+            Vector3[] centers, Vector3[] tangents, float[] arc, int segments,
+            int stationFrom, int stationTo, Color32 color, float phase)
+        {
+            if (!chunks.TryGetValue(key, out ChunkMesh chunk))
+            {
+                chunk = new ChunkMesh();
+                chunks.Add(key, chunk);
+            }
+
+            List<int> triangles = chunk.GetIndices(kind);
+            int baseVertex = chunk.Vertices.Count;
+
+            for (int s = stationFrom; s <= stationTo; s++)
+            {
+                float t = s / (float)segments;
+                float swayWeight = 4f * t * (1f - t);
+                Vector3 center = centers[s];
+                Vector3 tangent = tangents[s];
+
+                chunk.Vertices.Add(center);
+                chunk.Normals.Add(tangent);
+                chunk.Uv0.Add(new Vector2(arc[s], -1f));
+                chunk.Uv1.Add(new Vector2(phase, swayWeight));
+                chunk.Colors.Add(color);
+
+                chunk.Vertices.Add(center);
+                chunk.Normals.Add(tangent);
+                chunk.Uv0.Add(new Vector2(arc[s], 1f));
+                chunk.Uv1.Add(new Vector2(phase, swayWeight));
+                chunk.Colors.Add(color);
+
+                chunk.Encapsulate(center);
+            }
+
+            int stationCount = stationTo - stationFrom + 1;
+            for (int i = 0; i < stationCount - 1; i++)
+            {
+                int v0 = baseVertex + i * 2;
+                int v1 = v0 + 1;
+                int v2 = v0 + 2;
+                int v3 = v0 + 3;
+
+                triangles.Add(v0);
+                triangles.Add(v2);
+                triangles.Add(v1);
+
+                triangles.Add(v1);
+                triangles.Add(v2);
+                triangles.Add(v3);
+            }
+
+            chunk.Triangles += Mathf.Max(0, stationCount - 1) * 2;
+        }
+
+        // ============================================================
+        // Чанки и ассеты
+        // ============================================================
+
+        private static void ApplyChunks(CableNetwork network, Dictionary<Vector2Int, ChunkMesh> chunks, ref BuildStats stats)
+        {
+            Transform root = network.transform;
+            var usedKeys = new HashSet<Vector2Int>(chunks.Keys);
+
+            for (int i = root.childCount - 1; i >= 0; i--)
+            {
+                Transform child = root.GetChild(i);
+                if (!child.name.StartsWith(CableNetwork.ChunkPrefix)) continue;
+                if (!TryParseKey(child.name, out Vector2Int key) || !usedKeys.Contains(key))
+                    Object.DestroyImmediate(child.gameObject);
+            }
+
+            string folder = GeneratedRoot + "/" + SanitizeName(root.name) + "_" + network.AssetKey;
+            EditorUtility.SetDirty(network);
+
+            foreach (KeyValuePair<Vector2Int, ChunkMesh> pair in chunks)
+            {
+                ChunkMesh data = pair.Value;
+                if (data.Vertices.Count == 0) continue;
+
+                var kinds = new List<CableKind>(data.Indices.Keys);
+                kinds.Sort();
+
+                var materials = new Material[kinds.Count];
+                bool materialsOk = true;
+                for (int i = 0; i < kinds.Count; i++)
+                {
+                    CableProfile profile = network.GetProfile(kinds[i]);
+                    if (profile == null || profile.BodyMaterial == null)
+                    {
+                        materialsOk = false;
+                        break;
+                    }
+
+                    materials[i] = profile.BodyMaterial;
+                }
+
+                if (!materialsOk) continue;
+
+                string chunkName = CableNetwork.ChunkPrefix + pair.Key.x + "_" + pair.Key.y;
+                string meshPath = folder + "/" + chunkName + ".asset";
+
+                EnsureFolder(folder);
+
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+                if (mesh == null)
+                {
+                    mesh = new Mesh { name = chunkName };
+                    AssetDatabase.CreateAsset(mesh, meshPath);
+                }
+
+                FillMesh(mesh, chunkName, data, kinds);
+                EditorUtility.SetDirty(mesh);
+                AssetDatabase.SaveAssetIfDirty(mesh);
+
+                Transform chunkTransform = root.Find(chunkName);
+                if (chunkTransform == null)
+                {
+                    var go = new GameObject(chunkName);
+                    go.transform.SetParent(root, false);
+                    chunkTransform = go.transform;
+                }
+
+                chunkTransform.localPosition = Vector3.zero;
+                chunkTransform.localRotation = Quaternion.identity;
+                chunkTransform.localScale = Vector3.one;
+
+                MeshFilter filter = chunkTransform.GetComponent<MeshFilter>();
+                if (filter == null) filter = chunkTransform.gameObject.AddComponent<MeshFilter>();
+
+                MeshRenderer renderer = chunkTransform.GetComponent<MeshRenderer>();
+                if (renderer == null) renderer = chunkTransform.gameObject.AddComponent<MeshRenderer>();
+
+                filter.sharedMesh = mesh;
+                renderer.sharedMaterials = materials;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+
+                stats.Chunks++;
+                stats.Vertices += data.Vertices.Count;
+                stats.Triangles += data.Triangles;
+            }
+        }
+
+        private static void FillMesh(Mesh mesh, string meshName, ChunkMesh data, List<CableKind> kinds)
+        {
+            mesh.Clear();
+            mesh.name = meshName;
+            mesh.indexFormat = data.Vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+
+            mesh.SetVertices(data.Vertices);
+            mesh.SetNormals(data.Normals);
+            mesh.SetUVs(0, data.Uv0);
+            mesh.SetUVs(1, data.Uv1);
+            mesh.SetColors(data.Colors);
+
+            mesh.subMeshCount = kinds.Count;
+            for (int i = 0; i < kinds.Count; i++)
+                mesh.SetIndices(data.Indices[kinds[i]], MeshTopology.Triangles, i, false);
+
+            // Геометрия расширяется в шейдере (ширина + качание), поэтому границы чанка
+            // берём с запасом — иначе тросы будут отсекаться на краях экрана.
+            Bounds bounds = data.Bounds;
+            bounds.Expand(new Vector3(6f, 6f, 6f));
+            mesh.bounds = bounds;
+
+            mesh.UploadMeshData(false);
+        }
+
+        // ============================================================
+        // Утилиты
+        // ============================================================
+
+        private static Vector2Int CellKey(Vector3 local, float cell)
+        {
+            if (cell <= 0.001f) return Vector2Int.zero;
+            return new Vector2Int(Mathf.FloorToInt(local.x / cell), Mathf.FloorToInt(local.z / cell));
+        }
+
+        private static bool IsEditableInPrefabContext(CableNetwork network)
+        {
+            UnityEditor.SceneManagement.PrefabStage stage =
+                UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+
+            if (stage != null && stage.scene == network.gameObject.scene)
+                return true;
+
+            return !PrefabUtility.IsPartOfPrefabAsset(network);
+        }
+
+        private static bool TryParseKey(string chunkName, out Vector2Int key)
+        {
+            key = default;
+            string tail = chunkName.Substring(CableNetwork.ChunkPrefix.Length);
+            string[] parts = tail.Split('_');
+            if (parts.Length != 2) return false;
+            if (!int.TryParse(parts[0], out int x)) return false;
+            if (!int.TryParse(parts[1], out int z)) return false;
+            key = new Vector2Int(x, z);
+            return true;
+        }
+
+        private static string SanitizeName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "Cables";
+
+            var builder = new StringBuilder(name.Length);
+            for (int i = 0; i < name.Length; i++)
+            {
+                char ch = name[i];
+                builder.Append(char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' ? ch : '_');
+            }
+
+            return builder.Length == 0 ? "Cables" : builder.ToString();
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (string.IsNullOrEmpty(path) || AssetDatabase.IsValidFolder(path)) return;
+
+            string parent = System.IO.Path.GetDirectoryName(path);
+            if (string.IsNullOrEmpty(parent)) return;
+            parent = parent.Replace('\\', '/');
+
+            if (!AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+
+            AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
+        }
+    }
+}

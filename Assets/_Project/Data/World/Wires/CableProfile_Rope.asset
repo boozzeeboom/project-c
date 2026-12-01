@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c377097d21a961e498b853a98a8fd5b0, type: 3}
+  m_Name: CableProfile_Rope
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.Wires.CableProfile
+  BodyMaterial: {fileID: 2100000, guid: 6233fecc3427621448dba2340d7a0e1f, type: 2}
+  Thickness: 0.045
+  SagRatio: 0.08
+  SagJitter: 0.3
+  SegmentsPerMeter: 0.55
+  MinSegments: 6
+  MaxSegments: 64
+  BundleCount: 1
+  BundleSpread: 0.05
+  Tint: {r: 0.62, g: 0.5, b: 0.33, a: 1}
+  TintVariation: 0.2
+  AnchorOffset: 0.02

@@ -36,6 +36,9 @@ namespace ProjectC.World.NpcPrimum
         [Tooltip("Все ригнутые модели NPC (FBX с humanoid-аватаром). Выбор: index % length.")]
         public GameObject[] modelCatalog = Array.Empty<GameObject>();
 
+        [Tooltip("Масштаб детской модели: каталог 05_Residents нормализован к росту взрослого (T-CHAR-RES01).")]
+        [Range(0.4f, 1f)] public float childModelScale = 0.62f;
+
         [Tooltip("NpcDefinition по порядку индексов NPC (index % length, если NPC больше).")]
         public NpcDefinition[] residentDefinitions = Array.Empty<NpcDefinition>();
 

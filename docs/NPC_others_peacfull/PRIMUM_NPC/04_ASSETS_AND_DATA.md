@@ -9,6 +9,9 @@
 | Шаблон NPC | `Assets/_Project/Prefabs/NPC/PrimumCrowd/PrimumCrowdNpc_Template.prefab` |
 | `NpcDefinition` резидентов | `Assets/_Project/Quests/Data/Npcs/PrimumCrowd/primum_crowd_0001.asset` … `primum_crowd_0100.asset` |
 | Корень в сцене | `WorldScene_0_0 / WorldRoot_0_0 / PRIMUM_NPC_CROWD` (сцена одна, дублей нет) |
+| Конфиг ферм (T-FARM-NPC01) | `Assets/_Project/Data/NPC/PrimumFarmCrowdConfig.asset` |
+| `NpcDefinition` ферм | `Assets/_Project/Quests/Data/Npcs/PrimumFarmCrowd/primum_farm_0_N_NNN.asset` |
+| Корень ферм в сцене | `WorldScene_0_0 / WorldRoot_0_0 / PRIMUM_FARM_NPC_CROWD` |
 
 Скрипты: `Assets/_Project/Scripts/World/Npc/Primum/` (runtime), `Assets/_Project/Editor/Npc/` (сборка + аудит).
 
@@ -47,10 +50,17 @@
 
 ## 4. Каталог моделей
 
-- В конфиг попадают все 106 FBX из `Assets/Generated_Models_Rigged_NPC` (отсортированы по пути).
-- Модель на NPC: `index % 106` — при 100 NPC все модели разные, при 1000 — по кругу.
+- **T-FARM-NPC01 (2026-12-01):** город берёт только жителей
+  `Assets/Generated_Models_Rigged_NPC/05_Residents_EarlyOct` **без** `Farmer*` — 6 моделей
+  (ElderlyMaleCityResident, FemaleCharacterMeshBodysuit, FemaleCityResidentCoat, MalePilotCharacter,
+  MiddleAgedTownswomanAuntie, PoorElderlyMaleCityResident). Раньше в каталог попадали все 106 FBX
+  из `01_Characters` (гвардейцы, пилоты, кузнецы) — это и была «не та толпа».
+- Фермы берут 5 моделей `Farmer*` того же набора — см. `07_FARM_CROWD.md`.
+- Модель на NPC: `index % длина каталога` (город — по кругу из 6, фермы — из 5).
 - Модель **не** префаб-ребёнок шаблона, а инстанс FBX в рантайме (`Instantiate`), потому что аватар у
   каждой модели свой, а контроллер — общий. Это единственная причина, почему шаблон один.
+- `PrimumCrowdConfig.childModelScale = 0.62`: `FarmerChildCloakScarf` нормализован как взрослый
+  (T-CHAR-RES01), поэтому ребёнок уменьшается в рантайме по имени модели.
 
 ## 5. Масштабирование данных (T3+)
 

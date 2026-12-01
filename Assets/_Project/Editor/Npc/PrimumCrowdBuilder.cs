@@ -35,7 +35,8 @@ namespace ProjectC.EditorTools.Npc
         private const string MaleControllerPath = "Assets/_Project/Animation/NPC/PrimumCrowd_Male.controller";
         private const string TemplatePath = "Assets/_Project/Prefabs/NPC/PrimumCrowd/PrimumCrowdNpc_Template.prefab";
         private const string NpcFolder = "Assets/_Project/Quests/Data/Npcs/PrimumCrowd";
-        private const string ModelRoot = "Assets/Generated_Models_Rigged_NPC";
+        private const string ResidentModelRoot = "Assets/Generated_Models_Rigged_NPC/05_Residents_EarlyOct";
+        private const string FarmerModelToken = "Farmer";
         private const string WorldScenePath = "Assets/_Project/Scenes/World/WorldScene_0_0.unity";
         private const string CrowdRootName = "PRIMUM_NPC_CROWD";
 
@@ -59,11 +60,11 @@ namespace ProjectC.EditorTools.Npc
         {
             EnsureFolders();
 
-            var femaleController = CreateController(FemaleControllerPath, FemaleIdleFbx, FemaleWalkFbx);
-            var maleController = CreateController(MaleControllerPath, MaleIdleFbx, MaleWalkFbx);
-            if (femaleController == null || maleController == null)
+            // Контроллеры переиспользуются: их GUID должен быть стабилен, потому что на них
+            // ссылаются и городской, и фермерский конфиги (T-FARM-NPC01).
+            if (!EnsureSharedAssets(false, out var template, out var femaleController, out var maleController))
             {
-                Debug.LogError("[PrimumCrowdBuilder] Не найдены humanoid-клипы Kevin Iglesias — сборка остановлена.");
+                Debug.LogError("[PrimumCrowdBuilder] Не найдены humanoid-клипы/шаблон — сборка остановлена.");
                 return;
             }
 
@@ -74,7 +75,6 @@ namespace ProjectC.EditorTools.Npc
                 return;
             }
 
-            var template = CreateTemplate();
             var definitions = CreateNpcDefinitions(count, models);
 
             var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(ConfigPath);
@@ -147,6 +147,74 @@ namespace ProjectC.EditorTools.Npc
             Debug.Log($"[PrimumCrowdBuilder] {CrowdRootName} под WorldRoot_0_0 в {WorldScenePath} сохранён.");
         }
 
+        /// <summary>
+        /// T-FARM-NPC01: обновить только каталог моделей города и общие шаблон/контроллеры.
+        /// Личности (NpcDefinition) не пересоздаются — их имена и диалоги уже написаны.
+        /// </summary>
+        [MenuItem("Tools/Project C/NPC/Primum Crowd/1b) Refresh model catalog (keep definitions)", priority = 303)]
+        public static void RefreshCatalog()
+        {
+            if (!EnsureSharedAssets(false, out var template, out var female, out var male))
+            {
+                Debug.LogError("[PrimumCrowdBuilder] Не удалось собрать шаблон/контроллеры.");
+                return;
+            }
+
+            var models = CollectModels();
+            if (models.Count == 0)
+            {
+                Debug.LogError("[PrimumCrowdBuilder] Не найдено ни одной модели жителей в " + ResidentModelRoot);
+                return;
+            }
+
+            var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(ConfigPath);
+            if (config == null)
+            {
+                Debug.LogError("[PrimumCrowdBuilder] Нет конфига " + ConfigPath + " — сначала Build T1.");
+                return;
+            }
+
+            config.npcTemplate = template;
+            config.animatorControllerFemale = female;
+            config.animatorControllerMale = male;
+            config.modelCatalog = models.ToArray();
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[PrimumCrowdBuilder] Каталог города обновлён: моделей={models.Count} (без Farmer*), " +
+                      $"конфиг={ConfigPath}, личности не тронуты.");
+        }
+
+        /// <summary>
+        /// Шаблон NPC + два контроллера — общие для города и ферм (T-FARM-NPC01).
+        /// forceRebuild=false переиспользует существующие ассеты: пересоздание меняет GUID и
+        /// обнуляет ссылки в другом конфиге (город/фермы делят эти ассеты).
+        /// </summary>
+        internal static bool EnsureSharedAssets(bool forceRebuild, out GameObject template,
+            out RuntimeAnimatorController femaleController, out RuntimeAnimatorController maleController)
+        {
+            EnsureFolders();
+
+            femaleController = forceRebuild
+                ? CreateController(FemaleControllerPath, FemaleIdleFbx, FemaleWalkFbx)
+                : AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(FemaleControllerPath);
+            if (femaleController == null)
+                femaleController = CreateController(FemaleControllerPath, FemaleIdleFbx, FemaleWalkFbx);
+
+            maleController = forceRebuild
+                ? CreateController(MaleControllerPath, MaleIdleFbx, MaleWalkFbx)
+                : AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(MaleControllerPath);
+            if (maleController == null)
+                maleController = CreateController(MaleControllerPath, MaleIdleFbx, MaleWalkFbx);
+
+            template = forceRebuild ? null : AssetDatabase.LoadAssetAtPath<GameObject>(TemplatePath);
+            if (template == null && femaleController != null && maleController != null)
+                template = CreateTemplate();
+
+            return template != null && femaleController != null && maleController != null;
+        }
+
         // ---------------------------------------------------------------- контроллеры
 
         private static AnimatorController CreateController(string path, string idleFbx, string walkFbx)
@@ -194,15 +262,28 @@ namespace ProjectC.EditorTools.Npc
 
         // ---------------------------------------------------------------- модели
 
+        /// <summary>T-FARM-NPC01: каталог города — жители 05_Residents без фермерских моделей.</summary>
         private static List<GameObject> CollectModels()
+            => CollectHumanoidModels(ResidentModelRoot, path => !IsFarmerModel(path));
+
+        /// <summary>T-FARM-NPC01: фермерские модели набора 05_Residents.</summary>
+        internal static List<GameObject> CollectFarmerModels()
+            => CollectHumanoidModels(ResidentModelRoot, IsFarmerModel);
+
+        internal static bool IsFarmerModel(string path)
+            => Path.GetFileName(path).IndexOf(FarmerModelToken, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        internal static List<GameObject> CollectHumanoidModels(string root, Func<string, bool> pathFilter)
         {
             var result = new List<GameObject>();
-            var guids = AssetDatabase.FindAssets("t:Model", new[] { ModelRoot });
+            var guids = AssetDatabase.FindAssets("t:Model", new[] { root });
             var paths = new List<string>(guids.Length);
             foreach (var guid in guids)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) paths.Add(path);
+                if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) continue;
+                if (pathFilter != null && !pathFilter(path)) continue;
+                paths.Add(path);
             }
             paths.Sort(StringComparer.Ordinal);
 
@@ -434,7 +515,7 @@ namespace ProjectC.EditorTools.Npc
             return result;
         }
 
-        private static string MakeUniqueName(int index, HashSet<string> used)
+        internal static string MakeUniqueName(int index, HashSet<string> used)
         {
             for (int step = 0; step < 4000; step++)
             {

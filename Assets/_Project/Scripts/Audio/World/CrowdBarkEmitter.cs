@@ -86,7 +86,9 @@ namespace ProjectC.Audio
             if (_crowd == null && Time.time >= _nextCrowdScan)
             {
                 _nextCrowdScan = Time.time + 5f;
-                _crowd = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+                // T-FARM-NPC01: после появления фермерских директоров FindAnyObjectByType может
+                // вернуть любой из шести — городская walla обязана идти только от города.
+                _crowd = PrimumNpcCrowdDirector.CityCrowd;
             }
             if (_crowd == null) return;
 

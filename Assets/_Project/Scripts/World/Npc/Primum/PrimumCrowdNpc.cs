@@ -112,9 +112,16 @@ namespace ProjectC.World.NpcPrimum
             {
                 using var spawnSample = ModelSpawnMarker.Auto();
                 var model = Instantiate(modelPrefab, transform, false);
+                bool childModel = modelPrefab.name.IndexOf("Child", System.StringComparison.OrdinalIgnoreCase) >= 0;
                 model.name = "Visual";
                 model.transform.localPosition = Vector3.zero;
                 model.transform.localRotation = Quaternion.identity;
+                // T-FARM-NPC01: FarmerChildCloakScarf нормализован как взрослый (T-CHAR-RES01) —
+                // уменьшаем только детские модели, чтобы ребёнок не был с взрослого роста.
+                if (config.childModelScale > 0f && childModel)
+                {
+                    model.transform.localScale = Vector3.one * config.childModelScale;
+                }
                 _visual = model.transform;
                 _animator = model.GetComponentInChildren<Animator>(true);
             }

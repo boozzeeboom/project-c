@@ -11,7 +11,8 @@ namespace ProjectC.World.NpcPrimum
     /// Директор пилотной толпы PRIMUM.
     ///
     ///  • живёт в сцене на объекте PRIMUM_NPC_CROWD (ребёнок WorldRoot_0_0);
-    ///  • собирает дома по HouseMarker (группировка по houseId) и выдаёт резидентов ≤ maxResidentsPerHouse;
+    ///  • город: собирает дома по HouseMarker (группировка по houseId) и выдаёт резидентов ≤ maxResidentsPerHouse;
+    ///  • фермы (T-FARM-NPC01): якоря-точки на навмешах пяти ферм, ёмкость 1, свой контейнер на ферму;
     ///  • спавнит NPC батчами по бюджету времени и тикает их по фазовому расписанию с кадровым бюджетом;
     ///  • следит за сдвигом WorldRoot_0_0 (Floating Origin) и пере-выдаёт агентам цели.
     ///
@@ -36,8 +37,35 @@ namespace ProjectC.World.NpcPrimum
             T10000 = 10000
         }
 
+        /// <summary>Источник якорей толпы: дома города (HouseMarker) или навмеши пяти ферм.</summary>
+        public enum CrowdZoneKind
+        {
+            City = 0,
+            Farm = 1
+        }
+
+        /// <summary>T-FARM-NPC01: одна ферма — корень (для границ) и сколько жителей на ней держать.</summary>
+        [System.Serializable]
+        public sealed class FarmCrowdZone
+        {
+            [Tooltip("ID зоны: farm_0_0 … farm_0_4 (логи, имена контейнеров, npcId определений).")]
+            public string zoneId = "farm_0_0";
+
+            [Tooltip("Корень фермы — ребёнок Primum_farms. По его рендерерам снимаются границы якорей.")]
+            public Transform farmRoot;
+
+            [Min(1)] public int targetCount = 12;
+        }
+
         [Header("Конфиг")]
         [SerializeField] private PrimumCrowdConfig config;
+
+        [Header("Зона")]
+        [Tooltip("City — дома города; Farm — якоря на навмешах пяти ферм (farmZones).")]
+        [SerializeField] private CrowdZoneKind zoneKind = CrowdZoneKind.City;
+
+        [Tooltip("Работает только при zoneKind = Farm.")]
+        [SerializeField] private FarmCrowdZone[] farmZones = System.Array.Empty<FarmCrowdZone>();
 
         [Header("Стресс-тест")]
         [Tooltip("Размер толпы. Config = targetCount из конфига. Переключение в Play Mode пере-спавнит толпу.")]
@@ -58,6 +86,9 @@ namespace ProjectC.World.NpcPrimum
         private const string WorldRootName = "WorldRoot_0_0";
         private const string ContainerName = "Residents";
 
+        /// <summary>ID единственной зоны городской толпы (контейнер называется просто Residents).</summary>
+        private const string DefaultZoneId = "city";
+
         /// <summary>Радиус рассева «уличной толпы» вокруг дома, м.</summary>
         private const float StreetScatterRadius = 22f;
 
@@ -74,9 +105,11 @@ namespace ProjectC.World.NpcPrimum
         {
             public string houseId;
             public string chunkId;
+            public string zoneId;
             public Vector3 center;
             public int markers;
             public int residents;
+            public int capacity;
         }
 
         private readonly List<PrimumCrowdNpc> _npcs = new List<PrimumCrowdNpc>();
@@ -88,6 +121,7 @@ namespace ProjectC.World.NpcPrimum
 
         private Transform _worldRoot;
         private Transform _cameraTransform;
+        private readonly Dictionary<string, Transform> _containers = new Dictionary<string, Transform>();
         private SpringArmCamera _cameraRig;
         private string _cameraLodSource = string.Empty;
         private Transform _container;
@@ -122,12 +156,41 @@ namespace ProjectC.World.NpcPrimum
         public int HousesUsed => _housesUsed;
         public PrimumCrowdConfig Config => config;
         public CrowdTier Tier => tier;
+        public CrowdZoneKind Zone => zoneKind;
+
+        /// <summary>T-FARM-NPC01: все живые директора толпы (город + фермы) — для аудио и отладки.</summary>
+        public static readonly List<PrimumNpcCrowdDirector> Instances = new List<PrimumNpcCrowdDirector>();
+
+        /// <summary>Городской директор (zoneKind = City) или null. Аудио города обязано брать его,
+        /// иначе FindAnyObjectByType после появления ферм может вернуть фермерского директора.</summary>
+        public static PrimumNpcCrowdDirector CityCrowd
+        {
+            get
+            {
+                for (int i = 0; i < Instances.Count; i++)
+                {
+                    var director = Instances[i];
+                    if (director != null && director.zoneKind == CrowdZoneKind.City) return director;
+                }
+                return null;
+            }
+        }
 
         /// <summary>Целевое число NPC: tier → ручное переопределение → конфиг.</summary>
         public int TargetCount
         {
             get
             {
+                // Фермы не используют стресс-тиры: цель — сумма целей пяти зон.
+                if (zoneKind == CrowdZoneKind.Farm)
+                {
+                    int sum = 0;
+                    if (farmZones != null)
+                        for (int i = 0; i < farmZones.Length; i++)
+                            if (farmZones[i] != null) sum += Mathf.Max(0, farmZones[i].targetCount);
+                    if (sum > 0) return sum;
+                }
+
                 if (tier != CrowdTier.Config) return (int)tier;
                 if (overrideTargetCount > 0) return overrideTargetCount;
                 return config != null ? config.targetCount : 0;
@@ -156,15 +219,21 @@ namespace ProjectC.World.NpcPrimum
         private void Awake()
         {
             _worldRoot = ResolveWorldRoot();
-            _container = transform.Find(ContainerName);
-            if (_container == null)
-            {
-                var go = new GameObject(ContainerName);
-                go.transform.SetParent(transform, false);
-                _container = go.transform;
-            }
+            // У ферм контейнеры создаются по зонам (Residents_<zoneId>); пустой городской
+            // Residents в корне фермерской толпы не нужен.
+            if (zoneKind == CrowdZoneKind.City) _container = EnsureContainer(DefaultZoneId);
             if (_worldRoot != null) _lastWorldRootPosition = _worldRoot.position;
             _appliedTier = tier;
+        }
+
+        private void OnEnable()
+        {
+            if (!Instances.Contains(this)) Instances.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            Instances.Remove(this);
         }
 
         private void Start()
@@ -238,7 +307,7 @@ namespace ProjectC.World.NpcPrimum
             // получают localPosition ~40 км (Floating Origin двигает только корень сцены), и
             // humanoid-скиннинг дрожит: замер 5.7 мм рывков вершин за кадр против 1.45 мм при
             // маленьких локальных координатах. Мировые позиции NPC при этом не меняются.
-            PlaceContainerAtHouses();
+            PlaceContainers();
 
             int target = TargetCount;
             if (target <= 0) { _spawning = false; yield break; }
@@ -260,8 +329,8 @@ namespace ProjectC.World.NpcPrimum
             var budget = new System.Diagnostics.Stopwatch();
 
             if (logStats)
-                Debug.Log($"[PrimumCrowd] spawn start: target={target} tier={tier} houses={_houses.Count} " +
-                          $"cap={_houses.Count * config.maxResidentsPerHouse} intervalScale={intervalScale:F2}");
+                Debug.Log($"[PrimumCrowd] spawn start: target={target} zone={zoneKind} tier={tier} " +
+                          $"anchors={_houses.Count} cap={TotalCapacity()} intervalScale={intervalScale:F2}");
 
             while (spawned < target)
             {
@@ -273,7 +342,7 @@ namespace ProjectC.World.NpcPrimum
                 {
                     inBatch++;
 
-                    if (!TryPlace(ref houseCursor, houseOrder, out var houseId, out var chunkId,
+                    if (!TryPlace(ref houseCursor, houseOrder, out var houseId, out var chunkId, out var zoneId,
                                   out var homeCenter, out var finalSpawn))
                     {
                         _spawnFailed++;
@@ -292,7 +361,7 @@ namespace ProjectC.World.NpcPrimum
                     var definition = (defs != null && defs.Length > 0) ? defs[spawned % defs.Length] : null;
                     var controller = ResolveController(model);
 
-                    var go = Instantiate(config.npcTemplate, _container, false);
+                    var go = Instantiate(config.npcTemplate, EnsureContainer(zoneId), false);
                     go.name = definition != null && !string.IsNullOrEmpty(definition.npcId)
                         ? (spawned < (defs != null ? defs.Length : 0) ? definition.npcId : definition.npcId + "_" + spawned.ToString("D5"))
                         : "primum_crowd_" + spawned.ToString("D5");
@@ -338,10 +407,11 @@ namespace ProjectC.World.NpcPrimum
         /// рассев вокруг случайного дома (иначе все лишние встают в один центр навмеша).
         /// </summary>
         private bool TryPlace(ref int houseCursor, List<string> houseOrder, out string houseId, out string chunkId,
-                              out Vector3 homeCenter, out Vector3 spawnPos)
+                              out string zoneId, out Vector3 homeCenter, out Vector3 spawnPos)
         {
             houseId = string.Empty;
             chunkId = string.Empty;
+            zoneId = DefaultZoneId;
             homeCenter = Vector3.zero;
             spawnPos = Vector3.zero;
             if (houseOrder == null || houseOrder.Count == 0) return false;
@@ -352,7 +422,8 @@ namespace ProjectC.World.NpcPrimum
                 if (houseCursor >= count) houseCursor = 0;
                 string candidateId = houseOrder[houseCursor++];
                 var aggregate = _houses[candidateId];
-                if (aggregate.residents >= config.maxResidentsPerHouse) continue;
+                int capacity = CapacityOf(aggregate);
+                if (aggregate.residents >= capacity) continue;
 
                 // Первый резидент встаёт у самого дома, следующие — в радиусе ResidentScatterRadius:
                 // без этого 2–4 жителя одного дома спавнятся в одну точку навмеша и стоят стопкой.
@@ -365,7 +436,7 @@ namespace ProjectC.World.NpcPrimum
                 if (!sampled)
                 {
                     // Дом не стоит на навмеше: закрываем его ёмкость и идём дальше.
-                    aggregate.residents = config.maxResidentsPerHouse;
+                    aggregate.residents = capacity;
                     _houses[candidateId] = aggregate;
                     continue;
                 }
@@ -377,6 +448,7 @@ namespace ProjectC.World.NpcPrimum
 
                 houseId = candidateId;
                 chunkId = aggregate.chunkId;
+                zoneId = string.IsNullOrEmpty(aggregate.zoneId) ? DefaultZoneId : aggregate.zoneId;
                 homeCenter = centerWorld;
                 spawnPos = pos;
                 return true;
@@ -392,6 +464,7 @@ namespace ProjectC.World.NpcPrimum
 
                 houseId = key;
                 chunkId = aggregate.chunkId;
+                zoneId = string.IsNullOrEmpty(aggregate.zoneId) ? DefaultZoneId : aggregate.zoneId;
                 homeCenter = centerWorld;
                 spawnPos = pos;
                 return true;
@@ -399,6 +472,9 @@ namespace ProjectC.World.NpcPrimum
 
             return false;
         }
+
+        private int CapacityOf(HouseAggregate aggregate)
+            => aggregate.capacity > 0 ? aggregate.capacity : Mathf.Max(1, config.maxResidentsPerHouse);
 
         private RuntimeAnimatorController ResolveController(GameObject model)
         {
@@ -446,6 +522,12 @@ namespace ProjectC.World.NpcPrimum
         /// <summary>Центр дома хранится В ЛОКАЛЬНЫХ координатах WorldRoot_0_0, не в мировых.</summary>
         private void BuildHouseIndex()
         {
+            if (zoneKind == CrowdZoneKind.Farm)
+            {
+                BuildFarmAnchorIndex();
+                return;
+            }
+
             _houses.Clear();
             _residentsByHouse.Clear();
             _housesUsed = 0;
@@ -468,9 +550,11 @@ namespace ProjectC.World.NpcPrimum
                     {
                         houseId = m.houseId,
                         chunkId = m.chunkId,
+                        zoneId = DefaultZoneId,
                         center = markerLocal,
                         markers = 1,
-                        residents = 0
+                        residents = 0,
+                        capacity = Mathf.Max(1, config.maxResidentsPerHouse)
                     };
                 }
             }
@@ -488,6 +572,64 @@ namespace ProjectC.World.NpcPrimum
         }
 
         /// <summary>
+        /// T-FARM-NPC01: якоря ферм — детерминированные точки на навмеше в границах каждой фермы.
+        /// Ёмкость якоря 1, поэтому NPC расходятся по площади и не встают стопкой, как было бы
+        /// при нескольких резидентах на одну точку.
+        /// </summary>
+        private void BuildFarmAnchorIndex()
+        {
+            _houses.Clear();
+            _residentsByHouse.Clear();
+            _housesUsed = 0;
+
+            if (farmZones == null || farmZones.Length == 0)
+            {
+                Debug.LogError("[PrimumCrowd] zoneKind=Farm, но farmZones пуст — спавнить негде.");
+                return;
+            }
+
+            var anchors = new List<Vector3>();
+            int total = 0;
+
+            for (int z = 0; z < farmZones.Length; z++)
+            {
+                var zone = farmZones[z];
+                if (zone == null || zone.farmRoot == null)
+                {
+                    Debug.LogWarning($"[PrimumCrowd] ферма #{z}: zoneId='{(zone != null ? zone.zoneId : "null")}' без farmRoot — пропущена.");
+                    continue;
+                }
+
+                string zoneId = string.IsNullOrEmpty(zone.zoneId) ? zone.farmRoot.name : zone.zoneId;
+                int target = Mathf.Max(1, zone.targetCount);
+                int seed = StableHash(zoneId) ^ 0x5F356495;
+                int found = PrimumCrowdAnchorSampler.SampleFarmAnchors(zone.farmRoot, target, seed, anchors);
+
+                for (int i = 0; i < anchors.Count; i++)
+                {
+                    string anchorId = $"{zoneId}_a{i:D3}";
+                    _houses[anchorId] = new HouseAggregate
+                    {
+                        houseId = anchorId,
+                        chunkId = zoneId,
+                        zoneId = zoneId,
+                        center = ToWorldRootLocal(anchors[i]),
+                        markers = 1,
+                        residents = 0,
+                        capacity = 1
+                    };
+                }
+
+                total += anchors.Count;
+                if (found < target)
+                    Debug.LogWarning($"[PrimumCrowd] {zoneId}: якорей {found}/{target} — навмеш фермы не даёт разнести больше.");
+            }
+
+            if (logStats)
+                Debug.Log($"[PrimumCrowd] farm anchors: zones={farmZones.Length} anchors={total} target={TargetCount}.");
+        }
+
+        /// <summary>
         /// Мировая точка центра дома на текущий момент. Кэшировать её нельзя: Floating Origin сдвигает
         /// WorldRoot_0_0 (~40 км на первом кадре игры) вместе с запечённым навмешем, поэтому мировые
         /// координаты, снятые на старте спавна, через кадр указывают в пустоту и NavMesh.SamplePosition
@@ -497,36 +639,64 @@ namespace ProjectC.World.NpcPrimum
             => _worldRoot != null ? _worldRoot.TransformPoint(localCenter) : localCenter;
 
         /// <summary>
-        /// T-JITTER-NPC (29.11): контейнер толпы выносится в корень сцены мира и ставится пивотом в
-        /// центр домов. Корень сцены Floating Origin сдвигает как и остальные корни, поэтому NPC
-        /// остаются в мире, но их localPosition маленькие и после сдвига. Без этого они ~40 км,
+        /// T-JITTER-NPC (29.11): контейнеры толпы выносятся в корень сцены мира и ставятся пивотом
+        /// в центр своих якорей. Корень сцены Floating Origin сдвигает как и остальные корни, поэтому
+        /// NPC остаются в мире, но их localPosition маленькие и после сдвига. Без этого они ~40 км,
         /// и humanoid-скиннинг дрожит (замер в NpcRenderLocalizer).
+        /// T-FARM-NPC01: у каждой фермы свой контейнер — иначе пивот пяти ферм был бы в километрах
+        /// от NPC и вернул бы то же дрожание.
         /// </summary>
-        private void PlaceContainerAtHouses()
+        private void PlaceContainers()
         {
-            if (_container == null || _houses.Count == 0) return;
+            if (_houses.Count == 0) return;
 
-            // T-JITTER-NPC (29.11): контейнер обязан быть КОРНЕМ сцены мира. Под WorldRoot_0_0 в
-            // цепочке меша остаётся трансформ на -40 км (сюда его ставит Floating Origin), и
-            // человекоидный скиннинг начинает дрожать: замер — 5.7 мм рывков вершин за кадр против
-            // 1.45 мм, когда предки рядом с origin. Корень сцены FO сдвигает наравне с остальными
-            // корнями, поэтому толпа по-прежнему едет вместе с миром.
-            if (_container.parent != null)
-            {
-                var worldScene = _worldRoot != null ? _worldRoot.gameObject.scene : gameObject.scene;
-                _container.SetParent(null, true);
-                if (worldScene.IsValid() && _container.gameObject.scene != worldScene)
-                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_container.gameObject, worldScene);
-            }
-
-            Vector3 sum = Vector3.zero;
-            int count = 0;
+            var sums = new Dictionary<string, Vector3>();
+            var counts = new Dictionary<string, int>();
             foreach (var house in _houses.Values)
             {
-                sum += HouseCenterWorld(house.center);
-                count++;
+                string zone = string.IsNullOrEmpty(house.zoneId) ? DefaultZoneId : house.zoneId;
+                sums.TryGetValue(zone, out var sum);
+                counts.TryGetValue(zone, out var count);
+                sums[zone] = sum + HouseCenterWorld(house.center);
+                counts[zone] = count + 1;
             }
-            if (count > 0) _container.position = sum / count;
+
+            foreach (var kv in sums)
+            {
+                var container = EnsureContainer(kv.Key);
+                ParentContainerToSceneRoot(container);
+                container.position = kv.Value / Mathf.Max(1, counts[kv.Key]);
+            }
+        }
+
+        /// <summary>Контейнер зоны: город — `Residents`, ферма — `Residents_&lt;zoneId&gt;`.</summary>
+        private Transform EnsureContainer(string zoneId)
+        {
+            string key = string.IsNullOrEmpty(zoneId) || zoneId == DefaultZoneId
+                ? ContainerName
+                : ContainerName + "_" + zoneId;
+
+            if (_containers.TryGetValue(key, out var existing) && existing != null) return existing;
+
+            existing = transform.Find(key);
+            if (existing == null)
+            {
+                var go = new GameObject(key);
+                go.transform.SetParent(transform, false);
+                existing = go.transform;
+            }
+
+            _containers[key] = existing;
+            if (_container == null) _container = existing;
+            return existing;
+        }
+
+        private void ParentContainerToSceneRoot(Transform container)
+        {
+            var worldScene = _worldRoot != null ? _worldRoot.gameObject.scene : gameObject.scene;
+            if (container.parent != null) container.SetParent(null, true);
+            if (worldScene.IsValid() && container.gameObject.scene != worldScene)
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(container.gameObject, worldScene);
         }
 
         private Vector3 ToWorldRootLocal(Vector3 worldPosition)
@@ -537,6 +707,12 @@ namespace ProjectC.World.NpcPrimum
             var order = new List<string>(_houses.Keys);
             order.Sort((a, b) =>
             {
+                // T-FARM-NPC01: сначала зона — в логах спавна видно, что фермы идут блоками.
+                _houses.TryGetValue(a, out var aa);
+                _houses.TryGetValue(b, out var bb);
+                int zone = string.CompareOrdinal(aa.zoneId ?? string.Empty, bb.zoneId ?? string.Empty);
+                if (zone != 0) return zone;
+
                 int ha = StableHash(a), hb = StableHash(b);
                 if (ha != hb) return ha.CompareTo(hb);
                 return string.CompareOrdinal(a, b);
@@ -715,7 +891,15 @@ namespace ProjectC.World.NpcPrimum
 
             Debug.Log($"[PrimumCrowd] spawned={_npcs.Count} target={TargetCount} tier={tier} houses={_houses.Count} " +
                       $"housesUsed={_housesUsed} samplesFailed={_spawnFailed} maxPerHouse={maxPerHouse} (house='{maxHouse}') " +
-                      $"cap={_houses.Count * config.maxResidentsPerHouse}");
+                      $"cap={TotalCapacity()}");
+        }
+
+        /// <summary>Суммарная ёмкость якорей (дом × maxResidentsPerHouse, ферма × 1).</summary>
+        private int TotalCapacity()
+        {
+            int capacity = 0;
+            foreach (var house in _houses.Values) capacity += CapacityOf(house);
+            return capacity;
         }
     }
 }

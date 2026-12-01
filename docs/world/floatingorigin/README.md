@@ -28,6 +28,7 @@
 | Сейвы при сдвиге (кумулятив, restore) | `PERSIST01_REBASE_AWARE_RESTORE.md`, `05A_PLAYER_GLOBAL_PERSISTENCE.md` |
 | Фиксы сдвига (что едет с миром) | `06CZ`, `06DA`, `06DB`, `06DC`, `06DD`, `06DF`, `06DG`, `07A`, `07B`, `07C`, `07E`, `07F`, `08A`, `08B`, `08D`, `09G`, `09K`, `09L`, `09M` |
 | Авторебейс | `09B_AUTO_REBASE_IMPLEMENTATION.md` |
+| Навмеши PRIMUM (город, 5 ферм) | `09U_PRIMUM_NAV_CITY_FRAME.md`, `09V_PRIMUM_FARMS_NAV.md` |
 | Спавн/спасение/посадка | `09D_RESCUE_POINT_VOID.md`, `09F_SPAWN_ANCHOR_FIELD.md`, `09H_BOARD_AFTER_RESTART.md`, `09H_BOARD_FREEZE_FIX.md`, `09J_SPAWN_FRAME_EXTENT.md`, `09N_RESCUE_TO_DEFAULT_SPAWN.md`, `07H_SEATED_PLAYER_INPUT_GATE.md` |
 | Корабли: почему rebind в полёте отказывает, что дальше | `08C_SHIP_ADAPTER_DESIGN.md` (включая свёртку 07I/07J) |
 | Фундамент (ядро, транспорт, адаптеры, спавн, сцены) | `01_AUDIT_AND_SOURCES.md`, `02_FOUNDATION_IMPLEMENTATION.md`, `03_BOUNDARY_REVIEW.md`, `04A`–`04I`, `05B`–`05E` |

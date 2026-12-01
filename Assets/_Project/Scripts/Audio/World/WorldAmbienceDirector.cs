@@ -388,7 +388,8 @@ namespace ProjectC.Audio
                 ? _listener.gameObject.name + " @ " + _listener.transform.position.ToString("F0")
                 : "<none>";
             int crowdAlive = 0;
-            PrimumNpcCrowdDirector crowd = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+            // T-FARM-NPC01: только город — иначе диагностика и walla считают фермеров.
+            PrimumNpcCrowdDirector crowd = PrimumNpcCrowdDirector.CityCrowd;
             if (crowd != null) crowdAlive = crowd.AliveCount;
 
             Debug.Log("[WorldAmbience] diag: listener=" + listenerInfo +
@@ -507,7 +508,8 @@ namespace ProjectC.Audio
         {
             if (_crowdDirector == null)
             {
-                _crowdDirector = FindAnyObjectByType<PrimumNpcCrowdDirector>();
+                // T-FARM-NPC01: городская walla — только городская толпа (см. CrowdBarkEmitter).
+                _crowdDirector = PrimumNpcCrowdDirector.CityCrowd;
                 if (_crowdDirector == null) return;
             }
 

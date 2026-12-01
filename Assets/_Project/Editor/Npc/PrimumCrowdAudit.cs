@@ -64,7 +64,8 @@ namespace ProjectC.EditorTools.Npc
                           $"моделей={config.modelCatalog.Length} определений={config.residentDefinitions.Length} " +
                           $"пустых={nullDefs}");
             sb.AppendLine($"[config] template={(config.npcTemplate != null ? config.npcTemplate.name : "NULL")} " +
-                          $"female={config.animatorControllerFemale?.name ?? "NULL"} male={config.animatorControllerMale?.name ?? "NULL"}");
+                          $"female={(config.animatorControllerFemale != null ? config.animatorControllerFemale.name : "NULL")} " +
+                          $"male={(config.animatorControllerMale != null ? config.animatorControllerMale.name : "NULL")}");
 
             int crowdInDb = 0;
             var guids = AssetDatabase.FindAssets("t:QuestDatabase");

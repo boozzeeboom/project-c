@@ -6126,11 +6126,14 @@ Transform:
   - {fileID: 1606271365}
   - {fileID: 1321687947}
   - {fileID: 297030619}
-  - {fileID: 1638494541}
-  - {fileID: 1656927026}
-  - {fileID: 226542066}
   - {fileID: 1207321146}
   - {fileID: 1127772981}
+  - {fileID: 1107821052}
+  - {fileID: 1349844144}
+  - {fileID: 1076337552}
+  - {fileID: 17204794}
+  - {fileID: 912560468}
+  - {fileID: 2102540222}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &14177346
@@ -7157,6 +7160,70 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 17118919}
   m_Mesh: {fileID: 4300000, guid: 1b03dc52d701764439fa8cc5f0577137, type: 2}
+--- !u!1 &17204793
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 17204794}
+  - component: {fileID: 17204795}
+  m_Layer: 8
+  m_Name: PrimumFarmNavFrame_0_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &17204794
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 17204793}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 46743, y: 2303, z: 35365}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &17204795
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 17204793}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 447.76562, y: 212.1416, z: 135.67188}
+  m_Center: {x: 0, y: 0, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.3
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: c7e990ad5c003794498f635f1bc7437e, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1001 &17210592
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -104925,9 +104992,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 226542065}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.71128285, z: -0, w: 0.7029059}
-  m_LocalPosition: {x: 46778.7, y: 1904.8403, z: 36446.8}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0.70066786, z: -0, w: 0.7134877}
+  m_LocalPosition: {x: -30.054987, y: -6.969999, z: 47.85566}
+  m_LocalScale: {x: 0.013352506, y: 0.011686888, z: 0.0043906807}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 254183894}
@@ -104937,7 +105004,7 @@ Transform:
   - {fileID: 582770093}
   - {fileID: 582018072}
   - {fileID: 1418807351}
-  m_Father: {fileID: 14177345}
+  m_Father: {fileID: 2146299375}
   m_LocalEulerAnglesHint: {x: 0, y: 90.679, z: 0}
 --- !u!114 &226542067
 MonoBehaviour:
@@ -438407,6 +438474,70 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 911970828}
   m_Mesh: {fileID: 4300000, guid: 1b03dc52d701764439fa8cc5f0577137, type: 2}
+--- !u!1 &912560467
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 912560468}
+  - component: {fileID: 912560469}
+  m_Layer: 8
+  m_Name: PrimumFarmNavFrame_0_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &912560468
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912560467}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 46802, y: 1900, z: 36454}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &912560469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 912560467}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 327.67188, y: 213.05322, z: 329.3125}
+  m_Center: {x: 0, y: 0, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.3
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: fa01d999e8aa22148b0226225ea1422e, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!4 &912639107 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3955003103682987020, guid: a2dc55f89b504c844a047d7f6a200e27, type: 3}
@@ -1208479,6 +1208610,70 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e99fc18e1bb83304c87397507671b3eb, type: 3}
+--- !u!1 &1076337551
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1076337552}
+  - component: {fileID: 1076337553}
+  m_Layer: 8
+  m_Name: PrimumFarmNavFrame_0_4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1076337552
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1076337551}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 47714, y: 1878, z: 34882}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1076337553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1076337551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 484.96094, y: 208.97217, z: 232.03125}
+  m_Center: {x: 0, y: 0, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.3
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: e61f8371a7530964282808107915a69e, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1 &1076467581
 GameObject:
   m_ObjectHideFlags: 0
@@ -1226204,6 +1226399,70 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a2dc55f89b504c844a047d7f6a200e27, type: 3}
+--- !u!1 &1107821051
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1107821052}
+  - component: {fileID: 1107821053}
+  m_Layer: 8
+  m_Name: PrimumFarmNavFrame_0_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1107821052
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1107821051}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 45402, y: 2476, z: 39554}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1107821053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1107821051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 496.53906, y: 287.2749, z: 677.2656}
+  m_Center: {x: 0, y: 0, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.3
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: f2587135194c6fb4bbccaaad05c32954, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1 &1107851082
 GameObject:
   m_ObjectHideFlags: 0
@@ -1277193,6 +1277452,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.NpcPrimum.PrimumNpcCrowdDirector
   config: {fileID: 11400000, guid: 2b2de4c328f28fb4cae8d89c07e9c5da, type: 2}
+  zoneKind: 0
+  farmZones: []
   tier: 100
   overrideTargetCount: 0
   spawnBudgetMs: 4
@@ -1298594,6 +1298855,7 @@ GameObject:
   - component: {fileID: 1266341966}
   - component: {fileID: 1266341969}
   - component: {fileID: 1266341970}
+  - component: {fileID: 1266341971}
   m_Layer: 0
   m_Name: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F 0_0"
   m_TagString: Untagged
@@ -1298793,6 +1299055,26 @@ MonoBehaviour:
   _sourceId: 837a3910185f2b9478ce71df025ccc7c:1266341961:0
   _frameId: 0
   _activateWhenReady: 0
+--- !u!114 &1266341971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1266341961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 0
+  m_AffectedAgents: ffffffff
 --- !u!1001 &1266808429
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1330225,6 +1330507,70 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.6047504, y: 1.41, z: 0.25}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1349844143
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1349844144}
+  - component: {fileID: 1349844145}
+  m_Layer: 8
+  m_Name: PrimumFarmNavFrame_0_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1349844144
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349844143}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 45303, y: 2269, z: 37606}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1349844145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1349844143}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 209.20312, y: 233.84326, z: 138.79688}
+  m_Center: {x: 0, y: 0, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.3
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 3f96d0b648420844d85cbdfc3b9678a4, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1001 &1349857457
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1468439,14 +1468785,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1638494540}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0.9999951, z: -0, w: 0.0031416405}
+  m_LocalPosition: {x: 176.2913, y: -29.231653, z: 530.9021}
+  m_LocalScale: {x: 0.004389828, y: 0.011686888, z: 0.013360396}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 916406902}
   - {fileID: 1160511348}
-  m_Father: {fileID: 14177345}
+  m_Father: {fileID: 2146299375}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1638573263
 GameObject:
@@ -1477255,9 +1477601,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1656927025}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.46121645, z: -0, w: 0.88728774}
-  m_LocalPosition: {x: 46786.586, y: 2307.856, z: 35374.016}
-  m_LocalScale: {x: 0.99999976, y: 1, z: 0.99999964}
+  m_LocalRotation: {x: -0, y: -0.8858343, z: -0, w: 0.46400166}
+  m_LocalPosition: {x: -30.060017, y: -2.2600005, z: 62.190044}
+  m_LocalScale: {x: 0.008036255, y: 0.011686888, z: 0.0056113144}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1225800088}
@@ -1477266,7 +1477612,7 @@ Transform:
   - {fileID: 1385991074}
   - {fileID: 1910541103}
   - {fileID: 1362946564}
-  m_Father: {fileID: 14177345}
+  m_Father: {fileID: 2146299375}
   m_LocalEulerAnglesHint: {x: 0, y: 54.931, z: 0}
 --- !u!114 &1656927027
 MonoBehaviour:
@@ -1701550,6 +1701896,74 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.0033333334, y: 0.010000005, z: 0.027599975}
   m_Center: {x: 0.21609804, y: 0.1185, z: 0.16593182}
+--- !u!1 &2102540221
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2102540222}
+  - component: {fileID: 2102540223}
+  m_Layer: 0
+  m_Name: PRIMUM_FARM_NPC_CROWD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2102540222
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2102540221}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 46351.074, y: 2176.769, z: 36808.43}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 14177345}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2102540223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2102540221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71d2b4fae528f494fbb69bccc7ea6afc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.NpcPrimum.PrimumNpcCrowdDirector
+  config: {fileID: 11400000, guid: 40ec86d878cb72d4386d40896a209584, type: 2}
+  zoneKind: 1
+  farmZones:
+  - zoneId: farm_0_0
+    farmRoot: {fileID: 1266341962}
+    targetCount: 24
+  - zoneId: farm_0_1
+    farmRoot: {fileID: 1177720398}
+    targetCount: 10
+  - zoneId: farm_0_2
+    farmRoot: {fileID: 226542066}
+    targetCount: 16
+  - zoneId: farm_0_3
+    farmRoot: {fileID: 1656927026}
+    targetCount: 14
+  - zoneId: farm_0_4
+    farmRoot: {fileID: 182231081}
+    targetCount: 12
+  tier: 0
+  overrideTargetCount: 0
+  spawnBudgetMs: 4
+  tickBudgetMs: 2
+  spawnOnStart: 1
+  logStats: 1
 --- !u!1 &2103114503
 GameObject:
   m_ObjectHideFlags: 0
@@ -1701561,6 +1701975,7 @@ GameObject:
   - component: {fileID: 2103114504}
   - component: {fileID: 2103114506}
   - component: {fileID: 2103114505}
+  - component: {fileID: 2103114507}
   m_Layer: 0
   m_Name: Terrain_0_0
   m_TagString: Untagged
@@ -1701644,6 +1702059,26 @@ Terrain:
   m_EnableTreesAndDetailsRayTracing: 0
   m_EnableHeightmapLODFrustumCulling: 1
   m_TreeMotionVectorModeOverride: 3
+--- !u!114 &2103114507
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2103114503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
+  m_SerializedVersion: 0
+  m_OverrideArea: 0
+  m_Area: 0
+  m_OverrideGenerateLinks: 0
+  m_GenerateLinks: 0
+  m_IgnoreFromBuild: 1
+  m_ApplyToChildren: 1
+  m_AffectedAgents: ffffffff
 --- !u!1001 &2103129844
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1717487,6 +1717922,9 @@ Transform:
   - {fileID: 1266341962}
   - {fileID: 1177720398}
   - {fileID: 182231081}
+  - {fileID: 1638494541}
+  - {fileID: 1656927026}
+  - {fileID: 226542066}
   m_Father: {fileID: 14177345}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2146370115

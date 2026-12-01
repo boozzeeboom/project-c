@@ -51,7 +51,6 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _playMarker = new("Audio.World.Play.FarmBark");
 
         private FarmBarkSite[] _sites = System.Array.Empty<FarmBarkSite>();
-        private PrimumNpcCrowdDirector _crowd;
         private AudioSource[] _sources = System.Array.Empty<AudioSource>();
         private AudioLowPassFilter[] _filters = System.Array.Empty<AudioLowPassFilter>();
         private int _cursor;
@@ -216,24 +215,32 @@ namespace ProjectC.Audio
         private bool TryPickNpc(FarmBarkSite site, out Vector3 position)
         {
             position = Vector3.zero;
-            if (_crowd == null) _crowd = FindAnyObjectByType<PrimumNpcCrowdDirector>();
-            if (_crowd == null) return false;
-
-            var npcs = _crowd.Npcs;
-            int count = npcs != null ? Mathf.Min(npcs.Count, NpcScanLimit) : 0;
-            if (count == 0) return false;
-
             Vector3 anchor = site.Anchor.position;
             float sqrRadius = site.Radius * site.Radius;
-            int start = Random.Range(0, count);
-            for (int i = 0; i < count; i++)
+
+            // T-FARM-NPC01: NPC ферм живут в своих директорах (PrimumNpcCrowdDirector.Instances).
+            // Раньше брался один FindAnyObjectByType — после появления ферм он мог вернуть
+            // городского директора, и фермерские голоса всегда падали на «из здания».
+            var directors = PrimumNpcCrowdDirector.Instances;
+            for (int d = 0; d < directors.Count; d++)
             {
-                PrimumCrowdNpc npc = npcs[(start + i) % count];
-                if (npc == null || !npc.isActiveAndEnabled) continue;
-                Vector3 npcPosition = npc.transform.position;
-                if ((npcPosition - anchor).sqrMagnitude > sqrRadius) continue;
-                position = npcPosition;
-                return true;
+                var crowd = directors[d];
+                if (crowd == null) continue;
+
+                var npcs = crowd.Npcs;
+                int count = npcs != null ? Mathf.Min(npcs.Count, NpcScanLimit) : 0;
+                if (count == 0) continue;
+
+                int start = Random.Range(0, count);
+                for (int i = 0; i < count; i++)
+                {
+                    PrimumCrowdNpc npc = npcs[(start + i) % count];
+                    if (npc == null || !npc.isActiveAndEnabled) continue;
+                    Vector3 npcPosition = npc.transform.position;
+                    if ((npcPosition - anchor).sqrMagnitude > sqrRadius) continue;
+                    position = npcPosition;
+                    return true;
+                }
             }
             return false;
         }

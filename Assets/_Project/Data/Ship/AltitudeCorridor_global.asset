@@ -15,9 +15,9 @@ MonoBehaviour:
   corridorId: global
   displayName: GLOBAL
   minAltitude: 0
-  maxAltitude: 99999
-  warningMargin: 9999.9
-  criticalUpperMargin: 14999.851
+  maxAltitude: 9999
+  warningMargin: 999.9
+  criticalUpperMargin: 1499.985
   isGlobal: 1
   cityCenter: {x: 0, y: 0, z: 0}
   cityRadius: 500

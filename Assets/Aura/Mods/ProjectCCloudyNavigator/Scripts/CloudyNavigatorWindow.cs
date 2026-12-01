@@ -151,7 +151,7 @@ namespace ProjectCCloudyNavigator
         {
             float step = Mathf.Clamp(dt, 0f, 0.1f);
 
-            // Показ: облако собирается по РЕАЛЬНЫМ прямоугольникам, поэтому ждём первого кадра с раскладкой
+            // Показ: блоки проявляются по живой раскладке, поэтому ждём первого кадра с раскладкой
             // (но не дольше 0.2 с — иначе блок так и остался бы прозрачным).
             if (_openPending)
             {
@@ -159,9 +159,9 @@ namespace ProjectCCloudyNavigator
                 if (_root.worldBound.width > 1f || _openWait > 0.2f)
                 {
                     _openPending = false;
-                    _motion.Open(_station.Root, 6, 0.9f);
-                    _motion.Open(_main.Root, 8, 1f, 0.04f);
-                    _motion.Open(_altrail.Root, 4, 0.7f, 0.08f);
+                    _motion.Open(_station.Root);
+                    _motion.Open(_main.Root, 0.04f);
+                    _motion.Open(_altrail.Root, 0.08f);
                 }
             }
 
@@ -224,7 +224,7 @@ namespace ProjectCCloudyNavigator
             else _popups.OpenBag(-1, CnViewState.FilterEquippable);
         }
 
-        /// <summary>Показ: блоки сразу прозрачны, облако собирается, как только посчитана раскладка.</summary>
+        /// <summary>Показ: блоки сразу прозрачны и проявляются, как только посчитана раскладка.</summary>
         public void RequestOpen()
         {
             if (_root == null) return;
@@ -239,7 +239,7 @@ namespace ProjectCCloudyNavigator
         }
 
         /// <summary>
-        /// Уход: рассеивание стартует, пока раскладка ещё живая; корень прячет хост по <see cref="CnMotion.Busy"/>.
+        /// Уход: блоки гаснут, пока раскладка ещё живая; корень прячет хост по <see cref="CnMotion.Busy"/>.
         /// </summary>
         public void RequestClose()
         {
@@ -247,7 +247,7 @@ namespace ProjectCCloudyNavigator
 
             _openPending = false;
 
-            // Пока идёт рассеивание, корень ещё видим: он больше не должен перехватывать клики — иначе
+            // Пока идёт гашение, корень ещё видим: он больше не должен перехватывать клики — иначе
             // полсекунды после закрытия окно съедает нажатия по окну, которое под ним.
             _root.pickingMode = PickingMode.Ignore;
 
@@ -255,9 +255,9 @@ namespace ProjectCCloudyNavigator
             _tip.Hide();
             _popups.Close();
             CnHaloFx.Reset();   // кадр закрытого окна больше не тикает: недожитые импульсы гасим здесь
-            _motion.Close(_station.Root, 6, 0.9f);
-            _motion.Close(_main.Root, 8, 1f);
-            _motion.Close(_altrail.Root, 4, 0.7f);
+            _motion.Close(_station.Root);
+            _motion.Close(_main.Root);
+            _motion.Close(_altrail.Root);
         }
 
         private void OnGeometryChanged(GeometryChangedEvent evt) => ApplyLayout(evt.newRect.width);

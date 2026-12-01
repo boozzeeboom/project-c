@@ -283,9 +283,6 @@ namespace ProjectCCloudyNavigator.UI
             bool atBound = Mathf.Approximately(want, CnDockView.MinHeight) || Mathf.Approximately(want, cap);
             if (Mathf.Abs(want - current) > DockHysteresis || (atBound && !Mathf.Approximately(want, current)))
             {
-                // Подъём дока — дымная кромка по верхнему краю (мод: motion.edge при росте дока).
-                // Только на рост и только если панель уже посчитана, иначе первый кадр дымил бы впустую.
-                if (want > current && _root.layout.height > 1f) _motion?.Edge(_dock.Root);
                 _dock.SetHeight(want);
             }
         }

@@ -1549,18 +1549,13 @@
     bottom: 0;
 }
 
-/* Классы переиспользованных слоёв меню: пуфы позиционируются кодом (CnMotion), здесь только рамка слоя. */
-.cn-motion .pc-smoke-field,
+/* Класс переиспользованного слоя меню: ghost-копии позиционируются кодом (CnMotion), здесь только рамка слоя. */
 .cn-motion .pc-ghost-layer {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-}
-
-.cn-motion .pc-smoke-puff {
-    position: absolute;
 }
 
 .cn-motion .pc-ghost {

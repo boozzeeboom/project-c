@@ -47,6 +47,13 @@ namespace ProjectC.Combat
         private bool _hpFallbackUsed;        // R3: true если HP был инициализирован fallback=100
         private Coroutine _hpInitCoroutine;
         private float _deathRespawnTimer = -1f;
+        private bool _hpEventHooked;
+
+        /// <summary>
+        /// T-SOUND14: репликация HP → клиентские звуки (получение удара/смерть/респавн).
+        /// Событие срабатывает на каждом пире, где существует NetworkVariable.
+        /// </summary>
+        public event System.Action<int, int> HpChanged;
 
         public ulong GetTargetId() => ResolvedClientId;
         public ulong ClientId => _clientId;
@@ -65,6 +72,11 @@ namespace ProjectC.Combat
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            if (!_hpEventHooked)
+            {
+                _currentHp.OnValueChanged += HandleHpValueChanged;
+                _hpEventHooked = true;
+            }
             if (!IsServer) return;
 
             if (_clientId == 0 && NetworkObject != null && NetworkObject.OwnerClientId != 0)
@@ -84,6 +96,11 @@ namespace ProjectC.Combat
 
         public override void OnNetworkDespawn()
         {
+            if (_hpEventHooked)
+            {
+                _currentHp.OnValueChanged -= HandleHpValueChanged;
+                _hpEventHooked = false;
+            }
             base.OnNetworkDespawn();
             if (!IsServer) return;
             if (_hpInitCoroutine != null)
@@ -96,6 +113,11 @@ namespace ProjectC.Combat
             {
                 CombatServer.Instance.UnregisterTarget(_clientId);
             }
+        }
+
+        private void HandleHpValueChanged(int previous, int current)
+        {
+            HpChanged?.Invoke(previous, current);
         }
 
         private IEnumerator InitHpRetryLoop()

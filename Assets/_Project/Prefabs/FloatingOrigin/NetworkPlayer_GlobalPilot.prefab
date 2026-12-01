@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 6469824223323257216}
   - component: {fileID: 6360189531645770400}
   - component: {fileID: 8688639450449079010}
+  - component: {fileID: 8470063139742008132}
   m_Layer: 0
   m_Name: NetworkPlayer_GlobalPilot
   m_TagString: Player
@@ -456,6 +457,29 @@ MonoBehaviour:
   _landingMinAirTime: 0.15
   _landingVolumeScale: 1
   _landingPitchScale: 0.9
+--- !u!114 &8470063139742008132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f272f104cb832f49a05fd1d79cc19a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.PlayerVocalAudio
+  _voiceVolume: 0.55
+  _sfxVolume: 0.5
+  _breathVolume: 0.3
+  _masterVolume: 1
+  _runSpeedThreshold: 3.5
+  _runBreathMin: 2.4
+  _runBreathMax: 4.2
+  _idleSighMin: 16
+  _idleSighMax: 34
+  _landThudAirTime: 0.15
+  _landVoiceAirTime: 0.45
 --- !u!1 &1062441620158583446
 GameObject:
   m_ObjectHideFlags: 0

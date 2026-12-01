@@ -20,6 +20,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Unity.Netcode;
+using ProjectC.Audio;  // T-SOUND14: PlayerVocalAudio
 using ProjectC.Combat;
 using ProjectC.Combat.Client;  // T-HIGHLIGHT-01: TargetHighlightService
 using ProjectC.Combat.Core;
@@ -464,6 +465,7 @@ namespace ProjectC.Skills
                 {
                     animPlayer.Play(skillConfig, slot);
                     _slotCooldownUntil[slot] = Time.unscaledTime + skillConfig.cooldownSeconds;
+                    PlayPlayerAttackSound(skillConfig);
                     if (ProjectLog.Verbose && Debug.isDebugBuild)
                     {
                         Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC will fire from OnAttackImpact event");
@@ -480,6 +482,7 @@ namespace ProjectC.Skills
             if (!skipAnimation && _animator != null)
             {
                 _animator.SetTrigger(trigger);
+                PlayPlayerAttackSound(skillConfig);
             }
 
             // 7.5) T-VFX01: Cast VFX (muzzle flash / заряд) — сразу после анимации, до RPC.
@@ -616,6 +619,27 @@ namespace ProjectC.Skills
                 Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' target={targetId} trigger='{trigger}'{aoeInfo}");
             }
             return true;
+        }
+
+        /// <summary>
+        /// T-SOUND14: голос/замах персонажа в момент реального старта атаки.
+        /// Не вызывается из повторного OnAttackImpact (skipAnimation), чтобы не дублировать.
+        /// </summary>
+        private void PlayPlayerAttackSound(SkillNodeConfig config)
+        {
+            if (_ownerPlayer == null) return;
+            var vocal = _ownerPlayer.GetComponent<PlayerVocalAudio>();
+            if (vocal == null) return;
+
+            bool ranged = config != null &&
+                          (config.discipline == CombatDiscipline.Ranged ||
+                           config.subtype == CombatSubtype.Throwables);
+            PlayerVocalAudio.AttackSoundKind kind = ranged
+                ? PlayerVocalAudio.AttackSoundKind.Ranged
+                : (config != null && config.aoeFormula != AoeFormula.SingleTarget
+                    ? PlayerVocalAudio.AttackSoundKind.Heavy
+                    : PlayerVocalAudio.AttackSoundKind.Light);
+            vocal.NotifyAttack(kind);
         }
 
         // === Slot mapping API (для CharacterWindow drag-and-drop) ===

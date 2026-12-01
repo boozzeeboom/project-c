@@ -17706,6 +17706,8 @@ MonoBehaviour:
   _worldMusicVolume: 0.35
   _cityLifeVolume: 1
   _farmVolume: 1
+  _metalCityVolume: 1
+  _metalShipVolume: 1
   _masterVolume: 0.8
   _cityInnerRadius: 250
   _cityOuterRadius: 650

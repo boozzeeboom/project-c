@@ -67,6 +67,13 @@ namespace ProjectC.Audio.Tools
         private bool _stepsCaptured;
         private FootstepAudioController _steps;
 
+        // T-SOUND14: голос/физика/дыхание персонажа.
+        private float _playerVoiceVolume = 0.55f;
+        private float _playerSfxVolume = 0.5f;
+        private float _playerBreathVolume = 0.3f;
+        private bool _playerAudioCaptured;
+        private PlayerVocalAudio _playerAudio;
+
         // UI.
         private float _uiVolume = 0.5f;
         private float _hoverGain = 0.5f;
@@ -157,6 +164,24 @@ namespace ProjectC.Audio.Tools
                         if (_stepsCaptured) _steps.MasterVolume = _stepsVolume;
                         else _stepsVolume = _steps.MasterVolume;
                         _stepsCaptured = true;
+                    }
+                }
+                if (_playerAudio == null)
+                {
+                    _playerAudio = FindLocalPlayerAudio();
+                    if (_playerAudio != null)
+                    {
+                        if (_playerAudioCaptured)
+                        {
+                            ApplyPlayerAudio();
+                        }
+                        else
+                        {
+                            _playerVoiceVolume = _playerAudio.VoiceVolume;
+                            _playerSfxVolume = _playerAudio.SfxVolume;
+                            _playerBreathVolume = _playerAudio.BreathVolume;
+                        }
+                        _playerAudioCaptured = true;
                     }
                 }
             }
@@ -340,6 +365,27 @@ namespace ProjectC.Audio.Tools
             return null;
         }
 
+        private static PlayerVocalAudio FindLocalPlayerAudio()
+        {
+            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < players.Length; i++)
+            {
+                NetworkPlayer player = players[i];
+                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
+                PlayerVocalAudio audio = player.GetComponentInChildren<PlayerVocalAudio>();
+                if (audio != null) return audio;
+            }
+            return null;
+        }
+
+        private void ApplyPlayerAudio()
+        {
+            if (_playerAudio == null) return;
+            _playerAudio.VoiceVolume = _playerVoiceVolume;
+            _playerAudio.SfxVolume = _playerSfxVolume;
+            _playerAudio.BreathVolume = _playerBreathVolume;
+        }
+
         private void OnGUI()
         {
             if (!_visible) return;
@@ -417,6 +463,16 @@ namespace ProjectC.Audio.Tools
             _stepsVolume = steps;
             GUILayout.Label(_steps != null ? "FootstepAudioController: найден" : "FootstepAudioController: ждём игрока", _hintStyle);
 
+            Section("ПЕРСОНАЖ");
+            _playerVoiceVolume = Slider("Голос (прыжок/удар/смерть)", _playerVoiceVolume, 0f, 1f);
+            _playerSfxVolume = Slider("Физика (замах/тело)", _playerSfxVolume, 0f, 1f);
+            _playerBreathVolume = Slider("Дыхание", _playerBreathVolume, 0f, 1f);
+            GUILayout.Label(_playerAudio != null
+                ? "PlayerVocalAudio: голос " + _playerAudio.VoiceClipCount +
+                  ", физика " + _playerAudio.SfxClipCount +
+                  ", дыхание " + _playerAudio.BreathClipCount
+                : "PlayerVocalAudio: ждём игрока", _hintStyle);
+
             Section("ИНТЕРФЕЙС");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
             _hoverGain = Slider("Hover ×", _hoverGain, 0f, 2f);
@@ -472,6 +528,7 @@ namespace ProjectC.Audio.Tools
             {
                 ApplyDirector();
                 ApplyUi();
+                ApplyPlayerAudio();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
             }
@@ -562,6 +619,9 @@ namespace ProjectC.Audio.Tools
             Set("metalCityVolume", _metalCityVolume);
             Set("metalShipVolume", _metalShipVolume);
             Set("stepsVolume", _stepsVolume);
+            Set("playerVoiceVolume", _playerVoiceVolume);
+            Set("playerSfxVolume", _playerSfxVolume);
+            Set("playerBreathVolume", _playerBreathVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
             Set("pressGain", _pressGain);
@@ -610,6 +670,9 @@ namespace ProjectC.Audio.Tools
             _metalCityVolume = Get("metalCityVolume", _metalCityVolume);
             _metalShipVolume = Get("metalShipVolume", _metalShipVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
+            _playerVoiceVolume = Get("playerVoiceVolume", _playerVoiceVolume);
+            _playerSfxVolume = Get("playerSfxVolume", _playerSfxVolume);
+            _playerBreathVolume = Get("playerBreathVolume", _playerBreathVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
             _pressGain = Get("pressGain", _pressGain);
@@ -626,6 +689,8 @@ namespace ProjectC.Audio.Tools
             {
                 _stepsCaptured = true;
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
+                _playerAudioCaptured = true;
+                ApplyPlayerAudio();
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -659,6 +724,9 @@ namespace ProjectC.Audio.Tools
             _metalCityVolume = 1f;
             _metalShipVolume = 1f;
             _stepsVolume = 0.25f;
+            _playerVoiceVolume = 0.55f;
+            _playerSfxVolume = 0.5f;
+            _playerBreathVolume = 0.3f;
             _uiVolume = 0.5f;
             _hoverGain = 0.5f;
             _pressGain = 0.7f;
@@ -671,6 +739,8 @@ namespace ProjectC.Audio.Tools
             _errorGain = 1.2f;
             _stepsCaptured = true;
             if (_steps != null) _steps.MasterVolume = _stepsVolume;
+            _playerAudioCaptured = true;
+            ApplyPlayerAudio();
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);

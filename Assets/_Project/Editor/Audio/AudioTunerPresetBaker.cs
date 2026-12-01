@@ -39,6 +39,9 @@ namespace ProjectC.Editor.Audio
             float metalCity = PlayerPrefs.GetFloat(Prefix + "metalCityVolume", 1f);
             float metalShip = PlayerPrefs.GetFloat(Prefix + "metalShipVolume", 1f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
+            float playerVoice = PlayerPrefs.GetFloat(Prefix + "playerVoiceVolume", 0.55f);
+            float playerSfx = PlayerPrefs.GetFloat(Prefix + "playerSfxVolume", 0.5f);
+            float playerBreath = PlayerPrefs.GetFloat(Prefix + "playerBreathVolume", 0.3f);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
             if (director != null)
@@ -100,6 +103,32 @@ namespace ProjectC.Editor.Audio
             AssetDatabase.SaveAssets();
             Debug.Log("[AudioBake] Шаги: " + baked + " компонент(ов) -> " + steps.ToString("0.000"));
 
+            int vocals = 0;
+            foreach (string path in StepPrefabs)
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) continue;
+
+                PlayerVocalAudio[] audios = prefab.GetComponentsInChildren<PlayerVocalAudio>(true);
+                foreach (PlayerVocalAudio audio in audios)
+                {
+                    var serialized = new SerializedObject(audio);
+                    SerializedProperty voice = serialized.FindProperty("_voiceVolume");
+                    SerializedProperty sfx = serialized.FindProperty("_sfxVolume");
+                    SerializedProperty breath = serialized.FindProperty("_breathVolume");
+                    if (voice != null) voice.floatValue = playerVoice;
+                    if (sfx != null) sfx.floatValue = playerSfx;
+                    if (breath != null) breath.floatValue = playerBreath;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(audio);
+                    vocals++;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[AudioBake] Персонаж: " + vocals + " компонент(ов) -> голос " +
+                      playerVoice.ToString("0.000") + ", физика " + playerSfx.ToString("0.000") +
+                      ", дыхание " + playerBreath.ToString("0.000"));
+
             Debug.Log("[AudioBake] Слойные значения пресета для констант:\n" + DescribePreset());
         }
 
@@ -113,7 +142,8 @@ namespace ProjectC.Editor.Audio
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
                 "menuMusicVolume", "worldMusicVolume", "cityLifeVolume", "farmVolume",
                 "metalCityVolume", "metalShipVolume",
-                "stepsVolume", "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
+                "stepsVolume", "playerVoiceVolume", "playerSfxVolume", "playerBreathVolume",
+                "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
             foreach (string key in keys) PlayerPrefs.DeleteKey(Prefix + key);
@@ -134,6 +164,8 @@ namespace ProjectC.Editor.Audio
                    " farm=" + Get("farmVolume") +
                    " metalCity=" + Get("metalCityVolume") + " metalShip=" + Get("metalShipVolume") +
                    " steps=" + Get("stepsVolume") +
+                   " playerVoice=" + Get("playerVoiceVolume") + " playerSfx=" + Get("playerSfxVolume") +
+                   " playerBreath=" + Get("playerBreathVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +
                    " open=" + Get("openGain") + " close=" + Get("closeGain") +

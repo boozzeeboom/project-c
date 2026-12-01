@@ -1,5 +1,35 @@
 # Звук — журнал итераций
 
+## 2026-12-01 — Звуки персонажа: прыжок, дыхание, удары, урон, смерть (T-SOUND14)
+
+**Запрос:** ввести и правильно подключить звуки персонажа — прыжки, вдохи/выдохи,
+удары, получение ударов, смерть и т.п.
+
+**Сделано:**
+
+- Банк `Resources/Audio/Player`: 21 голос (edge-tts: Andrew/Brian/Emma/Ava) +
+  17 клипов физики (ffmpeg: свист, удар тела, замах, попадание) + 6 дыханий.
+  Уровни −26/−24/−30 LUFS, 44.1 кГц mono.
+- Генератор `tools/build_player_bank.ps1` (`-Only Voice|Sfx|Breath`, `-Force`);
+  смерть/респавн замедляются `atempo`.
+- `PlayerVocalAudio`: три 3D-источника на игрока, антиповтор последнего клипа,
+  загрузка банков тремя кадрами, маркеры `Audio.Player.Load*Bank`.
+- Хуки: прыжок — `NetworkPlayer.ProcessMovement` (owner); атака —
+  `SkillInputService.TryActivate` после выбора анимации (без повтора из
+  `OnAttackImpact`); урон/смерть/респавн — новое событие `PlayerTarget.HpChanged`
+  из реплицированного HP (все пиры); приземление и дыхание компонент ведёт сам.
+- Компонент запечён в оба префаба игрока (`NetworkPlayer`, `NetworkPlayer_GlobalPilot`).
+- F11: секция «Персонаж» (голос/физика/дыхание), ключи
+  `playerVoiceVolume`/`playerSfxVolume`/`playerBreathVolume`; Bake пишет значения
+  в оба префаба, Clear удаляет.
+- Импорт: `AmbientImportSettingsApplier.ApplyPlayer` — `DecompressOnLoad`,
+  `preload`, mono, `Normalize off`.
+- Документация: `13_PLAYER_CHARACTER_SOUNDS.md`, обновлены `03`, `05`, `README`.
+
+**Проверено без Play Mode:** compile — 0 ошибок; 44 клипа, все хеши уникальны,
+`loadType=0`, `preload=1`, `forceToMono=1`, `normalize=0`; игровые длительности
+0,16–1,9 с. На слух проверяет пользователь.
+
 ## 2026-12-01 — Дальний металл города/ферм и кораблей (T-SOUND13)
 
 **Запрос:** разделить очень отдалённые звуки металла: у городов/ферм одни, у кораблей

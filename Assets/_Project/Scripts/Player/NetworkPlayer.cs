@@ -2,6 +2,7 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using ProjectC.Audio;  // T-SOUND14: PlayerVocalAudio
 using ProjectC.Combat;  // T-RTC06: PlayerAttacker, PlayerTarget, CombatServer
 using ProjectC.Animation.MotionBricks;  // T-MB04c: baked root motion → единственный Move
 using ProjectC.Core;
@@ -540,6 +541,7 @@ namespace ProjectC.Player
             // Add-only: PlayerAttacker + PlayerTarget как компоненты, register/unregister в lifecycle.
             // Skip для scene-placed PlayerSpawner-пустышек (выше guard на NetworkPlayerSpawner).
             RegisterWithCombatServer();
+            EnsurePlayerVocalAudio();
 
             // T-PLAYER-PERSIST: восстановить позицию из save при connect
             // Задержка 5s — после ShipPositionServer.RestoreCoroutine (3.5s)
@@ -760,6 +762,16 @@ namespace ProjectC.Player
             {
                 Debug.Log($"[NetworkPlayer] RegisterWithCombatServer: components added (PlayerAttacker/Target), but CombatServer.Instance==null — push-down will catch up. clientId={OwnerClientId}");
             }
+        }
+
+        /// <summary>
+        /// T-SOUND14: звуки персонажа. Компонент запечён в оба префаба; AddComponent —
+        /// страховка для legacy-префаба и старых сцен.
+        /// </summary>
+        private void EnsurePlayerVocalAudio()
+        {
+            if (GetComponent<PlayerVocalAudio>() == null)
+                gameObject.AddComponent<PlayerVocalAudio>();
         }
 
         /// <summary>
@@ -1401,6 +1413,7 @@ namespace ProjectC.Player
             {
                 _velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
                 if (_animator != null) _animator.SetTrigger("Jump");
+                if (IsOwner) GetComponent<PlayerVocalAudio>()?.NotifyJump();
             }
 
             // T-JITTER02: гравитация только в воздухе.

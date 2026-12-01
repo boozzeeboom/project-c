@@ -389,3 +389,26 @@ Common_Zh), 0_4 (овощи, ZH+KO+EN). Позиции — реальные зо
 Проверка: Compile — 0 ошибок; импорт-настройки всех 48 файлов — `loadType=1`,
 `forceToMono=1`, `normalize=0`. Поведение на слух проверяет пользователь в Play Mode.
 Подробности: `11_DISTANT_METAL.md`.
+
+## 15. Десятая приёмка: звуки персонажа (T-SOUND14)
+
+Персонаж получил собственный слой — прыжок, приземление, дыхание, удары, урон,
+смерть и респавн:
+
+- Банк `Resources/Audio/Player`: 21 голосовой клип (edge-tts), 17 клипов физики
+  (ffmpeg) и 6 клипов дыхания; −26/−24/−30 LUFS, mono, `DecompressOnLoad + preload`.
+- `PlayerVocalAudio` создаёт три 3D-источника на игрока. Прыжок и атака — только
+  владелец; урон/смерть/респавн — на всех пирах через новое событие
+  `PlayerTarget.HpChanged` (реплицированная `NetworkVariable<int>`).
+- Атака звучит из `SkillInputService.TryActivate` в момент старта анимации, не из
+  повторного `OnAttackImpact`; приземление компонент ловит сам по `isGrounded`,
+  шаги остаются за `FootstepAudioController`.
+- F11: секция **«Персонаж»** — голос/физика/дыхание (0…1, ключи
+  `playerVoiceVolume`/`playerSfxVolume`/`playerBreathVolume`); Bake пишет значения
+  в оба префаба игрока.
+- Загрузка разбита на три кадра по банкам, выбор клипа без аллокаций в `Update`,
+  данные прогреты — согласно `12_AUDIO_PERFORMANCE.md`.
+
+Проверка: Compile — 0 ошибок; у всех 44 клипов `loadType=0`, `preload=1`,
+`forceToMono=1`, `normalize=0`; банки уникальны по хешам. На слух — Play Mode
+пользователя. Подробности: `13_PLAYER_CHARACTER_SOUNDS.md`.

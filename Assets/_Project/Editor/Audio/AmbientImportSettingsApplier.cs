@@ -17,6 +17,7 @@ namespace ProjectC.Editor.Audio
         private const string AmbienceRoot = "Assets/_Project/Resources/Audio/Ambience";
         private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
         private const string MusicRoot = "Assets/_Project/Resources/Audio/Music";
+        private const string PlayerRoot = "Assets/_Project/Resources/Audio/Player";
         private const string BarkFolderMarker = "/Barks/";
         private const string VoiceFolderMarker = "/Voices/";
         private const string MetalFolderMarker = "/Metal/";
@@ -48,6 +49,8 @@ namespace ProjectC.Editor.Audio
         [MenuItem("Tools/Project C/Audio/Apply Ambience Import Settings")]
         public static void ApplyAll()
         {
+            ApplyPlayer();
+
             if (!AssetDatabase.IsValidFolder(AmbienceRoot))
             {
                 Debug.LogWarning("[AmbientImport] Нет папки " + AmbienceRoot);
@@ -89,6 +92,42 @@ namespace ProjectC.Editor.Audio
 
             ApplyUi();
             ApplyMusic();
+        }
+
+        /// <summary>
+        /// T-SOUND14: короткие частые звуки персонажа. DecompressOnLoad + preload:
+        /// банк маленький, а PlayOneShot не должен впервые читать файл в бою.
+        /// </summary>
+        public static void ApplyPlayer()
+        {
+            if (!AssetDatabase.IsValidFolder(PlayerRoot)) return;
+
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { PlayerRoot });
+            int changed = 0;
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".mp3")) continue;
+
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.quality = 0.8f;
+                settings.preloadAudioData = true;
+
+                importer.defaultSampleSettings = settings;
+                importer.loadInBackground = false;
+                importer.forceToMono = true;
+                DisableNormalize(importer);
+                importer.SaveAndReimport();
+                changed++;
+            }
+
+            Debug.Log("[AmbientImport] Звуки персонажа: " + changed + " -> DecompressOnLoad, preload, mono");
         }
 
         /// <summary>

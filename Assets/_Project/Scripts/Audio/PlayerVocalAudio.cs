@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectC.Combat;
+using ProjectC.Customisation;
 using ProjectC.Network;
 using ProjectC.Player;
 using Unity.Profiling;
@@ -27,13 +28,17 @@ namespace ProjectC.Audio
             Ranged = 2,
         }
 
-        private const string VoiceFolder = "Audio/Player/Voices";
+        private const string VoiceMaleFolder = "Audio/Player/Voices/Male";
+        private const string VoiceFemaleFolder = "Audio/Player/Voices/Female";
         private const string SfxFolder = "Audio/Player/Sfx";
-        private const string BreathFolder = "Audio/Player/Breath";
+        private const string BreathMaleFolder = "Audio/Player/Breath/Male";
+        private const string BreathFemaleFolder = "Audio/Player/Breath/Female";
 
-        private static readonly ProfilerMarker _voiceBankMarker = new("Audio.Player.LoadVoiceBank");
+        private static readonly ProfilerMarker _voiceMaleBankMarker = new("Audio.Player.LoadVoiceBankM");
+        private static readonly ProfilerMarker _voiceFemaleBankMarker = new("Audio.Player.LoadVoiceBankF");
         private static readonly ProfilerMarker _sfxBankMarker = new("Audio.Player.LoadSfxBank");
-        private static readonly ProfilerMarker _breathBankMarker = new("Audio.Player.LoadBreathBank");
+        private static readonly ProfilerMarker _breathMaleBankMarker = new("Audio.Player.LoadBreathBankM");
+        private static readonly ProfilerMarker _breathFemaleBankMarker = new("Audio.Player.LoadBreathBankF");
 
         [Header("Громкость")]
         [Tooltip("Голос: прыжок, удар, урон, смерть")]
@@ -77,21 +82,34 @@ namespace ProjectC.Audio
         private bool _hasValidHp;
         private int _lastHp;
 
-        private AudioClip[] _jumpClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _landClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _attackClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _hurtClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _deathClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _respawnClips = System.Array.Empty<AudioClip>();
+        private sealed class VocalSet
+        {
+            public AudioClip[] Jump = System.Array.Empty<AudioClip>();
+            public AudioClip[] Land = System.Array.Empty<AudioClip>();
+            public AudioClip[] Attack = System.Array.Empty<AudioClip>();
+            public AudioClip[] Hurt = System.Array.Empty<AudioClip>();
+            public AudioClip[] Death = System.Array.Empty<AudioClip>();
+            public AudioClip[] Respawn = System.Array.Empty<AudioClip>();
+            public AudioClip[] BreathIn = System.Array.Empty<AudioClip>();
+            public AudioClip[] BreathOut = System.Array.Empty<AudioClip>();
+
+            public int VoiceCount => Jump.Length + Land.Length + Attack.Length +
+                                     Hurt.Length + Death.Length + Respawn.Length;
+            public int BreathCount => BreathIn.Length + BreathOut.Length;
+        }
+
+        private readonly VocalSet _male = new VocalSet();
+        private readonly VocalSet _female = new VocalSet();
+        private VocalSet _activeVoices;
+        private CharacterCustomisationApplier _customisation;
+        private CharacterBodyType _bodyType;
+        private bool _bodyTypeKnown;
 
         private AudioClip[] _whooshClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _thudClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _swingLightClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _swingHeavyClips = System.Array.Empty<AudioClip>();
         private AudioClip[] _hitFleshClips = System.Array.Empty<AudioClip>();
-
-        private AudioClip[] _breathInClips = System.Array.Empty<AudioClip>();
-        private AudioClip[] _breathOutClips = System.Array.Empty<AudioClip>();
 
         private AudioClip _lastJump;
         private AudioClip _lastLand;
@@ -136,15 +154,15 @@ namespace ProjectC.Audio
             set => _masterVolume = Mathf.Clamp01(value);
         }
 
-        public int VoiceClipCount =>
-            _jumpClips.Length + _landClips.Length + _attackClips.Length +
-            _hurtClips.Length + _deathClips.Length + _respawnClips.Length;
+        public int VoiceClipCount => _activeVoices != null ? _activeVoices.VoiceCount : 0;
 
         public int SfxClipCount =>
             _whooshClips.Length + _thudClips.Length + _swingLightClips.Length +
             _swingHeavyClips.Length + _hitFleshClips.Length;
 
-        public int BreathClipCount => _breathInClips.Length + _breathOutClips.Length;
+        public int BreathClipCount => _activeVoices != null ? _activeVoices.BreathCount : 0;
+
+        public CharacterBodyType ActiveBodyType => _bodyType;
 
         private bool IsLocallyControlled
         {
@@ -170,12 +188,14 @@ namespace ProjectC.Audio
             _voiceSource = CreateSource("PlayerVoice", AudioChannel.Voice);
             _sfxSource = CreateSource("PlayerSfx", AudioChannel.Sfx);
             _breathSource = CreateSource("PlayerBreath", AudioChannel.Voice);
+            _activeVoices = _male;
         }
 
         private void Start()
         {
             _nextRunBreath = Time.time + Random.Range(_runBreathMin, _runBreathMax);
             _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
+            RefreshBodyType();
             TrySubscribeHp();
             StartCoroutine(BuildBanks());
         }
@@ -184,22 +204,36 @@ namespace ProjectC.Audio
         {
             yield return null;
             if (this == null) yield break;
-            using (_voiceBankMarker.Auto()) BuildVoiceBank(Resources.LoadAll<AudioClip>(VoiceFolder));
+            using (_voiceMaleBankMarker.Auto())
+                BuildVoiceBank(Resources.LoadAll<AudioClip>(VoiceMaleFolder), _male);
+
+            yield return null;
+            if (this == null) yield break;
+            using (_voiceFemaleBankMarker.Auto())
+                BuildVoiceBank(Resources.LoadAll<AudioClip>(VoiceFemaleFolder), _female);
+
+            yield return null;
+            if (this == null) yield break;
+            using (_breathMaleBankMarker.Auto())
+                BuildBreathBank(Resources.LoadAll<AudioClip>(BreathMaleFolder), _male);
+
+            yield return null;
+            if (this == null) yield break;
+            using (_breathFemaleBankMarker.Auto())
+                BuildBreathBank(Resources.LoadAll<AudioClip>(BreathFemaleFolder), _female);
 
             yield return null;
             if (this == null) yield break;
             using (_sfxBankMarker.Auto()) BuildSfxBank(Resources.LoadAll<AudioClip>(SfxFolder));
 
-            yield return null;
-            if (this == null) yield break;
-            using (_breathBankMarker.Auto()) BuildBreathBank(Resources.LoadAll<AudioClip>(BreathFolder));
-
             _ready = true;
+            RefreshBodyType();
         }
 
         private void Update()
         {
             if (!_subscribed) TrySubscribeHp();
+            RefreshBodyType();
             if (!_ready || _dead || !IsLocallyControlled) return;
 
             float dt = Time.deltaTime;
@@ -215,6 +249,22 @@ namespace ProjectC.Audio
                 _target.HpChanged -= HandleHpChanged;
                 _subscribed = false;
             }
+        }
+
+        /// <summary>
+        /// T-SOUND15: выбрать мужской/женский банк по телу персонажа. Опрос дешёвый,
+        /// зато ловит и смену в меню, и поздний снапшот кастомизации, и swap на респавне.
+        /// </summary>
+        private void RefreshBodyType()
+        {
+            if (_customisation == null && !TryGetComponent(out _customisation)) return;
+
+            CharacterBodyType type = _customisation.CurrentBodyType;
+            if (_bodyTypeKnown && type == _bodyType && _activeVoices != null) return;
+
+            _bodyType = type;
+            _bodyTypeKnown = true;
+            _activeVoices = type == CharacterBodyType.Female ? _female : _male;
         }
 
         private void TrySubscribeHp()
@@ -267,7 +317,7 @@ namespace ProjectC.Audio
             if (!_ready || _dead) return;
 
             PlaySfx(_whooshClips, ref _lastWhoosh, _sfxVolume * _masterVolume * 0.8f, 0.95f, 1.05f);
-            PlayVoice(_jumpClips, ref _lastJump, _voiceVolume * _masterVolume * 0.9f, 0.95f, 1.08f);
+            PlayVoice(_activeVoices.Jump, ref _lastJump, _voiceVolume * _masterVolume * 0.9f, 0.95f, 1.08f);
         }
 
         /// <summary>Активирован удар/навык владельца. Ranged/Throw — только голос, без замаха.</summary>
@@ -285,7 +335,7 @@ namespace ProjectC.Audio
             if (Random.value < 0.85f)
             {
                 float scale = kind == AttackSoundKind.Heavy ? 1f : 0.9f;
-                PlayVoice(_attackClips, ref _lastAttack, _voiceVolume * _masterVolume * scale, 0.94f, 1.07f);
+                PlayVoice(_activeVoices.Attack, ref _lastAttack, _voiceVolume * _masterVolume * scale, 0.94f, 1.07f);
             }
         }
 
@@ -310,7 +360,7 @@ namespace ProjectC.Audio
                 if (_airTime >= _landThudAirTime)
                     PlaySfx(_thudClips, ref _lastThud, _sfxVolume * _masterVolume * 0.7f, 0.9f, 1.02f);
                 if (_airTime >= _landVoiceAirTime)
-                    PlayVoice(_landClips, ref _lastLand, _voiceVolume * _masterVolume * 0.8f, 0.92f, 1.02f);
+                    PlayVoice(_activeVoices.Land, ref _lastLand, _voiceVolume * _masterVolume * 0.8f, 0.92f, 1.02f);
             }
 
             if (!grounded) _airTime += dt;
@@ -328,14 +378,14 @@ namespace ProjectC.Audio
             {
                 if (Time.time < _nextRunBreath) return;
                 _nextRunBreath = Time.time + Random.Range(_runBreathMin, _runBreathMax);
-                PlayBreath(Random.value < 0.65f ? _breathOutClips : _breathInClips, 1f);
+                PlayBreath(Random.value < 0.65f ? _activeVoices.BreathOut : _activeVoices.BreathIn, 1f);
                 _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
                 return;
             }
 
             if (speed > 0.2f || Time.time < _nextIdleSigh) return;
             _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
-            PlayBreath(_breathOutClips, 0.7f);
+            PlayBreath(_activeVoices.BreathOut, 0.7f);
         }
 
         private void PlayBreath(AudioClip[] bank, float scale)
@@ -354,7 +404,7 @@ namespace ProjectC.Audio
             _nextHurtTime = Time.time + 0.35f;
 
             float scale = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(damage / 40f));
-            PlayVoice(_hurtClips, ref _lastHurt, _voiceVolume * _masterVolume * scale, 0.9f, 1.02f);
+            PlayVoice(_activeVoices.Hurt, ref _lastHurt, _voiceVolume * _masterVolume * scale, 0.9f, 1.02f);
             PlaySfx(_hitFleshClips, ref _lastHit, _sfxVolume * _masterVolume * 0.8f, 0.88f, 1f);
         }
 
@@ -362,7 +412,7 @@ namespace ProjectC.Audio
         {
             if (_dead) return;
             _dead = true;
-            PlayVoice(_deathClips, ref _lastDeath, _voiceVolume * _masterVolume, 0.9f, 1f);
+            PlayVoice(_activeVoices.Death, ref _lastDeath, _voiceVolume * _masterVolume, 0.9f, 1f);
             PlaySfx(_thudClips, ref _lastThud, _sfxVolume * _masterVolume, 0.82f, 0.95f);
         }
 
@@ -373,8 +423,8 @@ namespace ProjectC.Audio
             _wasGrounded = true;
             _nextRunBreath = Time.time + Random.Range(_runBreathMin, _runBreathMax);
             _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
-            PlayVoice(_respawnClips, ref _lastRespawn, _voiceVolume * _masterVolume * 0.9f, 0.96f, 1.04f);
-            PlayBreath(_breathInClips, 0.9f);
+            PlayVoice(_activeVoices.Respawn, ref _lastRespawn, _voiceVolume * _masterVolume * 0.9f, 0.96f, 1.04f);
+            PlayBreath(_activeVoices.BreathIn, 0.9f);
         }
 
         private void PlayVoice(AudioClip[] bank, ref AudioClip last, float volume, float pitchMin, float pitchMax)
@@ -438,7 +488,7 @@ namespace ProjectC.Audio
             return source;
         }
 
-        private void BuildVoiceBank(AudioClip[] clips)
+        private static void BuildVoiceBank(AudioClip[] clips, VocalSet set)
         {
             var jump = new List<AudioClip>(4);
             var land = new List<AudioClip>(4);
@@ -454,12 +504,12 @@ namespace ProjectC.Audio
             Split(clips, "Ply_V_Death_", death);
             Split(clips, "Ply_V_Respawn_", respawn);
 
-            _jumpClips = jump.ToArray();
-            _landClips = land.ToArray();
-            _attackClips = attack.ToArray();
-            _hurtClips = hurt.ToArray();
-            _deathClips = death.ToArray();
-            _respawnClips = respawn.ToArray();
+            set.Jump = jump.ToArray();
+            set.Land = land.ToArray();
+            set.Attack = attack.ToArray();
+            set.Hurt = hurt.ToArray();
+            set.Death = death.ToArray();
+            set.Respawn = respawn.ToArray();
         }
 
         private void BuildSfxBank(AudioClip[] clips)
@@ -483,7 +533,7 @@ namespace ProjectC.Audio
             _hitFleshClips = hit.ToArray();
         }
 
-        private void BuildBreathBank(AudioClip[] clips)
+        private static void BuildBreathBank(AudioClip[] clips, VocalSet set)
         {
             var inhale = new List<AudioClip>(4);
             var exhale = new List<AudioClip>(4);
@@ -491,8 +541,8 @@ namespace ProjectC.Audio
             Split(clips, "Ply_B_In_", inhale);
             Split(clips, "Ply_B_Out_", exhale);
 
-            _breathInClips = inhale.ToArray();
-            _breathOutClips = exhale.ToArray();
+            set.BreathIn = inhale.ToArray();
+            set.BreathOut = exhale.ToArray();
         }
 
         private static void Split(AudioClip[] clips, string prefix, List<AudioClip> destination)

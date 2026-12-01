@@ -406,9 +406,30 @@ Common_Zh), 0_4 (овощи, ZH+KO+EN). Позиции — реальные зо
 - F11: секция **«Персонаж»** — голос/физика/дыхание (0…1, ключи
   `playerVoiceVolume`/`playerSfxVolume`/`playerBreathVolume`); Bake пишет значения
   в оба префаба игрока.
-- Загрузка разбита на три кадра по банкам, выбор клипа без аллокаций в `Update`,
+- Загрузка разбита по кадрам (T-SOUND15: пять загрузок M/F voice/breath + Sfx),
+  выбор клипа без аллокаций в `Update`,
   данные прогреты — согласно `12_AUDIO_PERFORMANCE.md`.
 
-Проверка: Compile — 0 ошибок; у всех 44 клипов `loadType=0`, `preload=1`,
+Проверка: Compile — 0 ошибок; у всех 71 клипа `loadType=0`, `preload=1`,
 `forceToMono=1`, `normalize=0`; банки уникальны по хешам. На слух — Play Mode
+пользователя. Подробности: `13_PLAYER_CHARACTER_SOUNDS.md`.
+
+## 16. Одиннадцатая приёмка: мужской/женский голос персонажа (T-SOUND15)
+
+Голос и дыхание разделены по полу и переключаются по выбранному телу:
+
+- `Voices/Male` и `Voices/Female` — по 21 клипу (прыжок, приземление, атаки, урон,
+  смерть, респавн); `Breath/Male` и `Breath/Female` — по 6 клипов. Физика `Sfx`
+  общая (17 клипов), потому что свист/замах/удар от пола не зависят.
+- `PlayerVocalAudio` читает `CharacterCustomisationApplier.CurrentBodyType` каждый
+  кадр и переключает `VocalSet`; это ловит смену в меню, поздний снапшот и swap
+  тела на респавне. F11 показывает активный пол.
+- Банки грузятся пятью загрузками в разных кадрах; импорт тот же:
+  `DecompressOnLoad + preload`, mono, Normalize off.
+- Генератор `build_player_bank.ps1 -Only Voice|Breath` собирает сразу оба пола
+  (Andrew/Brian для мужского, Emma/Ava для женского) и убирает старые клипы из
+  корня папок после успешной сборки.
+
+Проверка: Compile — 0 ошибок; 71 клип, все хеши уникальны; у всех `loadType=0`,
+`preload=1`, `forceToMono=1`, `normalize=0`. Смена тела на слух — Play Mode
 пользователя. Подробности: `13_PLAYER_CHARACTER_SOUNDS.md`.

@@ -468,7 +468,8 @@ namespace ProjectC.Audio.Tools
             _playerSfxVolume = Slider("Физика (замах/тело)", _playerSfxVolume, 0f, 1f);
             _playerBreathVolume = Slider("Дыхание", _playerBreathVolume, 0f, 1f);
             GUILayout.Label(_playerAudio != null
-                ? "PlayerVocalAudio: голос " + _playerAudio.VoiceClipCount +
+                ? "PlayerVocalAudio: " + _playerAudio.ActiveBodyType +
+                  ", голос " + _playerAudio.VoiceClipCount +
                   ", физика " + _playerAudio.SfxClipCount +
                   ", дыхание " + _playerAudio.BreathClipCount
                 : "PlayerVocalAudio: ждём игрока", _hintStyle);

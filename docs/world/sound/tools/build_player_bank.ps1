@@ -39,13 +39,11 @@ function Normalize([string]$file, [double]$target, [double]$peak) {
     if ($LASTEXITCODE -eq 0) { Move-Item -Force $tmp $file } else { Remove-Item $tmp -ErrorAction SilentlyContinue }
 }
 
-$script:voiceIndex = 0
-$script:voices = @(
-    "en-US-AndrewMultilingualNeural",
-    "en-US-BrianMultilingualNeural",
-    "en-US-EmmaMultilingualNeural",
-    "en-US-AvaMultilingualNeural"
-)
+$script:voiceIndex = @{ Male = 0; Female = 0 }
+$script:voices = @{
+    Male = @("en-US-AndrewMultilingualNeural", "en-US-BrianMultilingualNeural")
+    Female = @("en-US-EmmaMultilingualNeural", "en-US-AvaMultilingualNeural")
+}
 
 function Synthesize-Edge([string]$text, [string]$voice, [string]$rate, [string]$pitch, [string]$outFile) {
     $txt = Join-Path $tmp "line.txt"
@@ -55,20 +53,23 @@ function Synthesize-Edge([string]$text, [string]$voice, [string]$rate, [string]$
     return ($LASTEXITCODE -eq 0 -and (Test-Path $outFile) -and (Get-Item $outFile).Length -gt 1024)
 }
 
-function Build-Voice([string]$name, [string]$text, [int]$rate, [double]$pitch, [double]$maxDur, [double]$lufs) {
-    $out = Join-Path $voiceDir ($name + ".mp3")
+function Build-Voice([string]$gender, [string]$name, [string]$text, [int]$rate, [double]$pitch, [double]$maxDur, [double]$lufs) {
+    $dir = if ($gender -eq "Female") { $voiceDirF } else { $voiceDirM }
+    $out = Join-Path $dir ($name + ".mp3")
     if ((Test-Path $out) -and -not $Force) { return }
 
     $wav = Join-Path $tmp ($name + ".raw.mp3")
     $rateArg = ("{0}{1}%" -f $(if ($rate -ge 0) { "+" } else { "" }), ($rate * 5))
-    $pitchHz = [Math]::Max(-45, [Math]::Min(30, [int](($pitch - 1.0) * 150)))
+    $pitchBias = if ($gender -eq "Female") { 0.02 } else { 0.0 }
+    $pitchHz = [Math]::Max(-45, [Math]::Min(30, [int](($pitch + $pitchBias - 1.0) * 150)))
     $pitchArg = ("{0}{1}Hz" -f $(if ($pitchHz -ge 0) { "+" } else { "" }), $pitchHz)
+    $pool = $script:voices[$gender]
     $ok = $false
     for ($attempt = 0; $attempt -lt 3 -and -not $ok; $attempt++) {
-        $voice = $script:voices[($script:voiceIndex + $attempt) % $script:voices.Count]
+        $voice = $pool[($script:voiceIndex[$gender] + $attempt) % $pool.Count]
         $ok = Synthesize-Edge $text $voice $rateArg $pitchArg $wav
     }
-    $script:voiceIndex++
+    $script:voiceIndex[$gender]++
     if (-not $ok) { Write-Warning "voice failed: $name (edge-tts)"; return }
 
     $chain = "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB," +
@@ -82,7 +83,12 @@ function Build-Voice([string]$name, [string]$text, [int]$rate, [double]$pitch, [
     Remove-Item -LiteralPath $wav -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0) { Write-Warning "voice encode failed: $name"; return }
     Normalize $out $lufs -3.0
-    Write-Output ("voice: {0}" -f $name)
+    Write-Output ("voice {0}: {1}" -f $gender.ToLowerInvariant(), $name)
+}
+
+function Build-VoicePair([string]$name, [string]$text, [int]$rate, [double]$pitch, [double]$maxDur, [double]$lufs) {
+    Build-Voice "Male" $name $text $rate $pitch $maxDur $lufs
+    Build-Voice "Female" $name $text $rate $pitch $maxDur $lufs
 }
 
 function Build-Noise([string]$name, [string]$filter, [double]$dur, [double]$lufs) {
@@ -96,10 +102,12 @@ function Build-Noise([string]$name, [string]$filter, [double]$dur, [double]$lufs
     Write-Output ("sfx: {0}" -f $name)
 }
 
-$voiceDir = Join-Path $ResourcesRoot "Player/Voices"
+$voiceDirM = Join-Path $ResourcesRoot "Player/Voices/Male"
+$voiceDirF = Join-Path $ResourcesRoot "Player/Voices/Female"
 $sfxDir = Join-Path $ResourcesRoot "Player/Sfx"
-$breathDir = Join-Path $ResourcesRoot "Player/Breath"
-New-Item -ItemType Directory -Force -Path $voiceDir, $sfxDir, $breathDir | Out-Null
+$breathDirM = Join-Path $ResourcesRoot "Player/Breath/Male"
+$breathDirF = Join-Path $ResourcesRoot "Player/Breath/Female"
+New-Item -ItemType Directory -Force -Path $voiceDirM, $voiceDirF, $sfxDir, $breathDirM, $breathDirF | Out-Null
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("playerbank_" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
@@ -108,32 +116,32 @@ $doSfx = $Only.Count -eq 0 -or $Only -contains "Sfx"
 $doBreath = $Only.Count -eq 0 -or $Only -contains "Breath"
 
 if ($doVoice) {
-    Build-Voice "Ply_V_Jump_01" "Ха!" 1 0.95 0.45 -26
-    Build-Voice "Ply_V_Jump_02" "Хуп!" 0 0.93 0.42 -26
-    Build-Voice "Ply_V_Jump_03" "Уп!" 1 0.96 0.38 -26
+    Build-VoicePair "Ply_V_Jump_01" "Ха!" 1 0.95 0.45 -26
+    Build-VoicePair "Ply_V_Jump_02" "Хуп!" 0 0.93 0.42 -26
+    Build-VoicePair "Ply_V_Jump_03" "Уп!" 1 0.96 0.38 -26
 
-    Build-Voice "Ply_V_Land_01" "Уф!" -1 0.86 0.55 -26
-    Build-Voice "Ply_V_Land_02" "Ох!" -2 0.84 0.60 -26
+    Build-VoicePair "Ply_V_Land_01" "Уф!" -1 0.86 0.55 -26
+    Build-VoicePair "Ply_V_Land_02" "Ох!" -2 0.84 0.60 -26
 
-    Build-Voice "Ply_V_Attack_01" "Ха!" 1 0.94 0.45 -26
-    Build-Voice "Ply_V_Attack_02" "Хья!" 0 0.92 0.50 -26
-    Build-Voice "Ply_V_Attack_03" "Ху!" 2 0.95 0.40 -26
-    Build-Voice "Ply_V_Attack_04" "Ха-а!" -1 0.90 0.60 -26
-    Build-Voice "Ply_V_Attack_05" "Хмф!" 1 0.88 0.45 -26
-    Build-Voice "Ply_V_Attack_06" "Ха!" 2 0.97 0.38 -26
+    Build-VoicePair "Ply_V_Attack_01" "Ха!" 1 0.94 0.45 -26
+    Build-VoicePair "Ply_V_Attack_02" "Хья!" 0 0.92 0.50 -26
+    Build-VoicePair "Ply_V_Attack_03" "Ху!" 2 0.95 0.40 -26
+    Build-VoicePair "Ply_V_Attack_04" "Ха-а!" -1 0.90 0.60 -26
+    Build-VoicePair "Ply_V_Attack_05" "Хмф!" 1 0.88 0.45 -26
+    Build-VoicePair "Ply_V_Attack_06" "Ха!" 2 0.97 0.38 -26
 
-    Build-Voice "Ply_V_Hurt_01" "Ах!" 0 0.88 0.55 -26
-    Build-Voice "Ply_V_Hurt_02" "Ох!" -1 0.84 0.60 -26
-    Build-Voice "Ply_V_Hurt_03" "Ай!" 1 0.90 0.50 -26
-    Build-Voice "Ply_V_Hurt_04" "Тсс!" -2 0.86 0.60 -26
-    Build-Voice "Ply_V_Hurt_05" "Ах-х!" -2 0.82 0.75 -26
+    Build-VoicePair "Ply_V_Hurt_01" "Ах!" 0 0.88 0.55 -26
+    Build-VoicePair "Ply_V_Hurt_02" "Ох!" -1 0.84 0.60 -26
+    Build-VoicePair "Ply_V_Hurt_03" "Ай!" 1 0.90 0.50 -26
+    Build-VoicePair "Ply_V_Hurt_04" "Тсс!" -2 0.86 0.60 -26
+    Build-VoicePair "Ply_V_Hurt_05" "Ах-х!" -2 0.82 0.75 -26
 
-    Build-Voice "Ply_V_Death_01" "А-а-ах..." -3 0.74 2.20 -26
-    Build-Voice "Ply_V_Death_02" "О-ох..." -4 0.72 2.00 -26
-    Build-Voice "Ply_V_Death_03" "А-а-а-а..." -4 0.70 2.50 -26
+    Build-VoicePair "Ply_V_Death_01" "А-а-ах..." -3 0.74 2.20 -26
+    Build-VoicePair "Ply_V_Death_02" "О-ох..." -4 0.72 2.00 -26
+    Build-VoicePair "Ply_V_Death_03" "А-а-а-а..." -4 0.70 2.50 -26
 
-    Build-Voice "Ply_V_Respawn_01" "Ха-а..." -2 0.94 1.20 -26
-    Build-Voice "Ply_V_Respawn_02" "Фух..." -1 0.90 1.00 -26
+    Build-VoicePair "Ply_V_Respawn_01" "Ха-а..." -2 0.94 1.20 -26
+    Build-VoicePair "Ply_V_Respawn_02" "Фух..." -1 0.90 1.00 -26
 }
 
 if ($doSfx) {
@@ -197,35 +205,62 @@ if ($doSfx) {
 }
 
 if ($doBreath) {
+foreach ($gender in @("Male", "Female")) {
+    $female = $gender -eq "Female"
+    $breathDir = if ($female) { $breathDirF } else { $breathDirM }
+    $inHp0 = if ($female) { 460 } else { 380 }
+    $inHp1 = if ($female) { 600 } else { 520 }
+    $inLp0 = if ($female) { 3000 } else { 2600 }
+    $inLp1 = if ($female) { 3800 } else { 3400 }
+    $outHp0 = if ($female) { 220 } else { 160 }
+    $outHp1 = if ($female) { 320 } else { 260 }
+    $outLp0 = if ($female) { 1800 } else { 1500 }
+    $outLp1 = if ($female) { 2400 } else { 2100 }
+    $ampMin = if ($female) { 0.18 } else { 0.22 }
+    $ampMax = if ($female) { 0.28 } else { 0.34 }
     for ($i = 1; $i -le 3; $i++) {
-        $dur = Rnd 1.25 1.60
-        $f = "highpass=f=$( [int](Rnd 380 520) ),lowpass=f=$( [int](Rnd 2600 3400) )," +
+        $dur = if ($female) { Rnd 1.05 1.40 } else { Rnd 1.25 1.60 }
+        $f = "highpass=f=$( [int](Rnd $inHp0 $inHp1) ),lowpass=f=$( [int](Rnd $inLp0 $inLp1) )," +
              "tremolo=f=$(Fmt (Rnd 2.2 3.4)):d=0.18,afade=t=in:d=0.42," +
              "areverse,afade=t=in:d=0.32,areverse"
         $out = Join-Path $breathDir ("Ply_B_In_{0:D2}.mp3" -f $i)
         if ((Test-Path $out) -and -not $Force) { continue }
         & ffmpeg -hide_banner -loglevel error -y `
-            -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd 0.22 0.34))" `
+            -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd $ampMin $ampMax))" `
             -af $f -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $out
-        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath: Ply_B_In_{0:D2}" -f $i) }
+        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath {0}: Ply_B_In_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
     }
 
     for ($i = 1; $i -le 3; $i++) {
-        $dur = Rnd 1.45 1.90
-        $f = "highpass=f=$( [int](Rnd 160 260) ),lowpass=f=$( [int](Rnd 1500 2100) )," +
+        $dur = if ($female) { Rnd 1.25 1.65 } else { Rnd 1.45 1.90 }
+        $f = "highpass=f=$( [int](Rnd $outHp0 $outHp1) ),lowpass=f=$( [int](Rnd $outLp0 $outLp1) )," +
              "tremolo=f=$(Fmt (Rnd 1.8 2.8)):d=0.15,afade=t=in:d=0.06," +
              "areverse,afade=t=in:d=1.05,areverse"
         $out = Join-Path $breathDir ("Ply_B_Out_{0:D2}.mp3" -f $i)
         if ((Test-Path $out) -and -not $Force) { continue }
         & ffmpeg -hide_banner -loglevel error -y `
-            -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd 0.24 0.36))" `
+            -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd $ampMin $ampMax))" `
             -af $f -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $out
-        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath: Ply_B_Out_{0:D2}" -f $i) }
+        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath {0}: Ply_B_Out_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
     }
+}
 }
 
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
-$voice = (Get-ChildItem $voiceDir -Filter *.mp3 -File).Count
+$voiceM = (Get-ChildItem $voiceDirM -Filter *.mp3 -File).Count
+$voiceF = (Get-ChildItem $voiceDirF -Filter *.mp3 -File).Count
 $sfx = (Get-ChildItem $sfxDir -Filter *.mp3 -File).Count
-$breath = (Get-ChildItem $breathDir -Filter *.mp3 -File).Count
-Write-Output "player bank: voice=$voice sfx=$sfx breath=$breath -> $ResourcesRoot/Player"
+$breathM = (Get-ChildItem $breathDirM -Filter *.mp3 -File).Count
+$breathF = (Get-ChildItem $breathDirF -Filter *.mp3 -File).Count
+
+# Старые клипы без разделения по полу лежали в корне Voices/Breath — убрать после сборки.
+if ($doVoice -and $voiceM -ge 21 -and $voiceF -ge 21) {
+    Get-ChildItem (Join-Path $ResourcesRoot "Player/Voices") -File |
+        Where-Object { $_.Name -like "Ply_V_*" } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+}
+if ($doBreath -and $breathM -ge 6 -and $breathF -ge 6) {
+    Get-ChildItem (Join-Path $ResourcesRoot "Player/Breath") -File |
+        Where-Object { $_.Name -like "Ply_B_*" } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+}
+
+Write-Output "player bank: male voice=$voiceM breath=$breathM, female voice=$voiceF breath=$breathF, sfx=$sfx -> $ResourcesRoot/Player"

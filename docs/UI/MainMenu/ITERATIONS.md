@@ -314,3 +314,15 @@ DisableSceneReload`), статика переживает сессию. SDF-ат
 у [Debug] и «Изменения» кнопка свёртки с памятью в `PlayerPrefs`; пыль ветра заполняет
 видимый кадр (174 крапинки 4.2–9.9 px, мягкая аддитивная точка `PCMM_Dust`); цикл
 суток 190 → 72 с.
+
+## Итерация от 2026-12-01 — версия меню в инспекторе (T-UI03, порт)
+
+**Задача:** T-UI03 на новом меню — строка «ВЕРСИЯ ALPHA …» больше не захардкожена
+(было `0.1.94` в `ProjectCMainMenuWindow.Build()`), а правится полем `versionText`
+у `ProjectCMainMenuUiHost` на префабе `Prefabs/ProjectCMainMenuUI.prefab` (и на его
+экземпляре в `BootstrapScene`). Пусто — строка не рисуется.
+**Изменения:**
+- `Assets/Aura/Mods/ProjectCMainMenu/Scripts/ProjectCMainMenuWindow.cs` — `DefaultVersionLabel`, `SetVersionLabel`, `FormatVersionLabel`
+- `Assets/Aura/Mods/ProjectCMainMenu/Scripts/ProjectCMainMenuUiHost.cs` — поле `versionText` (секция «Menu Text»), передача в окно при монтировании
+- `Assets/Aura/Mods/ProjectCMainMenu/Editor/ProjectCMainMenuBuilder.cs` — `Build UI Prefab` переносит текущее значение версии
+**Проверка:** `check_compile_errors` — 0 ошибок; Play Mode и вид — за пользователем.

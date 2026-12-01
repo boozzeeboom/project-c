@@ -58,6 +58,12 @@ namespace ProjectCMainMenu
                  "Tools/ProjectC/MainMenu/Build UI Prefab; the window never loads it itself.")]
         [SerializeField] private StyleSheet styleSheet;
 
+        [Header("Menu Text")]
+        [Tooltip("Версия под словом PROJECT C: «ВЕРСИЯ ALPHA <текст>». Правится здесь, на префабе " +
+                 "ProjectCMainMenuUI (или на его экземпляре в BootstrapScene); пересборка UI не нужна. " +
+                 "Пусто — строка не рисуется.")]
+        [SerializeField] private string versionText = ProjectCMainMenuWindow.DefaultVersionLabel;
+
         [Header("Flow")]
         [Tooltip("Hide the menu once the local player is actually spawned, and bring it back " +
                  "when the session ends. The cursor stays free while the menu is visible.")]
@@ -81,6 +87,7 @@ namespace ProjectCMainMenu
         public ProjectCMainMenuWindow Window => _window;
         public UIDocument Document => document;
         public bool IsShown => _shown;
+        public string VersionText => versionText;
 
         private void Awake()
         {
@@ -131,6 +138,7 @@ namespace ProjectCMainMenu
             if (styleSheet != null && !root.styleSheets.Contains(styleSheet)) root.styleSheets.Add(styleSheet);
 
             _window = new ProjectCMainMenuWindow { AutoTick = false };
+            _window.SetVersionLabel(versionText);
             _window.Mount(root);
             _window.OnAction = OnMenuAction;
             _window.OnProjectAction = OnProjectAction;

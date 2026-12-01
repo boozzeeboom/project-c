@@ -220,6 +220,12 @@ namespace ProjectCMainMenu.EditorTools
                 return;
             }
 
+            // Версия правится на префабе (инспектор), поэтому пересборка не должна её терять.
+            var previousVersion = string.Empty;
+            var existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(UiPrefabPath);
+            var existingHost = existingPrefab != null ? existingPrefab.GetComponent<ProjectCMainMenuUiHost>() : null;
+            if (existingHost != null) previousVersion = existingHost.VersionText;
+
             var previousActive = SceneManager.GetActiveScene();
             var temp = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(temp);
@@ -239,6 +245,7 @@ namespace ProjectCMainMenu.EditorTools
                 var hostSo = new SerializedObject(host);
                 SetRef(hostSo, "document", document);
                 SetRef(hostSo, "styleSheet", styleSheet);
+                if (!string.IsNullOrEmpty(previousVersion)) SetString(hostSo, "versionText", previousVersion);
                 hostSo.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, UiPrefabPath);

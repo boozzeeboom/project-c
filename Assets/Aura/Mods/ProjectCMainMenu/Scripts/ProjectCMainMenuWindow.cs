@@ -22,6 +22,10 @@ namespace ProjectCMainMenu
     {
         public const string StyleSheetPath = "Assets/Aura/Mods/ProjectCMainMenu/UI/PCMM_Menu.uss";
 
+        // Версия по умолчанию: её печатает меню, пока UiHost не задал свою через
+        // инспектор (превью, тесты). Единственное место, где версия живёт в коде.
+        public const string DefaultVersionLabel = "0.2.20";
+
         // ui.js BUTTONS — the four entries of the project's own main menu. They
         // hang on the altimeter: «Выход» 800 m, «Настройки» 1200 m,
         // «Подключиться к серверу» 2200 m, «Одиночная игра» 3000 m.
@@ -108,6 +112,15 @@ namespace ProjectCMainMenu
             return _buttonByAction.TryGetValue(action, out el) ? el : null;
         }
 
+        /// <summary>
+        /// Текст под словом PROJECT C: «ВЕРСИЯ ALPHA &lt;version&gt;». Приходит из
+        /// ProjectCMainMenuUiHost.versionText (инспектор префаба ProjectCMainMenuUI).
+        /// </summary>
+        public void SetVersionLabel(string version)
+        {
+            if (Subtitle is Label label) label.text = FormatVersionLabel(version);
+        }
+
         /// <summary>Appends the interface to <paramref name="host"/> and takes ownership of it.</summary>
         public void Mount(VisualElement host)
         {
@@ -155,7 +168,7 @@ namespace ProjectCMainMenu
             Rule.pickingMode = PickingMode.Ignore;
             Add(TitleBlock, Rule);
 
-            Subtitle = Txt(Up("Версия Alpha 0.1.94"), "pc-subtitle");
+            Subtitle = Txt(FormatVersionLabel(DefaultVersionLabel), "pc-subtitle");
             Add(TitleBlock, Subtitle);
 
             AltHost = BuildAltimeterHost();
@@ -747,6 +760,12 @@ namespace ProjectCMainMenu
         {
             // CSS text-transform: uppercase
             return string.IsNullOrEmpty(text) ? text : text.ToUpperInvariant();
+        }
+
+        private static string FormatVersionLabel(string version)
+        {
+            var value = version == null ? string.Empty : version.Trim();
+            return value.Length == 0 ? string.Empty : Up("Версия Alpha " + value);
         }
 
         private static string FormatPercent(float value)

@@ -477,3 +477,13 @@ Play Mode — за пользователем.
 
 Сцена не тронута — включение `ProjectCMainMenuUI` и выключение `MainMenu` осталось выше,
 в разделе про ручные шаги.
+
+### 2026-12-01 — версия меню правится в инспекторе
+
+Строка «ВЕРСИЯ ALPHA …» была захардкожена в `ProjectCMainMenuWindow.Build()` и отставала
+(`0.1.94`), а править её приходилось в коде. Теперь текст берётся из поля
+**`versionText`** компонента `ProjectCMainMenuUiHost` — оно есть и на префабе
+`Prefabs/ProjectCMainMenuUI.prefab`, и на его экземпляре в `BootstrapScene`.
+Пустое поле — строка не рисуется. `Tools/ProjectC/MainMenu/Build UI Prefab` при
+пересборке переносит текущее значение, так что версия не теряется; значение по
+умолчанию для новых префабов — `ProjectCMainMenuWindow.DefaultVersionLabel`.

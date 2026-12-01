@@ -34,6 +34,8 @@ namespace ProjectC.Combat.Client
     /// </summary>
     public class TargetLockService : MonoBehaviour
     {
+        private static readonly ProfilerMarker RefreshCacheMarker = new("Combat.TargetLock.RefreshCache");
+
         public static TargetLockService Instance { get; private set; }
 
         [Header("Target Cycling")]
@@ -78,7 +80,7 @@ namespace ProjectC.Combat.Client
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            Debug.Log("[TargetLockService] Awake: singleton created.");
+            ProjectLog.Info("[TargetLockService] Awake: singleton created.");
         }
 
         private void OnDestroy()
@@ -158,7 +160,7 @@ namespace ProjectC.Combat.Client
             TargetHighlightService.Instance?.Clear();
             OnTargetChanged?.Invoke(oldTarget, null);
 
-            if (Debug.isDebugBuild) Debug.Log("[TargetLockService] Unlock: lock cleared.");
+            if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log("[TargetLockService] Unlock: lock cleared.");
         }
 
         /// <summary>
@@ -227,7 +229,7 @@ namespace ProjectC.Combat.Client
 
             OnTargetChanged?.Invoke(oldTarget, targetObj);
 
-            if (Debug.isDebugBuild)
+            if (ProjectLog.Verbose && Debug.isDebugBuild)
             {
                 var dt = targetObj != null ? targetObj.GetComponentInParent<IDamageTarget>() : null;
                 float dist = targetObj != null
@@ -287,39 +289,42 @@ namespace ProjectC.Combat.Client
         {
             float now = Time.unscaledTime;
             if (now < _nextCacheRefreshTime && _cachedTargets.Count > 0) return;
+            using var refreshScope = RefreshCacheMarker.Auto();
             _nextCacheRefreshTime = now + _cacheRefreshInterval;
 
             _cachedTargets.Clear();
             Vector3 playerPos = GetPlayerPosition();
-            ulong localPlayerId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0UL;
+            var network = NetworkManager.Singleton;
+            ulong localPlayerId = network != null ? network.LocalClientId : 0UL;
             float rangeSq = _maxCycleRange * _maxCycleRange;
 
             foreach (var npc in FindObjectsByType<NpcTarget>())
             {
                 if (npc == null || !npc.IsAlive()) continue;
-                float dSq = (npc.transform.position - playerPos).sqrMagnitude;
-                if (dSq > rangeSq) continue;
+                Vector3 position = npc.transform.position;
+                if ((position - playerPos).sqrMagnitude > rangeSq) continue;
                 _cachedTargets.Add(new TargetEntry
                 {
                     targetId = npc.GetTargetId(),
                     gameObject = npc.gameObject,
                     damageTarget = npc,
-                    position = npc.transform.position,
+                    position = position,
                 });
             }
 
             foreach (var pt in FindObjectsByType<PlayerTarget>())
             {
                 if (pt == null || !pt.IsAlive()) continue;
-                if (pt.GetTargetId() == localPlayerId) continue;
-                float dSq = (pt.transform.position - playerPos).sqrMagnitude;
-                if (dSq > rangeSq) continue;
+                ulong targetId = pt.GetTargetId();
+                if (targetId == localPlayerId) continue;
+                Vector3 position = pt.transform.position;
+                if ((position - playerPos).sqrMagnitude > rangeSq) continue;
                 _cachedTargets.Add(new TargetEntry
                 {
-                    targetId = pt.GetTargetId(),
+                    targetId = targetId,
                     gameObject = pt.gameObject,
                     damageTarget = pt,
-                    position = pt.transform.position,
+                    position = position,
                 });
             }
         }

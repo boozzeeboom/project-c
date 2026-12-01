@@ -847,6 +847,8 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker DockedCargoMarker = new("NPC.Nav.Docked.CargoTrade");
         private static readonly ProfilerMarker RestoreRouteMarker = new("NPC.Nav.RestoreFlightRoute");
         private static readonly ProfilerMarker PlanRouteMarker = new("NPC.Nav.PlanRoute");
+        private static readonly ProfilerMarker LidarProbeMarker = new("NPC.Nav.Lidar.Probe");
+        private static readonly ProfilerMarker LidarCourseMarker = new("NPC.Nav.Lidar.Course");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
         public void NavTick(float dt) {
@@ -2377,6 +2379,17 @@ namespace ProjectC.PeacefulShip.Stations
             return c.GetComponentInParent<ShipController>() == null;
         }
 
+        private struct LidarProbe {
+            public Vector3 origin;
+            public Vector3 keepDirection;
+            public Vector3 starboard;
+            public float width;
+            public float flankBias;
+            public float centerClear;
+            public float downClear;
+            public float flatMin;
+        }
+
         /// <summary>
         /// T-NS-WF08: «лидар» — веер тонких лучей вокруг курса к цели (горизонталь).
         /// Возвращает лучшее направление (VFH-lite): клиренс − отклонение от цели
@@ -2387,41 +2400,23 @@ namespace ProjectC.PeacefulShip.Stations
         void LidarScan(Vector3 pos, Vector3 goalDir, float look, Vector3 keepDir,
             out Vector3 bestDir, out float centerClear, out float courseClear, out float downClear,
             out float flatMin) {
+            var probe = ProbeLidar(pos, goalDir, look, keepDir);
+            SelectLidarCourse(in probe, goalDir, look, out bestDir, out courseClear);
+            centerClear = probe.centerClear;
+            downClear = probe.downClear;
+            flatMin = probe.flatMin;
+        }
+
+        LidarProbe ProbeLidar(Vector3 pos, Vector3 goalDir, float look, Vector3 keepDir) {
+            using var probeScope = LidarProbeMarker.Auto();
             Vector3 origin = pos + Vector3.up * 2f;
-            bestDir = goalDir;
-            centerClear = look;
-            courseClear = 0f;
-            float bestScore = float.MinValue;
-            float devW = 1f - lidarClearWeight;
-            Vector3 kn = keepDir.sqrMagnitude > 0.001f ? keepDir.normalized : goalDir;
+            Vector3 keepDirection = keepDir.sqrMagnitude > 0.001f ? keepDir.normalized : goalDir;
             float width = TerrainHalfWidth();
-            Vector3 starboard = Vector3.Cross(Vector3.up, kn).normalized;
+            Vector3 starboard = Vector3.Cross(Vector3.up, keepDirection).normalized;
             float flankRange = width * 1.25f;
             float toLeft = WallDistance(origin, -starboard, flankRange);
             float toRight = WallDistance(origin, starboard, flankRange);
-            float flankBias = Mathf.Clamp01(1f - toLeft / flankRange) - Mathf.Clamp01(1f - toRight / flankRange);
-            float half = CurrentMode == NavMode.WallFollow ? 110f : Mathf.Max(1f, lidarHalfAngle);
-            float reactionDistance = Mathf.Max(1f, Mathf.Min(look, wallProbeRadius + CruiseSpeed * 3f));
-            int steps = Mathf.Max(1, Mathf.CeilToInt(half / Mathf.Max(1f, lidarStepDeg)));
-            for (int sample = 0; sample <= steps * 2; sample++) {
-                int sector = ((sample + 1) / 2) * ((sample & 1) == 1 ? 1 : -1);
-                float a = sector * half / steps;
-                Vector3 d = Quaternion.AngleAxis(a, Vector3.up) * goalDir;
-                float raw = WallDistance(origin, d, look, sector == 0 ? width : 0f);
-                float eff = Mathf.Clamp(raw - (sector == 0 ? 0f : wallClearance), 0f, look);
-                if (sector == 0) centerClear = eff;
-                float bias = -devW * (Mathf.Abs(a) / half)
-                    + lidarKeepWeight * Vector3.Dot(d, kn)
-                    + flankBias * Vector3.Dot(d, starboard) * 2f;
-                float score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
-                if (score <= bestScore) continue;
-                if (sector != 0) {
-                    eff = Mathf.Min(eff, WallDistance(origin, d, look, width));
-                    score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
-                }
-                if (score > bestScore) { bestScore = score; bestDir = d; courseClear = eff; }
-            }
-            flatMin = Mathf.Min(centerClear, lidarSideTrigger * (Mathf.Min(toLeft, toRight) / width));
+            float centerClear = Mathf.Clamp(WallDistance(origin, goalDir, look, width), 0f, look);
             // T-NS-WF12: нижний луч (детекция only, в steering не участвует):
             // склон/земля впереди-снизу. Идёт в minClear (триггер входа).
             // Знак плюс: вокруг оси (up × goal) положительный угол кладёт луч вниз.
@@ -2430,15 +2425,53 @@ namespace ProjectC.PeacefulShip.Stations
                 ? Quaternion.AngleAxis(lidarDownPitchDeg, crossAxis.normalized) * goalDir
                 : Vector3.zero;
             // Вырожденный случай (goalDir вертикален) — луча нет.
-            downClear = look;
+            float downClear = look;
             if (downDir.sqrMagnitude > 0.001f) {
                 downDir.Normalize();
                 downClear = Mathf.Clamp(WallDistance(origin, downDir, look) - wallClearance, 0f, look);
             }
+            return new LidarProbe {
+                origin = origin,
+                keepDirection = keepDirection,
+                starboard = starboard,
+                width = width,
+                flankBias = Mathf.Clamp01(1f - toLeft / flankRange) - Mathf.Clamp01(1f - toRight / flankRange),
+                centerClear = centerClear,
+                downClear = downClear,
+                flatMin = Mathf.Min(centerClear, lidarSideTrigger * (Mathf.Min(toLeft, toRight) / width))
+            };
+        }
+
+        void SelectLidarCourse(in LidarProbe probe, Vector3 goalDir, float look, out Vector3 bestDir, out float courseClear) {
+            using var courseScope = LidarCourseMarker.Auto();
+            bestDir = goalDir;
+            courseClear = 0f;
+            float bestScore = float.MinValue;
+            float devW = 1f - lidarClearWeight;
+            float half = CurrentMode == NavMode.WallFollow ? 110f : Mathf.Max(1f, lidarHalfAngle);
+            float reactionDistance = Mathf.Max(1f, Mathf.Min(look, wallProbeRadius + CruiseSpeed * 3f));
+            int steps = Mathf.Max(1, Mathf.CeilToInt(half / Mathf.Max(1f, lidarStepDeg)));
+            for (int sample = 0; sample <= steps * 2; sample++) {
+                int sector = ((sample + 1) / 2) * ((sample & 1) == 1 ? 1 : -1);
+                float a = sector * half / steps;
+                Vector3 d = Quaternion.AngleAxis(a, Vector3.up) * goalDir;
+                float eff = sector == 0 ? probe.centerClear
+                    : Mathf.Clamp(WallDistance(probe.origin, d, look) - wallClearance, 0f, look);
+                float bias = -devW * (Mathf.Abs(a) / half)
+                    + lidarKeepWeight * Vector3.Dot(d, probe.keepDirection)
+                    + probe.flankBias * Vector3.Dot(d, probe.starboard) * 2f;
+                float score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
+                if (score <= bestScore) continue;
+                if (sector != 0) {
+                    eff = Mathf.Min(eff, WallDistance(probe.origin, d, look, probe.width));
+                    score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
+                }
+                if (score > bestScore) { bestScore = score; bestDir = d; courseClear = eff; }
+            }
         }
 
         /// <summary>
-        /// T-NS-WF08 + WF10: проверка входа в обход одним веером (Cruising + CorridorLeg).
+        /// T-NS-WF08 + WF10: проверка входа в обход, веер только при входе.
         /// Центр забит → серия; бок вплотную → сразу (зацеп кромки).
         /// Возврат: 0 = чисто, 1 = вошли, 2 = ждать слот (теснина занята).
         /// </summary>
@@ -2448,8 +2481,8 @@ namespace ProjectC.PeacefulShip.Stations
             if (fwdN.sqrMagnitude < 0.001f) { _wallBlockStrikes = 0; return 0; }
             fwdN.Normalize();
             float lookN = Mathf.Min(WallLookAhead(), dist);
-            LidarScan(rb.position, fwdN, lookN, fwdN,
-                out Vector3 best, out float centerN, out float courseClear, out float downN, out float flatN);
+            var probe = ProbeLidar(rb.position, fwdN, lookN, fwdN);
+            float centerN = probe.centerClear, downN = probe.downClear, flatN = probe.flatMin;
             // T-NS-WF14: бок — горизонталь; низ — отдельным ближним порогом
             // (далёкая земля не повод для обхода).
             bool enter = flatN < lidarSideTrigger || downN < lidarDownTrigger;
@@ -2467,6 +2500,7 @@ namespace ProjectC.PeacefulShip.Stations
             var tm = NpcShipTrafficManager.Instance;
             if (tm != null && !tm.TryAcquireWallSlot(npcInstanceId, rb.position, wallSlotRadius))
                 return 2;
+            SelectLidarCourse(in probe, fwdN, lookN, out Vector3 best, out float courseClear);
             _wallWaitStartedAt = 0f;
             if (!TryEnterWallFollow(rb, toTarget, dist)) {
                 tm?.ReleaseWallSlot(npcInstanceId);

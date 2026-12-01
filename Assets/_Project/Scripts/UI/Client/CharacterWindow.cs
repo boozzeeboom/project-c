@@ -30,6 +30,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 using ProjectC.Items;
@@ -53,6 +54,9 @@ namespace ProjectC.UI.Client
     [RequireComponent(typeof(UIDocument))]
     public class CharacterWindow : MonoBehaviour
     {
+        private static readonly ProfilerMarker RefreshReputationMarker = new("UI.Character.Knowledge.RefreshReputation");
+        private static readonly ProfilerMarker RefreshNpcAttitudeMarker = new("UI.Character.Knowledge.RefreshNpcAttitude");
+
         public static CharacterWindow Instance { get; private set; }
 
         // ============================================================
@@ -1174,6 +1178,7 @@ private void SubscribeLocale()
 
         private void RefreshReputationCache()
         {
+            using var refreshScope = RefreshReputationMarker.Auto();
             _reputationCache.Clear();
             var repState = ReputationClientState.Instance;
 
@@ -1241,8 +1246,9 @@ private void SubscribeLocale()
         // T-KNOWLEDGE-V2: handlers + refresh для NpcAttitude под-секции.
         private void HandleReputationSnapshot(ReputationSnapshotDto snapshot)
         {
+            if (_activeTab != "knowledge" || !IsVisible()) return;
             RefreshReputationCache();
-            if (_messageLabel != null && IsVisible() && _activeTab == "knowledge")
+            if (_messageLabel != null)
             {
                 _messageLabel.text = snapshot.entries != null
                     ? Loc.Format("ui.character.factions_count", snapshot.entries.Length)
@@ -1253,8 +1259,9 @@ private void SubscribeLocale()
 
         private void HandleNpcAttitudeSnapshot(NpcAttitudeSnapshotDto snapshot)
         {
+            if (_activeTab != "knowledge" || !IsVisible()) return;
             RefreshNpcAttitudeCache();
-            if (_messageLabel != null && IsVisible() && _activeTab == "knowledge")
+            if (_messageLabel != null)
             {
                 _messageLabel.text = snapshot.entries != null
                     ? Loc.Format("ui.character.attitudes_count", snapshot.entries.Length)
@@ -1265,6 +1272,7 @@ private void SubscribeLocale()
 
         private void RefreshNpcAttitudeCache()
         {
+            using var refreshScope = RefreshNpcAttitudeMarker.Auto();
             _npcAttitudeCache.Clear();
             var attState = NpcAttitudeClientState.Instance;
             if (attState != null && attState.CurrentNpcAttitude.HasValue)
@@ -3760,7 +3768,9 @@ private void SubscribeLocale()
                     return;
                 }
                 // FIX: idempotent — если по какой-то причине дерево потеряно, пересоберём.
-                if (!_built || _mainContainer == null || !IsLayoutValid())
+                bool rebuild = !_built || _mainContainer == null || !IsLayoutValid();
+                bool refreshKnowledge = !rebuild && _activeTab == "knowledge" && !IsVisible();
+                if (rebuild)
                 {
                     Debug.LogWarning("[CharacterWindow] Show(): UI not built or layout invalid, rebuilding");
                     EnsureBuilt();
@@ -3769,6 +3779,11 @@ private void SubscribeLocale()
                 if (_root != null) _root.pickingMode = PickingMode.Position;
                 SetVisible(true);
                 if (_activeTab == "inventory") _inventoryTab?.RefreshIfDirty();
+                if (refreshKnowledge)
+                {
+                    RefreshReputationCache();
+                    RefreshNpcAttitudeCache();
+                }
             }
             finally
             {

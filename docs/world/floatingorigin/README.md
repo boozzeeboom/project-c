@@ -12,7 +12,7 @@
 `Auto Rebase Enabled`; F9 — откат): корни сцен + игроки едут `position += T`
 с серверным `NetworkTransform.Teleport` (`NetworkPublished`), локальные
 кэши (deathY, камера+collision, платформа, carry пикапов/NPC, шторма, AABB
-ветра, коридоры высот, fallback-точки) сдвигаются тем же `T` под флагами,
+ветра, fallback-точки) сдвигаются тем же `T` под флагами,
 вторым клиентам шлётся broadcast `FO06_REBASE_SHIFT` (±T), откат возвращает
 и книги (`_frame`, кумулятив сейва). Маркер успеха — `runtimeRebase.Completed`,
 пилот на месте — `ActorRebound(ok=True)`.
@@ -28,6 +28,7 @@
 | Сейвы при сдвиге (кумулятив, restore) | `PERSIST01_REBASE_AWARE_RESTORE.md`, `05A_PLAYER_GLOBAL_PERSISTENCE.md` |
 | Фиксы сдвига (что едет с миром) | `06CZ`, `06DA`, `06DB`, `06DC`, `06DD`, `06DF`, `06DG`, `07A`, `07B`, `07C`, `07E`, `07F`, `08A`, `08B`, `08D`, `09G`, `09K`, `09L`, `09M` |
 | Авторебейс | `09B_AUTO_REBASE_IMPLEMENTATION.md` |
+| Высота в метрах: приборы, коридоры и облака | `../../dev/T-FO09W_ALTITUDE_SCOPE.md` (заменяет сдвиг полей коридоров из 09M, дополняет 09T) |
 | Навмеши PRIMUM (город, 5 ферм) | `09U_PRIMUM_NAV_CITY_FRAME.md`, `09V_PRIMUM_FARMS_NAV.md` |
 | Спавн/спасение/посадка | `09D_RESCUE_POINT_VOID.md`, `09F_SPAWN_ANCHOR_FIELD.md`, `09H_BOARD_AFTER_RESTART.md`, `09H_BOARD_FREEZE_FIX.md`, `09J_SPAWN_FRAME_EXTENT.md`, `09N_RESCUE_TO_DEFAULT_SPAWN.md`, `07H_SEATED_PLAYER_INPUT_GATE.md` |
 | Корабли: почему rebind в полёте отказывает, что дальше | `08C_SHIP_ADAPTER_DESIGN.md` (включая свёртку 07I/07J) |

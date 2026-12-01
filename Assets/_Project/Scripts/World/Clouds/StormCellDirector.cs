@@ -6,7 +6,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectC.Core;
-using ProjectC.World.FloatingOrigin.Network;
+using ProjectC.World.FloatingOrigin;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -21,9 +21,9 @@ namespace ProjectC.World.Clouds
         [Range(1, 10)] public int MaxCells = 5;
         [Tooltip("Радиус влияния ячейки (м).")]
         [Range(500f, 50000f)] public float CellRadius = 5000f;
-        [Tooltip("Нижняя граница столба (Y).")]
+        [Tooltip("Нижняя граница столба в метрах от нуля исходной сцены.")]
         [Range(100f, 2000f)] public float CellBottomY = 800f;
-        [Tooltip("Верхняя граница столба (Y).")]
+        [Tooltip("Верхняя граница столба в метрах от нуля исходной сцены.")]
         [Range(2000f, 8000f)] public float CellTopY = 5000f;
 
         [Header("Lightning")]
@@ -116,10 +116,8 @@ namespace ProjectC.World.Clouds
 
         // T-FO09T: CellBottomY/CellTopY остаются authored-настройками. Все
         // runtime-потребители используют границы в текущем rebased world space.
-        private float RuntimeCellBottomY =>
-            CellBottomY + GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset.y;
-        private float RuntimeCellTopY =>
-            GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset.y + CellTopY;
+        private float RuntimeCellBottomY => WorldAltitude.ToRuntimeY(CellBottomY);
+        private float RuntimeCellTopY => WorldAltitude.ToRuntimeY(CellTopY);
 
         // ═══════════════════════════════════════════
         // Unity Lifecycle

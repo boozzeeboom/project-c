@@ -1,5 +1,7 @@
 using UnityEngine;
 using ProjectC.Core;
+using ProjectC.World.FloatingOrigin;
+using ProjectC.World.FloatingOrigin.Network;
 
 namespace ProjectC.World.Clouds
 {
@@ -18,7 +20,9 @@ namespace ProjectC.World.Clouds
         public Material VeilMaterial;
 
         [Header("Veil Position")]
+        [Tooltip("Нижняя граница завесы в метрах от нуля исходной сцены")]
         public float BaseVeilHeight = 1200f;
+        [Tooltip("Дополнительная поправка к базовой высоте завесы, метры")]
         public float GlobalAltitudeOffset = 0f;
 
         [Header("Plane Settings")]
@@ -64,6 +68,7 @@ namespace ProjectC.World.Clouds
         private static readonly int Property_NoiseOctaves = Shader.PropertyToID("_NoiseOctaves");
         private static readonly int Property_VeilBottom = Shader.PropertyToID("_VeilBottom");
         private static readonly int Property_VeilTop = Shader.PropertyToID("_VeilTop");
+        private static readonly int Property_RebaseOffset = Shader.PropertyToID("_VeilRebaseOffset");
         private static readonly int Property_RaymarchSteps = Shader.PropertyToID("_RaymarchSteps");
         private static readonly int Property_RaymarchMaxDist = Shader.PropertyToID("_RaymarchMaxDist");
         private static readonly int Property_WindX = Shader.PropertyToID("_WindX");
@@ -103,20 +108,11 @@ namespace ProjectC.World.Clouds
         }
 
         /// <summary>
-        /// T-FO09P: сдвиг veil-плейна вместе с миром при controlled rebase.
-        /// Плейн каждый кадр дотягивается за игроком в XZ (самолечение),
-        /// но высота слоя — абсолютная (BaseVeilHeight + uniforms _VeilBottom/_VeilTop).
-        /// Без сдвига после F8 слой остаётся в старых координатах: игрок уезжает
-        /// на T.y, а завеса висит на досдвиговой высоте (разрыв до десятков км).
-        /// Сдвигаем источник правды (BaseVeilHeight += t.y), сразу пушим
-        /// uniforms и переставляем плейн по Y. XZ не трогаем — Update дотянет.
-        /// Возвращает 1 (один слой) или 0 если не инициализирован.
-        /// Вызывается из слайса на ОБОИХ путях (success и rollback −T).
+        /// T-FO09P/09W: увидеть новый кадр FO сразу, не меняя высоту в инспекторе.
         /// </summary>
-        public int ApplyRebaseTranslation(Vector3 translation)
+        public int RefreshRuntimeHeight()
         {
             if (!_initialized) return 0;
-            BaseVeilHeight += translation.y;
             UpdateMaterialUniforms();
             if (_veilPlane != null)
             {
@@ -216,7 +212,7 @@ namespace ProjectC.World.Clouds
 
         private float GetVeilY()
         {
-            return BaseVeilHeight + GlobalAltitudeOffset;
+            return WorldAltitude.ToRuntimeY(BaseVeilHeight + GlobalAltitudeOffset);
         }
 
         void Update()
@@ -262,6 +258,7 @@ namespace ProjectC.World.Clouds
             float veilY = GetVeilY();
             _instanceMaterial.SetFloat(Property_VeilBottom, veilY);
             _instanceMaterial.SetFloat(Property_VeilTop, veilY + 400f);
+            _instanceMaterial.SetVector(Property_RebaseOffset, GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset);
         }
 
         private float _lightningIntensity = 0f;

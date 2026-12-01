@@ -29,6 +29,7 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
         // Veil layer (height range)
         _VeilBottom ("Veil Bottom Height", Float) = 800.0
         _VeilTop ("Veil Top Height", Float) = 1200.0
+        [HideInInspector] _VeilRebaseOffset ("Veil Rebase Offset", Vector) = (0, 0, 0, 0)
 
         // Raymarch
         _RaymarchSteps ("Raymarch Steps", Range(4, 64)) = 24
@@ -83,8 +84,9 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
                 half _NoiseScale;
                 half _NoiseSpeed;
                 int _NoiseOctaves;
-                half _VeilBottom;
-                half _VeilTop;
+                float _VeilBottom;
+                float _VeilTop;
+                float4 _VeilRebaseOffset;
                 int _RaymarchSteps;
                 half _RaymarchMaxDist;
                 half _WindX;
@@ -157,7 +159,7 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
 
             // ---- Veil Density Function ----
             // Creates "клубящаяся завеса со своими впадинами каньонами"
-            half VeilDensity(half3 pos)
+            half VeilDensity(float3 pos)
             {
                 // Height gradient - denser in middle of layer (like CLOUDENGINE)
                 half h = (pos.y - _VeilBottom) / (_VeilTop - _VeilBottom);
@@ -168,7 +170,7 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
                 half time = _Time.y;
                 half3 windOffset = half3(time * _WindX, 0.0, time * _WindZ);
 
-                half3 samplePos = pos * _NoiseScale + windOffset;
+                half3 samplePos = (pos - _VeilRebaseOffset.xyz) * _NoiseScale + windOffset;
 
                 // Large-scale shape (canyon valleys) - 2 octaves
                 half shape = FBm3D(samplePos, 2);
@@ -193,7 +195,7 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
 
             // ---- Density Gradient Normal (from CLOUDENGINE) ----
             // THIS is what creates the 3D volumetric lighting look
-            half3 CalcNormal(half3 pos)
+            half3 CalcNormal(float3 pos)
             {
                 half eps = 50.0; // Sample distance for gradient
                 half d = VeilDensity(pos);
@@ -338,7 +340,7 @@ Shader "Project C/Clouds/VeilRaymarchMesh"
 
                 if (_LightningIntensity > 0.01)
                 {
-                    half3 lightningPos = input.worldPos * _NoiseScale;
+                    half3 lightningPos = (input.worldPos - _VeilRebaseOffset.xyz) * _NoiseScale;
                     lightningPos.xz += _Time.y * 0.1;
                     half lightningNoise = FBm3D(lightningPos * 2.0, 1);
                     half lightning = smoothstep(0.7, 0.9, lightningNoise) * _LightningIntensity;

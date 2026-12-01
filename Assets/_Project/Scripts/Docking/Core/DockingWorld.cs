@@ -11,6 +11,7 @@ using ProjectC.Docking.Dto;
 using ProjectC.Docking.Network; // DockStationController
 using ProjectC.Docking.Stations; // DockingPadTriggerBox
 using ProjectC.Player;
+using ProjectC.World.FloatingOrigin;
 using Unity.Netcode;  // T-NS03: NetworkManager для ReleaseNpcAssignmentStub
 using UnityEngine;
 using UnityEngine.Pool;
@@ -211,7 +212,7 @@ namespace ProjectC.Docking.Core
                     stationId = def.StationId,
                     padId = tb.PadId,
                     approachPoint = worldPadPos,
-                    approachAltitude = station.transform.position.y + 30f,
+                    approachAltitude = WorldAltitude.FromRuntimeY(station.transform.position.y) + 30f,
                     approachHeading = tb.transform.eulerAngles.y,
                     landingWindowSeconds = def.LandingWindowSeconds,
                     voiceLine = def.VoiceLines != null

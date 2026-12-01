@@ -2885,8 +2885,8 @@ namespace ProjectC.PeacefulShip.Stations
                 if (sys == null || corridor == null) {
                     _echelonOffset = raw;
                 } else {
-                    float lo = corridor.minAltitude + echelonCorridorMargin;
-                    float hi = corridor.maxAltitude - echelonCorridorMargin;
+                    float lo = corridor.RuntimeMinY + echelonCorridorMargin;
+                    float hi = corridor.RuntimeMaxY - echelonCorridorMargin;
                     // Коридор уже margins — без эшелона (offset 0).
                     if (hi > lo) _echelonOffset = Mathf.Clamp(stationPos.y + raw, lo, hi) - stationPos.y;
                 }
@@ -3292,7 +3292,7 @@ namespace ProjectC.PeacefulShip.Stations
             for (int i = 0; i < cities.Count; i++) {
                 var c = cities[i];
                 if (c == null) continue;
-                if (Vector3.Distance(station.Value, c.cityCenter) <= c.cityRadius + gateMargin)
+                if (Vector3.Distance(station.Value, c.RuntimeCityCenter) <= c.cityRadius + gateMargin)
                     return c;
             }
             return null;
@@ -3304,15 +3304,16 @@ namespace ProjectC.PeacefulShip.Stations
         /// Высота — профиль, зажатый в коридор (коридор главнее профиля).
         /// </summary>
         Vector3 ComputeGatePoint(Vector3 shipPos, ProjectC.Ship.AltitudeCorridorData corridor) {
-            Vector3 flat = new Vector3(corridor.cityCenter.x - shipPos.x, 0f, corridor.cityCenter.z - shipPos.z);
+            Vector3 cityCenter = corridor.RuntimeCityCenter;
+            Vector3 flat = new Vector3(cityCenter.x - shipPos.x, 0f, cityCenter.z - shipPos.z);
             if (flat.sqrMagnitude < 1f) flat = Vector3.forward;
             flat.Normalize();
             int variant = (int)(npcInstanceId % (ulong)Mathf.Max(1, gateVariants));
             float ang = (variant - (gateVariants - 1) * 0.5f) * gateVariantStepDeg;
             Vector3 dir = Quaternion.AngleAxis(ang, Vector3.up) * flat;
-            Vector3 gate = new Vector3(corridor.cityCenter.x, 0f, corridor.cityCenter.z)
+            Vector3 gate = new Vector3(cityCenter.x, 0f, cityCenter.z)
                 - dir * (corridor.cityRadius + gateMargin);
-            gate.y = Mathf.Clamp(ProfileY(), corridor.minAltitude, corridor.maxAltitude);
+            gate.y = Mathf.Clamp(ProfileY(), corridor.RuntimeMinY, corridor.RuntimeMaxY);
             return gate;
         }
 
@@ -3321,13 +3322,14 @@ namespace ProjectC.PeacefulShip.Stations
             if (distToTarget > gateTriggerDist) return false;
             var corridor = ResolveCityCorridor();
             if (corridor == null) return false; // нет городского коридора — обычный заход
-            float distToCity = Vector3.Distance(rb.position, corridor.cityCenter);
+            Vector3 cityCenter = corridor.RuntimeCityCenter;
+            float distToCity = Vector3.Distance(rb.position, cityCenter);
             if (distToCity <= corridor.cityRadius) {
                 if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Cruising → CorridorLeg ({corridor.corridorId})");
                 SetMode(NavMode.CorridorLeg, "gate-inside");
             } else {
                 if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Cruising → GateApproach ({corridor.corridorId})");
-                _cityGateOffset = ComputeGatePoint(rb.position, corridor) - corridor.cityCenter;
+                _cityGateOffset = ComputeGatePoint(rb.position, corridor) - cityCenter;
                 SetMode(NavMode.GateApproach, "gate");
             }
             return true;
@@ -3337,10 +3339,11 @@ namespace ProjectC.PeacefulShip.Stations
         void TickGateApproach(Rigidbody rb) {
             var corridor = ResolveCityCorridor();
             if (corridor == null) { SetMode(NavMode.Cruising, "gate-lost"); return; }
-            Vector3 gate = corridor.cityCenter + _cityGateOffset;
+            Vector3 cityCenter = corridor.RuntimeCityCenter;
+            Vector3 gate = cityCenter + _cityGateOffset;
             Vector3 toGate = gate - rb.position;
             // Ворота позади (корабль уже внутри) — сразу CorridorLeg.
-            if (Vector3.Distance(rb.position, corridor.cityCenter) <= corridor.cityRadius) {
+            if (Vector3.Distance(rb.position, cityCenter) <= corridor.cityRadius) {
                 SetMode(NavMode.CorridorLeg, "gate-reached");
                 return;
             }
@@ -3362,7 +3365,7 @@ namespace ProjectC.PeacefulShip.Stations
             var station = ResolveTargetStation();
             if (!station.HasValue) { rb.linearVelocity = Vector3.zero; return; }
             Vector3 target = new Vector3(station.Value.x,
-                Mathf.Clamp(ProfileY(), corridor.minAltitude, corridor.maxAltitude),
+                Mathf.Clamp(ProfileY(), corridor.RuntimeMinY, corridor.RuntimeMaxY),
                 station.Value.z);
             Vector3 toTarget = target - rb.position;
             float dist = toTarget.magnitude;

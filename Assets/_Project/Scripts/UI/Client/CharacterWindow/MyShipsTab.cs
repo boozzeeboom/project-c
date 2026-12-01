@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using ProjectC.Localization;
+using ProjectC.World.FloatingOrigin;
 
 namespace ProjectC.UI.Client
 {
@@ -401,7 +402,7 @@ private void UpdateVisibility()
 
             // Position
             if (_position != null)
-                _position.text = $"📍 ({telemetry.position.x:F1}, {telemetry.position.y:F1}, {telemetry.position.z:F1})";
+                _position.text = $"📍 ({telemetry.position.x:F1}, {WorldAltitude.FromRuntimeY(telemetry.position.y):F1}, {telemetry.position.z:F1})";
 
             // Engine status — зелёный ON / красный OFF (данные из ShipController.IsEngineRunning)
             if (_engineStatusLabel != null)

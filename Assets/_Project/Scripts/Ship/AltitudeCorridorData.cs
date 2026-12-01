@@ -1,4 +1,6 @@
 using UnityEngine;
+using ProjectC.World.FloatingOrigin;
+using ProjectC.World.FloatingOrigin.Network;
 
 namespace ProjectC.Ship
 {
@@ -17,10 +19,10 @@ namespace ProjectC.Ship
         public string displayName;
 
         [Header("Границы Высот (метры)")]
-        [Tooltip("Минимальная безопасная высота")]
+        [Tooltip("Минимальная безопасная высота в метрах от нуля исходной сцены")]
         public float minAltitude;
 
-        [Tooltip("Максимальная безопасная высота")]
+        [Tooltip("Максимальная безопасная высота в метрах от нуля исходной сцены")]
         public float maxAltitude;
 
         [Tooltip("Расстояние до warning (м) — предупреждение при приближении к границе")]
@@ -34,7 +36,7 @@ namespace ProjectC.Ship
         public bool isGlobal;
 
         [Header("Городские Параметры (только для локальных коридоров)")]
-        [Tooltip("Центр города в мировых координатах")]
+        [Tooltip("Центр города в исходных мировых координатах, до ребейза")]
         public Vector3 cityCenter;
 
         [Tooltip("Радиус города (м)")]
@@ -43,30 +45,34 @@ namespace ProjectC.Ship
         [Tooltip("Корабль должен быть зарегистрирован для доступа к коридору города")]
         public bool requiresRegistration;
 
+        public Vector3 RuntimeCityCenter => cityCenter + GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
+        public float RuntimeMinY => WorldAltitude.ToRuntimeY(minAltitude);
+        public float RuntimeMaxY => WorldAltitude.ToRuntimeY(maxAltitude);
+
         /// <summary>
         /// Проверить находится ли позиция в радиусе города.
         /// </summary>
         public bool IsInCityZone(Vector3 position)
         {
             if (isGlobal) return false;
-            return Vector3.Distance(position, cityCenter) <= cityRadius;
+            return Vector3.Distance(position, RuntimeCityCenter) <= cityRadius;
         }
 
         /// <summary>
-        /// Получить статус высоты для данной позиции.
+        /// Получить статус для высоты в метрах от нуля исходной сцены.
         /// </summary>
-        public AltitudeStatus GetStatus(float altitude)
+        public AltitudeStatus GetStatus(float altitudeMeters)
         {
-            if (altitude < minAltitude)
+            if (altitudeMeters < minAltitude)
                 return AltitudeStatus.DangerLower;
 
-            if (altitude < minAltitude + warningMargin)
+            if (altitudeMeters < minAltitude + warningMargin)
                 return AltitudeStatus.WarningLower;
 
-            if (altitude > maxAltitude + criticalUpperMargin)
+            if (altitudeMeters > maxAltitude + criticalUpperMargin)
                 return AltitudeStatus.DangerUpper;
 
-            if (altitude > maxAltitude - warningMargin)
+            if (altitudeMeters > maxAltitude - warningMargin)
                 return AltitudeStatus.WarningUpper;
 
             return AltitudeStatus.Safe;

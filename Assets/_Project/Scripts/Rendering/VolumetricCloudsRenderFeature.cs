@@ -12,6 +12,7 @@ using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 using ProjectC.Core;
 using ProjectC.World.Clouds;
+using ProjectC.World.FloatingOrigin;
 using ProjectC.World.FloatingOrigin.Network;
 
 namespace ProjectC.Rendering
@@ -24,9 +25,9 @@ namespace ProjectC.Rendering
     public struct CloudLayerDef
     {
         [Header("Bounds")]
-        [Tooltip("Нижняя граница слоя (world Y).")]
+        [Tooltip("Нижняя граница слоя в метрах от нуля исходной сцены.")]
         [Range(100f, 10000f)] public float BottomY;
-        [Tooltip("Верхняя граница слоя (world Y). Должна быть > BottomY.")]
+        [Tooltip("Верхняя граница слоя в метрах от нуля исходной сцены. Должна быть > BottomY.")]
         [Range(200f, 10000f)] public float TopY;
 
         [Header("Density")]
@@ -187,6 +188,7 @@ namespace ProjectC.Rendering
         private static readonly int CloudNoise3DId      = Shader.PropertyToID("_CloudNoise3D");
         private static readonly int CloudBottomYId      = Shader.PropertyToID("_CloudBottomY");
         private static readonly int CloudTopYId         = Shader.PropertyToID("_CloudTopY");
+        private static readonly int CloudRebaseOffsetId = Shader.PropertyToID("_CloudRebaseOffset");
         private static readonly int RaymarchStepsId     = Shader.PropertyToID("_RaymarchSteps");
         private static readonly int MaxRayDistanceId    = Shader.PropertyToID("_MaxRayDistance");
         private static readonly int LightAbsorptionId   = Shader.PropertyToID("_LightAbsorption");
@@ -336,7 +338,7 @@ namespace ProjectC.Rendering
             }
             _lastHistoryCamPos = camPos;
 
-            ApplyProperties(mat, cam);
+            ApplyProperties(mat, cam, rebaseOffset);
 
             // History-RT того же размера, что cloudRT: при HalfResRender — 0.5 по обеим осям.
             int hw = Mathf.Max(1, cam.pixelWidth);
@@ -388,7 +390,7 @@ namespace ProjectC.Rendering
         private static readonly Vector4[] _sunMidCache = new Vector4[4];
         private static readonly Vector4[] _sunBotCache = new Vector4[4];
 
-        private void ApplyProperties(Material mat, Camera camera)
+        private void ApplyProperties(Material mat, Camera camera, Vector3 rebaseOffset)
         {
             EnsureLayerDefaults();
 
@@ -397,14 +399,13 @@ namespace ProjectC.Rendering
             int count = Mathf.Clamp(ActiveLayerCount, 1, 4);
             // T-FO09T: инспектор хранит authored-высоты исходного мира, а камера
             // и raymarch работают в rebased world space. Не мутируем настройки
-            // слоёв: переводим только runtime-копии границ, как у Veil.
-            float rebaseY = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset.y;
+            // слоёв: переводим только runtime-копии границ.
             float globalBottom = float.MaxValue, globalTop = float.MinValue;
             for (int i = 0; i < count; i++)
             {
                 var l = layers[i];
-                float runtimeBottom = l.BottomY + rebaseY;
-                float runtimeTop = l.TopY + rebaseY;
+                float runtimeBottom = WorldAltitude.ToRuntimeY(l.BottomY);
+                float runtimeTop = WorldAltitude.ToRuntimeY(l.TopY);
                 globalBottom = Mathf.Min(globalBottom, runtimeBottom);
                 globalTop    = Mathf.Max(globalTop, runtimeTop);
                 _boundsCache[i]  = new Vector4(runtimeBottom, runtimeTop, l.CoverageThreshold, l.DensityMultiplier);
@@ -418,6 +419,7 @@ namespace ProjectC.Rendering
 
             mat.SetFloat(CloudBottomYId, globalBottom);
             mat.SetFloat(CloudTopYId, globalTop);
+            mat.SetVector(CloudRebaseOffsetId, rebaseOffset);
             mat.SetInt(RaymarchStepsId, RaymarchSteps);
             mat.SetFloat(MaxRayDistanceId, MaxRayDistance);
             mat.SetFloat(HeightEdgeId, HeightEdgeSoftness);

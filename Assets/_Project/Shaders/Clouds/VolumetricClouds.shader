@@ -20,6 +20,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         _DepthFadeDistance ("Depth Fade Distance", Range(10, 2000)) = 200
         [HideInInspector] _BlueNoiseTex ("Blue Noise", 2D) = "black" {}
         [HideInInspector] _WindOffset ("Wind Offset", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _CloudRebaseOffset ("Cloud Rebase Offset", Vector) = (0, 0, 0, 0)
         [HideInInspector] _LocalDensityRT ("Local Density", 3D) = "" {}
         [HideInInspector] _LocalDensityCenter ("LD Center", Vector) = (0,0,0,0)
         [HideInInspector] _LocalDensitySize ("LD Size", Float) = 1920
@@ -59,6 +60,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         float _CoverageScale;
         float _DepthFadeDistance;
         float4 _WindOffset;
+        float4 _CloudRebaseOffset;
 
         // === Multi-layer arrays (max 4 layers) ===
         float4 _LayerBounds[4];          // x=bottom, y=top, z=coverageThreshold, w=densityMult
@@ -184,6 +186,12 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         }
 
         // Raw 2D coverage noise (0..1). Per-layer threshold applied in CloudDensity.
+        float2 CloudCoverageCoordinates(float3 rayOrigin, float3 rayDir, float enterDistance)
+        {
+            float2 authoredXZ = (rayOrigin.xz - _CloudRebaseOffset.xz) + rayDir.xz * enterDistance;
+            return authoredXZ * _CoverageScale + _WindOffset.xz * 0.25;
+        }
+
         float CloudCoverageNoise(float2 xz)
         {
             float v = 0.0; float amp = 0.5; float freq = 1.0; float norm = 0.0;
@@ -366,6 +374,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float colorWeight = 0;
 
             float3 noiseWind = _WindOffset.xyz * _StormNoiseSpeed;
+            float3 authoredPos = worldPos - _CloudRebaseOffset.xyz;
 
             for (int i = 0; i < _StormCellCount; i++)
             {
@@ -412,8 +421,8 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 // Vertical noise — breaks horizontal contour lines.
                 // _StormVerticalNoiseStr: 0=flat profile, 1=max variation (±50%).
                 float vnStr = _StormVerticalNoiseStr;
-                float vNoise = Perlin3D_noPeriod((worldPos + seedOff) * 0.0015, 500u + (uint)(i * 37));
-                float vNoise2 = Perlin3D_noPeriod((worldPos + seedOff) * 0.004, 600u + (uint)(i * 73));
+                float vNoise = Perlin3D_noPeriod((authoredPos + seedOff) * 0.0015, 500u + (uint)(i * 37));
+                float vNoise2 = Perlin3D_noPeriod((authoredPos + seedOff) * 0.004, 600u + (uint)(i * 73));
                 float vMod = lerp(1.0, vNoise * 0.8 + vNoise2 * 0.5 + 0.6, vnStr);
                 float vProfile = saturate(vSoftEdge * vPeak * vMod);
                 if (vProfile < 0.001) continue;
@@ -422,10 +431,10 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float clusterScale = max(radius * 0.25, _StormNoiseScale);
                 float warpScale = clusterScale * 2.5;
                 float warpStrength = clusterScale * _StormNoiseStrength * 1.5;
-                float3 warpOff = StormWarp3D(worldPos + noiseWind, warpScale, warpStrength);
+                float3 warpOff = StormWarp3D(authoredPos + noiseWind, warpScale, warpStrength);
                 // Extra vertical warp to break horizontal bands (0=off, 3=max)
                 warpOff.y *= _StormVerticalWarp;
-                float3 clusterPos = worldPos + warpOff + noiseWind;
+                float3 clusterPos = authoredPos + warpOff + noiseWind;
                 clusterPos += seedOff * 0.1;
 
                 // ── 4. Procedural abs(Perlin) FBM — THE organic shape ──
@@ -482,7 +491,8 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float3 stormPos = worldPos;
         #endif
 
-            float3 samplePos = CameraRelativePosition(worldPos, cameraPos, _NoiseTileSize);
+            float3 samplePos = CameraRelativePosition(worldPos - _CloudRebaseOffset.xyz,
+                cameraPos - _CloudRebaseOffset.xyz, _NoiseTileSize);
             samplePos += _WindOffset.xyz;
 
             float totalDensity = 0;
@@ -559,8 +569,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float tMin, tMax;
                 if (!RaySlabIntersection(rayOrigin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
                     return float4(0,0,0,0);
-                float2 covXZ = (rayOrigin.xz + rayDir.xz * tMin) * _CoverageScale + _WindOffset.xz * 0.25;
-                float covNoise = CloudCoverageNoise(covXZ);
+                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(rayOrigin, rayDir, tMin));
                 float stepSize = (tMax - tMin) / (float)_RaymarchSteps;
                 float totalDensity = 0.0;
                 float rampBlend = saturate(_SunDirection.y * 2.0);
@@ -636,8 +645,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                     if (tMax <= tMin) return float4(0, 0, 0, 0);
                 }
 
-                float2 covXZ = (rayOrigin.xz + rayDir.xz * tMin) * _CoverageScale + _WindOffset.xz * 0.25;
-                float covNoise = CloudCoverageNoise(covXZ);
+                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(rayOrigin, rayDir, tMin));
                 float stepSize = (tMax - tMin) / (float)_RaymarchSteps;
 
                 float rampBlend = saturate(_SunDirection.y * 2.0);
@@ -864,8 +872,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 if (!RaySlabIntersection(origin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
                     return 1.0; // вне облачных слоёв — полное пропускание
 
-                float2 covXZ = (origin.xz + rayDir.xz * tMin) * _CoverageScale + _WindOffset.xz * 0.25;
-                float covNoise = CloudCoverageNoise(covXZ);
+                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(origin, rayDir, tMin));
                 float rampBlend = saturate(_SunDirection.y * 2.0);
                 int steps = max(1, (int)_CloudShadowParams.w);
                 float stepSize = (tMax - tMin) / steps;

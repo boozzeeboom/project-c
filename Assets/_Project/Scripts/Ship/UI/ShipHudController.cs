@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 using ProjectC.Ship;
+using ProjectC.World.FloatingOrigin;
 
 namespace ProjectC.Ship.UI
 {
@@ -1138,7 +1139,7 @@ namespace ProjectC.Ship.UI
                 _tgtRow.style.display = hasTarget ? DisplayStyle.Flex : DisplayStyle.None;
 
             // === ALTITUDE ===
-            float alt = ship.transform.position.y;
+            float alt = WorldAltitude.FromRuntimeY(ship.transform.position.y);
             string altStr = alt >= 10000f ? $"{alt / 1000f:F1}k" : $"{alt:F0}";
             _altValueLabel.text = $"{altStr} м";
 

@@ -31,6 +31,8 @@ using ProjectC.Ship.Key;
 using ProjectC.Skills;
 using ProjectC.Stats;
 using ProjectC.Trade.Client;
+using ProjectC.World.FloatingOrigin;
+using ProjectC.World.FloatingOrigin.Network;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -345,8 +347,8 @@ namespace ProjectCCloudyNavigator.Data
         }
 
         public bool hasAltitude { get; private set; }
-        public float altitude { get; private set; }          // как легаси AltitudeUI: сырой transform.position.y
-        public float rebaseOffsetY { get; private set; }     // Derived-диагностика, не для показа без решения
+        public float altitude { get; private set; }
+        public float rebaseOffsetY { get; private set; }
         public string corridorId { get; private set; }
         public string corridorDisplayName { get; private set; }
         public float corridorMin { get; private set; }
@@ -865,24 +867,18 @@ namespace ProjectCCloudyNavigator.Data
                 return;
             }
 
-            // Позиция — как AltitudeUI: у корабля; если корабля ещё нет, у локального игрока.
-            Vector3 position;
-            if (ships.Length > 0) position = ships[0].position;
-            else
+            var playerObject = NetworkManager.Singleton?.LocalClient?.PlayerObject;
+            if (playerObject == null)
             {
-                var player = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClient?.PlayerObject : null;
-                if (player == null)
-                {
-                    hasAltitude = false;
-                    return;
-                }
-                position = player.transform.position;
+                hasAltitude = false;
+                return;
             }
 
-            altitude = position.y;
-            // Floating origin: сырое значение совпадает с легаси-индикатором; сдвиг логируем отдельно как диагностику,
-            // решение «показывать абсолютную высоту» — отдельная задача (03 §1, D16-сосед).
-            rebaseOffsetY = ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset.y;
+            var position = playerObject.TryGetComponent<NetworkPlayer>(out var player)
+                ? player.AltitudeReferencePosition
+                : playerObject.transform.position;
+            altitude = WorldAltitude.FromRuntimeY(position.y);
+            rebaseOffsetY = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset.y;
 
             var corridor = sys.GetActiveCorridor(position);
             if (corridor == null)

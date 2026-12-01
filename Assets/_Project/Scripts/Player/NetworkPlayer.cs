@@ -297,6 +297,8 @@ namespace ProjectC.Player
 
         public bool IsInShip => _inShip;
         public ShipController CurrentShip => _currentShip;
+        public Vector3 AltitudeReferencePosition =>
+            _inShip && _currentShip != null ? _currentShip.transform.position : transform.position;
 
         // T-FO06Y: read-only runtime evidence surface for the dormant pilot probe.
         public CharacterController DiagnosticController => _controller;

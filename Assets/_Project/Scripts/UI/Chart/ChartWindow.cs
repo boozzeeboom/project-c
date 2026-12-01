@@ -1015,7 +1015,7 @@ UpdateHouseLabels();
                 }
             }
 
-            // --- Порты (городские коридоры; FO-сдвиг учитывается самими данными) ---
+            // --- Порты (городские коридоры в текущем кадре FO) ---
             if (_corridorSystem == null)
                 _corridorSystem = FindAnyObjectByType<ProjectC.Ship.AltitudeCorridorSystem>();
             if (_corridorSystem != null && _corridorSystem.corridors != null)
@@ -1024,7 +1024,8 @@ UpdateHouseLabels();
                 {
                     if (c == null || c.isGlobal) continue;
                     string name = string.IsNullOrEmpty(c.displayName) ? c.corridorId : c.displayName;
-                    WorldToMap(c.cityCenter.x, c.cityCenter.z, cx, cz, north, k, w, h, out float px, out float py);
+                    Vector3 center = c.RuntimeCityCenter;
+                    WorldToMap(center.x, center.z, cx, cz, north, k, w, h, out float px, out float py);
                     if (px < -50 || py < -50 || px > w + 50 || py > h + 50) continue;
                     // Круг города по радиусу
                     float pr = c.cityRadius * k;

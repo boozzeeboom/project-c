@@ -3,6 +3,8 @@ using UnityEngine.UI;
 using TMPro;
 using ProjectC.Ship;
 using ProjectC.Player;
+using ProjectC.World.FloatingOrigin;
+using Unity.Netcode;
 
 namespace ProjectC.UI
 {
@@ -37,21 +39,10 @@ namespace ProjectC.UI
         private Image _background;
 
         private float _updateTimer;
-        private ShipController _shipController;
 
         private void Awake()
         {
             SetupUI();
-        }
-
-        private void Start()
-        {
-            // Ищем ShipController на сцене
-            _shipController = FindAnyObjectByType<ShipController>();
-            if (_shipController == null)
-            {
-                Debug.LogWarning("[AltitudeUI] ShipController not found on scene. HUD will show placeholder data.");
-            }
         }
 
         private void Update()
@@ -170,36 +161,30 @@ namespace ProjectC.UI
         /// </summary>
         private void UpdateUI()
         {
-            // Определяем позицию и коридор
-            Vector3 shipPosition = Vector3.zero;
-            AltitudeCorridorData corridor = null;
-            AltitudeStatus status = AltitudeStatus.Safe;
-            float altitude = 0f;
-
-            if (_shipController != null && _shipController.gameObject.activeInHierarchy)
+            var playerObject = NetworkManager.Singleton?.LocalClient?.PlayerObject;
+            if (playerObject == null)
             {
-                shipPosition = _shipController.transform.position;
-                altitude = shipPosition.y;
+                SetStatus(AltitudeStatus.Safe, null, null);
+                return;
             }
 
+            var position = playerObject.TryGetComponent<NetworkPlayer>(out var player)
+                ? player.AltitudeReferencePosition
+                : playerObject.transform.position;
             var corridorSystem = AltitudeCorridorSystem.Instance;
-            if (corridorSystem != null)
-            {
-                corridor = corridorSystem.GetActiveCorridor(shipPosition);
-                status = corridorSystem.ValidateAltitude(shipPosition, corridor);
-            }
-
-            SetStatus(status, altitude, corridor);
+            var corridor = corridorSystem?.GetActiveCorridor(position);
+            var status = corridor != null ? corridorSystem.ValidateAltitude(position, corridor) : AltitudeStatus.Safe;
+            SetStatus(status, WorldAltitude.FromRuntimeY(position.y), corridor);
         }
 
         /// <summary>
         /// Установить статус и обновить визуал.
         /// </summary>
-        private void SetStatus(AltitudeStatus status, float altitude, AltitudeCorridorData corridor)
+        private void SetStatus(AltitudeStatus status, float? altitude, AltitudeCorridorData corridor)
         {
             // Тексты высоты и коридора
             if (_altitudeText != null)
-                _altitudeText.text = $"Altitude: {altitude:F0}m";
+                _altitudeText.text = altitude.HasValue ? $"Altitude: {altitude.Value:F0}m" : "Altitude: —";
 
             if (_corridorText != null && corridor != null)
                 _corridorText.text = $"[{corridor.minAltitude:F0}m — {corridor.maxAltitude:F0}m]";

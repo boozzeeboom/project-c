@@ -10,6 +10,7 @@ using ProjectC.Trade.Core; // T-CARGO-02: ShipClass, TradeWorld, ShipClassLimits
 using ProjectC.Ship.Combat; // T-HULL: ShipHull, ShipDamageConfig, HullState
 using Unity.Profiling;
 using ProjectC.Core;
+using ProjectC.World.FloatingOrigin;
 using ProjectC.World.FloatingOrigin.Network;
 
 namespace ProjectC.Player
@@ -1940,10 +1941,11 @@ namespace ProjectC.Player
         {
             if (corridorSystem == null) return;
 
-            float currentAlt = transform.position.y;
+            Vector3 runtimePosition = transform.position;
+            float currentAlt = WorldAltitude.FromRuntimeY(runtimePosition.y);
 
             // 1. Определяем активный коридор
-            _activeCorridor = corridorSystem.GetActiveCorridor(transform.position);
+            _activeCorridor = corridorSystem.GetActiveCorridor(runtimePosition);
 
             // 2. Получаем статус высоты
             _currentAltitudeStatus = _activeCorridor.GetStatus(currentAlt);

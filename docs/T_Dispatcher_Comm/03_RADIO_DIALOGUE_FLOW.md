@@ -19,8 +19,10 @@ CommPanelWindow.SetOpen(true)
        │
        └──► Если корабль ВНЕ OuterCommZone:
               • Рация всё равно открывается по T
-              • Секция УВД показывает пеленг и дистанцию до ближайшей станции из DockingZoneRegistry.All
-              • Кнопка посадки заблокирована до входа в зону связи порта
+              • Если ближайшая станция в радиусе антенны (T-COMM-02):
+                  – Секция УВД показывает «ДАЛЬНЯЯ СВЯЗЬ» и дистанцию
+                  – Кнопка посадки разблокирована, запрос идёт штатным RequestDockingRpc
+              • Иначе показывается пеленг до станции, кнопка посадки заблокирована
 ```
 
 ---
@@ -36,7 +38,8 @@ ShipRadioScanner.ScanNearbyShips(localShip, results)
        ├──► Проходит по всем активным NpcShipController в NpcShipZoneRegistry.All
        ├──► Пропускает корабль самого игрока
        ├──► Вычисляет радиус связи:
-       │      commRange = Mathf.Max(playerShipRange, npcShipRange) // из NpcProximityZone.AwarenessRadius (400 м)
+       │      shipRange   = AwarenessRadius × max(CommRangeMultiplier) // T-COMM-02
+       │      commRange   = Mathf.Max(playerShipRange, npcShipRange)   // база 400 м
        ├──► Если distance <= commRange:
        │      • Разрешает капитана через ShipCrewSpawner.Manifest (role == Captain)
        │        или дочерний NpcController / кэш манифестов

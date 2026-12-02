@@ -5,6 +5,7 @@
 //   • ShipCrewSpawner / ShipCrewManifest — определение капитана корабля и его NpcDefinition
 //   • DockingZoneRegistry.All — поиск ближайшей диспетчерской станции вне OuterCommZone
 //   • WorldNorth — расчёт магнитного пеленга и румба (N, NE, E...)
+//   • ShipModuleManager — T-COMM-02: установленная антенна расширяет дальность связи
 
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,9 @@ using ProjectC.PeacefulShip.Network;
 using ProjectC.PeacefulShip.Stations;
 using ProjectC.Player;
 using ProjectC.Quests;
+using ProjectC.Ship;
 using ProjectC.World;
+using ProjectC.World.Scene;
 using UnityEngine;
 
 namespace ProjectC.Docking.Client
@@ -23,6 +26,12 @@ namespace ProjectC.Docking.Client
     public static class ShipRadioScanner
     {
         public const float DefaultShipCommRange = 400f;
+
+        /// <summary>
+        /// T-COMM-02: связь «на всю сцену» для антенны 4-го тира. Диагональ grid-сцены
+        /// 80×80 км ≈ 113 км, поэтому 1.5×SCENE_SIZE перекрывает любую пару точек сцены.
+        /// </summary>
+        public const float FullSceneCommRange = SceneID.SCENE_SIZE * 1.5f;
 
         public struct RadioContactInfo
         {
@@ -47,14 +56,25 @@ namespace ProjectC.Docking.Client
         private static Dictionary<string, NpcDefinition> _fallbackCaptainsByShipKey;
 
         /// <summary>
-        /// Возвращает радиус комм-связи корабля из NpcProximityZone.AwarenessRadius (или 400 м по умолчанию).
+        /// Возвращает радиус комм-связи корабля: база из NpcProximityZone.AwarenessRadius
+        /// (или 400 м), умноженная на лучший установленный модуль-антенну (T-COMM-02).
         /// </summary>
         public static float GetShipCommRange(ShipController ship)
         {
             if (ship == null) return DefaultShipCommRange;
+
+            float baseRange = DefaultShipCommRange;
             if (ship.TryGetComponent<NpcProximityZone>(out var prox) && prox.AwarenessRadius > 1f)
-                return prox.AwarenessRadius;
-            return DefaultShipCommRange;
+                baseRange = prox.AwarenessRadius;
+
+            var modules = ship.ShipModuleManager;
+            if (modules == null) ship.TryGetComponent(out modules);
+            if (modules == null) return baseRange;
+
+            float range = baseRange * Mathf.Max(1f, modules.GetCommRangeMultiplier());
+            if (modules.HasSceneWideCommRange())
+                range = Mathf.Max(range, FullSceneCommRange);
+            return range;
         }
 
         /// <summary>
@@ -94,9 +114,7 @@ namespace ProjectC.Docking.Client
 
                 Vector3 otherPos = otherShip.transform.position;
                 float dist = Vector3.Distance(myPos, otherPos);
-                float targetRange = npcShip.ProximityZone != null && npcShip.ProximityZone.AwarenessRadius > 1f
-                    ? npcShip.ProximityZone.AwarenessRadius
-                    : DefaultShipCommRange;
+                float targetRange = GetShipCommRange(otherShip);
                 float effectiveRange = Mathf.Max(myCommRange, targetRange);
 
                 if (!includeOutOfRange && dist > effectiveRange)
@@ -171,6 +189,43 @@ namespace ProjectC.Docking.Client
                 cardinalLabel = WorldNorth.GetCardinalLabel(bearingDegrees);
             }
             return true;
+        }
+
+        /// <summary>
+        /// T-COMM-02: активная диспетчерская станция для рации. Сначала — штатная зона
+        /// OuterCommZone (LocalPlayerShipStation / LocalPlayerStation), иначе — ближайшая
+        /// станция, до которой достаёт установленная антенна. insideZone = true только
+        /// для штатной зоны; связь по антенне даёт insideZone = false.
+        /// </summary>
+        public static bool TryResolveDispatcherStation(
+            ShipController ship,
+            out DockStationController station,
+            out bool insideZone,
+            out float distanceMeters)
+        {
+            station = DockingZoneRegistry.LocalPlayerShipStation ?? DockingZoneRegistry.LocalPlayerStation;
+            distanceMeters = float.MaxValue;
+
+            if (station != null)
+            {
+                insideZone = true;
+                if (ship != null)
+                    distanceMeters = Vector3.Distance(ship.transform.position, station.transform.position);
+                return !string.IsNullOrEmpty(station.StationId);
+            }
+
+            insideZone = false;
+            if (ship == null) return false;
+
+            if (!TryFindNearestStation(ship.transform.position, out station, out distanceMeters, out _, out _))
+                return false;
+
+            if (distanceMeters <= GetShipCommRange(ship))
+                return !string.IsNullOrEmpty(station.StationId);
+
+            station = null;
+            distanceMeters = float.MaxValue;
+            return false;
         }
 
         /// <summary>
@@ -427,6 +482,14 @@ namespace ProjectC.Docking.Client
         {
             int pct = Mathf.Clamp(Mathf.RoundToInt(signal01 * 100f), 1, 100);
             return $"Сигнал {pct}%";
+        }
+
+        /// <summary>Компактная запись дальности: "850 м" / "6.0 км" / "120.0 км".</summary>
+        public static string FormatRange(float meters)
+        {
+            if (meters >= 1000f)
+                return $"{meters / 1000f:0.#} км";
+            return $"{Mathf.RoundToInt(meters)} м";
         }
     }
 }

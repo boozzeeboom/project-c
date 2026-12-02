@@ -47,14 +47,14 @@ namespace ProjectC.Ship
         {
             if (_initialized) return;
 
-            var window = UnityEngine.Object.FindFirstObjectByType<ProjectC.Ship.UI.RepairManagerWindow>();
+            var window = UnityEngine.Object.FindAnyObjectByType<ProjectC.Ship.UI.RepairManagerWindow>();
             if (window != null && window.ShopDatabase != null)
             {
                 Initialize(window.ShopDatabase);
                 return;
             }
 
-            var manager = UnityEngine.Object.FindFirstObjectByType<RepairManager>();
+            var manager = UnityEngine.Object.FindAnyObjectByType<RepairManager>();
             if (manager != null && manager.ShopDatabase != null)
             {
                 Initialize(manager.ShopDatabase);

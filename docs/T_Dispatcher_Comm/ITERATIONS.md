@@ -1,5 +1,31 @@
 # Итерации разработки `T-Comm` (Бортовая рация: Диспетчер + Эфир пилотов)
 
+## 2026-12-02 — `T-COMM-02`: Модули-антенны дальности связи (4 тира)
+
+### Задачи итерации
+1. Расширить `ShipModule`/`ShipModuleManager` полями дальности: `commRangeMultiplier` и `commRangeCoversScene` (тир 4 покрывает всю сцену).
+2. Подключить дальность к `ShipRadioScanner.GetShipCommRange` — она стала основой и для сканера, и для серверной проверки радиодиалога, и для диспетчера.
+3. Научить Канал I выбирать диспетчерскую станцию по антенне вне `OuterCommZone` (`TryResolveDispatcherStation`) и разрешать запрос посадки в радиусе связи.
+4. Показать реальную дальность в шапке рации и K5 (`FormatRange`), добавить статус «ДАЛЬНЯЯ СВЯЗЬ».
+5. Создать 4 ассета модулей (`MODULE_COMM_RANGE_T1..T4`), взаимно несовместимых, и зарегистрировать их в `ModuleShopDatabase`.
+
+### Изменённые и добавленные файлы
+- `Assets/_Project/Scripts/Ship/ShipModule.cs`
+- `Assets/_Project/Scripts/Ship/ShipModuleManager.cs`
+- `Assets/_Project/Scripts/Docking/Client/ShipRadioScanner.cs`
+- `Assets/_Project/Scripts/Docking/UI/CommPanelWindow.cs`
+- `Assets/_Project/Scripts/Ship/UI/ShipHudController.cs`
+- `Assets/_Project/Editor/Localization/AddDialogueEntries.cs`
+- `Assets/_Project/Editor/Ships/CommRangeModuleBuilder.cs` (новый)
+- `Assets/_Project/Data/Modules/MODULE_COMM_RANGE_T1..T4.asset` (новые)
+- `Assets/_Project/Data/Modules/ModuleShopDatabase.asset`
+- `docs/T_Dispatcher_Comm/04_COMM_RANGE_MODULES.md` (новый)
+
+### Проверка
+- `check_compile_errors`: **0 errors**.
+- Генератор модулей выполнен через редактор: `[CommRangeModuleBuilder] Comm range modules ready: 4 (new: 4)`.
+- Ручной сценарий в Play Mode (выполняет пользователь) — в `04_COMM_RANGE_MODULES.md` §6.
+
 ## 2026-12-02 — `T-COMM-01`: Редизайн рации на `T` (Диспетчер городов + Радиосканер и диалоги с капитанами NPC-кораблей)
 
 ### Задачи итерации

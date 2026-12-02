@@ -1313,6 +1313,16 @@ namespace ProjectC.Ship.UI
             var station = ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerShipStation
                           ?? ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerStation;
 
+            // T-COMM-02: вне OuterCommZone станцию может держать антенна.
+            bool stationFromRadio = false;
+            if (station == null && ship != null
+                && ProjectC.Docking.Client.ShipRadioScanner.TryResolveDispatcherStation(
+                    ship, out var radioStation, out _, out _))
+            {
+                station = radioStation;
+                stationFromRadio = true;
+            }
+
             bool inStationZone = station != null && !string.IsNullOrEmpty(station.StationId);
             bool isDocked = ship != null && ship.IsDocked;
             bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
@@ -1327,18 +1337,27 @@ namespace ProjectC.Ship.UI
             }
             else if (inStationZone)
             {
-                _dispatchDot.style.color = new Color(0.3f, 1f, 0.4f, 1f);
                 float stDist = ship != null ? Vector3.Distance(ship.transform.position, station.transform.position) : 0f;
                 string stName = !string.IsNullOrEmpty(station.DisplayName) ? station.DisplayName : station.StationId;
-                _dispatcherLabel.text = $"ПОРТ   {stName} ({stDist:F0}м)";
-                _dispatcherLabel.style.color = new Color(0.3f, 1f, 0.4f, 0.95f);
+                if (stationFromRadio)
+                {
+                    _dispatchDot.style.color = new Color(0.35f, 0.80f, 1f, 1f);
+                    _dispatcherLabel.text = $"ПОРТ   {stName} (радио {stDist:F0}м)";
+                    _dispatcherLabel.style.color = new Color(0.45f, 0.82f, 1f, 0.95f);
+                }
+                else
+                {
+                    _dispatchDot.style.color = new Color(0.3f, 1f, 0.4f, 1f);
+                    _dispatcherLabel.text = $"ПОРТ   {stName} ({stDist:F0}м)";
+                    _dispatcherLabel.style.color = new Color(0.3f, 1f, 0.4f, 0.95f);
+                }
             }
             else
             {
                 _dispatchDot.style.color = _cachedRadioCount > 0
                     ? new Color(0.38f, 0.78f, 1f, 0.95f)
                     : new Color(1f, 0.45f, 0.35f, 0.85f);
-                _dispatcherLabel.text = "ПОРТ   вне зоны УКВ";
+                _dispatcherLabel.text = "ПОРТ   нет связи";
                 _dispatcherLabel.style.color = new Color(1, 1, 1, 0.5f);
             }
 
@@ -1350,7 +1369,7 @@ namespace ProjectC.Ship.UI
             else
             {
                 float range = ProjectC.Docking.Client.ShipRadioScanner.GetShipCommRange(ship);
-                _regionLabel.text = $"ЭФИР   0 бортов (рад. {range:F0}м)";
+                _regionLabel.text = $"ЭФИР   0 бортов (рад. {ProjectC.Docking.Client.ShipRadioScanner.FormatRange(range)})";
                 _regionLabel.style.color = new Color(1, 1, 1, 0.45f);
             }
 

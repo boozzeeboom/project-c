@@ -289,16 +289,18 @@ namespace ProjectC.Localization.Editor
 
             // T-COMM-01: Бортовая рация (Диспетчер + Эфир пилотов)
             added += AddIfMissing(shared, ru, en, "ui.comm.radio_title", "БОРТОВАЯ РАЦИЯ // T-COMM", "SHIP RADIO // T-COMM");
-            added += AddIfMissing(shared, ru, en, "ui.comm.range_badge", "РАДИУС {0} М", "RANGE {0} M");
+            added += AddIfMissing(shared, ru, en, "ui.comm.range_badge", "РАДИУС {0}", "RANGE {0}");
             added += AddIfMissing(shared, ru, en, "ui.comm.ch_dispatcher", "КАНАЛ I • 121.5 МГц • УВД ПОРТА", "CH I • 121.5 MHz • PORT ATC");
             added += AddIfMissing(shared, ru, en, "ui.comm.ch_pilots", "КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ", "CH II • 130.0 MHz • PILOT AIRWAVES");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.scan", "Сканировать", "Scan");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.hail", "Связаться", "Hail");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.on_channel", "● На связи", "● On Channel");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.out_of_station_range", "Вне зоны порта", "Out of Port Range");
-            added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1} м): {0}", "Ships in comm range ({1} m): {0}");
-            added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0} м): 0", "Ships in comm range ({0} m): 0");
-            added += AddIfMissing(shared, ru, en, "ui.comm.empty_contacts", "В радиусе корабельной связи ({0} м) других судов не обнаружено.", "No other ships detected within comm range ({0} m).");
+            added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1}): {0}", "Ships in comm range ({1}): {0}");
+            added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0}): 0", "Ships in comm range ({0}): 0");
+            added += AddIfMissing(shared, ru, en, "ui.comm.empty_contacts", "В радиусе корабельной связи ({0}) других судов не обнаружено.", "No other ships detected within comm range ({0}).");
+            added += AddIfMissing(shared, ru, en, "ui.comm.state.radio_link", "ДАЛЬНЯЯ СВЯЗЬ", "LONG-RANGE LINK");
+            added += AddIfMissing(shared, ru, en, "ui.comm.msg.radio_link", "Эфир УВД: «{0} на связи по дальней радиосвязи ({1}). Можете запросить посадку».", "ATC Airwaves: «{0} on long-range radio ({1}). You may request landing».");
             added += AddIfMissing(shared, ru, en, "ui.comm.distant_beacon_hint", "Дальний радиомаяк (вне зоны голосовой связи): «{0}» • {1} • {2}° {3}", "Distant transponder (out of voice range): «{0}» • {1} • {2}° {3}");
             added += AddIfMissing(shared, ru, en, "ui.comm.msg.out_of_station_range_nearest", "Эфир УВД: «Вы вне зоны связи порта. Ближайшая диспетчерская — {0} ({1}, курс {2}° {3}). Для связи с другими бортами используйте Канал II ниже».", "ATC Airwaves: «Out of port comm range. Nearest station — {0} ({1}, heading {2}° {3}). Use Channel II below to hail nearby ships».");
             added += AddIfMissing(shared, ru, en, "ui.comm.footer_hint", "[T / ESC] Закрыть рацию • [F] Покинуть кресло", "[T / ESC] Close Radio • [F] Leave Seat");

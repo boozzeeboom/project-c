@@ -111,6 +111,15 @@ namespace ProjectC.Ship
         [Tooltip("Снижение коэффициента штрафа скорости от груза (flat, -N). Отрицательное = увеличение штрафа.")]
         public float cargoPenaltyReduction = 0f;
 
+        [Header("Radio Range (T-COMM-02)")]
+        [Tooltip("Множитель дальности бортовой радиосвязи (1 = базовая). " +
+                 "Среди установленных модулей берётся максимум, а не произведение.")]
+        [Min(1f)] public float commRangeMultiplier = 1f;
+
+        [Tooltip("Покрытие всей активной сцены: дальность связи гарантированно перекрывает " +
+                 "диагональ grid-сцены 80 км (T-COMM-02, тир 4).")]
+        public bool commRangeCoversScene = false;
+
         [Header("Требования")]
         [Tooltip("Потребление энергии (0 = не потребляет)")]
         public int powerConsumption = 0;

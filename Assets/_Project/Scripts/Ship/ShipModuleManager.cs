@@ -323,6 +323,36 @@ namespace ProjectC.Ship
             return delta;
         }
 
+        // ========================================================
+        // T-COMM-02: дальность бортовой радиосвязи
+        // ========================================================
+        // Антенна одна на корабль (ассеты сами исключают друг друга через
+        // incompatibleModules), поэтому берём максимум, а не произведение:
+        // это защищает дальность от случайного стека в нескольких слотах.
+        // ========================================================
+        /// <summary>Максимальный множитель дальности связи среди установленных модулей.</summary>
+        public float GetCommRangeMultiplier()
+        {
+            float best = 1f;
+            foreach (var slot in slots)
+            {
+                if (slot == null || !slot.isOccupied) continue;
+                best = Mathf.Max(best, slot.installedModule.commRangeMultiplier);
+            }
+            return best;
+        }
+
+        /// <summary>Есть ли модуль, покрывающий связью всю активную сцену (тир 4).</summary>
+        public bool HasSceneWideCommRange()
+        {
+            foreach (var slot in slots)
+            {
+                if (slot != null && slot.isOccupied && slot.installedModule.commRangeCoversScene)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Проверить валидность конфигурации (все модули совместимы).
         /// </summary>

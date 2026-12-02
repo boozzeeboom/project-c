@@ -445,7 +445,7 @@ private void OnDestroy()
             if (_radioTitle != null)
                 _radioTitle.text = Loc.Get("ui.comm.radio_title", "БОРТОВАЯ РАЦИЯ // T-COMM");
             if (_radioRangeBadge != null)
-                _radioRangeBadge.text = FormatLoc("ui.comm.range_badge", "РАДИУС {0} М", Mathf.RoundToInt(shipCommRange));
+                _radioRangeBadge.text = FormatLoc("ui.comm.range_badge", "РАДИУС {0}", ShipRadioScanner.FormatRange(shipCommRange));
             if (_dispatcherChannelLabel != null)
                 _dispatcherChannelLabel.text = Loc.Get("ui.comm.ch_dispatcher", "КАНАЛ I • 121.5 МГц • УВД ПОРТА");
             if (_pilotsChannelLabel != null)
@@ -532,6 +532,15 @@ private void OnDestroy()
                                     ?? DockingZoneRegistry.LocalPlayerStation;
             bool inStationZone = activeZoneStation != null && !string.IsNullOrEmpty(activeZoneStation.StationId);
 
+            // T-COMM-02: антенна держит диспетчера на связи и вне OuterCommZone.
+            var dispatcherStation = activeZoneStation;
+            if (dispatcherStation == null && localShip != null
+                && ShipRadioScanner.TryResolveDispatcherStation(localShip, out var radioStation, out _, out _))
+            {
+                dispatcherStation = radioStation;
+            }
+            bool dispatcherLinked = dispatcherStation != null && !string.IsNullOrEmpty(dispatcherStation.StationId);
+
             // Header
             if (_header != null)
             {
@@ -541,9 +550,9 @@ private void OnDestroy()
                     var st = DockingZoneRegistry.GetStation(_currentStationId);
                     if (st != null) stationName = Loc.Format("ui.docking.station_dispatcher", st.DisplayName);
                 }
-                else if (activeZoneStation != null)
+                else if (dispatcherStation != null)
                 {
-                    stationName = Loc.Format("ui.docking.station_dispatcher", activeZoneStation.DisplayName);
+                    stationName = Loc.Format("ui.docking.station_dispatcher", dispatcherStation.DisplayName);
                 }
                 else if (localShip != null && ShipRadioScanner.TryFindNearestStation(
                              localShip.transform.position, out var nearestSt, out float stDist, out float stBearing, out string stCard))
@@ -558,11 +567,11 @@ private void OnDestroy()
                 _header.text = stationName;
             }
 
-            UpdateDispatcherTelemetryAndBadge(localShip, activeZoneStation, inStationZone);
+            UpdateDispatcherTelemetryAndBadge(localShip, dispatcherStation, inStationZone);
 
             // Message
             if (_message != null)
-                _message.text = GetMessageForStatus(inStationZone, localShip);
+                _message.text = GetMessageForStatus(dispatcherLinked, inStationZone, localShip, dispatcherStation);
 
             // Progress bar
             if (_progressBar != null)
@@ -579,7 +588,7 @@ private void OnDestroy()
             }
 
             // Buttons
-            ConfigureButtons(inStationZone);
+            ConfigureButtons(dispatcherLinked);
         }
 
         private void UpdateDispatcherTelemetryAndBadge(
@@ -609,6 +618,11 @@ private void OnDestroy()
                     _dispatcherStateBadge.text = Loc.Get("ui.comm.state.in_zone", "В ЗОНЕ УКВ");
                     _dispatcherStateBadge.style.backgroundColor = new Color(0.20f, 0.55f, 0.32f, 0.9f);
                 }
+                else if (activeStation != null)
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.radio_link", "ДАЛЬНЯЯ СВЯЗЬ");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.20f, 0.45f, 0.62f, 0.9f);
+                }
                 else
                 {
                     _dispatcherStateBadge.text = Loc.Get("ui.comm.state.out_of_zone", "ДАЛЬНИЙ ПЕЛЕНГ");
@@ -633,7 +647,8 @@ private void OnDestroy()
                 float bearing = toSt.sqrMagnitude > 0.01f ? WorldNorth.GetHeadingDegrees(toSt) : 0f;
                 string card = WorldNorth.GetCardinalLabel(bearing);
                 string padPart = !string.IsNullOrEmpty(_currentPadId) ? $" • Pad #{_currentPadId}" : "";
-                _dispatcherTelemetry.text = $"Дистанция: {dist:F0} м • Пеленг: {bearing:F0}° {card} • Борт: {classLabel}{padPart}";
+                string linkPart = inStationZone ? "" : " • Дальняя радиосвязь";
+                _dispatcherTelemetry.text = $"Дистанция: {dist:F0} м • Пеленг: {bearing:F0}° {card} • Борт: {classLabel}{padPart}{linkPart}";
             }
             else if (ShipRadioScanner.TryFindNearestStation(localShip.transform.position, out var nearest, out float nDist, out float nBear, out string nCard))
             {
@@ -646,11 +661,15 @@ private void OnDestroy()
             }
         }
 
-        private string GetMessageForStatus(bool inStationZone, ShipController localShip)
+        private string GetMessageForStatus(
+            bool dispatcherLinked,
+            bool inStationZone,
+            ShipController localShip,
+            DockStationController dispatcherStation)
         {
             if (_currentStatus == DockingStatus.Idle)
             {
-                if (!inStationZone)
+                if (!dispatcherLinked)
                 {
                     if (localShip != null && ShipRadioScanner.TryFindNearestStation(
                             localShip.transform.position, out var nearest, out float dist, out float bearing, out string card))
@@ -662,6 +681,13 @@ private void OnDestroy()
                     }
                     return Loc.Get("ui.comm.msg.out_of_station_range",
                         "Радиоэфир порта: «Вы вне радиуса УКВ диспетчерской. Подлетите ближе к станции для запроса посадки или используйте Канал II для связи с кораблями».");
+                }
+                if (!inStationZone && dispatcherStation != null)
+                {
+                    float dist = Vector3.Distance(localShip.transform.position, dispatcherStation.transform.position);
+                    return FormatLoc("ui.comm.msg.radio_link",
+                        "Эфир УВД: «{0} на связи по дальней радиосвязи ({1}). Можете запросить посадку».",
+                        dispatcherStation.DisplayName, ShipRadioScanner.FormatRange(dist));
                 }
                 return Loc.Get("ui.docking.msg.idle", "Dispatcher: «On standby, waiting for your orders».");
             }
@@ -676,15 +702,15 @@ private void OnDestroy()
             return "";
         }
 
-        private void ConfigureButtons(bool inStationZone)
+        private void ConfigureButtons(bool dispatcherLinked)
         {
             if (_primaryButton == null || _secondaryButton == null) return;
 
             if (_currentStatus == DockingStatus.Idle || _currentStatus == DockingStatus.Cancelled)
             {
                 _primaryButton.style.display = DisplayStyle.Flex;
-                _primaryButton.SetEnabled(inStationZone);
-                _primaryButton.text = inStationZone
+                _primaryButton.SetEnabled(dispatcherLinked);
+                _primaryButton.text = dispatcherLinked
                     ? Loc.Get("ui.docking.btn.request_landing", "Запросить посадку")
                     : Loc.Get("ui.comm.btn.out_of_station_range", "Вне зоны порта");
                 _secondaryButton.text = Loc.Get("ui.docking.btn.close", "Закрыть");
@@ -706,7 +732,7 @@ private void OnDestroy()
                                     }
                         else if (_currentStatus == DockingStatus.WrongPad)
                         {
-                            _primaryButton.SetEnabled(inStationZone);
+                            _primaryButton.SetEnabled(dispatcherLinked);
                             _primaryButton.text = Loc.Get("ui.docking.btn.repark", "Repark");
                             _primaryButton.style.display = DisplayStyle.Flex;
                             _secondaryButton.text = Loc.Get("ui.docking.btn.close", "Close");
@@ -741,14 +767,15 @@ private void OnDestroy()
 
             if (_scannerSummaryLabel != null)
             {
+                string rangeStr = ShipRadioScanner.FormatRange(commRange);
                 _scannerSummaryLabel.text = _scannedContacts.Count > 0
-                    ? FormatLoc("ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1} м): {0}", _scannedContacts.Count, Mathf.RoundToInt(commRange))
-                    : FormatLoc("ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0} м): 0", Mathf.RoundToInt(commRange));
+                    ? FormatLoc("ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1}): {0}", _scannedContacts.Count, rangeStr)
+                    : FormatLoc("ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0}): 0", rangeStr);
             }
 
             if (_radioLed != null)
             {
-                bool hasStation = (DockingZoneRegistry.LocalPlayerShipStation ?? DockingZoneRegistry.LocalPlayerStation) != null;
+                bool hasStation = ResolveDispatcherStation(localShip) != null;
                 if (hasStation || _scannedContacts.Count > 0)
                     _radioLed.style.color = new Color(0.28f, 0.90f, 0.48f, 1f);
                 else
@@ -763,8 +790,8 @@ private void OnDestroy()
             if (_scannedContacts.Count == 0)
             {
                 string emptyText = FormatLoc("ui.comm.empty_contacts",
-                    "В радиусе корабельной связи ({0} м) других судов не обнаружено.",
-                    Mathf.RoundToInt(commRange));
+                    "В радиусе корабельной связи ({0}) других судов не обнаружено.",
+                    ShipRadioScanner.FormatRange(commRange));
                 // Если рядом никого, подскажем ближайший дальний пеленг корабля (если есть в мире)
                 if (localShip != null)
                 {
@@ -972,8 +999,9 @@ private void OnDestroy()
                     var server = DockingServer.Instance;
                     if (server == null || !server.IsSpawned) return;
 
-                    var station = DockingZoneRegistry.LocalPlayerStation
-                                  ?? DockingZoneRegistry.LocalPlayerShipStation;
+                    var localPlayer = FindLocalPlayer();
+                    var localShip = localPlayer != null && localPlayer.IsInShip ? localPlayer.CurrentShip : null;
+                    var station = ResolveDispatcherStation(localShip);
                     // T-DOCK-RPC-2: guard на пустой StationId — иначе сервер не найдёт
                     // станцию и ответит failure (см. AUDIT_AND_REFACTOR.md §1.2)
                     if (station == null || string.IsNullOrEmpty(station.StationId)) return;
@@ -1027,6 +1055,24 @@ private void OnDestroy()
                 if (players[i] == null || !players[i].IsOwner) continue;
                 if (players[i].GetComponent<NetworkPlayerSpawner>() != null) continue;
                 return players[i];
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// T-COMM-02: станция УВД для запроса — штатная зона OuterCommZone или
+        /// ближайшая станция в радиусе установленной антенны.
+        /// </summary>
+        private static DockStationController ResolveDispatcherStation(ShipController localShip)
+        {
+            var zoneStation = DockingZoneRegistry.LocalPlayerShipStation ?? DockingZoneRegistry.LocalPlayerStation;
+            if (zoneStation != null && !string.IsNullOrEmpty(zoneStation.StationId))
+                return zoneStation;
+
+            if (localShip != null
+                && ShipRadioScanner.TryResolveDispatcherStation(localShip, out var radioStation, out _, out _))
+            {
+                return radioStation;
             }
             return null;
         }

@@ -13,9 +13,10 @@
 | `NpcProximityZone` | `Assets/_Project/Scripts/PeacefulShip/Stations/NpcProximityZone.cs` | Содержит `AwarenessRadius` (по умолчанию 400 м) — готовый радиус корабельной радиосвязи. |
 | `NpcShipZoneRegistry` | `Assets/_Project/Scripts/PeacefulShip/Network/NpcShipZoneRegistry.cs` | Реестр активных `NpcShipController` (регистрация при `OnNetworkSpawn` и на сервере, и на клиенте). |
 | `ShipCrewSpawner` / `ShipCrewManifest` | `Assets/_Project/Scripts/PeacefulShip/Crew/` | Связывает корабль с его капитаном (`ShipCrewRole.Captain` -> `NpcDefinition` и `defaultDialogTree`). |
-| `QuestServer` / `QuestWorld` | `Assets/_Project/Quests/Network/QuestServer.cs` | Авторитативный сервер диалогов, отношений, квестов и торговли NPC. Валидирует как пешую дистанцию (`3 м`), так и корабельный радиоканал (`AwarenessRadius`). |
+| `QuestServer` / `QuestWorld` | `Assets/_Project/Quests/Network/QuestServer.cs` | Авторитативный сервер диалогов, отношений, квестов и торговли NPC. Валидирует как пешую дистанцию (`3 м`), так и корабельный радиоканал (`AwarenessRadius ×` модуль-антенна). |
 | `DialogWindow` | `Assets/_Project/Quests/UI/DialogWindow.cs` | Штатное окно диалога с NPC (поддерживает портрет/имя, отношение `❤`, ветки диалога, квесты и торговлю). |
 | `ShipHudController` | `Assets/_Project/Scripts/Ship/UI/ShipHudController.cs` | Полётный HUD пилота, колонка K5 (`DISPATCH / RADIO`). |
+| `ShipModule` / `ShipModuleManager` | `Assets/_Project/Scripts/Ship/` | Модульная система корабля. `T-COMM-02`: антенна (`commRangeMultiplier`, `commRangeCoversScene`) расширяет дальность всех контуров рации. |
 
 ---
 
@@ -24,8 +25,10 @@
 ### 2.1. `ShipRadioScanner` (`Assets/_Project/Scripts/Docking/Client/ShipRadioScanner.cs`)
 Чистый вспомогательный сервис (статический + без аллокаций в горячем цикле), который:
 - Вычисляет эффективный радиус радиосвязи между двумя кораблями:
-  `EffectiveCommRange = Mathf.Max(PlayerShip.AwarenessRadius, TargetShip.AwarenessRadius)`
-  (с дефолтом `400 м`, если компонент `NpcProximityZone` не задан).
+  `ShipCommRange = AwarenessRadius × max(CommRangeMultiplier)` (дефолт `400 м`),
+  `EffectiveCommRange = Mathf.Max(PlayerShip.ShipCommRange, TargetShip.ShipCommRange)`.
+  Модуль `T-COMM-02` с `commRangeCoversScene` поднимает дальность до диагонали сцены
+  (`FullSceneCommRange ≈ 120 км`).
 - Собирает список `RadioContactInfo` для всех NPC-кораблей в радиусе связи от корабля игрока, сортируя их по возрастанию дистанции:
   - `NpcShipController` / `ShipController`
   - `ShipDisplayName` (из `ShipController.CustomDisplayName` или очищенного имени префаба)

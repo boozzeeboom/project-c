@@ -155,7 +155,12 @@ namespace ProjectC.Items
                     // T-ITEM-VIS01: старые scene-pickup'ы масштабировали корень под примитив
                     // (например, тонкий стержень ключа). Компенсируем это, чтобы новый меш
                     // не сплющивало родительским scale.
-                    visualGo.transform.localScale = GetInverseLossyScale(transform);
+                    // T-ITEM-VIS02: НЕ затирать собственный масштаб visualPrefab — он несёт
+                    // размер модели (у FBX-архетипов корень ×100, у armor-префабов ~0.3).
+                    // Замена на 1 превращала 30-см предмет в 3 мм — «визуала нет».
+                    Vector3 authoredScale = visualGo.transform.localScale;
+                    visualGo.transform.localScale =
+                        Vector3.Scale(authoredScale, GetInverseLossyScale(transform));
 
                     // Disable все коллайдеры внутри visualPrefab (иначе будет конфликт с нашим trigger).
                     foreach (var col in visualGo.GetComponentsInChildren<Collider>(true))

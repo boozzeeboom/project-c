@@ -726,7 +726,11 @@ namespace ProjectC.World.FloatingOrigin.Network
                 for (int i = 0; i < clientRides.Length; i++)
                 {
                     if (clientRides[i] == null) continue;
-                    try { clientRides[i].ApplyRebaseTranslation(translation); clientPickups++; }
+                    // T-ITEM-VIS02: рантайм-дропы (корень сцены, без родителя) никто
+                    // не двигает родителем — сдвигаем их transform; authored-pickup'ы
+                    // под WorldScene-рутами едут вместе с рутом, им только кэши.
+                    bool moveTransform = clientRides[i].transform.parent == null;
+                    try { clientRides[i].ApplyRebaseTranslation(translation, moveTransform); clientPickups++; }
                     catch (Exception) { }
                 }
                 GlobalMotionRuntimeEvidenceProbe.RecordEvent(
@@ -1038,6 +1042,18 @@ namespace ProjectC.World.FloatingOrigin.Network
             {
                 if (!IsActiveParticipantComponent(ride)) continue;
                 try { ride.ApplyRebaseTranslation(translation); pickups++; }
+                catch (Exception) { }
+            }
+            // T-ITEM-VIS02: рантайм-дропы (InventoryServer.Instantiate в корень сцены)
+            // не покрыты участниками — сдвигаем transform вместе с кэшами, иначе после
+            // F8/F9 предмет остаётся в старых координатах, пока мир уехал.
+            ProjectC.Core.PickupDeckRide[] sceneRides =
+                FindObjectsByType<ProjectC.Core.PickupDeckRide>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < sceneRides.Length; i++)
+            {
+                var ride = sceneRides[i];
+                if (ride == null || IsContainedByRegisteredRoot(ride.transform)) continue;
+                try { ride.ApplyRebaseTranslation(translation, true); pickups++; }
                 catch (Exception) { }
             }
             foreach (var brain in Resources.FindObjectsOfTypeAll<ProjectC.AI.NpcBrain>())

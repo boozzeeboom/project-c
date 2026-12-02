@@ -132,11 +132,24 @@ namespace ProjectC.Core
         /// </summary>
         public void ApplyRebaseTranslation(Vector3 translation)
         {
+            ApplyRebaseTranslation(translation, false);
+        }
+
+        /// <summary>
+        /// T-ITEM-VIS02 (FO): рантайм-дропы (Instantiate в корень сцены, вне корней
+        /// WorldScene_*) не входят в набор участников ребаза — их transform никто не
+        /// двигает, и после F8 предмет остаётся в старых координатах, пока мир уехал.
+        /// shiftTransform=true двигает сам pickup вместе с кэшами; authored-pickup'ы
+        /// под корнями WorldScene едут родителем, для них — только кэши (false).
+        /// </summary>
+        public void ApplyRebaseTranslation(Vector3 translation, bool shiftTransform)
+        {
             _platformLastPos += translation;
             // T-PICKUP-RIDE-01 fix (2026-09-15): база бобаинга тоже едет вместе с миром,
             // иначе следующий ApplyFreeBob сочтёт сдвиг внешним и продублирует его.
             // (Без явного сдвига drift-поглощение тоже сошлось бы за кадр, но явное точнее.)
             _worldBasePosition += translation;
+            if (shiftTransform) transform.position += translation;
         }
 
         private void Awake()

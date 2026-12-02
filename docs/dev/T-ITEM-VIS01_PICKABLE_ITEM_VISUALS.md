@@ -128,3 +128,43 @@
 `IsInShip` кладёт предмет на верхнюю поверхность корпуса (луч сверху вниз по колонке
 игрока). Для прохождения range-check в этом случае `playerPos` передаётся равным
 точке дропа.
+
+### T-ITEM-VIS02: визуал «исчезал» и дроп не ехал с Floating Origin (2026-12-02)
+
+Две независимые причины, обе воспроизводились при дропе стоя в городе.
+
+**1. Затирался масштаб visualPrefab (визуала не видно).**
+
+`PickupItem.EnsureVisualFromItemData` после `Instantiate` безусловно писал
+`visualGo.transform.localScale = GetInverseLossyScale(transform)`. Для корня пикапа
+со scale 1 это давало `(1,1,1)` и уничтожало собственный масштаб префаба:
+
+- у новых FBX-архетипов (`PF_Item_*`) корень ×100 (импорт Blender-cm), меш ≈0.003 →
+  после сброса предмет становился ~3 мм, т.е. «невидимым»;
+- у armor/clothing-префабов (`PF_ARM_*`) корень ≈0.3 — они оставались видны, но
+  раздувались до 1 м (отсюда «одежда работает»).
+
+Исправлено: authored-масштаб умножается на компенсацию родителя
+(`Vector3.Scale(authoredScale, GetInverseLossyScale(parent))`). Проверка:
+`PF_Item_Tool` теперь 0.445×0.060×0.133 м.
+
+**2. Рантайм-дроп не участвовал в ребазе (FO).**
+
+`InventoryServer.RequestDropRpc` делает `Instantiate(_dropPickupPrefab, worldPos, …)`
+в корень активной сцены — вне корней `WorldScene_*`, поэтому набор участников
+`GlobalMotionControlledRebaseSlice` его не покрывал: после F8/автосдвига мир уезжал,
+а предмет оставался в старых координатах (и «пропадал» из кадра).
+
+Исправлено по контракту `09S_NEW_CONTENT_PIPELINE.md` (§3.1, «рантайм-спавн вне
+корней — регистрация/хук сдвига»):
+
+- `PickupDeckRide.ApplyRebaseTranslation(translation, shiftTransform)` — двигает
+  `transform.position` вместе с кэшами `_platformLastPos`/`_worldBasePosition`,
+  когда pickup не покрыт рутом сцены;
+- на сервере `ShiftCarryCaches` вторым проходом двигает все scene-инстансы
+  `PickupDeckRide`, не входящие в зарегистрированные корни (success и rollback — ±T);
+- на клиенте обработчик `RebaseShiftMessage` двигает transform только у корневых
+  (runtime) пикапов; authored-пикапы под `WorldScene`-рутами получают только кэши.
+
+Проверка вручную (Play Mode — пользователь): дропнуть предмет в городе, нажать F8 →
+предмет остаётся на месте вместе с землёй; F9 → возврат.

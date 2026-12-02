@@ -532,8 +532,11 @@ namespace ProjectC.UI.Client
                 SetMessage(Loc.Get("ui.inventory.player_not_found", "Игрок не найден"), true);
                 return;
             }
-            Vector3 playerPos = localPlayer.GetEffectivePosition();
-            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.5f;
+            // T-ITEM-VIS01: для дропа нужна реальная позиция игрока, а не
+            // GetEffectivePosition() — на корабле он возвращает корень корабля,
+            // и предметы падали внутрь корпуса/под палубу.
+            Vector3 playerPos = localPlayer.transform.position;
+            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.2f;
             int slotIndex = _sublistCache[_selectedItemIndex].slotIndex;
             state.RequestDrop(slotIndex, 1, dropPos, playerPos);
             SetMessage(Loc.Get("ui.inventory.dropping", "Бросаю..."), false);

@@ -109,3 +109,16 @@
 [PickupItem] '<name>': визуал отложен (itemData=..., itemId=...)
 [PickupItem] '<name>': spawned visual 'Visual_...' from 'PF_Item_...' for '...'
 ```
+
+### Предмет не видно после дропа (2026-12-02)
+
+Логи показали, что `visualPrefab` создаётся, но объект не виден. Причина — точка дропа:
+на корабле `NetworkPlayer.GetEffectivePosition()` возвращает позицию **корня корабля**,
+а не игрока, поэтому предмет оказывался внутри корпуса/под палубой.
+
+Исправлено:
+
+- `InventoryUI` и `InventoryTab` считают `dropPos` от `localPlayer.transform.position`
+  (реальная позиция игрока), а не от `GetEffectivePosition()`;
+- `PickupItem.AlignVisualToGround()` ставит низ модели на точку пикапа с учётом
+  `floatAmplitude`, чтобы предмет не утопал в полу.

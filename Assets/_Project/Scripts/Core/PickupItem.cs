@@ -53,6 +53,7 @@ namespace ProjectC.Items
         // itemData после Instantiate), поэтому храним источник и инстанс.
         private ItemData _visualItem;
         private GameObject _visualInstance;
+        private bool _visualAligned;
         private ProjectC.Items.Network.PickupItemNetworkState _netState;
         private bool _netStateLookupDone;
         private float _nextRegistryRetry;
@@ -223,6 +224,10 @@ namespace ProjectC.Items
                 if (_visualItem != itemData)
                 {
                     EnsureVisualFromItemData();
+                }
+                if (_visualInstance != null && !_visualAligned)
+                {
+                    AlignVisualToGround();
                 }
                 // T-PICKUP-RIDE-01 fix (2026-09-15): на палубе НЕ трогаем transform.position —
                 // LateUpdate PickupDeckRide сам двигает его за палубой через carry-формулу
@@ -413,6 +418,32 @@ namespace ProjectC.Items
                 if (item == null || string.IsNullOrEmpty(item.itemName)) continue;
                 cache[item.itemName] = item;
             }
+        }
+
+        /// <summary>
+        /// T-ITEM-VIS01: ставит низ модели на точку пикапа, чтобы предмет
+        /// не утопал в полу/палубе. Повторяется, пока Renderer.bounds не станет валидным.
+        /// </summary>
+        private void AlignVisualToGround()
+        {
+            var renderers = _visualInstance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return;
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+            if (bounds.size.y <= 0.0001f) return; // bounds ещё не посчитаны
+
+            float parentScaleY = Mathf.Abs(transform.lossyScale.y);
+            if (parentScaleY < 0.0001f) parentScaleY = 1f;
+
+            float worldOffset = (transform.position.y + floatAmplitude) - bounds.min.y;
+            Vector3 localPosition = _visualInstance.transform.localPosition;
+            _visualInstance.transform.localPosition =
+                new Vector3(localPosition.x, worldOffset / parentScaleY, localPosition.z);
+            _visualAligned = true;
         }
 
         private void OnDrawGizmosSelected()

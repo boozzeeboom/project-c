@@ -754,8 +754,10 @@ public void RefreshLocalization()
                 Debug.LogWarning("[InventoryTab] NetworkPlayer not found");
                 return;
             }
-            Vector3 playerPos = localPlayer.GetEffectivePosition();
-            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.5f;
+            // T-ITEM-VIS01: на корабле GetEffectivePosition() — корень корабля,
+            // из-за чего дроп уходил под палубу. Берём реальную позицию игрока.
+            Vector3 playerPos = localPlayer.transform.position;
+            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.2f;
             state.RequestDrop(slotIndex, 1, dropPos, playerPos);
             Debug.Log($"[InventoryTab] RequestDrop: slot={slotIndex} '{displayName}' at {dropPos}");
         }

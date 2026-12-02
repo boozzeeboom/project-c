@@ -192,6 +192,32 @@ namespace ProjectC.Items.EditorTools
             Debug.Log($"[PickableItemVisuals] All ItemData: total={total}, nullVisual={nullVisual}\n{sb}\nFolders with nulls:\n{folders}");
         }
 
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Drop Ids 1871 1947")]
+        public static void ReportDropIds()
+        {
+            const string registryPath = "Assets/_Project/Resources/Items/Data/ItemRegistry.asset";
+            var registry = AssetDatabase.LoadAssetAtPath<ItemRegistry>(registryPath);
+            if (registry == null)
+            {
+                Debug.LogError("[PickableItemVisuals] ItemRegistry не найден.");
+                return;
+            }
+
+            foreach (int id in new[] { 1871, 1947 })
+            {
+                if (registry.TryGetItem(id, out var item) && item != null)
+                {
+                    var path = AssetDatabase.GetAssetPath(item);
+                    Debug.Log($"[PickableItemVisuals] id={id}: '{item.itemName}' ({item.itemType}), " +
+                              $"visual={(item.visualPrefab != null ? item.visualPrefab.name : "<null>")}, path={path}");
+                }
+                else
+                {
+                    Debug.Log($"[PickableItemVisuals] id={id}: NOT IN REGISTRY");
+                }
+            }
+        }
+
         [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Prefab Bounds")]
         public static void ReportPrefabBounds()
         {

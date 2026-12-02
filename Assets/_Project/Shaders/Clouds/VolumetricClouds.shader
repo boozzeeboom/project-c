@@ -205,8 +205,6 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             uint2 noiseSize = max((uint2)_BlueNoiseTex_TexelSize.zw, 1u);
             ign = LOAD_TEXTURE2D(_BlueNoiseTex, (uint2)pixelPosition % noiseSize).r;
         #endif
-            if (_CloudJitterPhase >= 0.0)
-                ign = frac(ign + _CloudJitterPhase * 0.61803398875);
             // На длинных лучах джиттер даёт больше шума, чем пользы:
             // история на такой дистанции его не усредняет.
             float farFade = 1.0 - smoothstep(2000.0, 10000.0, rayLength);
@@ -215,13 +213,8 @@ Shader "Hidden/ProjectC/VolumetricClouds"
 
         float2 CloudRayUv(float2 pixelPosition)
         {
-            float2 offset = 0.0;
-            if (_CloudHalfRes > 0.5 && _CloudJitterPhase >= 0.0)
-            {
-                uint phase = (uint)_CloudJitterPhase;
-                offset = (float2(phase & 1u, ((phase >> 1u) ^ phase) & 1u) - 0.5) * 0.5;
-            }
-            return (pixelPosition + offset) * _CloudTargetSize.zw;
+            // T-CLOUD54: без покадрового смещения луча. Джиттер статический.
+            return pixelPosition * _CloudTargetSize.zw;
         }
 
         float CloudEyeCos(float3 rayDir)

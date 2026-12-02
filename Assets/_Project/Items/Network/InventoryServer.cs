@@ -245,6 +245,15 @@ namespace ProjectC.Items.Network
                             // SetItemData (itemData + auto-register itemId на клиенте через GetOrRegisterItemId)
                             pickup.itemData = itemData;
                             pickup.itemId = InventoryWorld.Instance.GetOrRegisterItemId(itemData);
+                            var netState = go.GetComponent<ProjectC.Items.Network.PickupItemNetworkState>();
+                            if (netState != null)
+                            {
+                                netState.ItemId.Value = pickup.itemId;
+                                netState.ItemName.Value = itemData.itemName;
+                            }
+                            // T-ITEM-VIS01: создаём визуал сразу, не дожидаясь Start,
+                            // чтобы дроп не оставался пустым при любом порядке инициализации.
+                            pickup.EnsureVisualFromItemData();
                         }
                         var netObj = go.GetComponent<Unity.Netcode.NetworkObject>();
                         if (netObj != null)

@@ -16,6 +16,7 @@
 // =====================================================================================
 
 using UnityEngine;
+using System.Collections.Generic;
 using ProjectC.Items.Client;
 using ProjectC.Items.Dto;
 
@@ -48,6 +49,14 @@ namespace ProjectC.Items
         private Core.PickupDeckRide _deckRide;
         private bool _isCollected = false;
         private bool _isAwaitingServer = false;   // защита от двойного E
+        // T-ITEM-VIS01: визуал может создаваться позже Start (server выставляет
+        // itemData после Instantiate), поэтому храним источник и инстанс.
+        private ItemData _visualItem;
+        private GameObject _visualInstance;
+        private ProjectC.Items.Network.PickupItemNetworkState _netState;
+        private bool _netStateLookupDone;
+        private float _nextRegistryRetry;
+        private static Dictionary<string, ItemData> _itemsByNameCache;
         // T-PICKUP-RIDE-01 fix (2026-09-15): случайная фаза bob, чтобы все пикапы
         // не качались синхронно (общий Time.time без оффсета давал «общий батут»).
         private float _bobPhase;
@@ -95,9 +104,25 @@ namespace ProjectC.Items
                 /// у itemData есть visualPrefab — спавнит копию как child. Если в сцене уже
                 /// есть visual (back-compat: scene-placed pickup) — не трогает.
                 /// </summary>
-                private void EnsureVisualFromItemData()
+                public void EnsureVisualFromItemData()
                 {
-                    if (itemData == null || itemData.visualPrefab == null) return;
+                    // T-ITEM-VIS01: если сервер успел проставить только itemId,
+                    // достаём ItemData из серверной базы.
+                    if (itemData == null && itemId > 0)
+                    {
+                        itemData = ProjectC.Items.InventoryWorld.Instance?.GetItemDefinition(itemId);
+                    }
+                    _visualItem = itemData;
+                    if (_visualInstance != null) return;
+                    if (itemData == null || itemData.visualPrefab == null)
+                    {
+                        if (Debug.isDebugBuild)
+                        {
+                            Debug.Log($"[PickupItem] '{name}': визуал отложен " +
+                                      $"(itemData={(itemData != null ? itemData.itemName : "<null>")}, itemId={itemId}).");
+                        }
+                        return;
+                    }
 
                     // T-ITEM-VIS01: старые пикапы имели пламейсхолдеры — куб из
                     // PickupItem_Test.prefab или примитив прямо на корне ([KeyRod_*]).
@@ -120,6 +145,7 @@ namespace ProjectC.Items
 
                     // Нет visual — спавним из itemData.visualPrefab.
                     var visualGo = Instantiate(itemData.visualPrefab, transform);
+                    _visualInstance = visualGo;
                     visualGo.name = $"Visual_{itemData.itemName}";
                     // localPosition/Rotation = identity: префаб уже позиционирован, дизайнер
                     // мог настроить transform внутри visualPrefab через Inspector.
@@ -138,7 +164,8 @@ namespace ProjectC.Items
 
                     if (Debug.isDebugBuild)
                     {
-                        Debug.Log($"[PickupItem] Spawned visual '{visualGo.name}' from itemData.visualPrefab for '{itemData.itemName}'.");
+                        Debug.Log($"[PickupItem] '{name}': spawned visual '{visualGo.name}' " +
+                                  $"from '{itemData.visualPrefab.name}' for '{itemData.itemName}'.");
                     }
                 }
 
@@ -188,6 +215,15 @@ namespace ProjectC.Items
             // Visual bobbing (остановлено если собран)
             if (!_isCollected)
             {
+                // T-ITEM-VIS01: дозапуск визуала, если itemData пришёл после Start.
+                if (itemData == null)
+                {
+                    TryResolveItemDataFromNetwork();
+                }
+                if (_visualItem != itemData)
+                {
+                    EnsureVisualFromItemData();
+                }
                 // T-PICKUP-RIDE-01 fix (2026-09-15): на палубе НЕ трогаем transform.position —
                 // LateUpdate PickupDeckRide сам двигает его за палубой через carry-формулу
                 // (и тянет за собой базу бобаинга). В свободном режиме — ApplyFreeBob
@@ -311,6 +347,72 @@ namespace ProjectC.Items
             _isCollected = true;
             gameObject.SetActive(false);
             Core.InteractableManager.UnregisterPickup(this);
+        }
+
+        /// <summary>
+        /// T-ITEM-VIS01: клиент получает только itemId по сети; ItemData
+        /// восстанавливаем из ItemRegistry (тот же id, что на сервере).
+        /// </summary>
+        private void TryResolveItemDataFromNetwork()
+        {
+            if (_netState == null && !_netStateLookupDone)
+            {
+                _netState = GetComponent<ProjectC.Items.Network.PickupItemNetworkState>();
+                _netStateLookupDone = true;
+            }
+            if (_netState == null) return;
+
+            int networkedId = _netState.ItemId.Value;
+            if (networkedId <= 0) return;
+
+            if (ItemRegistry.Instance == null && Time.time >= _nextRegistryRetry)
+            {
+                _nextRegistryRetry = Time.time + 2f;
+                var registry = Resources.Load<ItemRegistry>("Items/Data/ItemRegistry");
+                if (registry == null) registry = Resources.Load<ItemRegistry>("ItemRegistry");
+                if (registry != null) ItemRegistry.SetInstance(registry);
+            }
+
+            if (ItemRegistry.Instance != null &&
+                ItemRegistry.Instance.TryGetItem(networkedId, out var definition) &&
+                definition != null)
+            {
+                itemData = definition;
+                itemId = networkedId;
+                return;
+            }
+
+            // Ассеты вне ItemRegistry (экипировка/модули) ищем по имени.
+            var networkedName = _netState.ItemName.Value.ToString();
+            if (!string.IsNullOrEmpty(networkedName))
+            {
+                itemData = FindItemByName(networkedName);
+                if (itemData != null) itemId = networkedId;
+            }
+        }
+
+        private static ItemData FindItemByName(string itemName)
+        {
+            if (string.IsNullOrEmpty(itemName)) return null;
+
+            if (_itemsByNameCache == null)
+            {
+                _itemsByNameCache = new Dictionary<string, ItemData>(System.StringComparer.OrdinalIgnoreCase);
+                CacheItems(_itemsByNameCache, Resources.LoadAll<ItemData>("Items"));
+                CacheItems(_itemsByNameCache, Resources.LoadAll<ItemData>("Equipment"));
+            }
+
+            return _itemsByNameCache.TryGetValue(itemName, out var definition) ? definition : null;
+        }
+
+        private static void CacheItems(Dictionary<string, ItemData> cache, ItemData[] items)
+        {
+            if (items == null) return;
+            foreach (var item in items)
+            {
+                if (item == null || string.IsNullOrEmpty(item.itemName)) continue;
+                cache[item.itemName] = item;
+            }
         }
 
         private void OnDrawGizmosSelected()

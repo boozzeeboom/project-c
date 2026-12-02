@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Text;
+using ProjectC.Items.Network;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -43,6 +44,14 @@ namespace ProjectC.Items.EditorTools
             {
                 PrefabUtility.SaveAsPrefabAsset(root, DROP_PREFAB);
                 AssetDatabase.SaveAssets();
+            }
+
+            if (root.GetComponent<PickupItemNetworkState>() == null)
+            {
+                root.AddComponent<PickupItemNetworkState>();
+                PrefabUtility.SaveAsPrefabAsset(root, DROP_PREFAB);
+                AssetDatabase.SaveAssets();
+                Debug.Log($"[PickableItemVisuals] Добавлен PickupItemNetworkState в {DROP_PREFAB}.");
             }
 
             PrefabUtility.UnloadPrefabContents(root);
@@ -111,6 +120,179 @@ namespace ProjectC.Items.EditorTools
             }
 
             Debug.Log($"[PickableItemVisuals] Open-scene pickups: total={total}, withVisual={withVisual}, placeholders={placeholders}\n{sb}");
+        }
+
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Registry Visuals")]
+        public static void ReportRegistryVisuals()
+        {
+            const string registryPath = "Assets/_Project/Resources/Items/Data/ItemRegistry.asset";
+            var registry = AssetDatabase.LoadAssetAtPath<ItemRegistry>(registryPath);
+            if (registry == null)
+            {
+                Debug.LogError($"[PickableItemVisuals] Не найден ItemRegistry: {registryPath}");
+                return;
+            }
+
+            var sb = new StringBuilder();
+            int total = 0;
+            int nullVisual = 0;
+            int missingAsset = 0;
+
+            foreach (var entry in registry.GetEntries())
+            {
+                total++;
+                if (entry.item == null)
+                {
+                    missingAsset++;
+                    continue;
+                }
+                if (entry.item.visualPrefab == null)
+                {
+                    nullVisual++;
+                    if (nullVisual <= 40)
+                    {
+                        var path = AssetDatabase.GetAssetPath(entry.item);
+                        sb.AppendLine($"  null: {entry.item.itemName} ({entry.item.itemType}) -> {path}");
+                    }
+                }
+            }
+
+            Debug.Log($"[PickableItemVisuals] Registry: total={total}, nullVisual={nullVisual}, missingAsset={missingAsset}\n{sb}");
+        }
+
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Report All Item Visuals")]
+        public static void ReportAllItemVisuals()
+        {
+            var sb = new StringBuilder();
+            int total = 0;
+            int nullVisual = 0;
+            var byFolder = new System.Collections.Generic.Dictionary<string, int>();
+
+            foreach (var guid in AssetDatabase.FindAssets("t:ItemData"))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var item = AssetDatabase.LoadAssetAtPath<ItemData>(path);
+                if (item == null) continue;
+                total++;
+                if (item.visualPrefab == null)
+                {
+                    nullVisual++;
+                    var folder = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+                    byFolder.TryGetValue(folder, out var n);
+                    byFolder[folder] = n + 1;
+                    if (nullVisual <= 40)
+                        sb.AppendLine($"  null: {item.itemName} ({item.itemType}) -> {path}");
+                }
+            }
+
+            var folders = new StringBuilder();
+            foreach (var kv in byFolder)
+                folders.AppendLine($"  {kv.Value,4}  {kv.Key}");
+
+            Debug.Log($"[PickableItemVisuals] All ItemData: total={total}, nullVisual={nullVisual}\n{sb}\nFolders with nulls:\n{folders}");
+        }
+
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Prefab Bounds")]
+        public static void ReportPrefabBounds()
+        {
+            int count = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab"))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.Contains("Prefabs/Items/PickableModels/")) continue;
+                count++;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null) continue;
+
+                var renderers = prefab.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0)
+                {
+                    Debug.Log($"[PickableItemVisuals] Bounds {prefab.name}: NO RENDERERS");
+                    continue;
+                }
+
+                Bounds bounds = renderers[0].bounds;
+                int verts = 0;
+                foreach (var r in renderers)
+                {
+                    bounds.Encapsulate(r.bounds);
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) verts += mf.sharedMesh.vertexCount;
+                }
+
+                Debug.Log($"[PickableItemVisuals] Bounds {prefab.name}: size={bounds.size}, center={bounds.center}, verts={verts}, renderers={renderers.Length}");
+            }
+            Debug.Log($"[PickableItemVisuals] Prefab bounds scanned={count}");
+        }
+
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Test Drop Visual Spawn")]
+        public static void TestDropVisualSpawn()
+        {
+            const string dropPrefabPath = "Assets/_Project/Prefabs/PickupItem_Test.prefab";
+            var dropPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(dropPrefabPath);
+            if (dropPrefab == null)
+            {
+                Debug.LogError($"[PickableItemVisuals] Не найден {dropPrefabPath}");
+                return;
+            }
+
+            ItemData sample = null;
+            foreach (var guid in AssetDatabase.FindAssets("t:ItemData"))
+            {
+                var item = AssetDatabase.LoadAssetAtPath<ItemData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (item != null && item.itemName == "Cargo Power of Attorney")
+                {
+                    sample = item;
+                    break;
+                }
+            }
+            if (sample == null)
+            {
+                Debug.LogError("[PickableItemVisuals] Не найден образец ItemData 'Cargo Power of Attorney'.");
+                return;
+            }
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(dropPrefab);
+            var pickup = instance.GetComponent<PickupItem>();
+            pickup.itemData = sample;
+
+            var method = typeof(PickupItem).GetMethod("EnsureVisualFromItemData",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            method?.Invoke(pickup, null);
+
+            var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+            var sb = new StringBuilder();
+            foreach (var r in renderers)
+            {
+                var mf = r.GetComponent<MeshFilter>();
+                var mesh = mf != null ? mf.sharedMesh : null;
+                sb.Append(" [").Append(r.gameObject.name)
+                  .Append(" mesh=").Append(mesh != null ? mesh.name : "<null>")
+                  .Append(" verts=").Append(mesh != null ? mesh.vertexCount : -1)
+                  .Append(" idx=").Append(mesh != null && mesh.subMeshCount > 0 ? mesh.GetIndexCount(0).ToString() : "-")
+                  .Append(" readable=").Append(mesh != null && mesh.isReadable)
+                  .Append(" meshBounds=").Append(mesh != null ? mesh.bounds.size.ToString() : "-")
+                  .Append(" enabled=").Append(r.enabled)
+                  .Append(" active=").Append(r.gameObject.activeInHierarchy)
+                  .Append(" lossy=").Append(r.transform.lossyScale)
+                  .Append(" local=").Append(r.transform.localScale)
+                  .Append(" bounds=").Append(r.bounds.size).Append(']');
+            }
+            Debug.Log($"[PickableItemVisuals] Test drop spawn: item='{sample.itemName}', " +
+                      $"visual='{sample.visualPrefab.name}', renderers={renderers.Length}:{sb}");
+
+            var direct = (GameObject)PrefabUtility.InstantiatePrefab(sample.visualPrefab);
+            var directRenderer = direct.GetComponentInChildren<MeshRenderer>(true);
+            var directMesh = directRenderer != null ? directRenderer.GetComponent<MeshFilter>()?.sharedMesh : null;
+            Debug.Log($"[PickableItemVisuals] Direct prefab '{sample.visualPrefab.name}': " +
+                      $"rendererBounds={(directRenderer != null ? directRenderer.bounds.size.ToString() : "-")}, " +
+                      $"meshBounds={(directMesh != null ? directMesh.bounds.size.ToString() : "-")}, " +
+                      $"verts={(directMesh != null ? directMesh.vertexCount : -1)}");
+            Object.DestroyImmediate(direct);
+
+            Object.DestroyImmediate(instance);
         }
     }
 }

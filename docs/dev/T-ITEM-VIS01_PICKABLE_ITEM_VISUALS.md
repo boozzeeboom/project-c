@@ -88,3 +88,24 @@
 
 Диагностика открытой сцены:
 `Tools → Project C → Items → Pickable Visuals → Report Open Scene Pickups`.
+
+### Дроп без визуала (2026-12-02)
+
+После удаления куба дроп стал пустым: `PickupItem.itemData` — обычное поле и не
+передаётся по сети, поэтому клиент не мог построить визуал. Исправлено:
+
+- `InventoryServer.RequestDropRpc` создаёт визуал сразу после назначения `itemData`,
+  не дожидаясь `Start`;
+- `PickupItem` повторно проверяет `itemData` в `Update` и досоздаёт визуал, если
+  данные пришли позже;
+- в `PickupItem_Test.prefab` добавлен `PickupItemNetworkState` с
+  `NetworkVariable<int> ItemId` и `NetworkVariable<FixedString128Bytes> ItemName`;
+  клиент восстанавливает `ItemData` из `ItemRegistry` по id, а для ассетов вне
+  реестра (экипировка/модули) — по имени через `Resources`.
+
+Диагностические сообщения в Play Mode:
+
+```
+[PickupItem] '<name>': визуал отложен (itemData=..., itemId=...)
+[PickupItem] '<name>': spawned visual 'Visual_...' from 'PF_Item_...' for '...'
+```

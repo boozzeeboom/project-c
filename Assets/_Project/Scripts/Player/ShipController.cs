@@ -320,7 +320,7 @@ namespace ProjectC.Player
         [SerializeField] private float maxSpeed = 40f;
 
         [Header("Вращение")]
-        [Tooltip("Скорость курса при полном руле, °/с. Отрицательное значение — по классу, 0 — отключить.")]
+        [Tooltip("Скорость курса при полном руле, °/с. Если стоит 0 или меньше — подставляется классовое значение.")]
         [SerializeField] private float _yawRateDegPerSecond = -1f;
         [Min(0f), Tooltip("Масштаб времени разгона и наката: 0 — по классу; 1 — без замедления. Не меняет массу столкновений.")]
         [SerializeField] private float _handlingTimeOverride;
@@ -332,9 +332,16 @@ namespace ProjectC.Player
             ShipFlightClass.Light => 1f, ShipFlightClass.Heavy => 2.5f, ShipFlightClass.HeavyII => 8f, _ => 1.5f
         };
 
-        public float HelmYawRate => _yawRateDegPerSecond >= 0f ? _yawRateDegPerSecond : shipFlightClass switch
+        public float ClassYawRate => shipFlightClass switch
         {
             ShipFlightClass.Light => 24f, ShipFlightClass.Heavy => 7f, ShipFlightClass.HeavyII => 2f, _ => 15f
+        };
+
+        public float HelmYawRate => _yawRateDegPerSecond > 0f ? _yawRateDegPerSecond : ClassYawRate;
+
+        public float LateralGripRate => shipFlightClass switch
+        {
+            ShipFlightClass.Light => 2.2f, ShipFlightClass.Heavy => 0.8f, ShipFlightClass.HeavyII => 0.45f, _ => 1.5f
         };
 
         public float ConfiguredMassKg => massMultiplier * (shipFlightClass switch
@@ -777,6 +784,7 @@ namespace ProjectC.Player
         /// </summary>
         private void ApplyShipClass()
         {
+            if (_yawRateDegPerSecond <= 0f) _yawRateDegPerSecond = ClassYawRate;
             windExposure = shipFlightClass switch
             {
                 ShipFlightClass.Light => 1.2f, ShipFlightClass.Heavy => 0.7f, ShipFlightClass.HeavyII => 0.5f, _ => 1f
@@ -1599,6 +1607,9 @@ namespace ProjectC.Player
                 ApplyGlobalWind(dt);
             }
 
+            // T-SHIP-FLIGHT01: корпус не летит боком. Нос повернулся рулём — скорость
+            // догоняет его с классовой задержкой: Light быстро, HeavyII широко.
+            if (powered) ApplyLateralGrip(dt);
 
             // 10. Ограничение скорости (с учётом штрафа дозаправки)
             ClampVelocity(isRefueling);
@@ -1726,6 +1737,21 @@ namespace ProjectC.Player
             float retention = Mathf.Max(0.1f, 1f - damping * dt);
             Vector3 acceleration = targetRate * (damping / retention) + (targetRate - _rb.angularVelocity) / Mathf.Max(0.25f, dt);
             if (acceleration.sqrMagnitude > 1e-8f) _rb.AddTorque(acceleration, ForceMode.Acceleration);
+        }
+
+        /// <summary>
+        /// T-SHIP-FLIGHT01: гашение поперечной скорости вдоль борта. Продольный ход и
+        /// высоту не трогает — это не тормоз, а сцепление корпуса с набегающим потоком.
+        /// </summary>
+        private void ApplyLateralGrip(float dt)
+        {
+            Vector3 right = Vector3.ProjectOnPlane(transform.right, Vector3.up);
+            if (right.sqrMagnitude < 1e-4f) return;
+            right.Normalize();
+            float sideSpeed = Vector3.Dot(_rb.linearVelocity, right);
+            if (Mathf.Abs(sideSpeed) < 0.02f) return;
+            float keep = Mathf.Exp(-LateralGripRate * dt);
+            _rb.linearVelocity -= right * (sideSpeed * (1f - keep));
         }
 
         /// <summary>

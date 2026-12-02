@@ -731,7 +731,7 @@ namespace ProjectC.Editor
 
             BatchFloatRow("Thrust Force",          ref _batchThrust,         selectedShips, "ShipController", "thrustForce");
             BatchFloatRow("Max Speed",             ref _batchMaxSpeed,       selectedShips, "ShipController", "maxSpeed");
-            BatchFloatRow("Yaw °/s (-1: class)",             ref _batchYaw,            selectedShips, "ShipController", "_yawRateDegPerSecond");
+            BatchFloatRow("Руль °/с (0 = класс)", ref _batchYaw, selectedShips, "ShipController", "_yawRateDegPerSecond");
             BatchFloatRow("Module Pitch °/s",      ref _batchPitch,          selectedShips, "ShipController", "pitchForce");
             BatchFloatRow("Vertical Force",        ref _batchVertical,       selectedShips, "ShipController", "verticalForce");
             BatchFloatRow("Mass Multiplier",       ref _batchMassMult,       selectedShips, "ShipController", "massMultiplier");

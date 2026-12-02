@@ -39,7 +39,15 @@ namespace ProjectC.Player.Editor
             {
                 EditorGUI.indentLevel++;
                 DrawProp("shipFlightClass");
-                DrawProp("_handlingTimeOverride");
+                var handling = serializedObject.FindProperty("_handlingTimeOverride");
+                if (handling != null)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    float shownHandling = EditorGUILayout.FloatField(
+                        new GUIContent("Тяжесть хода, ×", "0 — по классу (Light 1, Medium 1.5, Heavy 2.5, HeavyII 8). Больше — дольше разгон и накат."),
+                        handling.floatValue);
+                    if (EditorGUI.EndChangeCheck()) handling.floatValue = Mathf.Max(0f, shownHandling);
+                }
                 EditorGUILayout.Space(2);
 
                 EditorGUILayout.LabelField("Thrust", EditorStyles.boldLabel);
@@ -60,8 +68,24 @@ namespace ProjectC.Player.Editor
                 EditorGUILayout.Space(2);
 
                 EditorGUILayout.LabelField("Rotation", EditorStyles.boldLabel);
-                DrawProp("_yawRateDegPerSecond");
-                EditorGUILayout.LabelField("Руль A/D, °/с", ship.HelmYawRate.ToString("F1"));
+                var yawRate = serializedObject.FindProperty("_yawRateDegPerSecond");
+                if (yawRate != null)
+                {
+                    EditorGUILayout.BeginHorizontal();
+                    EditorGUI.BeginChangeCheck();
+                    float shown = ship.HelmYawRate;
+                    float edited = EditorGUILayout.FloatField(
+                        new GUIContent("Руль A/D, °/с",
+                            "Скорость поворота корпуса при полном руле. 24 = 90° примерно за 3,8 с после раскрутки."),
+                        shown);
+                    if (EditorGUI.EndChangeCheck()) yawRate.floatValue = Mathf.Max(1f, edited);
+                    if (GUILayout.Button(new GUIContent("Класс", "Вернуть значение класса: Light 24, Medium 15, Heavy 7, HeavyII 2 °/с."),
+                            GUILayout.Width(52f)))
+                        yawRate.floatValue = ship.ClassYawRate;
+                    EditorGUILayout.EndHorizontal();
+                    float rate = Mathf.Max(0.01f, ship.HelmYawRate);
+                    EditorGUILayout.LabelField("Разворот 90°", $"{90f / rate:F1} с  ·  360°  {360f / rate:F1} с");
+                }
                 DrawProp("pitchForce");
                 EditorGUILayout.Space(2);
 

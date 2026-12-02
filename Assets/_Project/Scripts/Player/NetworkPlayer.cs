@@ -728,7 +728,7 @@ namespace ProjectC.Player
                 shipPositionServer = ProjectC.Core.ShipPosition.ShipPositionServer.Instance;
             }
             if (!IsServer) yield break;
-            ShipController[] allShips = FindObjectsByType<ShipController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            ShipController[] allShips = FindObjectsByType<ShipController>(FindObjectsInactive.Exclude);
             for (int i = 0; i < allShips.Length; i++)
             {
                 ShipController ship = allShips[i];
@@ -809,7 +809,7 @@ namespace ProjectC.Player
                 shipPositionServer = ProjectC.Core.ShipPosition.ShipPositionServer.Instance;
             }
             if (!IsServer) yield break;
-            ProjectC.World.Parom.ParomRoute[] routes = FindObjectsByType<ProjectC.World.Parom.ParomRoute>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            ProjectC.World.Parom.ParomRoute[] routes = FindObjectsByType<ProjectC.World.Parom.ParomRoute>(FindObjectsInactive.Exclude);
             for (int i = 0; i < routes.Length; i++)
             {
                 var route = routes[i];

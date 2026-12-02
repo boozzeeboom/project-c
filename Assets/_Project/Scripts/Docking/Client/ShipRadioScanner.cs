@@ -426,11 +426,7 @@ namespace ProjectC.Docking.Client
         public static string FormatSignalBars(float signal01)
         {
             int pct = Mathf.Clamp(Mathf.RoundToInt(signal01 * 100f), 1, 100);
-            string bars = signal01 >= 0.75f ? "▂▄▆█"
-                        : signal01 >= 0.50f ? "▂▄▆░"
-                        : signal01 >= 0.25f ? "▂▄░░"
-                        : "▂░░░";
-            return $"{bars} {pct}%";
+            return $"Сигнал {pct}%";
         }
     }
 }

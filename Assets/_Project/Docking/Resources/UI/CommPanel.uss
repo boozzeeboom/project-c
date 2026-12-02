@@ -161,7 +161,6 @@
     border-left-color: rgb(75, 145, 215) !important;
     padding: 5px 7px !important;
     margin-bottom: 3px !important;
-    line-height: 1.35 !important;
 }
 
 .comm-panel-progress {
@@ -181,7 +180,6 @@
     margin-top: 6px !important;
     min-height: 26px !important;
     flex-shrink: 0 !important;
-    gap: 6px !important;
 }
 
 /* === Buttons — компактные === */
@@ -215,6 +213,7 @@
 .comm-panel-button-secondary {
     background-color: rgb(50, 65, 85) !important;
     color: rgb(170, 185, 205) !important;
+    margin-left: 6px !important;
 }
 
 .comm-panel-button-secondary:hover {

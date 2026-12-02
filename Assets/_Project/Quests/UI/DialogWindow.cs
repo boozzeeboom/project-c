@@ -609,7 +609,7 @@ namespace ProjectC.Quests.UI
      ? _currentStep.speakerDisplayName
      : _currentStep.speakerNpcId;
 bool isRadioCall = ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip();
-string iconPrefix = isRadioCall ? "📡 [РАДИО] " : "💬 ";
+string iconPrefix = isRadioCall ? "● [РАДИО] " : "💬 ";
  ProjectC.UI.GameplayUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
     ? $"{iconPrefix}{npcLabel}"
     : $"{iconPrefix}NPC");

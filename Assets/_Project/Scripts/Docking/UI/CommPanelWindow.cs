@@ -119,7 +119,6 @@ private void OnEnable()
             // свой UXML-auto-load поверх нашего дерева) — перепроверяем состояние.
             if (!_built || !IsLayoutValid())
             {
-                Debug.LogWarning("[CommPanelWindow] Start(): layout invalid, rebuilding");
                 EnsureBuilt();
             }
         }
@@ -166,6 +165,11 @@ private void OnDestroy()
                     // UIDocument сам подгружает visualTreeAsset на Start/Enable.
                     // Вручную добавляем styleSheets (один раз).
                     _root = _doc.rootVisualElement;
+                    if (_root.Q<VisualElement>("panel") == null && commPanelUxml != null)
+                    {
+                        _root.Clear();
+                        commPanelUxml.CloneTree(_root);
+                    }
                     if (commPanelUss != null && !_root.styleSheets.Contains(commPanelUss))
                     {
                         _root.styleSheets.Add(commPanelUss);
@@ -447,7 +451,7 @@ private void OnDestroy()
             if (_pilotsChannelLabel != null)
                 _pilotsChannelLabel.text = Loc.Get("ui.comm.ch_pilots", "КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ");
             if (_scanPilotsButton != null)
-                _scanPilotsButton.text = Loc.Get("ui.comm.btn.scan", "⟳ Сканировать");
+                _scanPilotsButton.text = Loc.Get("ui.comm.btn.scan", "Сканировать");
 
             UpdateFooterStatus();
 
@@ -822,7 +826,7 @@ private void OnDestroy()
             var midRow = new VisualElement();
             midRow.AddToClassList("comm-contact-row-mid");
 
-            var captainLbl = new Label($"👤 {contact.CaptainDisplayName}");
+            var captainLbl = new Label(contact.CaptainDisplayName);
             captainLbl.AddToClassList("comm-contact-captain");
             GameplayUiFont.Apply(captainLbl);
 
@@ -838,7 +842,7 @@ private void OnDestroy()
             var bottomRow = new VisualElement();
             bottomRow.AddToClassList("comm-contact-row-bottom");
 
-            var bearingLbl = new Label($"⌖ {contact.DistanceMeters:F0} м • {contact.BearingDegrees:F0}° {contact.CardinalLabel}");
+            var bearingLbl = new Label($"{contact.DistanceMeters:F0} м • Курс {contact.BearingDegrees:F0}° {contact.CardinalLabel}");
             bearingLbl.AddToClassList("comm-contact-bearing");
             GameplayUiFont.Apply(bearingLbl);
 
@@ -849,7 +853,7 @@ private void OnDestroy()
             var hailBtn = new Button(() => HailShipCaptain(capturedNpcId, capturedShipName, capturedCaptainName))
             {
                 text = isCurrentHail
-                    ? Loc.Get("ui.comm.btn.on_channel", "📡 На связи")
+                    ? Loc.Get("ui.comm.btn.on_channel", "● На связи")
                     : Loc.Get("ui.comm.btn.hail", "Связаться")
             };
             hailBtn.AddToClassList("comm-hail-btn");
@@ -901,7 +905,7 @@ private void OnDestroy()
             if (_footerStatusLabel == null) return;
             if (!string.IsNullOrEmpty(_lastRadioStatusText) && Time.time < _lastRadioStatusUntil)
             {
-                _footerStatusLabel.text = "📡 " + _lastRadioStatusText;
+                _footerStatusLabel.text = "● " + _lastRadioStatusText;
                 _footerStatusLabel.style.color = new Color(0.45f, 0.90f, 0.62f, 1f);
             }
             else
@@ -1012,6 +1016,11 @@ private void OnDestroy()
 
         private static NetworkPlayer FindLocalPlayer()
         {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            var localObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (localObj != null && localObj.TryGetComponent<NetworkPlayer>(out var fastPlayer))
+                return fastPlayer;
+
             var players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
             for (int i = 0; i < players.Length; i++)
             {

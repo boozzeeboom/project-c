@@ -10,7 +10,7 @@
         </ui:VisualElement>
         <ui:VisualElement name="radio-top-right" class="comm-top-right">
           <ui:Label name="radio-range-badge" text="400 М" class="comm-range-badge" />
-          <ui:Button name="close-panel-button" text="✕" class="comm-close-btn" />
+          <ui:Button name="close-panel-button" text="X" class="comm-close-btn" />
         </ui:VisualElement>
       </ui:VisualElement>
 
@@ -38,7 +38,7 @@
       <ui:VisualElement name="section-pilots" class="comm-section-box">
         <ui:VisualElement name="pilots-channel-row" class="comm-channel-row">
           <ui:Label name="pilots-channel-label" text="КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ" class="comm-channel-tag" />
-          <ui:Button name="scan-pilots-button" text="⟳ Сканировать" class="comm-scan-btn" />
+          <ui:Button name="scan-pilots-button" text="Сканировать" class="comm-scan-btn" />
         </ui:VisualElement>
         <ui:Label name="scanner-summary-label" text="Бортов в радиусе связи: 0" class="comm-scanner-summary" />
         <ui:ScrollView name="pilots-scroll" class="comm-pilots-scroll">

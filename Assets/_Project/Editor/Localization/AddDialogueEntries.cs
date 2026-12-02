@@ -292,9 +292,9 @@ namespace ProjectC.Localization.Editor
             added += AddIfMissing(shared, ru, en, "ui.comm.range_badge", "РАДИУС {0} М", "RANGE {0} M");
             added += AddIfMissing(shared, ru, en, "ui.comm.ch_dispatcher", "КАНАЛ I • 121.5 МГц • УВД ПОРТА", "CH I • 121.5 MHz • PORT ATC");
             added += AddIfMissing(shared, ru, en, "ui.comm.ch_pilots", "КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ", "CH II • 130.0 MHz • PILOT AIRWAVES");
-            added += AddIfMissing(shared, ru, en, "ui.comm.btn.scan", "⟳ Сканировать", "⟳ Scan");
+            added += AddIfMissing(shared, ru, en, "ui.comm.btn.scan", "Сканировать", "Scan");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.hail", "Связаться", "Hail");
-            added += AddIfMissing(shared, ru, en, "ui.comm.btn.on_channel", "📡 На связи", "📡 On Channel");
+            added += AddIfMissing(shared, ru, en, "ui.comm.btn.on_channel", "● На связи", "● On Channel");
             added += AddIfMissing(shared, ru, en, "ui.comm.btn.out_of_station_range", "Вне зоны порта", "Out of Port Range");
             added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1} м): {0}", "Ships in comm range ({1} m): {0}");
             added += AddIfMissing(shared, ru, en, "ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0} м): 0", "Ships in comm range ({0} m): 0");

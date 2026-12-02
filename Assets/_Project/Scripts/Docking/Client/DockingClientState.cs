@@ -150,6 +150,11 @@ namespace ProjectC.Docking.Client
 
         private static NetworkPlayer GetLocalPlayer()
         {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            var localObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (localObj != null && localObj.TryGetComponent<NetworkPlayer>(out var fastPlayer))
+                return fastPlayer;
+
             var players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
             for (int i = 0; i < players.Length; i++)
             {

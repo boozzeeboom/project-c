@@ -1,14 +1,13 @@
 // VolumetricCloudsRenderFeature.cs — CLOUD_system 3.0 TUNING
 // URP ScriptableRendererFeature (RenderGraph API).
 // All tuning parameters exposed in inspector.
-// Shader global-only uniforms set via Shader.SetGlobal* (NOT mat.Set*)
-// to avoid material-slot shadowing issues.
 
+using System.Collections.Generic;
+using Clouds = ProjectC.Rendering.VolumetricCloudsRenderFeature;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
-using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 using ProjectC.Core;
 using ProjectC.World.Clouds;
@@ -126,9 +125,9 @@ namespace ProjectC.Rendering
         [Range(0f, 1f)] public float DetailV4Strength = 0.55f;
 
         [Header("Clouds v4 — Stability (T-CLOUD46)")]
-        [Tooltip("MIP по угловому footprint и статический джиттер. Покадровый шум отложен до temporal.")]
+        [Tooltip("MIP по размеру пикселя в мире и джиттер луча. Без валидной temporal-истории рисунок статичен.")]
         public bool CloudStableV4 = true;
-        [Tooltip("0 = mip 0 и центр шага, 1 = полный footprint LOD и статический джиттер.")]
+        [Tooltip("0 = mip 0 и центр шага, 1 = полный footprint LOD и джиттер.")]
         [Range(0f, 1f)] public float StableV4Strength = 0.65f;
 
         [Header("Quality")]
@@ -142,7 +141,9 @@ namespace ProjectC.Rendering
         [Range(0f, 0.98f)] public float TemporalBlend = 0.85f;
         [Tooltip("T-CLOUD48: сброс истории при скачке позиции камеры больше значения (телепорт, респавн).")]
         [Range(10f, 1000f)] public float TemporalTeleportResetDistance = 100f;
+        [Tooltip("История цвета и глубины облака отдельна для каждой камеры. При выключении история не выделяется.")]
         public bool TemporalReprojection = true;
+        [Tooltip("Использовать назначенную blue-noise текстуру для дизеринга. Фаза меняется только при валидной истории.")]
         public bool BlueNoiseDither = true;
         public Texture2D BlueNoiseTexture;
 
@@ -179,10 +180,11 @@ namespace ProjectC.Rendering
         [Tooltip("Ссылка на hidden shader (обязательна для inclusion в билд). Fallback: Shader.Find.")]
         [SerializeField] private Shader _cloudsShader;
 
-        private Material _material;
-        private RTHandle _cloudHistoryA, _cloudHistoryB;
+        [System.NonSerialized] private Material _runtimeMaterial;
+        [System.NonSerialized] private Material _materialSource;
         private VolumetricCloudsPass _pass;
-        private int _historyIdx;
+        private int _windFrame = -1;
+        private Vector3 _windOffset;
 
         // Shader property IDs
         private static readonly int CloudNoise3DId      = Shader.PropertyToID("_CloudNoise3D");
@@ -196,7 +198,7 @@ namespace ProjectC.Rendering
         private static readonly int NoiseTileSizeId     = Shader.PropertyToID("_NoiseTileSize");
         private static readonly int CoverageScaleId     = Shader.PropertyToID("_CoverageScale");
         private static readonly int DepthFadeId         = Shader.PropertyToID("_DepthFadeDistance");
-        private static readonly int TemporalBlendId     = Shader.PropertyToID("_TemporalBlend");
+        internal static readonly int TemporalBlendId     = Shader.PropertyToID("_TemporalBlend");
         private static readonly int LightingV4StrengthId = Shader.PropertyToID("_CloudLightingV4Strength");
         private static readonly int ShapeV4StrengthId = Shader.PropertyToID("_CloudShapeV4Strength");
         private static readonly int DetailV4StrengthId = Shader.PropertyToID("_CloudDetailV4Strength");
@@ -206,8 +208,15 @@ namespace ProjectC.Rendering
         private static readonly int WindOffsetId        = Shader.PropertyToID("_WindOffset");
         private static readonly int SunDirectionId      = Shader.PropertyToID("_SunDirection");
         internal static readonly int BlueNoiseTexId      = Shader.PropertyToID("_BlueNoiseTex");
+        private static readonly int BlueNoiseTexelSizeId = Shader.PropertyToID("_BlueNoiseTex_TexelSize");
         internal static readonly int CloudHistoryRTId    = Shader.PropertyToID("_CloudHistoryRT");
         internal static readonly int PrevViewProjId      = Shader.PropertyToID("_PrevViewProj");
+        internal static readonly int PrevCameraPositionId = Shader.PropertyToID("_CloudPrevCameraPosition");
+        internal static readonly int CoverageMapId       = Shader.PropertyToID("_CloudCoverageMap");
+        internal static readonly int GeometryRTId        = Shader.PropertyToID("_CloudGeometryRT");
+        internal static readonly int PrevGeometryRTId    = Shader.PropertyToID("_CloudPrevGeometryRT");
+        internal static readonly int JitterPhaseId       = Shader.PropertyToID("_CloudJitterPhase");
+        internal static readonly int HalfResId           = Shader.PropertyToID("_CloudHalfRes");
         internal static readonly int CloudRTId           = Shader.PropertyToID("_CloudRT");
         internal static readonly int CloudShadowRTId     = Shader.PropertyToID("_CloudShadowRT");
         private static readonly int CloudShadowOriginId  = Shader.PropertyToID("_CloudShadowOrigin");
@@ -244,13 +253,6 @@ namespace ProjectC.Rendering
         private static readonly int LayerCountId        = Shader.PropertyToID("_LayerCount");
         private static readonly int DebugLayerMaskId    = Shader.PropertyToID("_DebugLayerMask");
 
-        private Matrix4x4 _prevViewProj = Matrix4x4.identity;
-        // T-CLOUD48: история валидна только если прошлый кадр реально записал
-        // history-RT (temporal был включён) и с тех пор не было ребейза/телепорта.
-        private bool _historyValid;
-        private Vector3 _lastHistoryCamPos;
-        private Vector3 _lastRebaseOffset;
-        private int _lastRebaseFrame = -1;
         private bool _loggedOnce;
 
         /// <summary>
@@ -296,92 +298,44 @@ namespace ProjectC.Rendering
 
         public Material GetOrCreateMaterial()
         {
-            if (_material != null && _material.shader != null) return _material;
-            if (OverrideMaterial != null) { _material = OverrideMaterial; return _material; }
-            Shader shader = _cloudsShader != null ? _cloudsShader : Shader.Find("Hidden/ProjectC/VolumetricClouds");
+            if (_runtimeMaterial != null && _materialSource == OverrideMaterial && _runtimeMaterial.shader != null &&
+                (OverrideMaterial == null || _runtimeMaterial.shader == OverrideMaterial.shader)) return _runtimeMaterial;
+            Shader shader = OverrideMaterial != null ? OverrideMaterial.shader :
+                (_cloudsShader != null ? _cloudsShader : Shader.Find("Hidden/ProjectC/VolumetricClouds"));
             if (shader == null) { Debug.LogError("[VolumetricClouds] Shader not found."); return null; }
-            _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-            return _material;
+            _pass?.ReleaseResources();
+            CoreUtils.Destroy(_runtimeMaterial);
+            _materialSource = OverrideMaterial;
+            _runtimeMaterial = OverrideMaterial != null ? new Material(OverrideMaterial) : new Material(shader);
+            _runtimeMaterial.hideFlags = HideFlags.HideAndDontSave;
+            return _runtimeMaterial;
         }
 
         public override void Create()
         {
-            _pass = new VolumetricCloudsPass();
+            Dispose(true);
+            _pass = new VolumetricCloudsPass(this);
             EnsureLayerDefaults();
-            _historyValid = false;
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (renderingData.cameraData.cameraType == CameraType.Preview) return;
-            Material mat = GetOrCreateMaterial();
-            if (mat == null) return;
-
-            Camera cam = renderingData.cameraData.camera;
-
-            // T-CLOUD48: точки сброса истории. F8/F9/авторебейз меняют кумулятивный
-            // сдвиг или номер фрейма — старая история ссылается на мир до сдвига.
-            // Сброс ДО ApplyProperties: материал на этом кадре получит TemporalBlend=0.
-            Vector3 rebaseOffset = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
-            int rebaseFrame = GlobalMotionControlledRebaseSlice.CumulativeRebaseFrame;
-            if (rebaseOffset != _lastRebaseOffset || rebaseFrame != _lastRebaseFrame)
-            {
-                _historyValid = false;
-                _lastRebaseOffset = rebaseOffset;
-                _lastRebaseFrame = rebaseFrame;
-            }
-            Vector3 camPos = cam.transform.position;
-            if (_historyValid &&
-                (camPos - _lastHistoryCamPos).sqrMagnitude > TemporalTeleportResetDistance * TemporalTeleportResetDistance)
-            {
-                _historyValid = false;
-            }
-            _lastHistoryCamPos = camPos;
-
-            ApplyProperties(mat, cam, rebaseOffset);
-
-            // History-RT того же размера, что cloudRT: при HalfResRender — 0.5 по обеим осям.
-            int hw = Mathf.Max(1, cam.pixelWidth);
-            int hh = Mathf.Max(1, cam.pixelHeight);
-            if (HalfResRender) { hw = Mathf.Max(1, hw / 2); hh = Mathf.Max(1, hh / 2); }
-            bool reallocated = EnsureHistoryRT(ref _cloudHistoryA, hw, hh, "_CloudHistoryA");
-            reallocated |= EnsureHistoryRT(ref _cloudHistoryB, hw, hh, "_CloudHistoryB");
-            // Свежесозданная текстура содержит мусор — историю нельзя использовать.
-            if (reallocated) _historyValid = false;
-
-            RTHandle readHandle = _historyIdx == 0 ? _cloudHistoryA : _cloudHistoryB;
-            RTHandle writeHandle = _historyIdx == 0 ? _cloudHistoryB : _cloudHistoryA;
-            _historyIdx ^= 1;
-
-            _pass.Setup(mat, HalfResRender, TemporalReprojection,
-                DebugDensityDirect, readHandle, writeHandle,
-                ShadowsActive(GetSunDirection()), ShadowMapResolution);
-            renderer.EnqueuePass(_pass);
+            if (renderingData.cameraData.cameraType != CameraType.Preview)
+                renderer.EnqueuePass(_pass);
         }
 
-        private static Vector3 GetSunDirection()
+        internal static Vector3 GetSunDirection()
         {
-            return RenderSettings.sun != null ? RenderSettings.sun.transform.forward : new Vector3(0.3f, 0.7f, -0.6f).normalized;
+            var sun = RenderSettings.sun;
+            return sun != null ? -sun.transform.forward : new Vector3(0.3f, 0.7f, -0.6f).normalized;
         }
 
-        private bool ShadowsActive(Vector3 sunDir)
+        internal bool ShadowsActive(Vector3 sunDir)
         {
-            // Тот же знак, что у light march: _SunDirection направлен к солнцу.
             return CloudShadowsV4 && ShadowV4Strength > 0f && sunDir.y > 0.02f;
         }
 
-        /// <summary>true если RT был создан заново или перевыделен под новый размер.</summary>
-        private static bool EnsureHistoryRT(ref RTHandle handle, int w, int h, string name)
-        {
-            if (handle != null && handle.rt != null && handle.rt.width == w && handle.rt.height == h) return false;
-            handle?.Release();
-            var rt = new RenderTexture(w, h, 0, RenderTextureFormat.ARGBHalf)
-            { name = name, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            rt.Create();
-            handle = RTHandles.Alloc(rt, true);
-            return true;
-        }
-
+        private readonly CloudLayerDef[] _layers = new CloudLayerDef[4];
         private static readonly Vector4[] _boundsCache = new Vector4[4];
         private static readonly Vector4[] _dayTopCache = new Vector4[4];
         private static readonly Vector4[] _dayMidCache = new Vector4[4];
@@ -390,12 +344,10 @@ namespace ProjectC.Rendering
         private static readonly Vector4[] _sunMidCache = new Vector4[4];
         private static readonly Vector4[] _sunBotCache = new Vector4[4];
 
-        private void ApplyProperties(Material mat, Camera camera, Vector3 rebaseOffset)
+        internal void ApplyProperties(MaterialPropertyBlock properties, Vector3 cameraPosition, float pixelAngle,
+            Vector3 rebaseOffset, Vector3 sunDir)
         {
-            EnsureLayerDefaults();
-
-            // ── Collect active layers ──
-            CloudLayerDef[] layers = { Layer0, Layer1, Layer2, Layer3 };
+            _layers[0] = Layer0; _layers[1] = Layer1; _layers[2] = Layer2; _layers[3] = Layer3;
             int count = Mathf.Clamp(ActiveLayerCount, 1, 4);
             // T-FO09T: инспектор хранит authored-высоты исходного мира, а камера
             // и raymarch работают в rebased world space. Не мутируем настройки
@@ -403,7 +355,7 @@ namespace ProjectC.Rendering
             float globalBottom = float.MaxValue, globalTop = float.MinValue;
             for (int i = 0; i < count; i++)
             {
-                var l = layers[i];
+                var l = _layers[i];
                 float runtimeBottom = WorldAltitude.ToRuntimeY(l.BottomY);
                 float runtimeTop = WorldAltitude.ToRuntimeY(l.TopY);
                 globalBottom = Mathf.Min(globalBottom, runtimeBottom);
@@ -417,110 +369,41 @@ namespace ProjectC.Rendering
                 _sunBotCache[i]  = l.SunsetRampBot;
             }
 
-            mat.SetFloat(CloudBottomYId, globalBottom);
-            mat.SetFloat(CloudTopYId, globalTop);
-            mat.SetVector(CloudRebaseOffsetId, rebaseOffset);
-            mat.SetInt(RaymarchStepsId, RaymarchSteps);
-            mat.SetFloat(MaxRayDistanceId, MaxRayDistance);
-            mat.SetFloat(HeightEdgeId, HeightEdgeSoftness);
-            mat.SetFloat(CoverageScaleId, CoverageScale);
+            properties.SetFloat(CloudBottomYId, globalBottom);
+            properties.SetFloat(CloudTopYId, globalTop);
+            properties.SetVector(CloudRebaseOffsetId, rebaseOffset);
+            properties.SetInt(RaymarchStepsId, RaymarchSteps);
+            properties.SetFloat(MaxRayDistanceId, MaxRayDistance);
+            properties.SetFloat(HeightEdgeId, HeightEdgeSoftness);
+            properties.SetFloat(CoverageScaleId, CoverageScale);
 
-            mat.SetFloat(DepthFadeId, DepthFadeDistance);
-            mat.SetInt(LayerNoiseMaskId, LayerNoiseMask);
-            mat.SetFloat(DebugDensityScaleId, DebugDensityScale);
-            mat.SetFloat(TemporalBlendId, (TemporalReprojection && _historyValid) ? TemporalBlend : 0f);
-            mat.SetFloat(LightingV4StrengthId, CloudLightingV4 ? LightingV4Strength : 0f);
-            mat.SetFloat(ShapeV4StrengthId, CloudShapeV4 ? ShapeV4Strength : 0f);
-            mat.SetFloat(DetailV4StrengthId, CloudDetailV4 ? DetailV4Strength : 0f);
-            mat.SetFloat(StableV4StrengthId, CloudStableV4 ? StableV4Strength : 0f);
-            mat.SetFloat(DepthAwareUpscaleId, DepthAwareUpscale ? 1f : 0f);
-            mat.SetFloat(DepthUpscaleSigmaId, DepthUpscaleSigma);
-            mat.SetFloat(NoiseMaxLodId, CloudNoise3D != null ? Mathf.Log(CloudNoise3D.width, 2f) : 0f);
-            // В half-res footprint одного raymarch-пикселя вдвое больше.
-            float raymarchHeight = camera.pixelHeight * (HalfResRender && !DebugDensityDirect ? 0.5f : 1f);
-            mat.SetFloat(PixelAngleId, 2f * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * 0.5f)
-                / Mathf.Max(raymarchHeight, 1f));
+            properties.SetFloat(DepthFadeId, DepthFadeDistance);
+            properties.SetInt(LayerNoiseMaskId, LayerNoiseMask);
+            properties.SetFloat(DebugDensityScaleId, DebugDensityScale);
+            properties.SetFloat(LightingV4StrengthId, CloudLightingV4 ? LightingV4Strength : 0f);
+            properties.SetFloat(ShapeV4StrengthId, CloudShapeV4 ? ShapeV4Strength : 0f);
+            properties.SetFloat(DetailV4StrengthId, CloudDetailV4 ? DetailV4Strength : 0f);
+            properties.SetFloat(StableV4StrengthId, CloudStableV4 ? StableV4Strength : 0f);
+            properties.SetFloat(PixelAngleId, pixelAngle);
 
             // Layer arrays
-            mat.SetVectorArray(LayerBoundsId, _boundsCache);
-            mat.SetVectorArray(LayerDayTopId, _dayTopCache);
-            mat.SetVectorArray(LayerDayMidId, _dayMidCache);
-            mat.SetVectorArray(LayerDayBotId, _dayBotCache);
-            mat.SetVectorArray(LayerSunsetTopId, _sunTopCache);
-            mat.SetVectorArray(LayerSunsetMidId, _sunMidCache);
-            mat.SetVectorArray(LayerSunsetBotId, _sunBotCache);
-            mat.SetInt(LayerCountId, count);
-            mat.SetInt(DebugLayerMaskId, DebugLayerMask);
+            properties.SetVectorArray(LayerBoundsId, _boundsCache);
+            properties.SetVectorArray(LayerDayTopId, _dayTopCache);
+            properties.SetVectorArray(LayerDayMidId, _dayMidCache);
+            properties.SetVectorArray(LayerDayBotId, _dayBotCache);
+            properties.SetVectorArray(LayerSunsetTopId, _sunTopCache);
+            properties.SetVectorArray(LayerSunsetMidId, _sunMidCache);
+            properties.SetVectorArray(LayerSunsetBotId, _sunBotCache);
+            properties.SetInt(LayerCountId, count);
+            properties.SetInt(DebugLayerMaskId, DebugLayerMask);
 
-            Shader.SetGlobalFloat(NoiseTileSizeId, NoiseTileSize);
-            Shader.SetGlobalFloat(LightAbsorptionId, LightAbsorption);
-            Shader.SetGlobalFloat(CloudOpacityId, Opacity);
-            Shader.SetGlobalFloat(CloudColorIntensityId, ColorIntensity);
+            properties.SetFloat(NoiseTileSizeId, NoiseTileSize);
+            properties.SetFloat(LightAbsorptionId, LightAbsorption);
+            properties.SetFloat(CloudOpacityId, Opacity);
+            properties.SetFloat(CloudColorIntensityId, ColorIntensity);
 
-            if (CloudNoise3D != null)
-                mat.SetTexture(CloudNoise3DId, CloudNoise3D);
-
-            // Phase 2.2: LocalDensityBuffer → shader (via mat.Set* — now in Properties)
-            var ld = LocalDensityBuffer.Instance;
-            if (ld != null)
-            {
-                var rt = ld.GetDensityRT();
-                if (rt != null)
-                {
-                    bool isDisp = ld.BufferMode == LocalDensityBuffer.Mode.Displacement;
-
-                    if (isDisp)
-                    {
-                        mat.SetTexture(LocalDisplacementRTId, rt);
-                        mat.SetVector(LocalDisplacementCenterId, ld.Center);
-                        mat.SetFloat(LocalDisplacementSizeId, ld.Resolution * ld.TexelSize);
-                        mat.SetFloat(LocalDisplacementStrengthId, DisplacementStrength);
-                    }
-                    else
-                    {
-                        mat.SetTexture(LocalDensityRTId, rt);
-                        mat.SetVector(LocalDensityCenterId, ld.Center);
-                        mat.SetFloat(LocalDensitySizeId, ld.Resolution * ld.TexelSize);
-                        mat.SetFloat(LocalDensityInfluenceId, LocalDensityInfluence);
-                    }
-
-                    // Keyword via LocalKeyword (local multi_compile)
-                    if (mat.shader != null)
-                    {
-                        var kwDisp = new LocalKeyword(mat.shader, "_LOCALDENSITY_DISPLACEMENT");
-                        mat.SetKeyword(kwDisp, isDisp);
-                    }
-
-                    if (!_loggedOnce)
-                    {
-                        _loggedOnce = true;
-                    }
-                }
-                else if (!_loggedOnce)
-                {
-                    _loggedOnce = true;
-                    Debug.LogWarning("[VolClouds] LocalDensity RT is NULL!");
-                }
-            }
-            else if (!_loggedOnce)
-            {
-                _loggedOnce = true;
-                Debug.LogWarning("[VolClouds] LocalDensityBuffer.Instance is NULL!");
-            }
-
-            Vector3 windDir = Vector3.right; float windSpeed = 1f;
-            if (WindManager.Instance != null)
-            { windDir = WindManager.Instance.CurrentWindDirection.normalized; windSpeed = Mathf.Max(WindManager.Instance.CurrentWindSpeed, 0.1f); }
-            float windMult = WindSpeedMultiplier * 0.05f;
-            Vector4 windOffset;
-            if (OverrideMaterial != null)
-                windOffset = (Vector4)(windDir * windSpeed * Time.time * windMult);
-            else
-            { windOffset = mat.GetVector(WindOffsetId); windOffset += (Vector4)(windDir * windSpeed * Time.deltaTime * windMult); }
-            mat.SetVector(WindOffsetId, windOffset);
-
-            Vector3 sunDir = GetSunDirection();
-            mat.SetVector(SunDirectionId, sunDir);
+            properties.SetVector(WindOffsetId, _windOffset);
+            properties.SetVector(SunDirectionId, sunDir);
 
             // T-CLOUD49: sun-space базис карты теней. Строится от текущей
             // rebased-позиции камеры каждый кадр, карта не хранит историю —
@@ -536,223 +419,438 @@ namespace ProjectC.Rendering
                 shadowUp = Vector3.Cross(towardSun, shadowRight).normalized;
                 // Тексельный снэп центра в sun-space — карта не дрожит при движении.
                 float texel = ShadowAreaSize / Mathf.Max(1, ShadowMapResolution);
-                Vector3 c = camera.transform.position;
+                Vector3 c = cameraPosition;
                 float cx = Mathf.Round(Vector3.Dot(c, shadowRight) / texel) * texel;
                 float cy = Mathf.Round(Vector3.Dot(c, shadowUp) / texel) * texel;
                 float cz = Vector3.Dot(c, towardSun);
                 shadowOrigin = shadowRight * cx + shadowUp * cy + towardSun * cz;
                 shadowStrength = ShadowV4Strength;
             }
-            mat.SetVector(CloudShadowOriginId, shadowOrigin);
-            mat.SetVector(CloudShadowRightId, shadowRight);
-            mat.SetVector(CloudShadowUpId, shadowUp);
-            mat.SetVector(CloudShadowParamsId,
+            properties.SetVector(CloudShadowOriginId, shadowOrigin);
+            properties.SetVector(CloudShadowRightId, shadowRight);
+            properties.SetVector(CloudShadowUpId, shadowUp);
+            properties.SetVector(CloudShadowParamsId,
                 new Vector4(ShadowAreaSize, 1f / Mathf.Max(1f, ShadowAreaSize), shadowStrength, ShadowMarchSteps));
+        }
 
-            if (BlueNoiseTexture != null) mat.SetTexture(BlueNoiseTexId, BlueNoiseTexture);
-            if (mat.shader != null)
-            { var kw = new LocalKeyword(mat.shader, "_BLUE_NOISE_ON"); mat.SetKeyword(kw, BlueNoiseDither && BlueNoiseTexture != null); }
+        internal struct SourceTextures
+        {
+            public Texture3D Noise;
+            public Texture2D BlueNoise;
+            public RenderTexture Local;
+            public bool Displacement;
+            public Vector3 Center;
+            public float Size, Strength;
 
-            Matrix4x4 proj = GL.GetGPUProjectionMatrix(camera.projectionMatrix, false);
-            Matrix4x4 view = camera.worldToCameraMatrix;
-            if (_historyValid) mat.SetMatrix(PrevViewProjId, _prevViewProj);
-            _prevViewProj = proj * view;
-            // Текущий кадр пишет history → следующий может её использовать.
-            _historyValid = TemporalReprojection && TemporalBlend > 0f;
+            public void Bind(MaterialPropertyBlock properties)
+            {
+                properties.SetTexture(CloudNoise3DId, Noise);
+                properties.SetFloat(NoiseMaxLodId, Noise.mipmapCount - 1);
+                if (BlueNoise != null)
+                {
+                    properties.SetTexture(BlueNoiseTexId, BlueNoise);
+                    properties.SetVector(BlueNoiseTexelSizeId, new Vector4(1f / BlueNoise.width, 1f / BlueNoise.height,
+                        BlueNoise.width, BlueNoise.height));
+                }
+                if (Local != null)
+                {
+                    properties.SetTexture(Displacement ? LocalDisplacementRTId : LocalDensityRTId, Local);
+                    properties.SetVector(Displacement ? LocalDisplacementCenterId : LocalDensityCenterId, Center);
+                    properties.SetFloat(Displacement ? LocalDisplacementSizeId : LocalDensitySizeId, Size);
+                }
+                properties.SetFloat(LocalDisplacementStrengthId, Local != null && Displacement ? Strength : 0f);
+                properties.SetFloat(LocalDensityInfluenceId, Local != null && !Displacement ? Strength : 0f);
+            }
+        }
+
+        internal SourceTextures CaptureSources(Material material, int frame)
+        {
+            if (_windFrame != frame)
+            {
+                _windFrame = frame;
+                var wind = WindManager.Instance;
+                Vector3 velocity = wind != null
+                    ? wind.CurrentWindDirection.normalized * Mathf.Max(wind.CurrentWindSpeed, 0.1f) : Vector3.right;
+                _windOffset += velocity * (WindSpeedMultiplier * 0.05f * Time.deltaTime);
+            }
+            var local = LocalDensityBuffer.Instance;
+            var sources = new SourceTextures { Noise = CloudNoise3D, BlueNoise = BlueNoiseTexture };
+            if (sources.Noise == null && OverrideMaterial != null && OverrideMaterial.HasProperty(CloudNoise3DId))
+                sources.Noise = OverrideMaterial.GetTexture(CloudNoise3DId) as Texture3D;
+            if (local != null)
+            {
+                var texture = local.GetDensityRT();
+                sources.Local = texture != null && texture.IsCreated() ? texture : null;
+                sources.Displacement = local.BufferMode == LocalDensityBuffer.Mode.Displacement;
+                sources.Center = local.Center;
+                sources.Size = local.Resolution * local.TexelSize;
+                sources.Strength = sources.Displacement
+                    ? (local.HasDisplacement ? DisplacementStrength : 0f) : LocalDensityInfluence;
+            }
+            if (!_loggedOnce)
+            {
+                _loggedOnce = true;
+                if (sources.Local == null) Debug.LogWarning("[VolClouds] Local density buffer unavailable.");
+            }
+            material.SetKeyword(new LocalKeyword(material.shader, "_LOCALDENSITY_DISPLACEMENT"),
+                sources.Noise != null && sources.Local != null && sources.Displacement);
+            material.SetKeyword(new LocalKeyword(material.shader, "_BLUE_NOISE_ON"),
+                sources.Noise != null && BlueNoiseDither && sources.BlueNoise != null);
+            return sources;
         }
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
-            {
-                if (_material != null) { Object.DestroyImmediate(_material); _material = null; }
-                if (_cloudHistoryA != null) { _cloudHistoryA.Release(); _cloudHistoryA = null; }
-                if (_cloudHistoryB != null) { _cloudHistoryB.Release(); _cloudHistoryB = null; }
-            }
+            if (!disposing) return;
+            _pass?.ReleaseResources();
+            _pass = null;
+            CoreUtils.Destroy(_runtimeMaterial);
+            _runtimeMaterial = null;
+            _materialSource = null;
         }
     }
 
     internal sealed class VolumetricCloudsPass : ScriptableRenderPass
     {
-        private const string PassName = "VolumetricClouds";
-        private Material _material;
-        private bool _halfRes, _temporal, _debugDirect;
-        private bool _shadows;
-        private int _shadowResolution;
-        private RTHandle _historyRead, _historyWrite;
-
-        private class PassData
+        private enum Stage { Debug = 0, Color = 1, Composite = 2, Temporal = 3, Shadow = 4, CoverageBake = 5 }
+        private static readonly ProfilingSampler[] StageSamplers =
         {
-            public Material Material;
-            public TextureHandle CloudRT, HistoryRead, ShadowRT;
-            public Vector4 TargetSize, LowResSize;
-            public Matrix4x4 ViewToWorld, InvProjection;
+            new("VolumetricClouds_Debug"), new("VolumetricClouds_Raymarch"), new("VolumetricClouds_Composite"),
+            new("VolumetricClouds_History"), new("VolumetricClouds_Shadow"), new("VolumetricClouds_CoverageBake")
+        };
+        private const int CoverageSize = 512;
+        private const int HistoryIdleFrames = 64;
+        private readonly Clouds _feature;
+        private readonly Dictionary<Camera, CameraHistory> _histories = new();
+        private readonly List<Camera> _expired = new();
+        private RTHandle _coverage;
+        private bool _coverageReady;
+
+        private struct CameraSample
+        {
+            public int Frame, Width, Height, RebaseFrame;
+            public bool HalfRes;
+            public Vector3 Position, RebaseOffset;
+            public Quaternion Rotation;
+            public Matrix4x4 ViewProjection, Lens;
         }
 
-        public VolumetricCloudsPass()
+        private sealed class CameraHistory
         {
+            public readonly RTHandle[] Color = new RTHandle[2], Geometry = new RTHandle[2];
+            public int WriteIndex, NextPhase;
+            public CameraSample Last = new CameraSample { Frame = -1 };
+
+            public bool CanReuse(in CameraSample current, float cutDistance) =>
+                Last.Frame >= 0 && current.Frame == Last.Frame + 1 &&
+                current.Width == Last.Width && current.Height == Last.Height && current.HalfRes == Last.HalfRes &&
+                current.RebaseFrame == Last.RebaseFrame && current.RebaseOffset == Last.RebaseOffset &&
+                (current.Position - Last.Position).sqrMagnitude <= cutDistance * cutDistance &&
+                Quaternion.Angle(current.Rotation, Last.Rotation) < 45f && current.Lens == Last.Lens;
+
+            public void EnsureSize(int width, int height)
+            {
+                bool changed = EnsureTarget(ref Color[0], width, height, GraphicsFormat.R16G16B16A16_SFloat,
+                    FilterMode.Bilinear, TextureWrapMode.Clamp, "_CloudHistoryA");
+                changed |= EnsureTarget(ref Color[1], width, height, GraphicsFormat.R16G16B16A16_SFloat,
+                    FilterMode.Bilinear, TextureWrapMode.Clamp, "_CloudHistoryB");
+                changed |= EnsureTarget(ref Geometry[0], width, height, GraphicsFormat.R16G16_SFloat,
+                    FilterMode.Point, TextureWrapMode.Clamp, "_CloudGeometryA");
+                changed |= EnsureTarget(ref Geometry[1], width, height, GraphicsFormat.R16G16_SFloat,
+                    FilterMode.Point, TextureWrapMode.Clamp, "_CloudGeometryB");
+                if (changed) Last.Frame = -1;
+            }
+
+            public void Release()
+            {
+                foreach (var handle in Color) handle?.Release();
+                foreach (var handle in Geometry) handle?.Release();
+            }
+        }
+
+        private static bool EnsureTarget(ref RTHandle handle, int width, int height, GraphicsFormat format,
+            FilterMode filter, TextureWrapMode wrap, string name)
+        {
+            var previous = handle?.rt;
+            if (previous != null && previous.IsCreated() && previous.width == width && previous.height == height)
+                return false;
+            handle?.Release();
+            var target = new RenderTexture(new RenderTextureDescriptor(width, height, format, 0))
+            { name = name, filterMode = filter, wrapMode = wrap, hideFlags = HideFlags.HideAndDontSave };
+            target.Create();
+            handle = RTHandles.Alloc(target, true);
+            return true;
+        }
+
+        private void PruneHistories(int frame, bool temporal)
+        {
+            foreach (var entry in _histories)
+                if (!temporal || entry.Key == null || frame - entry.Value.Last.Frame > HistoryIdleFrames || frame < entry.Value.Last.Frame)
+                    _expired.Add(entry.Key);
+            foreach (var camera in _expired)
+            {
+                _histories[camera].Release();
+                _histories.Remove(camera);
+            }
+            _expired.Clear();
+        }
+
+        public void ReleaseResources()
+        {
+            PruneHistories(0, false);
+            _coverage?.Release();
+            _coverage = null;
+            _coverageReady = false;
+        }
+
+        private struct FrameBindings
+        {
+            public CameraSample Camera;
+            public Clouds.SourceTextures Sources;
+            public Matrix4x4 ViewToWorld, InvProjection, PrevViewProjection;
+            public Vector3 PrevPosition, SunDirection;
+            public Vector4 CloudSize;
+            public float PixelAngle, Blend, DepthSigma;
+            public int Phase;
+            public bool DepthAware;
+        }
+
+        private sealed class PassData
+        {
+            public readonly MaterialPropertyBlock Properties = new();
+            public Material Material;
+            public Stage StageIndex;
+            public FrameBindings Frame;
+            public Vector4 TargetSize;
+            public TextureHandle Coverage, Shadow, Depth, Color, Geometry, PrevColor, PrevGeometry;
+            public CameraHistory History;
+            public VolumetricCloudsPass BakeOwner;
+
+            private void Bind(int id, TextureHandle texture)
+            {
+                if (!texture.IsValid()) return;
+                RTHandle handle = texture;
+                if (handle.rt != null) Properties.SetTexture(id, handle.rt);
+            }
+
+            public void Draw(RasterGraphContext context)
+            {
+                Properties.SetVector(Clouds.CloudTargetSizeId, TargetSize);
+                if (StageIndex != Stage.CoverageBake)
+                {
+                    Properties.SetVector(Clouds.CloudLowResSizeId, Frame.CloudSize);
+                    Properties.SetMatrix(Clouds.ViewToWorldId, Frame.ViewToWorld);
+                    Properties.SetMatrix(Clouds.InvProjectionId, Frame.InvProjection);
+                    Properties.SetFloat(Clouds.HalfResId, Frame.Camera.HalfRes ? 1f : 0f);
+                    Properties.SetFloat(Clouds.JitterPhaseId, Frame.Phase);
+                    if (StageIndex == Stage.Color || StageIndex == Stage.Shadow || StageIndex == Stage.Debug)
+                        Frame.Sources.Bind(Properties);
+                    Bind(Clouds.CoverageMapId, Coverage);
+                    Bind(Clouds.CloudShadowRTId, Shadow);
+                    Bind(CameraDepthId, Depth);
+                    Bind(Clouds.CloudRTId, Color);
+                    Bind(Clouds.GeometryRTId, Geometry);
+                    if (StageIndex == Stage.Temporal)
+                    {
+                        Bind(Clouds.CloudHistoryRTId, PrevColor);
+                        Bind(Clouds.PrevGeometryRTId, PrevGeometry);
+                        Properties.SetFloat(Clouds.TemporalBlendId, Frame.Blend);
+                        Properties.SetMatrix(Clouds.PrevViewProjId, Frame.PrevViewProjection);
+                        Properties.SetVector(Clouds.PrevCameraPositionId, Frame.PrevPosition);
+                    }
+                    if (StageIndex == Stage.Composite)
+                    {
+                        Properties.SetFloat(Clouds.DepthAwareUpscaleId, Frame.DepthAware ? 1f : 0f);
+                        Properties.SetFloat(Clouds.DepthUpscaleSigmaId, Frame.DepthSigma);
+                    }
+                }
+                context.cmd.DrawProcedural(Matrix4x4.identity, Material, (int)StageIndex, MeshTopology.Triangles, 3, 1, Properties);
+                if (BakeOwner != null) BakeOwner._coverageReady = true;
+                if (History != null)
+                {
+                    History.Last = Frame.Camera;
+                    History.NextPhase = (Frame.Phase + 1) & 15;
+                    History.WriteIndex ^= 1;
+                }
+            }
+        }
+
+        private static readonly int CameraDepthId = Shader.PropertyToID("_CameraDepthTexture");
+
+        public VolumetricCloudsPass(Clouds feature)
+        {
+            _feature = feature;
             renderPassEvent = RenderPassEvent.BeforeRenderingTransparents;
-            profilingSampler = new ProfilingSampler(PassName);
+            profilingSampler = new ProfilingSampler("VolumetricClouds");
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
-        public void Setup(Material material, bool halfRes, bool temporal,
-            bool debugDirect, RTHandle historyRead, RTHandle historyWrite,
-            bool shadows, int shadowResolution)
+        private IRasterRenderGraphBuilder AddPass(RenderGraph graph, Stage stage, Material material,
+            Vector4 size, in FrameBindings frame, out PassData data)
         {
-            _material = material; _halfRes = halfRes; _temporal = temporal;
-            _debugDirect = debugDirect;
-            _historyRead = historyRead; _historyWrite = historyWrite;
-            _shadows = shadows; _shadowResolution = shadowResolution;
+            var sampler = StageSamplers[(int)stage];
+            var builder = graph.AddRasterRenderPass<PassData>(sampler.name, out data, sampler);
+            data.Material = material; data.StageIndex = stage; data.TargetSize = size; data.Frame = frame;
+            data.Coverage = data.Shadow = data.Depth = data.Color = data.Geometry = data.PrevColor = data.PrevGeometry = default;
+            data.History = null; data.BakeOwner = null;
+            data.Properties.Clear();
+            if (stage == Stage.Color || stage == Stage.Shadow || stage == Stage.Debug)
+                _feature.ApplyProperties(data.Properties, frame.Camera.Position, frame.PixelAngle,
+                    frame.Camera.RebaseOffset, frame.SunDirection);
+            builder.SetRenderFunc(static (PassData pass, RasterGraphContext context) => pass.Draw(context));
+            return builder;
         }
+
+        private static Vector4 Size(int width, int height) => new Vector4(width, height, 1f / width, 1f / height);
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            if (_material == null) return;
-            var resourceData = frameData.Get<UniversalResourceData>();
-            var colorTarget = resourceData.activeColorTexture;
+            var resources = frameData.Get<UniversalResourceData>();
+            var colorTarget = resources.activeColorTexture;
             if (!colorTarget.IsValid()) return;
-            var cameraData = frameData.Get<UniversalCameraData>();
-            var cam = cameraData.camera;
-            Matrix4x4 viewToWorld = cam.cameraToWorldMatrix;
-            Matrix4x4 invProj = GL.GetGPUProjectionMatrix(cam.projectionMatrix, false).inverse;
-
-            // DEBUG: Pass 0 (B&W) straight to camera
-            if (_debugDirect)
+            Material material = _feature.GetOrCreateMaterial();
+            int frameNumber = Time.frameCount;
+            var sources = material != null ? _feature.CaptureSources(material, frameNumber) : default;
+            if (material == null || sources.Noise == null || material.passCount <= (int)Stage.CoverageBake)
             {
-                int cw = Mathf.Max(1, cam.pixelWidth), ch = Mathf.Max(1, cam.pixelHeight);
-                Vector4 fs = new Vector4(cw, ch, 1f / cw, 1f / ch);
-                using (var builder = renderGraph.AddRasterRenderPass<PassData>("VolumetricClouds_Debug", out var d, profilingSampler))
-                {
-                    d.Material = _material; d.TargetSize = fs; d.ViewToWorld = viewToWorld; d.InvProjection = invProj;
-                    builder.SetRenderAttachment(colorTarget, 0, AccessFlags.ReadWrite);
-                    builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                    builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
-                    {
-                        ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudTargetSizeId, p.TargetSize);
-                        ctx.cmd.SetGlobalMatrix(VolumetricCloudsRenderFeature.ViewToWorldId, p.ViewToWorld);
-                        ctx.cmd.SetGlobalMatrix(VolumetricCloudsRenderFeature.InvProjectionId, p.InvProjection);
-                        ctx.cmd.DrawProcedural(Matrix4x4.identity, p.Material, 0, MeshTopology.Triangles, 3, 1);
-                    });
-                }
+                PruneHistories(frameNumber, false);
                 return;
             }
 
-            // T-CLOUD47: raymarch в отдельную full/half-res текстуру,
-            // затем полноразмерный depth-aware composite.
-            // T-CLOUD48: между ними temporal reprojection с clamp-фильтром истории.
-            int fullW = Mathf.Max(1, cam.pixelWidth), fullH = Mathf.Max(1, cam.pixelHeight);
-            float renderScale = _halfRes ? 0.5f : 1f;
-            int cloudW = Mathf.Max(1, Mathf.RoundToInt(fullW * renderScale));
-            int cloudH = Mathf.Max(1, Mathf.RoundToInt(fullH * renderScale));
-            Vector4 fullSize = new Vector4(fullW, fullH, 1f / fullW, 1f / fullH);
-            Vector4 cloudSize = new Vector4(cloudW, cloudH, 1f / cloudW, 1f / cloudH);
-            var depthTarget = resourceData.cameraDepthTexture;
-
-            var cloudDesc = new TextureDesc(cloudW, cloudH)
+            var cameraData = frameData.Get<UniversalCameraData>();
+            var camera = cameraData.camera;
+            var descriptor = cameraData.cameraTargetDescriptor;
+            int width = Mathf.Max(1, descriptor.width), height = Mathf.Max(1, descriptor.height);
+            bool debug = _feature.DebugDensityDirect;
+            bool halfRes = _feature.HalfResRender && !debug;
+            int cloudWidth = halfRes ? (width + 1) / 2 : width, cloudHeight = halfRes ? (height + 1) / 2 : height;
+            var fullSize = Size(width, height);
+            var depth = resources.cameraDepthTexture;
+            var view = cameraData.GetViewMatrix();
+            var viewToWorld = view.inverse;
+            var projection = cameraData.GetProjectionMatrix();
+            var gpuProjection = GL.GetGPUProjectionMatrix(projection, false);
+            var sample = new CameraSample
             {
-                name = _halfRes ? "CloudRT_Half" : "CloudRT_Full",
-                colorFormat = GraphicsFormat.R16G16B16A16_SFloat,
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                clearBuffer = true,
-                clearColor = Color.clear
+                Frame = frameNumber, Width = width, Height = height, HalfRes = halfRes,
+                Position = viewToWorld.GetColumn(3), Rotation = camera.transform.rotation,
+                ViewProjection = gpuProjection * view, Lens = camera.nonJitteredProjectionMatrix,
+                RebaseFrame = GlobalMotionControlledRebaseSlice.CumulativeRebaseFrame,
+                RebaseOffset = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset
             };
-            TextureHandle cloudRT = renderGraph.CreateTexture(cloudDesc);
-
-            // T-CLOUD49: sun-space карта пропускания до raymarch — облачные
-            // тени и лучи. R16F, пересчёт каждый кадр, истории нет (FO-safe).
-            TextureHandle shadowRT = TextureHandle.nullHandle;
-            if (_shadows)
+            var frame = new FrameBindings
             {
-                int res = Mathf.Clamp(_shadowResolution, 256, 2048);
-                var shadowDesc = new TextureDesc(res, res)
+                Camera = sample, Sources = sources, ViewToWorld = viewToWorld, InvProjection = gpuProjection.inverse,
+                PrevViewProjection = sample.ViewProjection, PrevPosition = sample.Position, Phase = -1,
+                SunDirection = Clouds.GetSunDirection(), CloudSize = Size(cloudWidth, cloudHeight),
+                PixelAngle = 2f / (Mathf.Max(Mathf.Abs(projection.m11), 1e-5f) * cloudHeight),
+                DepthAware = halfRes && _feature.DepthAwareUpscale && depth.IsValid(), DepthSigma = _feature.DepthUpscaleSigma
+            };
+
+            bool temporal = !debug && _feature.TemporalReprojection && _feature.TemporalBlend > 0f;
+            PruneHistories(frameNumber, temporal);
+            if (EnsureTarget(ref _coverage, CoverageSize, CoverageSize, GraphicsFormat.R8_UNorm,
+                FilterMode.Bilinear, TextureWrapMode.Repeat, "_CloudCoverageMap")) _coverageReady = false;
+            var coverage = renderGraph.ImportTexture(_coverage);
+            if (!_coverageReady)
+            {
+                using var bake = AddPass(renderGraph, Stage.CoverageBake, material,
+                    Size(CoverageSize, CoverageSize), frame, out var data);
+                bake.SetRenderAttachment(coverage, 0, AccessFlags.WriteAll);
+                bake.AllowPassCulling(false);
+                data.BakeOwner = this;
+            }
+            if (debug)
+            {
+                using var pass = AddPass(renderGraph, Stage.Debug, material, fullSize, frame, out var data);
+                pass.SetRenderAttachment(colorTarget, 0, AccessFlags.ReadWrite);
+                pass.UseTexture(data.Coverage = coverage, AccessFlags.Read);
+                if (depth.IsValid()) pass.UseTexture(data.Depth = depth, AccessFlags.Read);
+                return;
+            }
+
+            var cloudDesc = new TextureDesc(cloudWidth, cloudHeight)
+            {
+                name = halfRes ? "CloudRT_Half" : "CloudRT_Full", colorFormat = GraphicsFormat.R16G16B16A16_SFloat,
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+            };
+            TextureHandle cloud = renderGraph.CreateTexture(cloudDesc);
+            CameraHistory history = null;
+            bool valid = false;
+            TextureHandle geometry;
+            if (temporal)
+            {
+                if (!_histories.TryGetValue(camera, out history)) _histories.Add(camera, history = new CameraHistory());
+                history.EnsureSize(cloudWidth, cloudHeight);
+                valid = history.CanReuse(sample, _feature.TemporalTeleportResetDistance);
+                if (valid)
                 {
-                    name = "CloudShadowRT",
-                    colorFormat = GraphicsFormat.R16_SFloat,
-                    filterMode = FilterMode.Bilinear,
-                    wrapMode = TextureWrapMode.Clamp,
-                    clearBuffer = true,
-                    clearColor = Color.white
-                };
-                shadowRT = renderGraph.CreateTexture(shadowDesc);
-                using (var builder = renderGraph.AddRasterRenderPass<PassData>("VolumetricClouds_Shadow", out var sd, profilingSampler))
-                {
-                    sd.Material = _material;
-                    sd.TargetSize = new Vector4(res, res, 1f / res, 1f / res);
-                    builder.SetRenderAttachment(shadowRT, 0, AccessFlags.Write);
-                    builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                    builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
-                    {
-                        ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudTargetSizeId, p.TargetSize);
-                        ctx.cmd.DrawProcedural(Matrix4x4.identity, p.Material, 4, MeshTopology.Triangles, 3, 1);
-                    });
+                    frame.Blend = _feature.TemporalBlend;
+                    frame.Phase = history.NextPhase;
+                    frame.PrevViewProjection = history.Last.ViewProjection;
+                    frame.PrevPosition = history.Last.Position;
                 }
+                geometry = renderGraph.ImportTexture(history.Geometry[history.WriteIndex]);
+            }
+            else
+            {
+                var geometryDesc = cloudDesc;
+                geometryDesc.name = "_CloudGeometryRT"; geometryDesc.colorFormat = GraphicsFormat.R16G16_SFloat;
+                geometryDesc.filterMode = FilterMode.Point;
+                geometry = renderGraph.CreateTexture(geometryDesc);
             }
 
-            using (var builder = renderGraph.AddRasterRenderPass<PassData>("VolumetricClouds_Raymarch", out var pd, profilingSampler))
+            TextureHandle shadow = default;
+            if (_feature.ShadowsActive(frame.SunDirection))
             {
-                pd.Material = _material; pd.TargetSize = cloudSize; pd.ViewToWorld = viewToWorld; pd.InvProjection = invProj;
-                pd.ShadowRT = shadowRT;
-                builder.SetRenderAttachment(cloudRT, 0, AccessFlags.Write);
-                if (depthTarget.IsValid()) builder.UseTexture(depthTarget, AccessFlags.Read);
-                if (shadowRT.IsValid()) builder.UseTexture(shadowRT, AccessFlags.Read);
-                builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
+                int res = Mathf.Clamp(_feature.ShadowMapResolution, 256, 2048);
+                shadow = renderGraph.CreateTexture(new TextureDesc(res, res)
                 {
-                    ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudTargetSizeId, p.TargetSize);
-                    ctx.cmd.SetGlobalMatrix(VolumetricCloudsRenderFeature.ViewToWorldId, p.ViewToWorld);
-                    ctx.cmd.SetGlobalMatrix(VolumetricCloudsRenderFeature.InvProjectionId, p.InvProjection);
-                    if (p.ShadowRT.IsValid())
-                        ctx.cmd.SetGlobalTexture(VolumetricCloudsRenderFeature.CloudShadowRTId, p.ShadowRT);
-                    ctx.cmd.DrawProcedural(Matrix4x4.identity, p.Material, 1, MeshTopology.Triangles, 3, 1);
+                    name = "CloudShadowRT", colorFormat = GraphicsFormat.R16_SFloat,
+                    filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
                 });
+                using var pass = AddPass(renderGraph, Stage.Shadow, material, Size(res, res), frame, out var data);
+                pass.SetRenderAttachment(shadow, 0, AccessFlags.WriteAll);
+                pass.UseTexture(data.Coverage = coverage, AccessFlags.Read);
+            }
+            using (var pass = AddPass(renderGraph, Stage.Color, material, frame.CloudSize, frame, out var data))
+            {
+                pass.SetRenderAttachment(cloud, 0, AccessFlags.WriteAll);
+                pass.SetRenderAttachment(geometry, 1, AccessFlags.WriteAll);
+                pass.UseTexture(data.Coverage = coverage, AccessFlags.Read);
+                if (depth.IsValid()) pass.UseTexture(data.Depth = depth, AccessFlags.Read);
+                if (shadow.IsValid()) pass.UseTexture(data.Shadow = shadow, AccessFlags.Read);
             }
 
-            // T-CLOUD48: temporal history — читает cloudRT и прошлую историю,
-            // пишет новую (ping-pong RTHandle, импортированные в граф).
-            // Composite ниже читает именно historyWrite.
-            TextureHandle compositeSource = cloudRT;
-            if (_temporal && _historyRead != null && _historyWrite != null)
+            TextureHandle compositeSource = cloud;
+            if (history != null)
             {
-                TextureHandle historyRead = renderGraph.ImportTexture(_historyRead);
-                TextureHandle historyWrite = renderGraph.ImportTexture(_historyWrite);
-                compositeSource = historyWrite;
-                using (var builder = renderGraph.AddRasterRenderPass<PassData>("VolumetricClouds_History", out var hd, profilingSampler))
+                int write = history.WriteIndex, read = write ^ 1;
+                compositeSource = renderGraph.ImportTexture(history.Color[write]);
+                var prevColor = valid ? renderGraph.ImportTexture(history.Color[read]) : cloud;
+                var prevGeometry = valid ? renderGraph.ImportTexture(history.Geometry[read]) : geometry;
+                using var pass = AddPass(renderGraph, Stage.Temporal, material, frame.CloudSize, frame, out var data);
+                pass.SetRenderAttachment(compositeSource, 0, AccessFlags.WriteAll);
+                pass.UseTexture(data.Color = cloud, AccessFlags.Read);
+                pass.UseTexture(data.Geometry = geometry, AccessFlags.Read);
+                data.PrevColor = prevColor;
+                data.PrevGeometry = prevGeometry;
+                if (valid)
                 {
-                    hd.Material = _material; hd.CloudRT = cloudRT;
-                    hd.HistoryRead = historyRead;
-                    hd.TargetSize = cloudSize;
-                    builder.UseTexture(cloudRT, AccessFlags.Read);
-                    builder.UseTexture(historyRead, AccessFlags.Read);
-                    builder.SetRenderAttachment(historyWrite, 0, AccessFlags.Write);
-                    if (depthTarget.IsValid()) builder.UseTexture(depthTarget, AccessFlags.Read);
-                    builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                    builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
-                    {
-                        ctx.cmd.SetGlobalTexture(VolumetricCloudsRenderFeature.CloudRTId, p.CloudRT);
-                        ctx.cmd.SetGlobalTexture(VolumetricCloudsRenderFeature.CloudHistoryRTId, p.HistoryRead);
-                        ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudTargetSizeId, p.TargetSize);
-                        ctx.cmd.DrawProcedural(Matrix4x4.identity, p.Material, 3, MeshTopology.Triangles, 3, 1);
-                    });
+                    pass.UseTexture(prevColor, AccessFlags.Read);
+                    pass.UseTexture(prevGeometry, AccessFlags.Read);
                 }
+                data.History = history;
             }
-
-            using (var builder = renderGraph.AddRasterRenderPass<PassData>("VolumetricClouds_Composite", out var pd, profilingSampler))
+            using (var pass = AddPass(renderGraph, Stage.Composite, material, fullSize, frame, out var data))
             {
-                pd.Material = _material; pd.CloudRT = compositeSource;
-                pd.TargetSize = fullSize; pd.LowResSize = cloudSize;
-                builder.SetRenderAttachment(colorTarget, 0, AccessFlags.ReadWrite);
-                builder.UseTexture(compositeSource, AccessFlags.Read);
-                if (depthTarget.IsValid()) builder.UseTexture(depthTarget, AccessFlags.Read);
-                builder.AllowPassCulling(false); builder.AllowGlobalStateModification(true);
-                builder.SetRenderFunc(static (PassData p, RasterGraphContext ctx) =>
+                pass.SetRenderAttachment(colorTarget, 0, AccessFlags.ReadWrite);
+                pass.UseTexture(data.Color = compositeSource, AccessFlags.Read);
+                if (frame.DepthAware)
                 {
-                    ctx.cmd.SetGlobalTexture(VolumetricCloudsRenderFeature.CloudRTId, p.CloudRT);
-                    ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudTargetSizeId, p.TargetSize);
-                    ctx.cmd.SetGlobalVector(VolumetricCloudsRenderFeature.CloudLowResSizeId, p.LowResSize);
-                    ctx.cmd.DrawProcedural(Matrix4x4.identity, p.Material, 2, MeshTopology.Triangles, 3, 1);
-                });
+                    pass.UseTexture(data.Geometry = geometry, AccessFlags.Read);
+                    pass.UseTexture(data.Depth = depth, AccessFlags.Read);
+                }
             }
         }
     }

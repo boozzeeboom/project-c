@@ -12,7 +12,7 @@ namespace ProjectC.World.Clouds
     /// <summary>
     /// Локальный 3D-буфер плотности облаков вокруг игрока.
     /// Адвекция ветром, релаксация, сплаты (врезка/добавка).
-    /// Тороидальное окно: центр следует за игроком, адресация frac().
+    /// Тороидальное окно для Density; ограниченное окно с нулевой границей для Displacement.
     /// </summary>
     public class LocalDensityBuffer : MonoBehaviour
     {
@@ -41,7 +41,7 @@ namespace ProjectC.World.Clouds
         [Header("Splat")]
         [Tooltip("Максимальный радиус сплата. При CutRadius > этого значения сплаты обрезаются.")]
         public float MaxSplatRadius = 300f;
-        [Tooltip("T-CLOUD51: предел длины вектора displacement. Итоговый сдвиг шумовых координат = значение × DisplacementStrength рендерера.")]
+        [Tooltip("T-CLOUD51, T-CLOUD52: предел длины displacement, не более 1.5 для локального следа. Умножается на DisplacementStrength рендерера.")]
         [Range(0.5f, 16f)] public float MaxDisplacement = 4f;
 
         [Header("Target")]
@@ -75,6 +75,11 @@ namespace ProjectC.World.Clouds
         private ComputeBuffer _splatBuffer;
         private SplatData[] _splatQueue = new SplatData[64];
         private int _splatQueueCount;
+        private bool _displacementEmpty = true;
+        private float _quietDecay;
+        public bool HasDisplacement => !_displacementEmpty;
+        private Camera _followCamera;
+        private int _followCameraFrame = -1;
 
         // ── CPU mirror (Phase 2.5) ──
         private float[] _cpuDensity;
@@ -108,6 +113,9 @@ namespace ProjectC.World.Clouds
         private int _lastRebaseFrame = -1;
         private static readonly int CenterDeltaId = Shader.PropertyToID("_CenterDelta");
         private static readonly int MaxDisplacementId = Shader.PropertyToID("_MaxDisplacement");
+        private static readonly int DisplacementDecayId = Shader.PropertyToID("_DisplacementDecay");
+        private static readonly int DispSplatId = Shader.PropertyToID("_DispSplat");
+        private static readonly int DispDispatchId = Shader.PropertyToID("_DispDispatch");
 
         /// <summary>
         /// Struct matching compute shader SplatData (16 bytes).
@@ -156,7 +164,10 @@ namespace ProjectC.World.Clouds
             }
 
             CreateTextures();
-            _cpuDensity = new float[Resolution * Resolution * Resolution];
+            if (BufferMode == Mode.Density)
+                _cpuDensity = new float[Resolution * Resolution * Resolution];
+            else
+                _lastRebaseFrame = ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice.CumulativeRebaseFrame;
 
             if (_verboseLogging)
                 Debug.Log($"[LocalDensityBuffer] Awake OK. Compute={_compute != null} Kernels: Adv={_kernelAdvect} Splat={_kernelSplat} RT={_densityA != null} Res={Resolution}");
@@ -173,6 +184,27 @@ namespace ProjectC.World.Clouds
 
         private void Update()
         {
+            if (BufferMode == Mode.Density) UpdateField();
+        }
+
+        private void LateUpdate()
+        {
+            if (BufferMode == Mode.Displacement) UpdateField();
+        }
+
+        private Vector3 FollowCenter()
+        {
+            if (FollowTarget != null) return FollowTarget.position;
+            if (_followCameraFrame != Time.frameCount)
+            {
+                _followCameraFrame = Time.frameCount;
+                _followCamera = Camera.main;
+            }
+            return _followCamera != null ? _followCamera.transform.position : Center;
+        }
+
+        private void UpdateField()
+        {
             if (_compute == null || _densityA == null) return;
             bool isDisp = BufferMode == Mode.Displacement;
             int kAdv = isDisp ? _kernelAdvectDisp : _kernelAdvect;
@@ -180,11 +212,7 @@ namespace ProjectC.World.Clouds
             if (kAdv < 0 || kSpl < 0) return;
 
             // Update toroidal center
-            Vector3 newCenter = Center;
-            if (FollowTarget != null)
-                newCenter = FollowTarget.position;
-            else if (Camera.main != null)
-                newCenter = Camera.main.transform.position;
+            Vector3 newCenter = FollowCenter();
 
             // T-CLOUD50: сдвиг окна передаём в advection, иначе поле «прилипает»
             // к окну и дёргается на границах текселей (мерцание ~3 Гц за кораблём).
@@ -202,41 +230,15 @@ namespace ProjectC.World.Clouds
                 Clear();
             }
 
-            // Read wind
-            Vector3 windDir = Vector3.right;
-            if (WindManager.Instance != null)
-                windDir = WindManager.Instance.CurrentWindDirection.normalized;
-
             float dt = Mathf.Min(Time.deltaTime, 0.1f); // cap to avoid spikes
-
-            // ── Dispatch Advection ──
-            var prev = _pingPong ? _densityB : _densityA;
-            var next = _pingPong ? _densityA : _densityB;
-
-            int prevId = isDisp ? DensityPrevDispId : DensityPrevId;
-            int nextId = isDisp ? DensityNextDispId : DensityNextId;
-
-            _compute.SetTexture(kAdv, prevId, prev);
-            _compute.SetTexture(kAdv, nextId, next);
-            SetCommonParams(kAdv, windDir, dt);
-            int groups = Mathf.CeilToInt(Resolution / 8f);
-            _compute.Dispatch(kAdv, groups, groups, groups);
-
-            // ── Dispatch Splats ──
-            if (_splatQueueCount > 0)
+            if (isDisp && !_displacementEmpty)
             {
-                SyncSplatBuffer();
-                _compute.SetTexture(kSpl, nextId, next);
-                SetCommonParams(kSpl, windDir, dt);
-                _compute.SetBuffer(kSpl, SplatsId, _splatBuffer);
-                _compute.SetInt(SplatCountId, _splatQueueCount);
-                _compute.Dispatch(kSpl, groups, groups, groups);
-                _splatQueueCount = 0;
+                if (_splatQueueCount != 0) _quietDecay = 0f;
+                else _quietDecay += Mathf.Max(0f, DisplacementRelaxationRate * dt - 0.001f);
+                if (_quietDecay >= 12f) Clear();
             }
-
-            // ── Ping-pong swap ──
-            _pingPong = !_pingPong;
-            _activeReadRT = _pingPong ? _densityB : _densityA;
+            if (!isDisp || !_displacementEmpty || _splatQueueCount > 0)
+                StepField(isDisp, kAdv, kSpl, dt);
 
             // ── CPU mirror (density mode only) ──
             if (!isDisp)
@@ -297,8 +299,9 @@ namespace ProjectC.World.Clouds
                 autoGenerateMips = false
             };
 
-            _densityA = new RenderTexture(desc) { name = "LocalDensity_A", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat };
-            _densityB = new RenderTexture(desc) { name = "LocalDensity_B", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat };
+            var wrap = isDisp ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            _densityA = new RenderTexture(desc) { name = "LocalDensity_A", filterMode = FilterMode.Bilinear, wrapMode = wrap };
+            _densityB = new RenderTexture(desc) { name = "LocalDensity_B", filterMode = FilterMode.Bilinear, wrapMode = wrap };
             _densityA.Create();
             _densityB.Create();
 
@@ -334,18 +337,67 @@ namespace ProjectC.World.Clouds
         // Common Compute Params
         // ═══════════════════════════════════════════
 
-        private void SetCommonParams(int kernel, Vector3 windDir, float dt)
+        private void StepField(bool isDisp, int advectKernel, int splatKernel, float dt)
         {
+            var wind = WindManager.Instance;
+            Vector3 windDir = wind != null ? wind.CurrentWindDirection.normalized : Vector3.right;
+            var prev = _pingPong ? _densityB : _densityA;
+            var next = _pingPong ? _densityA : _densityB;
+            int nextId = isDisp ? DensityNextDispId : DensityNextId;
+            _compute.SetTexture(advectKernel, isDisp ? DensityPrevDispId : DensityPrevId, prev);
+            _compute.SetTexture(advectKernel, nextId, next);
             _compute.SetVector(CenterId, Center);
             _compute.SetVector(CenterDeltaId, _centerDelta);
-            _compute.SetFloat(MaxDisplacementId, MaxDisplacement);
             _compute.SetFloat(TexelSizeId, TexelSize);
             _compute.SetInt(ResolutionId, Resolution);
             _compute.SetVector(WindDirectionId, windDir);
             _compute.SetFloat(AdvectionStrengthId, AdvectionStrength);
-            float relax = BufferMode == Mode.Displacement ? DisplacementRelaxationRate : RelaxationRate;
-            _compute.SetFloat(RelaxationRateId, relax);
+            if (isDisp)
+            {
+                _compute.SetFloat(MaxDisplacementId, Mathf.Clamp(MaxDisplacement, 0f, 1.5f));
+                _compute.SetFloat(DisplacementDecayId, Mathf.Exp(-Mathf.Max(0f, DisplacementRelaxationRate) * dt));
+            }
+            else _compute.SetFloat(RelaxationRateId, RelaxationRate);
             _compute.SetFloat(DeltaTimeId, dt);
+            int groups = (Resolution + 7) / 8;
+            _compute.Dispatch(advectKernel, groups, groups, groups);
+
+            if (_splatQueueCount > 0)
+            {
+                _compute.SetTexture(splatKernel, nextId, next);
+                if (isDisp) DispatchDisplacementSplats(splatKernel);
+                else
+                {
+                    SyncSplatBuffer();
+                    _compute.SetBuffer(splatKernel, SplatsId, _splatBuffer);
+                    _compute.SetInt(SplatCountId, _splatQueueCount);
+                    _compute.Dispatch(splatKernel, groups, groups, groups);
+                }
+                _splatQueueCount = 0;
+            }
+            _pingPong = !_pingPong;
+            _activeReadRT = next;
+        }
+
+        private void DispatchDisplacementSplats(int kernel)
+        {
+            Vector3 halfGrid = Vector3.one * ((Resolution - 1) * 0.5f);
+            Vector3Int lastCell = Vector3Int.one * (Resolution - 2);
+            for (int index = 0; index < _splatQueueCount; index++)
+            {
+                var splat = _splatQueue[index];
+                Vector3 center = (splat.center - Center) / TexelSize + halfGrid;
+                float radius = splat.radius / TexelSize;
+                Vector3 extent = Vector3.one * radius;
+                var first = Vector3Int.Max(Vector3Int.one, Vector3Int.CeilToInt(center - extent));
+                var last = Vector3Int.Min(lastCell, Vector3Int.FloorToInt(center + extent));
+                if (first.x > last.x || first.y > last.y || first.z > last.z) continue;
+
+                _compute.SetVector(DispSplatId, new Vector4(center.x, center.y, center.z, 1f / radius));
+                _compute.SetVector(DispDispatchId, new Vector4(first.x, first.y, first.z, splat.amount));
+                _compute.Dispatch(kernel, (last.x - first.x + 8) / 8, (last.y - first.y + 8) / 8, (last.z - first.z + 8) / 8);
+                _displacementEmpty = false;
+            }
         }
 
         private void SyncSplatBuffer()
@@ -373,6 +425,14 @@ namespace ProjectC.World.Clouds
         /// </summary>
         public void SplatDensity(Vector3 worldPos, float radius, float amount)
         {
+            radius = Mathf.Clamp(radius, 1f, MaxSplatRadius);
+            if (BufferMode == Mode.Displacement)
+            {
+                float size = Resolution * TexelSize;
+                radius = Mathf.Min(radius, size * 0.0625f);
+                var window = new Bounds(FollowCenter(), Vector3.one * size);
+                if (amount == 0f || window.SqrDistance(worldPos) >= radius * radius) return;
+            }
             if (_splatQueueCount >= _splatQueue.Length)
             {
                 // T-PERF02: варнинг только в verbose (при переполнении спамил каждый кадр).
@@ -380,7 +440,6 @@ namespace ProjectC.World.Clouds
                 return;
             }
 
-            radius = Mathf.Clamp(radius, 1f, MaxSplatRadius);
             _splatQueue[_splatQueueCount++] = new SplatData
             {
                 center = worldPos,
@@ -407,6 +466,8 @@ namespace ProjectC.World.Clouds
             _pingPong = false;
             _splatQueueCount = 0;
 
+            _displacementEmpty = true;
+            _quietDecay = 0f;
             if (_cpuDensity != null)
                 System.Array.Clear(_cpuDensity, 0, _cpuDensity.Length);
         }

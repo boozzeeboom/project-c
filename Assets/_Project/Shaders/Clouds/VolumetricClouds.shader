@@ -130,6 +130,12 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         float4 _CloudLowResSize;
         float _CloudDepthAwareUpscale;
         float _CloudDepthUpscaleSigma;
+        float _CloudHalfRes;
+        float _CloudJitterPhase;
+        TEXTURE2D(_CloudCoverageMap);
+        SAMPLER(sampler_CloudCoverageMap);
+        TEXTURE2D(_CloudGeometryRT);
+        TEXTURE2D(_CloudPrevGeometryRT);
         float4x4 _Cloud_ViewToWorld;
         float4x4 _Cloud_InvProj;
         // T-CLOUD48: temporal reprojection
@@ -158,49 +164,100 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             return OUT;
         }
 
-        float3 GetWorldRay(float2 uv)
+        float2 CloudClipOrientation(float2 position)
         {
-            float2 ndc = uv * 2.0 - 1.0;
+        #if UNITY_UV_STARTS_AT_TOP
+            position.y = -position.y;
+        #endif
+            position.y *= _ProjectionParams.x;
+            return position;
+        }
+
+        void GetCloudRay(float2 uv, out float3 rayOrigin, out float3 rayDir)
+        {
+            float2 ndc = CloudClipOrientation(uv * 2.0 - 1.0);
             float4 clipRay = float4(ndc, 1.0, 1.0);
             float4 viewRay = mul(_Cloud_InvProj, clipRay);
             viewRay.xyz /= viewRay.w;
-            return normalize(mul((float3x3)_Cloud_ViewToWorld, viewRay.xyz));
+            rayOrigin = _WorldSpaceCameraPos;
+            if (unity_OrthoParams.w > 0.5)
+            {
+                rayOrigin += mul((float3x3)_Cloud_ViewToWorld, float3(viewRay.xy, 0));
+                viewRay.xyz = float3(0, 0, -1);
+            }
+            rayDir = normalize(mul((float3x3)_Cloud_ViewToWorld, viewRay.xyz));
         }
 
         // T-CLOUD46: один тексель 128³ shape-текстуры занимает
         // _NoiseTileSize/128 м. MIP выбирается из мирового footprint пикселя.
         float CloudNoiseLod(float rayDistance)
         {
-            float footprint = max(rayDistance, 1.0) * _CloudPixelAngle;
+            float footprint = lerp(max(rayDistance, 1.0), 1.0, unity_OrthoParams.w) * _CloudPixelAngle;
             float lod = log2(max(footprint * 128.0 / max(_NoiseTileSize, 1.0), 1e-4));
             return clamp(lod, 0.0, _CloudNoiseMaxLod) * _CloudStableV4Strength;
         }
 
-        // Статический IGN убирает полосы стартового сэмпла без мерцания.
-        // Покадровый golden-ratio jitter добавлять только вместе с temporal.
         float CloudStepJitter(float2 pixelPosition)
         {
             float ign = frac(52.9829189 * frac(dot(pixelPosition,
                 float2(0.06711056, 0.00583715))));
+        #if defined(_BLUE_NOISE_ON)
+            uint2 noiseSize = max((uint2)_BlueNoiseTex_TexelSize.zw, 1u);
+            ign = LOAD_TEXTURE2D(_BlueNoiseTex, (uint2)pixelPosition % noiseSize).r;
+        #endif
+            if (_CloudJitterPhase >= 0.0)
+                ign = frac(ign + _CloudJitterPhase * 0.61803398875);
             return lerp(0.5, ign, _CloudStableV4Strength);
         }
 
-        // Raw 2D coverage noise (0..1). Per-layer threshold applied in CloudDensity.
-        float2 CloudCoverageCoordinates(float3 rayOrigin, float3 rayDir, float enterDistance)
+        float2 CloudRayUv(float2 pixelPosition)
         {
-            float2 authoredXZ = (rayOrigin.xz - _CloudRebaseOffset.xz) + rayDir.xz * enterDistance;
-            return authoredXZ * _CoverageScale + _WindOffset.xz * 0.25;
+            float2 offset = 0.0;
+            if (_CloudHalfRes > 0.5 && _CloudJitterPhase >= 0.0)
+            {
+                uint phase = (uint)_CloudJitterPhase;
+                offset = (float2(phase & 1u, ((phase >> 1u) ^ phase) & 1u) - 0.5) * 0.5;
+            }
+            return (pixelPosition + offset) * _CloudTargetSize.zw;
         }
 
-        float CloudCoverageNoise(float2 xz)
+        float CloudEyeCos(float3 rayDir)
+        {
+            return max(dot(rayDir, -mul((float3x3)_Cloud_ViewToWorld, float3(0,0,1))), 1e-4);
+        }
+
+        float CloudSceneDepthCode(float2 uv, out float eyeDepth)
+        {
+            float rawDepth = SampleSceneDepth(uv);
+            if (unity_OrthoParams.w > 0.5)
+            {
+            #if UNITY_REVERSED_Z
+                rawDepth = 1.0 - rawDepth;
+            #endif
+                eyeDepth = lerp(_ProjectionParams.y, _ProjectionParams.z, rawDepth);
+                return rawDepth < 0.99999 ? log2(1.0 + eyeDepth) : 24.0;
+            }
+            eyeDepth = LinearEyeDepth(rawDepth, _ZBufferParams);
+            return Linear01Depth(rawDepth, _ZBufferParams) < 0.999 ? log2(1.0 + eyeDepth) : 24.0;
+        }
+
+        float CloudCoverageBake(float2 mapUv)
         {
             float v = 0.0; float amp = 0.5; float freq = 1.0; float norm = 0.0;
             [unroll(4)] for (int i = 0; i < 4; i++)
             {
-                v += amp * Perlin3D(float3(xz.x * freq, 7.31, xz.y * freq), 4242u + (uint)i, 0u);
+                float period = 16.0 * freq;
+                v += amp * Perlin3D(float3(mapUv.x * period, 7.31, mapUv.y * period), 4242u + (uint)i, (uint)period);
                 norm += amp; amp *= 0.5; freq *= 2.0;
             }
             return v / norm * 0.5 + 0.5;
+        }
+
+        float CloudCoverageAt(float3 worldPos)
+        {
+            float2 authoredXZ = worldPos.xz - _CloudRebaseOffset.xz;
+            float2 mapUv = (authoredXZ * _CoverageScale + _WindOffset.xz * 0.25) / 16.0;
+            return SAMPLE_TEXTURE2D_LOD(_CloudCoverageMap, sampler_CloudCoverageMap, mapUv, 0).r;
         }
 
         float SampleLocalDensity(float3 worldPos)
@@ -216,13 +273,12 @@ Shader "Hidden/ProjectC/VolumetricClouds"
 
         float3 SampleLocalDisplacement(float3 worldPos)
         {
-            float halfSize = _LocalDisplacementSize * 0.5;
-            float3 delta = worldPos - _LocalDisplacementCenter;
-            // Clamp to toroidal window — prevent echo repeats across the world
-            if (abs(delta.x) > halfSize || abs(delta.y) > halfSize || abs(delta.z) > halfSize)
-                return float3(0, 0, 0);
-            float3 uvw = delta / _LocalDisplacementSize + 0.5;
-            return SAMPLE_TEXTURE3D_LOD(_LocalDisplacementRT, sampler_LocalDisplacementRT, uvw, 0).rgb;
+            float3 offset = (worldPos - _LocalDisplacementCenter) / max(_LocalDisplacementSize, 1.0);
+            float3 margins = 0.5 - abs(offset);
+            float margin = min(margins.x, min(margins.y, margins.z));
+            if (margin <= 0.0) return 0.0;
+            float3 field = SAMPLE_TEXTURE3D_LOD(_LocalDisplacementRT, sampler_LinearClamp, offset + 0.5, 0).rgb;
+            return field * smoothstep(0.0, 0.02, margin);
         }
 
         // Blend GhibliRamp across active layers by height-fade weight at this Y.
@@ -425,7 +481,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float vNoise2 = Perlin3D_noPeriod((authoredPos + seedOff) * 0.004, 600u + (uint)(i * 73));
                 float vMod = lerp(1.0, vNoise * 0.8 + vNoise2 * 0.5 + 0.6, vnStr);
                 float vProfile = saturate(vSoftEdge * vPeak * vMod);
-                if (vProfile < 0.001) continue;
+                if (vProfile < 0.001 || vProfile * envelope * intensity * _StormDensityMult <= 0.002) continue;
 
                 // ── 3. Procedural domain warp (3D) — breaks radial + horizontal symmetry ──
                 float clusterScale = max(radius * 0.25, _StormNoiseScale);
@@ -470,22 +526,20 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         }
 
         // Density + blended color per step. Returns density; outputs blended layer color.
-        float CloudDensity(float3 worldPos, float3 cameraPos, float coverageNoise,
-                           float rampBlend, float noiseLod, bool allowFineDetail, out float3 layerColor)
+        float CloudDensity(float3 worldPos, float3 cameraPos, float rampBlend,
+                           float noiseLod, bool allowFineDetail, bool applyWake, out float4 layerStyle)
         {
+            float coverageNoise = CloudCoverageAt(worldPos);
         #if defined(_LOCALDENSITY_DISPLACEMENT)
             // Save original position for storm — displacement should NOT punch holes
             // through storm clouds (they're dense cores, not scattered wisps).
             float3 stormPos = worldPos;
 
-            float shipY = _LocalDisplacementCenter.y;
-            float dispRange = 400.0;
-            float dispFactor = 1.0 - saturate(abs(worldPos.y - shipY) / dispRange);
-            if (dispFactor > 0.001)
+            if (applyWake && _LocalDisplacementStrength > 0.0)
             {
                 float3 disp = SampleLocalDisplacement(worldPos);
                 disp.y *= 0.15;
-                worldPos = worldPos + disp * _LocalDisplacementStrength * dispFactor;
+                worldPos += disp * _LocalDisplacementStrength;
             }
         #else
             float3 stormPos = worldPos;
@@ -498,6 +552,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float totalDensity = 0;
             float3 blendedColor = 0;
             float colorWeight = 0;
+            float blendedHeight = 0;
 
             for (int l = 0; l < _LayerCount; l++)
             {
@@ -526,14 +581,15 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                     _LayerDayTop[l].rgb, _LayerDayMid[l].rgb, _LayerDayBot[l].rgb,
                     _LayerSunsetTop[l].rgb, _LayerSunsetMid[l].rgb, _LayerSunsetBot[l].rgb);
                 blendedColor += ramp * ld;
+                blendedHeight += h01 * ld;
                 colorWeight += ld;
             }
 
-            layerColor = colorWeight > 0.001 ? blendedColor / colorWeight : 0;
+            layerStyle = colorWeight > 0.001 ? float4(blendedColor, blendedHeight) / colorWeight : 0;
 
         #if !defined(_LOCALDENSITY_DISPLACEMENT)
-            float local = SampleLocalDensity(worldPos);
-            totalDensity = max(0.0, totalDensity - local * _LocalDensityInfluence);
+            if (applyWake && _LocalDensityInfluence > 0.0)
+                totalDensity = max(0.0, totalDensity - SampleLocalDensity(worldPos) * _LocalDensityInfluence);
         #endif
 
             // Phase 2.4: Storm cell density injection (uses ORIGINAL position — no displacement)
@@ -543,7 +599,8 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             {
                 totalDensity += stormD;
                 float stormWeight = stormD / max(totalDensity, 0.001);
-                layerColor = lerp(layerColor, stormColor, stormWeight);
+                float stormHeight = saturate((stormPos.y - _CloudBottomY) / max(_CloudTopY - _CloudBottomY, 1e-4));
+                layerStyle = lerp(layerStyle, float4(stormColor, stormHeight), stormWeight);
             }
 
             return totalDensity;
@@ -564,12 +621,11 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float4 frag(Varyings IN) : SV_Target
             {
                 float2 uv = IN.positionCS.xy * _CloudTargetSize.zw;
-                float3 rayDir = GetWorldRay(uv);
-                float3 rayOrigin = _WorldSpaceCameraPos;
+                float3 rayDir, rayOrigin;
+                GetCloudRay(uv, rayOrigin, rayDir);
                 float tMin, tMax;
                 if (!RaySlabIntersection(rayOrigin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
                     return float4(0,0,0,0);
-                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(rayOrigin, rayDir, tMin));
                 float stepSize = (tMax - tMin) / (float)_RaymarchSteps;
                 float totalDensity = 0.0;
                 float rampBlend = saturate(_SunDirection.y * 2.0);
@@ -578,9 +634,9 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 {
                     float t = tMin + ((float)i + jitter) * stepSize;
                     if (t > tMax) break;
-                    float3 c;
-                    totalDensity += CloudDensity(rayOrigin + rayDir * t, rayOrigin, covNoise,
-                        rampBlend, CloudNoiseLod(t), true, c) * stepSize;
+                    float4 layerStyle;
+                    totalDensity += CloudDensity(rayOrigin + rayDir * t, rayOrigin,
+                        rampBlend, CloudNoiseLod(t), true, true, layerStyle) * stepSize;
                 }
                 float d = saturate(totalDensity * _DebugDensityScale);
                 return float4(d.xxx, d);
@@ -594,9 +650,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         Pass
         {
             Name "VolumetricClouds_Color"
-            // В cloudRT сохраняем исходную alpha отдельно от RGB. Composite
-            // использует One/OneMinusSrcAlpha и повторяет прежний direct-blend.
-            Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+            Blend Off
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -623,56 +677,72 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 return saturate(depthP * verticalP * 1.6);
             }
 
-            float4 frag(Varyings IN) : SV_Target
+            struct CloudRayOutput
             {
-                float2 uv = IN.positionCS.xy * _CloudTargetSize.zw;
+                float4 color : SV_Target0;
+                float2 geometry : SV_Target1;
+            };
 
-                float3 rayDir = GetWorldRay(uv);
-                float3 rayOrigin = _WorldSpaceCameraPos;
+            CloudRayOutput frag(Varyings IN)
+            {
+                float2 uv = CloudRayUv(IN.positionCS.xy);
+                float3 rayDir, rayOrigin;
+                GetCloudRay(uv, rayOrigin, rayDir);
+                float eyeCos = CloudEyeCos(rayDir);
+                float sceneEyeDepth;
+                CloudRayOutput result;
+                result.color = 0;
+                result.geometry = float2(0, CloudSceneDepthCode(uv, sceneEyeDepth));
 
                 float tMin, tMax;
                 if (!RaySlabIntersection(rayOrigin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
-                    return float4(0, 0, 0, 0);
+                    return result;
+                if (result.geometry.y < 24.0)
+                    tMax = min(tMax, sceneEyeDepth / eyeCos);
+                if (tMax <= tMin) return result;
 
-                float sceneDepth = SampleSceneDepth(uv);
-                float sceneLinear = 1e9; // no geometry = huge
-                // Linear01Depth → 0=near, 1=far on ALL platforms (reversed-Z safe)
-                float sceneLinear01 = Linear01Depth(sceneDepth, _ZBufferParams);
-                if (sceneLinear01 < 0.999) // 1.0 = sky/far, <1.0 = geometry
-                {
-                    sceneLinear = LinearEyeDepth(sceneDepth, _ZBufferParams);
-                    tMax = min(tMax, sceneLinear);
-                    if (tMax <= tMin) return float4(0, 0, 0, 0);
-                }
-
-                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(rayOrigin, rayDir, tMin));
-                float stepSize = (tMax - tMin) / (float)_RaymarchSteps;
+                float span = tMax - tMin;
+                float nearBias = 0.8 * saturate((span - 1500.0) / 6000.0);
+                float invSteps = rcp((float)_RaymarchSteps);
+                float segmentStart = tMin;
 
                 float rampBlend = saturate(_SunDirection.y * 2.0);
                 float4 accumulated = float4(0, 0, 0, 0);
+                float weightedDepth = 0.0;
                 float jitter = CloudStepJitter(IN.positionCS.xy);
+                float cosTheta = dot(rayDir, _SunDirection);
+                float hg = HG(cosTheta, 0.7);
+                float silver = SilverLining(cosTheta, 0.3);
+                float3 phaseV4 = float3(CloudPhaseV4(cosTheta, 1.0),
+                    0.5 * CloudPhaseV4(cosTheta, 0.5), 0.25 * CloudPhaseV4(cosTheta, 0.25));
 
                 [loop] for (int i = 0; i < _RaymarchSteps && accumulated.a < 0.99; i++)
                 {
-                    float t = tMin + ((float)i + jitter) * stepSize;
-                    if (t > tMax) break;
+                    float end01 = (i + 1.0) * invSteps;
+                    float segmentEnd = tMin + span * lerp(end01, end01 * end01, nearBias);
+                    float stepSize = segmentEnd - segmentStart;
+                    float t = segmentStart + jitter * stepSize;
+                    segmentStart = segmentEnd;
 
                     float3 samplePos = rayOrigin + rayDir * t;
                     float noiseLod = CloudNoiseLod(t);
-                    float3 cloudColor;
-                    float density = CloudDensity(samplePos, rayOrigin, covNoise, rampBlend, noiseLod, true, cloudColor);
+                    float4 layerStyle;
+                    float density = CloudDensity(samplePos, rayOrigin, rampBlend, noiseLod, true, true, layerStyle);
 
                     if (density > 0.001)
                     {
                         float lightStepSize = min(stepSize * 3.0, 200.0);
-                        float lightTransmittance = 1.0;
+                        float3 cloudColor = layerStyle.rgb;
+                        float opticalDepth = 0.0;
                         for (int j = 0; j < LIGHT_STEPS; j++)
                         {
                             float3 lightPos = samplePos + _SunDirection * ((float)j + 0.5) * lightStepSize;
-                            float3 dummy;
-                            float lightDensity = CloudDensity(lightPos, rayOrigin, covNoise, rampBlend, noiseLod, false, dummy);
-                            lightTransmittance *= exp(-lightDensity * lightStepSize * _LightAbsorption * 0.5);
+                            float4 unusedStyle;
+                            float lightDensity = CloudDensity(lightPos, rayOrigin, rampBlend, noiseLod, false, true, unusedStyle);
+                            opticalDepth += lightDensity * lightStepSize * _LightAbsorption * 0.5;
+                            if (opticalDepth >= 9.21034) break;
                         }
+                        float lightTransmittance = exp(-opticalDepth);
 
                         // T-CLOUD49: пропускание солнца из sun-space карты.
                         // Только прямой свет: ambient и silver не затемняем.
@@ -683,50 +753,49 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                             float2 shadowUv = float2(dot(shadowRel, _CloudShadowRight), dot(shadowRel, _CloudShadowUp))
                                 * _CloudShadowParams.y + 0.5;
                             if (all(shadowUv >= 0.0) && all(shadowUv <= 1.0))
-                                cloudShadow = SAMPLE_TEXTURE2D(_CloudShadowRT, sampler_CloudShadowRT, shadowUv).r;
+                            {
+                                float2 margin = min(shadowUv, 1.0 - shadowUv);
+                                float edgeWeight = smoothstep(0.0, 0.06, min(margin.x, margin.y));
+                                cloudShadow = lerp(1.0, SAMPLE_TEXTURE2D_LOD(_CloudShadowRT, sampler_CloudShadowRT, shadowUv, 0).r, edgeWeight);
+                            }
                         }
                         float shadowFactor = lerp(1.0, cloudShadow, _CloudShadowParams.z);
 
-                        float cosTheta = dot(rayDir, _SunDirection);
-                        float hg = HG(cosTheta, 0.7);
                         float ms = MultiScatterApprox(lightTransmittance, 0.5);
 
                         float3 ambient = cloudColor * 0.25;
-                        float silver = SilverLining(cosTheta, 0.3);
-                        float3 lighting = (cloudColor * hg * ms * lightTransmittance * shadowFactor + ambient + silver * cloudColor) * _CloudColorIntensity;
+                        float3 rim = cloudColor * (silver * lightTransmittance);
+                        float3 lighting = (cloudColor * hg * ms * lightTransmittance * shadowFactor + ambient + rim) * _CloudColorIntensity;
 
                         if (_CloudLightingV4Strength > 0.001)
                         {
-                            float opticalDepth = -log(max(lightTransmittance, 1e-4));
-                            float beer = CloudPhaseV4(cosTheta, 1.0) * exp(-opticalDepth)
-                                + 0.5 * CloudPhaseV4(cosTheta, 0.5) * exp(-opticalDepth * 0.5)
-                                + 0.25 * CloudPhaseV4(cosTheta, 0.25) * exp(-opticalDepth * 0.25);
+                            float halfTransmittance = sqrt(max(lightTransmittance, 1e-4));
+                            float beer = dot(phaseV4, float3(max(lightTransmittance, 1e-4), halfTransmittance, sqrt(halfTransmittance)));
 
                             float powderWeight = 0.6 * saturate(0.5 - 0.5 * cosTheta) + 0.2;
                             float extinctionPerKm = density * _LightAbsorption * 1000.0;
                             float powder = lerp(1.0, 1.0 - exp(-extinctionPerKm * 0.15), powderWeight);
 
-                            float height01 = saturate((samplePos.y - _CloudBottomY) / max(_CloudTopY - _CloudBottomY, 1e-4));
-                            float crease = CloudCreaseV4(density, height01);
+                            float crease = CloudCreaseV4(density, layerStyle.a);
                             float3 ambientV4 = ambient * lerp(1.0, crease, 0.6);
-                            float3 lightingV4 = (cloudColor * beer * powder * crease * shadowFactor + ambientV4 + silver * cloudColor) * _CloudColorIntensity;
+                            float3 lightingV4 = (cloudColor * beer * powder * crease * shadowFactor + ambientV4 + rim) * _CloudColorIntensity;
                             lighting = lerp(lighting, lightingV4, _CloudLightingV4Strength);
                         }
 
-                        float stepTransmittance = BeerLambert(density, stepSize, _LightAbsorption);
-                        float stepAbsorption = 1.0 - stepTransmittance;
-                        float transmittance = 1.0 - accumulated.a;
-                        accumulated.rgb += lighting * transmittance * stepAbsorption;
-                        accumulated.a   += stepAbsorption * _CloudOpacity;
+                        float stepTransmittance = BeerLambert(density, stepSize, _LightAbsorption * _CloudOpacity);
+                        float weight = (1.0 - accumulated.a) * (1.0 - stepTransmittance);
+                        accumulated += float4(lighting, 1.0) * weight;
+                        weightedDepth += t * weight;
                     }
                 }
 
                 // Post-loop depth fade: cloud opacity scales with how much cloud is in front of geometry
                 float cloudThickness = tMax - tMin;
                 float depthFade = saturate(cloudThickness / max(_DepthFadeDistance, 1e-4));
-                accumulated.rgb *= depthFade;
-                accumulated.a   *= depthFade;
-                return accumulated;
+                result.color = accumulated * depthFade;
+                if (result.color.a > 0.001)
+                    result.geometry.x = min(65000.0, weightedDepth * eyeCos / accumulated.a);
+                return result;
             }
             ENDHLSL
         }
@@ -743,44 +812,43 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             #pragma vertex vert
             #pragma fragment frag
 
-            float CloudUpscaleDepthWeight(float2 sampleUv, float centerEyeDepth)
-            {
-                float sampleEyeDepth = LinearEyeDepth(SampleSceneDepth(sampleUv), _ZBufferParams);
-                float relativeDelta = abs(sampleEyeDepth - centerEyeDepth) / max(centerEyeDepth, 1.0);
-                return exp(-relativeDelta / max(_CloudDepthUpscaleSigma, 1e-4));
-            }
-
             half4 frag(Varyings IN) : SV_Target
             {
                 float2 uv = IN.positionCS.xy * _CloudTargetSize.zw;
-                if (_CloudDepthAwareUpscale < 0.5)
+                if (_CloudHalfRes < 0.5 || _CloudDepthAwareUpscale < 0.5)
                     return half4(SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, uv));
 
                 float2 coord = uv * _CloudLowResSize.xy - 0.5;
                 float2 baseTexel = floor(coord);
                 float2 f = frac(coord);
-                float2 uv00 = (baseTexel + float2(0.5, 0.5)) * _CloudLowResSize.zw;
-                float2 uv10 = (baseTexel + float2(1.5, 0.5)) * _CloudLowResSize.zw;
-                float2 uv01 = (baseTexel + float2(0.5, 1.5)) * _CloudLowResSize.zw;
-                float2 uv11 = (baseTexel + float2(1.5, 1.5)) * _CloudLowResSize.zw;
-
-                float centerEyeDepth = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
-                float w00 = (1.0 - f.x) * (1.0 - f.y) * CloudUpscaleDepthWeight(uv00, centerEyeDepth);
-                float w10 = f.x * (1.0 - f.y) * CloudUpscaleDepthWeight(uv10, centerEyeDepth);
-                float w01 = (1.0 - f.x) * f.y * CloudUpscaleDepthWeight(uv01, centerEyeDepth);
-                float w11 = f.x * f.y * CloudUpscaleDepthWeight(uv11, centerEyeDepth);
-                float weightSum = w00 + w10 + w01 + w11;
-
-                float4 cloud = SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, uv00) * w00
-                    + SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, uv10) * w10
-                    + SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, uv01) * w01
-                    + SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, uv11) * w11;
+                float centerEyeDepth;
+                float centerCode = CloudSceneDepthCode(uv, centerEyeDepth);
+                float weightSum = 0.0;
+                float4 cloud = 0.0;
+                float4 fallback = 0.0;
+                float bestDelta = 1e9;
+                [unroll] for (uint index = 0u; index < 4u; index++)
+                {
+                    float2 corner = float2(index & 1u, index >> 1u);
+                    float2 sampleUv = (baseTexel + corner + 0.5) * _CloudLowResSize.zw;
+                    float2 depths = SAMPLE_TEXTURE2D_LOD(_CloudGeometryRT, sampler_PointClamp, sampleUv, 0).rg;
+                    float4 sampleColor = SAMPLE_TEXTURE2D_LOD(_CloudRT, sampler_PointClamp, sampleUv, 0);
+                    float delta = abs(depths.y - centerCode);
+                    float2 spatial = lerp(1.0 - f, f, corner);
+                    float weight = spatial.x * spatial.y * exp2(-delta / max(_CloudDepthUpscaleSigma, 1e-4));
+                    cloud += sampleColor * weight;
+                    weightSum += weight;
+                    if (delta < bestDelta)
+                    {
+                        bestDelta = delta;
+                        fallback = depths.x > centerEyeDepth && centerCode < 24.0 ? 0.0 : sampleColor;
+                    }
+                }
 
                 if (weightSum > 1e-5)
                     return half4(cloud / weightSum);
 
-                float2 nearestUv = (floor(coord + 0.5) + 0.5) * _CloudLowResSize.zw;
-                return half4(SAMPLE_TEXTURE2D(_CloudRT, sampler_CloudRT, nearestUv));
+                return half4(fallback);
             }
             ENDHLSL
         }
@@ -803,30 +871,34 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 // История невалидна (первый кадр, ребейз, телепорт): C# ставит blend=0.
                 if (_TemporalBlend <= 0.0) return current;
 
-                // Репроецируем середину облачного слоя в UV прошлого кадра.
-                float3 rayDir = GetWorldRay(uv);
-                float3 rayOrigin = _WorldSpaceCameraPos;
-                float tMin, tMax;
-                if (!RaySlabIntersection(rayOrigin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
-                    return current;
-                float sceneDepth = SampleSceneDepth(uv);
-                float sceneLinear01 = Linear01Depth(sceneDepth, _ZBufferParams);
-                if (sceneLinear01 < 0.999) // геометрия ближе облаков — край отсекается
-                {
-                    float sceneLinear = LinearEyeDepth(sceneDepth, _ZBufferParams);
-                    tMax = min(tMax, sceneLinear);
-                    if (tMax <= tMin) return current;
-                }
-                float cloudDepth = lerp(tMin, tMax, 0.5);
-                float3 worldPos = rayOrigin + rayDir * cloudDepth;
-
+                float2 depths = SAMPLE_TEXTURE2D_LOD(_CloudGeometryRT, sampler_PointClamp, uv, 0).rg;
+                if (depths.x <= 0.0) return current;
+                float3 rayDir, rayOrigin;
+                GetCloudRay(uv, rayOrigin, rayDir);
+                float3 worldPos = rayOrigin + rayDir * (depths.x / CloudEyeCos(rayDir));
                 float4 prevClip = mul(_PrevViewProj, float4(worldPos, 1.0));
-                float3 prevNdc = prevClip.xyz / prevClip.w;
-                float2 prevUv = prevNdc.xy * 0.5 + 0.5;
+                if (prevClip.w <= 0.0) return current;
+                float2 prevUv = CloudClipOrientation(prevClip.xy / prevClip.w) * 0.5 + 0.5;
                 if (prevUv.x < 0.0 || prevUv.x > 1.0 || prevUv.y < 0.0 || prevUv.y > 1.0)
                     return current;
 
-                float4 history = SAMPLE_TEXTURE2D(_CloudHistoryRT, sampler_CloudHistoryRT, prevUv);
+                float2 prevDepths = SAMPLE_TEXTURE2D_LOD(_CloudPrevGeometryRT, sampler_PointClamp, prevUv, 0).rg;
+                if (prevDepths.x <= 0.0 || abs(depths.y - prevDepths.y) > 0.6) return current;
+                float predictedDepth = prevClip.w;
+                if (unity_OrthoParams.w > 0.5)
+                {
+                    float orthoDepth = prevClip.z / prevClip.w;
+                #if UNITY_REVERSED_Z
+                    orthoDepth = 1.0 - orthoDepth;
+                #else
+                    orthoDepth = (orthoDepth - UNITY_NEAR_CLIP_VALUE) / (1.0 - UNITY_NEAR_CLIP_VALUE);
+                #endif
+                    predictedDepth = lerp(_ProjectionParams.y, _ProjectionParams.z, orthoDepth);
+                }
+                float depthError = abs(predictedDepth - prevDepths.x) / max(250.0, predictedDepth);
+                float confidence = 1.0 - smoothstep(0.10, 0.40, depthError);
+                float4 history = SAMPLE_TEXTURE2D_LOD(_CloudHistoryRT, sampler_CloudHistoryRT, prevUv, 0);
+                confidence *= 1.0 - smoothstep(0.12, 0.55, abs(current.a - history.a));
 
                 // 3×3 neighborhood clamp текущего кадра — режет ghosting при движении.
                 float4 mn = current, mx = current;
@@ -841,7 +913,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                     }
                 }
                 float4 clampedHistory = clamp(history, mn, mx);
-                return lerp(current, clampedHistory, _TemporalBlend);
+                return lerp(current, clampedHistory, _TemporalBlend * confidence);
             }
             ENDHLSL
         }
@@ -872,7 +944,6 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 if (!RaySlabIntersection(origin, rayDir, _CloudBottomY, _CloudTopY, _MaxRayDistance, tMin, tMax))
                     return 1.0; // вне облачных слоёв — полное пропускание
 
-                float covNoise = CloudCoverageNoise(CloudCoverageCoordinates(origin, rayDir, tMin));
                 float rampBlend = saturate(_SunDirection.y * 2.0);
                 int steps = max(1, (int)_CloudShadowParams.w);
                 float stepSize = (tMax - tMin) / steps;
@@ -882,13 +953,28 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 [loop] for (int i = 0; i < steps; i++)
                 {
                     float t = tMin + ((float)i + 0.5) * stepSize;
-                    float3 dummy;
-                    float d = CloudDensity(origin + rayDir * t, origin, covNoise, rampBlend, 0.0, false, dummy);
-                    opticalDepth += d * stepSize;
+                    float4 unusedStyle;
+                    float d = CloudDensity(origin + rayDir * t, origin, rampBlend, 0.0, false, false, unusedStyle);
+                    opticalDepth += d * stepSize * _LightAbsorption * 0.5;
+                    if (opticalDepth >= 17.33) return 0.0;
                 }
 
                 // Та же шкала, что у light march: половинное поглощение.
-                return exp(-opticalDepth * _LightAbsorption * 0.5);
+                return exp(-opticalDepth);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "VolumetricClouds_CoverageBake"
+            Blend Off
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float frag(Varyings input) : SV_Target
+            {
+                return CloudCoverageBake(input.positionCS.xy * _CloudTargetSize.zw);
             }
             ENDHLSL
         }

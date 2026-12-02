@@ -1,8 +1,8 @@
 # CLOUD_system 3.0 — Итоговый статус
 
-**Дата:** 2026-11-20
+**Дата:** 2026-12-02
 **Версия:** 3.0 → 4.0 (поэтапная интеграция cloudscape)
-**Статус:** 🟡 T-CLOUD51 (предел displacement + FollowTarget только игрока) реализован и ожидает визуальной приёмки; T-CLOUD47/48/49 приняты пользователем («остальное принимаем пока»); T-CLOUD46 принят; T-FO09T ожидает F8/F9; GPU-замеры отложены по решению пользователя
+**Статус:** 🟡 T-CLOUD52: обновлены объёмное освещение, покрытие, half-res, temporal и локальный след. Профиль для ручной приёмки: half-res, тени 512² × 24, displacement 40. Визуал, F8/F9 и время GPU ожидают проверки пользователем; предыдущие этапы ниже — история.
 
 ---
 
@@ -43,7 +43,7 @@ CloudDensity(worldPos) =
 | v4.9 | T-CLOUD51: MaxDisplacement=4 против runaway-накопления; FollowTarget только у игрока | 🟡 Компиляция 0 errors; приёмка и F8/F9 NOT RUN |
 | FO | T-FO09T: authored→runtime высоты облаков/штормов на сервере и клиенте | 🟡 Компиляция 0 errors; F8/F9 NOT RUN |
 
-**Итог:** 4-слойный реймарч работает. Утверждение о приемлемом перформансе снято до отдельных GPU-замеров. Переключатели v4 и `HalfResRender` позволяют независимо сравнивать этапы. Последнее наблюденное состояние в Unity: `LightingV4Strength = 0.70`, `ShapeV4Strength = 0.21`, `DetailV4Strength = 1.00`, `StableV4Strength = 1.00`, `HalfResRender = true`, `DepthAwareUpscale = true`, `DepthUpscaleSigma = 0.03`, `TemporalReprojection = true`, `TemporalBlend = 0.85`, `TemporalTeleportResetDistance = 100`, `CloudShadowsV4 = true`, `ShadowMapResolution = 1024`, `ShadowAreaSize = 8192`, `ShadowMarchSteps = 48`, `ShadowV4Strength = 0.65`. Temporal реализован (T-CLOUD48): сброс истории при ребейзе (F8/F9/авто), телепорте камеры >100 м и смене размера history-RT. Тени реализованы (T-CLOUD49): sun-space карта пересчитывается каждый кадр, истории нет; геометрия мира не затемняется.
+**Итог:** 4-слойный raymarch. `HalfResRender`, `DepthAwareUpscale`, `TemporalReprojection` и `CloudShadowsV4` доступны для независимого сравнения. Карта теней пересчитывается для активного дневного освещения; это не тень на геометрии мира. Текущие параметры и приёмка — в [T-CLOUD52](../../../dev/T-CLOUD52_CLOUD_RECONSTRUCTION.md); утверждения об ускорении в миллисекундах без GPU-замера нет.
 
 ---
 

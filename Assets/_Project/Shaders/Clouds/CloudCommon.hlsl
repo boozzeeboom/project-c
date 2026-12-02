@@ -88,7 +88,7 @@ float MultiScatterApprox(float transmittance, float power)
 // ---------------------------------------------------------------------------
 float SilverLining(float cosViewLight, float intensity)
 {
-    return pow(1.0 - abs(cosViewLight), 8.0) * intensity;
+    return pow(saturate(cosViewLight), 8.0) * intensity;
 }
 
 // ---------------------------------------------------------------------------

@@ -16,7 +16,8 @@ RWTexture3D<float> _DensityPrev;   // read from previous frame (density mode)
 RWTexture3D<float> _DensityNext;   // write into current frame (density mode)
 
 // ── Displacement mode (RGBAHalf: RGB=displacement vector, A=unused) ──
-RWTexture3D<float4> _DensityPrevDisp;  // read from previous frame (displacement mode)
+Texture3D<float4> _DensityPrevDisp;
+SamplerState sampler_DensityPrevDisp;
 RWTexture3D<float4> _DensityNextDisp;  // write into current frame (displacement mode)
 
 // ── Toroidal Window ──
@@ -31,6 +32,9 @@ float  _AdvectionStrength;         // how strongly wind moves the field
 float  _RelaxationRate;            // relaxation per second
 float  _DeltaTime;                 // frame delta time
 float  _MaxDisplacement;           // T-CLOUD51: предел |displacement| (безразмерный)
+float  _DisplacementDecay;
+float4 _DispSplat;
+float4 _DispDispatch;
 
 // ── Splats ──
 struct SplatData
@@ -88,24 +92,6 @@ float SamplePrevDensityTrilinear(float3 uvw)
     float v111 = _DensityPrev[WrapTexel(b + int3(1,1,1))];
     float v00 = lerp(v000, v100, f.x), v10 = lerp(v010, v110, f.x);
     float v01 = lerp(v001, v101, f.x), v11 = lerp(v011, v111, f.x);
-    return lerp(lerp(v00, v10, f.y), lerp(v01, v11, f.y), f.z);
-}
-
-float4 SamplePrevDispTrilinear(float3 uvw)
-{
-    float3 texel = uvw * (float)_Resolution - 0.5;
-    int3 b = int3(floor(texel));
-    float3 f = frac(texel);
-    float4 v000 = _DensityPrevDisp[WrapTexel(b + int3(0,0,0))];
-    float4 v100 = _DensityPrevDisp[WrapTexel(b + int3(1,0,0))];
-    float4 v010 = _DensityPrevDisp[WrapTexel(b + int3(0,1,0))];
-    float4 v110 = _DensityPrevDisp[WrapTexel(b + int3(1,1,0))];
-    float4 v001 = _DensityPrevDisp[WrapTexel(b + int3(0,0,1))];
-    float4 v101 = _DensityPrevDisp[WrapTexel(b + int3(1,0,1))];
-    float4 v011 = _DensityPrevDisp[WrapTexel(b + int3(0,1,1))];
-    float4 v111 = _DensityPrevDisp[WrapTexel(b + int3(1,1,1))];
-    float4 v00 = lerp(v000, v100, f.x), v10 = lerp(v010, v110, f.x);
-    float4 v01 = lerp(v001, v101, f.x), v11 = lerp(v011, v111, f.x);
     return lerp(lerp(v00, v10, f.y), lerp(v01, v11, f.y), f.z);
 }
 
@@ -190,19 +176,18 @@ void ApplySplats(uint3 id : SV_DispatchThreadID)
 [numthreads(8, 8, 8)]
 void AdvectAndRelax_Disp(uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= _Resolution)
-        return;
+    if (any(id == 0u) || any(id >= _Resolution - 1u)) return;
 
     float3 uvw = (float3(id) + 0.5) / (float)_Resolution;
     float3 windWorldOffset = _WindDirection * _AdvectionStrength * _DeltaTime;
 
-    float4 prev = SamplePrevDispTrilinear(frac(PrevSampleUvw(uvw, windWorldOffset)));
-
-    // Multiplicative decay toward zero (preserves direction, shrinks magnitude)
-    float decay = max(0.0, 1.0 - _RelaxationRate * _DeltaTime);
-    float4 relaxed = prev * decay;
-
-    _DensityNextDisp[id] = relaxed;
+    float3 prevUvw = PrevSampleUvw(uvw, windWorldOffset);
+    if (any(prevUvw < 0.0) || any(prevUvw >= 1.0))
+    {
+        _DensityNextDisp[id] = 0;
+        return;
+    }
+    _DensityNextDisp[id] = _DensityPrevDisp.SampleLevel(sampler_DensityPrevDisp, prevUvw, 0) * _DisplacementDecay;
 }
 
 // ─────────────────────────────────────────────────
@@ -211,57 +196,15 @@ void AdvectAndRelax_Disp(uint3 id : SV_DispatchThreadID)
 // accumulates displacement vectors: push AWAY from each splat center.
 // ─────────────────────────────────────────────────
 [numthreads(8, 8, 8)]
-void ApplySplats_Disp(uint3 id : SV_DispatchThreadID)
+void ApplySplats_Disp(uint3 threadId : SV_DispatchThreadID)
 {
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= _Resolution)
-        return;
-
-    float4 current = _DensityNextDisp[id];
-    float3 displacement = current.rgb;
-
-    float3 uvw = (float3(id) + 0.5) / (float)_Resolution;
-    float3 worldPos = ToroidalUvwToWorld(uvw);
-    float windowSize = (float)_Resolution * _TexelSize;
-
-    for (uint i = 0; i < _SplatCount; i++)
-    {
-        SplatData splat = _Splats[i];
-        float3 toCell = worldPos - splat.center;
-        float d = length(toCell);
-
-        // Toroidal wrap: check closest periodic copy of splat center
-        float3 offsets[6] = {
-            float3(-windowSize, 0, 0), float3(windowSize, 0, 0),
-            float3(0, -windowSize, 0), float3(0, windowSize, 0),
-            float3(0, 0, -windowSize), float3(0, 0, windowSize)
-        };
-        float minDist = d;
-        float3 bestToCell = toCell;
-        for (uint j = 0; j < 6; j++)
-        {
-            float3 altToCell = worldPos + offsets[j] - splat.center;
-            float distJ = length(altToCell);
-            if (distJ < minDist)
-            {
-                minDist = distJ;
-                bestToCell = altToCell;
-            }
-        }
-
-        float sigma = splat.radius * 0.33333;
-        float gauss = exp(-(minDist * minDist) / max(2.0 * sigma * sigma, 0.001));
-
-        // Radial push: direction FROM splat center TO cell
-        float3 pushDir = normalize(bestToCell + 0.0001);
-        displacement += pushDir * splat.amount * gauss;
-    }
-
-    // T-CLOUD51: накопление без предела давало |disp| ~100 → сдвиг шумовых
-    // координат на километры и тряску всего облачного массива вокруг корабля.
-    // Ограничиваем суммарный вектор: кильватер локальный и стабильный.
-    float dispMag = length(displacement);
-    if (dispMag > _MaxDisplacement && dispMag > 1e-5)
-        displacement *= _MaxDisplacement / dispMag;
+    uint3 id = threadId + (uint3)_DispDispatch.xyz;
+    if (any(id >= _Resolution - 1u)) return;
+    float3 radial = (float3(id) - _DispSplat.xyz) * _DispSplat.w;
+    float falloff = 1.0 - dot(radial, radial);
+    if (falloff <= 0.0) return;
+    float3 displacement = _DensityNextDisp[id].rgb + radial * (3.5 * falloff * falloff * _DispDispatch.w);
+    displacement *= min(1.0, _MaxDisplacement * rsqrt(max(dot(displacement, displacement), 1e-12)));
 
     _DensityNextDisp[id] = float4(displacement, 0);
 }

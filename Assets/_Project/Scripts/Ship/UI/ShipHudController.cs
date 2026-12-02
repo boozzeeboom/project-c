@@ -1139,37 +1139,40 @@ namespace ProjectC.Ship.UI
                 _tgtRow.style.display = hasTarget ? DisplayStyle.Flex : DisplayStyle.None;
 
             // === ALTITUDE ===
-            float alt = WorldAltitude.FromRuntimeY(ship.transform.position.y);
+            var altitudeTelemetry = ship.TelemetryState;
+            float alt = altitudeTelemetry.altitudeWorld;
             string altStr = alt >= 10000f ? $"{alt / 1000f:F1}k" : $"{alt:F0}";
             _altValueLabel.text = $"{altStr} м";
 
             string corrName = "---";
             float fillPct = 0f;
-            Color fillColor = new Color(0.31f, 0.78f, 0.47f);
+            Color fillColor = new Color(0.55f, 0.55f, 0.55f);
 
-            var corridor = ship.ActiveCorridor;
-            if (corridor != null)
+            if (altitudeTelemetry.hasAltitudeCorridor)
             {
-                corrName = corridor.displayName;
-                float range = corridor.maxAltitude - corridor.minAltitude;
+                corrName = string.IsNullOrEmpty(altitudeTelemetry.altitudeCorridorName)
+                    ? altitudeTelemetry.altitudeCorridorId : altitudeTelemetry.altitudeCorridorName;
+                float range = altitudeTelemetry.altitudeMax - altitudeTelemetry.altitudeMin;
                 if (range > 1f)
                 {
                     // Позиция в коридоре: 0 = min, 1 = max
-                    float pos = (alt - corridor.minAltitude) / range;
+                    float pos = (alt - altitudeTelemetry.altitudeMin) / range;
                     fillPct = Mathf.Clamp01(pos) * 100f;
                 }
 
                 // Цвет по статусу
-                var status = ship.CurrentAltitudeStatus;
+                var status = (AltitudeStatus)altitudeTelemetry.altitudeStatus;
                 switch (status)
                 {
                     case AltitudeStatus.WarningLower:
                     case AltitudeStatus.WarningUpper:
                         fillColor = new Color(0.94f, 0.78f, 0.31f);
+                        corrName += status == AltitudeStatus.WarningLower ? " ↓" : " ↑";
                         break;
                     case AltitudeStatus.DangerLower:
                     case AltitudeStatus.DangerUpper:
                         fillColor = new Color(0.86f, 0.31f, 0.31f);
+                        corrName += status == AltitudeStatus.DangerLower ? " ↓!" : " ↑!";
                         break;
                     default:
                         fillColor = new Color(0.31f, 0.78f, 0.47f);

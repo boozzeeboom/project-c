@@ -164,30 +164,47 @@ namespace ProjectC.UI
             var playerObject = NetworkManager.Singleton?.LocalClient?.PlayerObject;
             if (playerObject == null)
             {
-                SetStatus(AltitudeStatus.Safe, null, null);
+                SetStatus((AltitudeStatus)255, null, null);
                 return;
             }
 
-            var position = playerObject.TryGetComponent<NetworkPlayer>(out var player)
+            playerObject.TryGetComponent<NetworkPlayer>(out var player);
+            if (player != null && player.IsInShip && player.CurrentShip != null)
+            {
+                var telemetry = player.CurrentShip.TelemetryState;
+                SetStatus(telemetry.hasAltitudeCorridor ? (AltitudeStatus)telemetry.altitudeStatus : (AltitudeStatus)255,
+                    telemetry.altitudeWorld, null,
+                    telemetry.hasAltitudeCorridor ? telemetry.altitudeMin : (float?)null,
+                    telemetry.hasAltitudeCorridor ? telemetry.altitudeMax : (float?)null);
+                return;
+            }
+
+            var position = player != null
                 ? player.AltitudeReferencePosition
                 : playerObject.transform.position;
             var corridorSystem = AltitudeCorridorSystem.Instance;
             var corridor = corridorSystem?.GetActiveCorridor(position);
-            var status = corridor != null ? corridorSystem.ValidateAltitude(position, corridor) : AltitudeStatus.Safe;
+            var status = corridor != null ? corridorSystem.ValidateAltitude(position, corridor) : (AltitudeStatus)255;
             SetStatus(status, WorldAltitude.FromRuntimeY(position.y), corridor);
         }
 
         /// <summary>
         /// Установить статус и обновить визуал.
         /// </summary>
-        private void SetStatus(AltitudeStatus status, float? altitude, AltitudeCorridorData corridor)
+        private void SetStatus(AltitudeStatus status, float? altitude, AltitudeCorridorData corridor,
+            float? minimum = null, float? maximum = null)
         {
             // Тексты высоты и коридора
             if (_altitudeText != null)
                 _altitudeText.text = altitude.HasValue ? $"Altitude: {altitude.Value:F0}m" : "Altitude: —";
 
-            if (_corridorText != null && corridor != null)
-                _corridorText.text = $"[{corridor.minAltitude:F0}m — {corridor.maxAltitude:F0}m]";
+            if (corridor != null)
+            {
+                minimum = corridor.minAltitude;
+                maximum = corridor.maxAltitude;
+            }
+            if (_corridorText != null && minimum.HasValue && maximum.HasValue)
+                _corridorText.text = $"[{minimum.Value:F0}m — {maximum.Value:F0}m]";
             else if (_corridorText != null)
                 _corridorText.text = "[No corridor data]";
 

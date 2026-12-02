@@ -1022,7 +1022,7 @@ UpdateHouseLabels();
             {
                 foreach (var c in _corridorSystem.corridors)
                 {
-                    if (c == null || c.isGlobal) continue;
+                    if (c == null || !c.HasValidCityZone) continue;
                     string name = string.IsNullOrEmpty(c.displayName) ? c.corridorId : c.displayName;
                     Vector3 center = c.RuntimeCityCenter;
                     WorldToMap(center.x, center.z, cx, cz, north, k, w, h, out float px, out float py);

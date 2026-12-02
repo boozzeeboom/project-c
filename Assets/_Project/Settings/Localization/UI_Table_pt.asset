@@ -1637,6 +1637,14 @@ MonoBehaviour:
     m_Localized: "Por\xE3o de carga: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 43060146480259072
+    m_Localized: "Tremor da c\xE2mera"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43060146622865408
+    m_Localized: Reduzir movimento
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1922,6 +1922,14 @@ MonoBehaviour:
     m_Localized: Deliver the black box to Kael
     m_Metadata:
       m_Items: []
+  - m_Id: 43060146480259072
+    m_Localized: Camera shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43060146622865408
+    m_Localized: Reduce motion
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

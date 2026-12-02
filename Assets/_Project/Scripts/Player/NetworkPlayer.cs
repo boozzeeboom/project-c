@@ -1056,6 +1056,7 @@ namespace ProjectC.Player
                 {
                     _myCamera.SetTarget(transform);
                     _myCamera.InitializeCamera();
+                    camObj.GetComponent<ShipAltitudeCameraFeedback>()?.Bind(this);
                     camObj.GetComponent<ShipAltitudeAudio>()?.Bind(this);
                 }
             }
@@ -1066,6 +1067,7 @@ namespace ProjectC.Player
                 {
                     _myCamera.SetTarget(transform);
                     _myCamera.InitializeCamera();
+                    _myCamera.GetComponent<ShipAltitudeCameraFeedback>()?.Bind(this);
                     _myCamera.GetComponent<ShipAltitudeAudio>()?.Bind(this);
                 }
             }

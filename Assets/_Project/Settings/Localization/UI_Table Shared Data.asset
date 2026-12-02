@@ -1931,6 +1931,14 @@ MonoBehaviour:
     m_Key: quest.q001c.objective.deliver_blackbox
     m_Metadata:
       m_Items: []
+  - m_Id: 43060146480259072
+    m_Key: ui.esc_menu.label.ship_camera_shake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43060146622865408
+    m_Key: ui.esc_menu.label.reduce_motion
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

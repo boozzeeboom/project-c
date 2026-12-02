@@ -32,11 +32,19 @@ namespace ProjectC.UI.EscMenu
                 SettingsManager.CameraZoomSensitivity,
                 v => SettingsManager.SetCameraZoomSensitivity(v)));
 
+            // --- Тряска камеры в высотных коридорах (T-ALT04) ---
+            panel.Add(SettingsWidgets.CreateSlider("ui.esc_menu.label.ship_camera_shake", 0f, 1f,
+                SettingsManager.ShipCameraShake,
+                v => SettingsManager.SetShipCameraShake(v)));
+
             // --- Субтитры ---
             panel.Add(SettingsWidgets.CreateSectionHeader("ui.esc_menu.section.accessibility"));
 
             panel.Add(SettingsWidgets.CreateToggle("ui.esc_menu.label.subtitles", SettingsManager.Subtitles,
                 v => SettingsManager.SetSubtitles(v)));
+
+            panel.Add(SettingsWidgets.CreateToggle("ui.esc_menu.label.reduce_motion", SettingsManager.ReduceMotion,
+                v => SettingsManager.SetReduceMotion(v)));
 
             // --- Language (LOC-02) ---
             panel.Add(SettingsWidgets.CreateSectionHeader("ui.esc_menu.section.language"));

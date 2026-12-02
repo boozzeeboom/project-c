@@ -1,5 +1,9 @@
 # Iterations
 
+## Итерация от 2026-12-02 (T-ALT04 — камера высотных коридоров)
+
+Добавлен `ShipAltitudeCameraFeedback` на `ThirdPersonCamera.prefab`, привязка из `NetworkPlayer.SpawnCamera` после `InitializeCamera`. Компонент с `DefaultExecutionOrder(1000)` добавляет кадровый offset поверх `SpringArmCamera` и снимает его в `Update` до следующего кадра пружины; target/distance/collision/lag не меняются. Предупреждения дают roll 0.15° и FOV-пульс 0.3–0.5°; нижняя опасность — 7–9 Гц, позиция 0.03–0.10 м, roll/pitch 0.3–1.5°, FOV +1…2°; верхняя — 10–14 Гц, 0.02–0.08 м, 0.5–2.0°, FOV −0.5…−1.5° с дрожью. Docked/frozen/без пилота/меню/не в корабле сбрасывают эффекты мгновенно; `bypassLower`/`bypassUpper` отключают соответствующую сторону. Severity берётся только из `ShipTelemetryState.altitudeSeverity`, без RPC. Настройки `ShipCameraShake` и `ReduceMotion` добавлены в Esc-меню. Сцены, Bootstrap MainCamera и Cinemachine не трогались. Compile: 0 errors. Play Mode / сеть / визуал: NOT RUN — проверяет пользователь.
+
 ## Итерация от 2026-12-02 (T-COMM-01 — Бортовая рация на T: Диспетчер городов + Радиосканер пилотов и связь с капитанами)
 
 Переработан интерфейс корабельной радиосвязи по клавише `T` (`CommPanelWindow`, `CommPanel.uxml/uss`) и колонка K5 полётного HUD (`ShipHudController`). Рация открывается из кресла пилота в любой точке мира: Канал I сохраняет полный цикл работы с диспетчером порта (запрос пада, подтверждение, таймер окна посадки, отстыковка, а вне зоны порта — пеленг и дистанция до ближайшей станции), Канал II (`ShipRadioScanner`) сканирует NPC-корабли в радиусе корабельной комм-связи (`NpcProximityZone.AwarenessRadius`) и позволяет вызвать капитана судна (`ShipCrewManifest` / `DialogWindow`) через `QuestServer` (`IsPlayerWithinNpcOrRadioRange`). Создан полный каталог документации `docs/T_Dispatcher_Comm/`. Проверка: `check_compile_errors` — 0 errors; Play Mode — за пользователем.

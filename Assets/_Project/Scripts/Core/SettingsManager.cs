@@ -39,6 +39,8 @@ namespace ProjectC.Core
         private const string KEY_DEPTH_OF_FIELD = "Settings.DepthOfField";
         private const string KEY_EDGE_DETECTION = "Settings.EdgeDetection";
         private const string KEY_TEMPERATURE_FILTER = "Settings.TemperatureFilter";
+        private const string KEY_SHIP_CAMERA_SHAKE = "Settings.ShipCameraShake";
+        private const string KEY_REDUCE_MOTION = "Settings.ReduceMotion";
 
 #pragma warning disable CS0414
         private static bool _initialized = false;
@@ -64,6 +66,8 @@ namespace ProjectC.Core
         public static bool DepthOfField { get; private set; } = true;
         public static bool EdgeDetection { get; private set; } = true;
         public static bool TemperatureFilter { get; private set; } = true;
+        public static float ShipCameraShake { get; private set; } = 0.7f;
+        public static bool ReduceMotion { get; private set; } = false;
 
         // ===== События =====
 
@@ -79,6 +83,8 @@ namespace ProjectC.Core
         public static event Action<bool> OnDepthOfFieldChanged;
         public static event Action<bool> OnEdgeDetectionChanged;
         public static event Action<bool> OnTemperatureFilterChanged;
+        public static event Action<float> OnShipCameraShakeChanged;
+        public static event Action<bool> OnReduceMotionChanged;
         public static event Action<ViewDistance> OnViewDistanceChanged; // T-LOD01
         public static event Action<int> OnQualityLevelChanged; // T-LOD01: апplier возвращает lodBias/shadowDistance пресета
 
@@ -290,6 +296,25 @@ namespace ProjectC.Core
             OnTemperatureFilterChanged?.Invoke(value);
         }
 
+        public static void SetShipCameraShake(float value)
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(ShipCameraShake, value)) return;
+            ShipCameraShake = value;
+            PlayerPrefs.SetFloat(KEY_SHIP_CAMERA_SHAKE, value);
+            PlayerPrefs.Save();
+            OnShipCameraShakeChanged?.Invoke(value);
+        }
+
+        public static void SetReduceMotion(bool value)
+        {
+            if (ReduceMotion == value) return;
+            ReduceMotion = value;
+            PlayerPrefs.SetInt(KEY_REDUCE_MOTION, value ? 1 : 0);
+            PlayerPrefs.Save();
+            OnReduceMotionChanged?.Invoke(value);
+        }
+
         // ===== Load from PlayerPrefs =====
 
         public static void Load()
@@ -322,6 +347,8 @@ namespace ProjectC.Core
             DepthOfField = PlayerPrefs.GetInt(KEY_DEPTH_OF_FIELD, 1) == 1;
             EdgeDetection = PlayerPrefs.GetInt(KEY_EDGE_DETECTION, 1) == 1;
             TemperatureFilter = PlayerPrefs.GetInt(KEY_TEMPERATURE_FILTER, 1) == 1;
+            ShipCameraShake = Mathf.Clamp01(PlayerPrefs.GetFloat(KEY_SHIP_CAMERA_SHAKE, 0.7f));
+            ReduceMotion = PlayerPrefs.GetInt(KEY_REDUCE_MOTION, 0) == 1;
 
             Debug.Log($"[SettingsManager] Loaded: sens={MouseSensitivity}, invY={InvertY}, vol={MasterVolume}, " +
                       $"qual={QualityLevel}, viewDist={ViewDistance}, fs={Fullscreen}, vsync={VSync}, aa={AntiAliasing}, locale={Locale}");
@@ -347,6 +374,8 @@ namespace ProjectC.Core
             PlayerPrefs.SetInt(KEY_DEPTH_OF_FIELD, DepthOfField ? 1 : 0);
             PlayerPrefs.SetInt(KEY_EDGE_DETECTION, EdgeDetection ? 1 : 0);
             PlayerPrefs.SetInt(KEY_TEMPERATURE_FILTER, TemperatureFilter ? 1 : 0);
+            PlayerPrefs.SetFloat(KEY_SHIP_CAMERA_SHAKE, ShipCameraShake);
+            PlayerPrefs.SetInt(KEY_REDUCE_MOTION, ReduceMotion ? 1 : 0);
             PlayerPrefs.Save();
             Debug.Log("[SettingsManager] Saved");
         }

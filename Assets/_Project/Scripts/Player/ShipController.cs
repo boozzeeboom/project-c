@@ -2105,6 +2105,8 @@ namespace ProjectC.Player
         }
 
         public int PilotCount => _pilots.Count;
+        public bool HasPilot(ulong clientId) => _pilots.Contains(clientId);
+        public bool IsFrozenByNoPilot => _frozenByNoPilot;
 
         // S-HUD-01: Expose данные для ShipHudController (additive, no logic).
         // Никаких переименований, никаких рефакторингов — только геттеры поверх уже существующего состояния.

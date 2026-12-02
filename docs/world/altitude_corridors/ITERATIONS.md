@@ -1,3 +1,19 @@
+# T-ALT04 — камера высотных коридоров
+
+## Выполнено 2026-12-02
+
+- `Assets/_Project/Scripts/Core/ShipAltitudeCameraFeedback.cs` добавлен на `Assets/_Project/Prefabs/ThirdPersonCamera.prefab`; `NetworkPlayer.SpawnCamera` вызывает `Bind` после `InitializeCamera`.
+- `[DefaultExecutionOrder(1000)]`: компонент работает после `SpringArmCamera`, добавляет только визуальный offset и снимает его в `Update` до следующего кадра пружины. `target`, дистанция, коллизия и lag не меняются; мировые позиции не кэшируются.
+- WarningLower/WarningUpper: roll 0.15°, FOV-пульс 0.3–0.5°, без позиционной тряски. DangerLower: severity из телеметрии, позиция 0.03–0.10 м, roll/pitch 0.3–1.5°, FOV +1…2°, 7–9 Гц, вход/выход 0.2–0.4 с. DangerUpper: позиция 0.02–0.08 м, roll/pitch 0.5–2.0°, FOV −0.5…−1.5° с дрожью, 10–14 Гц.
+- Docked/frozen/без пилота/меню/не в корабле — мгновенный сброс. `altitudeLowerUnlimited`/`altitudeUpperUnlimited` полностью отключают свою сторону. `altitudeSeverity` читается из `ShipTelemetryState`, повторно не считается; RPC нет.
+- `SettingsManager.ShipCameraShake` (0…1) и `ReduceMotion` добавлены в Esc-меню; 0 выключает позиционную и вращательную тряску, ReduceMotion оставляет FOV/предупреждение без позиционной тряски.
+
+## Проверено без Play Mode
+
+- Компиляция Unity: 0 errors.
+- Префаб и ключи локализации изменены через Unity API; сцены и чужие незакоммиченные изменения не трогались.
+- Play Mode / сеть / визуал: **NOT RUN** — проверяет пользователь. Ручной сценарий: все статусы, модули bypass, docked/frozen, F8/F9, host/client, настройка 0 и ReduceMotion; убедиться в отсутствии клиппинга и двойной тряски.
+
 # T-ALT01 — реализация и приёмка
 
 ## Выполнено 2026-12-01

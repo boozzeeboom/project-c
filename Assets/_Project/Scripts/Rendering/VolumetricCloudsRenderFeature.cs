@@ -538,7 +538,7 @@ namespace ProjectC.Rendering
         private sealed class CameraHistory
         {
             public readonly RTHandle[] Color = new RTHandle[2], Geometry = new RTHandle[2];
-            public int WriteIndex, NextPhase;
+            public int WriteIndex, NextPhase, StillFrames;
             public CameraSample Last = new CameraSample { Frame = -1 };
 
             public bool CanReuse(in CameraSample current, float cutDistance) =>
@@ -669,7 +669,7 @@ namespace ProjectC.Rendering
                 if (History != null)
                 {
                     History.Last = Frame.Camera;
-                    History.NextPhase = (Frame.Phase + 1) & 15;
+                    History.NextPhase = Frame.Phase >= 0 ? (Frame.Phase + 1) & 15 : 0;
                     History.WriteIndex ^= 1;
                 }
             }
@@ -785,11 +785,18 @@ namespace ProjectC.Rendering
                 valid = history.CanReuse(sample, _feature.TemporalTeleportResetDistance);
                 if (valid)
                 {
+                    // T-CLOUD53: покадровый джиттер помогает только при почти
+                    // неподвижной камере. В полёте он меняет выборку дальних
+                    // облаков быстрее, чем история успевает её усреднить.
+                    bool still = (sample.Position - history.Last.Position).sqrMagnitude <= 0.04f &&
+                                 Quaternion.Angle(sample.Rotation, history.Last.Rotation) <= 0.03f;
+                    history.StillFrames = still ? history.StillFrames + 1 : 0;
                     frame.Blend = _feature.TemporalBlend;
-                    frame.Phase = history.NextPhase;
+                    frame.Phase = history.StillFrames >= 4 ? history.NextPhase : -1;
                     frame.PrevViewProjection = history.Last.ViewProjection;
                     frame.PrevPosition = history.Last.Position;
                 }
+                else history.StillFrames = 0;
                 geometry = renderGraph.ImportTexture(history.Geometry[history.WriteIndex]);
             }
             else

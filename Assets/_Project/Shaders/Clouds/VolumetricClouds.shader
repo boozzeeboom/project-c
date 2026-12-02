@@ -197,7 +197,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             return clamp(lod, 0.0, _CloudNoiseMaxLod) * _CloudStableV4Strength;
         }
 
-        float CloudStepJitter(float2 pixelPosition)
+        float CloudStepJitter(float2 pixelPosition, float rayLength)
         {
             float ign = frac(52.9829189 * frac(dot(pixelPosition,
                 float2(0.06711056, 0.00583715))));
@@ -207,7 +207,10 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         #endif
             if (_CloudJitterPhase >= 0.0)
                 ign = frac(ign + _CloudJitterPhase * 0.61803398875);
-            return lerp(0.5, ign, _CloudStableV4Strength);
+            // На длинных лучах джиттер даёт больше шума, чем пользы:
+            // история на такой дистанции его не усредняет.
+            float farFade = 1.0 - smoothstep(2000.0, 10000.0, rayLength);
+            return lerp(0.5, ign, _CloudStableV4Strength * farFade);
         }
 
         float2 CloudRayUv(float2 pixelPosition)
@@ -629,7 +632,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float stepSize = (tMax - tMin) / (float)_RaymarchSteps;
                 float totalDensity = 0.0;
                 float rampBlend = saturate(_SunDirection.y * 2.0);
-                float jitter = CloudStepJitter(IN.positionCS.xy);
+                float jitter = CloudStepJitter(IN.positionCS.xy, tMax - tMin);
                 [loop] for (int i = 0; i < _RaymarchSteps; i++)
                 {
                     float t = tMin + ((float)i + jitter) * stepSize;
@@ -709,7 +712,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float rampBlend = saturate(_SunDirection.y * 2.0);
                 float4 accumulated = float4(0, 0, 0, 0);
                 float weightedDepth = 0.0;
-                float jitter = CloudStepJitter(IN.positionCS.xy);
+                float jitter = CloudStepJitter(IN.positionCS.xy, tMax - tMin);
                 float cosTheta = dot(rayDir, _SunDirection);
                 float hg = HG(cosTheta, 0.7);
                 float silver = SilverLining(cosTheta, 0.3);
@@ -895,10 +898,16 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 #endif
                     predictedDepth = lerp(_ProjectionParams.y, _ProjectionParams.z, orthoDepth);
                 }
-                float depthError = abs(predictedDepth - prevDepths.x) / max(250.0, predictedDepth);
+                // Допуск растёт с дистанцией: на 20 км ошибка в сотни метров —
+                // это ещё та же облачная масса, а не другой объект.
+                float depthError = abs(predictedDepth - prevDepths.x) / max(250.0, predictedDepth * 0.01);
                 float confidence = 1.0 - smoothstep(0.10, 0.40, depthError);
                 float4 history = SAMPLE_TEXTURE2D_LOD(_CloudHistoryRT, sampler_CloudHistoryRT, prevUv, 0);
-                confidence *= 1.0 - smoothstep(0.12, 0.55, abs(current.a - history.a));
+                // Дальним облакам разрешаем больший разброс alpha, иначе
+                // джиттер стабильности каждый кадр сбрасывает историю.
+                float alphaTolerance = lerp(0.12, 0.30, saturate(depths.x / 6000.0));
+                confidence *= 1.0 - smoothstep(alphaTolerance, alphaTolerance + 0.43,
+                    abs(current.a - history.a));
 
                 // 3×3 neighborhood clamp текущего кадра — режет ghosting при движении.
                 float4 mn = current, mx = current;

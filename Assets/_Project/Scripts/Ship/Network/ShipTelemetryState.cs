@@ -86,6 +86,12 @@ namespace ProjectC.Ship.Network
         public float altitudeWorld;
         public float altitudeMin;
         public float altitudeMax;
+        // T-ALT02: эффективные границы и разрешение высотных модулей.
+        public float altitudeEffectiveMax;
+        public byte  altitudeSeverity;       // 0..255, общий для аудио/камеры
+        public bool  altitudeLowerUnlimited;
+        public bool  altitudeUpperUnlimited;
+        public bool  altitudeUpperLimitOverridden;
         public ulong  ownerClientId;          // ← кто владеет ключом (для фильтрации)
         public double lastUpdateServerTime;   // для отладки stale-данных
 
@@ -130,6 +136,11 @@ namespace ProjectC.Ship.Network
             serializer.SerializeValue(ref altitudeWorld);
             serializer.SerializeValue(ref altitudeMin);
             serializer.SerializeValue(ref altitudeMax);
+            serializer.SerializeValue(ref altitudeEffectiveMax);
+            serializer.SerializeValue(ref altitudeSeverity);
+            serializer.SerializeValue(ref altitudeLowerUnlimited);
+            serializer.SerializeValue(ref altitudeUpperUnlimited);
+            serializer.SerializeValue(ref altitudeUpperLimitOverridden);
             serializer.SerializeValue(ref ownerClientId);
             serializer.SerializeValue(ref lastUpdateServerTime);
             serializer.SerializeValue(ref flags); // T-SHIP-FIX06
@@ -162,6 +173,11 @@ namespace ProjectC.Ship.Network
             if (!altitudeWorld.Equals(other.altitudeWorld)) return false;
             if (!altitudeMin.Equals(other.altitudeMin)) return false;
             if (!altitudeMax.Equals(other.altitudeMax)) return false;
+            if (!altitudeEffectiveMax.Equals(other.altitudeEffectiveMax)) return false;
+            if (altitudeSeverity != other.altitudeSeverity) return false;
+            if (altitudeLowerUnlimited != other.altitudeLowerUnlimited) return false;
+            if (altitudeUpperUnlimited != other.altitudeUpperUnlimited) return false;
+            if (altitudeUpperLimitOverridden != other.altitudeUpperLimitOverridden) return false;
             if (ownerClientId != other.ownerClientId) return false;
             if (flags != other.flags) return false; // T-SHIP-FIX06: иначе дельта refuel не уйдёт
             if (shipColorR != other.shipColorR) return false;
@@ -199,6 +215,11 @@ namespace ProjectC.Ship.Network
                 hash = hash * 31 + altitudeWorld.GetHashCode();
                 hash = hash * 31 + altitudeMin.GetHashCode();
                 hash = hash * 31 + altitudeMax.GetHashCode();
+                hash = hash * 31 + altitudeEffectiveMax.GetHashCode();
+                hash = hash * 31 + altitudeSeverity;
+                hash = hash * 31 + altitudeLowerUnlimited.GetHashCode();
+                hash = hash * 31 + altitudeUpperUnlimited.GetHashCode();
+                hash = hash * 31 + altitudeUpperLimitOverridden.GetHashCode();
                 hash = hash * 31 + ownerClientId.GetHashCode();
                 hash = hash * 31 + flags;
                 hash = hash * 31 + shipColorR;

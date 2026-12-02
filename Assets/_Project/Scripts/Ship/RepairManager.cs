@@ -45,6 +45,9 @@ namespace ProjectC.Ship
         public float InteractionRadius => _interactionRadius;
         public Vector3 Position => transform.position;
 
+        /// <summary>T-ALT02: доступ к каталогу для серверной инициализации ShipModuleCatalog.</summary>
+        public ModuleShopDatabase ShopDatabase => _shopDatabase;
+
         // ============================================================
         // Trigger registration (как CraftingStation)
         // ============================================================

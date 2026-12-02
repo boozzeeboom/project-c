@@ -89,6 +89,9 @@ namespace ProjectC.Ship.UI
 
         public bool IsOpen { get; private set; }
 
+        /// <summary>T-ALT02: доступ к каталогу для серверной инициализации ShipModuleCatalog.</summary>
+        public ModuleShopDatabase ShopDatabase => shopDatabase;
+
         // ============================================================
         // Lifecycle
         // ============================================================
@@ -500,7 +503,7 @@ private void Update()
                 if (slot == null) continue;
                 string name = slot.gameObject.name;
                 string suffix = slot.isOccupied
-                    ? Loc.Format("ui.repair.slot_occupied_suffix", slot.installedModule.displayName)
+                    ? Loc.Format("ui.repair.slot_occupied_suffix", ResolveModuleName(slot.installedModule))
                     : Loc.Get("ui.repair.slot_empty_suffix", " [пусто]");
                 choices.Add($"🔧 {name}{suffix}");
                 slotNames.Add(name);
@@ -735,7 +738,7 @@ private void Update()
             }
 
             var mod = targetSlot.installedModule;
-            _installedLabel.text = Loc.Format("ui.repair.installed_label", $"{mod.displayName} (★{mod.tier})");
+            _installedLabel.text = Loc.Format("ui.repair.installed_label", $"{ResolveModuleName(mod)} (★{mod.tier})");
 
             // Найти цену продажи
             int sellPrice = ComputeSellPrice(mod.moduleId);
@@ -857,7 +860,7 @@ private void Update()
                 var infoCol = new VisualElement();
                 infoCol.AddToClassList("repair-module-info");
 
-                var nameLbl = new Label(mod.displayName);
+                var nameLbl = new Label(ResolveModuleName(mod));
                 nameLbl.AddToClassList("repair-module-name");
                 infoCol.Add(nameLbl);
 
@@ -964,6 +967,13 @@ private void Update()
             string n = sc.CustomDisplayName;
             if (!string.IsNullOrEmpty(n)) return n;
             return sc.GetType().Name;
+        }
+
+        /// <summary>T-ALT02: модуль без displayName показываем его moduleId.</summary>
+        private static string ResolveModuleName(ShipModule module)
+        {
+            if (module == null) return "—";
+            return string.IsNullOrEmpty(module.displayName) ? module.moduleId : module.displayName;
         }
 
         // ============================================================

@@ -1152,13 +1152,28 @@ namespace ProjectC.Ship.UI
             {
                 corrName = string.IsNullOrEmpty(altitudeTelemetry.altitudeCorridorName)
                     ? altitudeTelemetry.altitudeCorridorId : altitudeTelemetry.altitudeCorridorName;
-                float range = altitudeTelemetry.altitudeMax - altitudeTelemetry.altitudeMin;
-                if (range > 1f)
+
+                // T-ALT02: снятые пределы показываем как ∞, а не как ложный Safe внутри коридора.
+                bool lowerUnlimited = altitudeTelemetry.altitudeLowerUnlimited;
+                bool upperUnlimited = altitudeTelemetry.altitudeUpperUnlimited;
+                bool upperOverridden = altitudeTelemetry.altitudeUpperLimitOverridden;
+
+                float minAlt = lowerUnlimited ? alt - 500f : altitudeTelemetry.altitudeMin;
+                float maxAlt = upperUnlimited ? alt + 500f : altitudeTelemetry.altitudeEffectiveMax;
+                if (!float.IsInfinity(maxAlt) && !float.IsNaN(maxAlt) &&
+                    !float.IsInfinity(minAlt) && !float.IsNaN(minAlt))
                 {
-                    // Позиция в коридоре: 0 = min, 1 = max
-                    float pos = (alt - altitudeTelemetry.altitudeMin) / range;
-                    fillPct = Mathf.Clamp01(pos) * 100f;
+                    float range = maxAlt - minAlt;
+                    if (range > 1f)
+                    {
+                        // Позиция в коридоре: 0 = min, 1 = max
+                        fillPct = Mathf.Clamp01((alt - minAlt) / range) * 100f;
+                    }
                 }
+
+                if (lowerUnlimited) corrName += " ↓∞";
+                if (upperUnlimited) corrName += " ↑∞";
+                else if (upperOverridden) corrName += $" ↑{altitudeTelemetry.altitudeEffectiveMax:F0}м";
 
                 // Цвет по статусу
                 var status = (AltitudeStatus)altitudeTelemetry.altitudeStatus;

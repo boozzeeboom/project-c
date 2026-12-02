@@ -175,7 +175,9 @@ namespace ProjectC.UI
                 SetStatus(telemetry.hasAltitudeCorridor ? (AltitudeStatus)telemetry.altitudeStatus : (AltitudeStatus)255,
                     telemetry.altitudeWorld, null,
                     telemetry.hasAltitudeCorridor ? telemetry.altitudeMin : (float?)null,
-                    telemetry.hasAltitudeCorridor ? telemetry.altitudeMax : (float?)null);
+                    telemetry.hasAltitudeCorridor ? telemetry.altitudeMax : (float?)null,
+                    telemetry.hasAltitudeCorridor && telemetry.altitudeLowerUnlimited,
+                    telemetry.hasAltitudeCorridor && telemetry.altitudeUpperUnlimited);
                 return;
             }
 
@@ -192,7 +194,8 @@ namespace ProjectC.UI
         /// Установить статус и обновить визуал.
         /// </summary>
         private void SetStatus(AltitudeStatus status, float? altitude, AltitudeCorridorData corridor,
-            float? minimum = null, float? maximum = null)
+            float? minimum = null, float? maximum = null,
+            bool lowerUnlimited = false, bool upperUnlimited = false)
         {
             // Тексты высоты и коридора
             if (_altitudeText != null)
@@ -202,9 +205,16 @@ namespace ProjectC.UI
             {
                 minimum = corridor.minAltitude;
                 maximum = corridor.maxAltitude;
+                lowerUnlimited = false;
+                upperUnlimited = false;
             }
-            if (_corridorText != null && minimum.HasValue && maximum.HasValue)
-                _corridorText.text = $"[{minimum.Value:F0}m — {maximum.Value:F0}m]";
+            if (_corridorText != null && (minimum.HasValue || lowerUnlimited) &&
+                (maximum.HasValue || upperUnlimited))
+            {
+                string minStr = lowerUnlimited ? "∞" : $"{minimum.Value:F0}m";
+                string maxStr = upperUnlimited ? "∞" : $"{maximum.Value:F0}m";
+                _corridorText.text = $"[{minStr} — {maxStr}]";
+            }
             else if (_corridorText != null)
                 _corridorText.text = "[No corridor data]";
 
@@ -250,6 +260,14 @@ namespace ProjectC.UI
                     statusLabel = "UNKNOWN";
                     textColor = Color.white;
                     break;
+            }
+
+            // T-ALT02: снятый предел не должен выглядеть как обычный Safe внутри коридора.
+            if (status == AltitudeStatus.Safe && (lowerUnlimited || upperUnlimited))
+            {
+                statusLabel = lowerUnlimited && upperUnlimited
+                    ? "UNLIMITED"
+                    : lowerUnlimited ? "SAFE · LOWER ∞" : "SAFE · UPPER ∞";
             }
 
             // Применяем тексты

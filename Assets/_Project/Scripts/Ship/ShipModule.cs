@@ -1,9 +1,23 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectC.Player;
 
 namespace ProjectC.Ship
 {
+    /// <summary>
+    /// T-ALT02: разрешение на выход за пределы высотного коридора.
+    /// Складывается из установленных модулей (ShipModuleManager.GetAltitudePermit).
+    /// </summary>
+    [Serializable]
+    public struct AltitudePermit
+    {
+        public bool bypassLower;
+        public bool bypassUpper;
+        public bool overrideUpperLimit;
+        public float upperLimitMeters;
+    }
+
     /// <summary>
     /// Тип модуля корабля — определяет категорию эффектов.
     /// </summary>
@@ -79,6 +93,10 @@ namespace ProjectC.Ship
 
         [Tooltip("Изменение экспозиции к ветру (±к windExposure)")]
         public float windExposureModifier = 0f;
+
+        [Header("Altitude Permit (T-ALT02)")]
+        [Tooltip("Разрешение модуля на снятие/поднятие пределов высотного коридора.")]
+        public AltitudePermit altitudePermit;
 
         [Header("Cargo Expansion (T-CARGO-06)")]
         [Tooltip("Бонус к максимальному количеству грузовых слотов (flat, +N)")]

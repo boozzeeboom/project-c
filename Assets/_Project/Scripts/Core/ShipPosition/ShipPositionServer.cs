@@ -21,6 +21,7 @@ using System.Collections;
 using System.Collections.Generic;
 using ProjectC.PeacefulShip.Stations;
 using ProjectC.Player;
+using ProjectC.Ship;
 using ProjectC.World.FloatingOrigin.Network;
 using ProjectC.World.Parom; // T-PAROM-20: персистенция веток
 using Unity.Netcode;
@@ -202,6 +203,7 @@ namespace ProjectC.Core.ShipPosition
         private void OnServerStarted()
         {
             PrepareForServerStart();
+            ShipModuleCatalog.EnsureInitializedFromScene();
             StartCoroutine(RestoreCoroutine());
         }
 
@@ -532,6 +534,8 @@ namespace ProjectC.Core.ShipPosition
                 ship.ApplyPersistenceFreeze();
             }
 
+            ApplySavedModules(ship, data);
+
             if (!data.isNpc) return null;
 
             // T-PERF06/7: GetComponent на отсутствующем компоненте строит строку
@@ -539,6 +543,87 @@ namespace ProjectC.Core.ShipPosition
             if (ship.TryGetComponent(out NpcShipController npc))
                 npc.RestoreFromSave(data);
             return npc;
+        }
+
+        /// <summary>
+        /// T-ALT02: восстановить модули корабля из сохранения. Модуль ищется в
+        /// ShipModuleCatalog; отсутствующий/неустановимый модуль оставляет слот
+        /// пустым с warning, без падения restore.
+        /// </summary>
+        private static void ApplySavedModules(ShipController ship, ShipPositionSaveData data)
+        {
+            if (data.modules == null || data.modules.Count == 0) return;
+
+            var manager = ship.ShipModuleManager;
+            if (manager == null || manager.slots == null || manager.slots.Count == 0)
+            {
+                Debug.LogWarning($"[ShipPositionServer] T-ALT02: ship '{data.shipId}' has saved modules but no ShipModuleManager/slots; loadout skipped.");
+                return;
+            }
+
+            ShipModuleCatalog.EnsureInitializedFromScene();
+
+            foreach (var entry in data.modules)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.slotName) || string.IsNullOrEmpty(entry.moduleId))
+                    continue;
+
+                var module = ShipModuleCatalog.Find(entry.moduleId);
+                if (module == null)
+                {
+                    Debug.LogWarning($"[ShipPositionServer] T-ALT02: module '{entry.moduleId}' not found in catalog; slot '{entry.slotName}' left empty (ship={data.shipId}).");
+                    continue;
+                }
+
+                ModuleSlot targetSlot = null;
+                foreach (var slot in manager.slots)
+                {
+                    if (slot != null && slot.gameObject.name == entry.slotName)
+                    {
+                        targetSlot = slot;
+                        break;
+                    }
+                }
+
+                if (targetSlot == null)
+                {
+                    Debug.LogWarning($"[ShipPositionServer] T-ALT02: slot '{entry.slotName}' not found on ship '{data.shipId}'; module '{entry.moduleId}' skipped.");
+                    continue;
+                }
+
+                if (targetSlot.isOccupied && targetSlot.installedModuleId == module.moduleId)
+                    continue;
+
+                if (targetSlot.isOccupied)
+                    manager.RemoveModule(targetSlot);
+
+                if (!manager.InstallModule(targetSlot, module))
+                {
+                    Debug.LogWarning($"[ShipPositionServer] T-ALT02: failed to restore module '{entry.moduleId}' into slot '{entry.slotName}' on ship '{data.shipId}'; slot left empty.");
+                }
+            }
+        }
+
+        /// <summary>T-ALT02: собрать занятые слоты для сохранения (null = нечего писать).</summary>
+        private static List<ModuleLoadoutEntry> CollectModuleLoadout(ShipController ship)
+        {
+            var manager = ship.ShipModuleManager;
+            if (manager == null || manager.slots == null || manager.slots.Count == 0) return null;
+
+            List<ModuleLoadoutEntry> entries = null;
+            foreach (var slot in manager.slots)
+            {
+                if (slot == null || !slot.isOccupied || string.IsNullOrEmpty(slot.installedModuleId))
+                    continue;
+
+                entries ??= new List<ModuleLoadoutEntry>();
+                entries.Add(new ModuleLoadoutEntry
+                {
+                    slotName = slot.gameObject.name,
+                    moduleId = slot.installedModuleId,
+                });
+            }
+            return entries;
         }
 
         // === Helpers ===
@@ -601,6 +686,8 @@ namespace ProjectC.Core.ShipPosition
                         data.toLocationId = state.CurrentRoute.toLocationId ?? "";
                     }
                 }
+
+                data.modules = CollectModuleLoadout(ship);
 
                 allData.Add(data);
             }

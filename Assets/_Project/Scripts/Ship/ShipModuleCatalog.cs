@@ -13,6 +13,8 @@ namespace ProjectC.Ship
         private static readonly Dictionary<string, ShipModule> _modulesById = new Dictionary<string, ShipModule>();
         private static bool _initialized;
 
+        public static bool IsInitialized => _initialized;
+
         /// <summary>Инициализировать каталог из ModuleShopDatabase.</summary>
         public static void Initialize(ModuleShopDatabase database)
         {
@@ -35,6 +37,31 @@ namespace ProjectC.Ship
 
             _initialized = true;
             Debug.Log($"[ShipModuleCatalog] Initialized with {_modulesById.Count} modules");
+        }
+
+        /// <summary>
+        /// T-ALT02: серверный старт может не открывать RepairManagerWindow, а restore
+        /// модулей уже требует каталог. Ищем базу у живых держателей в загруженных сценах.
+        /// </summary>
+        public static void EnsureInitializedFromScene()
+        {
+            if (_initialized) return;
+
+            var window = UnityEngine.Object.FindFirstObjectByType<ProjectC.Ship.UI.RepairManagerWindow>();
+            if (window != null && window.ShopDatabase != null)
+            {
+                Initialize(window.ShopDatabase);
+                return;
+            }
+
+            var manager = UnityEngine.Object.FindFirstObjectByType<RepairManager>();
+            if (manager != null && manager.ShopDatabase != null)
+            {
+                Initialize(manager.ShopDatabase);
+                return;
+            }
+
+            Debug.LogWarning("[ShipModuleCatalog] EnsureInitializedFromScene: ModuleShopDatabase not found; module restore will be skipped.");
         }
 
         /// <summary>Сбросить каталог (при смене сцены).</summary>

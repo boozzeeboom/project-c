@@ -34,6 +34,10 @@ namespace ProjectC.Core.ShipPosition
         public bool isDocked;
         public bool isEngineRunning;     // T-PLAYER-PERSIST: состояние двигателя
 
+        // ═══ Module loadout (T-ALT02) ═══
+        // null у старых сейвов — модули не восстанавливаются.
+        public List<ModuleLoadoutEntry> modules;
+
         // ═══ NPC NavTick state ═══
         public int navMode;              // (int)NavMode
         public float dwellTime;          // DwellTime на момент save
@@ -53,6 +57,17 @@ namespace ProjectC.Core.ShipPosition
 
         // ═══ Meta ═══
         public long savedAtUnix;         // DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+    }
+
+    /// <summary>
+    /// T-ALT02: одна запись установленного модуля для save/restore.
+    /// slotName — имя GameObject слота, moduleId — канонический ID из ShipModuleCatalog.
+    /// </summary>
+    [Serializable]
+    public class ModuleLoadoutEntry
+    {
+        public string slotName;
+        public string moduleId;
     }
 
     /// <summary>

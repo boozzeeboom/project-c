@@ -250,6 +250,34 @@ namespace ProjectC.Ship
         }
 
         // ========================================================
+        // T-ALT02: Altitude Permit — снятие/поднятие пределов коридора
+        // ========================================================
+        /// <summary>
+        /// Собрать разрешение на высоту из всех установленных модулей.
+        /// bypassLower/upper складываются OR; overrideUpperLimit берёт максимум
+        /// upperLimitMeters. Взаимоисключающие верхние модули отклоняет
+        /// ShipModuleServer через incompatibleModules.
+        /// </summary>
+        public AltitudePermit GetAltitudePermit()
+        {
+            var permit = default(AltitudePermit);
+            foreach (var slot in slots)
+            {
+                if (slot == null || !slot.isOccupied) continue;
+
+                var modulePermit = slot.installedModule.altitudePermit;
+                permit.bypassLower |= modulePermit.bypassLower;
+                permit.bypassUpper |= modulePermit.bypassUpper;
+
+                if (!modulePermit.overrideUpperLimit) continue;
+                if (!permit.overrideUpperLimit || modulePermit.upperLimitMeters > permit.upperLimitMeters)
+                    permit.upperLimitMeters = modulePermit.upperLimitMeters;
+                permit.overrideUpperLimit = true;
+            }
+            return permit;
+        }
+
+        // ========================================================
         // T-CARGO-06: Cargo Expansion — flat бонусы от модулей
         // ========================================================
         // Модули могут расширять трюм. Бонусы stackable (суммируются flat).

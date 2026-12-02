@@ -522,6 +522,14 @@ namespace ProjectC.Player
         // Активный коридор (обновляется каждый кадр)
         private AltitudeCorridorData _activeCorridor;
 
+        // T-ALT02: эффективные границы после AltitudePermit (только для корабля с игроком-пилотом)
+        private float _altitudeEffectiveMin;
+        private float _altitudeEffectiveMax;
+        private byte _altitudeSeverity;
+        private bool _altitudeLowerUnlimited;
+        private bool _altitudeUpperUnlimited;
+        private bool _altitudeUpperLimitOverridden;
+
         // Wind state — зарегистрированные зоны
         private List<ProjectC.Ship.ShipWindZone> _activeWindZones = new();
         private Vector3 _currentWindForce;
@@ -1165,8 +1173,13 @@ namespace ProjectC.Player
                 altitudeCorridorId    = _activeCorridor != null ? _activeCorridor.corridorId ?? string.Empty : string.Empty,
                 altitudeCorridorName  = _activeCorridor != null ? _activeCorridor.displayName ?? string.Empty : string.Empty,
                 altitudeWorld         = WorldAltitude.FromRuntimeY(transform.position.y),
-                altitudeMin           = _activeCorridor != null ? _activeCorridor.minAltitude : 0f,
-                altitudeMax           = _activeCorridor != null ? _activeCorridor.maxAltitude : 0f,
+                altitudeMin           = _activeCorridor != null ? _altitudeEffectiveMin : 0f,
+                altitudeMax           = _activeCorridor != null ? _altitudeEffectiveMax : 0f,
+                altitudeEffectiveMax  = _activeCorridor != null ? _altitudeEffectiveMax : 0f,
+                altitudeSeverity      = _activeCorridor != null ? _altitudeSeverity : (byte)0,
+                altitudeLowerUnlimited = _activeCorridor != null && _altitudeLowerUnlimited,
+                altitudeUpperUnlimited = _activeCorridor != null && _altitudeUpperUnlimited,
+                altitudeUpperLimitOverridden = _activeCorridor != null && _altitudeUpperLimitOverridden,
                 ownerClientId         = ownerId,
                 lastUpdateServerTime  = NetworkManager != null && NetworkManager.ServerTime.Time > 0
                     ? NetworkManager.ServerTime.Time
@@ -1946,6 +1959,16 @@ namespace ProjectC.Player
         }
 
         /// <summary>
+        /// T-ALT02: permit применяется только к кораблю, которым управляет живой игрок-пилот.
+        /// NPC (_hasNpcPilot) и корабль без пилота получают default — прежнее поведение.
+        /// </summary>
+        private AltitudePermit GetAppliedAltitudePermit()
+        {
+            if (moduleManager == null || _pilots.Count == 0) return default(AltitudePermit);
+            return moduleManager.GetAltitudePermit();
+        }
+
+        /// <summary>
         /// Сессия 2: Валидация высоты и применение эффектов коридоров.
         /// Определяет активный коридор, проверяет статус и применяет эффекты.
         /// </summary>
@@ -1955,9 +1978,18 @@ namespace ProjectC.Player
             _activeCorridor = corridorSystem != null
                 ? corridorSystem.GetActiveCorridor(transform.position, _activeCorridor, this)
                 : null;
-            _currentAltitudeStatus = _activeCorridor != null
-                ? _activeCorridor.GetStatus(WorldAltitude.FromRuntimeY(transform.position.y))
-                : AltitudeStatus.Safe;
+
+            var permit = GetAppliedAltitudePermit();
+            var eval = AltitudePermitEvaluator.Evaluate(_activeCorridor,
+                WorldAltitude.FromRuntimeY(transform.position.y), permit);
+
+            _currentAltitudeStatus = eval.status;
+            _altitudeEffectiveMin = eval.effectiveMin;
+            _altitudeEffectiveMax = eval.effectiveMax;
+            _altitudeLowerUnlimited = eval.lowerUnlimited;
+            _altitudeUpperUnlimited = eval.upperUnlimited;
+            _altitudeUpperLimitOverridden = eval.upperLimitOverridden;
+            _altitudeSeverity = (byte)Mathf.Clamp(Mathf.RoundToInt(eval.severity01 * 255f), 0, 255);
         }
 
         private void ValidateAndApplyAltitudeEffects(float dt)
@@ -1971,9 +2003,19 @@ namespace ProjectC.Player
             }
 
             float currentAlt = WorldAltitude.FromRuntimeY(transform.position.y);
-            if (_currentAltitudeStatus == AltitudeStatus.DangerLower && _turbulence != null)
+            var permit = GetAppliedAltitudePermit();
+            var eval = AltitudePermitEvaluator.Evaluate(_activeCorridor, currentAlt, permit);
+            _currentAltitudeStatus = eval.status;
+            _altitudeEffectiveMin = eval.effectiveMin;
+            _altitudeEffectiveMax = eval.effectiveMax;
+            _altitudeLowerUnlimited = eval.lowerUnlimited;
+            _altitudeUpperUnlimited = eval.upperUnlimited;
+            _altitudeUpperLimitOverridden = eval.upperLimitOverridden;
+            _altitudeSeverity = (byte)Mathf.Clamp(Mathf.RoundToInt(eval.severity01 * 255f), 0, 255);
+
+            if (!eval.lowerUnlimited && _turbulence != null && eval.status == AltitudeStatus.DangerLower)
             {
-                float severity = TurbulenceEffect.CalculateSeverity(currentAlt, _activeCorridor.minAltitude, 200f);
+                float severity = TurbulenceEffect.CalculateSeverity(currentAlt, eval.effectiveMin, 200f);
                 _turbulence.Update(severity, dt);
             }
             else
@@ -1981,9 +2023,9 @@ namespace ProjectC.Player
                 _turbulence?.Reset();
             }
 
-            if (_currentAltitudeStatus == AltitudeStatus.DangerUpper && _degradation != null)
+            if (!eval.upperUnlimited && _degradation != null && eval.status == AltitudeStatus.DangerUpper)
             {
-                float criticalAlt = _activeCorridor.maxAltitude + _activeCorridor.criticalUpperMargin;
+                float criticalAlt = eval.effectiveMax + _activeCorridor.criticalUpperMargin;
                 float severity = SystemDegradationEffect.CalculateSeverity(currentAlt, criticalAlt, 500f);
                 _currentDegradationModifiers = _degradation.GetModifiers(severity);
                 _degradation.ApplyExtraDrag(severity);

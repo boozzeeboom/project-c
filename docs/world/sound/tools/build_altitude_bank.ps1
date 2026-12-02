@@ -1,6 +1,7 @@
 # T-ALT03: банк высотных предупреждений корабля (EN) + петля скрежета.
-# Голос: edge-tts (en-US-AriaNeural для предупреждений, en-US-GuyNeural для
-# турбулентности/перегрузки). Скржет: процедурные металлические резонансы ffmpeg.
+# Голос: edge-tts (en-US-AvaNeural, женский «бортовой анонс»). Без atempo:
+# естественный темп, лишние внутренние паузы вырезаются. Скржет: процедурные
+# металлические резонансы ffmpeg.
 # Формат: 44.1 кГц, mono, 16-bit WAV. Файлы в git не попадают (*.wav в .gitignore).
 # Запуск из корня проекта:
 #   pwsh -File docs/world/sound/tools/build_altitude_bank.ps1
@@ -25,11 +26,6 @@ function Measure-Lufs([string]$file) {
     $m = [regex]::Match($out, '"input_i"\s*:\s*"(-?\d+(?:\.\d+)?)"')
     if (-not $m.Success) { return $null }
     return [double]::Parse($m.Groups[1].Value, $inv)
-}
-
-function Get-Duration([string]$file) {
-    $d = & ffprobe -v error -show_entries format=duration -of default=nk=1:nw=1 $file
-    return [double]::Parse(($d | Select-Object -First 1), $inv)
 }
 
 function Normalize-Wav([string]$file, [double]$target, [double]$peak) {
@@ -64,19 +60,29 @@ function Build-Voice([string]$name, [string]$text, [string]$voice, [string]$rate
     if ((Test-Path $out) -and -not $Force) { Write-Output ("skip: {0}" -f $name); return }
 
     $raw = Join-Path $tmp ($name + ".raw.mp3")
-    if (-not (Synthesize-Edge $text $voice $rate $pitch $raw)) {
+    $ok = $false
+    for ($attempt = 0; $attempt -lt 4 -and -not $ok; $attempt++) {
+        if ($attempt -gt 0) { Start-Sleep -Milliseconds 900 }
+        $ok = Synthesize-Edge $text $voice $rate $pitch $raw
+    }
+    if (-not $ok) {
         Write-Warning ("voice failed: {0} ({1})" -f $name, $voice)
         return
     }
 
-    # Держим фразу в 1.5–2.5 с: atempo ускоряет без изменения питча.
-    $rawDuration = Get-Duration $raw
-    $tempo = [math]::Max(1.0, [math]::Min(2.0, $rawDuration / 2.3))
+    # Без ускорения: убираем только ведущие/хвостовые и длинные внутренние паузы,
+    # затем придаём голосу характер бортового объявления (PA-полоса, лёгкий
+    # хорус/эхо, компрессия, едва заметный программный пульс).
     $chain = "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-45dB," +
+             "silenceremove=stop_periods=-1:stop_duration=0.18:stop_threshold=-40dB," +
              "areverse,silenceremove=start_periods=1:start_duration=0.04:start_threshold=-45dB,areverse," +
-             "atempo=$(Fmt $tempo),highpass=f=110,lowpass=f=6200," +
+             "highpass=f=220,lowpass=f=4800," +
+             "equalizer=f=1800:t=q:w=1:g=3,equalizer=f=2800:t=q:w=1:g=2," +
+             "acompressor=threshold=-18dB:ratio=3:attack=5:release=80:makeup=2," +
+             "chorus=0.6:0.7:55|75:0.35|0.3:0.22|0.28:2|1.8," +
+             "aecho=0.8:0.55:28|52:0.18|0.10,tremolo=f=11:d=0.04," +
              "atrim=0:$(Fmt $maxDur),apad=whole_dur=$(Fmt $minDur),asetpts=N/SR/TB," +
-             "afade=t=in:d=0.015,areverse,afade=t=in:d=0.04,areverse"
+             "afade=t=in:d=0.015,areverse,afade=t=in:d=0.06,areverse"
     & ffmpeg -hide_banner -loglevel error -y -i $raw -af $chain -ar 44100 -ac 1 -c:a pcm_s16le $out
     Remove-Item -LiteralPath $raw -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0) { Write-Warning ("encode failed: {0}" -f $name); return }
@@ -126,21 +132,21 @@ if ($doVoice) {
     $turbulence = "Turbulence! Climb now! Climb now!"
     $overload = "Hull overload! Reduce altitude!"
 
-    Build-Voice "Ship_Alt_WarnLow_01" $warnLow "en-US-AriaNeural" "+4%" "-10Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_WarnLow_02" $warnLow "en-US-AriaNeural" "+6%" "+0Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_WarnLow_03" $warnLow "en-US-AriaNeural" "+8%" "+8Hz" -18 1.5 2.5
+    Build-Voice "Ship_Alt_WarnLow_01" $warnLow "en-US-AvaNeural" "+0%" "-6Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_WarnLow_02" $warnLow "en-US-AvaNeural" "+0%" "+0Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_WarnLow_03" $warnLow "en-US-AvaNeural" "+0%" "+6Hz" -18 1.5 3.2
 
-    Build-Voice "Ship_Alt_WarnHigh_01" $warnHigh "en-US-AriaNeural" "+4%" "-8Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_WarnHigh_02" $warnHigh "en-US-AriaNeural" "+6%" "+0Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_WarnHigh_03" $warnHigh "en-US-AriaNeural" "+8%" "+6Hz" -18 1.5 2.5
+    Build-Voice "Ship_Alt_WarnHigh_01" $warnHigh "en-US-AvaNeural" "+0%" "-6Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_WarnHigh_02" $warnHigh "en-US-AvaNeural" "+0%" "+0Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_WarnHigh_03" $warnHigh "en-US-AvaNeural" "+0%" "+6Hz" -18 1.5 3.2
 
-    Build-Voice "Ship_Alt_Turbulence_01" $turbulence "en-US-GuyNeural" "+8%" "-18Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_Turbulence_02" $turbulence "en-US-GuyNeural" "+10%" "-10Hz" -18 1.5 2.5
-    Build-Voice "Ship_Alt_Turbulence_03" $turbulence "en-US-GuyNeural" "+6%" "-24Hz" -18 1.5 2.5
+    Build-Voice "Ship_Alt_Turbulence_01" $turbulence "en-US-AvaNeural" "+0%" "-6Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_Turbulence_02" $turbulence "en-US-AvaNeural" "+0%" "+0Hz" -18 1.5 3.2
+    Build-Voice "Ship_Alt_Turbulence_03" $turbulence "en-US-AvaNeural" "+0%" "+6Hz" -18 1.5 3.2
 
-    Build-Voice "Ship_Alt_Overload_01" $overload "en-US-GuyNeural" "+4%" "-20Hz" -20 1.5 2.5
-    Build-Voice "Ship_Alt_Overload_02" $overload "en-US-GuyNeural" "+6%" "-14Hz" -20 1.5 2.5
-    Build-Voice "Ship_Alt_Overload_03" $overload "en-US-GuyNeural" "+2%" "-26Hz" -20 1.5 2.5
+    Build-Voice "Ship_Alt_Overload_01" $overload "en-US-AvaNeural" "+0%" "-6Hz" -20 1.5 3.2
+    Build-Voice "Ship_Alt_Overload_02" $overload "en-US-AvaNeural" "+0%" "+0Hz" -20 1.5 3.2
+    Build-Voice "Ship_Alt_Overload_03" $overload "en-US-AvaNeural" "+0%" "+6Hz" -20 1.5 3.2
 }
 
 if ($doGrind) {

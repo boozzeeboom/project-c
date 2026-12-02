@@ -33,14 +33,15 @@ Assets/_Project/Resources/Audio/Ship/Altitude/EN/
 
 | Банк | Текст | Голос |
 |---|---|---|
-| WarnLow | Warning. Approaching the lower altitude limit. | en-US-AriaNeural |
-| WarnHigh | Warning. Approaching the upper altitude limit. | en-US-AriaNeural |
-| Turbulence | Turbulence! Climb now! Climb now! | en-US-GuyNeural |
-| Overload | Hull overload! Reduce altitude! | en-US-GuyNeural |
+| WarnLow | Warning. Approaching the lower altitude limit. | en-US-AvaNeural |
+| WarnHigh | Warning. Approaching the upper altitude limit. | en-US-AvaNeural |
+| Turbulence | Turbulence! Climb now! Climb now! | en-US-AvaNeural |
+| Overload | Hull overload! Reduce altitude! | en-US-AvaNeural |
 
 Формат: 44.1 кГц, mono, 16-bit WAV. Уровни: голос −18 LUFS, overload −20 LUFS,
-скрежет −24 LUFS. Фразы 1.65–1.95 с, петля скрежета 7.8–9.0 с с 30 мс
-фейдами на стыке. `.wav` в git не попадают (`.gitignore`), банк локальный.
+скрежет −24 LUFS. Фразы 1.94–2.62 с на естественном темпе (без `atempo`),
+петля скрежета 7.8–9.0 с с 30 мс фейдами на стыке. `.wav` в git не попадают
+(`.gitignore`), банк локальный.
 
 ## 3. Логика
 
@@ -83,8 +84,11 @@ pwsh -File docs/world/sound/tools/build_altitude_bank.ps1 -Only Voice -Force
 pwsh -File docs/world/sound/tools/build_altitude_bank.ps1 -Only Grind -Force
 ```
 
-Голос — edge-tts, затем `atempo` доводит фразу до ≤2.3 с без смены питча.
-Скрежет — процедурные металлические синусы + pink noise, два тремо-слоя.
+Голос — edge-tts `en-US-AvaNeural` на естественном темпе, без ускорения;
+длинные внутренние паузы вырезаются, а характер «бортового объявления» дают
+PA-полоса 220…4800 Гц, EQ 1.8/2.8 кГц, компрессор, лёгкий хорус, короткое
+эхо и едва заметный программный пульс. Скрежет — процедурные металлические
+синусы + pink noise, два тремо-слоя.
 После генерации: `AssetDatabase.Refresh` → меню
 `Tools/Project C/Audio/Apply Ship Altitude Import Settings`
 (`AmbientImportSettingsApplier.ApplyShipAltitude`).

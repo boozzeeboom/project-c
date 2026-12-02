@@ -64,3 +64,27 @@
 - `PickupItem.EnsureVisualFromItemData` сам спавнит `visualPrefab` как child, если у пикапа ещё нет renderer’а.
 - Префабы не содержат коллайдеров: interaction-коллайдер остаётся на корне `PickupItem`.
 - Для новых предметов достаточно добавить строку в `ItemVisualMap.csv` и запустить `Setup All`.
+
+## Исправление старых заглушек (2026-12-02)
+
+Симптом: в Editor’е всё назначено, но на земле оставались кубы.
+
+Причины:
+
+- `PickupItem_Test.prefab` (префаб дропа) содержал child `Visual` со встроенным Cube;
+- два scene-пикапа `[KeyRod_ShipLight]` и `[KeyRod_ShipMedium]` держали Sphere/Cube прямо на корне.
+
+Что сделано:
+
+- `PickupItem.EnsureVisualFromItemData` теперь различает дизайнерский визуал и primitive-заглушки
+  (встроенные Cube/Sphere/Cylinder/Capsule/Plane/Quad, а также renderer на корне пикапа).
+  Заглушки отключаются, после чего спавнится `visualPrefab`.
+- Масштаб заспавненного визуала компенсирует `lossyScale` корня: старые scene-пикапы
+  масштабировали корень под примитив (тонкий стержень ключа), новый меш больше не сплющивается.
+- Куб `Visual` удалён из `PickupItem_Test.prefab`.
+
+Меню для повторной очистки префаба дропа:
+`Tools → Project C → Items → Pickable Visuals → Fix Drop Pickup Prefab`.
+
+Диагностика открытой сцены:
+`Tools → Project C → Items → Pickable Visuals → Report Open Scene Pickups`.

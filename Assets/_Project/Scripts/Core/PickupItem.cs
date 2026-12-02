@@ -99,25 +99,36 @@ namespace ProjectC.Items
                 {
                     if (itemData == null || itemData.visualPrefab == null) return;
 
-                    // Back-compat: если уже есть child с Renderer — дизайнер положил visual в сцену.
-                    // НЕ перезаписываем (важно для существующих scene-placed pickup'ов).
+                    // T-ITEM-VIS01: старые пикапы имели пламейсхолдеры — куб из
+                    // PickupItem_Test.prefab или примитив прямо на корне ([KeyRod_*]).
+                    // Их нужно скрывать, иначе поверх нового visualPrefab остаётся куб.
+                    // Настоящий дизайнерский визуал (свой меш/спрайт) не трогаем.
+                    bool hasCustomVisual = false;
                     var existingRenderers = GetComponentsInChildren<Renderer>(true);
                     foreach (var r in existingRenderers)
                     {
-                        if (r == null) continue;
-                        // Skip сам PickupItem GameObject (там нет renderer'a, но на всякий случай).
-                        if (r.gameObject == gameObject) continue;
-                        return; // нашли — выходим
+                        if (r == null || !r.enabled) continue;
+                        if (IsPlaceholderRenderer(r))
+                        {
+                            r.enabled = false;
+                            continue;
+                        }
+                        hasCustomVisual = true;
                     }
+
+                    if (hasCustomVisual) return; // визуал уже на месте
 
                     // Нет visual — спавним из itemData.visualPrefab.
                     var visualGo = Instantiate(itemData.visualPrefab, transform);
                     visualGo.name = $"Visual_{itemData.itemName}";
-                    // localPosition/Rotation/Scale = identity: префаб уже позиционирован, дизайнер
+                    // localPosition/Rotation = identity: префаб уже позиционирован, дизайнер
                     // мог настроить transform внутри visualPrefab через Inspector.
                     visualGo.transform.localPosition = Vector3.zero;
                     visualGo.transform.localRotation = Quaternion.identity;
-                    visualGo.transform.localScale = Vector3.one;
+                    // T-ITEM-VIS01: старые scene-pickup'ы масштабировали корень под примитив
+                    // (например, тонкий стержень ключа). Компенсируем это, чтобы новый меш
+                    // не сплющивало родительским scale.
+                    visualGo.transform.localScale = GetInverseLossyScale(transform);
 
                     // Disable все коллайдеры внутри visualPrefab (иначе будет конфликт с нашим trigger).
                     foreach (var col in visualGo.GetComponentsInChildren<Collider>(true))
@@ -128,6 +139,47 @@ namespace ProjectC.Items
                     if (Debug.isDebugBuild)
                     {
                         Debug.Log($"[PickupItem] Spawned visual '{visualGo.name}' from itemData.visualPrefab for '{itemData.itemName}'.");
+                    }
+                }
+
+                private static Vector3 GetInverseLossyScale(Transform t)
+                {
+                    Vector3 s = t.lossyScale;
+                    return new Vector3(
+                        Mathf.Approximately(s.x, 0f) ? 1f : 1f / s.x,
+                        Mathf.Approximately(s.y, 0f) ? 1f : 1f / s.y,
+                        Mathf.Approximately(s.z, 0f) ? 1f : 1f / s.z);
+                }
+
+                /// <summary>
+                /// T-ITEM-VIS01: встроенные примитивы Unity (Cube/Sphere/…) и renderer
+                /// на корне пикапа — это старые заглушки, а не дизайнерский визуал.
+                /// </summary>
+                private bool IsPlaceholderRenderer(Renderer r)
+                {
+                    if (r is SpriteRenderer) return false;
+                    if (r.gameObject == gameObject) return true;
+
+                    var meshFilter = r.GetComponent<MeshFilter>();
+                    if (meshFilter == null || meshFilter.sharedMesh == null) return true;
+
+                    switch (meshFilter.sharedMesh.name)
+                    {
+                        case "Cube":
+                        case "Cube Instance":
+                        case "Sphere":
+                        case "Sphere Instance":
+                        case "Cylinder":
+                        case "Cylinder Instance":
+                        case "Capsule":
+                        case "Capsule Instance":
+                        case "Plane":
+                        case "Plane Instance":
+                        case "Quad":
+                        case "Quad Instance":
+                            return true;
+                        default:
+                            return false;
                     }
                 }
 

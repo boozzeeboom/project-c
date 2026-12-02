@@ -1,5 +1,9 @@
 # Iterations
 
+## 2026-12-02 — T-SHIP-FLIGHT01: курс, модульные наклоны и накат барж
+
+Исправлены единицы yaw, состояние ввода пилотов между физическими тиками и разделение осей; физическая масса палубы и NPC NavTick сохранены. Ускорение и накат видны в инспекторе. Расчёт четырёх классов и сценарий проверки: `docs/dev/T-SHIP-FLIGHT01_HELM.md`. Unity C# — 0 ошибок компиляции; Play Mode — NOT RUN.
+
 ## Итерация от 2026-12-02 (T-COMM-02 — модули-антенны дальности бортовой связи)
 
 Добавлены 4 модуля-антенны (`MODULE_COMM_RANGE_T1..T4`, `ModuleType.Utility`, взаимно несовместимы) с множителями дальности ×2.5/×6/×15 и тиром 4 «вся сцена» (`ShipRadioScanner.FullSceneCommRange = SceneID.SCENE_SIZE × 1.5 ≈ 120 км`). `ShipRadioScanner.GetShipCommRange` теперь умножает базовый `NpcProximityZone.AwarenessRadius` на лучший установленный модуль и используется сканером, `QuestServer`-валидацией радиодиалога и Каналом I рации: `TryResolveDispatcherStation` держит диспетчера на связи вне `OuterCommZone`, разблокируя запрос посадки в радиусе антенны. HUD K5 и шапка рации показывают фактическую дальность (`FormatRange`), статус — «ДАЛЬНЯЯ СВЯЗЬ». Ассеты созданы и зарегистрированы в `ModuleShopDatabase` редакторным генератором `ProjectC/Ship/Radio/Generate Comm Range Modules`. Документация: `docs/T_Dispatcher_Comm/04_COMM_RANGE_MODULES.md`. Compile: 0 errors. Play Mode — NOT RUN, проверяет пользователь.

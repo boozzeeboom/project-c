@@ -133,6 +133,8 @@ namespace ProjectC.Player
                 {
                     if (!IsServer) return;
                     _netIsDocked.Value = true;
+                    ClearCoordinateInput();
+                    ResetHelmDrive();
                     // T-DOCK-09: физическая блокировка — двигатель заблокирован.
                     // Также обнуляем linearVelocity чтобы корабль не «прыгнул» при
                     // последующем physics-step (см. AUDIT_AND_REFACTOR.md §6 R3).
@@ -248,23 +250,13 @@ namespace ProjectC.Player
                     if (_rb == null || _rb.isKinematic) return;  // safety
                     if (!_engineRunning && !_hasNpcPilot) return; // ENGINE-STATE: двигатель выключен
 
-                    _sumThrust += thrust;
-                    _sumYaw += yaw;
-                    _sumPitch += pitch;
-                    _sumVertical += vertical;
-                    _sumRoll += Mathf.Clamp(roll, -1f, 1f);
-                    _sumMeziyPitch += Mathf.Clamp(meziyPitch, -1f, 1f);
-                    _sumMeziyRoll += Mathf.Clamp(meziyRoll, -1f, 1f);
-                    _sumMeziyYaw += Mathf.Clamp(meziyYaw, -1f, 1f);
-                    _sumMeziyThrust += Mathf.Clamp(meziyThrust, -1f, 1f);
-                    if (boost) _boostCount++;
-                    if (refuel) _refuelCount++;
-                    _inputCount++;
+                    _serverStepInput.Add(new HelmInput(thrust, yaw, pitch, vertical, boost, roll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel));
+                    _serverStepCount++;
                 }
 
                 /// <summary>
                 /// T-NS01 (Q2): включает/выключает NPC-pilot режим (server-only).
-                /// Когда true — FixedUpdate применяет _sumXxx даже без игроков в _pilots.
+                /// Без игроков-пилотов физикой управляет NavTick, а не штурвал.
                 /// Вызывается из NpcShipController.OnNetworkSpawn / OnNetworkDespawn.
                 /// </summary>
                 public void EnableNpcPilot(bool enable)
@@ -282,6 +274,11 @@ namespace ProjectC.Player
                 public void SetEngineRunning(bool value)
                 {
                     if (!IsServer) return;
+                    if (!value)
+                    {
+                        ClearCoordinateInput();
+                        ResetHelmDrive();
+                    }
                     _engineRunning = value;
                     _netEngineRunning.Value = value;
                     if (_debugLog) Debug.Log($"[ShipController:{name}] Engine {(value ? "ON" : "OFF")}");
@@ -318,14 +315,32 @@ namespace ProjectC.Player
 
         [Header("Тяга")]
 #pragma warning disable 0414
+        [Min(0f), Tooltip("Номинальная тяга двигателя, Н. Ускорение при полном газе показано в инспекторе.")]
         [SerializeField] private float thrustForce = 650f;
         [SerializeField] private float maxSpeed = 40f;
 
         [Header("Вращение")]
-        [Tooltip("Сила рыскания (курсовой поворот A/D). ~25°/s для лёгкого корабля")]
-        [SerializeField] private float yawForce = 25f;
-        [Tooltip("Сила тангажа (нос вверх/вниз мышь). ~20°/s")]
+        [Tooltip("Скорость курса при полном руле, °/с. Отрицательное значение — по классу, 0 — отключить.")]
+        [SerializeField] private float _yawRateDegPerSecond = -1f;
+        [Min(0f), Tooltip("Масштаб времени разгона и наката: 0 — по классу; 1 — без замедления. Не меняет массу столкновений.")]
+        [SerializeField] private float _handlingTimeOverride;
+        [Min(0f), Tooltip("Скорость тангажа при установленном MODULE_PITCH_ENH, °/с до классового замедления.")]
         [SerializeField] private float pitchForce = 20f;
+
+        public float HandlingTimeScale => _handlingTimeOverride > 0f ? Mathf.Max(0.1f, _handlingTimeOverride) : shipFlightClass switch
+        {
+            ShipFlightClass.Light => 1f, ShipFlightClass.Heavy => 2.5f, ShipFlightClass.HeavyII => 8f, _ => 1.5f
+        };
+
+        public float HelmYawRate => _yawRateDegPerSecond >= 0f ? _yawRateDegPerSecond : shipFlightClass switch
+        {
+            ShipFlightClass.Light => 24f, ShipFlightClass.Heavy => 7f, ShipFlightClass.HeavyII => 2f, _ => 15f
+        };
+
+        public float ConfiguredMassKg => massMultiplier * (shipFlightClass switch
+        {
+            ShipFlightClass.Light => massLight, ShipFlightClass.Heavy => massHeavy, ShipFlightClass.HeavyII => massHeavyII, _ => massMedium
+        });
 
         [Header("Вертикальное движение")]
         [SerializeField] private float verticalForce = 120f;
@@ -386,13 +401,13 @@ namespace ProjectC.Player
         [SerializeField] private float angularDrag = 8.0f;
 
         [Header("Стабилизация")]
-        [Tooltip("Сила стабилизации тангажа (возврат к горизонту)")]
+        [Tooltip("Максимальная скорость выравнивания тангажа, °/с до классового замедления.")]
         [SerializeField] private float pitchStabForce = 15.0f;
-        [Tooltip("Сила стабилизации крена (возврат к 0)")]
+        [Tooltip("Максимальная скорость выравнивания крена, °/с до классового замедления.")]
         [SerializeField] private float rollStabForce = 20.0f;
         [Tooltip("Максимальный угол тангажа (±градусы)")]
         [SerializeField] private float maxPitchAngle = 20f;
-        [Tooltip("Автоматическая стабилизация при отсутствии ввода")]
+        [Tooltip("Возврат к горизонту по отпущенной оси, в том числе при тяге и курсовом повороте.")]
         [SerializeField] private bool autoStabilize = true;
 
         [Header("Коридор Высот (Сессия 2)")]
@@ -442,17 +457,7 @@ namespace ProjectC.Player
         [SerializeField] private MeziyThrusterVisual meziyVisual;
 
         // Модификаторы от модулей (применяются в FixedUpdate)
-        private float _moduleThrustMult = 1f;
-        private float _moduleYawMult = 1f;
-        private float _modulePitchMult = 1f;
-        private float _moduleRollMult = 1f;
-        private float _moduleLiftMult = 1f;
-        private float _moduleMaxSpeedMod = 0f;
-        private float _moduleWindExposureMod = 0f;
-
-        // Состояние мезиевой тяги
-        private bool _rollUnlocked = false;  // Разблокировка крена через MODULE_ROLL
-        private Vector3 _activeMeziyTorque;  // Применяемый момент от мезиевой тяги
+        private ShipModuleManager.FlightModifiers _driveMods = ShipModuleManager.FlightModifiers.Neutral;
         private bool _meziyActive = false;    // Флаг активной мезиевой тяги
 
         // T-FO04D: native physics must be prepared externally; no fake undocking or pilot removal.
@@ -472,14 +477,55 @@ namespace ProjectC.Player
         {
             Coordinates.State.RecordBaseline(binding);
             ClearCoordinateInput();
+            _nextHelmHeartbeat = 0d;
             // Physical velocities, smoothing state, docking, pilots, cargo and engine remain unchanged.
         }
         private void ClearCoordinateInput()
         {
-            _sumThrust = 0f; _sumYaw = 0f; _sumPitch = 0f; _sumVertical = 0f;
-            _sumRoll = 0f; _sumMeziyPitch = 0f; _sumMeziyRoll = 0f; _sumMeziyYaw = 0f; _sumMeziyThrust = 0f;
-            _boostCount = 0; _refuelCount = 0; _inputCount = 0;
+            _pilotInputs.Clear();
+            _serverStepInput = default;
+            _serverStepCount = 0;
         }
+
+        private struct HelmInput
+        {
+            public Vector4 motion, attitude;
+            public float jetThrust;
+            public bool boost, refuel;
+            public double receivedAt;
+
+            public HelmInput(float thrust, float yaw, float pitch, float lift, bool boost, float roll,
+                float jetPitch, float jetRoll, float jetYaw, float jetThrust, bool refuel)
+            {
+                motion = new Vector4(Axis(thrust), Axis(yaw), Axis(pitch), Axis(lift));
+                attitude = new Vector4(Axis(roll), Axis(jetPitch), Axis(jetRoll), Axis(jetYaw));
+                this.jetThrust = Axis(jetThrust);
+                this.boost = boost;
+                this.refuel = refuel;
+                receivedAt = Time.unscaledTimeAsDouble;
+            }
+
+            private static float Axis(float value) => float.IsFinite(value) ? Mathf.Clamp(value, -1f, 1f) : 0f;
+
+            public bool SameControls(HelmInput other) => motion == other.motion && attitude == other.attitude &&
+                jetThrust == other.jetThrust && boost == other.boost && refuel == other.refuel;
+
+            public void Add(HelmInput other)
+            {
+                motion += other.motion;
+                attitude += other.attitude;
+                jetThrust += other.jetThrust;
+                boost |= other.boost;
+                refuel |= other.refuel;
+            }
+        }
+
+        private readonly Dictionary<ulong, HelmInput> _pilotInputs = new();
+        private HelmInput _serverStepInput, _lastSentHelm;
+        private int _serverStepCount;
+        private double _nextHelmHeartbeat;
+        private const double HelmHeartbeatSeconds = 0.1d;
+        private const double HelmTimeoutSeconds = 0.4d;
 
         // Rigidbody
         private Rigidbody _rb;
@@ -489,12 +535,6 @@ namespace ProjectC.Player
 
         // T-PLAYER-PERSIST (D1, D6): заморозка при отсутствии пилотов
         private bool _frozenByNoPilot = false;
-
-        // Накопленный ввод от всех пилотов (сервер)
-        // T-SHIP-FIX01: roll/meziy/refuel — тоже от пилотов через RPC, не с клавиатуры хоста.
-        private float _sumThrust, _sumYaw, _sumPitch, _sumVertical;
-        private float _sumRoll, _sumMeziyPitch, _sumMeziyRoll, _sumMeziyYaw, _sumMeziyThrust;
-        private int _boostCount, _refuelCount, _inputCount;
 
         // Smooth state — текущие сглаженные значения (сохраняются между кадрами)
         private float _currentYawRate;
@@ -510,8 +550,7 @@ namespace ProjectC.Player
         private float _thrustVelocitySmooth;
         private float _rollVelocitySmooth;  // Сессия 5: roll smooth
 
-        // Таймер отсутствия ввода (для стабилизации)
-        private float _noInputTimer = 0f;
+        private float _unpilotedDamping;
 
         // Сессия 2: Система коридоров высот
         private AltitudeStatus _currentAltitudeStatus = AltitudeStatus.Safe;
@@ -734,66 +773,18 @@ namespace ProjectC.Player
         /// <summary>
         /// Применить пресет параметров в зависимости от класса корабля.
         /// Вызывается в Awake() и при смене shipClass в Inspector.
-        /// T-CARGO-EXTRA: больше НЕ перезаписывает thrustForce/maxSpeed/yawForce/pitchForce/verticalForce
-        /// (это editable per-instance поля). Только _rb.mass, *SmoothTime/DecayTime, windExposure —
-        /// это характеристики "как корабль себя ведёт" (баржа vs истребитель), они класс-специфичны.
-        /// Физические силы — в инспекторе.
+        /// T-CARGO-EXTRA: тяга и времена сглаживания берутся из настроек корпуса.
         /// </summary>
         private void ApplyShipClass()
         {
-            // Пресеты основаны на параметрах пользователя (скриншот 11.04.2026)
-            // Medium = текущие значения пользователя (баланс)
-            switch (shipFlightClass)
+            windExposure = shipFlightClass switch
             {
-                case ShipFlightClass.Light:
-                    // Лёгкий: маневренный, быстрый, слабый
-                    yawSmoothTime = 0.25f;
-                    pitchSmoothTime = 0.6f;
-                    liftSmoothTime = 0.8f;
-                    thrustSmoothTime = 0.2f;
-                    yawDecayTime = 0.8f;
-                    windExposure = 1.2f;
-                    if (_rb != null) _rb.mass = massLight * massMultiplier;
-                    break;
-
-                case ShipFlightClass.Medium:
-                    // Средний: баланс (параметры пользователя)
-                    yawSmoothTime = 0.3f;
-                    pitchSmoothTime = 0.7f;
-                    liftSmoothTime = 1.0f;
-                    thrustSmoothTime = 0.3f;
-                    yawDecayTime = 1.0f;
-                    windExposure = 1.0f;
-                    if (_rb != null) _rb.mass = massMedium * massMultiplier;
-                    break;
-
-                case ShipFlightClass.Heavy:
-                    // Тяжёлый: медленный, устойчивый, мощный
-                    yawSmoothTime = 0.5f;
-                    pitchSmoothTime = 0.9f;
-                    liftSmoothTime = 1.2f;
-                    thrustSmoothTime = 0.4f;
-                    yawDecayTime = 1.5f;
-                    windExposure = 0.7f;
-                    if (_rb != null) _rb.mass = massHeavy * massMultiplier;
-                    break;
-
-                case ShipFlightClass.HeavyII:
-                    // Тяжёлый II: очень медленный, очень устойчивый
-                    yawSmoothTime = 0.7f;
-                    pitchSmoothTime = 1.1f;
-                    liftSmoothTime = 1.5f;
-                    thrustSmoothTime = 0.5f;
-                    yawDecayTime = 2.0f;
-                    windExposure = 0.5f;
-                    if (_rb != null) _rb.mass = massHeavyII * massMultiplier;
-                    break;
-            }
-
-            // Обновить Rigidbody если есть
+                ShipFlightClass.Light => 1.2f, ShipFlightClass.Heavy => 0.7f, ShipFlightClass.HeavyII => 0.5f, _ => 1f
+            };
             if (_rb != null)
             {
-                _rb.linearDamping = linearDrag;
+                _rb.mass = ConfiguredMassKg;
+                _rb.linearDamping = _pilots.Count > 0 && IsServer ? linearDrag / HandlingTimeScale : linearDrag;
                 _rb.angularDamping = angularDrag;
             }
 
@@ -873,6 +864,10 @@ namespace ProjectC.Player
         public override void OnNetworkDespawn()
         {
             Coordinates.State.ResetLifetime();
+            if (IsServer && _pilots.Count > 0 && _rb != null) _rb.linearDamping = _unpilotedDamping;
+            _pilots.Clear();
+            ClearCoordinateInput();
+            ResetHelmDrive();
             // T-PERF-opt: удаление из статического реестра SplineWindZone
             SplineWindZone.AllShips.Remove(this);
 
@@ -1399,53 +1394,39 @@ namespace ProjectC.Player
 
             if (!IsServer) return;
 
-            // ENGINE-STATE: если двигатель выключен И нет NPC-пилота.
-            // Если пилотов нет — чистый return (корабль падает сам).
-            // Если пилоты есть — обнуляем ввод, antiGravity будет пропущен.
-            if (!_engineRunning && !_hasNpcPilot)
+            if (_pilots.Count == 0 && (_hasNpcPilot || !_engineRunning))
             {
-                if (_pilots.Count == 0) return;
-                // Пилоты есть, но двигатель выключен — обнуляем ввод.
-                // antiGravity пропускается в ApplyAntiGravity().
+                _serverStepInput = default;
+                _serverStepCount = 0;
+                return;
             }
 
-            // M3.2: если NPC-pilot активен и нет пилотов-игроков — вся физика через NavTick.
-            // ShipController.ApplyServerInput -> SmoothDamp -> AddTorque(ForceMode.Force)
-            // НЕ работает для mass=2000 (torque=Н⋅м, angular accel ~0.02°/с²).
-            // NavTick управляет Rigidbody напрямую: MoveRotation + linearVelocity.
-            if (_hasNpcPilot && _pilots.Count == 0) return;
-
-            // IDLE: двигатель включён, пилотов нет, NPC нет — корабль завис.
-            // antiGravity работает, idle топливо тратится, ветер применяется.
-            bool isIdle = _engineRunning && _pilots.Count == 0 && !_hasNpcPilot;
-
+            bool isIdle = _pilots.Count == 0;
             float dt = Time.fixedDeltaTime;
-
-            // 1. Усредняем ввод от всех пилотов
-            // T-SHIP-FIX01: roll/meziy/refuel — тоже средние от пилотов, не клавиатура хоста.
-            int n = Mathf.Max(1, _inputCount);
-            float avgThrust = isIdle ? 0f : _sumThrust / n;
-            float avgYaw = isIdle ? 0f : _sumYaw / n;
-            float avgPitch = isIdle ? 0f : _sumPitch / n;
-            float avgVertical = isIdle ? 0f : _sumVertical / n;
-            float avgRoll = isIdle ? 0f : _sumRoll / n;
-            float avgMeziyPitch = isIdle ? 0f : _sumMeziyPitch / n;
-            float avgMeziyRoll = isIdle ? 0f : _sumMeziyRoll / n;
-            float avgMeziyYaw = isIdle ? 0f : _sumMeziyYaw / n;
-            float avgMeziyThrust = isIdle ? 0f : _sumMeziyThrust / n;
-            bool anyBoost = isIdle ? false : _boostCount > 0;
-            bool anyRefuel = isIdle ? false : _refuelCount > 0;
-
-            // Если двигатель выключен — обнуляем ввод принудительно
-            if (!_engineRunning && !_hasNpcPilot)
+            HelmInput input = _serverStepInput;
+            int count = _serverStepCount;
+            _serverStepInput = default;
+            _serverStepCount = 0;
+            double now = Time.unscaledTimeAsDouble;
+            foreach (var sample in _pilotInputs.Values)
             {
-                avgThrust = 0f; avgYaw = 0f; avgPitch = 0f; avgVertical = 0f; anyBoost = false;
-                avgRoll = 0f; avgMeziyPitch = 0f; avgMeziyRoll = 0f; avgMeziyYaw = 0f; avgMeziyThrust = 0f;
-                anyRefuel = false;
+                if (now - sample.receivedAt > HelmTimeoutSeconds) continue;
+                input.Add(sample);
+                count++;
             }
+            bool motionAvailable = !IsDocked && !_rb.isKinematic;
+            float weight = motionAvailable && !isIdle && _engineRunning && count > 0 ? 1f / count : 0f;
+            float avgThrust = input.motion.x * weight, avgYaw = input.motion.y * weight;
+            float avgPitch = input.motion.z * weight, avgVertical = input.motion.w * weight;
+            float avgRoll = input.attitude.x * weight, avgMeziyPitch = input.attitude.y * weight;
+            float avgMeziyRoll = input.attitude.z * weight, avgMeziyYaw = input.attitude.w * weight;
+            float avgMeziyThrust = input.jetThrust * weight;
+            bool anyRefuel = weight > 0f && input.refuel;
 
             // 1.5. Применяем модификаторы модулей (Сессия 4)
             ApplyModuleModifiers();
+            if (!_driveMods.hasRoll) avgRoll = 0f;
+            if (!_driveMods.hasPitch) avgPitch = 0f;
 
             // 1.6. Обновить между состояния (Сессия 5_2 -- continuous mode)
             if (meziyActivator != null)
@@ -1462,7 +1443,6 @@ namespace ProjectC.Player
                 avgYaw = 0f;
                 avgPitch = 0f;
                 avgVertical = 0f;
-                anyBoost = false;
                 avgRoll = 0f; avgMeziyPitch = 0f; avgMeziyRoll = 0f; avgMeziyYaw = 0f; avgMeziyThrust = 0f;
                 anyRefuel = false;
 
@@ -1516,7 +1496,7 @@ namespace ProjectC.Player
             //   MODULE_MEZIY_ROLL:   Z (крен влево, dir=-1), X (крен вправо, dir=+1)
             //   MODULE_MEZIY_YAW:    Shift+A (влево), Shift+D (вправо)
             //   MODULE_MEZIY_THRUST: Shift+W (ускорение), Shift+S (торможение) — если будет добавлен
-            if (meziyActivator != null && !engineStalled && fuelSystem != null && fuelSystem.CurrentFuel >= 5f)
+            if (meziyActivator != null && weight > 0f && !engineStalled && fuelSystem != null && fuelSystem.CurrentFuel >= 5f)
             {
                 // T-SHIP-FIX01: интенты — средние от пилотов (был опрос клавиатуры хоста).
 
@@ -1573,115 +1553,41 @@ namespace ProjectC.Player
                 meziyActivator.Deactivate("MODULE_MEZIY_THRUST");
             }
 
-            // 1.9. Определяем hasInput переменные заранее (для fuel check и таймера)
-            bool hasYawInputCheck = Mathf.Abs(avgYaw) > 0.01f;
-            bool hasPitchInputCheck = Mathf.Abs(avgPitch) > 0.01f;
-            bool hasRollInputCheck = false;
-            if (_rollUnlocked && !engineStalled)
-            {
-                hasRollInputCheck = Mathf.Abs(avgRoll) > 0.01f;
-            }
-
-            // Расход/регенерация топлива (Сессия 5)
-            // Топливо тратится от ВСЕХ действий: thrust, yaw, pitch, lift, roll
             if (fuelSystem != null)
             {
-                bool hasAnyAction = Mathf.Abs(avgThrust) > 0.01f
-                    || hasYawInputCheck || hasPitchInputCheck
-                    || Mathf.Abs(avgVertical) > 0.01f
-                    || hasRollInputCheck;
-
-                if (engineStalled || !hasAnyAction)
-                {
-                    // Нет ввода — регенерация
-                    fuelSystem.RegenFuel(dt);
-                }
-                else
-                {
-                    // Есть ввод — расход (сумма всех действий)
-                    float totalActivity = Mathf.Abs(avgThrust)
-                        + Mathf.Abs(avgYaw) + Mathf.Abs(avgPitch)
-                        + Mathf.Abs(avgVertical);
-                    // Нормализуем: 4 канала → множитель ~0.25 чтобы базовый расход при full thrust
-                    float activityFactor = Mathf.Clamp01(totalActivity * 0.25f);
-                    fuelSystem.ConsumeFuelPerSecond(dt, activityFactor);
-                }
+                float activity = Mathf.Abs(avgThrust) + Mathf.Abs(avgYaw) + Mathf.Abs(avgPitch) + Mathf.Abs(avgVertical) + Mathf.Abs(avgRoll);
+                if (engineStalled || activity < 0.01f) fuelSystem.RegenFuel(dt);
+                else fuelSystem.ConsumeFuelPerSecond(dt, Mathf.Clamp01(activity * 0.25f));
             }
 
             // T-HULL: если корпус сломан — множитель скоростей
             float hullSpeedMult = _hullBroken ? _hull.Config.brokenSpeedMultiplier : 1f;
 
-            // 2. Smooth thrust ramp-up (0.3s до полной тяги)
-            // thrustPenalty применяется при дозаправке отдельно в ClampVelocity
-            float targetThrust = avgThrust * thrustForce * _moduleThrustMult * hullSpeedMult;
-            _currentThrust = Mathf.SmoothDamp(_currentThrust, targetThrust, ref _thrustVelocitySmooth, thrustSmoothTime);
-
-            // 3. Smooth yaw с затуханием (0.6s smooth, 1.0s decay)
-            float targetYawRate = avgYaw * yawForce * _moduleYawMult * hullSpeedMult;
-            bool hasYawInput = Mathf.Abs(avgYaw) > 0.01f;
-            _currentYawRate = hasYawInput
-                ? Mathf.SmoothDamp(_currentYawRate, targetYawRate, ref _yawVelocitySmooth, yawSmoothTime)
-                : Mathf.SmoothDamp(_currentYawRate, 0f, ref _yawVelocitySmooth, yawDecayTime);
-
-            // 4. Smooth pitch с затуханием (0.7s smooth, 0.8s decay)
-            float targetPitchRate = avgPitch * pitchForce * _modulePitchMult * hullSpeedMult;
-            bool hasPitchInput = Mathf.Abs(avgPitch) > 0.01f;
-            _currentPitchRate = hasPitchInput
-                ? Mathf.SmoothDamp(_currentPitchRate, targetPitchRate, ref _pitchVelocitySmooth, pitchSmoothTime)
-                : Mathf.SmoothDamp(_currentPitchRate, 0f, ref _pitchVelocitySmooth, pitchDecayTime);
-
-            // 5. Smooth lift (очень медленно, 1.0s)
-            float targetLift = avgVertical * verticalForce * _moduleLiftMult * hullSpeedMult;
-            _currentLiftForce = Mathf.SmoothDamp(_currentLiftForce, targetLift, ref _liftVelocitySmooth, liftSmoothTime);
-            // Clamp к максимальной скорости лифта (Сессия 2: используем активный коридор)
-            float maxLiftSpeed = (_activeCorridor != null && _activeCorridor.isGlobal) ? 2.5f : 2.0f;
-            float maxLiftForce = maxLiftSpeed * _rb.mass * Mathf.Abs(Physics.gravity.y);
-            _currentLiftForce = Mathf.Clamp(_currentLiftForce, -maxLiftForce, maxLiftForce);
-
-            // 5.5. Roll (T-SHIP-FIX01: интент Z/C от пилотов) -- непрерывный крен
-            float rollForce = _rb.mass * 0.2f * _moduleRollMult;  // 200 для Medium * roll modifier
-            bool hasRollInput = false;
-            if (!engineStalled)
-            {
-                hasRollInput = Mathf.Abs(avgRoll) > 0.01f;
-                float targetRollRate = avgRoll * rollForce;
-                _currentRollRate = hasRollInput
-                    ? Mathf.SmoothDamp(_currentRollRate, targetRollRate, ref _rollVelocitySmooth, 0.4f)
-                    : Mathf.SmoothDamp(_currentRollRate, 0f, ref _rollVelocitySmooth, 0.8f);
-            }
-            else
-            {
-                // Roll заблокирован -- затухаем к 0
-                _currentRollRate = Mathf.SmoothDamp(_currentRollRate, 0f, ref _rollVelocitySmooth, 0.5f);
-            }
-
-            // 6. Обновляем таймер отсутствия ввода
-            bool hasAnyInput = Mathf.Abs(avgThrust) > 0.01f || hasYawInput || hasPitchInput || Mathf.Abs(avgVertical) > 0.01f || hasRollInput;
-            if (hasAnyInput)
-            {
-                _noInputTimer = 0f;
-            }
-            else
-            {
-                _noInputTimer += dt;
-            }
-
-            // 7. Сессия 2: Валидация высоты и применение эффектов
             ValidateAndApplyAltitudeEffects(dt);
+            Vector3 jets = ApplyMeziyEffects(dt);
+            bool powered = motionAvailable && _engineRunning && !engineStalled && !_frozenByNoPilot;
+            if (powered)
+            {
+                float timeScale = HandlingTimeScale;
+                float targetThrust = avgThrust * thrustForce * _driveMods.thrust * hullSpeedMult / timeScale;
+                _currentThrust = Mathf.SmoothDamp(_currentThrust, targetThrust, ref _thrustVelocitySmooth, thrustSmoothTime);
+                ApplyThrustForce(_currentThrust * _currentDegradationModifiers.thrust);
 
-            // 8. Применяем силы (с учётом деградации если есть)
-            ApplyThrustForce(_currentThrust * _currentDegradationModifiers.thrust);
+                float targetLift = avgVertical * verticalForce * _driveMods.lift * hullSpeedMult / timeScale;
+                _currentLiftForce = Mathf.SmoothDamp(_currentLiftForce, targetLift, ref _liftVelocitySmooth, liftSmoothTime);
+                ApplyLiftForce(_currentLiftForce * _currentDegradationModifiers.vertical, dt);
+
+                float yaw = (avgYaw * HelmYawRate * _driveMods.yaw + jets.y / timeScale) * _currentDegradationModifiers.yaw;
+                float pitch = (-avgPitch * pitchForce * _driveMods.pitch + jets.x) * _currentDegradationModifiers.pitch / timeScale;
+                float roll = (-avgRoll * 16f * _driveMods.roll + jets.z) / timeScale;
+                ApplyHelmRotation(yaw * hullSpeedMult, pitch * hullSpeedMult, roll * hullSpeedMult, timeScale, dt);
+            }
+            else
+            {
+                ResetHelmDrive();
+            }
+            if (!motionAvailable) return;
             ApplyAntiGravity();
-            ApplyLiftForce(_currentLiftForce * _currentDegradationModifiers.vertical);
-            ApplyRotation(_currentYawRate * _currentDegradationModifiers.yaw,
-                _currentPitchRate * _currentDegradationModifiers.pitch, _currentRollRate);
-
-            // 9. Стабилизация (если нет ввода 0.5s+)
-            if (autoStabilize && _noInputTimer > 0.5f)
-                ApplyStabilization();
-
-            // 9.5. Применить мезиевые эффекты (Сессия 5)
-            ApplyMeziyEffects(dt);
 
             // 9.6. Ветер (Сессия 3)
             // T-PLAYER-PERSIST: frozen = ветер не применяется
@@ -1706,13 +1612,6 @@ namespace ProjectC.Player
                     _rb.angularVelocity = Vector3.zero;
             }
 
-            // 11. Ограничение угла тангажа
-            ClampPitchAngle();
-
-            // 12. Сброс буфера ввода
-            _sumThrust = 0; _sumYaw = 0; _sumPitch = 0; _sumVertical = 0;
-            _sumRoll = 0; _sumMeziyPitch = 0; _sumMeziyRoll = 0; _sumMeziyYaw = 0; _sumMeziyThrust = 0;
-            _boostCount = 0; _refuelCount = 0; _inputCount = 0;
         }
 
         /// <summary>
@@ -1731,18 +1630,9 @@ namespace ProjectC.Player
                     // дёрнуть RPC напрямую через модифицированный клиент.
                     if (_netIsDocked.Value) return;
 
-                    _sumThrust += Mathf.Clamp(thrust, -1f, 1f);
-                    _sumYaw += Mathf.Clamp(yaw, -1f, 1f);
-                    _sumPitch += Mathf.Clamp(pitch, -1f, 1f);
-                    _sumVertical += Mathf.Clamp(vertical, -1f, 1f);
-                    _sumRoll += Mathf.Clamp(roll, -1f, 1f);
-                    _sumMeziyPitch += Mathf.Clamp(meziyPitch, -1f, 1f);
-                    _sumMeziyRoll += Mathf.Clamp(meziyRoll, -1f, 1f);
-                    _sumMeziyYaw += Mathf.Clamp(meziyYaw, -1f, 1f);
-                    _sumMeziyThrust += Mathf.Clamp(meziyThrust, -1f, 1f);
-                    if (boost) _boostCount++;
-                    if (refuel) _refuelCount++;
-                    _inputCount++;
+                    if (!_engineRunning) return;
+                    _pilotInputs[rpcParams.Receive.SenderClientId] = new HelmInput(thrust, yaw, pitch, vertical, boost,
+                        roll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel);
                 }
 
                 public void SendShipInput(float thrust, float yaw, float pitch, float vertical, bool boost,
@@ -1757,6 +1647,10 @@ namespace ProjectC.Player
                     // Игрок должен сначала через T → CommPanel → "Отстыковка" → одобрение,
                     // чтобы снять флаг IsDocked (см. AUDIT_AND_REFACTOR.md §1.3).
                     if (_netIsDocked.Value) return;
+                    var sample = new HelmInput(thrust, yaw, pitch, vertical, boost, roll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel);
+                    if (sample.receivedAt < _nextHelmHeartbeat && sample.SameControls(_lastSentHelm)) return;
+                    _lastSentHelm = sample;
+                    _nextHelmHeartbeat = sample.receivedAt + HelmHeartbeatSeconds;
                     SubmitShipInputRpc(thrust, yaw, pitch, vertical, boost,
                         roll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel);
                 }
@@ -1779,75 +1673,60 @@ namespace ProjectC.Player
             if (_frozenByNoPilot) return;
             if (antiGravity <= 0f) return;
             // ENGINE-STATE: без двигателя (и без NPC) — не компенсируем гравитацию
-            if (!_engineRunning && !_hasNpcPilot) return;
+            if (!_engineRunning) return;
             float gravityCompensation = _rb.mass * Mathf.Abs(Physics.gravity.y) * antiGravity;
             _rb.AddForce(Vector3.up * gravityCompensation, ForceMode.Force);
         }
 
-        private void ApplyLiftForce(float currentLiftForce)
+        private void ApplyLiftForce(float force, float dt)
         {
-            if (Mathf.Abs(currentLiftForce) < 0.01f) return;
-            _rb.AddForce(Vector3.up * currentLiftForce, ForceMode.Force);
+            if (Mathf.Abs(force) < 0.01f) return;
+            float direction = Mathf.Sign(force);
+            float liftLimit = _activeCorridor != null && _activeCorridor.isGlobal ? 2.5f : 2f;
+            float headroom = Mathf.Max(0f, liftLimit - direction * _rb.linearVelocity.y);
+            float allowedForce = _rb.mass * headroom / dt;
+            _rb.AddForce(Vector3.up * (direction * Mathf.Min(Mathf.Abs(force), allowedForce)), ForceMode.Force);
         }
 
-        private void ApplyRotation(float yawRate, float pitchRate, float rollRate)
+        private void ResetHelmDrive()
         {
-            if (Mathf.Abs(yawRate) > 0.01f)
-                _rb.AddTorque(Vector3.up * yawRate, ForceMode.Force);
-
-            if (Mathf.Abs(pitchRate) > 0.01f)
-                _rb.AddTorque(transform.right * -pitchRate, ForceMode.Force);
-
-            // Roll: применяем по локальной оси forward
-            if (Mathf.Abs(rollRate) > 0.01f)
-                _rb.AddTorque(transform.forward * rollRate, ForceMode.Force);
+            _currentThrust = _currentLiftForce = _currentYawRate = _currentPitchRate = _currentRollRate = 0f;
+            _thrustVelocitySmooth = _liftVelocitySmooth = _yawVelocitySmooth = _pitchVelocitySmooth = _rollVelocitySmooth = 0f;
+            if (_meziyActive && meziyActivator != null)
+            {
+                meziyActivator.Deactivate("MODULE_MEZIY_PITCH");
+                meziyActivator.Deactivate("MODULE_MEZIY_ROLL");
+                meziyActivator.Deactivate("MODULE_MEZIY_YAW");
+                meziyActivator.Deactivate("MODULE_MEZIY_THRUST");
+                if (meziyVisual != null) meziyVisual.Deactivate();
+                _meziyActive = false;
+            }
         }
 
-        private void ApplyStabilization()
+        private void ApplyHelmRotation(float yaw, float pitch, float roll, float timeScale, float dt)
         {
-            // Получаем текущие углы в диапазоне [-180, 180]
-            float currentPitch = GetNormalizedPitch();
-            float currentRoll = GetNormalizedRoll();
-
-            // Ошибка (отклонение от горизонта)
-            float pitchError = currentPitch;  // desired = 0
-            float rollError = currentRoll;    // desired = 0
-
-            // MODULE_ROLL: если крен разблокирован, уменьшить стабилизацию крена
-            float effectiveRollStabForce = _rollUnlocked ? rollStabForce * 0.3f : rollStabForce;
-
-            // PI-подобный контроллер: возврат к горизонту за ~3с
-            Vector3 stabilizationTorque = new Vector3(
-                -pitchError * pitchStabForce,   // pitch к 0
-                0f,                              // yaw НЕ стабилизируется
-                -rollError * effectiveRollStabForce      // roll к 0 (мягче если разблокирован)
-            );
-
-            _rb.AddTorque(stabilizationTorque, ForceMode.Force);
+            Quaternion pose = _rb.rotation;
+            Vector3 angles = pose.eulerAngles;
+            float pitchAngle = Mathf.DeltaAngle(0f, angles.x);
+            float rollAngle = Mathf.DeltaAngle(0f, angles.z);
+            if (autoStabilize)
+            {
+                if (Mathf.Abs(pitch) < 0.001f) pitch = Mathf.Clamp(-pitchAngle, -pitchStabForce, pitchStabForce) / timeScale;
+                if (Mathf.Abs(roll) < 0.001f) roll = Mathf.Clamp(-rollAngle, -rollStabForce, rollStabForce) / timeScale;
+            }
+            _currentYawRate = Mathf.SmoothDamp(_currentYawRate, yaw, ref _yawVelocitySmooth,
+                (Mathf.Abs(yaw) > 0.001f ? yawSmoothTime : yawDecayTime) * timeScale);
+            _currentPitchRate = Mathf.SmoothDamp(_currentPitchRate, pitch, ref _pitchVelocitySmooth,
+                (Mathf.Abs(pitch) > 0.001f ? pitchSmoothTime : pitchDecayTime) * timeScale);
+            _currentRollRate = Mathf.SmoothDamp(_currentRollRate, roll, ref _rollVelocitySmooth, 0.4f * timeScale);
+            float limit = Mathf.Abs(maxPitchAngle);
+            float limitedPitch = Mathf.Clamp(_currentPitchRate, -limit - pitchAngle, limit - pitchAngle);
+            Vector3 targetRate = (Vector3.up * _currentYawRate + pose * new Vector3(limitedPitch, 0f, _currentRollRate)) * Mathf.Deg2Rad;
+            float damping = _rb.angularDamping;
+            float retention = Mathf.Max(0.1f, 1f - damping * dt);
+            Vector3 acceleration = targetRate * (damping / retention) + (targetRate - _rb.angularVelocity) / Mathf.Max(0.25f, dt);
+            if (acceleration.sqrMagnitude > 1e-8f) _rb.AddTorque(acceleration, ForceMode.Acceleration);
         }
-
-        /// <summary>
-        /// Получить угол тангажа в диапазоне [-180, 180]
-        /// </summary>
-        private float GetNormalizedPitch()
-        {
-            float angle = transform.eulerAngles.x;
-            if (angle > 180f) angle -= 360f;
-            return angle;
-        }
-
-        /// <summary>
-        /// Получить угол крена в диапазоне [-180, 180]
-        /// </summary>
-        private float GetNormalizedRoll()
-        {
-            float angle = transform.eulerAngles.z;
-            if (angle > 180f) angle -= 360f;
-            return angle;
-        }
-
-        private bool HasNoInput(float t, float y, float p, float v) =>
-            Mathf.Abs(t) < 0.01f && Mathf.Abs(y) < 0.01f && Mathf.Abs(p) < 0.01f && Mathf.Abs(v) < 0.01f;
 
         /// <summary>
         /// Сессия 4: Инициализация системы модулей.
@@ -1868,94 +1747,27 @@ namespace ProjectC.Player
         /// </summary>
         private void ApplyModuleModifiers()
         {
-            // Сбросить roll unlock каждый кадр (пересчитывается из слотов)
-            _rollUnlocked = false;
-
-            if (moduleManager != null)
-            {
-                _moduleThrustMult = moduleManager.GetThrustMultiplier();
-                _moduleYawMult = moduleManager.GetYawMultiplier();
-                _modulePitchMult = moduleManager.GetPitchMultiplier();
-                _moduleRollMult = moduleManager.GetRollMultiplier();
-                _moduleLiftMult = moduleManager.GetLiftMultiplier();
-                _moduleMaxSpeedMod = moduleManager.GetMaxSpeedModifier();
-                _moduleWindExposureMod = moduleManager.GetWindExposureModifier();
-
-                // Сессия 5_3: пассивные мезиевые эффекты (умножаются поверх обычных модульных множителей)
-                // Сессия 5_4: добавлен Thrust
-                if (meziyActivator != null)
-                {
-                    _modulePitchMult *= meziyActivator.GetPassiveModifier(MeziyAxis.Pitch);
-                    _moduleRollMult *= meziyActivator.GetPassiveModifier(MeziyAxis.Roll);
-                    _moduleYawMult *= meziyActivator.GetPassiveModifier(MeziyAxis.Yaw);
-                    _moduleThrustMult *= meziyActivator.GetPassiveModifier(MeziyAxis.Thrust);
-                }
-
-                // Проверить MODULE_ROLL для разблокировки крена
-                CheckRollUnlock();
-            }
-            else
-            {
-                // Если менеджера нет — базовые значения
-                _moduleThrustMult = 1f;
-                _moduleYawMult = 1f;
-                _modulePitchMult = 1f;
-                _moduleRollMult = 1f;
-                _moduleLiftMult = 1f;
-                _moduleMaxSpeedMod = 0f;
-                _moduleWindExposureMod = 0f;
-            }
-        }
-
-        /// <summary>
-        /// Сессия 5: Проверить установлен ли MODULE_ROLL.
-        /// Если да — разблокировать крен.
-        /// </summary>
-        private void CheckRollUnlock()
-        {
-            if (moduleManager == null) return;
-
-            foreach (var slot in moduleManager.slots)
-            {
-                if (slot != null && slot.isOccupied && slot.installedModule.moduleId == "MODULE_ROLL")
-                {
-                    _rollUnlocked = true;
-                    return;
-                }
-            }
+            _driveMods = moduleManager != null ? moduleManager.GetFlightModifiers() : ShipModuleManager.FlightModifiers.Neutral;
+            if (moduleManager == null || meziyActivator == null) return;
+            _driveMods.pitch *= meziyActivator.GetPassiveModifier(MeziyAxis.Pitch);
+            _driveMods.roll *= meziyActivator.GetPassiveModifier(MeziyAxis.Roll);
+            _driveMods.yaw *= meziyActivator.GetPassiveModifier(MeziyAxis.Yaw);
+            _driveMods.thrust *= meziyActivator.GetPassiveModifier(MeziyAxis.Thrust);
         }
 
         private void ClampVelocity(bool isRefueling = false)
         {
             // Базовая maxSpeed + модификатор от модулей
-            float effectiveMaxSpeed = (maxSpeed + _moduleMaxSpeedMod) * (_hullBroken ? _hull.Config.brokenSpeedMultiplier : 1f);
+            float effectiveMaxSpeed = (maxSpeed + _driveMods.maxSpeedBonus) * (_hullBroken ? _hull.Config.brokenSpeedMultiplier : 1f);
 
             // Штраф к скорости при атмосферной дозаправке
             if (isRefueling && fuelSystem != null)
                 effectiveMaxSpeed *= fuelSystem.speedPenaltyMult;
 
-            if (_rb.linearVelocity.magnitude > effectiveMaxSpeed)
-                _rb.linearVelocity = _rb.linearVelocity.normalized * effectiveMaxSpeed;
-        }
-
-        /// <summary>
-        /// Ограничить угол тангажа ±maxPitchAngle
-        /// </summary>
-        private void ClampPitchAngle()
-        {
-            float currentPitch = GetNormalizedPitch();
-
-            if (currentPitch > maxPitchAngle)
-            {
-                // "Отталкиваем" нос вниз
-                float correction = (currentPitch - maxPitchAngle) * 10f;
-                _rb.AddTorque(transform.right * correction, ForceMode.Force);
-            }
-            else if (currentPitch < -maxPitchAngle)
-            {
-                float correction = (currentPitch + maxPitchAngle) * 10f;
-                _rb.AddTorque(transform.right * correction, ForceMode.Force);
-            }
+            effectiveMaxSpeed = Mathf.Max(0f, effectiveMaxSpeed);
+            Vector3 velocity = _rb.linearVelocity;
+            if (velocity.sqrMagnitude > effectiveMaxSpeed * effectiveMaxSpeed)
+                _rb.linearVelocity = Vector3.ClampMagnitude(velocity, effectiveMaxSpeed);
         }
 
         /// <summary>
@@ -2151,7 +1963,12 @@ namespace ProjectC.Player
                 Debug.LogWarning($"[ShipController:{name}] AddPilotRpc denied: sender={rpcParams.Receive.SenderClientId} is not server (client={clientId})");
                 return;
             }
-            _pilots.Add(clientId);
+            if (_pilots.Add(clientId) && _pilots.Count == 1 && IsServer && _rb != null)
+            {
+                _unpilotedDamping = _rb.linearDamping;
+                _rb.linearDamping = linearDrag / HandlingTimeScale;
+            }
+            _nextHelmHeartbeat = 0d;
             _frozenByNoPilot = false; // T-PLAYER-PERSIST: разморозка
             enabled = true;
         }
@@ -2179,7 +1996,13 @@ namespace ProjectC.Player
                 Debug.LogWarning($"[ShipController:{name}] RemovePilotRpc denied: sender={rpcParams.Receive.SenderClientId} is not server (client={clientId})");
                 return;
             }
-            _pilots.Remove(clientId);
+            _pilotInputs.Remove(clientId);
+            if (_pilots.Remove(clientId) && _pilots.Count == 0)
+            {
+                if (IsServer && _rb != null) _rb.linearDamping = _unpilotedDamping;
+                ClearCoordinateInput();
+                ResetHelmDrive();
+            }
 
             // T-PLAYER-PERSIST: если пилотов не осталось и двигатель включён — заморозка
             if (_pilots.Count == 0 && _engineRunning && !_hasNpcPilot && !_frozenByNoPilot)
@@ -2190,11 +2013,6 @@ namespace ProjectC.Player
                     _rb.angularVelocity = Vector3.zero;
                 }
                 _frozenByNoPilot = true;
-
-                // Сбросить накопленный ввод
-                _sumThrust = 0; _sumYaw = 0; _sumPitch = 0; _sumVertical = 0;
-                _sumRoll = 0; _sumMeziyPitch = 0; _sumMeziyRoll = 0; _sumMeziyYaw = 0; _sumMeziyThrust = 0;
-                _boostCount = 0; _refuelCount = 0; _inputCount = 0;
 
                 if (_debugLog)
                     Debug.Log($"[ShipController:{name}] Frozen by no pilot. Engine ON, fuel/wind suspended.");
@@ -2211,9 +2029,8 @@ namespace ProjectC.Player
             if (_frozenByNoPilot) return; // уже frozen
 
             _frozenByNoPilot = true;
-            _sumThrust = 0; _sumYaw = 0; _sumPitch = 0; _sumVertical = 0;
-            _sumRoll = 0; _sumMeziyPitch = 0; _sumMeziyRoll = 0; _sumMeziyYaw = 0; _sumMeziyThrust = 0;
-            _boostCount = 0; _refuelCount = 0; _inputCount = 0;
+            ClearCoordinateInput();
+            ResetHelmDrive();
 
             if (_rb != null && !_rb.isKinematic)
             {
@@ -2232,15 +2049,15 @@ namespace ProjectC.Player
         /// - Активный выхлоп: torque + расход топлива + частицы
         /// - Перегрев: частицы ВЫКЛ, torque ВЫКЛ, кулдаун
         /// </summary>
-        private void ApplyMeziyEffects(float dt)
+        private Vector3 ApplyMeziyEffects(float dt)
         {
-            if (meziyActivator == null) return;
+            if (meziyActivator == null) return Vector3.zero;
 
             // Расход топлива для активных модулей (пассивные НЕ расходуют)
             meziyActivator.ConsumeFuelForActiveModules(dt);
 
             _meziyActive = false;
-            _activeMeziyTorque = Vector3.zero;
+            Vector3 rates = Vector3.zero;
             float meziyThrustForce = 0f;
 
             var allStates = meziyActivator.GetActiveStates();
@@ -2263,15 +2080,15 @@ namespace ProjectC.Player
                 switch (moduleId)
                 {
                     case "MODULE_MEZIY_PITCH":
-                        _activeMeziyTorque += transform.right * module.meziyForce * dir * _currentDegradationModifiers.pitch;
+                        rates.x += module.meziyTurnRateDegPerSecond * dir;
                         break;
 
                     case "MODULE_MEZIY_ROLL":
-                        _activeMeziyTorque += transform.forward * module.meziyForce * dir;
+                        rates.z -= module.meziyTurnRateDegPerSecond * dir;
                         break;
 
                     case "MODULE_MEZIY_YAW":
-                        _activeMeziyTorque += Vector3.up * module.meziyForce * dir * _currentDegradationModifiers.yaw;
+                        rates.y += module.meziyTurnRateDegPerSecond * dir;
                         break;
 
                     case "MODULE_MEZIY_THRUST":
@@ -2283,16 +2100,10 @@ namespace ProjectC.Player
                 }
             }
 
-            // Применить torque к Rigidbody
-            if (_activeMeziyTorque.sqrMagnitude > 0.01f)
-            {
-                _rb.AddTorque(_activeMeziyTorque, ForceMode.Force);
-            }
-
             // Применить meziy thrust boost (MODULE_MEZIY_THRUST)
             // T-SHIP-FIX05: без * dt — ForceMode.Force уже интегрирует за fixedDeltaTime
             // (как все остальные AddForce в файле). Было dt^2 — тяга слабее в ~50 раз.
-            if (Mathf.Abs(meziyThrustForce) > 0.01f)
+            if (Mathf.Abs(meziyThrustForce) > 0.01f && _engineRunning && !_rb.isKinematic && !IsDocked && !_frozenByNoPilot)
             {
                 _rb.AddForce(transform.forward * (meziyThrustForce * _currentDegradationModifiers.thrust), ForceMode.Force);
             }
@@ -2305,6 +2116,7 @@ namespace ProjectC.Player
                 else
                     meziyVisual.Deactivate();
             }
+            return rates;
         }
 
         // T-SHIP-FIX01: IsKeyDown/KeyCodeToKey/GetCurrentRollInput/GetCurrentPitchInput/GetCurrentYawInput
@@ -2413,7 +2225,7 @@ namespace ProjectC.Player
             }
 
             // Применить с учётом влияния и экспозиции (базовая + модификатор модулей)
-            float effectiveWindExposure = windExposure + _moduleWindExposureMod;
+            float effectiveWindExposure = windExposure + _driveMods.windExposureBonus;
             Vector3 windEffect = _currentWindForce * windInfluence * effectiveWindExposure;
             if (windEffect.sqrMagnitude > 0.01f)
             {
@@ -2465,7 +2277,7 @@ namespace ProjectC.Player
             _currentGlobalWindForce = Vector3.Lerp(_currentGlobalWindForce, targetForce, dt / decay);
 
             // Классовая экспозиция + модификатор модулей — те же множители, что и у WindZone.
-            float effectiveWindExposure = windExposure + _moduleWindExposureMod;
+            float effectiveWindExposure = windExposure + _driveMods.windExposureBonus;
             Vector3 windEffect = _currentGlobalWindForce * windInfluence * effectiveWindExposure;
 
             if (windEffect.sqrMagnitude > 0.01f)

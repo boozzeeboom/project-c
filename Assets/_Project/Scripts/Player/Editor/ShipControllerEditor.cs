@@ -39,15 +39,29 @@ namespace ProjectC.Player.Editor
             {
                 EditorGUI.indentLevel++;
                 DrawProp("shipFlightClass");
+                DrawProp("_handlingTimeOverride");
                 EditorGUILayout.Space(2);
 
                 EditorGUILayout.LabelField("Thrust", EditorStyles.boldLabel);
                 DrawProp("thrustForce");
+                float effectiveMass = ship.ConfiguredMassKg * ship.HandlingTimeScale;
+                var thrust = serializedObject.FindProperty("thrustForce");
+                if (effectiveMass > 0f)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    float acceleration = EditorGUILayout.FloatField("Полный газ, м/с²", thrust.floatValue / effectiveMass);
+                    if (EditorGUI.EndChangeCheck()) thrust.floatValue = Mathf.Max(0f, acceleration) * effectiveMass;
+                }
                 DrawProp("maxSpeed");
+                float drag = serializedObject.FindProperty("linearDrag").floatValue / ship.HandlingTimeScale;
+                string coast = drag > 0f ? $"{Mathf.Log(2f) / drag:F1} с" : "без затухания";
+                EditorGUILayout.HelpBox($"Корпус: {ship.ConfiguredMassKg / 1000f:F1} т · масштаб времени: {ship.HandlingTimeScale:F2}\n" +
+                    $"Накат до половины скорости: ≈ {coast} (без тяги, груза и ветра).", MessageType.Info);
                 EditorGUILayout.Space(2);
 
                 EditorGUILayout.LabelField("Rotation", EditorStyles.boldLabel);
-                DrawProp("yawForce");
+                DrawProp("_yawRateDegPerSecond");
+                EditorGUILayout.LabelField("Руль A/D, °/с", ship.HelmYawRate.ToString("F1"));
                 DrawProp("pitchForce");
                 EditorGUILayout.Space(2);
 

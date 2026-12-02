@@ -151,103 +151,40 @@ namespace ProjectC.Ship
             return success;
         }
 
-        /// <summary>
-        /// Получить суммарный множитель тяги от всех модулей.
-        /// </summary>
-        public float GetThrustMultiplier()
+        public struct FlightModifiers
         {
-            float mult = 1f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    mult *= slot.installedModule.thrustMultiplier;
-            }
-            return mult;
+            public float thrust, yaw, pitch, lift, roll, maxSpeedBonus, windExposureBonus;
+            public bool hasRoll, hasPitch;
+            public static FlightModifiers Neutral => new() { thrust = 1f, yaw = 1f, pitch = 1f, lift = 1f, roll = 1f };
         }
 
-        /// <summary>
-        /// Получить суммарный множитель рыскания от всех модулей.
-        /// </summary>
-        public float GetYawMultiplier()
+        public FlightModifiers GetFlightModifiers()
         {
-            float mult = 1f;
+            var result = FlightModifiers.Neutral;
             foreach (var slot in slots)
             {
-                if (slot.isOccupied)
-                    mult *= slot.installedModule.yawMultiplier;
+                var module = slot != null ? slot.installedModule : null;
+                if (module == null) continue;
+                result.thrust *= module.thrustMultiplier;
+                result.yaw *= module.yawMultiplier;
+                result.pitch *= module.pitchMultiplier;
+                result.lift *= module.liftMultiplier;
+                result.roll *= module.rollMultiplier;
+                result.maxSpeedBonus += module.maxSpeedModifier;
+                result.windExposureBonus += module.windExposureModifier;
+                result.hasRoll |= module.moduleId == "MODULE_ROLL";
+                result.hasPitch |= module.moduleId == "MODULE_PITCH_ENH";
             }
-            return mult;
+            return result;
         }
 
-        /// <summary>
-        /// Получить суммарный множитель тангажа от всех модулей.
-        /// </summary>
-        public float GetPitchMultiplier()
-        {
-            float mult = 1f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    mult *= slot.installedModule.pitchMultiplier;
-            }
-            return mult;
-        }
-
-        /// <summary>
-        /// Получить суммарный множитель лифта от всех модулей.
-        /// </summary>
-        public float GetLiftMultiplier()
-        {
-            float mult = 1f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    mult *= slot.installedModule.liftMultiplier;
-            }
-            return mult;
-        }
-
-        /// <summary>
-        /// Получить суммарный множитель крена от всех модулей.
-        /// </summary>
-        public float GetRollMultiplier()
-        {
-            float mult = 1f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    mult *= slot.installedModule.rollMultiplier;
-            }
-            return mult;
-        }
-
-        /// <summary>
-        /// Получить модификатор максимальной скорости от всех модулей.
-        /// </summary>
-        public float GetMaxSpeedModifier()
-        {
-            float modifier = 0f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    modifier += slot.installedModule.maxSpeedModifier;
-            }
-            return modifier;
-        }
-
-        /// <summary>
-        /// Получить модификатор экспозиции к ветру от всех модулей.
-        /// </summary>
-        public float GetWindExposureModifier()
-        {
-            float modifier = 0f;
-            foreach (var slot in slots)
-            {
-                if (slot.isOccupied)
-                    modifier += slot.installedModule.windExposureModifier;
-            }
-            return modifier;
-        }
+        public float GetThrustMultiplier() => GetFlightModifiers().thrust;
+        public float GetYawMultiplier() => GetFlightModifiers().yaw;
+        public float GetPitchMultiplier() => GetFlightModifiers().pitch;
+        public float GetLiftMultiplier() => GetFlightModifiers().lift;
+        public float GetRollMultiplier() => GetFlightModifiers().roll;
+        public float GetMaxSpeedModifier() => GetFlightModifiers().maxSpeedBonus;
+        public float GetWindExposureModifier() => GetFlightModifiers().windExposureBonus;
 
         // ========================================================
         // T-ALT02: Altitude Permit — снятие/поднятие пределов коридора

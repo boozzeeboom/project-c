@@ -80,7 +80,7 @@ namespace ProjectC.Editor
             public ShipFlightClass flightClass;
             public float thrustForce;
             public float maxSpeed;
-            public float yawForce;
+            public float yawRate;
             public float pitchForce;
             public float verticalForce;
             public float yawSmoothTime;
@@ -229,7 +229,7 @@ namespace ProjectC.Editor
                     var scSo = new SerializedObject(sc);
                     ReadFloat(scSo, "thrustForce",           ref entry.thrustForce);
                     ReadFloat(scSo, "maxSpeed",              ref entry.maxSpeed);
-                    ReadFloat(scSo, "yawForce",              ref entry.yawForce);
+                    entry.yawRate = sc.HelmYawRate;
                     ReadFloat(scSo, "pitchForce",            ref entry.pitchForce);
                     ReadFloat(scSo, "verticalForce",         ref entry.verticalForce);
                     ReadFloat(scSo, "yawSmoothTime",         ref entry.yawSmoothTime);
@@ -432,7 +432,7 @@ namespace ProjectC.Editor
             DrawColHeader(ref x, colClass, "Class",           SortColumn.Class);
             DrawColHeader(ref x, colVal,   "Thrust",         SortColumn.Thrust);
             DrawColHeader(ref x, colVal,   "MaxSpd",         SortColumn.MaxSpeed);
-            DrawColHeader(ref x, colVal,   "Yaw",            SortColumn.Yaw);
+            DrawColHeader(ref x, colVal,   "Yaw °/s",        SortColumn.Yaw);
             DrawColHeader(ref x, colVal,   "Pitch",          SortColumn.Pitch);
             DrawColHeader(ref x, colVal,   "Vert",           SortColumn.Vertical);
             DrawColHeader(ref x, colVal,   "Mass×",          SortColumn.MassMult);
@@ -462,7 +462,7 @@ namespace ProjectC.Editor
                 DrawCell(rowRect, ref x, colClass, ship.flightClass.ToString());
                 DrawCell(rowRect, ref x, colVal,   F(ship.thrustForce));
                 DrawCell(rowRect, ref x, colVal,   F(ship.maxSpeed));
-                DrawCell(rowRect, ref x, colVal,   F(ship.yawForce));
+                DrawCell(rowRect, ref x, colVal,   F(ship.yawRate));
                 DrawCell(rowRect, ref x, colVal,   F(ship.pitchForce));
                 DrawCell(rowRect, ref x, colVal,   F(ship.verticalForce));
                 DrawCell(rowRect, ref x, colVal,   F(ship.massMultiplier));
@@ -513,7 +513,7 @@ namespace ProjectC.Editor
                 case SortColumn.Class:   list.Sort((a,b) => dir * a.flightClass.CompareTo(b.flightClass)); break;
                 case SortColumn.Thrust:  list.Sort((a,b) => dir * a.thrustForce.CompareTo(b.thrustForce)); break;
                 case SortColumn.MaxSpeed: list.Sort((a,b) => dir * a.maxSpeed.CompareTo(b.maxSpeed)); break;
-                case SortColumn.Yaw:     list.Sort((a,b) => dir * a.yawForce.CompareTo(b.yawForce)); break;
+                case SortColumn.Yaw:     list.Sort((a,b) => dir * a.yawRate.CompareTo(b.yawRate)); break;
                 case SortColumn.Pitch:   list.Sort((a,b) => dir * a.pitchForce.CompareTo(b.pitchForce)); break;
                 case SortColumn.Vertical: list.Sort((a,b) => dir * a.verticalForce.CompareTo(b.verticalForce)); break;
                 case SortColumn.MassMult: list.Sort((a,b) => dir * a.massMultiplier.CompareTo(b.massMultiplier)); break;
@@ -731,8 +731,8 @@ namespace ProjectC.Editor
 
             BatchFloatRow("Thrust Force",          ref _batchThrust,         selectedShips, "ShipController", "thrustForce");
             BatchFloatRow("Max Speed",             ref _batchMaxSpeed,       selectedShips, "ShipController", "maxSpeed");
-            BatchFloatRow("Yaw Force",             ref _batchYaw,            selectedShips, "ShipController", "yawForce");
-            BatchFloatRow("Pitch Force",           ref _batchPitch,          selectedShips, "ShipController", "pitchForce");
+            BatchFloatRow("Yaw °/s (-1: class)",             ref _batchYaw,            selectedShips, "ShipController", "_yawRateDegPerSecond");
+            BatchFloatRow("Module Pitch °/s",      ref _batchPitch,          selectedShips, "ShipController", "pitchForce");
             BatchFloatRow("Vertical Force",        ref _batchVertical,       selectedShips, "ShipController", "verticalForce");
             BatchFloatRow("Mass Multiplier",       ref _batchMassMult,       selectedShips, "ShipController", "massMultiplier");
             BatchFloatRow("Max Fuel",              ref _batchFuelMax,        selectedShips, "ShipFuelSystem", "maxFuel");

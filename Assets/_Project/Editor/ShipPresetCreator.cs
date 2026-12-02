@@ -122,7 +122,7 @@ namespace ProjectC.Editor
         // ================================================================
         private struct ClassPreset
         {
-            public float thrustForce, maxSpeed, yawForce, pitchForce, verticalForce;
+            public float thrustForce, maxSpeed, pitchForce, verticalForce;
             public float yawSmooth, pitchSmooth, liftSmooth, thrustSmooth, yawDecay;
             public float windExposure;
             public float massMultiplier;
@@ -138,7 +138,7 @@ namespace ProjectC.Editor
         {
             // Light
             new ClassPreset {
-                thrustForce=50000f, maxSpeed=200f, yawForce=70000f, pitchForce=25f, verticalForce=70000f,
+                thrustForce=50000f, maxSpeed=200f, pitchForce=25f, verticalForce=70000f,
 
                 yawSmooth=0.25f, pitchSmooth=0.6f, liftSmooth=0.8f, thrustSmooth=0.2f, yawDecay=0.8f,
                 windExposure=1.2f, massMultiplier=15f,
@@ -148,7 +148,7 @@ namespace ProjectC.Editor
             },
             // Medium
             new ClassPreset {
-                thrustForce=30000f, maxSpeed=400f, yawForce=150000f, pitchForce=20f, verticalForce=30000f,
+                thrustForce=30000f, maxSpeed=400f, pitchForce=20f, verticalForce=30000f,
                 yawSmooth=0.3f, pitchSmooth=0.7f, liftSmooth=1.0f, thrustSmooth=0.3f, yawDecay=1.0f,
                 windExposure=1.0f, massMultiplier=10f,
                 fuelMax=100f, fuelConsumption=0.8f, hullHP=200, modulePower=200,
@@ -157,7 +157,7 @@ namespace ProjectC.Editor
             },
             // Heavy
             new ClassPreset {
-                thrustForce=100000f, maxSpeed=70f, yawForce=200000f, pitchForce=15f, verticalForce=50000f,
+                thrustForce=100000f, maxSpeed=70f, pitchForce=15f, verticalForce=50000f,
                 yawSmooth=0.5f, pitchSmooth=0.9f, liftSmooth=1.2f, thrustSmooth=0.4f, yawDecay=1.5f,
                 windExposure=0.7f, massMultiplier=25f,
                 fuelMax=200f, fuelConsumption=1.2f, hullHP=400, modulePower=300,
@@ -166,7 +166,7 @@ namespace ProjectC.Editor
             },
             // HeavyII
             new ClassPreset {
-                thrustForce=65000f, maxSpeed=100f, yawForce=500000f, pitchForce=0f, verticalForce=120000f,
+                thrustForce=65000f, maxSpeed=100f, pitchForce=0f, verticalForce=120000f,
                 yawSmooth=0.7f, pitchSmooth=1.1f, liftSmooth=1.5f, thrustSmooth=0.5f, yawDecay=2.0f,
                 windExposure=0.5f, massMultiplier=25f,
                 fuelMax=300f, fuelConsumption=1.5f, hullHP=600, modulePower=400,
@@ -229,7 +229,7 @@ namespace ProjectC.Editor
             // Flight params
             SetPrivateField(sc, "thrustForce",          p.thrustForce);
             SetPrivateField(sc, "maxSpeed",             p.maxSpeed);
-            SetPrivateField(sc, "yawForce",             p.yawForce);
+            SetPrivateField(sc, "_yawRateDegPerSecond", -1f);
             SetPrivateField(sc, "pitchForce",           p.pitchForce);
             SetPrivateField(sc, "verticalForce",        p.verticalForce);
             SetPrivateField(sc, "yawSmoothTime",        p.yawSmooth);
@@ -538,7 +538,7 @@ namespace ProjectC.Editor
             Debug.Log($"   Schedule:    {schedulePath}");
             Debug.Log($"   NavMesh:     {navMeshPath}");
             Debug.Log($"   ───────────────────────────────");
-            Debug.Log($"   Thrust={p.thrustForce}  MaxSpeed={p.maxSpeed}  Yaw={p.yawForce}  Pitch={p.pitchForce}");
+            Debug.Log($"   Thrust={p.thrustForce}  MaxSpeed={p.maxSpeed}  Yaw=class  Pitch={p.pitchForce}");
             Debug.Log($"   Fuel={p.fuelMax}  HullHP={p.hullHP}  Power={p.modulePower}");
             Debug.Log($"   Visual scale={p.visualScale}");
 

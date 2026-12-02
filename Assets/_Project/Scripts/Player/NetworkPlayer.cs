@@ -1258,10 +1258,6 @@ namespace ProjectC.Player
                 if (IsActionHeld(InputBindingsConfig.GameAction.ShipYawRight)) yaw += 1;
                 if (IsActionHeld(InputBindingsConfig.GameAction.ShipYawLeft)) yaw -= 1;
 
-                float pitch = 0;
-                if (Mouse.current.delta.y.ReadValue() > 1) pitch += 1;
-                if (Mouse.current.delta.y.ReadValue() < -1) pitch -= 1;
-
                 float vertical = 0;
                 if (IsActionHeld(InputBindingsConfig.GameAction.ShipVerticalUp)) vertical += 1;
                 if (IsActionHeld(InputBindingsConfig.GameAction.ShipVerticalDown)) vertical -= 1;
@@ -1271,21 +1267,18 @@ namespace ProjectC.Player
                 // T-SHIP-FIX01: roll/meziy/refuel — интенты пилота на сервер.
                 // Маппинг 1:1 как был в серверном опросе (те же клавиши, те же знаки).
                 // Отдельных GameAction для них нет — перенос на actions/ребиндинг отдельным тикетом.
-                float roll = 0f, meziyPitch = 0f, meziyRoll = 0f, meziyYaw = 0f, meziyThrust = 0f;
+                float meziyPitch = 0f, meziyRoll = 0f, meziyYaw = 0f, meziyThrust = 0f;
                 bool refuel = false;
                 if (Keyboard.current != null)
                 {
                     var kb = Keyboard.current;
                     bool shiftHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
 
-                    if (kb.zKey.isPressed) roll -= 1f;
-                    if (kb.cKey.isPressed) roll += 1f;
-
                     if (kb.cKey.isPressed) meziyPitch -= 1f;
-                    else if (kb.vKey.isPressed) meziyPitch += 1f;
+                    if (kb.vKey.isPressed) meziyPitch += 1f;
 
                     if (kb.zKey.isPressed) meziyRoll -= 1f;
-                    else if (kb.xKey.isPressed) meziyRoll += 1f;
+                    if (kb.xKey.isPressed) meziyRoll += 1f;
 
                     if (shiftHeld && kb.aKey.isPressed) meziyYaw -= 1f;
                     else if (shiftHeld && kb.dKey.isPressed) meziyYaw += 1f;
@@ -1303,8 +1296,8 @@ namespace ProjectC.Player
                     && NetworkManager.Singleton != null
                     && NetworkManager.Singleton.IsListening)
                 {
-                    _currentShip.SendShipInput(thrust, yaw, pitch, vertical, boost,
-                        roll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel);
+                    _currentShip.SendShipInput(thrust, yaw, -meziyPitch, vertical, boost,
+                        meziyRoll, meziyPitch, meziyRoll, meziyYaw, meziyThrust, refuel);
                 }
 
                 // ENGINE-STATE: Enter — запуск/остановка двигателя (только в кресле пилота)

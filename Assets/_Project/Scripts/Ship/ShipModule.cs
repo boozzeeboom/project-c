@@ -137,8 +137,11 @@ namespace ProjectC.Ship
         [Tooltip("Является ли модуль мезиевой тяги")]
         public bool isMeziyModule = false;
 
-        [Tooltip("Сила мезиевого толчка")]
+        [Tooltip("Продольная тяга MODULE_MEZIY_THRUST, Н. Для угловых осей используется скорость ниже.")]
         public float meziyForce = 0f;
+
+        [Min(0f), Tooltip("Добавочная скорость активного мезиевого сопла pitch/roll/yaw, °/с до классового замедления.")]
+        public float meziyTurnRateDegPerSecond = 12f;
 
         [Tooltip("Стоимость топлива за активацию")]
         public float meziyFuelCost = 0f;

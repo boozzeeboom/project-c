@@ -5,27 +5,16 @@ using UnityEngine.InputSystem.Controls;
 namespace ProjectC.Player
 {
     /// <summary>
-    /// R2-002: Компонент для чтения ввода корабля через Input System.
-    /// Заменяет IsKeyDown(KeyCode.X) на Input Actions.
-    /// Использует events для передачи ввода в ShipController.
-    /// 
-    /// Использование:
-    /// - Добавить на объект с ShipController
-    /// - Подключить events к ShipController.SendShipInput
+    /// R2-002: локальные интенты для визуалов и звука. Авторитетный ввод шлёт NetworkPlayer.
     /// </summary>
     [RequireComponent(typeof(ShipController))]
     public class ShipInputReader : MonoBehaviour
     {
-        // Note: mouseSensitivityX/Y reserved for future pitch/yaw from mouse
-        #pragma warning disable 0414
-        [SerializeField] private float mouseSensitivityX = 2f;
-        [SerializeField] private float mouseSensitivityY = 2f;
-        #pragma warning restore 0414
 
         // Events для передачи ввода
         public event System.Action<float> OnThrustChanged;      // +1/-1/0
         public event System.Action<float> OnYawChanged;         // +1/-1/0
-        public event System.Action<float> OnPitchChanged;       // +1/-1/0 (from mouse)
+        public event System.Action<float> OnPitchChanged;
         public event System.Action<float> OnVerticalChanged;    // +1/-1/0
         public event System.Action OnBoostPressed;
         public event System.Action OnBoostReleased;
@@ -46,8 +35,6 @@ namespace ProjectC.Player
         private bool _boostPressed;
         private bool _shiftHeld;
 
-        // Mouse delta accumulator
-        private float _pitchInput;
 
         // Meziy state
         private bool _meziyPitchUpHeld;
@@ -84,7 +71,7 @@ namespace ProjectC.Player
             float thrustInput = 0f;
             float yawInput = 0f;
             float verticalInput = 0f;
-            _pitchInput = 0f;
+            float pitchInput = 0f;
             _shiftHeld = Keyboard.current != null && 
                          (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
 
@@ -101,16 +88,8 @@ namespace ProjectC.Player
                 // ===== VERTICAL (E/Q) =====
                 if (Keyboard.current.eKey.isPressed) verticalInput += 1f;
                 if (Keyboard.current.qKey.isPressed) verticalInput -= 1f;
-            }
-
-            // ===== PITCH (Mouse Y) =====
-            if (Mouse.current != null)
-            {
-                float mouseDeltaY = Mouse.current.delta.y.ReadValue();
-                if (mouseDeltaY > 1f)
-                    _pitchInput = 1f;
-                else if (mouseDeltaY < -1f)
-                    _pitchInput = -1f;
+                if (Keyboard.current.cKey.isPressed) pitchInput += 1f;
+                if (Keyboard.current.vKey.isPressed) pitchInput -= 1f;
             }
 
             // ===== BOOST (Shift) =====
@@ -142,10 +121,10 @@ namespace ProjectC.Player
                 OnYawChanged?.Invoke(yawInput);
             }
 
-            if (Mathf.Abs(_pitchInput - _currentPitch) > 0.01f)
+            if (Mathf.Abs(pitchInput - _currentPitch) > 0.01f)
             {
-                _currentPitch = _pitchInput;
-                OnPitchChanged?.Invoke(_pitchInput);
+                _currentPitch = pitchInput;
+                OnPitchChanged?.Invoke(pitchInput);
             }
 
             if (Mathf.Abs(verticalInput - _currentVertical) > 0.01f)

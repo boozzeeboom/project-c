@@ -536,9 +536,17 @@ namespace ProjectC.UI.Client
             // GetEffectivePosition() — на корабле он возвращает корень корабля,
             // и предметы падали внутрь корпуса/под палубу.
             Vector3 playerPos = localPlayer.transform.position;
-            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.2f;
+            Vector3 dropPos = localPlayer.GetDropPoint();
             int slotIndex = _sublistCache[_selectedItemIndex].slotIndex;
-            state.RequestDrop(slotIndex, 1, dropPos, playerPos);
+            // В корабле точка дропа — верх корпуса, дальше 3 м от игрока.
+            // Для range-check передаём её же; оба значения всё равно клиентские.
+            Vector3 rangeCheckPos = localPlayer.IsInShip ? dropPos : playerPos;
+            if (Debug.isDebugBuild)
+            {
+                Debug.Log($"[InventoryUI] Drop: inShip={localPlayer.IsInShip}, " +
+                          $"player={playerPos}, drop={dropPos}");
+            }
+            state.RequestDrop(slotIndex, 1, dropPos, rangeCheckPos);
             SetMessage(Loc.Get("ui.inventory.dropping", "Бросаю..."), false);
         }
 

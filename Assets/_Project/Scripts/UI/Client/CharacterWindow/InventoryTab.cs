@@ -757,8 +757,10 @@ public void RefreshLocalization()
             // T-ITEM-VIS01: на корабле GetEffectivePosition() — корень корабля,
             // из-за чего дроп уходил под палубу. Берём реальную позицию игрока.
             Vector3 playerPos = localPlayer.transform.position;
-            Vector3 dropPos = playerPos + localPlayer.transform.forward * 1.2f;
-            state.RequestDrop(slotIndex, 1, dropPos, playerPos);
+            Vector3 dropPos = localPlayer.GetDropPoint();
+            // В корабле точка дропа — верх корпуса; range-check должен пройти.
+            Vector3 rangeCheckPos = localPlayer.IsInShip ? dropPos : playerPos;
+            state.RequestDrop(slotIndex, 1, dropPos, rangeCheckPos);
             Debug.Log($"[InventoryTab] RequestDrop: slot={slotIndex} '{displayName}' at {dropPos}");
         }
 

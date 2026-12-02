@@ -207,6 +207,9 @@ namespace ProjectC.Player
         // Состояние (корабль/пеший)
         private bool _inShip = false;
         private ShipController _currentShip;
+        private ShipController _dropBoundsShip;
+        private Bounds _dropBounds;
+        private bool _dropBoundsValid;
         private ShipController _lastShip; // T-PLAYER-PERSIST: не обнуляется при выходе
         private List<Renderer> _playerRenderers = new List<Renderer>();
         private List<Collider> _playerColliders = new List<Collider>();
@@ -343,6 +346,82 @@ namespace ProjectC.Player
         {
             if (_inShip && _currentShip != null) return _currentShip.transform.position;
             return transform.position;
+        }
+
+        /// <summary>
+        /// T-ITEM-VIS01: точка для выброшенного предмета — ближайшая поверхность
+        /// (пол/палуба) под игроком, а не «вперёд в пустоту». В полёте, если
+        /// поверхности рядом нет, предмет появляется перед игроком в воздухе.
+        /// </summary>
+        public Vector3 GetDropPoint(float forwardFallback = 1.2f)
+        {
+            // За штурвалом камера снаружи и смотрит на корень корабля. Всё, что
+            // падает у кресла, скрыто корпусом — кладём предмет на верх корпуса.
+            if (_inShip && _currentShip != null && TryGetShipTopPoint(out var shipTop))
+            {
+                return shipTop;
+            }
+
+            Vector3 origin = transform.position + Vector3.up * 0.25f;
+            var hits = Physics.RaycastAll(origin, Vector3.down, 2.5f, ~0, QueryTriggerInteraction.Ignore);
+
+            float bestDistance = float.MaxValue;
+            Vector3 bestPoint = Vector3.zero;
+            bool found = false;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var hit = hits[i];
+                if (hit.collider == null) continue;
+                var hitTransform = hit.collider.transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                if (hit.distance >= bestDistance) continue;
+                bestDistance = hit.distance;
+                bestPoint = hit.point;
+                found = true;
+            }
+
+            if (found) return bestPoint + Vector3.up * 0.05f;
+            return transform.position + transform.forward * forwardFallback + Vector3.up * 0.3f;
+        }
+
+        private bool TryGetShipTopPoint(out Vector3 point)
+        {
+            point = transform.position;
+            if (!_dropBoundsValid || _dropBoundsShip != _currentShip)
+            {
+                var renderers = _currentShip.GetComponentsInChildren<Renderer>();
+                if (renderers.Length == 0) return false;
+
+                _dropBounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                {
+                    _dropBounds.Encapsulate(renderers[i].bounds);
+                }
+                _dropBoundsShip = _currentShip;
+                _dropBoundsValid = true;
+            }
+
+            Vector3 origin = new Vector3(transform.position.x, _dropBounds.max.y + 2f, transform.position.z);
+            float distance = _dropBounds.size.y + 4f;
+            var hits = Physics.RaycastAll(origin, Vector3.down, distance, ~0, QueryTriggerInteraction.Ignore);
+            float bestDistance = float.MaxValue;
+            bool found = false;
+            Vector3 bestPoint = origin;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var hit = hits[i];
+                if (hit.collider == null) continue;
+                var hitTransform = hit.collider.transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform)) continue;
+                if (hit.distance >= bestDistance) continue;
+                bestDistance = hit.distance;
+                bestPoint = hit.point;
+                found = true;
+            }
+
+            if (!found) return false;
+            point = bestPoint + Vector3.up * 0.1f;
+            return true;
         }
 
         /// <summary>

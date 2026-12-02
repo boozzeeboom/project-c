@@ -218,6 +218,38 @@ namespace ProjectC.Items.EditorTools
             }
         }
 
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Drop Area")]
+        public static void ReportDropArea()
+        {
+            var points = new[]
+            {
+                new Vector3(-96.72f, -72.64f, 82.04f),
+                new Vector3(-102.25f, -72.64f, 82.93f)
+            };
+
+            foreach (var point in points)
+            {
+                var hits = Physics.OverlapSphere(point, 2.5f, ~0, QueryTriggerInteraction.Ignore);
+                Debug.Log($"[PickableItemVisuals] Drop area {point}: colliders={hits.Length}");
+                int shown = 0;
+                foreach (var hit in hits)
+                {
+                    if (hit == null) continue;
+                    var t = hit.transform;
+                    string path = t.name;
+                    var p = t.parent;
+                    for (int i = 0; i < 4 && p != null; i++)
+                    {
+                        path = p.name + "/" + path;
+                        p = p.parent;
+                    }
+                    Debug.Log($"[PickableItemVisuals]   {hit.GetType().Name} layer={t.gameObject.layer} " +
+                              $"bounds={hit.bounds.size} at={hit.bounds.center} path={path}");
+                    if (++shown >= 12) break;
+                }
+            }
+        }
+
         [MenuItem("Tools/Project C/Items/Pickable Visuals/Report Prefab Bounds")]
         public static void ReportPrefabBounds()
         {

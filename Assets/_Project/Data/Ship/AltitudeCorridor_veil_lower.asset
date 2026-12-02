@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03cb413ec48f0344a879c437641edd97, type: 3}
   m_Name: AltitudeCorridor_veil_lower
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.AltitudeCorridorData
-  corridorId: veil_lower
-  displayName: VEIL LOWER
-  minAltitude: 100
-  maxAltitude: 1500
-  warningMargin: 140
-  criticalUpperMargin: 210.00002
+  corridorId: primum
+  displayName: PRIMUM
+  minAltitude: 2400
+  maxAltitude: 2900
+  warningMargin: 100
+  criticalUpperMargin: 200
+  isEnabled: 1
   isGlobal: 0
-  cityCenter: {x: 0, y: 0, z: 0}
+  cityCenter: {x: 40000, y: 2500, z: 40000}
   cityRadius: 500
   requiresRegistration: 0

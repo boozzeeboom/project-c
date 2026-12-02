@@ -1,223 +1,187 @@
-using UnityEngine;
+using System;
 using System.Collections.Generic;
+using ProjectC.Player;
 using ProjectC.World.FloatingOrigin;
+using UnityEngine;
 
 namespace ProjectC.Ship
 {
-    /// <summary>
-    /// Менеджер системы коридоров высот.
-    /// Управляет глобальными и городскими коридорами, определяет активный коридор для корабля.
-    /// 
-    /// Архитектура:
-    /// - Глобальный коридор применяется всегда как fallback
-    /// - Городские коридоры применяются когда корабль в радиусе города
-    /// - Приоритет: ближайший городской коридор > глобальный
-    /// 
-    /// Настройка:
-    /// - Создать пустой GameObject "AltitudeCorridorSystem" в сцене
-    /// - Повесить этот скрипт
-    /// - Назначить список коридоров в Inspector (или использовать SetupDefaultCorridors)
-    /// </summary>
     public class AltitudeCorridorSystem : MonoBehaviour
     {
         [Header("Коридоры")]
-        [Tooltip("Список всех коридоров (глобальный + городские). Назначить в Inspector или использовать SetupDefaultCorridors().")]
         public List<AltitudeCorridorData> corridors = new List<AltitudeCorridorData>();
 
-        // Кэш глобального коридора для быстрого доступа
-        private AltitudeCorridorData _globalCorridor;
+        [Min(0f)]
+        [SerializeField] private float cityExitMargin = 100f;
 
-        // Синглтон для удобного доступа из ShipController
+        private AltitudeCorridorData _globalCorridor;
+        private AltitudeCorridorData _fallbackCorridor;
         private static AltitudeCorridorSystem _instance;
+
         public static AltitudeCorridorSystem Instance => _instance;
+        public AltitudeCorridorData GlobalCorridor => _globalCorridor;
+        public Func<ShipController, AltitudeCorridorData, bool> RegistrationCheck { get; set; }
 
         private void Awake()
         {
-            // Синглтон паттерн
             if (_instance != null && _instance != this)
             {
-                Destroy(gameObject);
+                Destroy(this);
                 return;
             }
-            _instance = this;
 
-            // Кэшируем глобальный коридор
+            _instance = this;
             FindGlobalCorridor();
         }
 
-        /// <summary>
-        /// Найти и закэшировать глобальный коридор из списка.
-        /// </summary>
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+            if (_fallbackCorridor != null) Destroy(_fallbackCorridor);
+        }
+
         private void FindGlobalCorridor()
         {
+            _globalCorridor = null;
             foreach (var corridor in corridors)
             {
-                if (corridor != null && corridor.isGlobal)
+                if (corridor != null && corridor.isEnabled && corridor.isGlobal && corridor.HasValidBounds)
                 {
                     _globalCorridor = corridor;
-                    return;
+                    break;
                 }
             }
-            CreateFallbackGlobalCorridor();
+
+            if (_globalCorridor != null) return;
+
+            if (_fallbackCorridor == null)
+            {
+                _fallbackCorridor = ScriptableObject.CreateInstance<AltitudeCorridorData>();
+                _fallbackCorridor.hideFlags = HideFlags.DontSave;
+                _fallbackCorridor.corridorId = "global";
+                _fallbackCorridor.displayName = "Global Corridor";
+                _fallbackCorridor.isGlobal = true;
+                _fallbackCorridor.minAltitude = 1200f;
+                _fallbackCorridor.maxAltitude = 4450f;
+                _fallbackCorridor.warningMargin = 100f;
+                _fallbackCorridor.criticalUpperMargin = 200f;
+            }
+            _globalCorridor = _fallbackCorridor;
+            Debug.LogWarning("[AltitudeCorridorSystem] Нет корректного глобального коридора; используются резервные границы.", this);
         }
 
-        /// <summary>
-        /// Создать fallback глобальный коридор если не назначен в Inspector.
-        /// </summary>
-        private void CreateFallbackGlobalCorridor()
+        private bool CanEnter(AltitudeCorridorData corridor, ShipController ship)
         {
-            _globalCorridor = ScriptableObject.CreateInstance<AltitudeCorridorData>();
-            _globalCorridor.corridorId = "global";
-            _globalCorridor.displayName = "Global Corridor";
-            _globalCorridor.isGlobal = true;
-            _globalCorridor.minAltitude = 1200f;
-            _globalCorridor.maxAltitude = 4450f;
-            _globalCorridor.warningMargin = 100f;
-            _globalCorridor.criticalUpperMargin = 200f;
-
-            corridors.Add(_globalCorridor);
+            return corridor != null && corridor.HasValidCityZone &&
+                   (!corridor.requiresRegistration ||
+                    (ship != null && RegistrationCheck != null && RegistrationCheck(ship, corridor)));
         }
 
-        /// <summary>
-        /// Получить активный коридор для позиции корабля.
-        /// Приоритет: ближайший городской коридор > глобальный.
-        /// </summary>
-        /// <param name="shipPosition">Позиция корабля в мировых координатах</param>
-        /// <returns>Активный коридор (никогда не null)</returns>
-        public AltitudeCorridorData GetActiveCorridor(Vector3 shipPosition)
+        public AltitudeCorridorData GetActiveCorridor(Vector3 shipPosition,
+            AltitudeCorridorData previous = null, ShipController ship = null)
         {
-            // Ищем ближайший городской коридор
-            AltitudeCorridorData closestCity = null;
+            if (CanEnter(previous, ship) && corridors.Contains(previous) &&
+                previous.IsInCityZone(shipPosition, cityExitMargin))
+                return previous;
+
+            return FindCityCorridor(shipPosition, 0f, ship) ?? _globalCorridor;
+        }
+
+        public AltitudeCorridorData FindCityCorridor(Vector3 position, float extraRadius = 0f,
+            ShipController ship = null)
+        {
+            AltitudeCorridorData closest = null;
             float closestDistance = float.MaxValue;
-
             foreach (var corridor in corridors)
             {
-                if (corridor == null || corridor.isGlobal) continue;
-
-                // Проверяем радиус города
-                float distance = Vector3.Distance(shipPosition, corridor.RuntimeCityCenter);
-                if (distance <= corridor.cityRadius && distance < closestDistance)
-                {
-                    closestDistance = distance;
-                    closestCity = corridor;
-                }
+                if (!CanEnter(corridor, ship) || !corridor.IsInCityZone(position, extraRadius)) continue;
+                Vector3 center = corridor.RuntimeCityCenter;
+                float deltaX = position.x - center.x;
+                float deltaZ = position.z - center.z;
+                float distance = deltaX * deltaX + deltaZ * deltaZ;
+                if (distance >= closestDistance) continue;
+                closestDistance = distance;
+                closest = corridor;
             }
-
-            // Возвращаем городской или глобальный
-            return closestCity != null ? closestCity : _globalCorridor;
+            return closest;
         }
 
-        /// <summary>
-        /// Проверить статус высоты для корабля в данной позиции.
-        /// </summary>
-        /// <param name="position">Позиция корабля</param>
-        /// <param name="corridor">Коридор для проверки (или null для автоопределения)</param>
-        /// <returns>Статус высоты</returns>
         public AltitudeStatus ValidateAltitude(Vector3 position, AltitudeCorridorData corridor = null)
         {
-            if (corridor == null)
-                corridor = GetActiveCorridor(position);
-
-            return corridor.GetStatus(WorldAltitude.FromRuntimeY(position.y));
+            corridor = corridor != null ? corridor : GetActiveCorridor(position);
+            return corridor != null ? corridor.GetStatus(WorldAltitude.FromRuntimeY(position.y)) : AltitudeStatus.Safe;
         }
 
-        /// <summary>
-        /// Проверить находится ли позиция в зоне конкретного города.
-        /// </summary>
         public bool IsInCityZone(Vector3 position, string cityId)
         {
             foreach (var corridor in corridors)
             {
-                if (corridor == null || corridor.isGlobal) continue;
-                if (corridor.corridorId == cityId)
-                {
-                    return corridor.IsInCityZone(position);
-                }
+                if (corridor != null && corridor.corridorId == cityId && corridor.IsInCityZone(position))
+                    return true;
             }
             return false;
         }
 
-        /// <summary>
-        /// Получить все городские коридоры.
-        /// </summary>
         public List<AltitudeCorridorData> GetCityCorridors()
         {
-            List<AltitudeCorridorData> cityCorridors = new List<AltitudeCorridorData>();
+            var result = new List<AltitudeCorridorData>();
             foreach (var corridor in corridors)
-            {
-                if (corridor != null && !corridor.isGlobal)
-                    cityCorridors.Add(corridor);
-            }
-            return cityCorridors;
+                if (corridor != null && corridor.HasValidCityZone)
+                    result.Add(corridor);
+            return result;
         }
 
-        /// <summary>
-        /// Установить коридоры программно (для тестов или динамической настройки).
-        /// </summary>
         public void SetCorridors(List<AltitudeCorridorData> newCorridors)
         {
+            var copy = newCorridors != null ? new List<AltitudeCorridorData>(newCorridors) : new List<AltitudeCorridorData>();
             corridors.Clear();
-            corridors.AddRange(newCorridors);
+            corridors.AddRange(copy);
             FindGlobalCorridor();
         }
 
 #if UNITY_EDITOR
-        /// <summary>
-        /// Создать дефолтные коридоры через Editor (меню Tools).
-        /// Вызвать из Editor скрипта или через ExecuteInEditMode.
-        /// </summary>
-        [UnityEditor.MenuItem("Tools/Project C/Setup Altitude Corridors")]
-        public static void SetupDefaultCorridors()
+        [UnityEditor.MenuItem("Tools/Project C/Validate Altitude Corridors")]
+        public static void ValidateCorridors()
         {
-            Debug.Log("[AltitudeCorridorSystem] Setting up default corridors...");
-
-            // Получаем или создаём менеджер на сцене
-            AltitudeCorridorSystem system = FindAnyObjectByType<AltitudeCorridorSystem>();
+            var system = FindAnyObjectByType<AltitudeCorridorSystem>();
             if (system == null)
             {
-                GameObject go = new GameObject("AltitudeCorridorSystem");
-                system = go.AddComponent<AltitudeCorridorSystem>();
+                Debug.LogWarning("[AltitudeCorridorSystem] Система не найдена в открытой сцене.");
+                return;
             }
 
-            // Создаём ScriptableObject ассеты если их нет
-            CreateCorridorAsset(system, "Global", "Global Corridor", true, 1200f, 4450f, Vector3.zero, 0f);
-            CreateCorridorAsset(system, "Primus", "Primus City", false, 4100f, 4450f, new Vector3(0, 4348f, 0), 500f);
-            CreateCorridorAsset(system, "Tertius", "Tertius City", false, 2300f, 2600f, new Vector3(1000, 2462f, 1000), 500f);
-            CreateCorridorAsset(system, "Quartus", "Quartus City", false, 1500f, 1850f, new Vector3(-1000, 1690f, 500), 500f);
-            CreateCorridorAsset(system, "Kilimanjaro", "Kilimanjaro City", false, 1200f, 1550f, new Vector3(500, 1395f, -1000), 500f);
-            CreateCorridorAsset(system, "Secundus", "Secundus City", false, 1000f, 1250f, new Vector3(-500, 1142f, -500), 500f);
-
-            Debug.Log("[AltitudeCorridorSystem] Default corridors setup complete!");
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int globalCount = 0;
+            foreach (var corridor in system.corridors)
+            {
+                if (corridor == null || !corridor.isEnabled) continue;
+                if (corridor.isGlobal) globalCount++;
+                if (string.IsNullOrWhiteSpace(corridor.corridorId) || !ids.Add(corridor.corridorId) ||
+                    !corridor.HasValidBounds || (!corridor.isGlobal && !corridor.HasValidCityZone))
+                    Debug.LogWarning($"[AltitudeCorridorSystem] Некорректный коридор: {corridor.name}", corridor);
+                if (corridor.warningMargin * 2f > corridor.maxAltitude - corridor.minAltitude)
+                    Debug.LogWarning($"[AltitudeCorridorSystem] Зоны предупреждений пересекаются: {corridor.name}", corridor);
+            }
+            if (globalCount != 1)
+                Debug.LogWarning($"[AltitudeCorridorSystem] Ожидается один глобальный коридор, найдено: {globalCount}.", system);
+            else
+                Debug.Log("[AltitudeCorridorSystem] Проверка коридоров завершена; см. предупреждения выше.", system);
         }
 
-        private static void CreateCorridorAsset(AltitudeCorridorSystem system,
-            string id, string name, bool isGlobal, float minAlt, float maxAlt, Vector3 center, float radius)
+        private void OnDrawGizmosSelected()
         {
-            // Проверяем существует ли уже
-            foreach (var existing in system.corridors)
+            if (corridors == null) return;
+            Gizmos.color = Color.cyan;
+            foreach (var corridor in corridors)
             {
-                if (existing != null && existing.corridorId == id)
-                {
-                    Debug.Log($"[AltitudeCorridorSystem] Corridor '{id}' already exists, skipping.");
-                    return;
-                }
+                if (corridor == null || !corridor.HasValidCityZone) continue;
+                Vector3 center = Application.isPlaying ? corridor.RuntimeCityCenter : corridor.cityCenter;
+                float lower = Application.isPlaying ? corridor.RuntimeMinY : corridor.minAltitude;
+                float upper = Application.isPlaying ? corridor.RuntimeMaxY : corridor.maxAltitude;
+                UnityEditor.Handles.color = Color.cyan;
+                UnityEditor.Handles.DrawWireDisc(new Vector3(center.x, lower, center.z), Vector3.up, corridor.cityRadius);
+                UnityEditor.Handles.DrawWireDisc(new Vector3(center.x, upper, center.z), Vector3.up, corridor.cityRadius);
             }
-
-            // Создаём новый
-            var newCorridor = ScriptableObject.CreateInstance<AltitudeCorridorData>();
-            newCorridor.corridorId = id;
-            newCorridor.displayName = name;
-            newCorridor.isGlobal = isGlobal;
-            newCorridor.minAltitude = minAlt;
-            newCorridor.maxAltitude = maxAlt;
-            newCorridor.warningMargin = 100f;
-            newCorridor.criticalUpperMargin = 200f;
-            newCorridor.cityCenter = center;
-            newCorridor.cityRadius = radius;
-            newCorridor.requiresRegistration = !isGlobal;
-
-            system.corridors.Add(newCorridor);
-            Debug.Log($"[AltitudeCorridorSystem] Created corridor: {name}");
         }
 #endif
     }

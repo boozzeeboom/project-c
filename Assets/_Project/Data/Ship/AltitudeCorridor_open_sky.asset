@@ -18,6 +18,7 @@ MonoBehaviour:
   maxAltitude: 5000
   warningMargin: 150
   criticalUpperMargin: 225.00002
+  isEnabled: 0
   isGlobal: 0
   cityCenter: {x: 0, y: 0, z: 0}
   cityRadius: 500

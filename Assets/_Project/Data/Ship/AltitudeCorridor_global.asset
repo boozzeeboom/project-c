@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.AltitudeCorridorData
   corridorId: global
   displayName: GLOBAL
-  minAltitude: 0
-  maxAltitude: 9999
-  warningMargin: 999.9
-  criticalUpperMargin: 1499.985
+  minAltitude: 2150
+  maxAltitude: 4450
+  warningMargin: 100
+  criticalUpperMargin: 200
+  isEnabled: 1
   isGlobal: 1
   cityCenter: {x: 0, y: 0, z: 0}
   cityRadius: 500

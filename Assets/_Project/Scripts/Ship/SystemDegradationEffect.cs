@@ -70,10 +70,9 @@ namespace ProjectC.Ship
         /// </summary>
         public void ApplyExtraDrag(float severity)
         {
-            if (severity <= 0f) return;
-
-            float drag = extraDrag * Mathf.Clamp01(severity);
-            _rb.linearDamping += drag;
+            if (severity <= 0f || _rb == null || _rb.isKinematic) return;
+            float drag = Mathf.Max(0f, extraDrag) * Mathf.Clamp01(severity);
+            _rb.AddForce(-_rb.linearVelocity * (_rb.mass * drag), ForceMode.Force);
         }
 
         /// <summary>
@@ -98,6 +97,10 @@ namespace ProjectC.Ship
     /// </summary>
     public struct DegradationModifiers
     {
+        public static DegradationModifiers Identity => new DegradationModifiers
+        {
+            thrust = 1f, yaw = 1f, pitch = 1f, vertical = 1f, extraDrag = 0f
+        };
         /// <summary>Множитель тяги (1.0 = нормально)</summary>
         public float thrust;
 

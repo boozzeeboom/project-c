@@ -14,12 +14,6 @@ namespace ProjectC.Ship
     public class TurbulenceEffect
     {
         private Rigidbody _rb;
-        private Transform _transform;
-
-        [Header("Параметры Турбулентности")]
-        [Tooltip("Базовая сила турбулентности (умножается на массу корабля и severity)")]
-        public float turbulenceIntensity = 15f;
-
         [Tooltip("Частота обновления турбулентности (раз в секунд). Меньше = более резкая тряска")]
         public float updateInterval = 0.05f;
 
@@ -47,7 +41,6 @@ namespace ProjectC.Ship
         public TurbulenceEffect(Rigidbody rb, Transform transform)
         {
             _rb = rb;
-            _transform = transform;
         }
 
         /// <summary>
@@ -83,9 +76,7 @@ namespace ProjectC.Ship
         /// <param name="severity">Степень турбулентности (0-1, где 1 = максимальная)</param>
         public void Update(float severity, float dt)
         {
-            if (severity <= 0f) return;
-
-            turbulenceIntensity = Mathf.Clamp01(severity);
+            if (severity <= 0f || _rb == null || _rb.isKinematic) return;
 
             _updateTimer += dt;
 
@@ -93,22 +84,30 @@ namespace ProjectC.Ship
             if (_updateTimer >= updateInterval)
             {
                 _updateTimer = 0f;
-                GenerateTurbulenceForce(severity);
-                GenerateTurbulenceTorque(severity);
+                GenerateTurbulenceForce();
+                GenerateTurbulenceTorque();
             }
 
             // Применяем силу и момент
-            _rb.AddForce(_currentTurbulenceForce, ForceMode.Force);
-            _rb.AddTorque(_currentTurbulenceTorque, ForceMode.Force);
+            float intensity = Mathf.Clamp01(severity) * Mathf.Max(0f, baseForce) / 600f;
+            _rb.AddForce(_currentTurbulenceForce * intensity, ForceMode.Force);
+            _rb.AddRelativeTorque(_currentTurbulenceTorque * intensity, ForceMode.Force);
+        }
+
+        public void Reset()
+        {
+            _updateTimer = updateInterval;
+            _currentTurbulenceForce = Vector3.zero;
+            _currentTurbulenceTorque = Vector3.zero;
         }
 
         /// <summary>
         /// Сгенерировать случайный момент вращения для тряски (крен, тангаж, рыскание).
         /// </summary>
-        private void GenerateTurbulenceTorque(float severity)
+        private void GenerateTurbulenceTorque()
         {
             float mass = _rb.mass;
-            float totalTorque = turbulenceIntensity * severity * mass * forceMultiplier * 0.3f;
+            float totalTorque = mass * forceMultiplier * 0.3f;
 
             // Случайные моменты вращения (крен сильнее, тангаж слабее, рыскание минимальный)
             _currentTurbulenceTorque = new Vector3(
@@ -122,7 +121,7 @@ namespace ProjectC.Ship
         /// Сгенерировать новую случайную силу турбулентности.
         /// Силы масштабируются на массу корабля и общий множитель чтобы быть ОЧЕНЬ заметными.
         /// </summary>
-        private void GenerateTurbulenceForce(float severity)
+        private void GenerateTurbulenceForce()
         {
             // Случайные значения [-1, 1]
             float horizontalX = Random.Range(-1f, 1f);
@@ -131,7 +130,7 @@ namespace ProjectC.Ship
 
             // Масштабируем на массу корабля и множители
             float mass = _rb.mass;
-            float totalForce = turbulenceIntensity * severity * mass * forceMultiplier;
+            float totalForce = mass * forceMultiplier;
 
             // Применяем множители по осям
             _currentTurbulenceForce = new Vector3(
@@ -140,8 +139,6 @@ namespace ProjectC.Ship
                 horizontalZ * horizontalMultiplier * totalForce
             );
 
-            // Debug для калибровки
-            Debug.Log($"[Turbulence] Force: {_currentTurbulenceForce.magnitude:F0}N, severity: {severity:F2}, mass: {mass:F0}");
         }
 
         /// <summary>

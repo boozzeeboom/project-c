@@ -79,6 +79,13 @@ namespace ProjectC.Ship.Network
         public int    cargoMax;               // T-CARGO-UI-01: фикс — был всегда 0, теперь через GetEffectiveCargoLimits()
         public int    moduleCount;
         public byte   state;                  // (byte)ShipState enum (или generic byte если enum ещё не стабилен)
+        public bool hasAltitudeCorridor;
+        public byte altitudeStatus;
+        public string altitudeCorridorId;
+        public string altitudeCorridorName;
+        public float altitudeWorld;
+        public float altitudeMin;
+        public float altitudeMax;
         public ulong  ownerClientId;          // ← кто владеет ключом (для фильтрации)
         public double lastUpdateServerTime;   // для отладки stale-данных
 
@@ -111,6 +118,18 @@ namespace ProjectC.Ship.Network
             serializer.SerializeValue(ref cargoMax);
             serializer.SerializeValue(ref moduleCount);
             serializer.SerializeValue(ref state);
+            if (serializer.IsWriter)
+            {
+                altitudeCorridorId ??= string.Empty;
+                altitudeCorridorName ??= string.Empty;
+            }
+            serializer.SerializeValue(ref hasAltitudeCorridor);
+            serializer.SerializeValue(ref altitudeStatus);
+            serializer.SerializeValue(ref altitudeCorridorId);
+            serializer.SerializeValue(ref altitudeCorridorName);
+            serializer.SerializeValue(ref altitudeWorld);
+            serializer.SerializeValue(ref altitudeMin);
+            serializer.SerializeValue(ref altitudeMax);
             serializer.SerializeValue(ref ownerClientId);
             serializer.SerializeValue(ref lastUpdateServerTime);
             serializer.SerializeValue(ref flags); // T-SHIP-FIX06
@@ -136,6 +155,13 @@ namespace ProjectC.Ship.Network
             if (cargoMax != other.cargoMax) return false;
             if (moduleCount != other.moduleCount) return false;
             if (state != other.state) return false;
+            if (hasAltitudeCorridor != other.hasAltitudeCorridor) return false;
+            if (altitudeStatus != other.altitudeStatus) return false;
+            if (!string.Equals(altitudeCorridorId, other.altitudeCorridorId, StringComparison.Ordinal)) return false;
+            if (!string.Equals(altitudeCorridorName, other.altitudeCorridorName, StringComparison.Ordinal)) return false;
+            if (!altitudeWorld.Equals(other.altitudeWorld)) return false;
+            if (!altitudeMin.Equals(other.altitudeMin)) return false;
+            if (!altitudeMax.Equals(other.altitudeMax)) return false;
             if (ownerClientId != other.ownerClientId) return false;
             if (flags != other.flags) return false; // T-SHIP-FIX06: иначе дельта refuel не уйдёт
             if (shipColorR != other.shipColorR) return false;
@@ -166,6 +192,13 @@ namespace ProjectC.Ship.Network
                 hash = hash * 31 + cargoMax;
                 hash = hash * 31 + moduleCount;
                 hash = hash * 31 + state;
+                hash = hash * 31 + hasAltitudeCorridor.GetHashCode();
+                hash = hash * 31 + altitudeStatus;
+                hash = hash * 31 + (altitudeCorridorId != null ? altitudeCorridorId.GetHashCode() : 0);
+                hash = hash * 31 + (altitudeCorridorName != null ? altitudeCorridorName.GetHashCode() : 0);
+                hash = hash * 31 + altitudeWorld.GetHashCode();
+                hash = hash * 31 + altitudeMin.GetHashCode();
+                hash = hash * 31 + altitudeMax.GetHashCode();
                 hash = hash * 31 + ownerClientId.GetHashCode();
                 hash = hash * 31 + flags;
                 hash = hash * 31 + shipColorR;

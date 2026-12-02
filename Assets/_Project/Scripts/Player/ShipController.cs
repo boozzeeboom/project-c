@@ -517,7 +517,7 @@ namespace ProjectC.Player
         private AltitudeStatus _currentAltitudeStatus = AltitudeStatus.Safe;
         private TurbulenceEffect _turbulence;
         private SystemDegradationEffect _degradation;
-        private DegradationModifiers _currentDegradationModifiers;
+        private DegradationModifiers _currentDegradationModifiers = DegradationModifiers.Identity;
 
         // Активный коридор (обновляется каждый кадр)
         private AltitudeCorridorData _activeCorridor;
@@ -1160,6 +1160,13 @@ namespace ProjectC.Player
                 cargoMax              = cargoMaxSlots,
                 moduleCount           = moduleManager != null && moduleManager.slots != null ? moduleManager.slots.Count : 0,
                 state                 = 0,  // (byte)CurrentState — пока 0, расширим в Phase 2
+                hasAltitudeCorridor   = _activeCorridor != null,
+                altitudeStatus        = (byte)_currentAltitudeStatus,
+                altitudeCorridorId    = _activeCorridor != null ? _activeCorridor.corridorId ?? string.Empty : string.Empty,
+                altitudeCorridorName  = _activeCorridor != null ? _activeCorridor.displayName ?? string.Empty : string.Empty,
+                altitudeWorld         = WorldAltitude.FromRuntimeY(transform.position.y),
+                altitudeMin           = _activeCorridor != null ? _activeCorridor.minAltitude : 0f,
+                altitudeMax           = _activeCorridor != null ? _activeCorridor.maxAltitude : 0f,
                 ownerClientId         = ownerId,
                 lastUpdateServerTime  = NetworkManager != null && NetworkManager.ServerTime.Time > 0
                     ? NetworkManager.ServerTime.Time
@@ -1371,7 +1378,11 @@ namespace ProjectC.Player
             RefreshCollisionDetectionMode();
 
             // T-KEY-07: telemetry update — server-only, throttled внутри метода.
-            if (IsServer) UpdateTelemetryState();
+            if (IsServer)
+            {
+                RefreshAltitudeState();
+                UpdateTelemetryState();
+            }
 
             if (!IsServer) return;
 
@@ -1610,7 +1621,7 @@ namespace ProjectC.Player
             float targetLift = avgVertical * verticalForce * _moduleLiftMult * hullSpeedMult;
             _currentLiftForce = Mathf.SmoothDamp(_currentLiftForce, targetLift, ref _liftVelocitySmooth, liftSmoothTime);
             // Clamp к максимальной скорости лифта (Сессия 2: используем активный коридор)
-            float maxLiftSpeed = (_activeCorridor != null && _activeCorridor.corridorId == "global") ? 2.5f : 2.0f;
+            float maxLiftSpeed = (_activeCorridor != null && _activeCorridor.isGlobal) ? 2.5f : 2.0f;
             float maxLiftForce = maxLiftSpeed * _rb.mass * Mathf.Abs(Physics.gravity.y);
             _currentLiftForce = Mathf.Clamp(_currentLiftForce, -maxLiftForce, maxLiftForce);
 
@@ -1646,10 +1657,11 @@ namespace ProjectC.Player
             ValidateAndApplyAltitudeEffects(dt);
 
             // 8. Применяем силы (с учётом деградации если есть)
-            ApplyThrustForce(_currentThrust);
+            ApplyThrustForce(_currentThrust * _currentDegradationModifiers.thrust);
             ApplyAntiGravity();
-            ApplyLiftForce(_currentLiftForce);
-            ApplyRotation(_currentYawRate, _currentPitchRate, _currentRollRate);
+            ApplyLiftForce(_currentLiftForce * _currentDegradationModifiers.vertical);
+            ApplyRotation(_currentYawRate * _currentDegradationModifiers.yaw,
+                _currentPitchRate * _currentDegradationModifiers.pitch, _currentRollRate);
 
             // 9. Стабилизация (если нет ввода 0.5s+)
             if (autoStabilize && _noInputTimer > 0.5f)
@@ -1937,85 +1949,45 @@ namespace ProjectC.Player
         /// Сессия 2: Валидация высоты и применение эффектов коридоров.
         /// Определяет активный коридор, проверяет статус и применяет эффекты.
         /// </summary>
+        private void RefreshAltitudeState()
+        {
+            if (corridorSystem == null) corridorSystem = AltitudeCorridorSystem.Instance;
+            _activeCorridor = corridorSystem != null
+                ? corridorSystem.GetActiveCorridor(transform.position, _activeCorridor, this)
+                : null;
+            _currentAltitudeStatus = _activeCorridor != null
+                ? _activeCorridor.GetStatus(WorldAltitude.FromRuntimeY(transform.position.y))
+                : AltitudeStatus.Safe;
+        }
+
         private void ValidateAndApplyAltitudeEffects(float dt)
         {
-            if (corridorSystem == null) return;
-
-            Vector3 runtimePosition = transform.position;
-            float currentAlt = WorldAltitude.FromRuntimeY(runtimePosition.y);
-
-            // 1. Определяем активный коридор
-            _activeCorridor = corridorSystem.GetActiveCorridor(runtimePosition);
-
-            // 2. Получаем статус высоты
-            _currentAltitudeStatus = _activeCorridor.GetStatus(currentAlt);
-
-            // 3. Применяем эффекты в зависимости от статуса
-            switch (_currentAltitudeStatus)
+            _currentDegradationModifiers = DegradationModifiers.Identity;
+            if (_activeCorridor == null || _rb == null || _rb.isKinematic || IsDocked ||
+                _frozenByNoPilot || _pilots.Count == 0)
             {
-                case AltitudeStatus.Safe:
-                    // Всё OK — сбрасываем эффекты
-                    if (_turbulence != null)
-                        _turbulence.turbulenceIntensity = 0f;
-                    _currentDegradationModifiers = new DegradationModifiers { thrust = 1f, yaw = 1f, pitch = 1f, vertical = 1f, extraDrag = 0f };
-                    break;
-
-                case AltitudeStatus.WarningLower:
-                case AltitudeStatus.WarningUpper:
-                    // Warning — показываем предупреждение (будет в UI)
-                    // Эффекты пока не применяем
-                    if (_pilots.Count > 0)
-                        if (_debugLog) Debug.LogWarning($"[ShipController] Altitude Warning: {_currentAltitudeStatus} at {currentAlt:F0}m");
-                    break;
-
-                case AltitudeStatus.DangerLower:
-                    // Ниже минимума — турбулентность от Завесы!
-                    ApplyTurbulence(dt, currentAlt);
-                    break;
-
-                case AltitudeStatus.DangerUpper:
-                    // Выше критического порога — деградация систем
-                    ApplySystemDegradation(dt, currentAlt);
-                    break;
+                _turbulence?.Reset();
+                return;
             }
-        }
 
-        /// <summary>
-        /// Применить турбулентность при полёте ниже минимальной границы коридора.
-        /// </summary>
-        private void ApplyTurbulence(float dt, float currentAlt)
-        {
-            if (_turbulence == null || _activeCorridor == null) return;
+            float currentAlt = WorldAltitude.FromRuntimeY(transform.position.y);
+            if (_currentAltitudeStatus == AltitudeStatus.DangerLower && _turbulence != null)
+            {
+                float severity = TurbulenceEffect.CalculateSeverity(currentAlt, _activeCorridor.minAltitude, 200f);
+                _turbulence.Update(severity, dt);
+            }
+            else
+            {
+                _turbulence?.Reset();
+            }
 
-            // Рассчитываем severity: 0 на границе, 1 на 200м ниже
-            float severity = TurbulenceEffect.CalculateSeverity(currentAlt, _activeCorridor.minAltitude, 200f);
-
-            // Применяем турбулентность
-            _turbulence.Update(severity, dt);
-
-            if (_debugLog) Debug.LogWarning($"[ShipController] TURBULENCE! Alt: {currentAlt:F0}m, Severity: {severity:F2}");
-        }
-
-        /// <summary>
-        /// Применить деградацию систем при полёте выше критической высоты.
-        /// </summary>
-        private void ApplySystemDegradation(float dt, float currentAlt)
-        {
-            if (_degradation == null || _activeCorridor == null) return;
-
-            // Критическая высота = maxAlt + criticalUpperMargin
-            float criticalAlt = _activeCorridor.maxAltitude + _activeCorridor.criticalUpperMargin;
-
-            // Рассчитываем severity: 0 на критической высоте, 1 на 500м выше
-            float severity = SystemDegradationEffect.CalculateSeverity(currentAlt, criticalAlt, 500f);
-
-            // Получаем модификаторы
-            _currentDegradationModifiers = _degradation.GetModifiers(severity);
-
-            // Применяем дополнительное сопротивление
-            _degradation.ApplyExtraDrag(severity);
-
-            if (_debugLog) Debug.LogWarning($"[ShipController] DEGRADATION! Alt: {currentAlt:F0}m, Severity: {severity:F2}, Thrust: {_currentDegradationModifiers.thrust:F2}");
+            if (_currentAltitudeStatus == AltitudeStatus.DangerUpper && _degradation != null)
+            {
+                float criticalAlt = _activeCorridor.maxAltitude + _activeCorridor.criticalUpperMargin;
+                float severity = SystemDegradationEffect.CalculateSeverity(currentAlt, criticalAlt, 500f);
+                _currentDegradationModifiers = _degradation.GetModifiers(severity);
+                _degradation.ApplyExtraDrag(severity);
+            }
         }
 
         public float CurrentSpeed => _rb != null ? _rb.linearVelocity.magnitude : 0f;
@@ -2247,7 +2219,7 @@ namespace ProjectC.Player
                 switch (moduleId)
                 {
                     case "MODULE_MEZIY_PITCH":
-                        _activeMeziyTorque += transform.right * module.meziyForce * dir;
+                        _activeMeziyTorque += transform.right * module.meziyForce * dir * _currentDegradationModifiers.pitch;
                         break;
 
                     case "MODULE_MEZIY_ROLL":
@@ -2255,7 +2227,7 @@ namespace ProjectC.Player
                         break;
 
                     case "MODULE_MEZIY_YAW":
-                        _activeMeziyTorque += Vector3.up * module.meziyForce * dir;
+                        _activeMeziyTorque += Vector3.up * module.meziyForce * dir * _currentDegradationModifiers.yaw;
                         break;
 
                     case "MODULE_MEZIY_THRUST":
@@ -2278,7 +2250,7 @@ namespace ProjectC.Player
             // (как все остальные AddForce в файле). Было dt^2 — тяга слабее в ~50 раз.
             if (Mathf.Abs(meziyThrustForce) > 0.01f)
             {
-                _rb.AddForce(transform.forward * meziyThrustForce, ForceMode.Force);
+                _rb.AddForce(transform.forward * (meziyThrustForce * _currentDegradationModifiers.thrust), ForceMode.Force);
             }
 
             // Обновить визуал (только при активной тяге, НЕ при перегреве)

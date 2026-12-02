@@ -2801,15 +2801,26 @@ namespace ProjectC.PeacefulShip.Stations
         private float _altCeil = 4500f;
 
         /// <summary>Профильная высота круиза с эшелоном, зажатая в глобальные границы.</summary>
-        float ProfileY() => Mathf.Clamp(CruiseTargetPos.y + _echelonOffset, _altFloor, _altCeil);
+        void CruiseAltitudeLimits(out float floor, out float ceiling) {
+            var system = ProjectC.Ship.AltitudeCorridorSystem.Instance;
+            var corridor = system != null ? system.GlobalCorridor : null;
+            floor = corridor != null ? corridor.RuntimeMinY : _altFloor;
+            ceiling = corridor != null ? corridor.RuntimeMaxY : _altCeil;
+        }
+
+        float ProfileY() {
+            CruiseAltitudeLimits(out float floor, out float ceiling);
+            return Mathf.Clamp(CruiseTargetPos.y + _echelonOffset, floor, ceiling);
+        }
 
         /// <summary>
         /// T-NS-ALT01: возврат в коридор — перекрывает любую вертикальную команду
         /// в круизных режимах. Вне границ всегда тянем внутрь.
         /// </summary>
         float ClampVyToLimits(float vy, float y) {
-            if (y < _altFloor) return Mathf.Max(vy, LiftSpeed * 0.5f);
-            if (y > _altCeil) return Mathf.Min(vy, -LiftSpeed * 0.5f);
+            CruiseAltitudeLimits(out float floor, out float ceiling);
+            if (y < floor) return Mathf.Max(vy, LiftSpeed * 0.5f);
+            if (y > ceiling) return Mathf.Min(vy, -LiftSpeed * 0.5f);
             return vy;
         }
 
@@ -2885,7 +2896,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (useEchelons) {
                 float raw = (npcInstanceId % (ulong)Mathf.Max(1, echelonCount)) * echelonStep;
                 var sys = ProjectC.Ship.AltitudeCorridorSystem.Instance;
-                var corridor = sys != null ? sys.GetActiveCorridor(transform.position) : null;
+                var corridor = sys != null ? sys.GetActiveCorridor(transform.position, null, Ship) : null;
                 if (sys == null || corridor == null) {
                     _echelonOffset = raw;
                 } else {
@@ -3317,14 +3328,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (sys == null) return null;
             var station = ResolveTargetStation();
             if (!station.HasValue) return null;
-            var cities = sys.GetCityCorridors();
-            for (int i = 0; i < cities.Count; i++) {
-                var c = cities[i];
-                if (c == null) continue;
-                if (Vector3.Distance(station.Value, c.RuntimeCityCenter) <= c.cityRadius + gateMargin)
-                    return c;
-            }
-            return null;
+            return sys.FindCityCorridor(station.Value, gateMargin, Ship);
         }
 
         /// <summary>
@@ -3352,8 +3356,7 @@ namespace ProjectC.PeacefulShip.Stations
             var corridor = ResolveCityCorridor();
             if (corridor == null) return false; // нет городского коридора — обычный заход
             Vector3 cityCenter = corridor.RuntimeCityCenter;
-            float distToCity = Vector3.Distance(rb.position, cityCenter);
-            if (distToCity <= corridor.cityRadius) {
+            if (corridor.IsInCityZone(rb.position)) {
                 if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Cruising → CorridorLeg ({corridor.corridorId})");
                 SetMode(NavMode.CorridorLeg, "gate-inside");
             } else {
@@ -3372,7 +3375,7 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 gate = cityCenter + _cityGateOffset;
             Vector3 toGate = gate - rb.position;
             // Ворота позади (корабль уже внутри) — сразу CorridorLeg.
-            if (Vector3.Distance(rb.position, cityCenter) <= corridor.cityRadius) {
+            if (corridor.IsInCityZone(rb.position)) {
                 SetMode(NavMode.CorridorLeg, "gate-reached");
                 return;
             }

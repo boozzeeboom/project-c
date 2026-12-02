@@ -439,7 +439,29 @@ namespace ProjectC.Quests
         {
             var np = FindNetworkPlayer(clientId);
             if (np == null) return Vector3.zero;
-            return np.transform.position;
+            return np.GetEffectivePosition();
+        }
+
+        /// <summary>
+        /// T-COMM-01: Проверяет, доступен ли NPC игроку для диалога/сервисов:
+        /// 1) Обычный пеший подход (npcCtrl.IsWithinDistance)
+        /// 2) Корабельная радиосвязь (игрок за штурвалом корабля, а NPC — капитан/экипаж судна в радиусе комм-связи).
+        /// </summary>
+        private bool IsPlayerWithinNpcOrRadioRange(ulong clientId, NpcController npcCtrl, string npcId)
+        {
+            Vector3 playerPos = GetPlayerPosition(clientId);
+            if (npcCtrl != null && npcCtrl.IsWithinDistance(playerPos))
+                return true;
+
+            var np = FindNetworkPlayer(clientId);
+            if (np != null && np.IsInShip && np.CurrentShip != null)
+            {
+                if (ProjectC.Docking.Client.ShipRadioScanner.IsPlayerWithinShipRadioRangeOfNpc(np.CurrentShip, npcCtrl, npcId))
+                    return true;
+            }
+
+            // Если NpcController отсутствует в сцене (не спавнен физически) — разрешаем только если не было пешего контроллера
+            return npcCtrl == null;
         }
 
         /// <summary>T-Q20: handler for QuestWorld.OnFireDialogActions (stage onComplete/onEnter actions).</summary>
@@ -501,14 +523,13 @@ namespace ProjectC.Quests
 
             // C4: server-side distance check — reject if player is too far from the NPC.
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null)
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
             {
                 Vector3 playerPos = GetPlayerPosition(clientId);
-                if (!npcCtrl.IsWithinDistance(playerPos))
-                {
-                    if (debugMode) Debug.LogWarning($"[QuestServer] RequestTalkToNpc: client {clientId} too far from NPC '{npcId}' (dist={Vector3.Distance(npcCtrl.transform.position, playerPos):F2}m, max={npcCtrl.InteractionDistance:F2}m) — rejected");
-                    return;
-                }
+                float dist = npcCtrl != null ? Vector3.Distance(npcCtrl.transform.position, playerPos) : -1f;
+                float maxDist = npcCtrl != null ? npcCtrl.InteractionDistance : 0f;
+                if (debugMode) Debug.LogWarning($"[QuestServer] RequestTalkToNpc: client {clientId} too far from NPC '{npcId}' (dist={dist:F2}m, max={maxDist:F2}m, not in ship radio range) — rejected");
+                return;
             }
 
             if (debugMode && ProjectLog.Verbose) Debug.Log($"[QuestServer] RequestTalkToNpc client={clientId} npc={npcId} treeHint={treeIdHint}");
@@ -727,7 +748,7 @@ namespace ProjectC.Quests
             if (npc == null || !npc.IsMerchant) return;
 
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null && !npcCtrl.IsWithinDistance(GetPlayerPosition(clientId)))
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
                 return;
 
             SendMerchantShopSnapshotToClient(clientId, npc);
@@ -772,7 +793,7 @@ namespace ProjectC.Quests
             }
 
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null && !npcCtrl.IsWithinDistance(GetPlayerPosition(clientId)))
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
             {
                 SendMerchantTradeResultToClient(clientId, new MerchantTradeResultDto
                 {
@@ -840,7 +861,7 @@ namespace ProjectC.Quests
             }
 
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null && !npcCtrl.IsWithinDistance(GetPlayerPosition(clientId)))
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
             {
                 SendMerchantTradeResultToClient(clientId, new MerchantTradeResultDto
                 {
@@ -884,7 +905,7 @@ namespace ProjectC.Quests
             if (npc == null || !npc.IsBlacksmith) return;
 
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null && !npcCtrl.IsWithinDistance(GetPlayerPosition(clientId)))
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
                 return;
 
             SendBlacksmithShopSnapshotToClient(clientId, npc);
@@ -925,7 +946,7 @@ namespace ProjectC.Quests
             }
 
             var npcCtrl = NpcController.Find(npcId);
-            if (npcCtrl != null && !npcCtrl.IsWithinDistance(GetPlayerPosition(clientId)))
+            if (!IsPlayerWithinNpcOrRadioRange(clientId, npcCtrl, npcId))
             {
                 SendBlacksmithUpgradeResultToClient(clientId, new BlacksmithUpgradeResultDto
                 {

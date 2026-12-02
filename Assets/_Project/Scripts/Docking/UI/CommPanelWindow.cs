@@ -1,6 +1,7 @@
-// T-DOCK-07: CommPanelWindow — UI Toolkit окно диспетчерской связи.
-// UIDocument singleton (как DialogWindow). Подписывается на DockingClientState (T-DOCK-03)
-// и отображает двусторонний диалог с диспетчером (Q7).
+// T-DOCK-07 / T-COMM-01: CommPanelWindow — UI Toolkit окно бортовой радиостанции (Диспетчер + Эфир пилотов).
+// UIDocument singleton (как DialogWindow).
+// Контур I: Диспетчерская связь порта (стыковка, подтверждение пада, таймер окна посадки, отстыковка, пеленг порта).
+// Контур II: Межбортовой радиосканер кораблей в радиусе AwarenessRadius и прямой радиовызов капитана (DialogWindow).
 //
 // Q7 (принято 2026-06-19): AwaitingConfirmation state с кнопками [Хорошо]/[Отбой].
 // Q9 (принято 2026-06-19): F закрывает CommPanel (стандартное boarding).
@@ -8,14 +9,18 @@
 //
 // Паттерн: см. Assets/_Project/Quests/UI/DialogWindow.cs.
 
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
-using ProjectC.Docking.Client;  // DockingClientState
+using ProjectC.Docking.Client;  // DockingClientState, ShipRadioScanner
 using ProjectC.Docking.Dto;     // DockingAssignmentDto, DockingStatusDto, DockingStatus
 using ProjectC.Docking.Network; // DockingServer, DockingZoneRegistry
 using ProjectC.Network;          // NetworkPlayerSpawner
 using ProjectC.Player;          // NetworkPlayer, NetworkPlayerSpawner
 using ProjectC.Localization;
+using ProjectC.Quests.UI;       // DialogWindow
+using ProjectC.UI;              // GameplayUiFont
+using ProjectC.World;           // WorldNorth
 
 namespace ProjectC.Docking.UI
 {
@@ -41,6 +46,21 @@ namespace ProjectC.Docking.UI
         private Button _primaryButton;
         private Button _secondaryButton;
 
+        // T-COMM-01: новые элементы бортовой рации (Канал I + Канал II)
+        private Label _radioLed;
+        private Label _radioTitle;
+        private Label _radioRangeBadge;
+        private Button _closePanelButton;
+        private Label _dispatcherChannelLabel;
+        private Label _dispatcherStateBadge;
+        private Label _dispatcherTelemetry;
+        private Label _pilotsChannelLabel;
+        private Button _scanPilotsButton;
+        private Label _scannerSummaryLabel;
+        private ScrollView _pilotsScroll;
+        private VisualElement _pilotsListContainer;
+        private Label _footerStatusLabel;
+
         // State
         private DockingStatus _currentStatus = DockingStatus.Idle;
         private string _currentStationId;
@@ -49,6 +69,15 @@ namespace ProjectC.Docking.UI
 
         // Q7: AwaitingConfirmation — отдельное состояние UI (между request и confirm)
         private DockingAssignmentDto? _awaitingConfirmation;
+
+        // T-COMM-01: состояние радиосканера пилотов
+        private readonly List<ShipRadioScanner.RadioContactInfo> _scannedContacts = new List<ShipRadioScanner.RadioContactInfo>(16);
+        private readonly List<ShipRadioScanner.RadioContactInfo> _distantContacts = new List<ShipRadioScanner.RadioContactInfo>(8);
+        private float _nextScanRefreshAt;
+        private const float ScanRefreshIntervalSec = 0.5f;
+        private string _lastRadioStatusText = "";
+        private float _lastRadioStatusUntil;
+        private string _activeHailedCaptainId = "";
 
         private bool _built = false;
         private bool _subscribed = false;
@@ -144,6 +173,7 @@ private void OnDestroy()
 
                     // FIX T-DOCK-07: sortingOrder
                     _doc.sortingOrder = 10;
+                    GameplayUiFont.ApplyTree(_root);
 
                     // TemplateContainer(CloneTree результат) или rootVE — оба имеют класс .comm-panel-root.
                     // Ищем "panel" внутри UXML-дерева.
@@ -155,6 +185,21 @@ private void OnDestroy()
                     _primaryButton = _root.Q<Button>("primary-action-button");
                     _secondaryButton = _root.Q<Button>("secondary-action-button");
 
+                    // T-COMM-01: элементы радиостанции и сканера пилотов
+                    _radioLed = _root.Q<Label>("radio-led");
+                    _radioTitle = _root.Q<Label>("radio-title");
+                    _radioRangeBadge = _root.Q<Label>("radio-range-badge");
+                    _closePanelButton = _root.Q<Button>("close-panel-button");
+                    _dispatcherChannelLabel = _root.Q<Label>("dispatcher-channel-label");
+                    _dispatcherStateBadge = _root.Q<Label>("dispatcher-state-badge");
+                    _dispatcherTelemetry = _root.Q<Label>("dispatcher-telemetry");
+                    _pilotsChannelLabel = _root.Q<Label>("pilots-channel-label");
+                    _scanPilotsButton = _root.Q<Button>("scan-pilots-button");
+                    _scannerSummaryLabel = _root.Q<Label>("scanner-summary-label");
+                    _pilotsScroll = _root.Q<ScrollView>("pilots-scroll");
+                    _pilotsListContainer = _root.Q<VisualElement>("pilots-list-container");
+                    _footerStatusLabel = _root.Q<Label>("radio-footer-status");
+
                     if (_primaryButton != null)
                     {
                         _primaryButton.clicked -= OnPrimaryClicked;  // avoid double-subscribe
@@ -164,6 +209,16 @@ private void OnDestroy()
                     {
                         _secondaryButton.clicked -= OnSecondaryClicked;
                         _secondaryButton.clicked += OnSecondaryClicked;
+                    }
+                    if (_closePanelButton != null)
+                    {
+                        _closePanelButton.clicked -= OnCloseButtonClicked;
+                        _closePanelButton.clicked += OnCloseButtonClicked;
+                    }
+                    if (_scanPilotsButton != null)
+                    {
+                        _scanPilotsButton.clicked -= OnManualScanClicked;
+                        _scanPilotsButton.clicked += OnManualScanClicked;
                     }
 
                     // Localize UXML text
@@ -255,7 +310,9 @@ private void OnDestroy()
                     }
                     if (open)
                     {
+                        _nextScanRefreshAt = 0f;
                         UpdateUI();
+                        RefreshPilotScanner(forceRebuild: true);
                         // USS .comm-panel-root сам делает flex-center на panel'е через align-items/justify-content.
                         // ApplyInlineFallbackStyles НЕ нужен — USS с !important перебивает всё (см. AUDIT §1.5).
                     }
@@ -275,7 +332,8 @@ private void OnDestroy()
                     else
                     {
                         var nm = Unity.Netcode.NetworkManager.Singleton;
-                        if (nm != null && nm.IsListening)
+                        bool dialogOpen = DialogWindow.Instance != null && DialogWindow.Instance.IsOpen;
+                        if (nm != null && nm.IsListening && !dialogOpen)
                         {
                             UnityEngine.Cursor.lockState = CursorLockMode.Locked;
                             UnityEngine.Cursor.visible = false;
@@ -376,6 +434,23 @@ private void OnDestroy()
         {
             if (!_built) return;
 
+            var localPlayer = FindLocalPlayer();
+            var localShip = localPlayer != null && localPlayer.IsInShip ? localPlayer.CurrentShip : null;
+            float shipCommRange = ShipRadioScanner.GetShipCommRange(localShip);
+
+            if (_radioTitle != null)
+                _radioTitle.text = Loc.Get("ui.comm.radio_title", "БОРТОВАЯ РАЦИЯ // T-COMM");
+            if (_radioRangeBadge != null)
+                _radioRangeBadge.text = FormatLoc("ui.comm.range_badge", "РАДИУС {0} М", Mathf.RoundToInt(shipCommRange));
+            if (_dispatcherChannelLabel != null)
+                _dispatcherChannelLabel.text = Loc.Get("ui.comm.ch_dispatcher", "КАНАЛ I • 121.5 МГц • УВД ПОРТА");
+            if (_pilotsChannelLabel != null)
+                _pilotsChannelLabel.text = Loc.Get("ui.comm.ch_pilots", "КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ");
+            if (_scanPilotsButton != null)
+                _scanPilotsButton.text = Loc.Get("ui.comm.btn.scan", "⟳ Сканировать");
+
+            UpdateFooterStatus();
+
             // Q7: AwaitingConfirmation — кнопки [Хорошо]/[Отбой]
             if (_awaitingConfirmation.HasValue)
             {
@@ -386,6 +461,21 @@ private void OnDestroy()
                     if (st != null) stName = Loc.Format("ui.docking.station_dispatcher", st.DisplayName);
                     _header.text = stName;
                 }
+                if (_dispatcherStateBadge != null)
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.confirm", "ПОДТВЕРЖДЕНИЕ");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.75f, 0.52f, 0.15f, 0.9f);
+                }
+                if (_dispatcherTelemetry != null)
+                {
+                    var a = _awaitingConfirmation.Value;
+                    _dispatcherTelemetry.text = FormatLoc("ui.comm.telemetry.assigned",
+                        "Назначен Pad #{0} • Высота {1} м • Курс {2}° • Окно {3} с",
+                        string.IsNullOrEmpty(a.padId) ? "?" : a.padId,
+                        Mathf.RoundToInt(a.approachAltitude),
+                        Mathf.RoundToInt(a.approachHeading),
+                        Mathf.RoundToInt(a.landingWindowSeconds));
+                }
                 if (_message != null)
                 {
                     var a = _awaitingConfirmation.Value;
@@ -394,6 +484,7 @@ private void OnDestroy()
                 if (_progressBar != null) _progressBar.RemoveFromClassList("is-active");
                 if (_primaryButton != null)
                 {
+                    _primaryButton.SetEnabled(true);
                     _primaryButton.text = Loc.Get("ui.docking.btn.ok", "OK");
                     _primaryButton.style.display = DisplayStyle.Flex;
                 }
@@ -410,7 +501,6 @@ private void OnDestroy()
             // в Docked state, чтобы игрок видел кнопку «Отстыковка», а не «Запросить посадку».
             if (_currentStatus == DockingStatus.Idle || _currentStatus == DockingStatus.Cancelled)
             {
-                var localPlayer = FindLocalPlayer();
                 if (localPlayer != null && localPlayer.IsInShip && localPlayer.CurrentShip != null
                     && localPlayer.CurrentShip.IsDocked)
                 {
@@ -429,6 +519,14 @@ private void OnDestroy()
                         Debug.Log($"[CommPanelWindow] IsDocked detected from ship state → Docked. station={_currentStationId} pad={_currentPadId}");
                 }
             }
+            else if (_currentStatus == DockingStatus.Docked && localShip != null && !localShip.IsDocked)
+            {
+                _currentStatus = DockingStatus.Idle;
+            }
+
+            var activeZoneStation = DockingZoneRegistry.LocalPlayerShipStation
+                                    ?? DockingZoneRegistry.LocalPlayerStation;
+            bool inStationZone = activeZoneStation != null && !string.IsNullOrEmpty(activeZoneStation.StationId);
 
             // Header
             if (_header != null)
@@ -439,18 +537,28 @@ private void OnDestroy()
                     var st = DockingZoneRegistry.GetStation(_currentStationId);
                     if (st != null) stationName = Loc.Format("ui.docking.station_dispatcher", st.DisplayName);
                 }
+                else if (activeZoneStation != null)
+                {
+                    stationName = Loc.Format("ui.docking.station_dispatcher", activeZoneStation.DisplayName);
+                }
+                else if (localShip != null && ShipRadioScanner.TryFindNearestStation(
+                             localShip.transform.position, out var nearestSt, out float stDist, out float stBearing, out string stCard))
+                {
+                    string distStr = stDist >= 1000f ? $"{stDist / 1000f:F1} км" : $"{stDist:F0} м";
+                    stationName = $"{nearestSt.DisplayName} ({distStr} • {stBearing:F0}° {stCard})";
+                }
                 else
                 {
-                    var nearest = DockingZoneRegistry.LocalPlayerStation
-                                  ?? DockingZoneRegistry.LocalPlayerShipStation;
-                    if (nearest != null) stationName = Loc.Format("ui.docking.station_dispatcher", nearest.DisplayName);
+                    stationName = Loc.Get("ui.comm.no_station_in_range", "Вне радиуса УКВ порта");
                 }
                 _header.text = stationName;
             }
 
+            UpdateDispatcherTelemetryAndBadge(localShip, activeZoneStation, inStationZone);
+
             // Message
             if (_message != null)
-                _message.text = GetMessageForStatus();
+                _message.text = GetMessageForStatus(inStationZone, localShip);
 
             // Progress bar
             if (_progressBar != null)
@@ -467,13 +575,92 @@ private void OnDestroy()
             }
 
             // Buttons
-            ConfigureButtons();
+            ConfigureButtons(inStationZone);
         }
 
-        private string GetMessageForStatus()
+        private void UpdateDispatcherTelemetryAndBadge(
+            ShipController localShip,
+            DockStationController activeStation,
+            bool inStationZone)
+        {
+            if (_dispatcherStateBadge != null)
+            {
+                if (_currentStatus == DockingStatus.Docked)
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.docked", "В ДОКЕ");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.18f, 0.55f, 0.42f, 0.9f);
+                }
+                else if (_currentStatus == DockingStatus.Assigned)
+                {
+                    _dispatcherStateBadge.text = FormatLoc("ui.comm.state.pad", "PAD #{0}", string.IsNullOrEmpty(_currentPadId) ? "?" : _currentPadId);
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.22f, 0.48f, 0.78f, 0.9f);
+                }
+                else if (_currentStatus == DockingStatus.WrongPad)
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.wrong_pad", "ЧУЖОЙ ПАД");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.75f, 0.25f, 0.25f, 0.9f);
+                }
+                else if (inStationZone)
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.in_zone", "В ЗОНЕ УКВ");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.20f, 0.55f, 0.32f, 0.9f);
+                }
+                else
+                {
+                    _dispatcherStateBadge.text = Loc.Get("ui.comm.state.out_of_zone", "ДАЛЬНИЙ ПЕЛЕНГ");
+                    _dispatcherStateBadge.style.backgroundColor = new Color(0.32f, 0.38f, 0.48f, 0.85f);
+                }
+            }
+
+            if (_dispatcherTelemetry == null) return;
+
+            if (localShip == null)
+            {
+                _dispatcherTelemetry.text = "";
+                return;
+            }
+
+            string classLabel = ShipRadioScanner.FormatFlightClassShort(localShip.ShipFlightClass);
+            if (activeStation != null)
+            {
+                float dist = Vector3.Distance(localShip.transform.position, activeStation.transform.position);
+                Vector3 toSt = activeStation.transform.position - localShip.transform.position;
+                toSt.y = 0f;
+                float bearing = toSt.sqrMagnitude > 0.01f ? WorldNorth.GetHeadingDegrees(toSt) : 0f;
+                string card = WorldNorth.GetCardinalLabel(bearing);
+                string padPart = !string.IsNullOrEmpty(_currentPadId) ? $" • Pad #{_currentPadId}" : "";
+                _dispatcherTelemetry.text = $"Дистанция: {dist:F0} м • Пеленг: {bearing:F0}° {card} • Борт: {classLabel}{padPart}";
+            }
+            else if (ShipRadioScanner.TryFindNearestStation(localShip.transform.position, out var nearest, out float nDist, out float nBear, out string nCard))
+            {
+                string dStr = nDist >= 1000f ? $"{nDist / 1000f:F1} км" : $"{nDist:F0} м";
+                _dispatcherTelemetry.text = $"Ближайший порт: {nearest.DisplayName} • {dStr} • Курс {nBear:F0}° {nCard}";
+            }
+            else
+            {
+                _dispatcherTelemetry.text = $"Класс судна: {classLabel} • Диспетчерские станции не обнаружены";
+            }
+        }
+
+        private string GetMessageForStatus(bool inStationZone, ShipController localShip)
         {
             if (_currentStatus == DockingStatus.Idle)
+            {
+                if (!inStationZone)
+                {
+                    if (localShip != null && ShipRadioScanner.TryFindNearestStation(
+                            localShip.transform.position, out var nearest, out float dist, out float bearing, out string card))
+                    {
+                        string dStr = dist >= 1000f ? $"{dist / 1000f:F1} км" : $"{dist:F0} м";
+                        return FormatLoc("ui.comm.msg.out_of_station_range_nearest",
+                            "Эфир УВД: «Вы вне зоны связи порта. Ближайшая диспетчерская — {0} ({1}, курс {2}° {3}). Для связи с другими бортами используйте Канал II ниже».",
+                            nearest.DisplayName, dStr, Mathf.RoundToInt(bearing), card);
+                    }
+                    return Loc.Get("ui.comm.msg.out_of_station_range",
+                        "Радиоэфир порта: «Вы вне радиуса УКВ диспетчерской. Подлетите ближе к станции для запроса посадки или используйте Канал II для связи с кораблями».");
+                }
                 return Loc.Get("ui.docking.msg.idle", "Dispatcher: «On standby, waiting for your orders».");
+            }
             if (_currentStatus == DockingStatus.Assigned)
                 return Loc.Format("ui.docking.msg.assigned", string.IsNullOrEmpty(_currentPadId) ? "?" : _currentPadId);
             if (_currentStatus == DockingStatus.Docked)
@@ -485,14 +672,18 @@ private void OnDestroy()
             return "";
         }
 
-        private void ConfigureButtons()
+        private void ConfigureButtons(bool inStationZone)
         {
             if (_primaryButton == null || _secondaryButton == null) return;
 
             if (_currentStatus == DockingStatus.Idle || _currentStatus == DockingStatus.Cancelled)
             {
-                _primaryButton.text = Loc.Get("ui.docking.btn.request_landing", "Request Landing");
-                _secondaryButton.text = Loc.Get("ui.docking.btn.cancel", "Cancel");
+                _primaryButton.style.display = DisplayStyle.Flex;
+                _primaryButton.SetEnabled(inStationZone);
+                _primaryButton.text = inStationZone
+                    ? Loc.Get("ui.docking.btn.request_landing", "Запросить посадку")
+                    : Loc.Get("ui.comm.btn.out_of_station_range", "Вне зоны порта");
+                _secondaryButton.text = Loc.Get("ui.docking.btn.close", "Закрыть");
                 _secondaryButton.style.display = DisplayStyle.Flex;
             }
             else if (_currentStatus == DockingStatus.Assigned)
@@ -503,6 +694,7 @@ private void OnDestroy()
             }
             else if (_currentStatus == DockingStatus.Docked)
                                     {
+                                        _primaryButton.SetEnabled(true);
                                         _primaryButton.text = Loc.Get("ui.docking.btn.undock", "Undock");
                                         _primaryButton.style.display = DisplayStyle.Flex;
                                         _secondaryButton.text = Loc.Get("ui.docking.btn.close", "Close");
@@ -510,11 +702,213 @@ private void OnDestroy()
                                     }
                         else if (_currentStatus == DockingStatus.WrongPad)
                         {
+                            _primaryButton.SetEnabled(inStationZone);
                             _primaryButton.text = Loc.Get("ui.docking.btn.repark", "Repark");
                             _primaryButton.style.display = DisplayStyle.Flex;
                             _secondaryButton.text = Loc.Get("ui.docking.btn.close", "Close");
                             _secondaryButton.style.display = DisplayStyle.Flex;
                         }
+        }
+
+        // ====================================================
+        // КАНАЛ II: СКАНЕР ЭФИРА ПИЛОТОВ И РАДИОСВЯЗЬ С КАПИТАНАМИ
+        // ====================================================
+
+        private void OnCloseButtonClicked()
+        {
+            SetOpen(false);
+        }
+
+        private void OnManualScanClicked()
+        {
+            RefreshPilotScanner(forceRebuild: true);
+            SetRadioStatusMessage(FormatLoc("ui.comm.status.scanned", "Эфир просканирован: бортов на частоте — {0}", _scannedContacts.Count), 4f);
+        }
+
+        private void RefreshPilotScanner(bool forceRebuild = false)
+        {
+            if (!_built || _pilotsListContainer == null) return;
+
+            var localPlayer = FindLocalPlayer();
+            var localShip = localPlayer != null && localPlayer.IsInShip ? localPlayer.CurrentShip : null;
+            float commRange = ShipRadioScanner.GetShipCommRange(localShip);
+
+            ShipRadioScanner.ScanNearbyShips(localShip, _scannedContacts, includeOutOfRange: false);
+
+            if (_scannerSummaryLabel != null)
+            {
+                _scannerSummaryLabel.text = _scannedContacts.Count > 0
+                    ? FormatLoc("ui.comm.scanner_summary_found", "Бортов в радиусе связи ({1} м): {0}", _scannedContacts.Count, Mathf.RoundToInt(commRange))
+                    : FormatLoc("ui.comm.scanner_summary_empty", "Бортов в радиусе связи ({0} м): 0", Mathf.RoundToInt(commRange));
+            }
+
+            if (_radioLed != null)
+            {
+                bool hasStation = (DockingZoneRegistry.LocalPlayerShipStation ?? DockingZoneRegistry.LocalPlayerStation) != null;
+                if (hasStation || _scannedContacts.Count > 0)
+                    _radioLed.style.color = new Color(0.28f, 0.90f, 0.48f, 1f);
+                else
+                    _radioLed.style.color = new Color(0.90f, 0.65f, 0.25f, 0.9f);
+            }
+
+            bool dialogOpen = DialogWindow.Instance != null && DialogWindow.Instance.IsOpen;
+            if (!dialogOpen) _activeHailedCaptainId = "";
+
+            _pilotsListContainer.Clear();
+
+            if (_scannedContacts.Count == 0)
+            {
+                string emptyText = FormatLoc("ui.comm.empty_contacts",
+                    "В радиусе корабельной связи ({0} м) других судов не обнаружено.",
+                    Mathf.RoundToInt(commRange));
+                // Если рядом никого, подскажем ближайший дальний пеленг корабля (если есть в мире)
+                if (localShip != null)
+                {
+                    ShipRadioScanner.ScanNearbyShips(localShip, _distantContacts, includeOutOfRange: true);
+                    if (_distantContacts.Count > 0)
+                    {
+                        var nearestFar = _distantContacts[0];
+                        string farDist = nearestFar.DistanceMeters >= 1000f
+                            ? $"{nearestFar.DistanceMeters / 1000f:F1} км"
+                            : $"{nearestFar.DistanceMeters:F0} м";
+                        emptyText += "\n" + FormatLoc("ui.comm.distant_beacon_hint",
+                            "Дальний радиомаяк (вне зоны голосовой связи): «{0}» • {1} • {2}° {3}",
+                            nearestFar.ShipDisplayName, farDist, Mathf.RoundToInt(nearestFar.BearingDegrees), nearestFar.CardinalLabel);
+                    }
+                }
+
+                var emptyLabel = new Label(emptyText);
+                emptyLabel.AddToClassList("comm-empty-contacts");
+                GameplayUiFont.Apply(emptyLabel);
+                _pilotsListContainer.Add(emptyLabel);
+                return;
+            }
+
+            for (int i = 0; i < _scannedContacts.Count; i++)
+            {
+                var contact = _scannedContacts[i];
+                _pilotsListContainer.Add(BuildContactCard(contact, dialogOpen));
+            }
+        }
+
+        private VisualElement BuildContactCard(ShipRadioScanner.RadioContactInfo contact, bool dialogOpen)
+        {
+            bool isCurrentHail = dialogOpen && !string.IsNullOrEmpty(_activeHailedCaptainId)
+                                 && string.Equals(_activeHailedCaptainId, contact.CaptainNpcId, System.StringComparison.Ordinal);
+
+            var card = new VisualElement();
+            card.AddToClassList("comm-contact-card");
+            if (isCurrentHail)
+                card.AddToClassList("comm-contact-card-active");
+
+            // Верхняя строка: Борт + Класс + Уровень сигнала
+            var topRow = new VisualElement();
+            topRow.AddToClassList("comm-contact-row-top");
+
+            string classShort = ShipRadioScanner.FormatFlightClassShort(contact.FlightClass);
+            var shipNameLbl = new Label($"«{contact.ShipDisplayName}» [{classShort}]");
+            shipNameLbl.AddToClassList("comm-contact-ship-name");
+            GameplayUiFont.Apply(shipNameLbl);
+
+            var signalLbl = new Label(ShipRadioScanner.FormatSignalBars(contact.SignalQuality01));
+            signalLbl.AddToClassList("comm-contact-signal");
+            GameplayUiFont.Apply(signalLbl);
+
+            topRow.Add(shipNameLbl);
+            topRow.Add(signalLbl);
+            card.Add(topRow);
+
+            // Средняя строка: Капитан + Навигационный статус
+            var midRow = new VisualElement();
+            midRow.AddToClassList("comm-contact-row-mid");
+
+            var captainLbl = new Label($"👤 {contact.CaptainDisplayName}");
+            captainLbl.AddToClassList("comm-contact-captain");
+            GameplayUiFont.Apply(captainLbl);
+
+            var navStateLbl = new Label(ShipRadioScanner.FormatNavModeStatus(contact.NavMode, contact.IsDocked));
+            navStateLbl.AddToClassList("comm-contact-nav-state");
+            GameplayUiFont.Apply(navStateLbl);
+
+            midRow.Add(captainLbl);
+            midRow.Add(navStateLbl);
+            card.Add(midRow);
+
+            // Нижняя строка: Дистанция / Пеленг + Кнопка вызова капитана
+            var bottomRow = new VisualElement();
+            bottomRow.AddToClassList("comm-contact-row-bottom");
+
+            var bearingLbl = new Label($"⌖ {contact.DistanceMeters:F0} м • {contact.BearingDegrees:F0}° {contact.CardinalLabel}");
+            bearingLbl.AddToClassList("comm-contact-bearing");
+            GameplayUiFont.Apply(bearingLbl);
+
+            string capturedNpcId = contact.CaptainNpcId;
+            string capturedShipName = contact.ShipDisplayName;
+            string capturedCaptainName = contact.CaptainDisplayName;
+
+            var hailBtn = new Button(() => HailShipCaptain(capturedNpcId, capturedShipName, capturedCaptainName))
+            {
+                text = isCurrentHail
+                    ? Loc.Get("ui.comm.btn.on_channel", "📡 На связи")
+                    : Loc.Get("ui.comm.btn.hail", "Связаться")
+            };
+            hailBtn.AddToClassList("comm-hail-btn");
+            hailBtn.SetEnabled(contact.CanHailCaptain);
+            GameplayUiFont.Apply(hailBtn);
+
+            bottomRow.Add(bearingLbl);
+            bottomRow.Add(hailBtn);
+            card.Add(bottomRow);
+
+            return card;
+        }
+
+        private void HailShipCaptain(string captainNpcId, string shipDisplayName, string captainDisplayName)
+        {
+            if (string.IsNullOrEmpty(captainNpcId))
+            {
+                SetRadioStatusMessage(Loc.Get("ui.comm.status.no_captain", "На этом борту нет отвечающего капитана."), 4f);
+                return;
+            }
+
+            var localPlayer = FindLocalPlayer();
+            if (localPlayer == null || !localPlayer.IsInShip)
+                return;
+
+            _activeHailedCaptainId = captainNpcId;
+            localPlayer.RequestTalkToNpc(captainNpcId, null);
+            SetRadioStatusMessage(FormatLoc("ui.comm.status.hailing", "Вызов борта «{0}» ({1})...", shipDisplayName, captainDisplayName), 5f);
+            RefreshPilotScanner(forceRebuild: true);
+        }
+
+        private static string FormatLoc(string key, string fallbackTemplate, params object[] args)
+        {
+            string template = Loc.Get(key, fallbackTemplate);
+            if (args == null || args.Length == 0) return template;
+            try { return string.Format(template, args); }
+            catch { return template; }
+        }
+
+        private void SetRadioStatusMessage(string text, float durationSec = 4f)
+        {
+            _lastRadioStatusText = text ?? "";
+            _lastRadioStatusUntil = Time.time + durationSec;
+            UpdateFooterStatus();
+        }
+
+        private void UpdateFooterStatus()
+        {
+            if (_footerStatusLabel == null) return;
+            if (!string.IsNullOrEmpty(_lastRadioStatusText) && Time.time < _lastRadioStatusUntil)
+            {
+                _footerStatusLabel.text = "📡 " + _lastRadioStatusText;
+                _footerStatusLabel.style.color = new Color(0.45f, 0.90f, 0.62f, 1f);
+            }
+            else
+            {
+                _footerStatusLabel.text = Loc.Get("ui.comm.footer_hint", "[T / ESC] Закрыть рацию • [F] Покинуть кресло");
+                _footerStatusLabel.style.color = new Color(0.51f, 0.61f, 0.73f, 0.9f);
+            }
         }
 
         // ====================================================
@@ -636,6 +1030,22 @@ private void OnDestroy()
         {
             if (!IsOpen || !_built) return;
 
+            // Закрытие по ESC, если сейчас не открыт DialogWindow (иначе ESC сначала закроет диалог)
+            if (UnityEngine.InputSystem.Keyboard.current != null
+                && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame
+                && (DialogWindow.Instance == null || !DialogWindow.Instance.IsOpen))
+            {
+                SetOpen(false);
+                return;
+            }
+
+            // Автозакрытие, если игрок вышел из корабля
+            if (!DockingClientState.IsLocalPlayerPilotingShip())
+            {
+                SetOpen(false);
+                return;
+            }
+
             // AwaitingConfirmation — если время подтверждения истекло
             if (_awaitingConfirmation.HasValue && Time.time > _windowExpireTime)
             {
@@ -660,6 +1070,14 @@ private void OnDestroy()
                     _currentStatus = DockingStatus.Cancelled;
                     UpdateUI();
                 }
+            }
+
+            // Периодическое обновление радиосканера эфира и телеметрии диспетчера
+            if (Time.time >= _nextScanRefreshAt)
+            {
+                _nextScanRefreshAt = Time.time + ScanRefreshIntervalSec;
+                UpdateUI();
+                RefreshPilotScanner();
             }
         }
 

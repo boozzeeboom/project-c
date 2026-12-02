@@ -170,19 +170,23 @@ namespace ProjectC.PeacefulShip.Stations
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
-            if (!IsServer)
-            {
-                // Клиенты не нуждаются в логике NPC-pilot
-                enabled = false;
-                return;
-            }
-
             // Q3: sentinel id generation — если не задан вручную
             if (npcInstanceId == 0)
             {
                 npcInstanceId = NetworkObjectId | 0x8000_0000_0000_0000UL;
                 if (debugMode)
                     Debug.Log($"[NpcShipController:{gameObject.name}] Generated NpcInstanceId = {npcInstanceId} (NetworkObjectId={NetworkObjectId})");
+            }
+
+            // T-COMM-01: регистрируем в NpcShipZoneRegistry и на сервере, и на клиенте
+            // для работы бортового радиосканера (ShipRadioScanner) без FindObjectsByType.
+            NpcShipZoneRegistry.Register(this);
+
+            if (!IsServer)
+            {
+                // Клиенты не нуждаются в логике NPC-pilot
+                enabled = false;
+                return;
             }
 
             // Q2: enable NPC-pilot на ShipController — теперь FixedUpdate применяет вход
@@ -233,6 +237,7 @@ namespace ProjectC.PeacefulShip.Stations
         public override void OnNetworkDespawn()
         {
             CancelRestoredRoute();
+            NpcShipZoneRegistry.Unregister(this);
             base.OnNetworkDespawn();
 
             if (IsServer)
@@ -251,8 +256,6 @@ namespace ProjectC.PeacefulShip.Stations
                     ship.EnableNpcPilot(false);
                     ship.AntiGravity = 1f; // restore default
                 }
-
-                NpcShipZoneRegistry.Unregister(this);
 
                 // T-NS-WF10: не оставлять висячий слот теснины (экспайри 180 с есть,
                 // но чистим сразу).

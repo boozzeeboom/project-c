@@ -587,8 +587,11 @@ namespace ProjectC.Quests.UI
          _root.pickingMode = PickingMode.Ignore; // невидимое окно не должно ловить клики
      }
      // T-Q11c-fix: вернуть курсор в locked mode если сеть запущена (player in-game).
+    // T-COMM-01: если при этом открыта бортовая рация (CommPanelWindow), оставляем курсор свободным.
      var nm = Unity.Netcode.NetworkManager.Singleton;
-     if (nm != null && nm.IsListening)
+    bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
+                    && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
+    if (nm != null && nm.IsListening && !commOpen)
      {
          UnityEngine.Cursor.lockState = CursorLockMode.Locked;
          UnityEngine.Cursor.visible = false;
@@ -605,9 +608,11 @@ namespace ProjectC.Quests.UI
  string npcLabel = !string.IsNullOrEmpty(_currentStep.speakerDisplayName)
      ? _currentStep.speakerDisplayName
      : _currentStep.speakerNpcId;
+bool isRadioCall = ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip();
+string iconPrefix = isRadioCall ? "📡 [РАДИО] " : "💬 ";
  ProjectC.UI.GameplayUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
-     ? $"💬 {npcLabel}"
-     : "💬 NPC");
+    ? $"{iconPrefix}{npcLabel}"
+    : $"{iconPrefix}NPC");
  }
 
  // T-Q13: update NpcAttitude badge для текущего NPC.

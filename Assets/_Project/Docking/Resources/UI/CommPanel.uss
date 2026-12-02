@@ -1,8 +1,5 @@
-/* T-DOCK-07 v3: CommPanel USS styles.
-   v3 (2026-06-21): Панель справа, в 2 раза меньше, не перекрывает весь экран.
-   - .comm-panel-root теперь не overlay, а контейнер в правом верхнем секторе
-   - Размер панели: 320px (было 560), шрифты 12-13px (было 14-18)
-   - Нет фонового затемнения (окно не модальное) */
+/* T-DOCK-07 / T-COMM-01: CommPanel USS styles — Бортовая рация (Диспетчер + Эфир пилотов).
+   Правая приборная панель пилота, не перекрывает центр экрана и совместима с DialogWindow. */
 
 /* === Root (позиционирование) — больше не full-screen === */
 .comm-panel-root {
@@ -17,42 +14,154 @@
     align-items: flex-end !important;
 }
 
-/* === Panel (карточка) — уменьшена в ~1.75 раза === */
+/* === Panel (приборный блок рации) === */
 .comm-panel {
-    width: 320px !important;
-    background-color: rgb(12, 20, 32) !important;
+    width: 380px !important;
+    max-height: 620px !important;
+    background-color: rgba(10, 17, 28, 0.96) !important;
     border-width: 1px !important;
-    border-color: rgb(60, 85, 120) !important;
-    border-radius: 5px !important;
-    padding: 10px 14px !important;
+    border-color: rgb(68, 102, 145) !important;
+    border-radius: 6px !important;
+    padding: 10px 12px !important;
     flex-direction: column !important;
     flex-shrink: 0 !important;
     align-items: stretch !important;
+}
+
+/* === Верхняя планка радиостанции === */
+.comm-top-bar {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 2px !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-top-left {
+    flex-direction: row !important;
+    align-items: center !important;
+}
+
+.comm-top-right {
+    flex-direction: row !important;
+    align-items: center !important;
+}
+
+.comm-led {
+    font-size: 11px !important;
+    color: rgb(70, 220, 115) !important;
+    margin-right: 6px !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-radio-title {
+    font-size: 11px !important;
+    color: rgb(155, 185, 220) !important;
+    -unity-font-style: bold !important;
+    letter-spacing: 1px !important;
+}
+
+.comm-range-badge {
+    font-size: 10px !important;
+    color: rgb(225, 200, 110) !important;
+    background-color: rgba(35, 52, 78, 0.9) !important;
+    border-width: 1px !important;
+    border-color: rgba(95, 130, 175, 0.6) !important;
+    border-radius: 3px !important;
+    padding: 1px 6px !important;
+    margin-right: 6px !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-close-btn {
+    width: 22px !important;
+    height: 20px !important;
+    min-width: 22px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background-color: rgba(45, 60, 82, 0.85) !important;
+    color: rgb(185, 200, 220) !important;
+    border-width: 1px !important;
+    border-color: rgba(80, 105, 140, 0.5) !important;
+    border-radius: 3px !important;
+    font-size: 10px !important;
+    -unity-font-style: bold !important;
+    -unity-text-align: middle-center !important;
+}
+
+.comm-close-btn:hover {
+    background-color: rgb(145, 55, 60) !important;
+    color: rgb(255, 255, 255) !important;
+}
+
+/* === Секции каналов === */
+.comm-section-box {
+    background-color: rgba(16, 26, 42, 0.85) !important;
+    border-width: 1px !important;
+    border-color: rgba(52, 78, 112, 0.75) !important;
+    border-radius: 4px !important;
+    padding: 8px 10px !important;
+    flex-direction: column !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-channel-row {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 4px !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-channel-tag {
+    font-size: 10px !important;
+    color: rgb(120, 165, 215) !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-state-badge {
+    font-size: 9px !important;
+    color: rgb(225, 235, 245) !important;
+    background-color: rgba(45, 85, 130, 0.85) !important;
+    border-radius: 3px !important;
+    padding: 1px 6px !important;
+    -unity-font-style: bold !important;
 }
 
 .comm-panel-header {
     color: rgb(220, 200, 110) !important;
     font-size: 13px !important;
     -unity-font-style: bold !important;
-    margin-bottom: 5px !important;
+    margin-bottom: 2px !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-dispatcher-telemetry {
+    color: rgb(140, 175, 210) !important;
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
     flex-shrink: 0 !important;
 }
 
 .comm-panel-divider {
     height: 1px !important;
     background-color: rgb(50, 65, 85) !important;
-    margin: 5px 0 !important;
+    margin: 6px 0 !important;
     flex-shrink: 0 !important;
 }
 
 .comm-panel-message {
     color: rgb(210, 220, 235) !important;
-    font-size: 12px !important;
+    font-size: 11px !important;
     white-space: normal !important;
-    min-height: 36px !important;
+    min-height: 32px !important;
     flex-shrink: 1 !important;
+    background-color: rgba(8, 14, 24, 0.7) !important;
+    border-left-width: 2px !important;
+    border-left-color: rgb(75, 145, 215) !important;
+    padding: 5px 7px !important;
     margin-bottom: 3px !important;
-    line-height: 1.4 !important;
+    line-height: 1.35 !important;
 }
 
 .comm-panel-progress {
@@ -69,10 +178,10 @@
 .comm-panel-buttons {
     flex-direction: row !important;
     justify-content: flex-end !important;
-    margin-top: 8px !important;
+    margin-top: 6px !important;
     min-height: 26px !important;
     flex-shrink: 0 !important;
-    gap: 4px !important;
+    gap: 6px !important;
 }
 
 /* === Buttons — компактные === */
@@ -98,6 +207,11 @@
     background-color: rgb(85, 140, 205) !important;
 }
 
+.comm-panel-button-primary:disabled {
+    background-color: rgba(40, 55, 75, 0.7) !important;
+    color: rgba(145, 160, 180, 0.6) !important;
+}
+
 .comm-panel-button-secondary {
     background-color: rgb(50, 65, 85) !important;
     color: rgb(170, 185, 205) !important;
@@ -106,6 +220,149 @@
 .comm-panel-button-secondary:hover {
     background-color: rgb(70, 85, 105) !important;
 }
+
+/* === Секция II: Сканер эфира и карточки бортов === */
+.comm-scan-btn {
+    height: 20px !important;
+    padding: 1px 8px !important;
+    margin: 0 !important;
+    background-color: rgb(38, 82, 130) !important;
+    color: rgb(215, 235, 255) !important;
+    border-width: 1px !important;
+    border-color: rgb(75, 135, 195) !important;
+    border-radius: 3px !important;
+    font-size: 10px !important;
+    -unity-font-style: bold !important;
+    -unity-text-align: middle-center !important;
+}
+
+.comm-scan-btn:hover {
+    background-color: rgb(55, 108, 168) !important;
+}
+
+.comm-scanner-summary {
+    font-size: 10px !important;
+    color: rgb(160, 185, 210) !important;
+    margin-bottom: 5px !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-pilots-scroll {
+    max-height: 230px !important;
+    min-height: 76px !important;
+    flex-shrink: 1 !important;
+}
+
+.comm-pilots-list {
+    flex-direction: column !important;
+    align-items: stretch !important;
+}
+
+.comm-contact-card {
+    background-color: rgba(11, 19, 32, 0.92) !important;
+    border-width: 1px !important;
+    border-color: rgba(62, 92, 130, 0.75) !important;
+    border-radius: 4px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 5px !important;
+    flex-direction: column !important;
+    flex-shrink: 0 !important;
+}
+
+.comm-contact-card-active {
+    border-color: rgb(95, 195, 135) !important;
+    background-color: rgba(16, 34, 42, 0.95) !important;
+}
+
+.comm-contact-row-top {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 2px !important;
+}
+
+.comm-contact-ship-name {
+    font-size: 12px !important;
+    color: rgb(235, 220, 145) !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-contact-signal {
+    font-size: 10px !important;
+    color: rgb(95, 215, 145) !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-contact-row-mid {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 4px !important;
+}
+
+.comm-contact-captain {
+    font-size: 11px !important;
+    color: rgb(205, 220, 238) !important;
+}
+
+.comm-contact-nav-state {
+    font-size: 10px !important;
+    color: rgb(140, 175, 210) !important;
+}
+
+.comm-contact-row-bottom {
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.comm-contact-bearing {
+    font-size: 10px !important;
+    color: rgb(150, 190, 225) !important;
+    -unity-font-style: bold !important;
+}
+
+.comm-hail-btn {
+    height: 22px !important;
+    min-width: 88px !important;
+    padding: 2px 10px !important;
+    margin: 0 !important;
+    background-color: rgb(42, 118, 88) !important;
+    color: rgb(235, 250, 240) !important;
+    border-width: 1px !important;
+    border-color: rgb(72, 168, 125) !important;
+    border-radius: 3px !important;
+    font-size: 10px !important;
+    -unity-font-style: bold !important;
+    -unity-text-align: middle-center !important;
+}
+
+.comm-hail-btn:hover {
+    background-color: rgb(58, 145, 108) !important;
+}
+
+.comm-hail-btn:disabled {
+    background-color: rgba(42, 55, 70, 0.65) !important;
+    border-color: rgba(70, 85, 105, 0.4) !important;
+    color: rgba(145, 160, 175, 0.55) !important;
+}
+
+.comm-empty-contacts {
+    color: rgb(145, 165, 190) !important;
+    font-size: 11px !important;
+    white-space: normal !important;
+    padding: 8px 6px !important;
+    -unity-text-align: middle-center !important;
+}
+
+.comm-footer-status {
+    font-size: 10px !important;
+    color: rgb(130, 155, 185) !important;
+    margin-top: 6px !important;
+    -unity-text-align: middle-center !important;
+    flex-shrink: 0 !important;
+}
+
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */
 .unity-scroll-view .unity-scroller {
     width: 6px !important;

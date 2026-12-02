@@ -2,15 +2,52 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
   <ui:VisualElement name="root" class="comm-panel-root">
     <ui:VisualElement name="panel" class="comm-panel">
-      <ui:Label name="header" text="Примум — Диспетчерская" class="comm-panel-header" />
-      <ui:VisualElement name="divider1" class="comm-panel-divider" />
-      <ui:Label name="dispatcher-message" text="" class="comm-panel-message" />
-      <ui:VisualElement name="divider2" class="comm-panel-divider" />
-      <ui:ProgressBar name="landing-window-bar" low-value="0" high-value="100" class="comm-panel-progress" />
-      <ui:VisualElement name="buttons-container" class="comm-panel-buttons">
-        <ui:Button name="primary-action-button" text="Запросить посадку" class="comm-panel-button-primary" />
-        <ui:Button name="secondary-action-button" text="Отмена" class="comm-panel-button-secondary" />
+      <!-- Верхняя приборная планка радиостанции -->
+      <ui:VisualElement name="radio-top-bar" class="comm-top-bar">
+        <ui:VisualElement name="radio-top-left" class="comm-top-left">
+          <ui:Label name="radio-led" text="●" class="comm-led" />
+          <ui:Label name="radio-title" text="БОРТОВАЯ РАЦИЯ // T-COMM" class="comm-radio-title" />
+        </ui:VisualElement>
+        <ui:VisualElement name="radio-top-right" class="comm-top-right">
+          <ui:Label name="radio-range-badge" text="400 М" class="comm-range-badge" />
+          <ui:Button name="close-panel-button" text="✕" class="comm-close-btn" />
+        </ui:VisualElement>
       </ui:VisualElement>
+
+      <ui:VisualElement name="divider1" class="comm-panel-divider" />
+
+      <!-- КАНАЛ I: ДИСПЕТЧЕР ПОРТА (УВД) -->
+      <ui:VisualElement name="section-dispatcher" class="comm-section-box">
+        <ui:VisualElement name="dispatcher-channel-row" class="comm-channel-row">
+          <ui:Label name="dispatcher-channel-label" text="КАНАЛ I • 121.5 МГц • УВД ПОРТА" class="comm-channel-tag" />
+          <ui:Label name="dispatcher-state-badge" text="ОЖИДАНИЕ" class="comm-state-badge" />
+        </ui:VisualElement>
+        <ui:Label name="header" text="Примум — Диспетчерская" class="comm-panel-header" />
+        <ui:Label name="dispatcher-telemetry" text="" class="comm-dispatcher-telemetry" />
+        <ui:Label name="dispatcher-message" text="" class="comm-panel-message" />
+        <ui:ProgressBar name="landing-window-bar" low-value="0" high-value="100" class="comm-panel-progress" />
+        <ui:VisualElement name="buttons-container" class="comm-panel-buttons">
+          <ui:Button name="primary-action-button" text="Запросить посадку" class="comm-panel-button-primary" />
+          <ui:Button name="secondary-action-button" text="Отмена" class="comm-panel-button-secondary" />
+        </ui:VisualElement>
+      </ui:VisualElement>
+
+      <ui:VisualElement name="divider2" class="comm-panel-divider" />
+
+      <!-- КАНАЛ II: ЭФИР ПИЛОТОВ (РАДИОСКАНЕР БОРТОВ) -->
+      <ui:VisualElement name="section-pilots" class="comm-section-box">
+        <ui:VisualElement name="pilots-channel-row" class="comm-channel-row">
+          <ui:Label name="pilots-channel-label" text="КАНАЛ II • 130.0 МГц • ЭФИР ПИЛОТОВ" class="comm-channel-tag" />
+          <ui:Button name="scan-pilots-button" text="⟳ Сканировать" class="comm-scan-btn" />
+        </ui:VisualElement>
+        <ui:Label name="scanner-summary-label" text="Бортов в радиусе связи: 0" class="comm-scanner-summary" />
+        <ui:ScrollView name="pilots-scroll" class="comm-pilots-scroll">
+          <ui:VisualElement name="pilots-list-container" class="comm-pilots-list" />
+        </ui:ScrollView>
+      </ui:VisualElement>
+
+      <!-- Нижняя строка статуса рации -->
+      <ui:Label name="radio-footer-status" text="[T] Закрыть рацию • [F] Покинуть кресло" class="comm-footer-status" />
     </ui:VisualElement>
   </ui:VisualElement>
 </ui:UXML>

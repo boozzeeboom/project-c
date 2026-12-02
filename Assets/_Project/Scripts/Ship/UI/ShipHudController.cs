@@ -279,7 +279,7 @@ namespace ProjectC.Ship.UI
             UpdateFlightColumn(ship);
             UpdateModulesColumn(ship);
             UpdateEnvColumn(ship);
-            UpdateDispatchColumn();  // T-DOCK-HUD-2: docking zone status
+            UpdateDispatchColumn(ship);  // T-DOCK-HUD-2 / T-COMM-01: docking + ship radio status
         }
 
         // ==================== S-HUD-03b: Speed (K3) ====================
@@ -1222,12 +1222,18 @@ namespace ProjectC.Ship.UI
         private Label _dispatcherLabel;
         private Label _regionLabel;
         private Label _corridorLabel;
+        private readonly System.Collections.Generic.List<ProjectC.Docking.Client.ShipRadioScanner.RadioContactInfo> _hudRadioContacts
+            = new System.Collections.Generic.List<ProjectC.Docking.Client.ShipRadioScanner.RadioContactInfo>(8);
+        private float _nextHudRadioScanAt;
+        private int _cachedRadioCount;
+        private string _cachedNearestShipName = "";
+        private float _cachedNearestShipDist;
 
         private void BuildDispatchColumn()
         {
             if (_colDispatch == null) return;
 
-            var hdr = new Label { name = "dispatch-header", text = "DISPATCH" };
+            var hdr = new Label { name = "dispatch-header", text = "RADIO / DISPATCH" };
             hdr.style.fontSize = 8;
             hdr.style.color = new Color(1, 1, 1, 0.6f);
             hdr.style.marginBottom = 6;
@@ -1279,39 +1285,94 @@ namespace ProjectC.Ship.UI
         }
 
         /// <summary>
-        /// T-DOCK-HUD-2: обновляет K5 (Dispatch) — показывает состояние связи с
-        /// OuterCommZone + station id + подсказку нажать T.
+        /// T-DOCK-HUD-2 / T-COMM-01: обновляет K5 (Radio / Dispatch) — показывает состояние связи
+        /// с портом (OuterCommZone) + сканер соседних кораблей в эфире + подсказку [T].
         /// </summary>
-        private void UpdateDispatchColumn()
+        private void UpdateDispatchColumn(ProjectC.Player.ShipController ship)
         {
             if (_dispatchDot == null || _dispatcherLabel == null) return;
+
+            if (Time.time >= _nextHudRadioScanAt)
+            {
+                _nextHudRadioScanAt = Time.time + 0.35f;
+                _cachedRadioCount = ProjectC.Docking.Client.ShipRadioScanner.ScanNearbyShips(ship, _hudRadioContacts, includeOutOfRange: false);
+                if (_cachedRadioCount > 0)
+                {
+                    _cachedNearestShipName = _hudRadioContacts[0].ShipDisplayName;
+                    _cachedNearestShipDist = _hudRadioContacts[0].DistanceMeters;
+                }
+                else
+                {
+                    _cachedNearestShipName = "";
+                    _cachedNearestShipDist = 0f;
+                }
+            }
 
             // Берём ближайшую станцию — LocalPlayerShipStation (для игрока в корабле)
             // или LocalPlayerStation (для пешего).
             var station = ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerShipStation
                           ?? ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerStation;
 
-            if (station != null && !string.IsNullOrEmpty(station.StationId))
+            bool inStationZone = station != null && !string.IsNullOrEmpty(station.StationId);
+            bool isDocked = ship != null && ship.IsDocked;
+            bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
+                            && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
+
+            if (isDocked)
             {
-                // В зоне — зелёная точка
+                _dispatchDot.style.color = new Color(0.25f, 0.95f, 0.65f, 1f);
+                string stTitle = station != null && !string.IsNullOrEmpty(station.DisplayName) ? station.DisplayName : "ДОК";
+                _dispatcherLabel.text = "ПОРТ   DOCKED • " + stTitle;
+                _dispatcherLabel.style.color = new Color(0.35f, 0.95f, 0.65f, 0.95f);
+            }
+            else if (inStationZone)
+            {
                 _dispatchDot.style.color = new Color(0.3f, 1f, 0.4f, 1f);
-                _dispatcherLabel.text = "DISPATCHER  " + station.StationId;
+                float stDist = ship != null ? Vector3.Distance(ship.transform.position, station.transform.position) : 0f;
+                string stName = !string.IsNullOrEmpty(station.DisplayName) ? station.DisplayName : station.StationId;
+                _dispatcherLabel.text = $"ПОРТ   {stName} ({stDist:F0}м)";
                 _dispatcherLabel.style.color = new Color(0.3f, 1f, 0.4f, 0.95f);
-                _regionLabel.text = "REGION      " + (station.DisplayName ?? "");
-                _regionLabel.style.color = new Color(1, 1, 1, 0.75f);
-                _corridorLabel.text = "T — связаться";
-                _corridorLabel.style.color = new Color(1, 1, 1, 0.75f);
             }
             else
             {
-                // Вне зоны — красная точка
-                _dispatchDot.style.color = new Color(1f, 0.3f, 0.3f, 0.9f);
-                _dispatcherLabel.text = "DISPATCHER  ---";
-                _dispatcherLabel.style.color = new Color(1, 1, 1, 0.4f);
-                _regionLabel.text = "REGION      ---";
-                _regionLabel.style.color = new Color(1, 1, 1, 0.4f);
-                _corridorLabel.text = "CORRIDOR    ---";
-                _corridorLabel.style.color = new Color(1, 1, 1, 0.4f);
+                _dispatchDot.style.color = _cachedRadioCount > 0
+                    ? new Color(0.38f, 0.78f, 1f, 0.95f)
+                    : new Color(1f, 0.45f, 0.35f, 0.85f);
+                _dispatcherLabel.text = "ПОРТ   вне зоны УКВ";
+                _dispatcherLabel.style.color = new Color(1, 1, 1, 0.5f);
+            }
+
+            if (_cachedRadioCount > 0)
+            {
+                _regionLabel.text = $"ЭФИР   {_cachedRadioCount} борт. • {_cachedNearestShipName} ({_cachedNearestShipDist:F0}м)";
+                _regionLabel.style.color = new Color(0.48f, 0.86f, 1f, 0.95f);
+            }
+            else
+            {
+                float range = ProjectC.Docking.Client.ShipRadioScanner.GetShipCommRange(ship);
+                _regionLabel.text = $"ЭФИР   0 бортов (рад. {range:F0}м)";
+                _regionLabel.style.color = new Color(1, 1, 1, 0.45f);
+            }
+
+            if (commOpen)
+            {
+                _corridorLabel.text = "[T] Рация открыта";
+                _corridorLabel.style.color = new Color(0.95f, 0.85f, 0.45f, 0.95f);
+            }
+            else if (isDocked)
+            {
+                _corridorLabel.text = "[T] Рация • Отстыковка";
+                _corridorLabel.style.color = new Color(1, 1, 1, 0.8f);
+            }
+            else if (inStationZone || _cachedRadioCount > 0)
+            {
+                _corridorLabel.text = "[T] Рация • Посадка / Вызов";
+                _corridorLabel.style.color = new Color(1, 1, 1, 0.85f);
+            }
+            else
+            {
+                _corridorLabel.text = "[T] Бортовая рация";
+                _corridorLabel.style.color = new Color(1, 1, 1, 0.55f);
             }
         }
 

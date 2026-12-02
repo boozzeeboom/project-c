@@ -1232,7 +1232,8 @@ namespace ProjectC.Player
                 if (chart != null) chart.ToggleOpen();
             }
 
-            // T-DOCK-08: T — CommPanel (Dispatch). Q10: только если пилотирует.
+            // T-DOCK-08 / T-COMM-01: T — Бортовая рация (Диспетчер + Сканер пилотов).
+            // Открывается всегда, когда игрок пилотирует корабль (и в зоне порта, и в открытом небе).
             if (IsActionJustPressed(InputBindingsConfig.GameAction.CommPanel)
                 && NetworkManager.Singleton != null
                 && IsSpawned)
@@ -1240,9 +1241,6 @@ namespace ProjectC.Player
                 // Q10: T игнорируется если игрок не пилотирует корабль
                 if (!ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip())
                     return;
-                var station = ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerStation
-                           ?? ProjectC.Docking.Network.DockingZoneRegistry.LocalPlayerShipStation;
-                if (station == null) return;  // не в OuterCommZone
                 var cp = ProjectC.Docking.UI.CommPanelWindow.Instance;
                 if (cp != null) cp.ToggleOpen();
             }

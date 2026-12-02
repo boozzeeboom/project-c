@@ -115,15 +115,7 @@ namespace ProjectC.Items
                     }
                     _visualItem = itemData;
                     if (_visualInstance != null) return;
-                    if (itemData == null || itemData.visualPrefab == null)
-                    {
-                        if (Debug.isDebugBuild)
-                        {
-                            Debug.Log($"[PickupItem] '{name}': визуал отложен " +
-                                      $"(itemData={(itemData != null ? itemData.itemName : "<null>")}, itemId={itemId}).");
-                        }
-                        return;
-                    }
+                    if (itemData == null || itemData.visualPrefab == null) return;
 
                     // T-ITEM-VIS01: старые пикапы имели пламейсхолдеры — куб из
                     // PickupItem_Test.prefab или примитив прямо на корне ([KeyRod_*]).
@@ -168,11 +160,6 @@ namespace ProjectC.Items
                         if (col != null) col.enabled = false;
                     }
 
-                    if (Debug.isDebugBuild)
-                    {
-                        Debug.Log($"[PickupItem] '{name}': spawned visual '{visualGo.name}' " +
-                                  $"from '{itemData.visualPrefab.name}' for '{itemData.itemName}'.");
-                    }
                 }
 
                 private static Vector3 GetInverseLossyScale(Transform t)

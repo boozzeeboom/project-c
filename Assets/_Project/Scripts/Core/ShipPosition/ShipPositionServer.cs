@@ -407,14 +407,20 @@ namespace ProjectC.Core.ShipPosition
         /// T-FO09H: inShip/shipId записи сейва для моста пилота. Pilot placement
         /// ставит игрока по сырым координатам (позиция корабля на момент сейва),
         /// но сам корабль ресторится позже (~3.5с) — игрок падает рядом с пустым
-        /// местом. Вызывающий ждёт RestoreCompleted и телепортирует на exit
-        /// живого корабля. Сдвиг не нужен — нужен только ID.
+        /// местом. Вызывающий ждёт RestoreCompleted и ставит в сохранённую
+        /// локальную позу живого корабля (T-SHIPDECK-03). Сдвиг не нужен —
+        /// локальная поза от него не зависит.
         /// T-SHIPDECK-01: если игрок был не пилотом, а пешком на палубе
         /// (inShip=false, platformShipId задан), корабль тот же — возвращаем его.
+        /// T-SHIPDECK-03: вместе с ID отдаём локальную позу на палубе (если есть).
         /// </summary>
-        public static bool TryLoadPlayerShip(ulong clientId, out string shipPersistentId)
+        public static bool TryLoadPlayerShip(ulong clientId, out string shipPersistentId,
+            out bool hasLocalPose, out Vector3 localPosition, out Quaternion localRotation)
         {
             shipPersistentId = null;
+            hasLocalPose = false;
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
             ShipPositionListWrapper wrapper;
             try { wrapper = new JsonShipPositionRepository().LoadAllWrapper(); }
             catch (Exception) { return false; }
@@ -425,16 +431,43 @@ namespace ProjectC.Core.ShipPosition
                 if (p.inShip && !string.IsNullOrEmpty(p.shipPersistentId))
                 {
                     shipPersistentId = p.shipPersistentId;
+                    ReadLocalPose(p, out hasLocalPose, out localPosition, out localRotation);
                     return true;
                 }
                 if (!p.inShip && !string.IsNullOrEmpty(p.platformShipId))
                 {
                     shipPersistentId = p.platformShipId;
+                    ReadLocalPose(p, out hasLocalPose, out localPosition, out localRotation);
                     return true;
                 }
                 return false;
             }
             return false;
+        }
+
+        /// <summary>
+        /// T-SHIPDECK-03: локальная поза игрока из сейва (координаты корня корабля).
+        /// Невалидная/старая запись даёт hasLocalPose=false — вызывающий использует
+        /// прежний GetExitPosition.
+        /// </summary>
+        private static void ReadLocalPose(PlayerPositionSaveData p,
+            out bool hasLocalPose, out Vector3 localPosition, out Quaternion localRotation)
+        {
+            hasLocalPose = false;
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
+            if (p == null || !p.hasShipLocalPose) return;
+            if (!float.IsFinite(p.shipLocalX) || !float.IsFinite(p.shipLocalY) ||
+                !float.IsFinite(p.shipLocalZ) || !float.IsFinite(p.shipLocalQx) ||
+                !float.IsFinite(p.shipLocalQy) || !float.IsFinite(p.shipLocalQz) ||
+                !float.IsFinite(p.shipLocalQw)) return;
+            float qSqr = p.shipLocalQx * p.shipLocalQx + p.shipLocalQy * p.shipLocalQy +
+                         p.shipLocalQz * p.shipLocalQz + p.shipLocalQw * p.shipLocalQw;
+            if (qSqr <= 0.25f) return;
+            localPosition = new Vector3(p.shipLocalX, p.shipLocalY, p.shipLocalZ);
+            localRotation = new Quaternion(p.shipLocalQx, p.shipLocalQy,
+                p.shipLocalQz, p.shipLocalQw).normalized;
+            hasLocalPose = true;
         }
 
         /// <summary>

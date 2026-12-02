@@ -2020,7 +2020,55 @@ namespace ProjectC.Player
 
         public float CurrentSpeed => _rb != null ? _rb.linearVelocity.magnitude : 0f;
         public bool IsGrounded => Physics.Raycast(transform.position, Vector3.down, out _, 1.5f);
-        public Vector3 GetExitPosition() => transform.position + Vector3.up * 1.5f;
+
+        /// <summary>
+        /// T-SHIPDECK-03: точка возврата на палубу (спасение, старые сейвы без
+        /// локальной позы). Если у корабля есть PilotSeat — это место у штурвала;
+        /// иначе прежний fallback «корень +1.5 м» (у крупных судов может быть
+        /// внутри корпуса, но для префабов без кресла другой опоры нет).
+        /// </summary>
+        public Vector3 GetExitPosition()
+        {
+            var seat = GetComponentInChildren<PilotSeatController>(true);
+            if (seat != null) return seat.transform.position + Vector3.up * 0.1f;
+            return transform.position + Vector3.up * 1.5f;
+        }
+
+        /// <summary>
+        /// T-SHIPDECK-03: поза игрока в системе координат корня корабля.
+        /// Локальная поза переживает floating-origin rebase и движение судна:
+        /// при ресторре её достаточно перевести через живой ShipRoot.TransformPoint.
+        /// </summary>
+        public bool TryGetLocalPose(Vector3 worldPosition, Quaternion worldRotation,
+            out Vector3 localPosition, out Quaternion localRotation)
+        {
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
+            Transform root = ShipRoot;
+            if (root == null) return false;
+            localPosition = root.InverseTransformPoint(worldPosition);
+            localRotation = Quaternion.Inverse(root.rotation) * worldRotation;
+            return float.IsFinite(localPosition.x) && float.IsFinite(localPosition.y) &&
+                   float.IsFinite(localPosition.z) && float.IsFinite(localRotation.x) &&
+                   float.IsFinite(localRotation.y) && float.IsFinite(localRotation.z) &&
+                   float.IsFinite(localRotation.w);
+        }
+
+        /// <summary>
+        /// T-SHIPDECK-03: server-side определение живого корабля под ногами пешего
+        /// игрока. Тот же probe, что и TryResolveDeckShipId, но возвращает сам корабль —
+        /// нужен для локальной позы сейва.
+        /// </summary>
+        public static bool TryResolveDeckShip(Vector3 feetPos, out ShipController ship)
+        {
+            ship = null;
+            if (!Physics.SphereCast(feetPos + Vector3.up * 0.5f, 0.35f, Vector3.down,
+                    out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.collider == null) return false;
+            ship = hit.collider.GetComponentInParent<ShipController>();
+            return ship != null && ship.IsSpawned;
+        }
 
         /// <summary>
         /// T-SHIPDECK-01: server-side определение корабля, на палубе которого стоит
@@ -2037,14 +2085,7 @@ namespace ProjectC.Player
             // т.е. ~1 м ниже ступней; у других кораблей и надстроек зазор до 4–5 м.
             // Прежние 2.5 м от pos+1 не дотягивались до палубы (сейв 23.11 20:21:
             // игрок в 3.48 м над корнем → луч останавливался на +1.98).
-            if (!Physics.SphereCast(feetPos + Vector3.up * 0.5f, 0.35f, Vector3.down,
-                    out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore))
-                return false;
-            if (hit.collider == null) return false;
-            // attachedRigidbody больше не требуется: у палубы Rigidbody есть только на
-            // корне корабля, а решает всё привязка коллайдера к ShipController.
-            var ship = hit.collider.GetComponentInParent<ShipController>();
-            if (ship == null || !ship.IsSpawned) return false;
+            if (!TryResolveDeckShip(feetPos, out ShipController ship)) return false;
             shipPersistentId = ship.ShipPersistentId;
             return !string.IsNullOrEmpty(shipPersistentId);
         }

@@ -651,11 +651,15 @@ namespace ProjectC.Player
                 var globalTracker = GetComponent<PlayerRespawnTracker>();
                 if (globalTracker != null) globalTracker.EnsureDeathBelow(transform.position.y);
                 // T-FO09H: выход был на корабле — pilot поставил по сырым координатам
-                // (корабль ресторится позже). Дождаться RestoreCompleted и посадить
-                // на exit живого корабля; иначе игрок падает в пустоту места сейва.
+                // (корабль ресторится позже). Дождаться RestoreCompleted и поставить
+                // в сохранённую локальную точку палубы; иначе игрок падает в пустоту
+                // места сейва.
                 // Без inShip-записи поведение прежнее (остаться + порог).
-                if (ProjectC.Core.ShipPosition.ShipPositionServer.TryLoadPlayerShip(OwnerClientId, out string savedShipId))
-                    yield return WaitForShipAndBoard(savedShipId, globalTracker);
+                if (ProjectC.Core.ShipPosition.ShipPositionServer.TryLoadPlayerShip(
+                        OwnerClientId, out string savedShipId,
+                        out bool hasLocalPose, out Vector3 localPosition, out Quaternion localRotation))
+                    yield return WaitForShipAndBoard(savedShipId, globalTracker,
+                        hasLocalPose, localPosition, localRotation);
                 // T-PAROM-21b: выход был на кабинке парома — pilot поставил по сырым
                 // координатам (кабинка уже уехала). Дождаться RestoreCompleted
                 // (ветка T-PAROM-20 уже на месте) и посадить на ЖИВУЮ кабинку.
@@ -706,11 +710,13 @@ namespace ProjectC.Player
         /// <summary>
         /// T-FO09H: посадка global-игрока на корабль выхода после рестарта.
         /// Ждёт RestoreCompleted (корабли ~3.5с), ищет живой корабль по
-        /// ShipPersistentId из сейва, телепортирует на его exit. Корабля нет
+        /// ShipPersistentId из сейва, ставит в сохранённую локальную позу палубы
+        /// (T-SHIPDECK-03; старый сейв — exit). Корабля нет
         /// (деспавн/ID не сошёлся) — остаться на pilot-точке (старое поведение).
         /// Только сервер: позиция authoritative, реплицируется NT.
         /// </summary>
-        private System.Collections.IEnumerator WaitForShipAndBoard(string shipPersistentId, PlayerRespawnTracker tracker)
+        private System.Collections.IEnumerator WaitForShipAndBoard(string shipPersistentId, PlayerRespawnTracker tracker,
+            bool hasLocalPose, Vector3 localPosition, Quaternion localRotation)
         {
             var shipPositionServer = ProjectC.Core.ShipPosition.ShipPositionServer.Instance;
             float waited = 0f;
@@ -727,12 +733,28 @@ namespace ProjectC.Player
             {
                 ShipController ship = allShips[i];
                 if (ship == null || !ship.IsSpawned || ship.ShipPersistentId != shipPersistentId) continue;
+                // T-SHIPDECK-03: возвращаем в ту же точку палубы, где игрок стоял
+                // (локальная поза относительно корня корабля, FO-safe). Старые сейвы
+                // без локальной позы получают прежний GetExitPosition.
+                Transform shipRoot = ship.ShipRoot;
                 Vector3 exit = ship.GetExitPosition();
+                Quaternion exitRotation = transform.rotation;
+                if (hasLocalPose && IsFinite(localPosition) && IsFinite(localRotation))
+                {
+                    Vector3 candidate = shipRoot.TransformPoint(localPosition);
+                    if (IsFinite(candidate) && (candidate - shipRoot.position).sqrMagnitude < 1000000f)
+                    {
+                        exit = candidate;
+                        exitRotation = (shipRoot.rotation * localRotation).normalized;
+                    }
+                }
                 var controller = GetComponent<CharacterController>();
                 if (controller != null) controller.enabled = false;
-                transform.position = exit;
+                transform.SetPositionAndRotation(exit, exitRotation);
                 if (controller != null) controller.enabled = true;
                 Physics.SyncTransforms();
+                BindRiddenPlatform(shipRoot);
+                _lastShip = ship; // T-SHIPDECK-03: спасение при падении с восстановленной палубы
                 if (tracker != null)
                 {
                     tracker.ResetFallTimer();
@@ -759,6 +781,14 @@ namespace ProjectC.Player
             }
             Debug.Log($"[NetworkPlayer] T-FO09H: saved ship '{shipPersistentId}' not found — staying at pilot point", this);
         }
+
+        private static bool IsFinite(Vector3 value) =>
+            float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
+
+        private static bool IsFinite(Quaternion value) =>
+            float.IsFinite(value.x) && float.IsFinite(value.y) &&
+            float.IsFinite(value.z) && float.IsFinite(value.w) &&
+            value.x * value.x + value.y * value.y + value.z * value.z + value.w * value.w > 0.25f;
 
         /// <summary>
         /// T-PAROM-21b: посадка global-игрока на живую кабинку после рестарта.
@@ -1851,14 +1881,21 @@ namespace ProjectC.Player
                 // ENGINE-STATE: выход разрешён всегда, независимо от скорости.
                 // Двигатель остаётся в текущем состоянии (вкл/выкл).
 
-                // Телепорт на палубу
-                Vector3 exitPosition = _currentShip.GetExitPosition();
-                GlobalMotionRuntimeEvidenceProbe.RecordEvent("player", "ShipExit.beforePositionWrite", $"position={transform.position} target={exitPosition} ship={_currentShip.name}");
-                transform.position = exitPosition;
-                GlobalMotionRuntimeEvidenceProbe.RecordEvent("player", "ShipExit.afterPositionWrite", $"position={transform.position} target={exitPosition}");
+                // T-SHIPDECK-03: выход НЕ телепортирует. Игрок всю поездку стоял
+                // в точке у штурвала и уже едет координатами корабля (parent к
+                // ShipRoot). Снимаем родителя с сохранением мировой позы — это и
+                // есть «та же точка на палубе». GetExitPosition (корень +1.5 м)
+                // для крупных судов не палуба вообще, поэтому не используем.
+                GlobalMotionRuntimeEvidenceProbe.RecordEvent("player", "ShipExit.keepPose",
+                    $"position={transform.position} ship={_currentShip.name}");
+                transform.SetParent(null, true);
+                GlobalMotionRuntimeEvidenceProbe.RecordEvent("player", "ShipExit.detached",
+                    $"position={transform.position}");
 
-                // COMPOSITE SHIP (Phase 1): отпарентить от корабля
-                transform.SetParent(null);
+                // Сброс накопленного в кресле состояния движения: иначе кадр
+                // выхода может унаследовать старую скорость/ввод из до-посадки.
+                ResetVelocity();
+                ClearCoordinateInput();
 
                 // Включаем управление — игрок снова может ходить
                 _controller.enabled = true;
@@ -1871,6 +1908,11 @@ namespace ProjectC.Player
                 ShipInputReader inputReader = _currentShip.GetComponent<ShipInputReader>();
                 if (inputReader != null)
                     inputReader.enabled = false;
+
+                // Палуба под ногами — та же, что несла игрока под родителем.
+                // Привязка carry сразу (без кадра на probe) не даёт кораблю
+                // уйти из-под ног, если двигатель выключен и судно не frozen.
+                BindRiddenPlatform(_currentShip.ShipRoot);
 
                 // Снимаем пилота (себя)
                 _currentShip.RemovePilot(OwnerClientId);

@@ -89,8 +89,22 @@ namespace ProjectC.Core.ShipPosition
                 // inShip=false — без этой записи рестарт ставит игрока в пустоту точки
                 // палубы, а корабль ресторится позже (6с) и уже не под ним.
                 string deckShipId = "";
+                ShipController deckShip = null;
                 if (!inShip)
-                    ShipController.TryResolveDeckShipId(pos, out deckShipId);
+                {
+                    ShipController.TryResolveDeckShip(pos, out deckShip);
+                    if (deckShip != null) deckShipId = deckShip.ShipPersistentId;
+                }
+
+                // T-SHIPDECK-03: сохраняем позу в локальных координатах корабля.
+                // Мировая точка после ребейса/полёта бесполезна как «место на палубе»,
+                // а локальная переживает и FO, и движение судна.
+                ShipController poseShip = inShip ? np.CurrentShip : deckShip;
+                Vector3 shipLocalPos = Vector3.zero;
+                Quaternion shipLocalRot = Quaternion.identity;
+                bool hasShipLocalPose = poseShip != null && poseShip.TryGetLocalPose(
+                    np.transform.position, np.transform.rotation,
+                    out shipLocalPos, out shipLocalRot);
 
                 // T-FO-SAVE-GUARD: пеший игрок в активном падении — пишем последнюю
                 // хорошую точку вместо точки в пустоте, хорошую обновляем только
@@ -128,6 +142,10 @@ namespace ProjectC.Core.ShipPosition
                     shipPersistentId = shipId,
                     platformRouteId = routeId,
                     platformShipId = deckShipId,
+                    hasShipLocalPose = hasShipLocalPose,
+                    shipLocalX = shipLocalPos.x, shipLocalY = shipLocalPos.y, shipLocalZ = shipLocalPos.z,
+                    shipLocalQx = shipLocalRot.x, shipLocalQy = shipLocalRot.y,
+                    shipLocalQz = shipLocalRot.z, shipLocalQw = shipLocalRot.w,
                     savedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
                 });
             }
@@ -244,8 +262,7 @@ namespace ProjectC.Core.ShipPosition
 
                 if (ship != null)
                 {
-                    targetPos = ship.GetExitPosition();
-                    TeleportPlayer(np, targetPos);
+                    targetPos = PlaceOnShip(np, ship, match);
                     if (_debugMode)
                         Debug.Log($"[PlayerPositionServer] Player {clientId} restored to ship '{match.shipPersistentId}' at {targetPos}");
                     return true;
@@ -284,9 +301,7 @@ namespace ProjectC.Core.ShipPosition
                 var deckShip = Array.Find(deckShips, s => s.IsSpawned && s.ShipPersistentId == match.platformShipId);
                 if (deckShip != null)
                 {
-                    Vector3 deckPos = deckShip.GetExitPosition();
-                    TeleportPlayer(np, deckPos);
-                    np.BindRiddenPlatform(deckShip.transform);
+                    Vector3 deckPos = PlaceOnShip(np, deckShip, match);
                     if (_debugMode)
                         Debug.Log($"[PlayerPositionServer] Player {clientId} restored to deck of ship '{match.platformShipId}' at {deckPos}");
                     return true;
@@ -332,12 +347,57 @@ namespace ProjectC.Core.ShipPosition
         }
 
         private void TeleportPlayer(NetworkPlayer np, Vector3 position)
+            => TeleportPlayer(np, position, np.transform.rotation);
+
+        private void TeleportPlayer(NetworkPlayer np, Vector3 position, Quaternion rotation)
         {
             var controller = np.GetComponent<CharacterController>();
             if (controller != null) controller.enabled = false;
-            np.transform.position = position;
+            np.transform.SetPositionAndRotation(position, rotation);
             if (controller != null) controller.enabled = true;
             Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// T-SHIPDECK-03: поставить игрока на ЖИВОЙ корабль в сохранённую локальную
+        /// позу (туда, где он стоял). Старый сейв без позы — прежний GetExitPosition.
+        /// Возвращает фактическую мировую точку.
+        /// </summary>
+        private static Vector3 PlaceOnShip(NetworkPlayer np, ShipController ship, PlayerPositionSaveData match)
+        {
+            Transform root = ship.ShipRoot;
+            Vector3 target = ship.GetExitPosition();
+            Quaternion rotation = np.transform.rotation;
+
+            if (match.hasShipLocalPose && float.IsFinite(match.shipLocalX) &&
+                float.IsFinite(match.shipLocalY) && float.IsFinite(match.shipLocalZ) &&
+                float.IsFinite(match.shipLocalQx) && float.IsFinite(match.shipLocalQy) &&
+                float.IsFinite(match.shipLocalQz) && float.IsFinite(match.shipLocalQw))
+            {
+                var localPos = new Vector3(match.shipLocalX, match.shipLocalY, match.shipLocalZ);
+                var localRot = new Quaternion(match.shipLocalQx, match.shipLocalQy,
+                    match.shipLocalQz, match.shipLocalQw);
+                if (localRot.x * localRot.x + localRot.y * localRot.y +
+                    localRot.z * localRot.z + localRot.w * localRot.w > 0.25f)
+                {
+                    Vector3 candidate = root.TransformPoint(localPos);
+                    if (float.IsFinite(candidate.x) && float.IsFinite(candidate.y) &&
+                        float.IsFinite(candidate.z) &&
+                        (candidate - root.position).sqrMagnitude < 1000000f)
+                    {
+                        target = candidate;
+                        rotation = (root.rotation * localRot).normalized;
+                    }
+                }
+            }
+
+            var controller = np.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            np.transform.SetPositionAndRotation(target, rotation);
+            if (controller != null) controller.enabled = true;
+            Physics.SyncTransforms();
+            np.BindRiddenPlatform(root);
+            return target;
         }
 
         private static bool IsServerSafe()

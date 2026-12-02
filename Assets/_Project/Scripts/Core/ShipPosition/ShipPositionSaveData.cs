@@ -96,6 +96,13 @@ namespace ProjectC.Core.ShipPosition
         // игрока в пустоту точки палубы — корабль ресторится позже (6с) и уже
         // не под ним. Ресторр — на exit живого корабля после RestoreCompleted.
         public string platformShipId;
+        // T-SHIPDECK-03: поза игрока в локальных координатах корня корабля
+        // (inShip или platformShipId). Переживает FO-ребейс и движение судна:
+        // ресторр — ship.ShipRoot.TransformPoint(shipLocal*), а не GetExitPosition.
+        // hasShipLocalPose=false у старых сейвов — прежний fallback.
+        public bool hasShipLocalPose;
+        public float shipLocalX, shipLocalY, shipLocalZ;
+        public float shipLocalQx, shipLocalQy, shipLocalQz, shipLocalQw;
         public long savedAtUnix;
     }
 

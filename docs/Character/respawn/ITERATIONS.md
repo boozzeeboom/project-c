@@ -1,5 +1,54 @@
 # Итерации разработки
 
+## Итерация от 2026-12-02 (T-SHIPDECK-03 — выход без телепорта и локальная поза на корабле)
+
+**Задача:** F у штурвала в полёте возвращает управление персонажу, но игрока
+выбрасывает не туда, где он стоял. Нужно: вышел из кресла — остался в той же
+точке палубы, без позиционной записи; возврат на корабль после рестарта — тоже
+в ту же точку, с учётом FO и движения судна.
+
+**Причина:**
+1. `NetworkPlayer.SubmitSwitchModeRpc` (ветка выхода) писал
+   `transform.position = _currentShip.GetExitPosition()`, а `GetExitPosition`
+   — это `transform.position + up * 1.5` КОРНЯ корабля. Для крупных судов это
+   не палуба (внутри корпуса/надстройки), поэтому игрока «выкидывало».
+   Позиционной записи не нужно: игрок всю поездку живёт под `ShipRoot`
+   (parent + worldPositionStays), его текущая поза — уже место у штурвала.
+2. Сейв игрока хранил только мировую точку, а ресторр на живой корабль всегда
+   шёл через `GetExitPosition()` — то есть даже «успешный» возврат ставил
+   игрока не туда, где он стоял.
+
+**Изменения:**
+- `NetworkPlayer.cs` — выход: `SetParent(null, true)` без записи позиции,
+  сброс `_velocity`/ввода, `BindRiddenPlatform(ShipRoot)` для carry; удалены
+  `ShipExit.before/afterPositionWrite`, добавлены `ShipExit.keepPose/detached`.
+  `WaitForShipAndBoard` принимает локальную позу и ставит игрока
+  `ShipRoot.TransformPoint(local)` + `ShipRoot.rotation * localRotation`,
+  затем `BindRiddenPlatform(ShipRoot)`.
+- `ShipController.cs` — `TryGetLocalPose(worldPos, worldRot, out localPos, out localRot)`,
+  `TryResolveDeckShip(feetPos, out ship)` (общий probe с `TryResolveDeckShipId`).
+  `GetExitPosition()` для спасения/старых сейвов теперь берёт точку `PilotSeat`
+  (место у штурвала), fallback — прежний корень +1.5.
+- `ShipPositionSaveData.cs` — `PlayerPositionSaveData.hasShipLocalPose` +
+  `shipLocalX/Y/Z` + `shipLocalQx/Qy/Qz/Qw`.
+- `PlayerPositionServer.cs` — `CollectPlayers` пишет локальную позу для `inShip`
+  и для пешего на палубе (`platformShipId`); `RestorePlayer`/`PlaceOnShip`
+  ставят на живую локальную точку, старый сейв без позы — `GetExitPosition`.
+- `ShipPositionServer.cs` — `TryLoadPlayerShip` отдаёт локальную позу
+  (валидация finite/quaternion, старые записи = `hasLocalPose=false`).
+
+**Проверка:** `check_compile_errors` — 0 errors. Play Mode — **NOT RUN, за
+пользователем**.
+
+**Что проверить вручную (хост):**
+1. Взлететь, встать у штурвала, нажать F в полёте → персонаж остаётся в той же
+   точке палубы (без рывка), WASD/F/E работают, корабль не уезжает из-под ног.
+2. Пройти по палубе, подождать тик сейва (5 с), выйти из игры/рестарт →
+   после `RestoreCompleted` игрок появляется в сохранённой точке палубы
+   (`[PlayerPositionServer] ... restored to deck ...`), не падает в пустоту.
+3. То же, выйдя из кресла и сразу завершив игру (сейв ещё `inShip=true`) →
+   возврат в точку у штурвала, без `GetExitPosition`-прыжка.
+
 ## Итерация от 2026-11-23 (T-SHIPDECK-01-fix — probe палубы не доставал до палубы)
 
 **Задача:** Перезаход всё ещё роняет игрока вместо высадки на корабль. Лог — `ProfilerCaptures/console.txt` (23.11 21:18).

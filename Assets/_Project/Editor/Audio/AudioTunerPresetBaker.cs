@@ -15,6 +15,7 @@ namespace ProjectC.Editor.Audio
     {
         private const string Prefix = "AudioTuner.";
         private const float StepVolume = 0.2544f;
+        private const string CameraPrefab = "Assets/_Project/Prefabs/ThirdPersonCamera.prefab";
 
         private static readonly string[] StepPrefabs =
         {
@@ -42,6 +43,9 @@ namespace ProjectC.Editor.Audio
             float playerVoice = PlayerPrefs.GetFloat(Prefix + "playerVoiceVolume", 0.55f);
             float playerSfx = PlayerPrefs.GetFloat(Prefix + "playerSfxVolume", 0.5f);
             float playerBreath = PlayerPrefs.GetFloat(Prefix + "playerBreathVolume", 0.3f);
+            float altitudeVoice = PlayerPrefs.GetFloat(Prefix + "shipAltitudeVoiceVolume", 0.9f);
+            float altitudeSfx = PlayerPrefs.GetFloat(Prefix + "shipAltitudeSfxVolume", 0.9f);
+            float altitudeGrind = PlayerPrefs.GetFloat(Prefix + "shipAltitudeGrindVolume", 0.6f);
 
             WorldAmbienceDirector director = Object.FindAnyObjectByType<WorldAmbienceDirector>();
             if (director != null)
@@ -129,6 +133,30 @@ namespace ProjectC.Editor.Audio
                       playerVoice.ToString("0.000") + ", физика " + playerSfx.ToString("0.000") +
                       ", дыхание " + playerBreath.ToString("0.000"));
 
+            GameObject cameraPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraPrefab);
+            int altitude = 0;
+            if (cameraPrefab != null)
+            {
+                ShipAltitudeAudio[] audios = cameraPrefab.GetComponentsInChildren<ShipAltitudeAudio>(true);
+                foreach (ShipAltitudeAudio audio in audios)
+                {
+                    var serialized = new SerializedObject(audio);
+                    SerializedProperty voice = serialized.FindProperty("_voiceVolume");
+                    SerializedProperty sfx = serialized.FindProperty("_sfxVolume");
+                    SerializedProperty grind = serialized.FindProperty("_grindVolume");
+                    if (voice != null) voice.floatValue = altitudeVoice;
+                    if (sfx != null) sfx.floatValue = altitudeSfx;
+                    if (grind != null) grind.floatValue = altitudeGrind;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(audio);
+                    altitude++;
+                }
+                AssetDatabase.SaveAssets();
+            }
+            Debug.Log("[AudioBake] Высота: " + altitude + " компонент(ов) -> голос " +
+                      altitudeVoice.ToString("0.000") + ", тревога " + altitudeSfx.ToString("0.000") +
+                      ", скрежет " + altitudeGrind.ToString("0.000"));
+
             Debug.Log("[AudioBake] Слойные значения пресета для констант:\n" + DescribePreset());
         }
 
@@ -140,6 +168,7 @@ namespace ProjectC.Editor.Audio
                 "exists", "masterListener", "mixMaster", "windBase", "windGust", "cityBed", "portBed",
                 "cityZoneLoop", "cityZoneOneShot", "portZoneLoop", "crowdVolume", "chimeVolume",
                 "dispatcherVolume", "clankGain", "screechGain", "engineGain", "humGain", "thrusterGain",
+                "shipAltitudeVoiceVolume", "shipAltitudeSfxVolume", "shipAltitudeGrindVolume",
                 "menuMusicVolume", "worldMusicVolume", "cityLifeVolume", "farmVolume",
                 "metalCityVolume", "metalShipVolume",
                 "stepsVolume", "playerVoiceVolume", "playerSfxVolume", "playerBreathVolume",
@@ -159,6 +188,9 @@ namespace ProjectC.Editor.Audio
                    " clankGain=" + Get("clankGain") + " screechGain=" + Get("screechGain") +
                    "\nengineGain=" + Get("engineGain") + " humGain=" + Get("humGain") +
                    " thrusterGain=" + Get("thrusterGain") +
+                   " shipAltitudeVoice=" + Get("shipAltitudeVoiceVolume") +
+                   " shipAltitudeSfx=" + Get("shipAltitudeSfxVolume") +
+                   " shipAltitudeGrind=" + Get("shipAltitudeGrindVolume") +
                    " menuMusic=" + Get("menuMusicVolume") + " worldMusic=" + Get("worldMusicVolume") +
                    " cityLife=" + Get("cityLifeVolume") +
                    " farm=" + Get("farmVolume") +

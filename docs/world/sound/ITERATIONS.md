@@ -1,5 +1,35 @@
 # Звук — журнал итераций
 
+## 2026-12-02 — Высотные предупреждения корабля (T-ALT03)
+
+**Запрос:** локальный пилот должен слышать английские предупреждения о нижней и
+верхней границе коридора, жёсткий «подняться» при турбулентности, перегрузку и
+скрежет металла.
+
+**Сделано:**
+
+- Банк `Resources/Audio/Ship/Altitude/EN`: 12 голосовых клипов (Aria/Guy) и
+  2 петли скрежета, 44.1 кГц mono WAV, −18/−20/−24 LUFS.
+- `ShipAltitudeAudio` на `ThirdPersonCamera.prefab`; `NetworkPlayer.SpawnCamera`
+  вызывает `Bind`; компонент активен только у владельца и читает телеметрию.
+- Логика: WarnLow/WarnHigh по входу статуса с кулдауном 8 с, Turbulence сразу
+  и повтор ≤6 с при `severity > 0.5`, Overload + Grind loop для `DangerUpper`,
+  плавный Grind по severity. Docked/нет пилота/нет коридора — тишина.
+  Снятые пределы T-ALT02 (`altitudeLowerUnlimited`/`altitudeUpperUnlimited`)
+  глушат соответствующий звук.
+- `AudioMixRouter` знает `ShipAltitudeAudio`; Voice идёт в Voice, тревога и
+  скрежет — в SFX, явные группы не перекрываются.
+- F11: секция «КОРАБЛЬ: ВЫСОТА», ключи
+  `shipAltitudeVoiceVolume`/`shipAltitudeSfxVolume`/`shipAltitudeGrindVolume`,
+  строка состояния; Bake/Clear обновлены.
+- `AmbientImportSettingsApplier.ApplyShipAltitude`: DecompressOnLoad, preload,
+  Vorbis 0.8, mono, Normalize off.
+- Документация: `14_SHIP_ALTITUDE_AUDIO.md`, обновлены `05`, `README`.
+
+**Проверено без Play Mode:** compile — 0 ошибок; 14 клипов, имена/группы/ключи
+и отсутствие null проверены Edit Mode скриптом; длительности 1.65–1.95 с,
+петли 7.8–9.0 с. Play Mode / сеть / визуал: **NOT RUN** — проверяет пользователь.
+
 ## 2026-12-01 — Голос и дыхание по полу персонажа (T-SOUND15)
 
 **Запрос:** вздохи и прочие голосовые звуки должны быть мужскими/женскими и

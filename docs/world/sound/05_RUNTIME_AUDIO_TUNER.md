@@ -140,6 +140,19 @@ Bake пишет `metalCityVolume`/`metalShipVolume` в
 `WorldAmbienceDirector._metalCityVolume/_metalShipVolume` на `BootstrapScene`;
 `Clear F11 Preset` удаляет эти ключи. Подробности банка: `11_DISTANT_METAL.md`.
 
+## Корабль: высота (T-ALT03)
+
+Секция **«КОРАБЛЬ: ВЫСОТА»** (после «КОРАБЛИ»):
+
+- «Голос (предупреждения)» — 0…1, ключ `shipAltitudeVoiceVolume`, дефолт 0.9.
+- «Тревога/перегрузка» — 0…1, ключ `shipAltitudeSfxVolume`, дефолт 0.9.
+- «Скрежет металла» — 0…1, ключ `shipAltitudeGrindVolume`, дефолт 0.6.
+- Строка состояния: загружено клипов, текущий статус, `grind on/off`.
+
+Ручки применяются к `ShipAltitudeAudio` на камере локального игрока сразу;
+Bake пишет их в `ThirdPersonCamera.prefab`, Clear удаляет ключи.
+Подробности: `14_SHIP_ALTITUDE_AUDIO.md`.
+
 ## Быт города (T-SOUND08)
 
 В секции **«Город»**:

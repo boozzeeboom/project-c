@@ -18,6 +18,7 @@ namespace ProjectC.Editor.Audio
         private const string UiRoot = "Assets/_Project/Resources/Audio/UI";
         private const string MusicRoot = "Assets/_Project/Resources/Audio/Music";
         private const string PlayerRoot = "Assets/_Project/Resources/Audio/Player";
+        private const string ShipAltitudeRoot = "Assets/_Project/Resources/Audio/Ship/Altitude/EN";
         private const string BarkFolderMarker = "/Barks/";
         private const string VoiceFolderMarker = "/Voices/";
         private const string MetalFolderMarker = "/Metal/";
@@ -50,6 +51,7 @@ namespace ProjectC.Editor.Audio
         public static void ApplyAll()
         {
             ApplyPlayer();
+            ApplyShipAltitude();
 
             if (!AssetDatabase.IsValidFolder(AmbienceRoot))
             {
@@ -128,6 +130,48 @@ namespace ProjectC.Editor.Audio
             }
 
             Debug.Log("[AmbientImport] Звуки персонажа: " + changed + " -> DecompressOnLoad, preload, mono");
+        }
+
+        /// <summary>
+        /// T-ALT03: короткий банк высотных предупреждений и петли скрежета.
+        /// DecompressOnLoad + preload: маленький банк, первый PlayOneShot не читает файл.
+        /// </summary>
+        [MenuItem("Tools/Project C/Audio/Apply Ship Altitude Import Settings")]
+        public static void ApplyShipAltitude()
+        {
+            if (!AssetDatabase.IsValidFolder(ShipAltitudeRoot))
+            {
+                Debug.LogWarning("[AmbientImport] Нет папки " + ShipAltitudeRoot);
+                return;
+            }
+
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { ShipAltitudeRoot });
+            int changed = 0;
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".wav") && !path.EndsWith(".mp3")) continue;
+
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.quality = 0.8f;
+                settings.preloadAudioData = true;
+
+                importer.defaultSampleSettings = settings;
+                importer.loadInBackground = false;
+                importer.forceToMono = true;
+                DisableNormalize(importer);
+                importer.SaveAndReimport();
+                changed++;
+            }
+
+            Debug.Log("[AmbientImport] Корабль: высота " + changed +
+                      " клип(ов) -> DecompressOnLoad, preload, Vorbis 0.8, mono");
         }
 
         /// <summary>

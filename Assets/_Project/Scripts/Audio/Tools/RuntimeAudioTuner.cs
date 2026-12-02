@@ -52,6 +52,13 @@ namespace ProjectC.Audio.Tools
         private float _humGain = 0.17f;
         private float _thrusterGain = 0.16f;
 
+        // T-ALT03: высотные предупреждения/скрежет корабля.
+        private float _shipAltitudeVoiceVolume = 0.9f;
+        private float _shipAltitudeSfxVolume = 0.9f;
+        private float _shipAltitudeGrindVolume = 0.6f;
+        private bool _shipAltitudeCaptured;
+        private ShipAltitudeAudio _shipAltitude;
+
         // Музыка (меню и мир отдельно), T-SOUND07.
         private float _menuMusicVolume = 0.30f;
         private float _worldMusicVolume = 0.35f;
@@ -115,6 +122,7 @@ namespace ProjectC.Audio.Tools
         private string _musicReadout = "музыка: ждём WorldAmbience";
         private string _cityReadout = "быт: ждём мир";
         private string _metalReadout = "металл: ждём мир";
+        private string _shipAltitudeReadout = "высота: ждём корабль";
         private string _directorReadout = "director: <нет>";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -184,6 +192,24 @@ namespace ProjectC.Audio.Tools
                         _playerAudioCaptured = true;
                     }
                 }
+                if (_shipAltitude == null)
+                {
+                    _shipAltitude = FindAnyObjectByType<ShipAltitudeAudio>();
+                    if (_shipAltitude != null)
+                    {
+                        if (_shipAltitudeCaptured)
+                        {
+                            ApplyShipAltitude();
+                        }
+                        else
+                        {
+                            _shipAltitudeVoiceVolume = _shipAltitude.VoiceVolume;
+                            _shipAltitudeSfxVolume = _shipAltitude.SfxVolume;
+                            _shipAltitudeGrindVolume = _shipAltitude.GrindVolume;
+                        }
+                        _shipAltitudeCaptured = true;
+                    }
+                }
             }
 
             bool ready = _director != null && _director.Ready;
@@ -235,6 +261,10 @@ namespace ProjectC.Audio.Tools
                 ? "клипов: город " + _director.MetalCityClipCount + ", корабли " + _director.MetalShipClipCount +
                   "  ·  якорей " + _director.MetalAnchorCount
                 : "металл: ждём мир";
+            _shipAltitudeReadout = _shipAltitude != null
+                ? "клипов " + _shipAltitude.LoadedClipCount + ", статус " + _shipAltitude.StatusText +
+                  ", grind " + (_shipAltitude.IsGrindActive ? "on" : "off")
+                : "высота: ждём корабль";
             _directorReadout = _director != null
                 ? "director: ready=" + _director.Ready + ", zones=" + _director.ZoneCount +
                   ", реплик=" + _director.CrowdBarkCount + ", линий PA=" + _director.DispatcherLineCount
@@ -289,6 +319,13 @@ namespace ProjectC.Audio.Tools
             _engineGain = _director.EngineGain;
             _humGain = _director.AntiGravHumGain;
             _thrusterGain = _director.AntiGravThrusterGain;
+            if (_shipAltitude != null)
+            {
+                _shipAltitudeVoiceVolume = _shipAltitude.VoiceVolume;
+                _shipAltitudeSfxVolume = _shipAltitude.SfxVolume;
+                _shipAltitudeGrindVolume = _shipAltitude.GrindVolume;
+                _shipAltitudeCaptured = true;
+            }
             _menuMusicVolume = _director.MenuMusicVolume;
             _worldMusicVolume = _director.WorldMusicVolume;
             _cityLifeVolume = _director.CityLifeVolume;
@@ -335,6 +372,14 @@ namespace ProjectC.Audio.Tools
             _director.FarmVolume = _farmVolume;
             _director.MetalCityVolume = _metalCityVolume;
             _director.MetalShipVolume = _metalShipVolume;
+        }
+
+        private void ApplyShipAltitude()
+        {
+            if (_shipAltitude == null) return;
+            _shipAltitude.VoiceVolume = _shipAltitudeVoiceVolume;
+            _shipAltitude.SfxVolume = _shipAltitudeSfxVolume;
+            _shipAltitude.GrindVolume = _shipAltitudeGrindVolume;
         }
 
         private void ApplyUi()
@@ -452,6 +497,12 @@ namespace ProjectC.Audio.Tools
             _humGain = Slider("Антигравий: гул ×", _humGain, 0f, 3f);
             _thrusterGain = Slider("Антигравий: Q/E ×", _thrusterGain, 0f, 3f);
 
+            Section("КОРАБЛЬ: ВЫСОТА");
+            _shipAltitudeVoiceVolume = Slider("Голос (предупреждения)", _shipAltitudeVoiceVolume, 0f, 1f);
+            _shipAltitudeSfxVolume = Slider("Тревога/перегрузка", _shipAltitudeSfxVolume, 0f, 1f);
+            _shipAltitudeGrindVolume = Slider("Скрежет металла", _shipAltitudeGrindVolume, 0f, 1f);
+            GUILayout.Label(_shipAltitudeReadout, _hintStyle);
+
             Section("ДАЛЬНИЙ МЕТАЛЛ");
             _metalCityVolume = Slider("Город/фермы ×", _metalCityVolume, 0f, 2f);
             _metalShipVolume = Slider("Корабли ×", _metalShipVolume, 0f, 2f);
@@ -530,6 +581,7 @@ namespace ProjectC.Audio.Tools
                 ApplyDirector();
                 ApplyUi();
                 ApplyPlayerAudio();
+                ApplyShipAltitude();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
             }
@@ -613,6 +665,9 @@ namespace ProjectC.Audio.Tools
             Set("engineGain", _engineGain);
             Set("humGain", _humGain);
             Set("thrusterGain", _thrusterGain);
+            Set("shipAltitudeVoiceVolume", _shipAltitudeVoiceVolume);
+            Set("shipAltitudeSfxVolume", _shipAltitudeSfxVolume);
+            Set("shipAltitudeGrindVolume", _shipAltitudeGrindVolume);
             Set("menuMusicVolume", _menuMusicVolume);
             Set("worldMusicVolume", _worldMusicVolume);
             Set("cityLifeVolume", _cityLifeVolume);
@@ -664,6 +719,9 @@ namespace ProjectC.Audio.Tools
             _engineGain = Get("engineGain", _engineGain);
             _humGain = Get("humGain", _humGain);
             _thrusterGain = Get("thrusterGain", _thrusterGain);
+            _shipAltitudeVoiceVolume = Get("shipAltitudeVoiceVolume", _shipAltitudeVoiceVolume);
+            _shipAltitudeSfxVolume = Get("shipAltitudeSfxVolume", _shipAltitudeSfxVolume);
+            _shipAltitudeGrindVolume = Get("shipAltitudeGrindVolume", _shipAltitudeGrindVolume);
             _menuMusicVolume = Get("menuMusicVolume", _menuMusicVolume);
             _worldMusicVolume = Get("worldMusicVolume", _worldMusicVolume);
             _cityLifeVolume = Get("cityLifeVolume", _cityLifeVolume);
@@ -692,6 +750,8 @@ namespace ProjectC.Audio.Tools
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
                 _playerAudioCaptured = true;
                 ApplyPlayerAudio();
+                _shipAltitudeCaptured = true;
+                ApplyShipAltitude();
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -718,6 +778,9 @@ namespace ProjectC.Audio.Tools
             _engineGain = 0.77f;
             _humGain = 0.17f;
             _thrusterGain = 0.16f;
+            _shipAltitudeVoiceVolume = 0.9f;
+            _shipAltitudeSfxVolume = 0.9f;
+            _shipAltitudeGrindVolume = 0.6f;
             _menuMusicVolume = 0.30f;
             _worldMusicVolume = 0.35f;
             _cityLifeVolume = 1f;
@@ -742,6 +805,8 @@ namespace ProjectC.Audio.Tools
             if (_steps != null) _steps.MasterVolume = _stepsVolume;
             _playerAudioCaptured = true;
             ApplyPlayerAudio();
+            _shipAltitudeCaptured = true;
+            ApplyShipAltitude();
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);

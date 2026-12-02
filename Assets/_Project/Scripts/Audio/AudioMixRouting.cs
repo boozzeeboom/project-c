@@ -225,6 +225,11 @@ namespace ProjectC.Audio
                 if (channel != AudioChannel.Ui && node.TryGetComponent(out UIManager ui) &&
                     (UIManager.Instance == null || ui == UIManager.Instance)) channel = AudioChannel.Ui;
                 else if (channel < AudioChannel.Voice && node.TryGetComponent<PortDispatcher>(out _)) channel = AudioChannel.Voice;
+                else if (channel < AudioChannel.Sfx && node.TryGetComponent<ShipAltitudeAudio>(out _))
+                {
+                    // T-ALT03: ShipAltitudeAudio сам разводит Voice/SFX-источники;
+                    // не перекрываем уже назначенную группу.
+                }
                 else if (channel < AudioChannel.Sfx && (node.TryGetComponent<WorldSfxPool>(out _) ||
                     node.TryGetComponent<ShipFlyoverAudio>(out _) || node.TryGetComponent<ShipAntiGravityAudio>(out _) ||
                     node.TryGetComponent<AmbientZone>(out _) || node.TryGetComponent<AmbientBed>(out _) ||

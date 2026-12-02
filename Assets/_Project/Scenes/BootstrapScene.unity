@@ -12777,6 +12777,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 84e031205ecf2a143ad5458f09554d78, type: 2}
   - {fileID: 11400000, guid: a5f4d83ce6f435f4698f24237e9efd64, type: 2}
   - {fileID: 11400000, guid: 4915369c0e28c3f46955ae981ceef887, type: 2}
+  cityExitMargin: 100
 --- !u!4 &880940882
 Transform:
   m_ObjectHideFlags: 0
@@ -13192,7 +13193,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 909089444}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b7dcc26ac92403d40ae4444bcfd27498, type: 3}
   m_Name: 

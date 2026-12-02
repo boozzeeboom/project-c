@@ -467203,6 +467203,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.x
       value: 23.434
       objectReference: {fileID: 0}
+    - target: {fileID: 3424353907160430406, guid: 65688424f24ada3429701ef06b353548, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 1168610133}
     - target: {fileID: 4382519534036356639, guid: 65688424f24ada3429701ef06b353548, type: 3}
       propertyPath: m_Name
       value: primum_port_parts_1to1
@@ -467211,6 +467215,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5338421431006597179, guid: 65688424f24ada3429701ef06b353548, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 1168610133}
     - target: {fileID: 7288322325703057140, guid: 65688424f24ada3429701ef06b353548, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -1718751,15 +1718759,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 24.6
+      value: 24.601562
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -21.735
+      value: -21.735107
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 126.8
+      value: 126.80078
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w

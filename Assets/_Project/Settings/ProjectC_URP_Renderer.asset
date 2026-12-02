@@ -16,8 +16,8 @@ MonoBehaviour:
   CloudNoise3D: {fileID: 11700000, guid: 9cec13d467e433748ad1e8856e9403f7, type: 2}
   ActiveLayerCount: 4
   Layer0:
-    BottomY: 800
-    TopY: 1200
+    BottomY: 1000
+    TopY: 2200
     DensityMultiplier: 10
     CoverageThreshold: 0.1
     DayRampTop: {r: 1, g: 1, b: 1, a: 1}
@@ -27,10 +27,10 @@ MonoBehaviour:
     SunsetRampMid: {r: 0.9, g: 0.55, b: 0.45, a: 1}
     SunsetRampBot: {r: 0.5, g: 0.2, b: 0.2, a: 1}
   Layer1:
-    BottomY: 1200
+    BottomY: 2200
     TopY: 2500
-    DensityMultiplier: 1.88
-    CoverageThreshold: 0.362
+    DensityMultiplier: 5.28
+    CoverageThreshold: 0.179
     DayRampTop: {r: 1, g: 1, b: 1, a: 1}
     DayRampMid: {r: 0.831, g: 0.902, b: 0.945, a: 1}
     DayRampBot: {r: 0.663, g: 0.8, b: 0.89, a: 1}
@@ -40,8 +40,8 @@ MonoBehaviour:
   Layer2:
     BottomY: 2000
     TopY: 4500
-    DensityMultiplier: 1.05
-    CoverageThreshold: 0.496
+    DensityMultiplier: 0.87
+    CoverageThreshold: 0.498
     DayRampTop: {r: 1, g: 1, b: 1, a: 1}
     DayRampMid: {r: 0.88, g: 0.92, b: 0.96, a: 1}
     DayRampBot: {r: 0.75, g: 0.82, b: 0.9, a: 1}
@@ -59,7 +59,7 @@ MonoBehaviour:
     SunsetRampTop: {r: 1, g: 1, b: 1, a: 1}
     SunsetRampMid: {r: 1, g: 0.85, b: 0.8, a: 1}
     SunsetRampBot: {r: 0.9, g: 0.65, b: 0.55, a: 1}
-  RaymarchSteps: 37
+  RaymarchSteps: 29
   MaxRayDistance: 20000
   LightAbsorption: 0.014
   Opacity: 1

@@ -7,9 +7,9 @@ namespace ProjectC.Editor.Audio
 {
     /// <summary>
     /// T-SOUND06: переносит сохранённый в F11-тюнере пресет в ассеты проекта.
+    /// Все ручки пишутся в AudioMixProfile (Resources), который применяется при запуске игры;
     /// Мастер-микс пишется в WorldAmbience на BootstrapScene, громкость шагов — в оба
-    /// префаба игрока. Слойные громкости (ветер/город/порт/корабли/UI) живут константами
-    /// в коде — инструмент печатает их готовой таблицей для переноса.
+    /// префаба игрока, UI/высота — в их компоненты.
     /// </summary>
     public static class AudioTunerPresetBaker
     {
@@ -31,6 +31,8 @@ namespace ProjectC.Editor.Audio
                 Debug.LogWarning("[AudioBake] Пресет F11 не сохранён — сначала нажмите «Сохранить пресет» в тюнере.");
                 return;
             }
+
+            BakeProfileFromPrefs();
 
             float mix = PlayerPrefs.GetFloat(Prefix + "mixMaster", 0.8f);
             float menuMusic = PlayerPrefs.GetFloat(Prefix + "menuMusicVolume", 0.30f);
@@ -177,8 +179,61 @@ namespace ProjectC.Editor.Audio
             };
             foreach (string key in keys) PlayerPrefs.DeleteKey(Prefix + key);
             PlayerPrefs.Save();
-            Debug.Log("[AudioBake] Пресет F11 очищен; F11 будет показывать значения из компонентов.");
+            Debug.Log("[AudioBake] Пресет F11 очищен; F11 будет показывать значения из билд-профиля.");
         }
+
+        /// <summary>T-SOUND06: все ручки F11 переносятся в билд-профиль, применяемый при запуске игры.</summary>
+        private static void BakeProfileFromPrefs()
+        {
+            AudioMixProfile profile = AudioMixProfile.LoadOrCreateAsset();
+            if (profile == null) return;
+
+            profile.mixMaster = GetPref("mixMaster", profile.mixMaster);
+            profile.windBase = GetPref("windBase", profile.windBase);
+            profile.windGust = GetPref("windGust", profile.windGust);
+            profile.cityBed = GetPref("cityBed", profile.cityBed);
+            profile.portBed = GetPref("portBed", profile.portBed);
+            profile.cityZoneLoop = GetPref("cityZoneLoop", profile.cityZoneLoop);
+            profile.cityZoneOneShot = GetPref("cityZoneOneShot", profile.cityZoneOneShot);
+            profile.portZoneLoop = GetPref("portZoneLoop", profile.portZoneLoop);
+            profile.crowdVolume = GetPref("crowdVolume", profile.crowdVolume);
+            profile.chimeVolume = GetPref("chimeVolume", profile.chimeVolume);
+            profile.dispatcherVolume = GetPref("dispatcherVolume", profile.dispatcherVolume);
+            profile.clankGain = GetPref("clankGain", profile.clankGain);
+            profile.screechGain = GetPref("screechGain", profile.screechGain);
+            profile.engineGain = GetPref("engineGain", profile.engineGain);
+            profile.humGain = GetPref("humGain", profile.humGain);
+            profile.thrusterGain = GetPref("thrusterGain", profile.thrusterGain);
+            profile.shipAltitudeVoiceVolume = GetPref("shipAltitudeVoiceVolume", profile.shipAltitudeVoiceVolume);
+            profile.shipAltitudeSfxVolume = GetPref("shipAltitudeSfxVolume", profile.shipAltitudeSfxVolume);
+            profile.shipAltitudeGrindVolume = GetPref("shipAltitudeGrindVolume", profile.shipAltitudeGrindVolume);
+            profile.menuMusicVolume = GetPref("menuMusicVolume", profile.menuMusicVolume);
+            profile.worldMusicVolume = GetPref("worldMusicVolume", profile.worldMusicVolume);
+            profile.cityLifeVolume = GetPref("cityLifeVolume", profile.cityLifeVolume);
+            profile.farmVolume = GetPref("farmVolume", profile.farmVolume);
+            profile.metalCityVolume = GetPref("metalCityVolume", profile.metalCityVolume);
+            profile.metalShipVolume = GetPref("metalShipVolume", profile.metalShipVolume);
+            profile.stepsVolume = GetPref("stepsVolume", profile.stepsVolume);
+            profile.playerVoiceVolume = GetPref("playerVoiceVolume", profile.playerVoiceVolume);
+            profile.playerSfxVolume = GetPref("playerSfxVolume", profile.playerSfxVolume);
+            profile.playerBreathVolume = GetPref("playerBreathVolume", profile.playerBreathVolume);
+            profile.uiVolume = GetPref("uiVolume", profile.uiVolume);
+            profile.hoverGain = GetPref("hoverGain", profile.hoverGain);
+            profile.pressGain = GetPref("pressGain", profile.pressGain);
+            profile.clickGain = GetPref("clickGain", profile.clickGain);
+            profile.openGain = GetPref("openGain", profile.openGain);
+            profile.closeGain = GetPref("closeGain", profile.closeGain);
+            profile.tabGain = GetPref("tabGain", profile.tabGain);
+            profile.sliderGain = GetPref("sliderGain", profile.sliderGain);
+            profile.toggleGain = GetPref("toggleGain", profile.toggleGain);
+            profile.errorGain = GetPref("errorGain", profile.errorGain);
+
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[AudioBake] Билд-профиль обновлён: " + AudioMixProfile.AssetPath);
+        }
+
+        private static float GetPref(string key, float fallback) => PlayerPrefs.GetFloat(Prefix + key, fallback);
 
         private static string DescribePreset()
         {

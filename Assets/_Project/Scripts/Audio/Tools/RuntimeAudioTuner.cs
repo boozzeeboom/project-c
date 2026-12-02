@@ -10,7 +10,8 @@ namespace ProjectC.Audio.Tools
     /// <summary>
     /// T-SOUND05: runtime-панель настройки звука (F11). Открывается поверх игры,
     /// разблокирует курсор, но не останавливает движение — можно бегать по городу
-    /// и слушать каждый слой. Значения применяются сразу, пресет сохраняется в PlayerPrefs.
+    /// и слушать каждый слой. Значения применяются сразу; «Сохранить пресет» пишет
+    /// пресет игрока в PlayerPrefs и билд-профиль AudioMixProfile (в редакторе).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RuntimeAudioTuner : MonoBehaviour
@@ -124,6 +125,8 @@ namespace ProjectC.Audio.Tools
         private string _metalReadout = "металл: ждём мир";
         private string _shipAltitudeReadout = "высота: ждём корабль";
         private string _directorReadout = "director: <нет>";
+        private string _profileReadout = "билд-профиль: <нет>";
+        private AudioMixProfile _profile;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -145,6 +148,16 @@ namespace ProjectC.Audio.Tools
             float y = PlayerPrefs.GetFloat(Prefix + "winY", _windowRect.y);
             _windowRect.x = x;
             _windowRect.y = y;
+            _profile = AudioMixProfile.Load();
+            if (_profile != null)
+            {
+                LoadFromProfile(_profile);
+                // Профиль — источник дефолтов: применяем его, а не снимаем значения с компонентов.
+                _stepsCaptured = true;
+                _playerAudioCaptured = true;
+                _shipAltitudeCaptured = true;
+            }
+            RefreshProfileReadout();
             LoadPreset(false);
         }
 
@@ -218,6 +231,7 @@ namespace ProjectC.Audio.Tools
                 if (!_captured)
                 {
                     if (_hasPreset) LoadPreset(true);
+                    else if (_profile != null) LoadFromProfile(_profile);
                     else CaptureFromRuntime();
                     _captured = true;
                 }
@@ -568,6 +582,7 @@ namespace ProjectC.Audio.Tools
             if (GUILayout.Button("Сброс")) ResetDefaults();
             GUILayout.EndHorizontal();
             GUILayout.Label(_hasPreset ? "Пресет: сохранён в PlayerPrefs" : "Пресет: используется текущий", _hintStyle);
+            GUILayout.Label(_profileReadout, _hintStyle);
 
             if (!string.IsNullOrEmpty(_toast) && Time.unscaledTime < _toastUntil)
                 GUILayout.Label(_toast, _hintStyle);
@@ -691,7 +706,8 @@ namespace ProjectC.Audio.Tools
             PlayerPrefs.Save();
             SettingsManager.SetMasterVolume(_masterListener);
             _hasPreset = true;
-            Toast("Пресет сохранён");
+            bool baked = BakeBuildProfile();
+            Toast(baked ? "Сохранено: пресет игрока + билд-профиль" : "Пресет сохранён (только игрок)");
         }
 
         private void LoadPreset(bool apply)
@@ -762,45 +778,52 @@ namespace ProjectC.Audio.Tools
         private void ResetDefaults()
         {
             _masterListener = SettingsManager.MasterVolume;
-            _mixMaster = 0.8f;
-            _windBase = 0.33f;
-            _windGust = 0.43f;
-            _cityBed = 0.2f;
-            _portBed = 0.18f;
-            _cityZoneLoop = 1f;
-            _cityZoneOneShot = 1f;
-            _portZoneLoop = 1f;
-            _crowdVolume = 1f;
-            _chimeVolume = 0.4f;
-            _dispatcherVolume = 0.5f;
-            _clankGain = 1f;
-            _screechGain = 1f;
-            _engineGain = 0.77f;
-            _humGain = 0.17f;
-            _thrusterGain = 0.16f;
-            _shipAltitudeVoiceVolume = 0.9f;
-            _shipAltitudeSfxVolume = 0.9f;
-            _shipAltitudeGrindVolume = 0.6f;
-            _menuMusicVolume = 0.30f;
-            _worldMusicVolume = 0.35f;
-            _cityLifeVolume = 1f;
-            _farmVolume = 1f;
-            _metalCityVolume = 1f;
-            _metalShipVolume = 1f;
-            _stepsVolume = 0.25f;
-            _playerVoiceVolume = 0.55f;
-            _playerSfxVolume = 0.5f;
-            _playerBreathVolume = 0.3f;
-            _uiVolume = 0.5f;
-            _hoverGain = 0.5f;
-            _pressGain = 0.7f;
-            _clickGain = 1f;
-            _openGain = 0.8f;
-            _closeGain = 0.7f;
-            _tabGain = 0.9f;
-            _sliderGain = 0.5f;
-            _toggleGain = 0.9f;
-            _errorGain = 1.2f;
+            if (_profile != null)
+            {
+                LoadFromProfile(_profile);
+            }
+            else
+            {
+                _mixMaster = 0.8f;
+                _windBase = 0.33f;
+                _windGust = 0.43f;
+                _cityBed = 0.07f;
+                _portBed = 0.18f;
+                _cityZoneLoop = 1f;
+                _cityZoneOneShot = 1f;
+                _portZoneLoop = 1f;
+                _crowdVolume = 1f;
+                _chimeVolume = 0.4f;
+                _dispatcherVolume = 0.5f;
+                _clankGain = 1f;
+                _screechGain = 1f;
+                _engineGain = 0.77f;
+                _humGain = 0.17f;
+                _thrusterGain = 0.16f;
+                _shipAltitudeVoiceVolume = 0.9f;
+                _shipAltitudeSfxVolume = 0.9f;
+                _shipAltitudeGrindVolume = 0.6f;
+                _menuMusicVolume = 0.30f;
+                _worldMusicVolume = 0.35f;
+                _cityLifeVolume = 1f;
+                _farmVolume = 1f;
+                _metalCityVolume = 1f;
+                _metalShipVolume = 1f;
+                _stepsVolume = 0.2544f;
+                _playerVoiceVolume = 0.55f;
+                _playerSfxVolume = 0.5f;
+                _playerBreathVolume = 0.3f;
+                _uiVolume = 0.5f;
+                _hoverGain = 0.5f;
+                _pressGain = 0.7f;
+                _clickGain = 1f;
+                _openGain = 0.8f;
+                _closeGain = 0.7f;
+                _tabGain = 0.9f;
+                _sliderGain = 0.5f;
+                _toggleGain = 0.9f;
+                _errorGain = 1.2f;
+            }
             _stepsCaptured = true;
             if (_steps != null) _steps.MasterVolume = _stepsVolume;
             _playerAudioCaptured = true;
@@ -810,7 +833,119 @@ namespace ProjectC.Audio.Tools
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);
-            Toast("Сброшено к значениям проекта");
+            Toast(_profile != null ? "Сброшено к билд-профилю" : "Сброшено к значениям проекта");
+        }
+
+        private void LoadFromProfile(AudioMixProfile profile)
+        {
+            if (profile == null) return;
+            _mixMaster = profile.mixMaster;
+            _windBase = profile.windBase;
+            _windGust = profile.windGust;
+            _cityBed = profile.cityBed;
+            _portBed = profile.portBed;
+            _cityZoneLoop = profile.cityZoneLoop;
+            _cityZoneOneShot = profile.cityZoneOneShot;
+            _portZoneLoop = profile.portZoneLoop;
+            _crowdVolume = profile.crowdVolume;
+            _chimeVolume = profile.chimeVolume;
+            _dispatcherVolume = profile.dispatcherVolume;
+            _clankGain = profile.clankGain;
+            _screechGain = profile.screechGain;
+            _engineGain = profile.engineGain;
+            _humGain = profile.humGain;
+            _thrusterGain = profile.thrusterGain;
+            _shipAltitudeVoiceVolume = profile.shipAltitudeVoiceVolume;
+            _shipAltitudeSfxVolume = profile.shipAltitudeSfxVolume;
+            _shipAltitudeGrindVolume = profile.shipAltitudeGrindVolume;
+            _menuMusicVolume = profile.menuMusicVolume;
+            _worldMusicVolume = profile.worldMusicVolume;
+            _cityLifeVolume = profile.cityLifeVolume;
+            _farmVolume = profile.farmVolume;
+            _metalCityVolume = profile.metalCityVolume;
+            _metalShipVolume = profile.metalShipVolume;
+            _stepsVolume = profile.stepsVolume;
+            _playerVoiceVolume = profile.playerVoiceVolume;
+            _playerSfxVolume = profile.playerSfxVolume;
+            _playerBreathVolume = profile.playerBreathVolume;
+            _uiVolume = profile.uiVolume;
+            _hoverGain = profile.hoverGain;
+            _pressGain = profile.pressGain;
+            _clickGain = profile.clickGain;
+            _openGain = profile.openGain;
+            _closeGain = profile.closeGain;
+            _tabGain = profile.tabGain;
+            _sliderGain = profile.sliderGain;
+            _toggleGain = profile.toggleGain;
+            _errorGain = profile.errorGain;
+        }
+
+        private void StoreToProfile(AudioMixProfile profile)
+        {
+            if (profile == null) return;
+            profile.mixMaster = _mixMaster;
+            profile.windBase = _windBase;
+            profile.windGust = _windGust;
+            profile.cityBed = _cityBed;
+            profile.portBed = _portBed;
+            profile.cityZoneLoop = _cityZoneLoop;
+            profile.cityZoneOneShot = _cityZoneOneShot;
+            profile.portZoneLoop = _portZoneLoop;
+            profile.crowdVolume = _crowdVolume;
+            profile.chimeVolume = _chimeVolume;
+            profile.dispatcherVolume = _dispatcherVolume;
+            profile.clankGain = _clankGain;
+            profile.screechGain = _screechGain;
+            profile.engineGain = _engineGain;
+            profile.humGain = _humGain;
+            profile.thrusterGain = _thrusterGain;
+            profile.shipAltitudeVoiceVolume = _shipAltitudeVoiceVolume;
+            profile.shipAltitudeSfxVolume = _shipAltitudeSfxVolume;
+            profile.shipAltitudeGrindVolume = _shipAltitudeGrindVolume;
+            profile.menuMusicVolume = _menuMusicVolume;
+            profile.worldMusicVolume = _worldMusicVolume;
+            profile.cityLifeVolume = _cityLifeVolume;
+            profile.farmVolume = _farmVolume;
+            profile.metalCityVolume = _metalCityVolume;
+            profile.metalShipVolume = _metalShipVolume;
+            profile.stepsVolume = _stepsVolume;
+            profile.playerVoiceVolume = _playerVoiceVolume;
+            profile.playerSfxVolume = _playerSfxVolume;
+            profile.playerBreathVolume = _playerBreathVolume;
+            profile.uiVolume = _uiVolume;
+            profile.hoverGain = _hoverGain;
+            profile.pressGain = _pressGain;
+            profile.clickGain = _clickGain;
+            profile.openGain = _openGain;
+            profile.closeGain = _closeGain;
+            profile.tabGain = _tabGain;
+            profile.sliderGain = _sliderGain;
+            profile.toggleGain = _toggleGain;
+            profile.errorGain = _errorGain;
+        }
+
+        /// <summary>T-SOUND06: «Сохранить пресет» пишет и в билд-профиль проекта (только в редакторе).</summary>
+        private bool BakeBuildProfile()
+        {
+#if UNITY_EDITOR
+            AudioMixProfile profile = AudioMixProfile.LoadOrCreateAsset();
+            if (profile == null) return false;
+            StoreToProfile(profile);
+            UnityEditor.EditorUtility.SetDirty(profile);
+            UnityEditor.AssetDatabase.SaveAssets();
+            _profile = profile;
+            RefreshProfileReadout();
+            return true;
+#else
+            return false;
+#endif
+        }
+
+        private void RefreshProfileReadout()
+        {
+            _profileReadout = _profile != null
+                ? "Билд-профиль: " + AudioMixProfile.AssetPath
+                : "Билд-профиль: <нет, сохранение попадёт только в пресет игрока>";
         }
 
         private void Toast(string message)

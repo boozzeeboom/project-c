@@ -613,3 +613,26 @@ Unity compile — **No compile errors**.
 (качество, разрешение, экран, VSync, AA, дальность, эффекты), геймплей (чувствительности, инверсия,
 субтитры). Значения перечитываются при открытии окна, поэтому Esc-меню и главное меню — одна настройка.
 
+## 2026-12-02 — F11: сохранение громкостей в билд-профиль (T-SOUND06)
+
+**Симптом:** «Сохранить пресет» в F11 писал только `PlayerPrefs` игрока. На следующем
+запуске/билде на другой машине (или после Clear) звук возвращался к дефолтам, то есть
+слойные громкости нельзя было отладить для билда.
+
+**Сделано:**
+
+- `Assets/_Project/Scripts/Audio/AudioMixProfile.cs` — ScriptableObject со всеми ручками F11
+  (кроме личного `AudioListener`), лежит в `Assets/_Project/Resources/AudioMixProfile.asset`.
+- `Assets/_Project/Scripts/Audio/AudioMixDefaultsApplier.cs` — bootstrap-компонент:
+  грузит профиль из Resources и применяет к `WorldAmbienceDirector` (после `Ready`),
+  `UIManager`, локальному игроку (`FootstepAudioController`, `PlayerVocalAudio`) и
+  `ShipAltitudeAudio`. Работает в редакторе и в билде; в редакторе уступает F11-пресету.
+- `RuntimeAudioTuner.SavePreset()` теперь пишет и `PlayerPrefs`, и профиль через
+  `AssetDatabase` (в редакторе). «Сброс» возвращает значения профиля.
+- `AudioTunerPresetBaker.Bake()` дополнительно пишет профиль из `PlayerPrefs`; таблица
+  для ручного переноса больше не обязательна.
+
+**Проверено:** Unity compile — **No compile errors**; ассет создан со значениями,
+совпадающими с текущими полями сцены/префабов; `Resources.Load` находит его.
+Поведение в Play Mode и билде проверяет пользователь (агент Play Mode не запускает).
+

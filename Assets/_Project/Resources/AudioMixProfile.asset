@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4970d0b2db0ef654c975d4992229cceb, type: 3}
+  m_Name: AudioMixProfile
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.AudioMixProfile
+  mixMaster: 0.8
+  windBase: 0.33
+  windGust: 0.43
+  cityBed: 0.07
+  portBed: 0.18
+  cityZoneLoop: 1
+  cityZoneOneShot: 1
+  portZoneLoop: 1
+  crowdVolume: 1
+  chimeVolume: 0.4
+  dispatcherVolume: 0.5
+  clankGain: 1
+  screechGain: 1
+  engineGain: 0.77
+  humGain: 0.17
+  thrusterGain: 0.16
+  shipAltitudeVoiceVolume: 0.9
+  shipAltitudeSfxVolume: 0.9
+  shipAltitudeGrindVolume: 0.6
+  menuMusicVolume: 0.3
+  worldMusicVolume: 0.35
+  cityLifeVolume: 1
+  farmVolume: 1
+  metalCityVolume: 1
+  metalShipVolume: 1
+  stepsVolume: 0.2544
+  playerVoiceVolume: 0.55
+  playerSfxVolume: 0.5
+  playerBreathVolume: 0.3
+  uiVolume: 0.5
+  hoverGain: 0.5
+  pressGain: 0.7
+  clickGain: 1
+  openGain: 0.8
+  closeGain: 0.7
+  tabGain: 0.9
+  sliderGain: 0.5
+  toggleGain: 0.9
+  errorGain: 1.2

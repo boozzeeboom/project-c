@@ -110,7 +110,7 @@ namespace ProjectC.Ship
                 {
                     if (slot != null && slot.isOccupied && slot.installedModule != null && slot.installedModule.isMeziyModule)
                     {
-                        string moduleId = slot.installedModule.moduleId;
+                        string moduleId = slot.installedModule.GetCanonicalMeziyId();
                         if (!meziyStates.ContainsKey(moduleId))
                         {
                             meziyStates[moduleId] = new MeziyContinuousState
@@ -151,7 +151,7 @@ namespace ProjectC.Ship
                 if (slot == null || !slot.isOccupied || slot.installedModule == null) continue;
                 if (!slot.installedModule.isMeziyModule) continue;
 
-                string moduleId = slot.installedModule.moduleId;
+                string moduleId = slot.installedModule.GetCanonicalMeziyId();
                 present.Add(moduleId);
 
                 if (!meziyStates.TryGetValue(moduleId, out var state))
@@ -314,7 +314,9 @@ namespace ProjectC.Ship
             {
                 var state = meziyStates[moduleId];
                 if (state.isPassive && !state.isOnCooldown)
-                    return passiveModifier;
+                    return state.module != null && state.module.meziyPassiveMultiplier > 1f
+                        ? state.module.meziyPassiveMultiplier
+                        : passiveModifier;
             }
 
             return 1.0f;
@@ -347,7 +349,8 @@ namespace ProjectC.Ship
         /// </summary>
         public bool IsOverheated(string moduleId)
         {
-            return meziyStates.ContainsKey(moduleId) && meziyStates[moduleId].isOnCooldown;
+            var state = GetState(moduleId);
+            return state != null && state.isOnCooldown;
         }
 
         /// <summary>
@@ -355,8 +358,8 @@ namespace ProjectC.Ship
         /// </summary>
         public float GetOverheatProgress(string moduleId)
         {
-            if (!meziyStates.ContainsKey(moduleId)) return 0f;
-            var state = meziyStates[moduleId];
+            var state = GetState(moduleId);
+            if (state == null) return 0f;
             if (state.isActive)
                 return Mathf.Clamp01(state.continuousActiveTime / state.overheatThreshold);
             return 0f;
@@ -367,7 +370,17 @@ namespace ProjectC.Ship
         /// </summary>
         public MeziyContinuousState GetState(string moduleId)
         {
-            return meziyStates.ContainsKey(moduleId) ? meziyStates[moduleId] : null;
+            if (string.IsNullOrEmpty(moduleId)) return null;
+            if (meziyStates.TryGetValue(moduleId, out var direct))
+                return direct;
+            string canonical = ShipModule.ResolveCanonicalMeziyId(moduleId);
+            if (meziyStates.TryGetValue(canonical, out var byAxis) &&
+                byAxis.module != null &&
+                (byAxis.module.moduleId == moduleId || moduleId == canonical))
+            {
+                return byAxis;
+            }
+            return null;
         }
 
         /// <summary>
@@ -383,7 +396,7 @@ namespace ProjectC.Ship
         /// </summary>
         public bool IsModuleInstalled(string moduleId)
         {
-            return meziyStates.ContainsKey(moduleId);
+            return GetState(moduleId) != null;
         }
 
         /// <summary>

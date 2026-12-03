@@ -13,28 +13,50 @@ MonoBehaviour:
   m_Name: MODULE_YAW_ENH
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipModule
   moduleId: MODULE_YAW_ENH
-  displayName: "\u0423\u043B\u0443\u0447\u0448\u0435\u043D\u043D\u043E\u0435 \u0420\u044B\u0441\u043A\u0430\u043D\u0438\u0435"
+  displayName: "\u0423\u043B\u0443\u0447\u0448\u0435\u043D\u043D\u043E\u0435 \u0420\u044B\u0441\u043A\u0430\u043D\u0438\u0435
+    Mk I"
   type: 1
   tier: 1
+  rarity: 0
+  shortHudTag: YAW1
+  description: "\u0423\u0432\u0435\u043B\u0438\u0447\u0438\u0432\u0430\u0435\u0442
+    \u0443\u0433\u043B\u043E\u0432\u0443\u044E \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C
+    \u043F\u043E\u0432\u043E\u0440\u043E\u0442\u0430 \u043F\u043E \u043A\u0443\u0440\u0441\u0443
+    (A/D)."
   thrustMultiplier: 1
-  yawMultiplier: 1.4
+  yawMultiplier: 1.3
   pitchMultiplier: 1
   rollMultiplier: 1
   liftMultiplier: 1
   maxSpeedModifier: 0
   windExposureModifier: 0
+  enablesRoll: 0
+  enablesPitch: 0
+  altitudePermit:
+    bypassLower: 0
+    bypassUpper: 0
+    overrideUpperLimit: 0
+    upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
   cargoSlotsBonus: 0
   cargoWeightBonus: 0
   cargoVolumeBonus: 0
   cargoPenaltyReduction: 0
-  powerConsumption: 5
+  commRangeMultiplier: 1
+  commRangeCoversScene: 0
+  powerConsumption: 4
   compatibleClasses: 00000000010000000200000003000000
   requiredModules: []
-  incompatibleModules: []
+  incompatibleModules:
+  - MODULE_YAW_T2
+  - MODULE_YAW_T3
+  - MODULE_YAW_T4
   isMeziyModule: 0
+  meziyAxis: 3
+  meziyPassiveMultiplier: 1.1
   meziyForce: 0
-  meziyDuration: 0
-  meziyCooldown: 0
+  meziyTurnRateDegPerSecond: 12
   meziyFuelCost: 0
   visualPrefab: {fileID: 0}
   visualSocketPath: 

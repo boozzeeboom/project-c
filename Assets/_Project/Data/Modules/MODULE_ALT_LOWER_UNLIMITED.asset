@@ -17,28 +17,46 @@ MonoBehaviour:
     \u043F\u0440\u0435\u0434\u0435\u043B\u0430"
   type: 1
   tier: 4
+  rarity: 4
+  shortHudTag: ALT-L4
+  description: "\u041F\u043E\u043B\u043D\u0430\u044F \u0437\u0430\u0449\u0438\u0442\u0430
+    \u043E\u0442 \u0431\u0430\u0440\u0438\u0447\u0435\u0441\u043A\u043E\u0439 \u0442\u0443\u0440\u0431\u0443\u043B\u0435\u043D\u0442\u043D\u043E\u0441\u0442\u0438:
+    \u0441\u043D\u0438\u043C\u0430\u0435\u0442 \u043D\u0438\u0436\u043D\u0435\u0435
+    \u043E\u0433\u0440\u0430\u043D\u0438\u0447\u0435\u043D\u0438\u0435 \u0432\u044B\u0441\u043E\u0442\u044B."
   thrustMultiplier: 1
   yawMultiplier: 1
   pitchMultiplier: 1
   rollMultiplier: 1
   liftMultiplier: 1
   maxSpeedModifier: 0
-  windExposureModifier: 0
+  windExposureModifier: -0.15
+  enablesRoll: 0
+  enablesPitch: 0
   altitudePermit:
     bypassLower: 1
     bypassUpper: 0
     overrideUpperLimit: 0
     upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
   cargoSlotsBonus: 0
   cargoWeightBonus: 0
   cargoVolumeBonus: 0
   cargoPenaltyReduction: 0
+  commRangeMultiplier: 1
+  commRangeCoversScene: 0
   powerConsumption: 20
-  compatibleClasses: 
+  compatibleClasses: 00000000010000000200000003000000
   requiredModules: []
-  incompatibleModules: []
+  incompatibleModules:
+  - MODULE_ALT_LOWER_900
+  - MODULE_ALT_LOWER_600
+  - MODULE_ALT_LOWER_300
   isMeziyModule: 0
+  meziyAxis: 3
+  meziyPassiveMultiplier: 1.1
   meziyForce: 0
+  meziyTurnRateDegPerSecond: 12
   meziyFuelCost: 0
   visualPrefab: {fileID: 0}
   visualSocketPath: 

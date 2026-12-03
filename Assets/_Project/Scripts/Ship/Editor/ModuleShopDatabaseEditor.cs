@@ -77,7 +77,7 @@ namespace ProjectC.Ship.Editor
             if (GUILayout.Button("Sort by Cost", GUILayout.Height(22)))
             {
                 Undo.RecordObject(db, "Sort");
-                db.entries = db.entries.Where(x => x != null).OrderBy(x => x.costCredits).ThenBy(x => x.moduleId).ToList();
+                db.entries = db.entries.Where(x => x != null).OrderBy(x => x.type).ThenBy(x => x.tier).ThenBy(x => x.costCredits).ThenBy(x => x.moduleId).ToList();
                 EditorUtility.SetDirty(db);
             }
             if (GUILayout.Button("Sort by Name", GUILayout.Height(22)))
@@ -149,8 +149,12 @@ namespace ProjectC.Ship.Editor
                     string icon = mod.type switch { ModuleType.Propulsion => "🚀", ModuleType.Utility => "⚙", ModuleType.Special => "✨", ModuleType.Engine => "🔥", _ => "📦" };
                     EditorGUILayout.LabelField(icon, GUILayout.Width(18));
 
+                    EditorGUILayout.LabelField($"T{mod.tier}·{mod.rarity}", GUILayout.Width(72));
+
                     string label = mod.moduleId.Length > 28 ? mod.moduleId.Substring(0, 28) + ".." : mod.moduleId;
                     EditorGUILayout.LabelField(label, GUILayout.MinWidth(90));
+
+                    EditorGUILayout.LabelField($"{mod.powerConsumption}⚡", GUILayout.Width(32));
 
                     EditorGUI.BeginChangeCheck();
                     int c = EditorGUILayout.IntField(mod.costCredits, GUILayout.Width(55));

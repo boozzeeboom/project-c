@@ -88,7 +88,18 @@ namespace ProjectC.Ship
             if (module == null) return false;
 
             // Проверяем соответствие типа слота и типа модуля
-            return module.type == (ModuleType)slotType;
+            if (module.type == (ModuleType)slotType)
+                return true;
+
+            // Специальные слоты (Slot_MODULE_MEZIY_*) принимают Special-модули, мезиевые сопла и высотные допуски
+            if (slotType == SlotType.Special && (module.isMeziyModule || module.HasAltitudePermit))
+                return true;
+
+            // Слот Propulsion также принимает мезиевые сопла (обратная совместимость)
+            if (slotType == SlotType.Propulsion && module.isMeziyModule)
+                return true;
+
+            return false;
         }
 
 #if UNITY_EDITOR

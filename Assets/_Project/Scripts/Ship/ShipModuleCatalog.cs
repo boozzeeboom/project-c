@@ -18,25 +18,27 @@ namespace ProjectC.Ship
         /// <summary>Инициализировать каталог из ModuleShopDatabase.</summary>
         public static void Initialize(ModuleShopDatabase database)
         {
-            if (_initialized) return;
             if (database == null)
             {
-                Debug.LogWarning("[ShipModuleCatalog] Initialize: database is null");
+                if (!_initialized)
+                    Debug.LogWarning("[ShipModuleCatalog] Initialize: database is null");
                 return;
             }
 
-            _modulesById.Clear();
+            int before = _modulesById.Count;
             foreach (var mod in database.entries)
             {
                 if (mod != null && !string.IsNullOrEmpty(mod.moduleId))
                 {
-                    if (!_modulesById.ContainsKey(mod.moduleId))
-                        _modulesById[mod.moduleId] = mod;
+                    _modulesById[mod.moduleId] = mod;
                 }
             }
 
-            _initialized = true;
-            Debug.Log($"[ShipModuleCatalog] Initialized with {_modulesById.Count} modules");
+            if (!_initialized || _modulesById.Count != before)
+            {
+                _initialized = true;
+                Debug.Log($"[ShipModuleCatalog] Initialized with {_modulesById.Count} modules");
+            }
         }
 
         /// <summary>

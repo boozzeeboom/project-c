@@ -505,7 +505,7 @@ namespace ProjectC.Editor
             CreateModuleSlot(root, "Slot_MODULE_MEZIY_ROLL",  new Vector3(-1.5f, 1.5f, 2.5f),SlotType.Special);
             CreateModuleSlot(root, "Slot_MODULE_MEZIY_THRUST",new Vector3(0, 1.5f, -3.5f),   SlotType.Special);
             CreateModuleSlot(root, "Slot_MODULE_MEZIY_YAW",   new Vector3(2.5f, 1.5f, 0),    SlotType.Special);
-            CreateModuleSlot(root, "Slot_MODULE_PITCH_ENH",   new Vector3(-2f, 1.5f, 1.5f),  SlotType.Utility);
+            CreateModuleSlot(root, "Slot_MODULE_PITCH_ENH",   new Vector3(-2f, 1.5f, 1.5f),  SlotType.Propulsion);
             CreateModuleSlot(root, "Slot_MODULE_ROLL",        new Vector3(2f, 1.5f, -1.5f),  SlotType.Utility);
             CreateModuleSlot(root, "Slot_MODULE_YAW_ENH",     new Vector3(-3f, 1.5f, -2f),   SlotType.Utility);
             CreateModuleSlot(root, "Slot_cargo",              new Vector3(0, 2.5f, 2f),      SlotType.Utility);

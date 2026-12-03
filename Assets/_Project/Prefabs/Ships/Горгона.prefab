@@ -511,7 +511,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2336199040
+  GlobalObjectIdHash: 2632469702
   InScenePlacedSourceGlobalObjectIdHash: 2632469702
   DeferredDespawnTick: 0
   Ownership: 1
@@ -545,7 +545,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 30000
   maxSpeed: 400
-  yawForce: 150000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 20
   verticalForce: 30000
   yawSmoothTime: 0.3
@@ -672,7 +673,9 @@ MonoBehaviour:
   - {fileID: 1169763182506012368}
   - {fileID: 7805426756800594112}
   - {fileID: 7738375000756802064}
-  availablePower: 35
+  - {fileID: 792371091932283651}
+  - {fileID: 641000302467381842}
+  availablePower: 65
 --- !u!114 &2866156758286863629
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -746,8 +749,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &4007980845973334497
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7857,7 +7858,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &5187656357023313923
 GameObject:
@@ -9747,7 +9748,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &6343647069243244078
 GameObject:
@@ -11007,7 +11008,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &7660138070837843636
 GameObject:
@@ -13095,7 +13096,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &9091184620143139845
 GameObject:

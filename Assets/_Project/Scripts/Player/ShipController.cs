@@ -1155,6 +1155,13 @@ namespace ProjectC.Player
                 }
             }
 
+            int installedModulesCount = 0;
+            if (moduleManager != null && moduleManager.slots != null)
+            {
+                foreach (var s in moduleManager.slots)
+                    if (s != null && s.isOccupied) installedModulesCount++;
+            }
+
             _telemetryState.Value = new ShipTelemetryState
             {
                 shipNetworkObjectId   = NetworkObjectId,
@@ -1169,7 +1176,7 @@ namespace ProjectC.Player
                 hullMax               = hullMax,
                 cargoUsed             = cargoUsedSlots,
                 cargoMax              = cargoMaxSlots,
-                moduleCount           = moduleManager != null && moduleManager.slots != null ? moduleManager.slots.Count : 0,
+                moduleCount           = installedModulesCount,
                 state                 = 0,  // (byte)CurrentState — пока 0, расширим в Phase 2
                 hasAltitudeCorridor   = _activeCorridor != null,
                 altitudeStatus        = (byte)_currentAltitudeStatus,

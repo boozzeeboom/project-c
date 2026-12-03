@@ -1490,7 +1490,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &198252294751233550
 GameObject:
@@ -6289,7 +6289,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 50000
   maxSpeed: 200
-  yawForce: 70000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 25
   verticalForce: 70000
   yawSmoothTime: 0.25
@@ -6416,7 +6417,8 @@ MonoBehaviour:
   - {fileID: 182060480782676600}
   - {fileID: 4529291630824305841}
   - {fileID: 7727830353310404869}
-  availablePower: 35
+  - {fileID: 8674287564133356431}
+  availablePower: 45
 --- !u!114 &851638776584978690
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6490,8 +6492,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &6659699318559750334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34662,7 +34662,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &7499682235073715736
 GameObject:
@@ -36554,7 +36554,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &8026058181986889956
 GameObject:
@@ -40083,7 +40083,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &8721703020612004129
 GameObject:

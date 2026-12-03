@@ -31,12 +31,34 @@ namespace ProjectC.Ship
         private ShipFlightClass _shipClass = ShipFlightClass.Medium;
 
         /// <summary>
+        /// Классовый энергобюджет корабля (T-MOD05):
+        /// Light=45, Medium=65, Heavy=90, HeavyII=120.
+        /// </summary>
+        public static int GetDefaultPowerForClass(ShipFlightClass shipClass)
+        {
+            return shipClass switch
+            {
+                ShipFlightClass.Light   => 45,
+                ShipFlightClass.Medium  => 65,
+                ShipFlightClass.Heavy   => 90,
+                ShipFlightClass.HeavyII => 120,
+                _                       => 65,
+            };
+        }
+
+        /// <summary>
         /// Инициализировать менеджер с классом корабля.
         /// Вызывается из ShipController.Awake().
         /// </summary>
         public void Initialize(ShipFlightClass shipClass)
         {
             _shipClass = shipClass;
+
+            // T-MOD05: если на префабе остался старый неразведённый дефолт (<=35),
+            // поднимаем энергобюджет до классового стандарта.
+            int classDefaultPower = GetDefaultPowerForClass(shipClass);
+            if (availablePower <= 35 && availablePower < classDefaultPower)
+                availablePower = classDefaultPower;
 
             // Всегда пересинхронизируем слоты из иерархии для надёжности
             var discoveredSlots = new List<ModuleSlot>(GetComponentsInChildren<ModuleSlot>(true));
@@ -172,8 +194,8 @@ namespace ProjectC.Ship
                 result.roll *= module.rollMultiplier;
                 result.maxSpeedBonus += module.maxSpeedModifier;
                 result.windExposureBonus += module.windExposureModifier;
-                result.hasRoll |= module.moduleId == "MODULE_ROLL";
-                result.hasPitch |= module.moduleId == "MODULE_PITCH_ENH";
+                result.hasRoll |= module.enablesRoll || module.rollMultiplier > 1.001f || module.moduleId == "MODULE_ROLL";
+                result.hasPitch |= module.enablesPitch || module.pitchMultiplier > 1.001f || module.moduleId == "MODULE_PITCH_ENH";
             }
             return result;
         }
@@ -206,6 +228,13 @@ namespace ProjectC.Ship
                 permit.bypassLower |= modulePermit.bypassLower;
                 permit.bypassUpper |= modulePermit.bypassUpper;
 
+                if (modulePermit.overrideLowerLimit)
+                {
+                    if (!permit.overrideLowerLimit || modulePermit.lowerLimitMeters < permit.lowerLimitMeters)
+                        permit.lowerLimitMeters = modulePermit.lowerLimitMeters;
+                    permit.overrideLowerLimit = true;
+                }
+
                 if (!modulePermit.overrideUpperLimit) continue;
                 if (!permit.overrideUpperLimit || modulePermit.upperLimitMeters > permit.upperLimitMeters)
                     permit.upperLimitMeters = modulePermit.upperLimitMeters;
@@ -225,7 +254,7 @@ namespace ProjectC.Ship
         {
             int bonus = 0;
             foreach (var slot in slots)
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     bonus += slot.installedModule.cargoSlotsBonus;
             return bonus;
         }
@@ -234,7 +263,7 @@ namespace ProjectC.Ship
         {
             float bonus = 0f;
             foreach (var slot in slots)
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     bonus += slot.installedModule.cargoWeightBonus;
             return bonus;
         }
@@ -243,7 +272,7 @@ namespace ProjectC.Ship
         {
             float bonus = 0f;
             foreach (var slot in slots)
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     bonus += slot.installedModule.cargoVolumeBonus;
             return bonus;
         }
@@ -255,7 +284,7 @@ namespace ProjectC.Ship
         {
             float delta = 0f;
             foreach (var slot in slots)
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     delta += slot.installedModule.cargoPenaltyReduction;
             return delta;
         }
@@ -299,7 +328,7 @@ namespace ProjectC.Ship
 
             foreach (var slot in slots)
             {
-                if (!slot.isOccupied) continue;
+                if (slot == null || !slot.isOccupied) continue;
 
                 var module = slot.installedModule;
 
@@ -339,7 +368,7 @@ namespace ProjectC.Ship
             currentPowerUsage = 0;
             foreach (var slot in slots)
             {
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     currentPowerUsage += slot.installedModule.powerConsumption;
             }
         }
@@ -352,7 +381,7 @@ namespace ProjectC.Ship
             List<string> ids = new List<string>();
             foreach (var slot in slots)
             {
-                if (slot.isOccupied)
+                if (slot != null && slot.isOccupied)
                     ids.Add(slot.installedModule.moduleId);
             }
             return ids;
@@ -361,11 +390,20 @@ namespace ProjectC.Ship
         /// <summary>
         /// Проверить совместимость нового модуля с уже установленными.
         /// </summary>
-        private bool ValidateModuleCompatibility(ShipModule newModule)
+        private bool ValidateModuleCompatibility(ShipModule newModule, ModuleSlot ignoreSlot = null)
         {
             foreach (var slot in slots)
             {
-                if (!slot.isOccupied) continue;
+                if (slot == null || slot == ignoreSlot || !slot.isOccupied) continue;
+
+                // Дубли одного и того же модуля в двух разных слотах запрещены
+                if (slot.installedModuleId == newModule.moduleId)
+                    return false;
+
+                // Два мезиевых модуля одной и той же оси в разных слотах запрещены
+                if (newModule.isMeziyModule && slot.installedModule.isMeziyModule &&
+                    newModule.GetCanonicalMeziyId() == slot.installedModule.GetCanonicalMeziyId())
+                    return false;
 
                 // Новый модуль несовместим с установленным?
                 if (!newModule.IsCompatibleWithModule(slot.installedModuleId))
@@ -375,6 +413,60 @@ namespace ProjectC.Ship
                 if (!slot.installedModule.IsCompatibleWithModule(newModule.moduleId))
                     return false;
             }
+            return true;
+        }
+
+        /// <summary>
+        /// Проверить, можно ли установить newModule в targetSlot (с учётом замены старого модуля в этом слоте).
+        /// Используется UI (RepairManagerWindow) для блокировки кнопки и подсказки причины.
+        /// </summary>
+        public bool CanInstallModule(ModuleSlot targetSlot, ShipModule newModule, out string failReason)
+        {
+            failReason = string.Empty;
+            if (targetSlot == null || newModule == null)
+            {
+                failReason = "Слот или модуль не выбран";
+                return false;
+            }
+
+            if (!targetSlot.ValidateCompatibility(newModule))
+            {
+                failReason = $"Не подходит к типу слота ({targetSlot.slotType})";
+                return false;
+            }
+
+            if (!newModule.IsCompatibleWithClass(_shipClass))
+            {
+                failReason = $"Требуется класс корабля: {string.Join("/", newModule.compatibleClasses)}";
+                return false;
+            }
+
+            int avail = GetAvailablePower();
+            if (targetSlot.isOccupied && targetSlot.installedModule != null)
+                avail += targetSlot.installedModule.powerConsumption;
+
+            if (newModule.powerConsumption > avail)
+            {
+                failReason = $"Недостаточно энергии (нужно {newModule.powerConsumption}, доступно {avail})";
+                return false;
+            }
+
+            if (!ValidateModuleCompatibility(newModule, targetSlot))
+            {
+                failReason = "Несовместим с уже установленным модулем этой же линейки";
+                return false;
+            }
+
+            var installedIds = GetInstalledModuleIds();
+            if (targetSlot.isOccupied && !string.IsNullOrEmpty(targetSlot.installedModuleId))
+                installedIds.Remove(targetSlot.installedModuleId);
+
+            if (!newModule.AreRequiredModulesInstalled(installedIds))
+            {
+                failReason = $"Требуется модуль: {string.Join(", ", newModule.requiredModules)}";
+                return false;
+            }
+
             return true;
         }
     }

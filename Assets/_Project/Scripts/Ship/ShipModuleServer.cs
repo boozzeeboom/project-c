@@ -131,19 +131,34 @@ namespace ProjectC.Ship
             }
 
             // --- Валидация 5: совместимость + энергия + требования ---
-            // Если слот занят — сначала снимаем старый для проверки энергии
-            ShipModule oldModule = targetSlot.installedModule;
-            if (oldModule != null)
+            if (!_moduleManager.CanInstallModule(targetSlot, module, out string compatReason))
             {
-                targetSlot.RemoveModule();
+                NotifyClientError(clientId, $"Не удалось установить '{module.displayName}': {compatReason}.");
+                return;
             }
 
-            bool installOk = _moduleManager.InstallModule(targetSlot, module);
+            // --- Валидация 6: списание кредитов с учётом trade-in старого модуля (T-MOD05) ---
+            ShipModule oldModule = targetSlot.installedModule;
+            int tradeInRefund = oldModule != null ? ComputeServerSellPrice(oldModule, oldModule.moduleId) : 0;
+            int netCost = Mathf.Max(0, module.costCredits - tradeInRefund);
+
+            var trade = ProjectC.Trade.Core.TradeWorld.Instance;
+            if (netCost > 0 && trade?.Repository != null)
+            {
+                if (!trade.Repository.TryModifyCredits(clientId, -netCost, out float newCredits, out string failReason))
+                {
+                    NotifyClientError(clientId, $"Недостаточно кредитов (нужно {netCost} CR): {failReason}");
+                    return;
+                }
+                Debug.Log($"[ShipModuleServer] Player {clientId} paid {netCost} CR for module '{moduleId}' " +
+                          $"(cost={module.costCredits}, tradeIn={tradeInRefund}, newCredits={newCredits:F0})");
+            }
+
+            bool installOk = _moduleManager.ReplaceModule(targetSlot, module);
             if (!installOk)
             {
-                // Восстановить старый модуль
-                if (oldModule != null)
-                    targetSlot.InstallModule(oldModule);
+                if (netCost > 0 && trade?.Repository != null)
+                    trade.Repository.TryModifyCredits(clientId, netCost, out _, out _);
                 NotifyClientError(clientId, $"Не удалось установить модуль '{module.displayName}'. " +
                     "Проверьте совместимость, энергию и требования.");
                 return;
@@ -339,7 +354,13 @@ namespace ProjectC.Ship
             // Сервер уже применил (Install/Remove через Manager) — пропуск убивает двойную
             // работу на хосте + двойной OnModuleChanged + спавн визуалов на сервере
             // (единственный подписчик события — клиентский ShipModuleVisualApplier).
-            if (IsServer) return;
+            if (IsServer)
+            {
+                // На Host (IsServer && IsClient) уведомляем клиентские подписчики (VisualApplier, MyShipsTab)
+                if (IsClient)
+                    OnModuleChanged?.Invoke(_netObj != null ? _netObj.NetworkObjectId : 0);
+                return;
+            }
 
             Debug.Log($"[ShipModuleServer] ClientRpc: slot='{slotName}', module='{moduleId}', install={isInstall}");
 

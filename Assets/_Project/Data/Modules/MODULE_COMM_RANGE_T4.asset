@@ -17,6 +17,12 @@ MonoBehaviour:
     \xAB\u0413\u043E\u0440\u0438\u0437\u043E\u043D\u0442\xBB"
   type: 1
   tier: 4
+  rarity: 4
+  shortHudTag: COM4
+  description: "\u0417\u0430\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u043D\u044B\u0439
+    \u0440\u0435\u0442\u0440\u0430\u043D\u0441\u043B\u044F\u0442\u043E\u0440: \u043F\u043E\u043A\u0440\u044B\u0432\u0430\u0435\u0442
+    \u0441\u0432\u044F\u0437\u044C\u044E \u0432\u0435\u0441\u044C \u0432\u043E\u0437\u0434\u0443\u0448\u043D\u044B\u0439
+    \u0441\u0435\u043A\u0442\u043E\u0440 (80\xD780 \u043A\u043C)."
   thrustMultiplier: 1
   yawMultiplier: 1
   pitchMultiplier: 1
@@ -24,11 +30,15 @@ MonoBehaviour:
   liftMultiplier: 1
   maxSpeedModifier: 0
   windExposureModifier: 0
+  enablesRoll: 0
+  enablesPitch: 0
   altitudePermit:
     bypassLower: 0
     bypassUpper: 0
     overrideUpperLimit: 0
     upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
   cargoSlotsBonus: 0
   cargoWeightBonus: 0
   cargoVolumeBonus: 0
@@ -36,14 +46,17 @@ MonoBehaviour:
   commRangeMultiplier: 1
   commRangeCoversScene: 1
   powerConsumption: 16
-  compatibleClasses: 
+  compatibleClasses: 00000000010000000200000003000000
   requiredModules: []
   incompatibleModules:
   - MODULE_COMM_RANGE_T1
   - MODULE_COMM_RANGE_T2
   - MODULE_COMM_RANGE_T3
   isMeziyModule: 0
+  meziyAxis: 3
+  meziyPassiveMultiplier: 1.1
   meziyForce: 0
+  meziyTurnRateDegPerSecond: 12
   meziyFuelCost: 0
   visualPrefab: {fileID: 0}
   visualSocketPath: 

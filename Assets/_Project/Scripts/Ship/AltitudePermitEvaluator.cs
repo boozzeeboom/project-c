@@ -15,6 +15,7 @@ namespace ProjectC.Ship
         public bool lowerUnlimited;
         public bool upperUnlimited;
         public bool upperLimitOverridden;
+        public bool lowerLimitOverridden;
     }
 
     /// <summary>
@@ -33,6 +34,7 @@ namespace ProjectC.Ship
                 lowerUnlimited = permit.bypassLower,
                 upperUnlimited = permit.bypassUpper,
                 upperLimitOverridden = permit.overrideUpperLimit && !permit.bypassUpper,
+                lowerLimitOverridden = permit.overrideLowerLimit && !permit.bypassLower,
             };
 
             if (corridor == null)
@@ -42,7 +44,12 @@ namespace ProjectC.Ship
                 return result;
             }
 
-            float min = permit.bypassLower ? float.NegativeInfinity : corridor.minAltitude;
+            float min = corridor.minAltitude;
+            if (permit.bypassLower)
+                min = float.NegativeInfinity;
+            else if (permit.overrideLowerLimit)
+                min = Mathf.Min(corridor.minAltitude, permit.lowerLimitMeters);
+
             float max = corridor.maxAltitude;
             if (permit.bypassUpper)
                 max = float.PositiveInfinity;

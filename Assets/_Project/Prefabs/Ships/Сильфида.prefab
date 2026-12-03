@@ -405,7 +405,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &378368125332706642
 GameObject:
@@ -3750,7 +3750,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &2395528767591095681
 GameObject:
@@ -7136,7 +7136,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &4537249954486374421
 GameObject:
@@ -8195,7 +8195,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3626958620
+  GlobalObjectIdHash: 2721880555
   InScenePlacedSourceGlobalObjectIdHash: 2721880555
   DeferredDespawnTick: 0
   Ownership: 1
@@ -8229,7 +8229,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 30000
   maxSpeed: 400
-  yawForce: 150000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 20
   verticalForce: 30000
   yawSmoothTime: 0.3
@@ -8356,7 +8357,9 @@ MonoBehaviour:
   - {fileID: 7266998909146338473}
   - {fileID: 6590806554125193171}
   - {fileID: 1073171464671372545}
-  availablePower: 35
+  - {fileID: 4663704378949000547}
+  - {fileID: 8748886839318274325}
+  availablePower: 65
 --- !u!114 &1845877515460507863
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8430,8 +8433,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &6215767007058734802
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12734,7 +12735,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &8875099269044481987
 GameObject:

@@ -58,6 +58,7 @@ namespace ProjectC.UI.Client
         private int _selectedIndex = -1;
         private bool _isTelemetrySubscribed;
         private bool _isInventorySubscribed;
+        private bool _isModulesSubscribed;
 
         // Кэш последнего telemetry snapshot (для throttle: не обновлять UI каждый кадр)
         private ProjectC.Ship.Network.ShipTelemetryState _lastDisplayed;
@@ -123,6 +124,7 @@ namespace ProjectC.UI.Client
             TrySubscribeTelemetry();
             // T-KEY-08 fix: подписка на inventory changes
             TrySubscribeInventory();
+            TrySubscribeModules();
 
             // Перечитать список кораблей (мог измениться инвентарь)
             RefreshShipList();
@@ -153,6 +155,11 @@ namespace ProjectC.UI.Client
                     inv.OnSnapshotUpdated -= HandleInventorySnapshotUpdated;
                 _isInventorySubscribed = false;
             }
+            if (_isModulesSubscribed)
+            {
+                ProjectC.Ship.ShipModuleServer.OnModuleChanged -= HandleModuleChanged;
+                _isModulesSubscribed = false;
+            }
 
             // T-CARGO-UI-01-5: закрыть popup при уничтожении окна
             if (_selector != null)
@@ -177,6 +184,22 @@ namespace ProjectC.UI.Client
             if (inv == null) return;
             inv.OnSnapshotUpdated += HandleInventorySnapshotUpdated;
             _isInventorySubscribed = true;
+        }
+
+        private void TrySubscribeModules()
+        {
+            if (_isModulesSubscribed) return;
+            ProjectC.Ship.ShipModuleServer.OnModuleChanged += HandleModuleChanged;
+            _isModulesSubscribed = true;
+        }
+
+        private void HandleModuleChanged(ulong shipNetId)
+        {
+            if (_selectedIndex < 0 || _selectedIndex >= _itemIds.Count) return;
+            int itemId = _itemIds[_selectedIndex];
+            if (!_shipByItemId.TryGetValue(itemId, out var sc) || sc == null) return;
+            if (sc.NetworkObjectId != shipNetId) return;
+            RenderSelectedShip();
         }
 
         private void HandleInventorySnapshotUpdated(ProjectC.Items.Dto.InventorySnapshotDto snapshot)
@@ -438,19 +461,32 @@ private void UpdateVisibility()
 
             var slots = mm.slots;
             int installedCount = 0;
+
+            // Сводка энергобюджета корабля (T-MOD05)
+            var powerHeader = new Label($"⚡ Энергосеть корабля: {mm.currentPowerUsage} / {mm.availablePower} ЕЭ");
+            powerHeader.AddToClassList("ship-info-row");
+            powerHeader.style.color = new StyleColor(new Color(0.55f, 0.85f, 1f, 0.95f));
+            _modulesContainer.Add(powerHeader);
+
             foreach (var slot in slots)
             {
                 if (slot == null) continue;
 
                 bool occupied = slot.isOccupied;
-                string moduleName = occupied ? slot.installedModule.displayName : "пусто";
-                if (string.IsNullOrEmpty(moduleName) && occupied)
-                    moduleName = slot.installedModule.moduleId;
+                var mod = slot.installedModule;
+                string moduleName = "пусто";
+                if (occupied && mod != null)
+                {
+                    string rawName = string.IsNullOrEmpty(mod.displayName) ? mod.moduleId : mod.displayName;
+                    moduleName = $"[T{mod.tier}·{mod.GetRarityDisplayName()}] {rawName} ({mod.powerConsumption}⚡) — {mod.BuildEffectsSummary()}";
+                }
 
                 if (occupied) installedCount++;
 
                 var row = new VisualElement();
                 row.AddToClassList("ship-module-row");
+                if (occupied && mod != null)
+                    row.tooltip = $"{mod.displayName}\n{mod.BuildEffectsSummary()}\n{mod.description}";
 
                 var slotLbl = new Label(slot.gameObject.name);
                 slotLbl.AddToClassList("ship-module-slot");
@@ -460,6 +496,8 @@ private void UpdateVisibility()
                 modLbl.AddToClassList("ship-module-name");
                 if (!occupied)
                     modLbl.AddToClassList("ship-module-empty");
+                else if (mod != null)
+                    modLbl.style.color = new StyleColor(mod.GetRarityColor());
                 row.Add(modLbl);
 
                 _modulesContainer.Add(row);

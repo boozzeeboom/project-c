@@ -3232,7 +3232,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &343639026637017058
 GameObject:
@@ -41723,7 +41723,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &4058684668559687214
 GameObject:
@@ -43395,7 +43395,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &4240270135915104658
 GameObject:
@@ -61969,7 +61969,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &6258578934215467616
 GameObject:
@@ -86741,7 +86741,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3032075261
+  GlobalObjectIdHash: 1754185835
   InScenePlacedSourceGlobalObjectIdHash: 1754185835
   DeferredDespawnTick: 0
   Ownership: 1
@@ -86775,7 +86775,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 650000
   maxSpeed: 100
-  yawForce: 800000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 0
   verticalForce: 120000
   yawSmoothTime: 0.7
@@ -86902,7 +86903,9 @@ MonoBehaviour:
   - {fileID: 7150410824293324482}
   - {fileID: 3100758181448507050}
   - {fileID: 9143960649235736806}
-  availablePower: 35
+  - {fileID: 2281421177663405256}
+  - {fileID: 8841753487989030593}
+  availablePower: 120
 --- !u!114 &7302620225438840664
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86976,8 +86979,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &6192582621714406730
 MonoBehaviour:
   m_ObjectHideFlags: 0

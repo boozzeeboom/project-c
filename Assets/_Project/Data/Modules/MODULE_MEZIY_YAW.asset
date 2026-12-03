@@ -15,8 +15,14 @@ MonoBehaviour:
   moduleId: MODULE_MEZIY_YAW
   displayName: "\u041C\u0435\u0437\u0438\u0435\u0432\u0430\u044F \u0422\u044F\u0433\u0430
     (\u0420\u044B\u0441\u043A\u0430\u043D\u0438\u0435)"
-  type: 0
+  type: 2
   tier: 2
+  rarity: 2
+  shortHudTag: MZ-Y
+  description: "\u041F\u0430\u0441\u0441\u0438\u0432 +10% \u043A \u043A\u0443\u0440\u0441\u0443
+    \u0438 \u043C\u043E\u0449\u043D\u044B\u0439 \u0431\u043E\u043A\u043E\u0432\u043E\u0439
+    \u043C\u0435\u0437\u0438\u0435\u0432\u044B\u0439 \u0434\u043E\u0432\u043E\u0440\u043E\u0442
+    \u043F\u043E Shift+A/D."
   thrustMultiplier: 1
   yawMultiplier: 1
   pitchMultiplier: 1
@@ -24,19 +30,32 @@ MonoBehaviour:
   liftMultiplier: 1
   maxSpeedModifier: 0
   windExposureModifier: 0
+  enablesRoll: 0
+  enablesPitch: 0
+  altitudePermit:
+    bypassLower: 0
+    bypassUpper: 0
+    overrideUpperLimit: 0
+    upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
   cargoSlotsBonus: 0
   cargoWeightBonus: 0
   cargoVolumeBonus: 0
   cargoPenaltyReduction: 0
-  powerConsumption: 15
+  commRangeMultiplier: 1
+  commRangeCoversScene: 0
+  powerConsumption: 12
   compatibleClasses: 00000000010000000200000003000000
   requiredModules: []
-  incompatibleModules: []
+  incompatibleModules:
+  - MODULE_MEZIY_YAW_T4
   isMeziyModule: 1
+  meziyAxis: 2
+  meziyPassiveMultiplier: 1.1
   meziyForce: 1000
-  meziyDuration: 0.5
-  meziyCooldown: 15
-  meziyFuelCost: 5
+  meziyTurnRateDegPerSecond: 15
+  meziyFuelCost: 4.5
   visualPrefab: {fileID: 919132149155446097, guid: 74f69cab71b2aad4c9f4bbe3852a9ffa, type: 3}
   visualSocketPath: 
   attachPositionOffset: {x: 0, y: 0, z: 0}
@@ -44,5 +63,5 @@ MonoBehaviour:
   attachScale: {x: 1, y: 1, z: 1}
   attachAxis: 2
   colliderMode: 0
-  costCredits: 1500
+  costCredits: 2200
   requiredResources: []

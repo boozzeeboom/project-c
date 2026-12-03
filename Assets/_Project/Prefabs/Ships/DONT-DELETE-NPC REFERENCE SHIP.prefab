@@ -261,7 +261,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 30000
   maxSpeed: 400
-  yawForce: 150000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 20
   verticalForce: 30000
   yawSmoothTime: 0.3
@@ -298,7 +299,7 @@ MonoBehaviour:
   meziyActivator: {fileID: 1051698919669735766}
   fuelSystem: {fileID: 8727459465247677119}
   meziyVisual: {fileID: 0}
-  _showLegacyMeziyHud: 0
+  _serverRecallCost: 500
 --- !u!114 &1063821429029202269
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -378,8 +379,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8c2eae82d165add4c835f8906bf633c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipModuleManager
-  slots: []
-  availablePower: 35
+  slots:
+  - {fileID: 3714280819646038565}
+  - {fileID: 480952117265860944}
+  - {fileID: 2734624652266208803}
+  - {fileID: 3328439109030473189}
+  - {fileID: 792150917089023688}
+  - {fileID: 5995027861198638878}
+  - {fileID: 2341551606757282641}
+  - {fileID: 2700349712835358824}
+  - {fileID: 7198909814696209394}
+  - {fileID: 1696954804740850892}
+  availablePower: 65
 --- !u!114 &1051698919669735766
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -440,6 +451,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.Key.ShipOwnershipRequirement
   ShowTopMostFoldoutHeaderGroup: 1
+  _debugLog: 0
 --- !u!114 &1062796592946221504
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -452,8 +464,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &4457915397367611158
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -492,9 +502,114 @@ MonoBehaviour:
   avoidBackOffSpeed: 5
   avoidBackOffTime: 1
   avoidTimeout: 8
+  avoidTimeoutCooldownSec: 9
+  avoidWallBlend: 0.6
+  avoidCooldownSec: 2.5
+  avoidEscalateAfter: 3
+  avoidEscalationWindowSec: 10
+  avoidanceCheckInterval: 0.1
+  trafficLookAheadSec: 8
   avoidEscapeRays: 16
   avoidEscapeMaxDist: 200
   avoidEscapeBlend: 0.6
+  berthWatchdogSec: 20
+  berthMinProgressMeters: 2
+  berthMaxAttempts: 3
+  abortClimbMeters: 60
+  holdClearanceMeters: 60
+  holdingMaxRetries: 20
+  overheadClearanceMeters: 60
+  corridorRadiusMeters: 25
+  corridorGateToleranceMeters: 5
+  descendLateralCap: 2
+  berthOverheadProbe: 1
+  berthOverheadProbeDist: 120
+  departClimbMeters: 60
+  liftStuckSec: 40
+  liftStuckMin: 10
+  departClearanceMargin: 20
+  departClimbMaxMeters: 250
+  liftLevelRateDeg: 60
+  liftHoldXZSpeed: 2
+  wallProbeRadius: 12
+  wallLookAheadSec: 8
+  wallLookAheadMin: 150
+  wallLookAheadMax: 600
+  wallClearance: 40
+  wallProbeIntervalSec: 0.2
+  wallTimeoutSec: 120
+  wallNoProgressSec: 15
+  wallMinProgressMeters: 5
+  returnVerticalCap: 2
+  wallArriveMargin: 100
+  wallEnterStrikes: 2
+  wallExitStrikes: 3
+  wallResumeCooldownSec: 5
+  cruiseStuckDist: 10
+  cruiseStuckSec: 10
+  cruiseRecoverSec: 3
+  cruiseRecoverSpeed: 6
+  cruiseMaxRecoveries: 2
+  cruiseGoalCloseMin: 1
+  cruiseGoalStuckSec: 45
+  cruiseGoalMaxReplans: 2
+  wallMinDwellSec: 2.5
+  lidarHalfAngle: 60
+  lidarStepDeg: 15
+  lidarClearWeight: 0.7
+  lidarKeepWeight: 0.5
+  lidarSideTrigger: 80
+  lidarDownPitchDeg: 25
+  downCriticalDist: 60
+  lidarDownTrigger: 40
+  lidarCenterFraction: 0.35
+  wallSlotRadius: 300
+  wallWaitTimeoutSec: 60
+  scatterSpeed: 10
+  scatterSec: 12
+  wallProgressSec: 35
+  wallProgressMin: 100
+  wallObstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  useEchelons: 1
+  echelonStep: 150
+  echelonCount: 4
+  echelonCorridorMargin: 50
+  wallRetreatTurnDeg: 180
+  wallRetreatSec: 8
+  useDepartureSpacing: 1
+  departureMutexRadius: 300
+  departurePollSec: 1
+  departureMinGapSec: 4
+  departureClearDistance: 120
+  departureHoldMaxSec: 150
+  useDepartGates: 1
+  departGateRadius: 500
+  departGateCount: 8
+  departGateSeparation: 150
+  useCityGates: 0
+  gateTriggerDist: 1500
+  gateMargin: 100
+  gateArrivalTol: 60
+  gateVariants: 4
+  gateVariantStepDeg: 20
+  altFloorY: 1100
+  altCeilY: 4500
+  wallSameSpotRadius: 150
+  wallSameSpotEntries: 3
+  useNavigator: 1
+  navBypassDist: 250
+  navMaxBypass: 2
+  navWpTol: 80
+  navFinishGuardDist: 500
+  useRouteGraph: 1
+  routeGraphMaxWp: 6
+  useAirways: 1
+  airwayMinUseDist: 2000
+  airwayEntryRadius: 1500
+  airwayMaxDetour: 1.6
+  airwayMaxWp: 6
 --- !u!114 &579744048572902643
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -512,6 +627,7 @@ MonoBehaviour:
   avoidanceRadius: 120
   avoidancePadding: 20
   clearHysteresis: 1.5
+  buildClearHysteresis: 1.2
   considerBuildings: 1
   drawGizmos: 1
   verboseBuildLogging: 0
@@ -1198,13 +1314,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e57cd3e1a6553c54b9a1e267b1685109, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.Engine.EngineThrusterVisual
-  _propeller: {fileID: 450285457559676612}
+  _thrusters: []
   _maxRpm: 10
+  _rpmSmoothTime: 0.3
   _rotationAxis: {x: 0, y: 0, z: 1}
   _maxDeflectionAngle: 40
   _deflectionSmoothTime: 0.3
   _pivotPoint: {fileID: 2010854129999775249}
   _visuals: {fileID: 5977410693647495194}
+  _propeller: {fileID: 450285457559676612}
+  _leverWarnDistance: 5
   _rootRef: {fileID: 1250038602712515855}
   _maxReferenceSpeed: 10
   _maxRefYawRate: 45
@@ -1454,11 +1573,71 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 690c139d0b47bd844a49f0ec524b346f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.DoorController
+  doorType: 0
+  startOpen: 1
+  openDuration: 0.2
+  openCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  autoCloseDelay: 0
+  onOpened:
+    m_PersistentCalls:
+      m_Calls: []
+  onClosed:
+    m_PersistentCalls:
+      m_Calls: []
+  doorModel: {fileID: 0}
+  slideSide: 5
+  distanceMode: 1
+  sizeFactor: 1
+  manualDistance: 0.2
+  leftPanel: {fileID: 0}
+  rightPanel: {fileID: 0}
+  doubleAxis: 0
+  doubleDistanceMode: 0
+  doubleSizeFactor: 1
+  doubleManualDistance: 1.5
+  hingePivot: {fileID: 0}
+  hingePanel: {fileID: 0}
+  hingeSide: 1
+  openAngle: 90
+  leftPivot: {fileID: 0}
+  rightPivot: {fileID: 0}
+  leftHingePanel: {fileID: 0}
+  rightHingePanel: {fileID: 0}
+  leftHingeSide: 0
+  rightHingeSide: 1
+  doubleOpenAngle: 90
+  invertDoubleSwing: 0
+  liftPanel: {fileID: 0}
+  liftDistanceMode: 0
+  liftSizeFactor: 1
+  liftManualHeight: 2.5
   slideDirection: {x: 0, y: 0, z: -1}
   slideDistance: 0.2
   slideSpeed: 1.5
-  doorModel: {fileID: 0}
-  startOpen: 1
+  legacyMigrated: 1
 --- !u!114 &4917602222011382115
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1955,7 +2134,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 1
+  slotType: 0
   installedModule: {fileID: 0}
 --- !u!1 &7185085145218502800
 GameObject:

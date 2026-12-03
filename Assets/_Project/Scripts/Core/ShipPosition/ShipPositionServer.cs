@@ -602,6 +602,9 @@ namespace ProjectC.Core.ShipPosition
                     Debug.LogWarning($"[ShipPositionServer] T-ALT02: failed to restore module '{entry.moduleId}' into slot '{entry.slotName}' on ship '{data.shipId}'; slot left empty.");
                 }
             }
+
+            // T-MOD05: синхронизировать MeziyModuleActivator после восстановления слотов из сейва
+            ship.RefreshMeziyModules();
         }
 
         /// <summary>T-ALT02: собрать занятые слоты для сохранения (null = нечего писать).</summary>

@@ -23788,7 +23788,8 @@ MonoBehaviour:
   _shipPersistentId: 
   thrustForce: 65000
   maxSpeed: 100
-  yawForce: 500000
+  _yawRateDegPerSecond: -1
+  _handlingTimeOverride: 0
   pitchForce: 0
   verticalForce: 120000
   yawSmoothTime: 0.7
@@ -23915,7 +23916,9 @@ MonoBehaviour:
   - {fileID: 2627300149311631781}
   - {fileID: 2169440223255483497}
   - {fileID: 5601511027379867207}
-  availablePower: 35
+  - {fileID: 8962790663839785188}
+  - {fileID: 8073928967903945791}
+  availablePower: 120
 --- !u!114 &1817422015900322905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23989,8 +23992,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2478c862b8366714b9b161d99ad93c95, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Player.ShipInputReader
-  mouseSensitivityX: 2
-  mouseSensitivityY: 2
 --- !u!114 &4308216301575076717
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -41232,7 +41233,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &4097008304634014476
 GameObject:
@@ -59837,7 +59838,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &5855670504264938730
 GameObject:
@@ -64165,7 +64166,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &6286919732371504069
 GameObject:
@@ -79515,7 +79516,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfdc8fa418911ab42a91087c7323a797, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
-  slotType: 0
+  slotType: 2
   installedModule: {fileID: 0}
 --- !u!1 &7891660588141196980
 GameObject:

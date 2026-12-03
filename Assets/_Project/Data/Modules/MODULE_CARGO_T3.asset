@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a2ee72e2ca4c264faa0110acf851850, type: 3}
+  m_Name: MODULE_CARGO_T3
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipModule
+  moduleId: MODULE_CARGO_T3
+  displayName: "\u041A\u043E\u043D\u0442\u0435\u0439\u043D\u0435\u0440\u043D\u044B\u0439
+    \u041C\u043E\u0434\u0443\u043B\u044C Mk III"
+  type: 1
+  tier: 3
+  rarity: 2
+  shortHudTag: CRG3
+  description: "\u041F\u0440\u043E\u043C\u044B\u0448\u043B\u0435\u043D\u043D\u044B\u0439
+    \u0442\u0440\u044E\u043C\u043D\u044B\u0439 \u043C\u043E\u0434\u0443\u043B\u044C
+    \u0441 \u0433\u0440\u0430\u0432\u0438-\u043A\u043E\u043C\u043F\u0435\u043D\u0441\u0430\u0446\u0438\u0435\u0439
+    \u043C\u0430\u0441\u0441\u044B \u0434\u043B\u044F \u0442\u043E\u0440\u0433\u043E\u0432\u044B\u0445
+    \u0441\u0443\u0434\u043E\u0432."
+  thrustMultiplier: 1
+  yawMultiplier: 1
+  pitchMultiplier: 1
+  rollMultiplier: 1
+  liftMultiplier: 1
+  maxSpeedModifier: 0
+  windExposureModifier: 0
+  enablesRoll: 0
+  enablesPitch: 0
+  altitudePermit:
+    bypassLower: 0
+    bypassUpper: 0
+    overrideUpperLimit: 0
+    upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
+  cargoSlotsBonus: 14
+  cargoWeightBonus: 1200
+  cargoVolumeBonus: 25
+  cargoPenaltyReduction: -0.04
+  commRangeMultiplier: 1
+  commRangeCoversScene: 0
+  powerConsumption: 11
+  compatibleClasses: 010000000200000003000000
+  requiredModules: []
+  incompatibleModules:
+  - MODULE_CARGO_T1
+  - MODULE_CARGO_T2
+  - MODULE_CARGO_T4
+  isMeziyModule: 0
+  meziyAxis: 3
+  meziyPassiveMultiplier: 1.1
+  meziyForce: 0
+  meziyTurnRateDegPerSecond: 12
+  meziyFuelCost: 0
+  visualPrefab: {fileID: 0}
+  visualSocketPath: 
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  attachAxis: 0
+  colliderMode: 0
+  costCredits: 5800
+  requiredResources: []

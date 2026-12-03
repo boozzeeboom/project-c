@@ -584,3 +584,22 @@ ShipDamageConfig, ShipCollisionDamageConfig, RepairManager, ShipCargoConsole, Sh
 
 **Проверка:** Console → 0 errors/warnings после reload (MCP). Manual — за пользователем
 (кейсы в `docs/Ships/fix/T-SHIP-FIX12_small-fixes.md` + реестр `SHIP_TESTS.md`).
+
+---
+
+## Итерация от 2026-12-03 (T-MOD05)
+
+**Задача:** Код-ревью системы модулей корабля (`RepairManager`, `RepairManagerWindow`, `MyShipsTab` на клавише `P`, `ShipHudController`, `T-ALT02`, `T-COMM-02`), устранение найденных узких мест и внедрение сбалансированной линейки из 49 модулей по тирам `T1..T4` и редкостям (`Common..Legendary`) со стандартизацией конфигураций всех 24 префабов кораблей.
+
+**Найденные и устранённые проблемы:**
+1. **Рассинхрон слотов кораблей и типов модулей (P0):** на 9 префабах (`Лорейн`, `Ветроворот`, `Цитадель`, `Берег`, `Река`, `Странник`, `Олимп`, `Альбатрос`, `Гигант`) слоты `Slot_MODULE_MEZIY_*` имели `SlotType.Special`, а `Slot_MODULE_PITCH_ENH` — `SlotType.Utility`, тогда как модули имели `ModuleType.Propulsion`. Все 24 префаба кораблей (и `ShipPresetCreator`) приведены к единому стандарту (`LIFT_ENH`, `PITCH_ENH` → `Propulsion`; `YAW_ENH`, `ROLL`, `cargo` → `Utility`; `MEZIY_*` → `Special`; `Slot_Engine*` → `Engine`), а `ModuleSlot.ValidateCompatibility` расширен для приёма мезиевых модулей и высотных допусков в `Special`-слоты с сохранением обратной совместимости.
+2. **Бесплатная установка и эксплойт продажи (P0):** `ShipModuleServer.RequestInstallModuleRpc` теперь списывает серверную цену `module.costCredits` с учётом зачёта (`trade-in`) заменяемого в слоте модуля и откатывает списание при ошибке установки.
+3. **Событие `OnModuleChanged` на Host (P0):** из-за `if (IsServer) return;` в `OnModuleChangedClientRpc` событие `ShipModuleServer.OnModuleChanged` не вызывалось на хосте, поэтому `ShipModuleVisualApplier` и UI не получали уведомлений при установке/снятии в режиме Host. Исправлено вызовом `if (IsClient) OnModuleChanged?.Invoke(...)`.
+4. **Классовый энергобюджет кораблей (`availablePower`):** вместо одинаковых `35` на всех классах выставлена шкала `Light = 45`, `Medium = 65`, `Heavy = 90`, `HeavyII = 120` во всех префабах кораблей и в `ShipModuleManager.GetDefaultPowerForClass`.
+5. **Поддержка тиров T1–T4 для крена, тангажа, мезиевой тяги и нижнего высотного коридора:** в `ShipModule` добавлены `ModuleRarity rarity`, `shortHudTag`, `description`, `enablesRoll`, `enablesPitch`, `meziyAxis`, `meziyPassiveMultiplier` и `BuildEffectsSummary()`; в `AltitudePermit` и `AltitudePermitEvaluator` добавлены `overrideLowerLimit` + `lowerLimitMeters`; в `ShipPositionServer.ApplySavedModules` добавлен вызов `ship.RefreshMeziyModules()`.
+6. **UI (`RepairManagerWindow`, `MyShipsTab`, `ShipHudController`):** добавлен вывод редкости, тира, сводки бонусов, расчёта доплаты (`trade-in`) и блокировки кнопки «Установить» с причиной отказа; `MyShipsTab` подписан на `OnModuleChanged` и показывает энергосеть корабля; `ShipHudController` использует `module.GetHudShortTag()` вместо обрезки `moduleId` по `_`.
+7. **Каталог модулей (`ShipModuleCatalogBuilder`):** сгенерированы и упорядочены в `ModuleShopDatabase.asset` 49 модулей по 10 сериям (`LIFT`, `PITCH`, `THRUST`, `YAW`, `ROLL`, `CARGO`, `COMM_RANGE`, `ALT_LOWER`, `ALT_UPPER`, `MEZIY`/`SPEC_CORE`, `ENGINE`) со взаимной несовместимостью внутри серий; исправлен `windExposureModifier: 1 -> 0` в `MODULE_Left_engine`.
+
+**Документация:** `docs/Ships/Modul_system/04_CODE_REVIEW_AND_TIERS_DESIGN.md`.
+
+**Проверка:** Console → 0 errors (`ShipModuleCatalog` инициализирован на 49 модулей, синхронизированы 24 префаба кораблей). Play Mode — за пользователем.

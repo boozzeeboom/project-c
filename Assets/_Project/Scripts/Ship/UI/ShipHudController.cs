@@ -760,11 +760,8 @@ namespace ProjectC.Ship.UI
                 var module = slot.installedModule;
                 if (module == null) continue;
 
-                // Имя: последний токен после "_". "MODULE_MEZIY_PITCH" → "PITCH"
-                string shortName = module.moduleId;
-                int lastUnderscore = shortName.LastIndexOf('_');
-                if (lastUnderscore >= 0 && lastUnderscore < shortName.Length - 1)
-                    shortName = shortName.Substring(lastUnderscore + 1);
+                // Короткий читаемый тег для полётного HUD (T-MOD05)
+                string shortName = module.GetHudShortTag();
 
                 // Состояние через MeziyModuleActivator
                 var activator = ship.MeziyModuleActivator;

@@ -13,28 +13,49 @@ MonoBehaviour:
   m_Name: MODULE_ROLL
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipModule
   moduleId: MODULE_ROLL
-  displayName: "\u041C\u043E\u0434\u0443\u043B\u044C \u041A\u0440\u0435\u043D\u0430"
+  displayName: "\u041C\u043E\u0434\u0443\u043B\u044C \u041A\u0440\u0435\u043D\u0430
+    Mk II"
   type: 1
   tier: 2
+  rarity: 1
+  shortHudTag: ROLL2
+  description: "\u0428\u0442\u0430\u0442\u043D\u044B\u0439 \u0433\u0438\u0440\u043E\u0441\u0442\u0430\u0431\u0438\u043B\u0438\u0437\u0430\u0442\u043E\u0440
+    \u043A\u0440\u0435\u043D\u0430 \u0438 \u0448\u0442\u043E\u0440\u043C\u043E\u0432\u043E\u0439
+    \u0443\u0441\u0442\u043E\u0439\u0447\u0438\u0432\u043E\u0441\u0442\u0438 \u043A\u043E\u0440\u043F\u0443\u0441\u0430."
   thrustMultiplier: 1
   yawMultiplier: 1
   pitchMultiplier: 1
-  rollMultiplier: 1
+  rollMultiplier: 1.35
   liftMultiplier: 1
   maxSpeedModifier: 0
-  windExposureModifier: 0
+  windExposureModifier: -0.18
+  enablesRoll: 1
+  enablesPitch: 0
+  altitudePermit:
+    bypassLower: 0
+    bypassUpper: 0
+    overrideUpperLimit: 0
+    upperLimitMeters: 0
+    overrideLowerLimit: 0
+    lowerLimitMeters: 0
   cargoSlotsBonus: 0
   cargoWeightBonus: 0
   cargoVolumeBonus: 0
   cargoPenaltyReduction: 0
-  powerConsumption: 10
+  commRangeMultiplier: 1
+  commRangeCoversScene: 0
+  powerConsumption: 8
   compatibleClasses: 00000000010000000200000003000000
   requiredModules: []
-  incompatibleModules: []
+  incompatibleModules:
+  - MODULE_ROLL_T1
+  - MODULE_ROLL_T3
+  - MODULE_ROLL_T4
   isMeziyModule: 0
+  meziyAxis: 3
+  meziyPassiveMultiplier: 1.1
   meziyForce: 0
-  meziyDuration: 0
-  meziyCooldown: 0
+  meziyTurnRateDegPerSecond: 12
   meziyFuelCost: 0
   visualPrefab: {fileID: 0}
   visualSocketPath: 
@@ -43,5 +64,5 @@ MonoBehaviour:
   attachScale: {x: 1, y: 1, z: 1}
   attachAxis: 0
   colliderMode: 0
-  costCredits: 800
+  costCredits: 1200
   requiredResources: []

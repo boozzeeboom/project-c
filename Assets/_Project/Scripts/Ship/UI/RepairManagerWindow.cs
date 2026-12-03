@@ -738,7 +738,10 @@ private void Update()
             }
 
             var mod = targetSlot.installedModule;
-            _installedLabel.text = Loc.Format("ui.repair.installed_label", $"{ResolveModuleName(mod)} (★{mod.tier})");
+            string installedSummary = mod.BuildEffectsSummary();
+            _installedLabel.text = Loc.Format("ui.repair.installed_label",
+                $"{ResolveModuleName(mod)} [T{mod.tier} · {mod.GetRarityDisplayName()}] — {installedSummary}");
+            _installedLabel.style.color = new StyleColor(mod.GetRarityColor());
 
             // Найти цену продажи
             int sellPrice = ComputeSellPrice(mod.moduleId);
@@ -828,6 +831,11 @@ private void Update()
             }
 
             bool any = false;
+            float playerCredits = GetPlayerCredits();
+            int tradeInCredits = (targetSlot != null && targetSlot.isOccupied && targetSlot.installedModule != null)
+                ? ComputeSellPrice(targetSlot.installedModuleId)
+                : 0;
+
             foreach (var mod in _activeDatabase.entries)
             {
                 if (mod == null) continue;
@@ -851,21 +859,34 @@ private void Update()
                 row.AddToClassList("repair-module-row");
 
                 // Tier
-                string tierStr = new string('★', mod.tier);
+                string tierStr = $"T{mod.tier} " + new string('★', Mathf.Clamp(mod.tier, 1, 4));
                 var tierLbl = new Label(tierStr);
                 tierLbl.AddToClassList("repair-module-tier");
+                tierLbl.style.color = new StyleColor(mod.GetRarityColor());
                 row.Add(tierLbl);
 
                 // Info
                 var infoCol = new VisualElement();
                 infoCol.AddToClassList("repair-module-info");
 
-                var nameLbl = new Label(ResolveModuleName(mod));
+                var nameLbl = new Label($"{ResolveModuleName(mod)} [{mod.GetRarityDisplayName()}]");
                 nameLbl.AddToClassList("repair-module-name");
+                nameLbl.style.color = new StyleColor(mod.GetRarityColor());
                 infoCol.Add(nameLbl);
 
+                // Effects summary (T-MOD05)
+                var effectsLbl = new Label(mod.BuildEffectsSummary());
+                effectsLbl.AddToClassList("repair-module-price");
+                effectsLbl.style.color = new StyleColor(new Color(0.76f, 0.88f, 0.98f, 0.95f));
+                if (!string.IsNullOrEmpty(mod.description))
+                    row.tooltip = mod.description;
+                infoCol.Add(effectsLbl);
+
                 // Price + power
-                string priceStr = Loc.Format("ui.repair.price_credits", mod.costCredits);
+                int netCost = Mathf.Max(0, mod.costCredits - tradeInCredits);
+                string priceStr = tradeInCredits > 0
+                    ? $"{netCost} кр. (база {mod.costCredits}, зачёт −{tradeInCredits})"
+                    : Loc.Format("ui.repair.price_credits", mod.costCredits);
                 if (mod.requiredResources != null && mod.requiredResources.Length > 0)
                 {
                     var resParts = new List<string>();
@@ -895,15 +916,23 @@ private void Update()
                 installBtn.AddToClassList("repair-btn");
                 installBtn.AddToClassList("repair-btn-install");
 
-                int neededPower = mod.powerConsumption;
-                int availPower = mm != null ? mm.GetAvailablePower() : 0;
-                if (targetSlot != null && targetSlot.isOccupied)
-                    availPower += targetSlot.installedModule.powerConsumption;
+                string failReason = string.Empty;
+                bool canInstall = mm != null && mm.CanInstallModule(targetSlot, mod, out failReason);
+                if (canInstall && playerCredits < netCost)
+                {
+                    canInstall = false;
+                    failReason = $"Недостаточно кредитов (нужно {netCost}, есть {playerCredits:F0})";
+                }
+                if (canInstall && !sc.IsDocked)
+                {
+                    canInstall = false;
+                    failReason = Loc.Get("ui.repair.dock_required", "Корабль должен быть в доке");
+                }
 
-                if (neededPower > availPower)
+                if (!canInstall)
                 {
                     installBtn.SetEnabled(false);
-                    installBtn.tooltip = Loc.Get("ui.repair.insufficient_power");
+                    installBtn.tooltip = failReason;
                 }
 
                 row.Add(installBtn);
@@ -941,6 +970,15 @@ private void Update()
         {
             if (_modulesContainer != null) _modulesContainer.Clear();
             if (_modulesHeader != null) _modulesHeader.text = Loc.Get("ui.repair.available_modules");
+        }
+
+        private static float GetPlayerCredits()
+        {
+            var trade = ProjectC.Trade.Core.TradeWorld.Instance;
+            if (trade?.Repository == null) return float.MaxValue;
+            ulong myId = Unity.Netcode.NetworkManager.Singleton != null
+                ? Unity.Netcode.NetworkManager.Singleton.LocalClientId : 0;
+            return trade.Repository.GetCredits(myId);
         }
 
         private IEnumerator DelayedRefresh(float delay)

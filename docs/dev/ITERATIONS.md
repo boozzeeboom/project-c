@@ -1,5 +1,22 @@
 # Iterations
 
+## 3 декабря 2026
+
+**Тип:** T-WPN04 — оружие и гаджеты из decimated-арта
+
+**Тема:** 53 модели `03_Weapons` + `04_Gadgets` (прогон T-WPN03a) превращены в пикапы.
+
+**Что сделано:**
+- 53 FBX: `globalScale = 100` (меш нормализован в 0.01), без `isReadable`.
+- 53 материала URP/Lit из `*_Dec_BaseColor` и 53 visual-префаба (`-90° X`, равномерный масштаб под габарит класса).
+- 51 `ItemData`: 33 `WeaponItemData` (8 семейств × 4 линии + стальной арбалет), 2 детали арбалета (Tech), 16 гаджетов.
+- Иконки — существующие `Assets/Generated_Images/CL_F_*`, импортированы как Sprite 256, alpha, mips off.
+- `ItemRegistry` дополнен append-only: id 2113…2163.
+
+**Документация:** `docs/dev/WEAPON_GADGET_ITEMS_BUILD_REPORT.md`.
+
+**Проверка:** `Tools/Project C/Weapons/Verify Weapon & Gadget Kits` — ok=53, problems=0; compile errors 0. Play Mode не запускался.
+
 ## 16 ноября 2026
 
 **Тип:** MotionBricks — отказ от offline transition pack, переход к runtime

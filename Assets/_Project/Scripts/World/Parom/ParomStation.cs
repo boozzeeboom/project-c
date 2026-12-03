@@ -156,8 +156,13 @@ namespace ProjectC.World.Parom
             Quaternion baseRot = src != null ? src.localRotation : Quaternion.identity;
             Vector3 baseScale = src != null ? src.localScale : Vector3.one;
 
-            localPosition = basePos + _localOffset;
-            localRotation = baseRot * Quaternion.Euler(0f, _yawOffsetDegrees, 0f);
+            // Yaw — вокруг вертикали якоря (ось Y трансформа-родителя), поэтому
+            // доворот идёт СЛЕВА от базового поворота префаба. Если умножить
+            // справа (baseRot * yaw), у префабов с осью FBX (корень повёрнут на
+            // −90° по X) доворот уходит в крен — станция валится на бок.
+            Quaternion yawRotation = Quaternion.Euler(0f, _yawOffsetDegrees, 0f);
+            localPosition = yawRotation * basePos + _localOffset;
+            localRotation = yawRotation * baseRot;
             localScale = baseScale * Mathf.Max(_visualScale, 0.01f);
         }
 

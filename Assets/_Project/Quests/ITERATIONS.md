@@ -66,3 +66,19 @@
 - `Assets/_Project/Scenes/World/WorldScene_0_0.unity` — 80 торговцев перенесены с временной сетки в дома `S2_TRD_P1_28H` (28), `S3_TRD_P2_26H` (26), `S4_TRD_P3_26H` (26); позиция на 3 м вглубь от витрины, на NavMesh, лицом к улице.
 - `Assets/_Project/Editor/Npc/MerchantHousePlacement.cs` — идемпотентный инструмент расстановки и проверки (меню `ProjectC → World → PRIMUM`), отчёт в `docs/world/primum_city/data/merchant_house_placement.csv`.
 - `docs/dev/T_MERCH80_PRIMUM_MERCHANTS.md` — правила постановки, карта аллей, результат проверки 80/80.
+
+## Итерация от 2026-12-03 — T-SMITH20
+
+**Задача:** 20 именных кузнецов PRIMUM рядом с Мирой: уникальные имена, диалоги с заготовкой под квесты, фракции (13 Мысли / 5 Созидания / 2 свободных), ровно один материал на мастера (6 бронза, 7 сталь, 6 композит, 1 антигравий), продажа своего металла и изделий своего тира втрое дороже рынка; антигравийный мастер не продаёт сырой антигравий.
+
+**Изменения:**
+- `Assets/_Project/Quests/Data/Npcs/Blacksmiths/` — 20 `NpcDefinition`.
+- `Assets/_Project/Quests/Data/Merchants/Blacksmiths/` — 20 `NpcMerchantTable`.
+- `Assets/_Project/Quests/Data/Blacksmiths/` — 20 `NpcBlacksmithConfig`.
+- `Assets/_Project/Quests/Data/Dialogs/Blacksmiths/` — 20 `DialogTree`.
+- `Assets/_Project/Resources/Equipment/Blacksmith/` — 3 слитка, 28 именованных частей комплектов брони, 20 именных работ.
+- `Assets/_Project/Quests/Data/QuestDatabase.asset` — аддитивная регистрация 20 NPC и 20 деревьев.
+- `Assets/_Project/Scenes/World/WorldScene_0_0.unity` — корневая коллекция `NPC_PRIMUM_BLACKSMITHS` (20 экземпляров) в 8.5–21.6 м от Миры, на NavMesh.
+- `Assets/_Project/Prefabs/FloatingOrigin/GlobalMotionPilotSceneCatalog.asset`, `GlobalMotionPilotProfile.asset` — 21 новая FO-запись, digest сходится.
+- `Tools/BlacksmithPrimumn20/Generator.cs` — идемпотентный генератор и проверки.
+- `docs/dev/T_SMITH20_PRIMUM_BLACKSMITHS.md` — таблица кузнецов, фракций, цен, диалогов и проверки.

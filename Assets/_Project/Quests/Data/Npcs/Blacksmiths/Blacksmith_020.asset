@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da5e4b0f6b8a20541b6d1a4ae82cf468, type: 3}
+  m_Name: Blacksmith_020
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Quests.NpcDefinition
+  npcId: npc_blacksmith_primum_020
+  displayName: "\u0425\u0430\u043D\u0441 \u041C\u044E\u043B\u043B\u0435\u0440"
+  factionRef: {fileID: 11400000, guid: 52d26a5460fa81c4b8b59ee4d00d10d5, type: 2}
+  faction: 8
+  portrait: {fileID: 0}
+  prefab: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+  animatorTriggerPrefix: 
+  defaultDialogTree: {fileID: 11400000, guid: 20820ecc6e4729c4a9cdfdda0ab183bb, type: 2}
+  questOffers: []
+  questOfferRefs: []
+  questTurnIns: []
+  questTurnInRefs: []
+  lootTable: {fileID: 0}
+  services: 65
+  merchantTable: {fileID: 11400000, guid: 2376ac8cc59f05a468bacace374bf6dd, type: 2}
+  sellAllItemsForTesting: 0
+  testModeDefaultPrice: 25
+  allowPlayerSellInTestMode: 1
+  enableBlacksmith: 1
+  blacksmithConfig: {fileID: 11400000, guid: 5dda6b3058c2c1d479d8e23679c1d293, type: 2}
+  blacksmithAllowedTiers: 4
+  blacksmithAllowAllTiersForTesting: 0
+  interactionRadius: 3
+  showGreeting: 1
+  greetingText: "\u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442 \u044F \u0441\u043E\u0431\u0438\u0440\u0430\u044E
+    \u0441\u0430\u043C. \u041F\u043E\u044D\u0442\u043E\u043C\u0443 \u0438 \u0446\u0435\u043D\u0443
+    \u0434\u0435\u0440\u0436\u0443 \u0441\u0430\u043C."
+  attitudeLinks: []
+  personalAttitudeMin: -100
+  personalAttitudeMax: 200
+  voicePrefix: 

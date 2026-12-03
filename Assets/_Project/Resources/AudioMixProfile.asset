@@ -26,13 +26,13 @@ MonoBehaviour:
   clankGain: 1
   screechGain: 1
   engineGain: 0.77
-  humGain: 0.17
-  thrusterGain: 0.16
-  shipAltitudeVoiceVolume: 0.9
-  shipAltitudeSfxVolume: 0.9
-  shipAltitudeGrindVolume: 0.6
-  menuMusicVolume: 0.3
-  worldMusicVolume: 0.35
+  humGain: 0.13953489
+  thrusterGain: 0.29651165
+  shipAltitudeVoiceVolume: 0.13372093
+  shipAltitudeSfxVolume: 0.2093023
+  shipAltitudeGrindVolume: 0.6639535
+  menuMusicVolume: 0.09302325
+  worldMusicVolume: 0.047674414
   cityLifeVolume: 1
   farmVolume: 1
   metalCityVolume: 1

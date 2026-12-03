@@ -24,12 +24,13 @@ MonoBehaviour:
   questOfferRefs: []
   questTurnIns: []
   questTurnInRefs: []
-  services: 1
+  lootTable: {fileID: 0}
+  services: 65
   merchantTable: {fileID: 11400000, guid: c2089690e8a21424a977cc25046e08fb, type: 2}
   sellAllItemsForTesting: 0
   testModeDefaultPrice: 25
   allowPlayerSellInTestMode: 1
-  enableBlacksmith: 0
+  enableBlacksmith: 1
   blacksmithConfig: {fileID: 0}
   blacksmithAllowedTiers: 3
   blacksmithAllowAllTiersForTesting: 0

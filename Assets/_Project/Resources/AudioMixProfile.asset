@@ -37,10 +37,12 @@ MonoBehaviour:
   farmVolume: 1
   metalCityVolume: 1
   metalShipVolume: 1
-  stepsVolume: 0.2544
+  stepsVolume: 0.12209303
+  playerEffortVolume: 0.42
+  playerDamageVolume: 0.5
   playerVoiceVolume: 0.55
-  playerSfxVolume: 0.5
-  playerBreathVolume: 0.3
+  playerSfxVolume: 0.45
+  playerBreathVolume: 0.18
   uiVolume: 0.5
   hoverGain: 0.5
   pressGain: 0.7

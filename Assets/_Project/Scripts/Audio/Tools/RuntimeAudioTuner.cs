@@ -76,9 +76,10 @@ namespace ProjectC.Audio.Tools
         private FootstepAudioController _steps;
 
         // T-SOUND14: голос/физика/дыхание персонажа.
-        private float _playerVoiceVolume = 0.55f;
-        private float _playerSfxVolume = 0.5f;
-        private float _playerBreathVolume = 0.3f;
+        private float _playerEffortVolume = 0.42f;
+        private float _playerDamageVolume = 0.5f;
+        private float _playerSfxVolume = 0.45f;
+        private float _playerBreathVolume = 0.18f;
         private bool _playerAudioCaptured;
         private PlayerVocalAudio _playerAudio;
 
@@ -198,7 +199,8 @@ namespace ProjectC.Audio.Tools
                         }
                         else
                         {
-                            _playerVoiceVolume = _playerAudio.VoiceVolume;
+                            _playerEffortVolume = _playerAudio.EffortVolume;
+                            _playerDamageVolume = _playerAudio.DamageVoiceVolume;
                             _playerSfxVolume = _playerAudio.SfxVolume;
                             _playerBreathVolume = _playerAudio.BreathVolume;
                         }
@@ -440,7 +442,8 @@ namespace ProjectC.Audio.Tools
         private void ApplyPlayerAudio()
         {
             if (_playerAudio == null) return;
-            _playerAudio.VoiceVolume = _playerVoiceVolume;
+            _playerAudio.EffortVolume = _playerEffortVolume;
+            _playerAudio.DamageVoiceVolume = _playerDamageVolume;
             _playerAudio.SfxVolume = _playerSfxVolume;
             _playerAudio.BreathVolume = _playerBreathVolume;
         }
@@ -529,15 +532,30 @@ namespace ProjectC.Audio.Tools
             GUILayout.Label(_steps != null ? "FootstepAudioController: найден" : "FootstepAudioController: ждём игрока", _hintStyle);
 
             Section("ПЕРСОНАЖ");
-            _playerVoiceVolume = Slider("Голос (прыжок/удар/смерть)", _playerVoiceVolume, 0f, 1f);
-            _playerSfxVolume = Slider("Физика (замах/тело)", _playerSfxVolume, 0f, 1f);
-            _playerBreathVolume = Slider("Дыхание", _playerBreathVolume, 0f, 1f);
+            _playerEffortVolume = Slider("Усилие (прыжок/приземление/удар)", _playerEffortVolume, 0f, 1f);
+            _playerDamageVolume = Slider("Урон/смерть", _playerDamageVolume, 0f, 1f);
+            _playerBreathVolume = Slider("Дыхание (бег/покой)", _playerBreathVolume, 0f, 1f);
+            _playerSfxVolume = Slider("Физика (свист/тело/замах)", _playerSfxVolume, 0f, 1f);
             GUILayout.Label(_playerAudio != null
                 ? "PlayerVocalAudio: " + _playerAudio.ActiveBodyType +
                   ", голос " + _playerAudio.VoiceClipCount +
                   ", физика " + _playerAudio.SfxClipCount +
                   ", дыхание " + _playerAudio.BreathClipCount
                 : "PlayerVocalAudio: ждём игрока", _hintStyle);
+
+            GUILayout.Label("Прослушать: голос и дыхание текущего тела", _hintStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Прыжок")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Jump);
+            if (GUILayout.Button("Приземление")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Land);
+            if (GUILayout.Button("Вдох")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.BreathIn);
+            if (GUILayout.Button("Выдох")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.BreathOut);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Удар")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Attack);
+            if (GUILayout.Button("Урон")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Hurt);
+            if (GUILayout.Button("Смерть")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Death);
+            if (GUILayout.Button("Респавн")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Respawn);
+            GUILayout.EndHorizontal();
 
             Section("ИНТЕРФЕЙС");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
@@ -690,7 +708,8 @@ namespace ProjectC.Audio.Tools
             Set("metalCityVolume", _metalCityVolume);
             Set("metalShipVolume", _metalShipVolume);
             Set("stepsVolume", _stepsVolume);
-            Set("playerVoiceVolume", _playerVoiceVolume);
+            Set("playerEffortVolume", _playerEffortVolume);
+            Set("playerDamageVolume", _playerDamageVolume);
             Set("playerSfxVolume", _playerSfxVolume);
             Set("playerBreathVolume", _playerBreathVolume);
             Set("uiVolume", _uiVolume);
@@ -745,7 +764,8 @@ namespace ProjectC.Audio.Tools
             _metalCityVolume = Get("metalCityVolume", _metalCityVolume);
             _metalShipVolume = Get("metalShipVolume", _metalShipVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
-            _playerVoiceVolume = Get("playerVoiceVolume", _playerVoiceVolume);
+            _playerEffortVolume = Get("playerEffortVolume", Get("playerVoiceVolume", _playerEffortVolume));
+            _playerDamageVolume = Get("playerDamageVolume", Get("playerVoiceVolume", _playerDamageVolume));
             _playerSfxVolume = Get("playerSfxVolume", _playerSfxVolume);
             _playerBreathVolume = Get("playerBreathVolume", _playerBreathVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
@@ -810,9 +830,10 @@ namespace ProjectC.Audio.Tools
                 _metalCityVolume = 1f;
                 _metalShipVolume = 1f;
                 _stepsVolume = 0.2544f;
-                _playerVoiceVolume = 0.55f;
-                _playerSfxVolume = 0.5f;
-                _playerBreathVolume = 0.3f;
+                _playerEffortVolume = 0.42f;
+                _playerDamageVolume = 0.5f;
+                _playerSfxVolume = 0.45f;
+                _playerBreathVolume = 0.18f;
                 _uiVolume = 0.5f;
                 _hoverGain = 0.5f;
                 _pressGain = 0.7f;
@@ -865,7 +886,8 @@ namespace ProjectC.Audio.Tools
             _metalCityVolume = profile.metalCityVolume;
             _metalShipVolume = profile.metalShipVolume;
             _stepsVolume = profile.stepsVolume;
-            _playerVoiceVolume = profile.playerVoiceVolume;
+            _playerEffortVolume = profile.playerEffortVolume;
+            _playerDamageVolume = profile.playerDamageVolume;
             _playerSfxVolume = profile.playerSfxVolume;
             _playerBreathVolume = profile.playerBreathVolume;
             _uiVolume = profile.uiVolume;
@@ -909,7 +931,8 @@ namespace ProjectC.Audio.Tools
             profile.metalCityVolume = _metalCityVolume;
             profile.metalShipVolume = _metalShipVolume;
             profile.stepsVolume = _stepsVolume;
-            profile.playerVoiceVolume = _playerVoiceVolume;
+            profile.playerEffortVolume = _playerEffortVolume;
+            profile.playerDamageVolume = _playerDamageVolume;
             profile.playerSfxVolume = _playerSfxVolume;
             profile.playerBreathVolume = _playerBreathVolume;
             profile.uiVolume = _uiVolume;

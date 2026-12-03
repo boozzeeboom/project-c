@@ -469,9 +469,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f272f104cb832f49a05fd1d79cc19a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.PlayerVocalAudio
-  _voiceVolume: 0.55
-  _sfxVolume: 0.5
-  _breathVolume: 0.3
+  _effortVolume: 0.42
+  _damageVoiceVolume: 0.5
+  _sfxVolume: 0.45
+  _breathVolume: 0.18
   _masterVolume: 1
   _runSpeedThreshold: 3.5
   _runBreathMin: 2.4

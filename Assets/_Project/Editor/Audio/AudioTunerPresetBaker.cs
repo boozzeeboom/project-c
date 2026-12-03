@@ -42,9 +42,11 @@ namespace ProjectC.Editor.Audio
             float metalCity = PlayerPrefs.GetFloat(Prefix + "metalCityVolume", 1f);
             float metalShip = PlayerPrefs.GetFloat(Prefix + "metalShipVolume", 1f);
             float steps = PlayerPrefs.GetFloat(Prefix + "stepsVolume", StepVolume);
-            float playerVoice = PlayerPrefs.GetFloat(Prefix + "playerVoiceVolume", 0.55f);
-            float playerSfx = PlayerPrefs.GetFloat(Prefix + "playerSfxVolume", 0.5f);
-            float playerBreath = PlayerPrefs.GetFloat(Prefix + "playerBreathVolume", 0.3f);
+            float legacyVoice = PlayerPrefs.GetFloat(Prefix + "playerVoiceVolume", 0.55f);
+            float playerEffort = PlayerPrefs.GetFloat(Prefix + "playerEffortVolume", legacyVoice);
+            float playerDamage = PlayerPrefs.GetFloat(Prefix + "playerDamageVolume", legacyVoice);
+            float playerSfx = PlayerPrefs.GetFloat(Prefix + "playerSfxVolume", 0.45f);
+            float playerBreath = PlayerPrefs.GetFloat(Prefix + "playerBreathVolume", 0.18f);
             float altitudeVoice = PlayerPrefs.GetFloat(Prefix + "shipAltitudeVoiceVolume", 0.9f);
             float altitudeSfx = PlayerPrefs.GetFloat(Prefix + "shipAltitudeSfxVolume", 0.9f);
             float altitudeGrind = PlayerPrefs.GetFloat(Prefix + "shipAltitudeGrindVolume", 0.6f);
@@ -119,10 +121,12 @@ namespace ProjectC.Editor.Audio
                 foreach (PlayerVocalAudio audio in audios)
                 {
                     var serialized = new SerializedObject(audio);
-                    SerializedProperty voice = serialized.FindProperty("_voiceVolume");
+                    SerializedProperty effort = serialized.FindProperty("_effortVolume");
+                    SerializedProperty damage = serialized.FindProperty("_damageVoiceVolume");
                     SerializedProperty sfx = serialized.FindProperty("_sfxVolume");
                     SerializedProperty breath = serialized.FindProperty("_breathVolume");
-                    if (voice != null) voice.floatValue = playerVoice;
+                    if (effort != null) effort.floatValue = playerEffort;
+                    if (damage != null) damage.floatValue = playerDamage;
                     if (sfx != null) sfx.floatValue = playerSfx;
                     if (breath != null) breath.floatValue = playerBreath;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -131,8 +135,9 @@ namespace ProjectC.Editor.Audio
                 }
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("[AudioBake] Персонаж: " + vocals + " компонент(ов) -> голос " +
-                      playerVoice.ToString("0.000") + ", физика " + playerSfx.ToString("0.000") +
+            Debug.Log("[AudioBake] Персонаж: " + vocals + " компонент(ов) -> усилие " +
+                      playerEffort.ToString("0.000") + ", урон/смерть " + playerDamage.ToString("0.000") +
+                      ", физика " + playerSfx.ToString("0.000") +
                       ", дыхание " + playerBreath.ToString("0.000"));
 
             GameObject cameraPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraPrefab);
@@ -173,7 +178,8 @@ namespace ProjectC.Editor.Audio
                 "shipAltitudeVoiceVolume", "shipAltitudeSfxVolume", "shipAltitudeGrindVolume",
                 "menuMusicVolume", "worldMusicVolume", "cityLifeVolume", "farmVolume",
                 "metalCityVolume", "metalShipVolume",
-                "stepsVolume", "playerVoiceVolume", "playerSfxVolume", "playerBreathVolume",
+                "stepsVolume", "playerVoiceVolume", "playerEffortVolume", "playerDamageVolume",
+                "playerSfxVolume", "playerBreathVolume",
                 "uiVolume", "hoverGain", "pressGain", "clickGain", "openGain", "closeGain",
                 "tabGain", "sliderGain", "toggleGain", "errorGain",
             };
@@ -251,7 +257,8 @@ namespace ProjectC.Editor.Audio
                    " farm=" + Get("farmVolume") +
                    " metalCity=" + Get("metalCityVolume") + " metalShip=" + Get("metalShipVolume") +
                    " steps=" + Get("stepsVolume") +
-                   " playerVoice=" + Get("playerVoiceVolume") + " playerSfx=" + Get("playerSfxVolume") +
+                   " effort=" + Get("playerEffortVolume") + " damage=" + Get("playerDamageVolume") +
+                   " playerSfx=" + Get("playerSfxVolume") +
                    " playerBreath=" + Get("playerBreathVolume") +
                    "\nuiVolume=" + Get("uiVolume") + " hover=" + Get("hoverGain") +
                    " press=" + Get("pressGain") + " click=" + Get("clickGain") +

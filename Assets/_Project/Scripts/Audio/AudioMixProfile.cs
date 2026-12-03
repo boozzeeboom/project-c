@@ -53,9 +53,12 @@ namespace ProjectC.Audio
 
         [Header("Игрок")]
         public float stepsVolume = 0.2544f;
+        public float playerEffortVolume = 0.42f;
+        public float playerDamageVolume = 0.5f;
+        // Legacy: сохранён в старых профилях, больше не применяется.
         public float playerVoiceVolume = 0.55f;
-        public float playerSfxVolume = 0.5f;
-        public float playerBreathVolume = 0.3f;
+        public float playerSfxVolume = 0.45f;
+        public float playerBreathVolume = 0.18f;
 
         [Header("Интерфейс")]
         public float uiVolume = 0.5f;

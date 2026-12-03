@@ -165,7 +165,8 @@ namespace ProjectC.Audio
 
         private void ApplyVocals()
         {
-            _vocals.VoiceVolume = _profile.playerVoiceVolume;
+            _vocals.EffortVolume = _profile.playerEffortVolume;
+            _vocals.DamageVoiceVolume = _profile.playerDamageVolume;
             _vocals.SfxVolume = _profile.playerSfxVolume;
             _vocals.BreathVolume = _profile.playerBreathVolume;
             _vocalsApplied = true;

@@ -41,14 +41,17 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker _breathFemaleBankMarker = new("Audio.Player.LoadBreathBankF");
 
         [Header("Громкость")]
-        [Tooltip("Голос: прыжок, удар, урон, смерть")]
-        [SerializeField, Range(0f, 1f)] private float _voiceVolume = 0.55f;
+        [Tooltip("Усилие: прыжок, приземление, удар")]
+        [SerializeField, Range(0f, 1f)] private float _effortVolume = 0.42f;
+
+        [Tooltip("Голос урона, смерти и респавна")]
+        [SerializeField, Range(0f, 1f)] private float _damageVoiceVolume = 0.5f;
 
         [Tooltip("Физика: свист прыжка, удар тела, замах, попадание")]
-        [SerializeField, Range(0f, 1f)] private float _sfxVolume = 0.5f;
+        [SerializeField, Range(0f, 1f)] private float _sfxVolume = 0.45f;
 
         [Tooltip("Дыхание: вдох/выдох на бегу и в покое")]
-        [SerializeField, Range(0f, 1f)] private float _breathVolume = 0.3f;
+        [SerializeField, Range(0f, 1f)] private float _breathVolume = 0.18f;
 
         [Tooltip("Мастер-множитель компонента")]
         [SerializeField, Range(0f, 1f)] private float _masterVolume = 1f;
@@ -130,10 +133,18 @@ namespace ProjectC.Audio
         private float _nextHurtTime;
         private Vector3 _lastPosition;
 
-        public float VoiceVolume
+        /// <summary>T-SOUND16: усилие — прыжок, приземление, удар.</summary>
+        public float EffortVolume
         {
-            get => _voiceVolume;
-            set => _voiceVolume = Mathf.Clamp01(value);
+            get => _effortVolume;
+            set => _effortVolume = Mathf.Clamp01(value);
+        }
+
+        /// <summary>T-SOUND16: голос урона, смерти и респавна.</summary>
+        public float DamageVoiceVolume
+        {
+            get => _damageVoiceVolume;
+            set => _damageVoiceVolume = Mathf.Clamp01(value);
         }
 
         public float SfxVolume
@@ -317,7 +328,7 @@ namespace ProjectC.Audio
             if (!_ready || _dead) return;
 
             PlaySfx(_whooshClips, ref _lastWhoosh, _sfxVolume * _masterVolume * 0.8f, 0.95f, 1.05f);
-            PlayVoice(_activeVoices.Jump, ref _lastJump, _voiceVolume * _masterVolume * 0.9f, 0.95f, 1.08f);
+            PlayVoice(_activeVoices.Jump, ref _lastJump, _effortVolume * _masterVolume * 0.75f, 0.98f, 1.02f);
         }
 
         /// <summary>Активирован удар/навык владельца. Ranged/Throw — только голос, без замаха.</summary>
@@ -334,8 +345,8 @@ namespace ProjectC.Audio
 
             if (Random.value < 0.85f)
             {
-                float scale = kind == AttackSoundKind.Heavy ? 1f : 0.9f;
-                PlayVoice(_activeVoices.Attack, ref _lastAttack, _voiceVolume * _masterVolume * scale, 0.94f, 1.07f);
+                float scale = kind == AttackSoundKind.Heavy ? 1f : 0.85f;
+                PlayVoice(_activeVoices.Attack, ref _lastAttack, _effortVolume * _masterVolume * scale, 0.97f, 1.03f);
             }
         }
 
@@ -360,7 +371,7 @@ namespace ProjectC.Audio
                 if (_airTime >= _landThudAirTime)
                     PlaySfx(_thudClips, ref _lastThud, _sfxVolume * _masterVolume * 0.7f, 0.9f, 1.02f);
                 if (_airTime >= _landVoiceAirTime)
-                    PlayVoice(_activeVoices.Land, ref _lastLand, _voiceVolume * _masterVolume * 0.8f, 0.92f, 1.02f);
+                    PlayVoice(_activeVoices.Land, ref _lastLand, _effortVolume * _masterVolume * 0.7f, 0.96f, 1.0f);
             }
 
             if (!grounded) _airTime += dt;
@@ -378,14 +389,14 @@ namespace ProjectC.Audio
             {
                 if (Time.time < _nextRunBreath) return;
                 _nextRunBreath = Time.time + Random.Range(_runBreathMin, _runBreathMax);
-                PlayBreath(Random.value < 0.65f ? _activeVoices.BreathOut : _activeVoices.BreathIn, 1f);
+                PlayBreath(Random.value < 0.65f ? _activeVoices.BreathOut : _activeVoices.BreathIn, 0.85f);
                 _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
                 return;
             }
 
             if (speed > 0.2f || Time.time < _nextIdleSigh) return;
             _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
-            PlayBreath(_activeVoices.BreathOut, 0.7f);
+            PlayBreath(_activeVoices.BreathOut, 0.55f);
         }
 
         private void PlayBreath(AudioClip[] bank, float scale)
@@ -394,7 +405,7 @@ namespace ProjectC.Audio
             AudioClip clip = Pick(bank, ref _lastBreath);
             if (clip == null) return;
 
-            _breathSource.pitch = Random.Range(0.94f, 1.05f);
+            _breathSource.pitch = Random.Range(0.97f, 1.03f);
             _breathSource.PlayOneShot(clip, Mathf.Clamp01(_breathVolume * _masterVolume * scale));
         }
 
@@ -404,7 +415,7 @@ namespace ProjectC.Audio
             _nextHurtTime = Time.time + 0.35f;
 
             float scale = Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(damage / 40f));
-            PlayVoice(_activeVoices.Hurt, ref _lastHurt, _voiceVolume * _masterVolume * scale, 0.9f, 1.02f);
+            PlayVoice(_activeVoices.Hurt, ref _lastHurt, _damageVoiceVolume * _masterVolume * scale, 0.96f, 1.02f);
             PlaySfx(_hitFleshClips, ref _lastHit, _sfxVolume * _masterVolume * 0.8f, 0.88f, 1f);
         }
 
@@ -412,7 +423,7 @@ namespace ProjectC.Audio
         {
             if (_dead) return;
             _dead = true;
-            PlayVoice(_activeVoices.Death, ref _lastDeath, _voiceVolume * _masterVolume, 0.9f, 1f);
+            PlayVoice(_activeVoices.Death, ref _lastDeath, _damageVoiceVolume * _masterVolume, 0.95f, 1f);
             PlaySfx(_thudClips, ref _lastThud, _sfxVolume * _masterVolume, 0.82f, 0.95f);
         }
 
@@ -423,13 +434,63 @@ namespace ProjectC.Audio
             _wasGrounded = true;
             _nextRunBreath = Time.time + Random.Range(_runBreathMin, _runBreathMax);
             _nextIdleSigh = Time.time + Random.Range(_idleSighMin, _idleSighMax);
-            PlayVoice(_activeVoices.Respawn, ref _lastRespawn, _voiceVolume * _masterVolume * 0.9f, 0.96f, 1.04f);
+            PlayVoice(_activeVoices.Respawn, ref _lastRespawn, _damageVoiceVolume * _masterVolume * 0.8f, 0.98f, 1.02f);
             PlayBreath(_activeVoices.BreathIn, 0.9f);
         }
 
         private void PlayVoice(AudioClip[] bank, ref AudioClip last, float volume, float pitchMin, float pitchMax)
         {
             Play(_voiceSource, bank, ref last, volume, pitchMin, pitchMax);
+        }
+
+        /// <summary>T-SOUND16: ручная прослушка из F11 — без кулдаунов и без учёта смерти.</summary>
+        public enum PreviewKind
+        {
+            Jump = 0,
+            Land = 1,
+            Attack = 2,
+            Hurt = 3,
+            Death = 4,
+            Respawn = 5,
+            BreathIn = 6,
+            BreathOut = 7,
+        }
+
+        public void Preview(PreviewKind kind)
+        {
+            if (!_ready || _activeVoices == null) return;
+
+            switch (kind)
+            {
+                case PreviewKind.Jump:
+                    PlaySfx(_whooshClips, ref _lastWhoosh, _sfxVolume * _masterVolume * 0.8f, 0.95f, 1.05f);
+                    PlayVoice(_activeVoices.Jump, ref _lastJump, _effortVolume * _masterVolume * 0.75f, 0.98f, 1.02f);
+                    break;
+                case PreviewKind.Land:
+                    PlaySfx(_thudClips, ref _lastThud, _sfxVolume * _masterVolume * 0.7f, 0.9f, 1.02f);
+                    PlayVoice(_activeVoices.Land, ref _lastLand, _effortVolume * _masterVolume * 0.7f, 0.96f, 1.0f);
+                    break;
+                case PreviewKind.Attack:
+                    PlaySfx(_swingLightClips, ref _lastSwing, _sfxVolume * _masterVolume * 0.8f, 0.92f, 1.06f);
+                    PlayVoice(_activeVoices.Attack, ref _lastAttack, _effortVolume * _masterVolume * 0.85f, 0.97f, 1.03f);
+                    break;
+                case PreviewKind.Hurt:
+                    PlaySfx(_hitFleshClips, ref _lastHit, _sfxVolume * _masterVolume * 0.8f, 0.88f, 1f);
+                    PlayVoice(_activeVoices.Hurt, ref _lastHurt, _damageVoiceVolume * _masterVolume, 0.96f, 1.02f);
+                    break;
+                case PreviewKind.Death:
+                    PlayVoice(_activeVoices.Death, ref _lastDeath, _damageVoiceVolume * _masterVolume, 0.95f, 1f);
+                    break;
+                case PreviewKind.Respawn:
+                    PlayVoice(_activeVoices.Respawn, ref _lastRespawn, _damageVoiceVolume * _masterVolume * 0.8f, 0.98f, 1.02f);
+                    break;
+                case PreviewKind.BreathIn:
+                    PlayBreath(_activeVoices.BreathIn, 1f);
+                    break;
+                case PreviewKind.BreathOut:
+                    PlayBreath(_activeVoices.BreathOut, 1f);
+                    break;
+            }
         }
 
         private void PlaySfx(AudioClip[] bank, ref AudioClip last, float volume, float pitchMin, float pitchMax)

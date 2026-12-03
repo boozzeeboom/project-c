@@ -39,6 +39,21 @@ function Normalize([string]$file, [double]$target, [double]$peak) {
     if ($LASTEXITCODE -eq 0) { Move-Item -Force $tmp $file } else { Remove-Item $tmp -ErrorAction SilentlyContinue }
 }
 
+# Короткие усилия (0,2–0,4 с) loudnorm меряет ненадёжно и задирает до 0 dBFS.
+# Для них выравниваем по пику.
+function Normalize-Peak([string]$file, [double]$peakDb) {
+    $out = & ffmpeg -hide_banner -nostats -i $file -af volumedetect -f null - 2>&1 | Out-String
+    $m = [regex]::Match($out, 'max_volume:\s*(-?\d+(?:\.\d+)?) dB')
+    if (-not $m.Success) { return }
+    $max = [double]::Parse($m.Groups[1].Value, $inv)
+    $gain = $peakDb - $max
+    if ([math]::Abs($gain) -lt 0.5) { return }
+
+    $tmp = $file + ".tmp.mp3"
+    & ffmpeg -hide_banner -loglevel error -y -i $file -af ("volume=" + (Fmt $gain) + "dB") -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $tmp
+    if ($LASTEXITCODE -eq 0) { Move-Item -Force $tmp $file } else { Remove-Item $tmp -ErrorAction SilentlyContinue }
+}
+
 $script:voiceIndex = @{ Male = 0; Female = 0 }
 $script:voices = @{
     Male = @("en-US-AndrewMultilingualNeural", "en-US-BrianMultilingualNeural")
@@ -102,6 +117,56 @@ function Build-Noise([string]$name, [string]$filter, [double]$dur, [double]$lufs
     Write-Output ("sfx: {0}" -f $name)
 }
 
+# Процедурное усилие: полосовой шумовой выдох + тихий низкий тон для «груди».
+# Никакого TTS — короткий «хф»/«уф» без произнесённых слов.
+function Build-Effort([string]$gender, [string]$name, [double]$dur, [double]$f0, [double]$fall,
+    [double]$f1, [double]$f2, [double]$noise, [double]$lufs) {
+    $dir = if ($gender -eq "Female") { $voiceDirF } else { $voiceDirM }
+    $out = Join-Path $dir ($name + ".mp3")
+    if ((Test-Path $out) -and -not $Force) { return }
+
+    $female = $gender -eq "Female"
+    $toneF = if ($female) { $f0 * 1.55 } else { $f0 }
+    $toneGain = if ($female) { 0.11 } else { 0.16 }
+    $noiseHp = [int]($f1 * 0.55)
+    $noiseLp = [int]($f2 * 1.65)
+    $fadeStart = [Math]::Round($dur * 0.13, 3)
+    $fadeLen = [Math]::Round($dur * 0.95, 3)
+
+    $graph =
+        "[0:a]lowpass=f=" + (Fmt ([Math]::Max(180, $f1 * 0.7))) + ",volume=" + (Fmt $toneGain) + "[va];" +
+        "[1:a]highpass=f=$noiseHp,lowpass=f=$noiseLp,volume=" + (Fmt ([Math]::Min(1.2, $noise))) + "[no];" +
+        "[va][no]amix=inputs=2:normalize=0,volume=0.9," +
+        "afade=t=in:d=0.006," +
+        "afade=t=out:st=" + (Fmt $fadeStart) + ":d=" + (Fmt $fadeLen) + "[o]"
+
+    & ffmpeg -hide_banner -loglevel error -y `
+        -f lavfi -i "sine=f=$(Fmt $toneF):d=$(Fmt $dur)" `
+        -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=0.65" `
+        -filter_complex $graph -map "[o]" -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $out
+    if ($LASTEXITCODE -ne 0) { Write-Warning "effort failed: $name"; return }
+    Normalize-Peak $out -10.0
+    Write-Output ("effort {0}: {1}" -f $gender.ToLowerInvariant(), $name)
+}
+
+function Build-EffortSet([string]$prefix, [int]$count, [double]$dur, [double]$f0, [double]$fall,
+    [double]$f1, [double]$f2, [double]$noise, [double]$lufs) {
+    for ($i = 1; $i -le $count; $i++) {
+        $name = "{0}_{1:D2}" -f $prefix, $i
+        foreach ($gender in @("Male", "Female")) {
+            $female = $gender -eq "Female"
+            $d = $dur * $(if ($female) { 0.84 } else { 1.0 }) * (Rnd 0.94 1.06)
+            $base = if ($female) { $f0 * 1.78 } else { $f0 }
+            $fv = $base * (Rnd 0.95 1.05)
+            $fallv = $fall * (Rnd 0.9 1.1)
+            $ff1 = $(if ($female) { $f1 * 1.30 } else { $f1 }) * (Rnd 0.96 1.04)
+            $ff2 = $(if ($female) { $f2 * 1.30 } else { $f2 }) * (Rnd 0.96 1.04)
+            $nv = [Math]::Max(0.12, $noise * (Rnd 0.92 1.08))
+            Build-Effort $gender $name $d $fv $fallv $ff1 $ff2 $nv $lufs
+        }
+    }
+}
+
 $voiceDirM = Join-Path $ResourcesRoot "Player/Voices/Male"
 $voiceDirF = Join-Path $ResourcesRoot "Player/Voices/Female"
 $sfxDir = Join-Path $ResourcesRoot "Player/Sfx"
@@ -116,32 +181,13 @@ $doSfx = $Only.Count -eq 0 -or $Only -contains "Sfx"
 $doBreath = $Only.Count -eq 0 -or $Only -contains "Breath"
 
 if ($doVoice) {
-    Build-VoicePair "Ply_V_Jump_01" "Ха!" 1 0.95 0.45 -26
-    Build-VoicePair "Ply_V_Jump_02" "Хуп!" 0 0.93 0.42 -26
-    Build-VoicePair "Ply_V_Jump_03" "Уп!" 1 0.96 0.38 -26
-
-    Build-VoicePair "Ply_V_Land_01" "Уф!" -1 0.86 0.55 -26
-    Build-VoicePair "Ply_V_Land_02" "Ох!" -2 0.84 0.60 -26
-
-    Build-VoicePair "Ply_V_Attack_01" "Ха!" 1 0.94 0.45 -26
-    Build-VoicePair "Ply_V_Attack_02" "Хья!" 0 0.92 0.50 -26
-    Build-VoicePair "Ply_V_Attack_03" "Ху!" 2 0.95 0.40 -26
-    Build-VoicePair "Ply_V_Attack_04" "Ха-а!" -1 0.90 0.60 -26
-    Build-VoicePair "Ply_V_Attack_05" "Хмф!" 1 0.88 0.45 -26
-    Build-VoicePair "Ply_V_Attack_06" "Ха!" 2 0.97 0.38 -26
-
-    Build-VoicePair "Ply_V_Hurt_01" "Ах!" 0 0.88 0.55 -26
-    Build-VoicePair "Ply_V_Hurt_02" "Ох!" -1 0.84 0.60 -26
-    Build-VoicePair "Ply_V_Hurt_03" "Ай!" 1 0.90 0.50 -26
-    Build-VoicePair "Ply_V_Hurt_04" "Тсс!" -2 0.86 0.60 -26
-    Build-VoicePair "Ply_V_Hurt_05" "Ах-х!" -2 0.82 0.75 -26
-
-    Build-VoicePair "Ply_V_Death_01" "А-а-ах..." -3 0.74 2.20 -26
-    Build-VoicePair "Ply_V_Death_02" "О-ох..." -4 0.72 2.00 -26
-    Build-VoicePair "Ply_V_Death_03" "А-а-а-а..." -4 0.70 2.50 -26
-
-    Build-VoicePair "Ply_V_Respawn_01" "Ха-а..." -2 0.94 1.20 -26
-    Build-VoicePair "Ply_V_Respawn_02" "Фух..." -1 0.90 1.00 -26
+    # Усилие: короткий выдох с минимальной озвучкой. f0, «просадка» высоты, форманты.
+    Build-EffortSet "Ply_V_Jump" 3 0.26 116 0.00 620 1080 0.55 -27
+    Build-EffortSet "Ply_V_Land" 2 0.34 96 0.10 560 980 0.62 -27
+    Build-EffortSet "Ply_V_Attack" 6 0.24 128 0.04 700 1150 0.50 -27
+    Build-EffortSet "Ply_V_Hurt" 5 0.40 110 0.18 640 1100 0.55 -27
+    Build-EffortSet "Ply_V_Death" 3 1.45 104 0.42 600 1040 0.60 -28
+    Build-EffortSet "Ply_V_Respawn" 2 0.85 112 0.00 640 1080 0.72 -29
 }
 
 if ($doSfx) {
@@ -208,40 +254,42 @@ if ($doBreath) {
 foreach ($gender in @("Male", "Female")) {
     $female = $gender -eq "Female"
     $breathDir = if ($female) { $breathDirF } else { $breathDirM }
-    $inHp0 = if ($female) { 460 } else { 380 }
-    $inHp1 = if ($female) { 600 } else { 520 }
-    $inLp0 = if ($female) { 3000 } else { 2600 }
-    $inLp1 = if ($female) { 3800 } else { 3400 }
-    $outHp0 = if ($female) { 220 } else { 160 }
-    $outHp1 = if ($female) { 320 } else { 260 }
-    $outLp0 = if ($female) { 1800 } else { 1500 }
-    $outLp1 = if ($female) { 2400 } else { 2100 }
-    $ampMin = if ($female) { 0.18 } else { 0.22 }
-    $ampMax = if ($female) { 0.28 } else { 0.34 }
+    # Мягкий вдох: узкая «носовая» полоса, длинная атака, без резкого клиппинга.
+    $inHp0 = if ($female) { 520 } else { 420 }
+    $inHp1 = if ($female) { 680 } else { 560 }
+    $inLp0 = if ($female) { 2800 } else { 2200 }
+    $inLp1 = if ($female) { 3600 } else { 2900 }
+    # Выдох: шире и ниже, с длинным хвостом.
+    $outHp0 = if ($female) { 240 } else { 170 }
+    $outHp1 = if ($female) { 340 } else { 260 }
+    $outLp0 = if ($female) { 1500 } else { 1150 }
+    $outLp1 = if ($female) { 2100 } else { 1650 }
+    $ampMin = if ($female) { 0.10 } else { 0.12 }
+    $ampMax = if ($female) { 0.17 } else { 0.21 }
     for ($i = 1; $i -le 3; $i++) {
-        $dur = if ($female) { Rnd 1.05 1.40 } else { Rnd 1.25 1.60 }
+        $dur = if ($female) { Rnd 1.15 1.50 } else { Rnd 1.35 1.75 }
         $f = "highpass=f=$( [int](Rnd $inHp0 $inHp1) ),lowpass=f=$( [int](Rnd $inLp0 $inLp1) )," +
-             "tremolo=f=$(Fmt (Rnd 2.2 3.4)):d=0.18,afade=t=in:d=0.42," +
-             "areverse,afade=t=in:d=0.32,areverse"
+             "tremolo=f=$(Fmt (Rnd 1.6 2.6)):d=0.08,afade=t=in:d=$(Fmt ($dur * 0.55))," +
+             "areverse,afade=t=in:d=$(Fmt ($dur * 0.25)),areverse"
         $out = Join-Path $breathDir ("Ply_B_In_{0:D2}.mp3" -f $i)
         if ((Test-Path $out) -and -not $Force) { continue }
         & ffmpeg -hide_banner -loglevel error -y `
             -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd $ampMin $ampMax))" `
             -af $f -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $out
-        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath {0}: Ply_B_In_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
+        if ($LASTEXITCODE -eq 0) { Normalize $out -33 -4.0; Write-Output ("breath {0}: Ply_B_In_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
     }
 
     for ($i = 1; $i -le 3; $i++) {
-        $dur = if ($female) { Rnd 1.25 1.65 } else { Rnd 1.45 1.90 }
+        $dur = if ($female) { Rnd 1.35 1.70 } else { Rnd 1.55 2.00 }
         $f = "highpass=f=$( [int](Rnd $outHp0 $outHp1) ),lowpass=f=$( [int](Rnd $outLp0 $outLp1) )," +
-             "tremolo=f=$(Fmt (Rnd 1.8 2.8)):d=0.15,afade=t=in:d=0.06," +
-             "areverse,afade=t=in:d=1.05,areverse"
+             "tremolo=f=$(Fmt (Rnd 1.2 2.0)):d=0.08,afade=t=in:d=0.09," +
+             "areverse,afade=t=in:d=$(Fmt ($dur * 0.45)),areverse"
         $out = Join-Path $breathDir ("Ply_B_Out_{0:D2}.mp3" -f $i)
         if ((Test-Path $out) -and -not $Force) { continue }
         & ffmpeg -hide_banner -loglevel error -y `
             -f lavfi -i "anoisesrc=color=pink:d=$(Fmt $dur):a=$(Fmt (Rnd $ampMin $ampMax))" `
             -af $f -ar 44100 -ac 1 -c:a libmp3lame -b:a 160k $out
-        if ($LASTEXITCODE -eq 0) { Normalize $out -30 -3.0; Write-Output ("breath {0}: Ply_B_Out_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
+        if ($LASTEXITCODE -eq 0) { Normalize $out -33 -4.0; Write-Output ("breath {0}: Ply_B_Out_{1:D2}" -f $gender.ToLowerInvariant(), $i) }
     }
 }
 }

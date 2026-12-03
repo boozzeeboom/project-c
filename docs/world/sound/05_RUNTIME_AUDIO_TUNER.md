@@ -190,12 +190,16 @@ Bake пишет их в `ThirdPersonCamera.prefab`, Clear удаляет клю�
 
 Секция **«Персонаж»** (после шагов):
 
-- «Голос (прыжок/удар/смерть)» — 0…1, ключ `playerVoiceVolume`, дефолт 0,55.
-- «Физика (замах/тело)» — 0…1, ключ `playerSfxVolume`, дефолт 0,5.
-- «Дыхание» — 0…1, ключ `playerBreathVolume`, дефолт 0,3.
+- «Усилие (прыжок/приземление/удар)» — 0…1, ключ `playerEffortVolume`, дефолт 0,42.
+- «Урон/смерть» — 0…1, ключ `playerDamageVolume`, дефолт 0,5.
+- «Дыхание (бег/покой)» — 0…1, ключ `playerBreathVolume`, дефолт 0,18.
+- «Физика (свист/тело/замах)» — 0…1, ключ `playerSfxVolume`, дефолт 0,45.
 - Строка состояния: активный пол (Male/Female) и сколько клипов загружено
   в голосе/физике/дыхании.
+- Кнопки прослушки: Прыжок, Приземление, Вдох, Выдох, Удар, Урон, Смерть,
+  Респавн — играют клипы текущего тела на игровых громкостях.
 
-Bake пишет `_voiceVolume/_sfxVolume/_breathVolume` в `PlayerVocalAudio` обоих
-префабов игрока; `Clear F11 Preset` удаляет эти ключи. Подробности банка и хуков:
+Bake пишет `_effortVolume/_damageVoiceVolume/_sfxVolume/_breathVolume` в `PlayerVocalAudio` обоих
+префабов игрока и в `AudioMixProfile`; `Clear F11 Preset` удаляет эти ключи.
+Подробности банка и хуков:
 `13_PLAYER_CHARACTER_SOUNDS.md`.

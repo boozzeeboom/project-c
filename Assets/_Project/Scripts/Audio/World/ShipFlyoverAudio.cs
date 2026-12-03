@@ -17,6 +17,7 @@ namespace ProjectC.Audio
 
         private AudioSource[] _sources;
         private ShipController[] _ships;
+        private ShipController[] _boundShips;
         private float[] _currentVolumes;
         private float _master = 1f;
         private float _gain = 0.77f;
@@ -41,6 +42,7 @@ namespace ProjectC.Audio
             _master = Mathf.Max(0f, master);
             _sources = new AudioSource[MaxSources];
             _ships = new ShipController[MaxSources];
+            _boundShips = new ShipController[MaxSources];
             _currentVolumes = new float[MaxSources];
 
             for (int i = 0; i < MaxSources; i++)
@@ -54,7 +56,10 @@ namespace ProjectC.Audio
                 source.loop = true;
                 source.playOnAwake = false;
                 source.spatialBlend = 1f;
-                source.dopplerLevel = 1f;
+                // Питч уже задаётся вручную по скорости. Доплер на источнике, который
+                // переезжает между бортами и сдвигается ребейзом, даёт скачок скорости
+                // на тысячи м/с и резкий «скрежет».
+                source.dopplerLevel = 0f;
                 source.rolloffMode = AudioRolloffMode.Linear;
                 source.minDistance = 30f;
                 source.maxDistance = MaxDistance;
@@ -88,11 +93,33 @@ namespace ProjectC.Audio
                 ShipController ship = _ships[i];
                 float target = 0f;
 
+                if (!ReferenceEquals(ship, _boundShips[i]))
+                {
+                    // Слот переехал на другой борт: не тащим громкость и фазу со старого
+                    // места, иначе слышен резкий скачок у слушателя.
+                    if (ship != null)
+                    {
+                        _boundShips[i] = ship;
+                        _currentVolumes[i] = 0f;
+                        source.transform.position = ship.transform.position + Vector3.up * 2f;
+                        source.volume = 0f;
+                        source.Stop();
+                        source.Play();
+                    }
+                    else
+                    {
+                        // Борт ушёл из радиуса: даём слою плавно уйти в ноль.
+                        _boundShips[i] = null;
+                    }
+                }
+
                 if (ship != null)
                 {
                     source.transform.position = ship.transform.position + Vector3.up * 2f;
                     float speed = ship.CurrentSpeed;
-                    if (!Muted) target = Mathf.Clamp01(0.45f + speed / 30f) * _master * _gain;
+                    if (float.IsNaN(speed) || float.IsInfinity(speed)) speed = 0f;
+                    speed = Mathf.Max(0f, speed);
+                    if (!Muted) target = Mathf.Clamp01(Mathf.Clamp01(0.45f + speed / 30f) * _master * _gain);
                     source.pitch = Mathf.Lerp(0.66f, 0.86f, Mathf.Clamp01(speed / 35f));
                 }
 

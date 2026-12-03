@@ -84,6 +84,10 @@ namespace ProjectC.Audio
             }
 
             float speed = _ship != null ? _ship.CurrentSpeed : 0f;
+            // После телепорта/ребейза linearVelocity может на кадр отдать мусор:
+            // без ограничения питч уходит в десятки и гул превращается в «скрежет».
+            if (float.IsNaN(speed) || float.IsInfinity(speed)) speed = 0f;
+            speed = Mathf.Max(0f, speed);
             float humTarget = Mathf.Clamp01(0.45f + vertical * 0.25f + boost * 0.12f + speed / 80f * 0.18f) * _master * _humGain;
             float thrusterTarget = Mathf.Clamp01(vertical * 0.75f + boost * 0.3f) * _master * _thrusterGain;
 
@@ -94,12 +98,30 @@ namespace ProjectC.Audio
             if (_hum != null)
             {
                 _hum.volume = _humValue;
-                _hum.pitch = 0.88f + vertical * 0.06f + speed / 100f * 0.06f;
+                _hum.pitch = Mathf.Clamp(0.88f + vertical * 0.06f + speed / 100f * 0.06f, 0.5f, 1.2f);
             }
             if (_thruster != null)
             {
                 _thruster.volume = _thrusterValue;
                 _thruster.pitch = 0.92f + vertical * 0.12f;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            // При смене борта WorldAmbienceDirector уничтожает только компонент;
+            // дочерние AudioSource остались бы на старом корабле и играли вечно.
+            if (_hum != null)
+            {
+                _hum.Stop();
+                Destroy(_hum.gameObject);
+                _hum = null;
+            }
+            if (_thruster != null)
+            {
+                _thruster.Stop();
+                Destroy(_thruster.gameObject);
+                _thruster = null;
             }
         }
     }

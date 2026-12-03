@@ -141,7 +141,8 @@ namespace ProjectC.World.Parom
         private float _serverDwellTimer;
 
         // Применение на кабинку (общее для сервера и клиентов).
-        private Vector3 _lastMoveDir = Vector3.forward;
+        // T-PAROM-29: направление «рельса» (всегда старт → конец), а не движения.
+        private Vector3 _railDir = Vector3.forward;
         private readonly List<Vector3> _lastAnchorPos = new List<Vector3>();
         private float _lastSag;
         private float _lastLateral;
@@ -347,7 +348,7 @@ namespace ProjectC.World.Parom
                 dir = _netDir.Value;
             }
 
-            ApplyTrolley(s, dir);
+            ApplyTrolley(s);
             MaybeRebuildCables();
 
             // T-DIAG-FERRY: лог пути раз в секунду (включается _debugLog).
@@ -613,7 +614,7 @@ namespace ProjectC.World.Parom
             Vector3 p0 = EasedSaggedPoint(a, b, Mathf.Clamp01(t - eps));
             Vector3 p1 = EasedSaggedPoint(a, b, Mathf.Clamp01(t + eps));
             segmentDir = (p1 - p0).normalized;
-            if (segmentDir.sqrMagnitude < 0.0001f) segmentDir = _lastMoveDir;
+            if (segmentDir.sqrMagnitude < 0.0001f) segmentDir = _railDir;
             return EasedSaggedPoint(a, b, t);
         }
 
@@ -700,24 +701,24 @@ namespace ProjectC.World.Parom
             return root;
         }
 
-        private void ApplyTrolley(float s, int dir)
+        private void ApplyTrolley(float s)
         {
             if (_trolley == null) return;
             Vector3 pathPoint = EvaluatePath(s, out Vector3 segDir);
-            Vector3 moveDir = segDir * dir;
-            if (moveDir.sqrMagnitude > 0.0001f) _lastMoveDir = moveDir.normalized;
+            // T-PAROM-29: кабинка — вагонетка на тросе. Ориентация всегда по
+            // направлению «рельса» (старт → конец), независимо от направления
+            // хода. На обратном пути она едет кормой вперёд и НЕ разворачивается
+            // на терминале (раньше yaw = segDir * dir давал лишний разворот 180°).
+            if (segDir.sqrMagnitude > 0.0001f) _railDir = segDir.normalized;
             Vector3 worldPos = pathPoint + Vector3.down * _cabinHangDepth;
             Quaternion currentRotation = _trolley.rotation;
             Quaternion worldRot = currentRotation;
-            if (_lastMoveDir.sqrMagnitude > 0.0001f)
+            if (_railDir.sqrMagnitude > 0.0001f)
             {
                 // T-PAROM-13 (replay T-PAROM-07): только yaw, БЕЗ тангажа.
-                // T-PAROM-18: доворот 360°/с вместо скачка. Разворот на терминале
-                // 90→270 мгновенным LookRotation зеркалил пассажира на другой край
-                // крыши одним кадром (carry-yaw 180°: всплеск фликов/falls на
-                // прибытии — лог паром_12: 8346 flips=9/s). 0.5 с доворота во
-                // время 6-с стоянки; в пути таргет почти неподвижен — отставания нет.
-                Vector3 flatDir = _lastMoveDir;
+                // T-PAROM-18: доворот 360°/с вместо скачка — на изломах маршрута
+                // yaw плавно догоняет касательную, без рывка пассажира (carry-yaw).
+                Vector3 flatDir = _railDir;
                 flatDir.y = 0f;
                 if (flatDir.sqrMagnitude > 0.0001f)
                 {

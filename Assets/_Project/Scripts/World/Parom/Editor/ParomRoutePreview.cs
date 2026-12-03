@@ -224,13 +224,22 @@ namespace ProjectC.World.Parom
             return list;
         }
 
-        /// <summary>Yaw станции: к следующей, у конечной — к предыдущей (как паром в игре).</summary>
+        /// <summary>
+        /// Yaw станции как у кабинки в игре (T-PAROM-29: вагонетка на тросе, без
+        /// разворота на терминале). На старте — к следующей станции. На остальных —
+        /// от предыдущей: в EvaluatePath при s ровно на рубеже станции берётся
+        /// ВХОДЯЩИЙ сегмент (t=1), и кабинка смотрит вдоль «рельса» вперёд.
+        /// </summary>
         private static Vector3 StationDirection(List<Transform> stations, int index)
         {
+            if (stations == null || stations.Count < 2 || index < 0 || index >= stations.Count)
+                return Vector3.zero;
             Transform from = stations[index];
-            Transform to = index < stations.Count - 1 ? stations[index + 1] : stations[index - 1];
+            Transform to;
+            if (index <= 0) to = stations[index + 1];
+            else to = stations[index - 1];
             if (from == null || to == null) return Vector3.zero;
-            Vector3 d = to.position - from.position;
+            Vector3 d = index <= 0 ? to.position - from.position : from.position - to.position;
             d.y = 0f;
             return d;
         }

@@ -34,6 +34,7 @@ namespace ProjectC.EditorTools.Npc
             }
 
             AuditConfig(sb, config);
+            AuditNames(sb, config);
             AuditCityCatalog(sb);
             AuditScene(sb, config);
             Debug.Log(sb.ToString());
@@ -63,6 +64,50 @@ namespace ProjectC.EditorTools.Npc
             sb.AppendLine($"[config] template={(config.npcTemplate != null ? config.npcTemplate.name : "NULL")} " +
                           $"female={(config.animatorControllerFemale != null ? config.animatorControllerFemale.name : "NULL")} " +
                           $"male={(config.animatorControllerMale != null ? config.animatorControllerMale.name : "NULL")}");
+        }
+
+        /// <summary>Сверка имени с моделью: М-модель → мужское имя, Ж-модель → женское, Child → нейтральное.</summary>
+        private static void AuditNames(StringBuilder sb, PrimumCrowdConfig config)
+        {
+            var models = config.modelCatalog;
+            var defs = config.residentDefinitions;
+            if (models == null || models.Length == 0 || defs == null || defs.Length == 0)
+            {
+                sb.AppendLine("[names] нет моделей/определений — сверка имён пропущена.");
+                return;
+            }
+
+            int male = 0, female = 0, neutral = 0, bad = 0, intl = 0, duplicates = 0;
+            var seen = new HashSet<string>();
+            string badSample = null, maleSample = null, femaleSample = null, neutralSample = null;
+
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var def = defs[i];
+                if (def == null || string.IsNullOrEmpty(def.displayName)) continue;
+
+                var gender = PrimumCrowdBuilder.ResolveModelGender(models[i % models.Length]);
+                switch (gender)
+                {
+                    case PrimumCrowdBuilder.NpcModelGender.Male: male++; if (maleSample == null) maleSample = def.displayName; break;
+                    case PrimumCrowdBuilder.NpcModelGender.Female: female++; if (femaleSample == null) femaleSample = def.displayName; break;
+                    default: neutral++; if (neutralSample == null) neutralSample = def.displayName; break;
+                }
+
+                if (!PrimumCrowdBuilder.NameMatchesGender(def.displayName, gender))
+                {
+                    bad++;
+                    if (badSample == null)
+                        badSample = $"{models[i % models.Length].name} → {def.displayName} (ждём {gender})";
+                }
+                if (PrimumCrowdBuilder.IsInternationalName(def.displayName)) intl++;
+                if (!seen.Add(def.displayName)) duplicates++;
+            }
+
+            sb.AppendLine($"[names] моделей: М={male} Ж={female} Child={neutral}; " +
+                          $"несоответствий полу={bad}; международных имён={intl}/{seen.Count}; дублей={duplicates}");
+            if (badSample != null) sb.AppendLine($"[names] ВНИМАНИЕ: {badSample}");
+            sb.AppendLine($"[names] примеры: М='{maleSample}' Ж='{femaleSample}' Child='{neutralSample}'");
         }
 
         private static void AuditCityCatalog(StringBuilder sb)

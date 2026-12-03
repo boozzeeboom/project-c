@@ -1309,40 +1309,10 @@ private void SubscribeLocale()
             }
         }
 
-        // T-P19: красивое имя NPC. NpcDefinition ассеты в Assets/_Project/Quests/Data/Npcs/
+        // T-P19/T-NAME01: единый резолвер имени (снапшот → локальный NPC → ассет → короткий fallback).
         private static string FormatNpcDisplayName(string npcId)
         {
-            if (string.IsNullOrEmpty(npcId)) return "?";
-
-            // В редакторе — через AssetDatabase (ассеты не в Resources, Runtime.Load не работает)
-#if UNITY_EDITOR
-            try
-            {
-                string path = "Assets/_Project/Quests/Data/Npcs/" + npcId + ".asset";
-                var def = UnityEditor.AssetDatabase.LoadAssetAtPath<ProjectC.Quests.NpcDefinition>(path);
-                if (def != null && !string.IsNullOrEmpty(def.displayName))
-                    return def.displayName;
-            }
-            catch { }
-#endif
-
-            // Runtime fallback: пытаемся загрузить через Resources (если ассеты дублированы в Resources)
-            try
-            {
-                var def = Resources.Load<ProjectC.Quests.NpcDefinition>("Data/Npcs/" + npcId);
-                if (def != null && !string.IsNullOrEmpty(def.displayName))
-                    return def.displayName;
-            }
-            catch { }
-
-            // Fallback: "npc_004" → "Npc 004"
-            var parts = npcId.Split('_');
-            for (int j = 0; j < parts.Length; j++)
-            {
-                if (parts[j].Length > 0)
-                    parts[j] = char.ToUpper(parts[j][0]) + parts[j].Substring(1);
-            }
-            return string.Join(" ", parts);
+            return ProjectC.Quests.NpcNameResolver.GetDisplayName(npcId);
         }
 
         // ============================================================

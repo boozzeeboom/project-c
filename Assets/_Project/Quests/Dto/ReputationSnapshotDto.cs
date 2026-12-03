@@ -51,6 +51,7 @@ namespace ProjectC.Quests.Dto
     {
         public NpcAttitudeEntryDto[] entries;
         public string[] knownNpcIds;  // T-KNOW: какие NPC показывать в UI
+        public string[] knownNpcNames; // T-NAME01: displayName параллельно knownNpcIds (id остаётся ключом)
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -72,6 +73,16 @@ namespace ProjectC.Quests.Dto
                 string val = knownNpcIds != null ? knownNpcIds[i] : null;
                 s.SerializeValue(ref val);
                 if (knownNpcIds != null) knownNpcIds[i] = val;
+            }
+            // T-NAME01: имена известных NPC — только для показа в UI, не для логики.
+            int nameLen = knownNpcNames?.Length ?? 0;
+            s.SerializeValue(ref nameLen);
+            if (s.IsReader) knownNpcNames = nameLen > 0 ? new string[nameLen] : null;
+            for (int i = 0; i < nameLen; i++)
+            {
+                string val = knownNpcNames != null ? knownNpcNames[i] : null;
+                s.SerializeValue(ref val);
+                if (knownNpcNames != null) knownNpcNames[i] = val;
             }
         }
     }

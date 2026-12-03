@@ -1227,19 +1227,28 @@ namespace ProjectC.Quests
             // T-KNOW: build entries + knownNpcIds filtering
             var entries = new NpcAttitudeEntryDto[allNpcIds.Count];
             using var knownLease = UnityEngine.Pool.ListPool<string>.Get(out var knownNpcList);
+            using var nameLease = UnityEngine.Pool.ListPool<string>.Get(out var knownNpcNameList);
             int index = 0;
             foreach (var npcId in allNpcIds)
             {
                 int v = w.GetNpcAttitude(clientId, npcId);
                 entries[index++] = new NpcAttitudeEntryDto { npcId = npcId, value = v };
                 if (w.IsNpcKnown(clientId, npcId))
+                {
                     knownNpcList.Add(npcId);
+                    // T-NAME01: клиенту для тоста/меню нужно имя; id остаётся ключом.
+                    var def = w.Database != null ? w.Database.GetNpc(npcId) : null;
+                    knownNpcNameList.Add(def != null && !string.IsNullOrEmpty(def.displayName)
+                        ? def.displayName
+                        : npcId);
+                }
             }
 
             return new NpcAttitudeSnapshotDto
             {
                 entries = entries,
-                knownNpcIds = knownNpcList.ToArray()
+                knownNpcIds = knownNpcList.ToArray(),
+                knownNpcNames = knownNpcNameList.ToArray()
             };
         }
 

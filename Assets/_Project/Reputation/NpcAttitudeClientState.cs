@@ -33,6 +33,7 @@ namespace ProjectC.Reputation
 
         // ============ T-KNOW: Known entities ============
         public HashSet<string> KnownNpcIds { get; private set; } = new HashSet<string>();
+        private readonly Dictionary<string, string> _knownNpcNames = new Dictionary<string, string>();
 
         // ============ Events для UI ============
         public event Action<NpcAttitudeSnapshotDto> OnNpcAttitudeUpdated;
@@ -64,10 +65,18 @@ namespace ProjectC.Reputation
 
             // T-KNOW: update known NPCs
             KnownNpcIds.Clear();
+            _knownNpcNames.Clear();
             if (snapshot.knownNpcIds != null)
             {
                 for (int i = 0; i < snapshot.knownNpcIds.Length; i++)
-                    KnownNpcIds.Add(snapshot.knownNpcIds[i]);
+                {
+                    string id = snapshot.knownNpcIds[i];
+                    if (string.IsNullOrEmpty(id)) continue;
+                    KnownNpcIds.Add(id);
+                    if (snapshot.knownNpcNames != null && i < snapshot.knownNpcNames.Length &&
+                        !string.IsNullOrEmpty(snapshot.knownNpcNames[i]))
+                        _knownNpcNames[id] = snapshot.knownNpcNames[i];
+                }
             }
 
             OnNpcAttitudeUpdated?.Invoke(snapshot);
@@ -91,6 +100,15 @@ namespace ProjectC.Reputation
                 if (entries[i].npcId == npcId) return entries[i].value;
             }
             return 0;
+        }
+
+        /// <summary>T-NAME01: имя известного NPC из последнего снапшота (id → displayName).</summary>
+        public bool TryGetKnownNpcName(string npcId, out string displayName)
+        {
+            if (!string.IsNullOrEmpty(npcId) && _knownNpcNames.TryGetValue(npcId, out displayName))
+                return true;
+            displayName = null;
+            return false;
         }
     }
 }

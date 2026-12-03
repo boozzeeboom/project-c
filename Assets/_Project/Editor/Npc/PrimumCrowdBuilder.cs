@@ -182,8 +182,69 @@ namespace ProjectC.EditorTools.Npc
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
+            // Каталог мог изменить порядок моделей — пересопоставляем имена, иначе
+            // рантайм-выбор определения по полу модели разойдётся с index % models.Length.
+            RefreshCityNames();
+
             Debug.Log($"[PrimumCrowdBuilder] Каталог города обновлён: моделей={models.Count} (без Farmer*), " +
-                      $"конфиг={ConfigPath}, личности не тронуты.");
+                      $"конфиг={ConfigPath}, имена пересопоставлены с моделями.");
+        }
+
+        /// <summary>
+        /// Переписать имена уже существующих определений под модель каждого NPC:
+        /// М-модель → мужской пул, Ж-модель → женский, Child → нейтральный.
+        /// Количество определений и сцена не меняются; GUID ассетов сохраняются.
+        /// </summary>
+        [MenuItem("Tools/Project C/NPC/Primum Crowd/1c) Refresh names (gender + multinational)", priority = 304)]
+        public static void RefreshAllNames()
+        {
+            RefreshCityNames();
+            PrimumFarmCrowdBuilder.RefreshNames();
+        }
+
+        internal static void RefreshCityNames()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(ConfigPath);
+            if (config == null)
+            {
+                Debug.LogError("[PrimumCrowdBuilder] Нет конфига " + ConfigPath + " — сначала Build T1.");
+                return;
+            }
+
+            var models = CollectModels();
+            if (models.Count == 0)
+            {
+                Debug.LogError("[PrimumCrowdBuilder] Нет моделей города — имена не обновлены.");
+                return;
+            }
+
+            var used = new HashSet<string>();
+            int changed = 0;
+            int badGender = 0;
+            var defs = config.residentDefinitions;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var def = defs[i];
+                if (def == null) continue;
+
+                var model = models[i % models.Count];
+                var gender = ResolveModelGender(model);
+                string fullName = MakeUniqueName(i, used, gender);
+                if (def.displayName != fullName)
+                {
+                    def.displayName = fullName;
+                    changed++;
+                }
+
+                if (!NameMatchesGender(def.displayName, gender)) badGender++;
+                def.greetingText = BuildGreeting(i, ResolveRole(model), def.displayName);
+                EditorUtility.SetDirty(def);
+            }
+
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[PrimumCrowdBuilder] Имена города обновлены: {defs.Length} NPC, изменено={changed}, " +
+                      $"несоответствий полу={badGender}.");
         }
 
         /// <summary>
@@ -363,15 +424,64 @@ namespace ProjectC.EditorTools.Npc
 
         // ---------------------------------------------------------------- личности
 
-        private static readonly string[] FirstNames =
+        /// <summary>
+        /// Пол модели, под который подбирается имя. Child — нейтральные (унисекс) имена:
+        /// у FarmerChildCloakScarf пол по ассету не определён, поэтому взрослые М/Ж имена ему не даём.
+        /// </summary>
+        internal enum NpcModelGender
         {
-            "Ансель", "Брайт", "Велда", "Гарм", "Дарра", "Ерш", "Ждан", "Зоря", "Ирма", "Кайл",
-            "Лена", "Мило", "Нора", "Орен", "Пётр", "Рута", "Савва", "Тихон", "Ульрих", "Фаина",
-            "Харитон", "Цвета", "Шура", "Эдвин", "Юна", "Ян", "Аглая", "Борис", "Влас", "Гордей",
-            "Дина", "Ерофей", "Женя", "Зима", "Игнат", "Ксения", "Люм", "Марк", "Наум", "Остап"
+            Male = 0,
+            Female = 1,
+            Neutral = 2
+        }
+
+        // Русские/восточноевропейские имена — база города и ферм.
+        private static readonly string[] MaleRussianFirst =
+        {
+            "Ансель", "Брайт", "Гарм", "Ерш", "Ждан", "Игнат", "Марк", "Наум", "Остап", "Пётр",
+            "Савва", "Тихон", "Фёдор", "Харитон", "Эдвин", "Ян", "Борис", "Влас", "Гордей", "Ерофей"
         };
 
-        private static readonly string[] LastNames =
+        private static readonly string[] MaleIntlFirst =
+        {
+            // Европа
+            "Джеймс", "Джон", "Томас", "Оливер", "Ганс", "Ханс", "Лукас", "Пьер", "Люк", "Маттео",
+            "Лука", "Феликс", "Оскар", "Хьюго", "Эрик", "Ларс", "Нильс", "Шон", "Кевин",
+            // Азия
+            "Хиро", "Кенджи", "Такеши", "Джун", "Вэй", "Мин", "Джэ", "Хён", "Акира", "Рен", "Кай",
+            // Ближний Восток и Латинская Америка
+            "Ахмед", "Омар", "Юсуф", "Рашид", "Карим", "Самир", "Фарид", "Амир",
+            "Диего", "Карлос", "Хуан", "Мигель", "Андрес"
+        };
+
+        private static readonly string[] FemaleRussianFirst =
+        {
+            "Велда", "Дарра", "Зоря", "Ирма", "Лена", "Нора", "Рута", "Фаина", "Цвета", "Шура",
+            "Юна", "Аглая", "Дина", "Ксения", "Люм", "Аня", "Вера", "Даша", "Женя", "Зина",
+            "Инна", "Лада", "Мила", "Надя", "Оля", "Полина", "Рада", "Света", "Тамара", "Ульяна"
+        };
+
+        private static readonly string[] FemaleIntlFirst =
+        {
+            // Европа
+            "Анна", "Мария", "Эмилия", "Софи", "Клэр", "Элен", "Джулия", "Изабелла", "Роза", "Ханна",
+            "Ингрид", "Эльза", "Мадлен", "Шарлотта", "Оливия", "Эмма", "Хельга",
+            // Азия
+            "Сакура", "Юки", "Ая", "Мэй", "Лин", "Су", "Чжи", "Мина", "Хана", "Рин",
+            "Сэй", "Мэйлин", "Хуа", "Ким",
+            // Ближний Восток и Латинская Америка
+            "Амира", "Лейла", "Захра", "Нурия", "Ясмин", "Сара", "Фатима", "Мариам",
+            "Лусия", "Кармен", "Ана", "Паула", "Валентина"
+        };
+
+        private static readonly string[] NeutralFirst =
+        {
+            "Ким", "Али", "Саша", "Женя", "Мика", "Рин", "Лин", "Сэм", "Алекс", "Кай",
+            "Нори", "Асука", "Мин", "Чжи", "Юки"
+        };
+
+        // Русские фамилии в мужской и женской форме: имя не должно спорить с моделью.
+        private static readonly string[] MaleRussianLast =
         {
             "Медников", "Кузнецов", "Плотвин", "Соляной", "Ветров", "Каменев", "Гвоздёв", "Рудный",
             "Смолин", "Часовой", "Лаптев", "Оружейников", "Полев", "Ключников", "Бархатов", "Яровой",
@@ -379,6 +489,39 @@ namespace ProjectC.EditorTools.Npc
             "Ткачёв", "Литейщиков", "Хмурый", "Тихий", "Быстров", "Дальний", "Заречный", "Осенев",
             "Ковров", "Ситников", "Мохов", "Гранитов", "Кремнёв", "Ясный", "Полозов", "Воронов", "Сивер"
         };
+
+        private static readonly string[] FemaleRussianLast =
+        {
+            "Медникова", "Кузнецова", "Плотвина", "Соляная", "Ветрова", "Каменева", "Гвоздёва", "Рудная",
+            "Смолина", "Часовая", "Лаптева", "Оружейникова", "Полева", "Ключникова", "Бархатова", "Яровая",
+            "Стрельцова", "Корабельщикова", "Рощина", "Ступина", "Кожевникова", "Мельникова", "Печникова",
+            "Ткачёва", "Литейщикова", "Хмурая", "Тихая", "Быстрова", "Дальняя", "Заречная", "Осенева",
+            "Коврова", "Ситникова", "Мохова", "Гранитова", "Кремнёва", "Ясная", "Полозова", "Воронова", "Сивер"
+        };
+
+        // Международные фамилии — общие для мужчин и женщин (Ким, Браун, Танака…).
+        private static readonly string[] IntlLast =
+        {
+            "Браун", "Смит", "Джонс", "Миллер", "Шмидт", "Мюллер", "Дюпон", "Моро", "Росси", "Феррари",
+            "Гарсия", "Лопес", "Мартинес", "Сильва", "Сантос", "Ортега", "Кастро", "Моралес", "Ромеро",
+            "Окада", "Танака", "Сато", "Сузуки", "Ямамото", "Ким", "Ли", "Пак", "Чен", "Ван", "Чжун",
+            "Нгуен", "Тран", "Фам", "Хан", "Хаким", "Наср", "Хаддад", "Ибрагим",
+            "Новак", "Коваль", "Зелински", "Хорват", "Петров", "Георгиу", "Пападопулос"
+        };
+
+        private static readonly string[] MaleFirstNames = Concat(MaleRussianFirst, MaleIntlFirst);
+        private static readonly string[] FemaleFirstNames = Concat(FemaleRussianFirst, FemaleIntlFirst);
+        private static readonly string[] MaleLastNames = Concat(MaleRussianLast, IntlLast);
+        private static readonly string[] FemaleLastNames = Concat(FemaleRussianLast, IntlLast);
+        private static readonly string[] NeutralLastNames = IntlLast;
+
+        private static string[] Concat(string[] a, string[] b)
+        {
+            var result = new string[a.Length + b.Length];
+            a.CopyTo(result, 0);
+            b.CopyTo(result, a.Length);
+            return result;
+        }
 
         private static readonly Dictionary<string, string[]> RoleObservations = new Dictionary<string, string[]>
         {
@@ -486,8 +629,10 @@ namespace ProjectC.EditorTools.Npc
             for (int i = 0; i < count; i++)
             {
                 string npcId = $"primum_crowd_{i + 1:D4}";
-                string role = ResolveRole(models[i % models.Count]);
-                string fullName = MakeUniqueName(i, usedNames);
+                var model = models[i % models.Count];
+                string role = ResolveRole(model);
+                var gender = ResolveModelGender(model);
+                string fullName = MakeUniqueName(i, usedNames, gender);
                 string greeting = BuildGreeting(i, role, fullName);
 
                 if (!existing.TryGetValue(npcId, out var def) || def == null)
@@ -515,16 +660,80 @@ namespace ProjectC.EditorTools.Npc
             return result;
         }
 
-        internal static string MakeUniqueName(int index, HashSet<string> used)
+        /// <summary>
+        /// Пол модели по имени файла. Проверяем Female раньше Male: в строке "Female" есть подстрока "male".
+        /// </summary>
+        internal static NpcModelGender ResolveModelGender(GameObject model)
         {
+            switch (PrimumNpcModelGenderUtil.Resolve(model))
+            {
+                case PrimumNpcModelGender.Male: return NpcModelGender.Male;
+                case PrimumNpcModelGender.Female: return NpcModelGender.Female;
+                default: return NpcModelGender.Neutral;
+            }
+        }
+
+        internal static string MakeUniqueName(int index, HashSet<string> used, NpcModelGender gender)
+        {
+            var firstNames = GetFirstNamePool(gender);
+            var lastNames = GetLastNamePool(gender);
+            // Разные смещения у полов, чтобы соседние индексы не шли строем по одному пулу.
+            int offset = gender switch
+            {
+                NpcModelGender.Male => 0,
+                NpcModelGender.Female => 137,
+                _ => 271
+            };
+
             for (int step = 0; step < 4000; step++)
             {
-                string first = FirstNames[(index + step) % FirstNames.Length];
-                string last = LastNames[(index * 7 + step * 3 + index / FirstNames.Length) % LastNames.Length];
+                string first = firstNames[(index + step + offset) % firstNames.Length];
+                string last = lastNames[(index * 7 + step * 3 + index / firstNames.Length + offset) % lastNames.Length];
                 string full = first + " " + last;
                 if (used.Add(full)) return full;
             }
             return "Житель " + (index + 1);
+        }
+
+        internal static bool NameMatchesGender(string fullName, NpcModelGender gender)
+        {
+            if (string.IsNullOrEmpty(fullName)) return false;
+            int space = fullName.IndexOf(' ');
+            string first = space > 0 ? fullName.Substring(0, space) : fullName;
+            return Array.IndexOf(GetFirstNamePool(gender), first) >= 0;
+        }
+
+        internal static bool IsInternationalName(string fullName)
+        {
+            if (string.IsNullOrEmpty(fullName)) return false;
+            var parts = fullName.Split(' ');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (Array.IndexOf(MaleIntlFirst, parts[i]) >= 0) return true;
+                if (Array.IndexOf(FemaleIntlFirst, parts[i]) >= 0) return true;
+                if (Array.IndexOf(IntlLast, parts[i]) >= 0) return true;
+            }
+            return false;
+        }
+
+        private static string[] GetFirstNamePool(NpcModelGender gender)
+        {
+            switch (gender)
+            {
+                case NpcModelGender.Male: return MaleFirstNames;
+                case NpcModelGender.Female: return FemaleFirstNames;
+                default: return NeutralFirst;
+            }
+        }
+
+        private static string[] GetLastNamePool(NpcModelGender gender)
+        {
+            switch (gender)
+            {
+                case NpcModelGender.Male: return MaleLastNames;
+                case NpcModelGender.Female: return FemaleLastNames;
+                default: return NeutralLastNames;
+            }
         }
 
         private static string BuildGreeting(int index, string role, string fullName)

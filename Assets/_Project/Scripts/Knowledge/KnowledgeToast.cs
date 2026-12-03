@@ -213,7 +213,7 @@ namespace ProjectC.Knowledge
             var state = NpcAttitudeClientState.Instance;
             if (state == null) return;
             var current = state.KnownNpcIds ?? new HashSet<string>();
-            DiffAndToast("NPC", _prevKnownNpcs, current, GetNpcDisplayName);
+            DiffAndToast(Loc.Get("ui.knowledge.category_npc", "NPC"), _prevKnownNpcs, current, GetNpcDisplayName);
             _prevKnownNpcs = new HashSet<string>(current);
         }
 
@@ -300,6 +300,6 @@ namespace ProjectC.Knowledge
             return factionIdByte.ToString();
         }
 
-        private string GetNpcDisplayName(string npcId) => npcId;
+        private string GetNpcDisplayName(string npcId) => ProjectC.Quests.NpcNameResolver.GetDisplayName(npcId);
     }
 }

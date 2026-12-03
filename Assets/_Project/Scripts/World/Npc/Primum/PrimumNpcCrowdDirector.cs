@@ -323,6 +323,15 @@ namespace ProjectC.World.NpcPrimum
             var catalog = config.modelCatalog;
             var defs = config.residentDefinitions;
 
+            // T-NAME01: определения делим по полу модели. Иначе при target > defs.Length
+            // (город: 10000 NPC на 100 определений, модели чередуются каждые 6) мужское имя
+            // попадало на женскую модель и наоборот.
+            var maleDefs = new List<NpcDefinition>();
+            var femaleDefs = new List<NpcDefinition>();
+            var neutralDefs = new List<NpcDefinition>();
+            BuildDefinitionGenderBuckets(defs, catalog, maleDefs, femaleDefs, neutralDefs);
+            int maleDefCursor = 0, femaleDefCursor = 0, neutralDefCursor = 0;
+
             // На больших тирах решения принимаем реже: 800 тиков/с суммарно — уже предел кадра.
             float intervalScale = Mathf.Clamp(target / TicksPerSecondTarget, 1f, 4f);
             float spawnBudget = Mathf.Max(0.5f, spawnBudgetMs);
@@ -358,7 +367,9 @@ namespace ProjectC.World.NpcPrimum
                     consecutiveFails = 0;
 
                     var model = (catalog != null && catalog.Length > 0) ? catalog[spawned % catalog.Length] : null;
-                    var definition = (defs != null && defs.Length > 0) ? defs[spawned % defs.Length] : null;
+                    var definition = PickDefinitionForModel(model, defs, spawned,
+                        maleDefs, femaleDefs, neutralDefs,
+                        ref maleDefCursor, ref femaleDefCursor, ref neutralDefCursor);
                     var controller = ResolveController(model);
 
                     var go = Instantiate(config.npcTemplate, EnsureContainer(zoneId), false);
@@ -485,6 +496,72 @@ namespace ProjectC.World.NpcPrimum
             return female || !n.Contains("Male")
                 ? (config.animatorControllerFemale != null ? config.animatorControllerFemale : config.animatorControllerMale)
                 : (config.animatorControllerMale != null ? config.animatorControllerMale : config.animatorControllerFemale);
+        }
+
+        /// <summary>
+        /// T-NAME01: раскладывает определения по полу модели, под которую они генерировались
+        /// (инвариант генератора: defs[i] ↔ catalog[i % catalog.Length]).
+        /// </summary>
+        private static void BuildDefinitionGenderBuckets(
+            NpcDefinition[] defs, GameObject[] catalog,
+            List<NpcDefinition> male, List<NpcDefinition> female, List<NpcDefinition> neutral)
+        {
+            if (defs == null) return;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var def = defs[i];
+                if (def == null) continue;
+
+                var model = catalog != null && catalog.Length > 0 ? catalog[i % catalog.Length] : null;
+                switch (PrimumNpcModelGenderUtil.Resolve(model))
+                {
+                    case PrimumNpcModelGender.Male:
+                        male.Add(def);
+                        break;
+                    case PrimumNpcModelGender.Female:
+                        female.Add(def);
+                        break;
+                    default:
+                        neutral.Add(def);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// T-NAME01: выдаёт определение того же пола, что и модель. Курсоры на пол циклически
+        /// проходят весь пул, поэтому имя не залипает на первых определениях.
+        /// </summary>
+        private static NpcDefinition PickDefinitionForModel(
+            GameObject model, NpcDefinition[] defs, int spawned,
+            List<NpcDefinition> male, List<NpcDefinition> female, List<NpcDefinition> neutral,
+            ref int maleCursor, ref int femaleCursor, ref int neutralCursor)
+        {
+            NpcDefinition definition = null;
+            switch (PrimumNpcModelGenderUtil.Resolve(model))
+            {
+                case PrimumNpcModelGender.Male:
+                    definition = PickFromBucket(male, ref maleCursor);
+                    break;
+                case PrimumNpcModelGender.Female:
+                    definition = PickFromBucket(female, ref femaleCursor);
+                    break;
+                default:
+                    definition = PickFromBucket(neutral, ref neutralCursor);
+                    break;
+            }
+
+            // Фолбэк только для конфига без каталога/разбивки — иначе пол уже гарантирован.
+            if (definition == null && defs != null && defs.Length > 0)
+                definition = defs[spawned % defs.Length];
+            return definition;
+        }
+
+        private static NpcDefinition PickFromBucket(List<NpcDefinition> bucket, ref int cursor)
+        {
+            if (bucket == null || bucket.Count == 0) return null;
+            if (cursor >= bucket.Count) cursor = 0;
+            return bucket[cursor++];
         }
 
         private bool TrySampleHouse(Vector3 worldCenter, out Vector3 position)

@@ -84,7 +84,7 @@ namespace ProjectC.EditorTools.Npc
             }
 
             int total = TotalTarget;
-            var definitions = CreateDefinitions(total);
+            var definitions = CreateDefinitions(total, models);
 
             var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(ConfigPath);
             if (config == null)
@@ -251,7 +251,7 @@ namespace ProjectC.EditorTools.Npc
             "{0}. Здесь все свои, чужих почти не бывает."
         };
 
-        private static List<NpcDefinition> CreateDefinitions(int count)
+        private static List<NpcDefinition> CreateDefinitions(int count, List<GameObject> models)
         {
             var result = new List<NpcDefinition>(count);
             var usedNames = new HashSet<string>();
@@ -271,7 +271,9 @@ namespace ProjectC.EditorTools.Npc
                 for (int i = 0; i < zone.Target; i++, index++)
                 {
                     string npcId = $"primum_{zone.Id}_{i + 1:D3}";
-                    string fullName = PrimumCrowdBuilder.MakeUniqueName(index + 5000, usedNames);
+                    var model = models[index % models.Count];
+                    var gender = PrimumCrowdBuilder.ResolveModelGender(model);
+                    string fullName = PrimumCrowdBuilder.MakeUniqueName(index + 5000, usedNames, gender);
                     string greeting = BuildGreeting(index, fullName);
 
                     if (!existing.TryGetValue(npcId, out var def) || def == null)
@@ -298,6 +300,54 @@ namespace ProjectC.EditorTools.Npc
 
             AssetDatabase.SaveAssets();
             return result;
+        }
+
+        /// <summary>
+        /// Переписать имена существующих фермерских определений под модель каждого NPC.
+        /// Количество определений и сцена не меняются; GUID ассетов сохраняются.
+        /// </summary>
+        internal static void RefreshNames()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(ConfigPath);
+            if (config == null)
+            {
+                Debug.LogError("[PrimumFarmCrowdBuilder] Нет конфига " + ConfigPath + " — сначала пункт 1) Build.");
+                return;
+            }
+
+            var models = config.modelCatalog;
+            if (models == null || models.Length == 0)
+            {
+                Debug.LogError("[PrimumFarmCrowdBuilder] В конфиге нет каталога моделей — имена не обновлены.");
+                return;
+            }
+
+            var used = new HashSet<string>();
+            int changed = 0;
+            int badGender = 0;
+            var defs = config.residentDefinitions;
+            for (int i = 0; i < defs.Length; i++)
+            {
+                var def = defs[i];
+                if (def == null) continue;
+
+                var gender = PrimumCrowdBuilder.ResolveModelGender(models[i % models.Length]);
+                string fullName = PrimumCrowdBuilder.MakeUniqueName(i + 5000, used, gender);
+                if (def.displayName != fullName)
+                {
+                    def.displayName = fullName;
+                    changed++;
+                }
+
+                if (!PrimumCrowdBuilder.NameMatchesGender(def.displayName, gender)) badGender++;
+                def.greetingText = BuildGreeting(i, def.displayName);
+                EditorUtility.SetDirty(def);
+            }
+
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[PrimumFarmCrowdBuilder] Имена ферм обновлены: {defs.Length} NPC, изменено={changed}, " +
+                      $"несоответствий полу={badGender}.");
         }
 
         private static string BuildGreeting(int index, string fullName)

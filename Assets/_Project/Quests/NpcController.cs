@@ -64,6 +64,7 @@ namespace ProjectC.Quests
             definition = def;
             if (label != null) nameLabel = label;
             if (!string.IsNullOrEmpty(NpcId)) Registry[NpcId] = this;
+            if (def != null) NpcNameResolver.Register(def.npcId, def.displayName);
             if (nameLabel != null && def != null)
             {
                 nameLabel.text = def.displayName;
@@ -121,6 +122,7 @@ namespace ProjectC.Quests
         {
             if (!string.IsNullOrEmpty(NpcId))
                 Registry[NpcId] = this;
+            if (definition != null) NpcNameResolver.Register(definition.npcId, definition.displayName);
         }
 
         private void OnDisable()

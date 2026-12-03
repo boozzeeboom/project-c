@@ -345,15 +345,17 @@ namespace ProjectC.Ship
             {
                 if (zone == ModuleMountZone.FrontRoof)
                 {
-                    // На крыше (модуль связи): капсула стоит вертикально, нижний торец на обшивке крыши
-                    capsuleTransform.localPosition = new Vector3(0f, 0.85f, 0f);
+                    // На крыше (модуль связи): капсула стоит вертикально, нижний торец ровно в оригине
+                    // (оригин визуала T-MOD07 лежит на поверхности крепления крыши)
+                    capsuleTransform.localPosition = new Vector3(0f, 1f, 0f);
                     capsuleTransform.localRotation = Quaternion.identity;
                     capsuleTransform.localScale = Vector3.one;
                 }
                 else
                 {
-                    // На днище: капсула лежит горизонтально вдоль оси Z корабля (обтекаемая подфюзеляжная гондола)
-                    capsuleTransform.localPosition = Vector3.zero;
+                    // На днище: капсула лежит горизонтально вдоль оси Z корабля (обтекаемая подфюзеляжная гондола),
+                    // её верхняя точка — в оригине на поверхности днища
+                    capsuleTransform.localPosition = new Vector3(0f, -0.5f, 0f);
                     capsuleTransform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                     capsuleTransform.localScale = new Vector3(1f, 0.55f, 1f);
                 }

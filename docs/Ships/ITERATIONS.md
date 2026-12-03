@@ -607,3 +607,18 @@ ShipDamageConfig, ShipCollisionDamageConfig, RepairManager, ShipCargoConsole, Sh
 **Документация:** `docs/Ships/Modul_system/04_CODE_REVIEW_AND_TIERS_DESIGN.md`.
 
 **Проверка:** Console → 0 errors (`ShipModuleCatalog` инициализирован на 49 модулей, синхронизированы 24 префаба кораблей). Play Mode — за пользователем.
+
+---
+
+## Итерация от 2026-12-03 (T-MOD07)
+
+**Задача:** low-poly визуалы для всех 49 модулей корабля — генерация в Blender MCP, склейка по материалам, корректный импорт в Unity, назначение процедурных `M_PC_*` и привязка префабов к `ShipModule`.
+
+**Сделано:**
+1. `Tools/Blender/ShipModules/build_ship_modules.py` — 49 моделей (по одному мешу на модуль, один сабмеш на материал), оригин = поверхность крепления; экспорт FBX.
+2. `Assets/_Project/Editor/Ships/ShipModuleLowPolyImporter.cs` — импортёр: метры 1:1 (`useFileScale=true`, `globalScale=1`, `bakeAxisConversion=false`), без камер/света/анимации/сжатия, ремап материалов FBX по имени на палитру `M_PC_*`, сборка префабов `Assets/_Project/Prefabs/Ships/Modules/<MODULE_ID>.prefab`, привязка к `ShipModule.visualPrefab`.
+3. Конвенция посадки: оригин визуала ставится на внешнюю поверхность HULL с утапливанием 2 см + 3% авто-масштаба (`ShipHullVisualScanner`); отладочная капсула сдвинута соответственно. Слоты всех 20 кораблей пере-спекены.
+
+**Документация:** `docs/dev/T-MOD07_MODULE_VISUALS_DESIGN.md`, `docs/Ships/customisation/04_MODULE_LOWPOLY_REPORT.md`, раздел 8 в `docs/Ships/Modul_system/01_ARCHITECTURE.md`.
+
+**Проверка:** 49/49 префабов, 0 проблем по материалам/ориентации/мешам; Console → 0 errors. Play Mode — за пользователем.

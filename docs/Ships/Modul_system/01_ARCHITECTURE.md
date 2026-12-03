@@ -150,4 +150,18 @@ Fallback: `KeyRodInstanceWorld.GetInstancesForPlayer(clientId)`.
 
 ---
 
+## 8. Low-poly визуалы всех модулей (T-MOD07)
+
+Все 49 `ShipModule` получили собственные низкополигональные префабы, собранные по единому пайплайну:
+
+1. **Генерация в Blender:** `Tools/Blender/ShipModules/build_ship_modules.py` строит по одному мешу на модуль; геометрия склеена по материалам — ровно один сабмеш на используемый материал палитры `M_PC_*`. Модели семейств `LIFT/PITCH/YAW/ROLL/THRUST/CARGO/COMM/ALT_*/MEZIY/SPEC/ENGINE`.
+2. **Оригин = поверхность крепления:** днищевые модули растут от `Z=0` вниз, крышевые (`COMM`, `ALT_UPPER`) — вверх. В Unity это соответствует оригину на обшивке и геометрии в `−Y` (днище) или `+Y` (крыша).
+3. **Импорт:** `Assets/_Project/Editor/Ships/ShipModuleLowPolyImporter.cs` (меню `ProjectC/Ships/Module Visuals (L1)/3. …`) ставит метры 1:1 (`useFileScale=true`, `globalScale=1`, `bakeAxisConversion=false`), отключает камеры/свет/анимацию/сжатие и ремапит материалы FBX по имени на существующие процедурные `M_PC_*` (`SearchAndRemapMaterials`). Коллайдеры в префабы не попадают.
+4. **Префабы:** `Assets/_Project/Prefabs/Ships/Modules/<MODULE_ID>.prefab` — чистый корень в оригине + дочерний инстанс модели с импортной ориентацией/масштабом. Префаб привязывается к `ShipModule.visualPrefab`, ручные офсеты сбрасываются, `preferredMountZone` выставляется по типу (`BottomHull` / `FrontRoof` / `Stern`).
+5. **Точка крепления на HULL:** `ShipHullVisualScanner` теперь утапливает в обшивку сам оригин (2 см + 3% авто-масштаба), а не центр капсулы — визуал плотно садится на днище/крышу при любом размере корабля.
+
+Отчёт с трисчётчиками, габаритами и списком материалов по каждому модулю: `docs/Ships/customisation/04_MODULE_LOWPOLY_REPORT.md`. Технические детали калибровки осей — `docs/dev/T-MOD07_MODULE_VISUALS_DESIGN.md`.
+
+---
+
 *Документация ведётся агентом Aura. 2026-07-19*

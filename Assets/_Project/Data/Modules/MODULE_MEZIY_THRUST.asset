@@ -56,7 +56,7 @@ MonoBehaviour:
   meziyForce: 1200
   meziyTurnRateDegPerSecond: 12
   meziyFuelCost: 4
-  visualPrefab: {fileID: 0}
+  visualPrefab: {fileID: 2776533670810036712, guid: 6de149a5d3a7b6842a9f51d3a93df410, type: 3}
   visualSocketPath: 
   attachPositionOffset: {x: 0, y: 0, z: 0}
   attachRotationOffset: {x: 0, y: 0, z: 0}

@@ -125,8 +125,14 @@ namespace ProjectC.Ship
         public const float DefaultMinAutoScale = 0.35f;
         public const float DefaultMaxAutoScale = 5.50f;
 
-        /// <summary>Доля погружения визуала в обшивку (чтобы модуль плотно сидел на HULL, а не висел в воздухе).</summary>
-        private const float SurfaceEmbedFraction = 0.25f;
+        /// <summary>
+        /// Минимальное утапливание точки крепления в обшивку, м. Оригин визуала модуля — на поверхности
+        /// крепления (T-MOD07), геометрия растёт от оригина от днища/крыши, поэтому утапливаем сам оригин.
+        /// </summary>
+        private const float SurfaceEmbedMetersMin = 0.02f;
+
+        /// <summary>Дополнительное утапливание на единицу автомасштаба визуала, м.</summary>
+        private const float SurfaceEmbedPerScale = 0.03f;
 
         /// <summary>Максимум сэмплов вершин с одного крупного меша при профилировании кривизны днища/крыши.</summary>
         private const int MaxVerticesPerMeshSample = 2500;
@@ -484,8 +490,9 @@ namespace ProjectC.Ship
                 float targetX = sliceCenterX + normX * sliceHalfW;
 
                 float topY = SampleTopSurfaceY(in profile, targetX, targetZ);
-                // Слегка утапливаем основание антенны в крышу, чтобы не было щели на наклонных листах
-                float roofY = topY - (visualScaleMeters * 0.08f);
+                // Оригин визуала — на поверхности крепления: слегка утапливаем его в крышу,
+                // чтобы не было щели на наклонных листах (T-MOD07).
+                float roofY = topY - Mathf.Max(SurfaceEmbedMetersMin, visualScaleMeters * SurfaceEmbedPerScale);
                 return new Vector3(targetX, roofY, targetZ);
             }
 
@@ -510,9 +517,9 @@ namespace ProjectC.Ship
             float xMeters = centerXAtZ + bottomNormX * halfWAtZ;
 
             float bottomY = SampleBottomSurfaceY(in profile, xMeters, zMeters);
-            // Прижимаем модуль к днищу снаружи: верхняя кромка капсулы слегка утоплена в обшивку днища
-            float radiusMeters = Mathf.Max(0.12f, visualScaleMeters * 0.22f);
-            float yMeters = bottomY - radiusMeters * (1f - SurfaceEmbedFraction);
+            // Оригин визуала — на поверхности крепления: слегка утапливаем его в обшивку днища,
+            // геометрия модуля растёт вниз от оригинала (T-MOD07).
+            float yMeters = bottomY + Mathf.Max(SurfaceEmbedMetersMin, visualScaleMeters * SurfaceEmbedPerScale);
 
             return new Vector3(xMeters, yMeters, zMeters);
         }

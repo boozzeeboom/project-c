@@ -1,0 +1,1233 @@
+{
+  "modules": {
+    "MODULE_LIFT_ENH": {
+      "family": "lift",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 228,
+      "bounds_blender_min": [
+        -0.23000000417232513,
+        -0.20000000298023224,
+        -0.35199999809265137
+      ],
+      "bounds_blender_max": [
+        0.23000000417232513,
+        0.20000000298023224,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_LIFT_ENH.fbx"
+    },
+    "MODULE_LIFT_T2": {
+      "family": "lift",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 328,
+      "bounds_blender_min": [
+        -0.23000000417232513,
+        -0.20000000298023224,
+        -0.35199999809265137
+      ],
+      "bounds_blender_max": [
+        0.23000000417232513,
+        0.20000000298023224,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_LIFT_T2.fbx"
+    },
+    "MODULE_LIFT_T3": {
+      "family": "lift",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 376,
+      "bounds_blender_min": [
+        -0.23000000417232513,
+        -0.20000000298023224,
+        -0.35199999809265137
+      ],
+      "bounds_blender_max": [
+        0.23000000417232513,
+        0.20000000298023224,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_LIFT_T3.fbx"
+    },
+    "MODULE_LIFT_T4": {
+      "family": "lift",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Cool",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 440,
+      "bounds_blender_min": [
+        -0.24500000476837158,
+        -0.23300884664058685,
+        -0.35199999809265137
+      ],
+      "bounds_blender_max": [
+        0.24500000476837158,
+        0.23300884664058685,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_LIFT_T4.fbx"
+    },
+    "MODULE_PITCH_ENH": {
+      "family": "pitch",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Plastic_Blue"
+      ],
+      "triangles": 216,
+      "bounds_blender_min": [
+        -0.22499999403953552,
+        -0.18000000715255737,
+        -0.4699999988079071
+      ],
+      "bounds_blender_max": [
+        0.22499999403953552,
+        0.18000000715255737,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_PITCH_ENH.fbx"
+    },
+    "MODULE_PITCH_T2": {
+      "family": "pitch",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool",
+        "M_PC_Plastic_Blue"
+      ],
+      "triangles": 256,
+      "bounds_blender_min": [
+        -0.22499999403953552,
+        -0.18000000715255737,
+        -0.4830000102519989
+      ],
+      "bounds_blender_max": [
+        0.22499999403953552,
+        0.18000000715255737,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_PITCH_T2.fbx"
+    },
+    "MODULE_PITCH_T3": {
+      "family": "pitch",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool",
+        "M_PC_Plastic_Blue"
+      ],
+      "triangles": 376,
+      "bounds_blender_min": [
+        -0.22499999403953552,
+        -0.21799999475479126,
+        -0.4830000102519989
+      ],
+      "bounds_blender_max": [
+        0.22499999403953552,
+        0.21799999475479126,
+        0.11800000071525574
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_PITCH_T3.fbx"
+    },
+    "MODULE_PITCH_T4": {
+      "family": "pitch",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool",
+        "M_PC_Plastic_Blue"
+      ],
+      "triangles": 428,
+      "bounds_blender_min": [
+        -0.22499999403953552,
+        -0.21799999475479126,
+        -0.4830000102519989
+      ],
+      "bounds_blender_max": [
+        0.22499999403953552,
+        0.21799999475479126,
+        0.11800000071525574
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_PITCH_T4.fbx"
+    },
+    "MODULE_YAW_ENH": {
+      "family": "yaw",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 152,
+      "bounds_blender_min": [
+        -0.17399999499320984,
+        -0.2199999988079071,
+        -0.4311826527118683
+      ],
+      "bounds_blender_max": [
+        0.17399999499320984,
+        0.41583749651908875,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_YAW_ENH.fbx"
+    },
+    "MODULE_YAW_T2": {
+      "family": "yaw",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 176,
+      "bounds_blender_min": [
+        -0.18826104700565338,
+        -0.2199999988079071,
+        -0.4311826527118683
+      ],
+      "bounds_blender_max": [
+        0.18826104700565338,
+        0.41583749651908875,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_YAW_T2.fbx"
+    },
+    "MODULE_YAW_T3": {
+      "family": "yaw",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 200,
+      "bounds_blender_min": [
+        -0.18826104700565338,
+        -0.2199999988079071,
+        -0.4311826527118683
+      ],
+      "bounds_blender_max": [
+        0.18826104700565338,
+        0.41583749651908875,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_YAW_T3.fbx"
+    },
+    "MODULE_YAW_T4": {
+      "family": "yaw",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Red",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 236,
+      "bounds_blender_min": [
+        -0.18826104700565338,
+        -0.2199999988079071,
+        -0.4311826527118683
+      ],
+      "bounds_blender_max": [
+        0.18826104700565338,
+        0.41583749651908875,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_YAW_T4.fbx"
+    },
+    "MODULE_ROLL_T1": {
+      "family": "roll",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark"
+      ],
+      "triangles": 344,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.25,
+        -0.5085992813110352
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.25,
+        0.1485992670059204
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ROLL_T1.fbx"
+    },
+    "MODULE_ROLL": {
+      "family": "roll",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark"
+      ],
+      "triangles": 384,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.25,
+        -0.5085992813110352
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.25,
+        0.1485992670059204
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ROLL.fbx"
+    },
+    "MODULE_ROLL_T3": {
+      "family": "roll",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark"
+      ],
+      "triangles": 408,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.25,
+        -0.5085992813110352
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.25,
+        0.1485992670059204
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ROLL_T3.fbx"
+    },
+    "MODULE_ROLL_T4": {
+      "family": "roll",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 480,
+      "bounds_blender_min": [
+        -0.24500000476837158,
+        -0.25,
+        -0.5085992813110352
+      ],
+      "bounds_blender_max": [
+        0.24500000476837158,
+        0.25,
+        0.1485992670059204
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ROLL_T4.fbx"
+    },
+    "MODULE_THRUST_T1": {
+      "family": "thrust",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 396,
+      "bounds_blender_min": [
+        -0.18000000715255737,
+        -0.5099999904632568,
+        -0.32167962193489075
+      ],
+      "bounds_blender_max": [
+        0.18000000715255737,
+        0.5109999775886536,
+        0.0016796077834442258
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_THRUST_T1.fbx"
+    },
+    "MODULE_THRUST_T2": {
+      "family": "thrust",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 460,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.5099999904632568,
+        -0.32167962193489075
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.5109999775886536,
+        0.0016796077834442258
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_THRUST_T2.fbx"
+    },
+    "MODULE_THRUST_T3": {
+      "family": "thrust",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 524,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.5099999904632568,
+        -0.32167962193489075
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.5109999775886536,
+        0.0016796077834442258
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_THRUST_T3.fbx"
+    },
+    "MODULE_THRUST_T4": {
+      "family": "thrust",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 568,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.5099999904632568,
+        -0.32167962193489075
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.5450000166893005,
+        0.0016796077834442258
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_THRUST_T4.fbx"
+    },
+    "MODULE_CARGO_T1": {
+      "family": "cargo",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Plastic_Rubber"
+      ],
+      "triangles": 144,
+      "bounds_blender_min": [
+        -0.27000001072883606,
+        -0.375,
+        -0.4099999964237213
+      ],
+      "bounds_blender_max": [
+        0.27000001072883606,
+        0.3700000047683716,
+        -0.019999999552965164
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_CARGO_T1.fbx"
+    },
+    "MODULE_CARGO_T2": {
+      "family": "cargo",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Plastic_Rubber"
+      ],
+      "triangles": 168,
+      "bounds_blender_min": [
+        -0.44999998807907104,
+        -0.375,
+        -0.4099999964237213
+      ],
+      "bounds_blender_max": [
+        0.44999998807907104,
+        0.3700000047683716,
+        -0.019999999552965164
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_CARGO_T2.fbx"
+    },
+    "MODULE_CARGO_T3": {
+      "family": "cargo",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Plastic_Rubber"
+      ],
+      "triangles": 204,
+      "bounds_blender_min": [
+        -0.44999998807907104,
+        -0.375,
+        -0.41499999165534973
+      ],
+      "bounds_blender_max": [
+        0.44999998807907104,
+        0.3700000047683716,
+        0.009999999776482582
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_CARGO_T3.fbx"
+    },
+    "MODULE_CARGO_T4": {
+      "family": "cargo",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red",
+        "M_PC_Plastic_Rubber"
+      ],
+      "triangles": 240,
+      "bounds_blender_min": [
+        -0.44999998807907104,
+        -0.375,
+        -0.41499999165534973
+      ],
+      "bounds_blender_max": [
+        0.44999998807907104,
+        0.3700000047683716,
+        0.009999999776482582
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_CARGO_T4.fbx"
+    },
+    "MODULE_COMM_RANGE_T1": {
+      "family": "comm",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 300,
+      "bounds_blender_min": [
+        -0.17000000178813934,
+        -0.17000000178813934,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.17000000178813934,
+        0.17000000178813934,
+        0.75
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_COMM_RANGE_T1.fbx"
+    },
+    "MODULE_COMM_RANGE_T2": {
+      "family": "comm",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 320,
+      "bounds_blender_min": [
+        -0.17000000178813934,
+        -0.17000000178813934,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.17000000178813934,
+        0.17000000178813934,
+        0.8899999856948853
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_COMM_RANGE_T2.fbx"
+    },
+    "MODULE_COMM_RANGE_T3": {
+      "family": "comm",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 348,
+      "bounds_blender_min": [
+        -0.17000000178813934,
+        -0.17000000178813934,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.17000000178813934,
+        0.17000000178813934,
+        0.9399999976158142
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_COMM_RANGE_T3.fbx"
+    },
+    "MODULE_COMM_RANGE_T4": {
+      "family": "comm",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 380,
+      "bounds_blender_min": [
+        -0.23999999463558197,
+        -0.23999999463558197,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.23999999463558197,
+        0.23999999463558197,
+        0.8799999952316284
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_COMM_RANGE_T4.fbx"
+    },
+    "MODULE_ALT_LOWER_900": {
+      "family": "alt_lower",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green"
+      ],
+      "triangles": 212,
+      "bounds_blender_min": [
+        -0.27983346581459045,
+        -0.29499998688697815,
+        -0.3400000035762787
+      ],
+      "bounds_blender_max": [
+        0.27983346581459045,
+        0.2800000011920929,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_LOWER_900.fbx"
+    },
+    "MODULE_ALT_LOWER_600": {
+      "family": "alt_lower",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green"
+      ],
+      "triangles": 248,
+      "bounds_blender_min": [
+        -0.27983346581459045,
+        -0.29499998688697815,
+        -0.35499998927116394
+      ],
+      "bounds_blender_max": [
+        0.27983346581459045,
+        0.2800000011920929,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_LOWER_600.fbx"
+    },
+    "MODULE_ALT_LOWER_300": {
+      "family": "alt_lower",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green"
+      ],
+      "triangles": 312,
+      "bounds_blender_min": [
+        -0.3100000023841858,
+        -0.29499998688697815,
+        -0.35499998927116394
+      ],
+      "bounds_blender_max": [
+        0.3100000023841858,
+        0.2800000011920929,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_LOWER_300.fbx"
+    },
+    "MODULE_ALT_LOWER_UNLIMITED": {
+      "family": "alt_lower",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 348,
+      "bounds_blender_min": [
+        -0.3100000023841858,
+        -0.30000001192092896,
+        -0.39500001072883606
+      ],
+      "bounds_blender_max": [
+        0.3100000023841858,
+        0.30000001192092896,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_LOWER_UNLIMITED.fbx"
+    },
+    "MODULE_ALT_UPPER_5800": {
+      "family": "alt_upper",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 256,
+      "bounds_blender_min": [
+        -0.18000000715255737,
+        -0.20000000298023224,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.19499999284744263,
+        0.20000000298023224,
+        0.5809999704360962
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_UPPER_5800.fbx"
+    },
+    "MODULE_ALT_UPPER_7500": {
+      "family": "alt_upper",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 312,
+      "bounds_blender_min": [
+        -0.18000000715255737,
+        -0.20000000298023224,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.19499999284744263,
+        0.20999999344348907,
+        0.6710000038146973
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_UPPER_7500.fbx"
+    },
+    "MODULE_ALT_UPPER_9900": {
+      "family": "alt_upper",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 348,
+      "bounds_blender_min": [
+        -0.20000000298023224,
+        -0.2199999988079071,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.20000000298023224,
+        0.2199999988079071,
+        0.7609999775886536
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_UPPER_9900.fbx"
+    },
+    "MODULE_ALT_UPPER_UNLIMITED": {
+      "family": "alt_upper",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Glass_Green",
+        "M_PC_Lantern_Cool",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 408,
+      "bounds_blender_min": [
+        -0.20999999344348907,
+        -0.23000000417232513,
+        0.0
+      ],
+      "bounds_blender_max": [
+        0.20999999344348907,
+        0.23000000417232513,
+        0.8510000109672546
+      ],
+      "roof": true,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ALT_UPPER_UNLIMITED.fbx"
+    },
+    "MODULE_MEZIY_PITCH": {
+      "family": "meziy",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 336,
+      "bounds_blender_min": [
+        -0.2199999988079071,
+        -0.2199999988079071,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.2199999988079071,
+        0.2199999988079071,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_PITCH.fbx"
+    },
+    "MODULE_MEZIY_ROLL": {
+      "family": "meziy",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 336,
+      "bounds_blender_min": [
+        -0.2199999988079071,
+        -0.2199999988079071,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.2199999988079071,
+        0.2199999988079071,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_ROLL.fbx"
+    },
+    "MODULE_MEZIY_YAW": {
+      "family": "meziy",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 360,
+      "bounds_blender_min": [
+        -0.2934354245662689,
+        -0.2199999988079071,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.2934354245662689,
+        0.2199999988079071,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_YAW.fbx"
+    },
+    "MODULE_MEZIY_THRUST": {
+      "family": "meziy",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 388,
+      "bounds_blender_min": [
+        -0.2199999988079071,
+        -0.2199999988079071,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.2199999988079071,
+        0.2199999988079071,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_THRUST.fbx"
+    },
+    "MODULE_MEZIY_YAW_T4": {
+      "family": "meziy",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 544,
+      "bounds_blender_min": [
+        -0.2934354245662689,
+        -0.22349828481674194,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.2934354245662689,
+        0.22349828481674194,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_YAW_T4.fbx"
+    },
+    "MODULE_MEZIY_THRUST_T4": {
+      "family": "meziy",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 560,
+      "bounds_blender_min": [
+        -0.23499999940395355,
+        -0.22349828481674194,
+        -0.5299999713897705
+      ],
+      "bounds_blender_max": [
+        0.23499999940395355,
+        0.22349828481674194,
+        0.0
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_MEZIY_THRUST_T4.fbx"
+    },
+    "MODULE_SPEC_TRIM_T1": {
+      "family": "spec_trim",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Lantern_Green"
+      ],
+      "triangles": 120,
+      "bounds_blender_min": [
+        -0.4105272591114044,
+        -0.25,
+        -0.15000000596046448
+      ],
+      "bounds_blender_max": [
+        0.4105272591114044,
+        0.25,
+        0.018510498106479645
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_SPEC_TRIM_T1.fbx"
+    },
+    "MODULE_SPEC_COURIER_T3": {
+      "family": "spec_courier",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Cool"
+      ],
+      "triangles": 480,
+      "bounds_blender_min": [
+        -0.23499999940395355,
+        -0.18000000715255737,
+        -0.3700000047683716
+      ],
+      "bounds_blender_max": [
+        0.23499999940395355,
+        0.18000000715255737,
+        0.003000000026077032
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_SPEC_COURIER_T3.fbx"
+    },
+    "MODULE_SPEC_BASTION_T4": {
+      "family": "spec_bastion",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 440,
+      "bounds_blender_min": [
+        -0.25999999046325684,
+        -0.2773205041885376,
+        -0.46000000834465027
+      ],
+      "bounds_blender_max": [
+        0.25999999046325684,
+        0.25999999046325684,
+        0.05999999865889549
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_SPEC_BASTION_T4.fbx"
+    },
+    "MODULE_Left_engine": {
+      "family": "engine",
+      "tier": 1,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 592,
+      "bounds_blender_min": [
+        -0.25,
+        -0.6700000166893005,
+        -0.3799999952316284
+      ],
+      "bounds_blender_max": [
+        0.25,
+        0.6364126801490784,
+        0.10999999940395355
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_Left_engine.fbx"
+    },
+    "MODULE_ENGINE_T2": {
+      "family": "engine",
+      "tier": 2,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 672,
+      "bounds_blender_min": [
+        -0.38999998569488525,
+        -0.6700000166893005,
+        -0.3799999952316284
+      ],
+      "bounds_blender_max": [
+        0.38999998569488525,
+        0.6364126801490784,
+        0.10999999940395355
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ENGINE_T2.fbx"
+    },
+    "MODULE_ENGINE_T3": {
+      "family": "engine",
+      "tier": 3,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern"
+      ],
+      "triangles": 804,
+      "bounds_blender_min": [
+        -0.38999998569488525,
+        -0.6700000166893005,
+        -0.39500001072883606
+      ],
+      "bounds_blender_max": [
+        0.38999998569488525,
+        0.6364126801490784,
+        0.10999999940395355
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ENGINE_T3.fbx"
+    },
+    "MODULE_ENGINE_T4": {
+      "family": "engine",
+      "tier": 4,
+      "materials": [
+        "M_PC_Steel_v2",
+        "M_PC_Steel_v2_Dark",
+        "M_PC_Steel_v2_Light",
+        "M_PC_Steel_v2_Safety",
+        "M_PC_Bronze",
+        "M_PC_Bronze_Dark",
+        "M_PC_Lantern",
+        "M_PC_Lantern_Red"
+      ],
+      "triangles": 840,
+      "bounds_blender_min": [
+        -0.38999998569488525,
+        -0.6700000166893005,
+        -0.39500001072883606
+      ],
+      "bounds_blender_max": [
+        0.38999998569488525,
+        0.6364126801490784,
+        0.10999999940395355
+      ],
+      "roof": false,
+      "fbx": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\MODULE_ENGINE_T4.fbx"
+    }
+  },
+  "axis_test": "C:\\Projects\\ProjectC_client\\Assets\\_Project\\Art\\Models\\Ships\\Modules\\_axis_test.fbx"
+}

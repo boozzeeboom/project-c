@@ -510,6 +510,11 @@ namespace ProjectC.Editor
             CreateModuleSlot(root, "Slot_MODULE_YAW_ENH",     new Vector3(-3f, 1.5f, -2f),   SlotType.Utility);
             CreateModuleSlot(root, "Slot_cargo",              new Vector3(0, 2.5f, 2f),      SlotType.Utility);
 
+            // T-MOD06: автоматическая раскладка слотов по внешнему HULL (днище + передняя крыша)
+            var visApplier = root.GetComponent<ShipModuleVisualApplier>();
+            if (visApplier != null)
+                visApplier.AutoPlaceSlotsOnHull(includeManualSlots: false);
+
             // --- Wire ShipModuleManager slots ---
             // (Will be auto-discovered by Initialize in Awake via GetComponentsInChildren)
 

@@ -211,6 +211,12 @@ namespace ProjectC.Ship
         [Tooltip("Режим коллайдеров на визуале (None=отключены, Trigger=isTrigger, Solid=включены).")]
         public ModuleColliderMode colliderMode = ModuleColliderMode.None;
 
+        [Tooltip("Предпочтительная внешняя зона на HULL корабля (Auto = днище снаружи для большинства модулей, передняя крыша для модулей связи).")]
+        public ModuleMountZone preferredMountZone = ModuleMountZone.Auto;
+
+        [Tooltip("Автоматически масштабировать визуал пропорционально габариту внешнего HULL корабля (T-MOD06).")]
+        public bool normalizeToHullScale = true;
+
         [Header("Shop (цены и ресурсы)")]
         [Tooltip("Стоимость установки в кредитах")]
         [Min(0)]
@@ -259,6 +265,9 @@ namespace ProjectC.Ship
 
         /// <summary>Есть ли у модуля высотный допуск (T-ALT02).</summary>
         public bool HasAltitudePermit => altitudePermit.HasAnyPermit;
+
+        /// <summary>Является ли модуль бортовой антенной радиосвязи (T-COMM-02).</summary>
+        public bool IsCommRangeModule => commRangeCoversScene || commRangeMultiplier > 1.01f;
 
         /// <summary>Канонический ключ мезиевой оси для MeziyModuleActivator и ShipController.</summary>
         public string GetCanonicalMeziyId()

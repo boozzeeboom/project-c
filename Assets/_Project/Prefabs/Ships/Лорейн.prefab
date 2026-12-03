@@ -2324,8 +2324,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 560739445892068196}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.5, y: 1.5, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.9099988, y: -0.24612513, z: -1.1508541}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2345,6 +2345,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: -0.9099988, y: -0.24612513, z: -1.1508541}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &595732194250746578
 GameObject:
   m_ObjectHideFlags: 0
@@ -5512,8 +5519,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1234990533322196840}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.5, y: 1.5, z: 2.5}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -1.1235489, y: -0.24612494, z: 0.49621668}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5533,6 +5540,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: -1.1235489, y: -0.24612494, z: 0.49621668}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &1241693616986029152
 GameObject:
   m_ObjectHideFlags: 0
@@ -9516,8 +9530,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2388755254157921255}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3, y: 1.5, z: -2}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.9099988, y: -0.24612513, z: -1.1508541}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9537,6 +9551,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0.9099988, y: -0.24612513, z: -1.1508541}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &2396415743484572659
 GameObject:
   m_ObjectHideFlags: 0
@@ -11962,8 +11983,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2900999793955298785}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4, y: 1.5, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.2691456, y: -0.24612498, z: 0.084448986}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11983,6 +12004,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 0
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0.2691456, y: -0.24612498, z: 0.084448986}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &2902543143937389787
 GameObject:
   m_ObjectHideFlags: 0
@@ -18961,6 +18989,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 3
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!114 &622784305450921684
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19531,8 +19566,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4843386946758540391}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2, y: 1.5, z: 1.5}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.8489418, y: -0.24612488, z: 1.319752}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19552,6 +19587,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 0
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0.8489418, y: -0.24612488, z: 1.319752}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &4851847102902282382
 GameObject:
   m_ObjectHideFlags: 0
@@ -20927,8 +20969,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5180787730967692562}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.5, y: 1.5, z: 2.5}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.8900745, y: -0.24612488, z: 1.319752}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -20948,6 +20990,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: -0.8900745, y: -0.24612488, z: 1.319752}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &5205162030133014799
 GameObject:
   m_ObjectHideFlags: 0
@@ -24543,8 +24592,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6030200274747026207}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: -3.5}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.09495318, y: 0.56189984, z: -1.6655637}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24564,6 +24613,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0.09495318, y: 0.56189984, z: -1.6655637}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &6031761161829232704
 GameObject:
   m_ObjectHideFlags: 0
@@ -26402,8 +26458,123 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ShipModuleVisualApplier
   ShowTopMostFoldoutHeaderGroup: 1
-  _manager: {fileID: 0}
+  _manager: {fileID: 4642777525297060053}
   _logWarnings: 1
+  _autoScanHull: 1
+  _referenceHullSizeMeters: 14
+  _hullScaleExponent: 0.62
+  _minAutoScale: 0.35
+  _maxAutoScale: 5.5
+  _useDebugCapsuleFallback: 1
+  _debugCapsulePrefab: {fileID: 6209393847893425300, guid: 75c6dcd05fe0a944aaf73158de10ef23, type: 3}
+  _drawHullGizmos: 1
+  _cachedHullProfile:
+    isValid: 1
+    rendererCount: 379
+    sampledPointCount: 42884
+    primaryHullName: MainVisual
+    boundsMeters:
+      m_Center: {x: 0.009942055, y: 1.1223872, z: -0.018492937}
+      m_Extent: {x: 2.582099, y: 1.2785122, z: 2.573548}
+    rootAbsScale: {x: 1, y: 1, z: 1}
+    recommendedVisualScale: 0.53828937
+    slices:
+    - valid: 1
+      zCenterMeters: -2.4311943
+      minXMeters: -2.5037196
+      maxXMeters: 2.592041
+      minYMeters: 0.7405472
+      maxYMeters: 1.5463629
+    - valid: 1
+      zCenterMeters: -2.1095006
+      minXMeters: -2.1568298
+      maxXMeters: 2.2259998
+      minYMeters: -0.010168337
+      maxYMeters: 1.5463629
+    - valid: 1
+      zCenterMeters: -1.7878072
+      minXMeters: -1.9435983
+      maxXMeters: 1.9998856
+      minYMeters: -0.048030134
+      maxYMeters: 1.8363516
+    - valid: 1
+      zCenterMeters: -1.4661137
+      minXMeters: -2.106675
+      maxXMeters: 2.2965813
+      minYMeters: 0.6518998
+      maxYMeters: 1.546363
+    - valid: 1
+      zCenterMeters: -1.1444203
+      minXMeters: -2.3947337
+      maxXMeters: 2.3947337
+      minYMeters: -0.15612513
+      maxYMeters: 1.9010267
+    - valid: 1
+      zCenterMeters: -0.8227267
+      minXMeters: -2.5037193
+      maxXMeters: 2.5037196
+      minYMeters: -0.15612513
+      maxYMeters: 1.9010267
+    - valid: 1
+      zCenterMeters: -0.5010332
+      minXMeters: -2.502671
+      maxXMeters: 2.4648018
+      minYMeters: -0.15612505
+      maxYMeters: 1.9010268
+    - valid: 1
+      zCenterMeters: -0.17933969
+      minXMeters: -2.0537498
+      maxXMeters: 2.5698657
+      minYMeters: -0.15612502
+      maxYMeters: 2.4008994
+    - valid: 1
+      zCenterMeters: 0.14235382
+      minXMeters: -2.0537498
+      maxXMeters: 2.592041
+      minYMeters: -0.15612498
+      maxYMeters: 1.9010268
+    - valid: 1
+      zCenterMeters: 0.4640473
+      minXMeters: -2.4896061
+      maxXMeters: 2.5698657
+      minYMeters: -0.15612493
+      maxYMeters: 1.901027
+    - valid: 1
+      zCenterMeters: 0.78574085
+      minXMeters: -2.572157
+      maxXMeters: 2.5037196
+      minYMeters: -0.15612493
+      maxYMeters: 1.901027
+    - valid: 1
+      zCenterMeters: 1.1074344
+      minXMeters: -2.4358668
+      maxXMeters: 2.3947341
+      minYMeters: -0.15612487
+      maxYMeters: 1.901027
+    - valid: 1
+      zCenterMeters: 1.4291278
+      minXMeters: -2.2447734
+      maxXMeters: 2.2447739
+      minYMeters: 0.6519
+      maxYMeters: 1.5463634
+    - valid: 1
+      zCenterMeters: 1.7508214
+      minXMeters: -1.9878745
+      maxXMeters: 1.9847691
+      minYMeters: -0.04802963
+      maxYMeters: 1.5463635
+    - valid: 1
+      zCenterMeters: 2.0725148
+      minXMeters: -2.1568298
+      maxXMeters: 2.2259998
+      minYMeters: -0.010167832
+      maxYMeters: 1.8363523
+    - valid: 1
+      zCenterMeters: 2.3942084
+      minXMeters: -2.5037196
+      maxXMeters: 2.592041
+      minYMeters: 0.4410726
+      maxYMeters: 1.5463632
 --- !u!114 &162364295947791657
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29961,8 +30132,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7328504792064259135}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.5, z: 2}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.018934608, y: -0.24612506, z: -0.5846735}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -29982,6 +30153,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: -0.018934608, y: -0.24612506, z: -0.5846735}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &7338014692004157393
 GameObject:
   m_ObjectHideFlags: 0
@@ -32509,8 +32687,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7924808849756614156}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2, y: 1.5, z: -1.5}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 1.2038084, y: -0.24612494, z: 0.49621668}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32530,6 +32708,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 1.2038084, y: -0.24612494, z: 0.49621668}
+  _bakedHullAutoScale: 0.53828937
 --- !u!1 &7938082766953866663
 GameObject:
   m_ObjectHideFlags: 0

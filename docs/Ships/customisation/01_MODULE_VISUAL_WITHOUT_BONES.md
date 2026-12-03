@@ -519,6 +519,26 @@ public ModuleColliderMode colliderMode;   // Коллайдеры (None/Trigger/
 - Quick-edit offsets прямо в инспекторе (авто-обновление превью)
 - `HideFlags.DontSave` — превью не сохраняется в сцену
 
+---
+
+## 12. Обновление T-MOD06 (2026-12-03): Авто-сканер внешнего HULL и гибридное крепление (Auto + Manual)
+
+В первой версии L1 смещения и масштаб хранились только в `ShipModule` (SO), из-за чего один и тот же модуль нельзя было автоматически применить к кораблям разного визуала и размера (от 5-метрового «Лорейна» до 400-метрового «Гиганта»), а неравномерный `localScale` корня префаба (`(6, 0.9, 12)`) деформировал дочерний меш.
+
+### Что добавлено в T-MOD06:
+
+| Компонент / Ассет | Файл | Назначение |
+|---|---|---|
+| `ShipHullVisualScanner` | `Assets/_Project/Scripts/Ship/ShipHullVisualScanner.cs` | Авто-сканер внешнего HULL в реальных метрах корабля, 16 продольных срезов днища/крыши, расчёт `recommendedVisualScale` и компенсация неравномерного `lossyScale`. |
+| `ModuleSlot` (расширен) | `Assets/_Project/Scripts/Ship/ModuleSlot.cs` | Поля `placementMode` (`AutoHull` / `ManualSlot`), `mountZoneOverride` (`Auto` / `BottomHull` / `FrontRoof` / `Stern`), `slotPositionOffset`, `slotRotationOffset`, `slotScaleMultiplier`. |
+| `ShipModule` (расширен) | `Assets/_Project/Scripts/Ship/ShipModule.cs` | Поля `preferredMountZone` (`FrontRoof` для связи и верхних допусков, `BottomHull` для остальных) и `normalizeToHullScale`. |
+| `ShipModuleVisualApplier` (v2) | `Assets/_Project/Scripts/Ship/ShipModuleVisualApplier.cs` | Авто-привязка к HULL, корректный локальный поворот без двойного мирового угла, fallback на примитив капсулы (`_useDebugCapsuleFallback`), гизмо HULL и точек днища/крыши. |
+| `ShipModuleVisualApplierEditor` | `Assets/_Project/Scripts/Ship/Editor/ShipModuleVisualApplierEditor.cs` | Кнопки `🔍 Скан HULL`, `📐 Разложить Auto-слоты по HULL`, `🧪 Превью всех слотов (Капсулы: днище + крыша)`. |
+| `ShipHullModuleVisualTool` | `Assets/_Project/Editor/Ships/ShipHullModuleVisualTool.cs` | Пакетное сканирование и раскладка слотов по всем 20 префабам кораблей + генерация отчёта `03_HULL_AUTO_VISUAL_REPORT.md`. |
+| `ModuleVisual_DebugCapsule` | `Assets/_Project/Prefabs/Ships/Supplies/ModuleVisual_DebugCapsule.prefab` | Универсальный эталонный примитив капсулы для старта и отладки вида. |
+
+Детальная таблица замеров по всем 20 кораблям — в `docs/Ships/customisation/03_HULL_AUTO_VISUAL_REPORT.md`.
+
 ### Не реализовано (L2+)
 
 | Задача | Причина |

@@ -62,5 +62,7 @@ MonoBehaviour:
   attachScale: {x: 1, y: 1, z: 1}
   attachAxis: 0
   colliderMode: 0
+  preferredMountZone: 1
+  normalizeToHullScale: 1
   costCredits: 1800
   requiredResources: []

@@ -27,6 +27,43 @@ namespace ProjectC.Ship
         [Tooltip("Установленный модуль (null = пусто)")]
         public ShipModule installedModule;
 
+        [Header("Размещение визуала (T-MOD06: Auto HULL + Ручная правка)")]
+        [Tooltip("AutoHull — точка крепления и базовый масштаб рассчитываются автоматически по внешнему HULL корабля.\n" +
+                 "ManualSlot — используется ровно текущий Transform слота (авто-раскладка не двигает этот слот).")]
+        public SlotPlacementMode placementMode = SlotPlacementMode.AutoHull;
+
+        [Tooltip("Переопределение внешней зоны на HULL корабля (Auto = днище для обычных модулей, передняя крыша для связи).")]
+        public ModuleMountZone mountZoneOverride = ModuleMountZone.Auto;
+
+        [Tooltip("Ручная поправка позиции слота на ЭТОМ корабле (в метрах корабля). Применяется поверх авто-точки HULL.")]
+        public Vector3 slotPositionOffset = Vector3.zero;
+
+        [Tooltip("Ручная поправка вращения визуала в этом слоте на ЭТОМ корабле (Euler градусы).")]
+        public Vector3 slotRotationOffset = Vector3.zero;
+
+        [Tooltip("Индивидуальный множитель масштаба визуала для этого слота (1 = авто-масштаб от HULL).")]
+        [Min(0.05f)]
+        public float slotScaleMultiplier = 1f;
+
+        [SerializeField, HideInInspector]
+        private Vector3 _bakedHullPositionMeters;
+
+        [SerializeField, HideInInspector]
+        private float _bakedHullAutoScale = 1f;
+
+        /// <summary>Последняя рассчитанная точка на внешнем HULL (в метрах корабля).</summary>
+        public Vector3 BakedHullPositionMeters => _bakedHullPositionMeters;
+
+        /// <summary>Последний рассчитанный авто-множитель масштаба от габарита HULL.</summary>
+        public float BakedHullAutoScale => _bakedHullAutoScale > 0.01f ? _bakedHullAutoScale : 1f;
+
+        /// <summary>Сохранить рассчитанные метрики HULL на слоте.</summary>
+        public void SetBakedHullMetrics(Vector3 hullPositionMeters, float autoScale)
+        {
+            _bakedHullPositionMeters = hullPositionMeters;
+            _bakedHullAutoScale = Mathf.Max(0.05f, autoScale);
+        }
+
         /// <summary>
         /// Занят ли слот модулем.
         /// </summary>

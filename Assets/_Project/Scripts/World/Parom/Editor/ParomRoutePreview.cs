@@ -40,6 +40,93 @@ namespace ProjectC.World.Parom
             Clear(route);
         }
 
+        [MenuItem("ProjectC/Ships/Parom (Ferry)/Станции: добавить ParomStation (Selection)", false, 232)]
+        private static void MenuAddStationComponents()
+        {
+            ParomRoute route = FindSelectedRoute();
+            if (route == null)
+            {
+                Debug.LogWarning("[ParomRoutePreview] выберите объект ParomRoute (или его ребёнка) в сцене.");
+                return;
+            }
+            int added = AddStationComponents(route);
+            Debug.Log($"[ParomRoutePreview:{route.name}] ParomStation добавлен на {added} якор(ей). " +
+                      "Сохраните сцену. Визуал станции назначается в инспекторе самого якоря.", route);
+        }
+
+        [MenuItem("ProjectC/Ships/Parom (Ferry)/Станции: показать превью (Selection)", false, 233)]
+        private static void MenuShowStationPreviews()
+        {
+            ParomRoute route = FindSelectedRoute();
+            if (route == null) return;
+            SetStationPreviews(route, true);
+            SceneView.RepaintAll();
+        }
+
+        [MenuItem("ProjectC/Ships/Parom (Ferry)/Станции: скрыть превью (Selection)", false, 234)]
+        private static void MenuHideStationPreviews()
+        {
+            ParomRoute route = FindSelectedRoute();
+            if (route == null) return;
+            SetStationPreviews(route, false);
+            SceneView.RepaintAll();
+        }
+
+        /// <summary>
+        /// T-PAROM-28: добавить ParomStation на якоря ветки, у которых компонента ещё нет.
+        /// Возвращает число добавленных. Сцену НЕ сохраняет — это делает пользователь.
+        /// </summary>
+        public static int AddStationComponents(ParomRoute route)
+        {
+            if (route == null) return 0;
+            var so = new SerializedObject(route);
+            so.Update();
+            List<Transform> stations = CollectStations(so);
+            int added = 0;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                Transform anchor = stations[i];
+                if (anchor == null) continue;
+                if (anchor.GetComponent<ParomStation>() != null) continue;
+                Undo.AddComponent<ParomStation>(anchor.gameObject);
+                EditorUtility.SetDirty(anchor.gameObject);
+                added++;
+            }
+            return added;
+        }
+
+        /// <summary>
+        /// T-PAROM-28: включить/выключить превью визуалов на всех станциях ветки.
+        /// Возвращает число станций с компонентом.
+        /// </summary>
+        public static int SetStationPreviews(ParomRoute route, bool visible)
+        {
+            if (route == null) return 0;
+            var so = new SerializedObject(route);
+            so.Update();
+            List<Transform> stations = CollectStations(so);
+            int count = 0;
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
+            for (int i = 0; i < stations.Count; i++)
+            {
+                Transform anchor = stations[i];
+                if (anchor == null) continue;
+                ParomStation station = anchor.GetComponent<ParomStation>();
+                if (station == null) continue;
+                Undo.RecordObject(station, visible ? "Показать превью станций" : "Убрать превью станций");
+                station.SetPreviewVisible(visible);
+                EditorUtility.SetDirty(station);
+                count++;
+            }
+            Undo.CollapseUndoOperations(undoGroup);
+            if (count == 0 && stations.Count > 0)
+                Debug.LogWarning(
+                    $"[ParomRoutePreview:{route.name}] на якорях ветки нет ParomStation — превью нечего показывать. " +
+                    "Сначала «Станции: добавить ParomStation».", route);
+            return count;
+        }
+
         /// <summary>Показать (пересоздать) префаб кабинки на всех станциях ветки.</summary>
         public static void ShowAtStations(ParomRoute route)
         {
@@ -119,7 +206,7 @@ namespace ProjectC.World.Parom
             return route;
         }
 
-        private static List<Transform> CollectStations(SerializedObject so)
+        public static List<Transform> CollectStations(SerializedObject so)
         {
             var list = new List<Transform>();
             var start = so.FindProperty("_startAnchor").objectReferenceValue as Transform;

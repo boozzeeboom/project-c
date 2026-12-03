@@ -137,12 +137,19 @@ namespace ProjectC.EditorTools.FloatingOrigin
             using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream, new UTF8Encoding(false, true), true);
             writer.Write("PCFO_SCENE_STRUCTURE_V1");
             // Transform traversal includes inactive descendants. Hash includes all component slots; not a semantic review of their writers.
-            var nodes = root.GetComponentsInChildren<Transform>(true);
-            var objects = new UnityEngine.Object[nodes.Length];
-            var ids = new GlobalObjectId[nodes.Length];
-            for (int index = 0; index < nodes.Length; index++) objects[index] = nodes[index].gameObject;
+            // T-PAROM-28: HideFlags.DontSave — редакторные превью/временные объекты (ParomRoutePreview,
+            // ParomStation), они не попадают ни в сцену, ни в билд → не часть раскладки. Без фильтра
+            // открытое превью загрязняло layoutHash ветки при Bake/аудите.
+            var allNodes = root.GetComponentsInChildren<Transform>(true);
+            var nodes = new List<Transform>(allNodes.Length);
+            for (int index = 0; index < allNodes.Length; index++)
+                if (!IsDontSaveTree(allNodes[index]))
+                    nodes.Add(allNodes[index]);
+            var objects = new UnityEngine.Object[nodes.Count];
+            var ids = new GlobalObjectId[nodes.Count];
+            for (int index = 0; index < nodes.Count; index++) objects[index] = nodes[index].gameObject;
             GlobalObjectId.GetGlobalObjectIdsSlow(objects, ids);
-            for (int index = 0; index < nodes.Length; index++)
+            for (int index = 0; index < nodes.Count; index++)
             {
                 var node = nodes[index];
                 writer.Write(FormatSourceId(ids[index])); writer.Write(node.GetSiblingIndex()); writer.Write(node.name); writer.Write(node.gameObject.activeSelf);
@@ -161,6 +168,13 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 }
             }
             writer.Flush(); using var sha = SHA256.Create(); return BitConverter.ToString(sha.ComputeHash(stream.ToArray())).Replace("-", "").ToLowerInvariant();
+        }
+        // DontSave ставится на корень превью; дети могут быть без флага — проверяем цепочку.
+        private static bool IsDontSaveTree(Transform node)
+        {
+            for (Transform t = node; t != null; t = t.parent)
+                if ((t.gameObject.hideFlags & HideFlags.DontSave) != 0) return true;
+            return false;
         }
         private static void Vector(BinaryWriter writer, Vector3 p) { writer.Write(p.x); writer.Write(p.y); writer.Write(p.z); }
     }

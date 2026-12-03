@@ -2,6 +2,7 @@
 // Кастомный инспектор: кнопка перестройки тросов + проверки настройки ветки.
 
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -53,6 +54,62 @@ namespace ProjectC.World.Parom
                 "станций и строить платформы. В Console пишется y якоря, y кабинки и точка посадки " +
                 "(верх +0.3 — тот же расчёт, что GetBoardingPoint).",
                 MessageType.Info);
+
+            EditorGUILayout.Space(10);
+            EditorGUILayout.LabelField("Визуалы станций (T-PAROM-28)", EditorStyles.boldLabel);
+
+            SerializedObject soStations = serializedObject;
+            soStations.Update();
+            List<Transform> stations = ParomRoutePreview.CollectStations(soStations);
+            int withComponent = 0;
+            int withVisual = 0;
+            int previewsOn = 0;
+            for (int i = 0; i < stations.Count; i++)
+            {
+                if (stations[i] == null) continue;
+                var station = stations[i].GetComponent<ParomStation>();
+                if (station == null) continue;
+                withComponent++;
+                if (station.HasVisual) withVisual++;
+                if (station.PreviewVisibleInEditor) previewsOn++;
+            }
+
+            EditorGUILayout.HelpBox(
+                $"Станций: {stations.Count}. ParomStation: {withComponent}, с назначенным визуалом: {withVisual} " +
+                $"(превью включено у {previewsOn}).\n" +
+                "Визуал станции (будка/платформа/навес) назначается на самом якоре: " +
+                "Add Component → Parom Station (Local Offset, Yaw Offset, Visual Scale). " +
+                "Там же живое превью — по нему удобно выставлять будку под остановившуюся кабинку.",
+                MessageType.Info);
+
+            if (withComponent < stations.Count)
+            {
+                if (GUILayout.Button("Добавить ParomStation на якоря без компонента", GUILayout.Height(24)))
+                {
+                    int added = ParomRoutePreview.AddStationComponents(route);
+                    EditorUtility.SetDirty(route);
+                    Debug.Log($"[ParomRoute:{route.name}] ParomStation добавлен на {added} якор(ей). " +
+                              "Назначьте префабы визуалов в инспекторе якорей и сохраните сцену.", route);
+                    SceneView.RepaintAll();
+                }
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUI.backgroundColor = new Color(0.55f, 0.9f, 0.55f);
+                if (GUILayout.Button("👁 Показать превью станций", GUILayout.Height(24)))
+                {
+                    ParomRoutePreview.SetStationPreviews(route, true);
+                    SceneView.RepaintAll();
+                }
+                GUI.backgroundColor = new Color(1f, 0.78f, 0.6f);
+                if (GUILayout.Button("Убрать превью станций", GUILayout.Height(24)))
+                {
+                    ParomRoutePreview.SetStationPreviews(route, false);
+                    SceneView.RepaintAll();
+                }
+                GUI.backgroundColor = Color.white;
+            }
 
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("Проверки", EditorStyles.boldLabel);

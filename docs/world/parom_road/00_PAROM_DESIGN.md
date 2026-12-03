@@ -142,7 +142,9 @@ Dwelling(станция i, таймер) → Moving(dir) → прибытие (s
    компонент **ParomStation** (`Add Component → Parom Station`).
    В инспекторе ветки есть кнопка «Добавить ParomStation на якоря без компонента» —
    она вешает компонент на все станции разом (сцену не сохраняет).
-2. Назначить `Visual Prefab` — префаб будки/платформы.
+2. Назначить `Visual Prefab` — префаб будки/платформы. Готовые:
+   `Assets/_Project/Prefabs/Stations/Parom/ParomStation_City.prefab` и
+   `ParomStation_Farm.prefab` (см. §6.3).
 3. Подогнать:
    - `Local Offset` — смещение в осях якоря (X вбок, Y вверх, Z вперёд);
    - `Yaw Offset` — доворот вокруг Y относительно forward якоря;
@@ -172,6 +174,21 @@ Dwelling(станция i, таймер) → Moving(dir) → прибытие (s
 сериализованные поля, в хэш они не входят. Превью (`HideFlags.DontSave`) в
 `layoutHash` не попадают: `AuditGlobalSceneCatalog.LayoutHash` их отфильтровывает
 (T-PAROM-28), так что Bake можно запускать и с включённым превью.
+
+### 6.3 Модели станций (T-PAROM-30)
+
+Сделаны две станции — городская и фермерская: навес, платформа, будка,
+лестница, сигнальные лампы, слоты под карту и тросовые балки. Исходник
+`ParomStations.blend`, экспорт `ParomStation_City.fbx` /
+`ParomStation_Farm.fbx`, готовые префабы — в `Prefabs/Stations/Parom/`.
+
+Контракт: origin — линия троса в точке-якоре, `Blender +X` = выход = `Unity −X`,
+`Y` — ось маршрута. Платформа городской станции `y −3.95`, носик `−3.60`;
+фермерской — `−3.99` и ступень `−3.92` — стыкуются с полом кабинки при
+`Cabin Hang Depth = 4`. Экспорт — с *FBX Units Only* (`UnitScaleFactor = 100`),
+иначе Unity даёт `fileScale 0.01` и корень `scale 100`.
+
+Подробности — `03_PAROM_STATIONS_BLENDER.md`.
 
 ## 8. Регистрация в closed-world каталоге пилота (T-FO06L, обязательно!)
 

@@ -736,10 +736,11 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                             float4 unusedStyle;
                             float lightDensity = CloudDensity(lightPos, rayOrigin, rampBlend, noiseLod, false, true, unusedStyle);
                             opticalDepth += lightDensity * lightStepSize * _LightAbsorption * 0.5;
-                            if (opticalDepth >= 9.21034) break;
+                            // T-CLOUD55: потолок 9.21 насыщался уже на первом шаге
+                            // в плотном слое — весь объём получал одинаковую
+                            // освещённость. 40 сохраняет разницу между краем и ядром.
+                            if (opticalDepth >= 40.0) break;
                         }
-                        float lightTransmittance = exp(-opticalDepth);
-
                         // T-CLOUD49: пропускание солнца из sun-space карты.
                         // Только прямой свет: ambient и silver не затемняем.
                         float cloudShadow = 1.0;
@@ -757,24 +758,35 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                         }
                         float shadowFactor = lerp(1.0, cloudShadow, _CloudShadowParams.z);
 
-                        float ms = MultiScatterApprox(lightTransmittance, 0.5);
+                        // T-CLOUD55: мягкое многократное рассеяние вместо чистого
+                        // exp(-tau). Чистый закон Бера делает ядро непрозрачным, а
+                        // ambient 0.25 * ColorIntensity(5) сам по себе выбивает
+                        // облако в белый — градиент исчезает.
+                        float sunVisibility = exp(-opticalDepth * 0.06);
+                        float3 skyTint = lerp(float3(0.45, 0.55, 0.78),
+                            float3(0.92, 0.95, 1.0), saturate(_SunDirection.y * 2.0));
+                        float surfaceAO = 0.30 + 0.70 * (1.0 - accumulated.a);
+                        float heightAO = lerp(0.55, 1.0, saturate(layerStyle.a));
+                        // T-CLOUD55: собственный вертикальный градиент массы.
+                        // Без него ramp почти белый и облако читается пятном.
+                        float3 albedo = cloudColor * lerp(0.72, 1.0, saturate(layerStyle.a));
+                        float3 ambient = albedo * skyTint * (0.12 * surfaceAO * heightAO);
 
-                        float3 ambient = cloudColor * 0.25;
-                        float3 rim = cloudColor * (silver * lightTransmittance);
-                        float3 lighting = (cloudColor * hg * ms * lightTransmittance * shadowFactor + ambient + rim) * _CloudColorIntensity;
+                        float ms = MultiScatterApprox(sunVisibility, 0.5);
+                        float3 rim = cloudColor * (silver * sunVisibility * (1.0 - accumulated.a));
+                        float3 lighting = (albedo * hg * ms * sunVisibility * shadowFactor + ambient + rim) * _CloudColorIntensity;
 
                         if (_CloudLightingV4Strength > 0.001)
                         {
-                            float halfTransmittance = sqrt(max(lightTransmittance, 1e-4));
-                            float beer = dot(phaseV4, float3(max(lightTransmittance, 1e-4), halfTransmittance, sqrt(halfTransmittance)));
+                            float halfVisibility = sqrt(max(sunVisibility, 1e-4));
+                            float beer = dot(phaseV4, float3(max(sunVisibility, 1e-4), halfVisibility, sqrt(halfVisibility)));
 
                             float powderWeight = 0.6 * saturate(0.5 - 0.5 * cosTheta) + 0.2;
                             float extinctionPerKm = density * _LightAbsorption * 1000.0;
                             float powder = lerp(1.0, 1.0 - exp(-extinctionPerKm * 0.15), powderWeight);
 
                             float crease = CloudCreaseV4(density, layerStyle.a);
-                            float3 ambientV4 = ambient * lerp(1.0, crease, 0.6);
-                            float3 lightingV4 = (cloudColor * beer * powder * crease * shadowFactor + ambientV4 + rim) * _CloudColorIntensity;
+                            float3 lightingV4 = (albedo * beer * powder * crease * shadowFactor + ambient + rim) * _CloudColorIntensity;
                             lighting = lerp(lighting, lightingV4, _CloudLightingV4Strength);
                         }
 

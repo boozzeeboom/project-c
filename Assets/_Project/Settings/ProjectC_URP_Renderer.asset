@@ -20,50 +20,50 @@ MonoBehaviour:
     TopY: 2200
     DensityMultiplier: 10
     CoverageThreshold: 0.1
-    DayRampTop: {r: 1, g: 1, b: 1, a: 1}
-    DayRampMid: {r: 0.7, g: 0.75, b: 0.8, a: 1}
-    DayRampBot: {r: 0.4, g: 0.45, b: 0.55, a: 1}
-    SunsetRampTop: {r: 1, g: 1, b: 1, a: 1}
-    SunsetRampMid: {r: 0.9, g: 0.55, b: 0.45, a: 1}
-    SunsetRampBot: {r: 0.5, g: 0.2, b: 0.2, a: 1}
+    DayRampTop: {r: 1, g: 0.99, b: 0.96, a: 1}
+    DayRampMid: {r: 0.7, g: 0.78, b: 0.92, a: 1}
+    DayRampBot: {r: 0.28, g: 0.35, b: 0.55, a: 1}
+    SunsetRampTop: {r: 1, g: 0.9, b: 0.78, a: 1}
+    SunsetRampMid: {r: 0.95, g: 0.62, b: 0.45, a: 1}
+    SunsetRampBot: {r: 0.38, g: 0.24, b: 0.36, a: 1}
   Layer1:
     BottomY: 2200
     TopY: 2500
     DensityMultiplier: 5.28
     CoverageThreshold: 0.179
-    DayRampTop: {r: 1, g: 1, b: 1, a: 1}
-    DayRampMid: {r: 0.831, g: 0.902, b: 0.945, a: 1}
-    DayRampBot: {r: 0.663, g: 0.8, b: 0.89, a: 1}
-    SunsetRampTop: {r: 1, g: 1, b: 1, a: 1}
-    SunsetRampMid: {r: 1, g: 0.714, b: 0.757, a: 1}
-    SunsetRampBot: {r: 0.804, g: 0.361, b: 0.361, a: 1}
+    DayRampTop: {r: 1, g: 0.99, b: 0.97, a: 1}
+    DayRampMid: {r: 0.72, g: 0.8, b: 0.94, a: 1}
+    DayRampBot: {r: 0.34, g: 0.42, b: 0.64, a: 1}
+    SunsetRampTop: {r: 1, g: 0.92, b: 0.82, a: 1}
+    SunsetRampMid: {r: 0.97, g: 0.68, b: 0.52, a: 1}
+    SunsetRampBot: {r: 0.45, g: 0.3, b: 0.42, a: 1}
   Layer2:
     BottomY: 2000
     TopY: 4500
     DensityMultiplier: 0.87
     CoverageThreshold: 0.498
-    DayRampTop: {r: 1, g: 1, b: 1, a: 1}
-    DayRampMid: {r: 0.88, g: 0.92, b: 0.96, a: 1}
-    DayRampBot: {r: 0.75, g: 0.82, b: 0.9, a: 1}
-    SunsetRampTop: {r: 1, g: 1, b: 1, a: 1}
-    SunsetRampMid: {r: 1, g: 0.8, b: 0.75, a: 1}
-    SunsetRampBot: {r: 0.85, g: 0.55, b: 0.45, a: 1}
+    DayRampTop: {r: 1, g: 0.98, b: 0.95, a: 1}
+    DayRampMid: {r: 0.7, g: 0.78, b: 0.94, a: 1}
+    DayRampBot: {r: 0.4, g: 0.48, b: 0.72, a: 1}
+    SunsetRampTop: {r: 1, g: 0.94, b: 0.86, a: 1}
+    SunsetRampMid: {r: 0.98, g: 0.75, b: 0.6, a: 1}
+    SunsetRampBot: {r: 0.55, g: 0.4, b: 0.5, a: 1}
   Layer3:
     BottomY: 4500
     TopY: 7000
     DensityMultiplier: 0.3
     CoverageThreshold: 0.435
-    DayRampTop: {r: 1, g: 1, b: 1, a: 1}
-    DayRampMid: {r: 0.9, g: 0.93, b: 0.97, a: 1}
-    DayRampBot: {r: 0.8, g: 0.85, b: 0.92, a: 1}
-    SunsetRampTop: {r: 1, g: 1, b: 1, a: 1}
-    SunsetRampMid: {r: 1, g: 0.85, b: 0.8, a: 1}
-    SunsetRampBot: {r: 0.9, g: 0.65, b: 0.55, a: 1}
+    DayRampTop: {r: 1, g: 0.98, b: 0.96, a: 1}
+    DayRampMid: {r: 0.78, g: 0.84, b: 0.96, a: 1}
+    DayRampBot: {r: 0.5, g: 0.56, b: 0.8, a: 1}
+    SunsetRampTop: {r: 1, g: 0.95, b: 0.88, a: 1}
+    SunsetRampMid: {r: 0.99, g: 0.8, b: 0.68, a: 1}
+    SunsetRampBot: {r: 0.65, g: 0.5, b: 0.58, a: 1}
   RaymarchSteps: 29
   MaxRayDistance: 20000
   LightAbsorption: 0.014
   Opacity: 1
-  ColorIntensity: 5
+  ColorIntensity: 3
   HeightEdgeSoftness: 0.991
   NoiseTileSize: 1024
   CoverageScale: 0.0001

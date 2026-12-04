@@ -160,8 +160,11 @@ float3 GhibliRamp(float height01, float rampBlend,
     float3 dayTop, float3 dayMid, float3 dayBot,
     float3 sunsetTop, float3 sunsetMid, float3 sunsetBot)
 {
-    float3 dayColor = lerp(dayBot, lerp(dayMid, dayTop, smoothstep(0.3, 0.7, height01)), smoothstep(0.1, 0.5, height01));
-    float3 sunsetColor = lerp(sunsetBot, lerp(sunsetMid, sunsetTop, smoothstep(0.3, 0.7, height01)), smoothstep(0.1, 0.5, height01));
+    // T-CLOUD55: раньше середина ramp-а занимала только 0.3–0.7 высоты,
+    // и видимые верхушки облаков почти целиком уходили в белый top-цвет.
+    // Растягиваем mid до 0.95 — цветовой градиент остаётся на всей массе.
+    float3 dayColor = lerp(dayBot, lerp(dayMid, dayTop, smoothstep(0.55, 0.95, height01)), smoothstep(0.12, 0.55, height01));
+    float3 sunsetColor = lerp(sunsetBot, lerp(sunsetMid, sunsetTop, smoothstep(0.55, 0.95, height01)), smoothstep(0.12, 0.55, height01));
     return lerp(sunsetColor, dayColor, rampBlend);
 }
 

@@ -762,19 +762,24 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                         // exp(-tau). Чистый закон Бера делает ядро непрозрачным, а
                         // ambient 0.25 * ColorIntensity(5) сам по себе выбивает
                         // облако в белый — градиент исчезает.
-                        float sunVisibility = exp(-opticalDepth * 0.06);
-                        float3 skyTint = lerp(float3(0.45, 0.55, 0.78),
-                            float3(0.92, 0.95, 1.0), saturate(_SunDirection.y * 2.0));
+                        // T-CLOUD55c: 0.06 почти не гасило свет — весь объём получал
+                        // одинаковую яркость, и цветовой градиент исчезал в белом.
+                        float sunVisibility = exp(-opticalDepth * 0.16);
+                        // Ambient — явно холодный, чтобы тень читалась цветом, а не
+                        // только яркостью (раньше skyTint был почти белым).
+                        float3 skyTint = lerp(float3(0.36, 0.40, 0.62),
+                            float3(0.52, 0.64, 0.95), saturate(_SunDirection.y * 2.0));
                         float surfaceAO = 0.30 + 0.70 * (1.0 - accumulated.a);
                         float heightAO = lerp(0.55, 1.0, saturate(layerStyle.a));
                         // T-CLOUD55: собственный вертикальный градиент массы.
                         // Без него ramp почти белый и облако читается пятном.
-                        float3 albedo = cloudColor * lerp(0.62, 1.0, saturate(layerStyle.a));
-                        float3 ambient = albedo * skyTint * (0.10 * surfaceAO * heightAO);
+                        float3 albedo = cloudColor * lerp(0.55, 1.0, saturate(layerStyle.a));
+                        // Холодный ambient держит низ облака синим, а не серым.
+                        float3 ambient = albedo * skyTint * (0.26 * surfaceAO * heightAO);
                         // Тёплый прямой свет против прохладной тени — это и даёт
                         // цветовой градиент, а не только яркостный.
-                        float3 sunTint = lerp(float3(1.0, 0.72, 0.52),
-                            float3(1.0, 0.97, 0.92), saturate(_SunDirection.y * 2.0));
+                        float3 sunTint = lerp(float3(1.0, 0.60, 0.34),
+                            float3(1.0, 0.96, 0.88), saturate(_SunDirection.y * 2.0));
 
                         float ms = MultiScatterApprox(sunVisibility, 0.5);
                         float3 rim = cloudColor * (silver * sunVisibility * (1.0 - accumulated.a));

@@ -5,6 +5,29 @@
 
 ---
 
+## 2026-12-04 — Полное ревью и обвязка системы STR / DEX / INT (T-STATS-REV01)
+
+### Найденные и исправленные проблемы
+1. **Блокировка всех событий `WorldEventBus` для хоста (`ev.PlayerId == 0`)**:
+   - В NGO `OwnerClientId` хоста равен `0` (`ServerClientId`). Во всех 9 обработчиках `StatsServer` стоял фильтр `if (ev.PlayerId == 0) return;` (а также `_clientId == 0` в `PlayerTarget`/`PlayerAttacker`), из-за чего у хоста работал только `FixedUpdate` (ходьба), а диалоги, майнинг, крафт, прыжки, квесты и торговля игнорировались. Заменено на `IsValidPlayerId` и флаг `_hasClientId`.
+2. **Накрутка `DEX` на пароме (`ParomTrolley`), движущихся палубах кораблей и при падении**:
+   - `StatsServer.FixedUpdate` теперь отслеживает движущуюся платформу под игроком (`ResolveRiddenPlatform`) и считает смещение в **локальных координатах платформы** (`InverseTransformPoint` по осям XZ) только при наличии собственного шага игрока, игнорируя перенос паромом/кораблём и свободное падение по Y.
+   - Исправлен приоритет оператора `?:` и `*` в `AccumulateWalkedXp`.
+   - `SubmitJumpRpc()` перенесён из сырого опроса клавиши в `ProcessMovement` под условие `groundedForMovement && jump` (исключён спам прыжка в воздухе).
+3. **Накопление `INT` при диалогах, полётах, торговле, обмене, квестах и в бою**:
+   - В `QuestServer.RequestTalkToNpcRpc` добавлена публикация `DialogVisitedEvent` при открытии разговора с любым NPC (жители, фермеры, торговцы, кузнецы, капитаны) и при переходе на новую ноду в `RequestAdvanceDialogueRpc`; удалён обходной прямой вызов `ApplyXp`.
+   - Подключена публикация `ShipPilotTickEvent` в `ShipController.FixedUpdate` (по скорости судна, FO-safe), `MarketTradedEvent` в `MarketServer` и `QuestServer` (торговля с NPC), `ExchangeCompletedEvent` в `ExchangeServer`, `QuestAcceptedEvent` и `QuestCompletedEvent` в `QuestWorld`.
+   - В `StatsServer` добавлены обработчики `DamageDealtEvent` и `EntityKilledEvent` (боевой XP в профильный стат оружия), а также сохранение `uniqueDialogEvents` и пройденной дистанции в `CharacterSaveData`.
+   - Исправлено списание XP при изучении навыков в `StatsServer.ApplyXpDirect`.
+4. **Влияние `STR`, `DEX`, `INT` на бой и мир**:
+   - `DamageCalculator.Calculate` и `CombatServer.ResolveSkillCast`: урон навыков и оружия масштабируется от профильной характеристики (`STR` для силового мили, `DEX` для стрелкового/кинжалов/копий, `INT` для антиграва/взрывчатки/мезия и тактических навыков), учитывает `ModuleItemData.weaponDamageBonus` и бонусы `DefaultDamageSource`.
+   - `DEX` увеличивает скорость бега/прыжка (`NetworkPlayer`), шанс попадания (в т.ч. `rangedHitChance` для луков/арбалетов), шанс крита и снижает кулдаун атак/навыков (`CombatServer`).
+   - `STR` увеличивает `maxHp` с динамическим обновлением `PlayerTarget.RefreshMaxHpFromStats` (с учётом бонусов экипировки и навыков) и ускоряет добычу ресурсов (`ResourceNode`). Навыки ветки `Defense` дают бонус брони в `PlayerTarget.GetArmorDefense`.
+   - `INT` и социальные навыки (`social_basic_talk`, `social_barter`, `social_persuasion`, `social_leadership`) дают скидку при покупке, бонус при продаже и ускоренный рост отношения/репутации у NPC (`QuestWorld`), ускоряют крафт вместе с Processor-имплантами (`CraftingServer`) и снижают шанс потери знаний при смерти (`PlayerTarget`).
+   - Исправлено отображение бонуса статов в `CharacterWindow` (`effective - StatsToFlat(tier)`) и видимость социальных навыков (`social_basic_talk`) в `SocialSkillTreeWindow` / `SkillTreeWindow`.
+
+---
+
 ## 2026-07-09 — P3/P9: Unify Player/NPC stat formula
 
 **Сессия:** P3/P9 из `13_SESSION_CONTINUATION.md` — NPC-статы теперь используют ту же формулу `StatsToFlat(tier)`, что и Player.

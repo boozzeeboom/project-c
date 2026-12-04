@@ -242,7 +242,8 @@ namespace ProjectC.Combat
             }
 
             var result = DamageCalculator.Calculate(attacker, target, source, rangePolicy);
-            attacker.SetCooldown(source, now + source.GetCooldownSeconds());
+            float attackCooldown = ComputeAdjustedCooldown(attacker, source.GetCooldownSeconds(), null);
+            attacker.SetCooldown(source, now + attackCooldown);
 
             if (_debugLog && ProjectLog.Verbose)
             {
@@ -487,7 +488,9 @@ namespace ProjectC.Combat
                 return;
             }
 
-            attacker.SetCooldown(source, now + source.GetCooldownSeconds());
+            float baseSkillCd = skillConfig.cooldownSeconds > 0.05f ? skillConfig.cooldownSeconds : source.GetCooldownSeconds();
+            float skillCooldown = ComputeAdjustedCooldown(attacker, baseSkillCd, skillConfig);
+            attacker.SetCooldown(source, now + skillCooldown);
 
             int hitsLanded = 0;
             for (int i = 0; i < results.Count; i++)
@@ -543,7 +546,7 @@ namespace ProjectC.Combat
                         : new RangedRangePolicy();
                 }
 
-                var result = DamageCalculator.Calculate(attacker, target, source, rangePolicyForCalc);
+                var result = DamageCalculator.Calculate(attacker, target, source, rangePolicyForCalc, skillConfig);
 
                 // R5: Bows/Crossbows D100 hit/damage scaling.
                 // Roll D100: if roll <= rangedHitChance → hit with roll% of base damage (1-100%).
@@ -554,10 +557,12 @@ namespace ProjectC.Combat
                 if (isRangedWeaponSkill && result.isHit)
                 {
                     int d100Roll = Random.Range(1, 101); // 1..100
-                    float hitChance = Mathf.Clamp(skillConfig.rangedHitChance, 0f, 100f);
+                    // DEX увеличивает меткость и стабильность урона из лука/арбалета (+2.5% за тир DEX)
+                    float dexAccuracyBonus = Mathf.Max(0f, (attacker.GetDexterity() - 10) * 0.5f);
+                    float hitChance = Mathf.Clamp(skillConfig.rangedHitChance + dexAccuracyBonus, 0f, 99f);
                     if (d100Roll <= hitChance)
                     {
-                        float dmgPct = d100Roll / 100f; // 0.01..1.00
+                        float dmgPct = Mathf.Clamp01((d100Roll + dexAccuracyBonus * 0.5f) / 100f);
                         int unscaledPre = result.preDefenseDamage;
                         int unscaledFinal = result.finalDamage;
                         result.preDefenseDamage = Mathf.Max(1, (int)(unscaledPre * dmgPct));
@@ -686,6 +691,30 @@ namespace ProjectC.Combat
             float t = Vector3.Dot(point - a, ab) / ab.sqrMagnitude;
             t = Mathf.Clamp01(t);
             return a + t * ab;
+        }
+
+        /// <summary>
+        /// Вычисляет итоговый кулдаун с учётом Ловкости (DEX) и навыка быстрой перезарядки (ranged_reload).
+        /// </summary>
+        private static float ComputeAdjustedCooldown(
+            IAttacker attacker,
+            float baseCooldown,
+            ProjectC.Skills.SkillNodeConfig skillConfig)
+        {
+            float cd = Mathf.Max(0.1f, baseCooldown);
+            float dexHaste = Mathf.Clamp((attacker.GetDexterity() - 10) * 0.005f, 0f, 0.30f);
+            cd /= (1f + dexHaste);
+
+            if (attacker.IsPlayer() &&
+                skillConfig != null &&
+                skillConfig.discipline == ProjectC.Skills.CombatDiscipline.Ranged &&
+                ProjectC.Skills.SkillsWorld.Instance != null &&
+                ProjectC.Skills.SkillsWorld.Instance.HasLearnedSkill(attacker.GetAttackerId(), "ranged_reload"))
+            {
+                cd *= 0.80f;
+            }
+
+            return Mathf.Max(0.15f, cd);
         }
 
         private IDamageSource ResolveThrowableSourceFromInventory(ulong attackerId)

@@ -56,15 +56,54 @@ namespace ProjectC.Combat
         /// </summary>
         public float GetSkillMultiplier(ulong attackerId)
         {
-            // T-CB07: реальная интеграция с SkillsWorld.
-            // До T-CB07 возвращал 1.0 (stub).
-            if (ProjectC.Skills.SkillsWorld.Instance == null) return 1.0f;
-            var learned = ProjectC.Skills.SkillsWorld.Instance.GetLearnedSkillIds(attackerId);
-            if (learned == null || learned.Count == 0) return 1.0f;
+            return ComputeSkillMultiplierForAttack(attackerId, this, null);
+        }
+
+        /// <summary>
+        /// Вычисляет боевой множитель навыков для атаки (учитывает кастуемый активный навык
+        /// и изученные навыки соответствующей боевой дисциплины, исключая защитные/социальные).
+        /// </summary>
+        public static float ComputeSkillMultiplierForAttack(
+            ulong attackerId,
+            IDamageSource source,
+            ProjectC.Skills.SkillNodeConfig activeSkill)
+        {
             float mult = 1.0f;
+
+            // 1. Если кастуется активный навык — его собственный multiplier применяется всегда
+            if (activeSkill != null && activeSkill.effects != null)
+            {
+                for (int i = 0; i < activeSkill.effects.Length; i++)
+                {
+                    var eff = activeSkill.effects[i];
+                    if (eff.type == ProjectC.Skills.SkillEffect.Type.StatMod && eff.multiplier > 0f)
+                        mult *= (1.0f + eff.multiplier);
+                }
+            }
+
+            var sw = ProjectC.Skills.SkillsWorld.Instance;
+            if (sw == null) return mult;
+            var learned = sw.GetLearnedSkillIds(attackerId);
+            if (learned == null || learned.Count == 0) return mult;
+
+            bool isRanged = (activeSkill != null && activeSkill.discipline == ProjectC.Skills.CombatDiscipline.Ranged)
+                            || (source != null && source.GetRange() >= 3.0f);
+
             foreach (var skillId in learned)
             {
-                if (!ProjectC.Skills.SkillsWorld.Instance.TryGetSkill(skillId, out var skill)) continue;
+                if (activeSkill != null && skillId == activeSkill.skillId) continue; // уже учтён выше
+                if (!sw.TryGetSkill(skillId, out var skill) || skill == null) continue;
+                if (skill.category != ProjectC.Skills.SkillCategory.Combat) continue;
+                if (skill.discipline == ProjectC.Skills.CombatDiscipline.Defense) continue; // защита идёт в броню
+
+                // Для обычных и профильных ударов учитываем пассивные навыки и мастерство подходящей дисциплины
+                if (skill.isActive && activeSkill != null && skill.discipline != ProjectC.Skills.CombatDiscipline.Combat)
+                    continue;
+                if (isRanged && skill.discipline == ProjectC.Skills.CombatDiscipline.Melee)
+                    continue;
+                if (!isRanged && skill.discipline == ProjectC.Skills.CombatDiscipline.Ranged)
+                    continue;
+
                 if (skill.effects == null) continue;
                 foreach (var eff in skill.effects)
                 {

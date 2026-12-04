@@ -34,7 +34,8 @@ namespace ProjectC.Combat
         public int GetCritModifier() => 0;
         public float GetRange() => 2.0f;
         public float GetCooldownSeconds() => 1.0f;
-        public float GetSkillMultiplier(ulong attackerId) => 1.0f;  // MVP: навыки не подключены
+        public float GetSkillMultiplier(ulong attackerId) =>
+            WeaponDamageSource.ComputeSkillMultiplierForAttack(attackerId, this, null);
         public string GetDisplayName() => _displayName;
     }
 }

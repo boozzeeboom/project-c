@@ -112,21 +112,14 @@ namespace ProjectC.Editor.Equipment
                         continue;
                     }
 
-                    AnalyzeMeshForCut(srcMesh, part.isPaired, part.modelName, out float split, out float twoLobe, out bool shouldCut);
-                    Mesh singleMesh = srcMesh;
-                    Mesh mirrorMesh = null;
+                    BuildCanonicalAndMirrorMeshAssets(
+                        part,
+                        srcMesh,
+                        $"{MirrorMeshDir}/{part.modelName}_Mirror.asset",
+                        out Mesh singleMesh,
+                        out Mesh mirrorMesh);
 
-                    if (part.isPaired)
-                    {
-                        string mirrorAssetPath = $"{MirrorMeshDir}/{part.modelName}_Mirror.asset";
-                        if (shouldCut)
-                        {
-                            singleMesh = CutLargestHalf(srcMesh, $"{part.modelName}_Single");
-                        }
-                        mirrorMesh = CreateOrUpdateMirrorMeshAsset(singleMesh, shouldCut ? singleMesh : null, mirrorAssetPath, $"{part.modelName}_Mirror");
-                    }
-
-                    meshCache[part.modelName] = (singleMesh, mirrorMesh, split, twoLobe, shouldCut);
+                    meshCache[part.modelName] = (singleMesh, mirrorMesh, 0f, 0f, false);
                 }
             }
 
@@ -149,6 +142,7 @@ namespace ProjectC.Editor.Equipment
 
             UpdateItemRegistryAppendOnly(createdItems.Select(x => x.data).ToList());
             CreateOrUpdatePickupArmorPrefab(createdItems.FirstOrDefault().data);
+            FixLegacyClothingAndWeapons();
             CreateOrUpdateArmorPreviewPrefab(specs);
 
             AssetDatabase.SaveAssets();
@@ -216,6 +210,19 @@ namespace ProjectC.Editor.Equipment
                 RenderMannequinSheet(cam, mannequins, new Vector3(1f, 0f, 0f), Path.Combine(PreviewRenderDir, "mannequins_side.png"));
                 RenderMannequinSheet(cam, mannequins, new Vector3(0f, 0f, -1f), Path.Combine(PreviewRenderDir, "mannequins_back.png"));
 
+                var idleMannequins = new List<Transform>();
+                foreach (Transform child in root.transform)
+                {
+                    if (child.name.StartsWith("IdleCheck_", StringComparison.Ordinal))
+                        idleMannequins.Add(child);
+                }
+                if (idleMannequins.Count > 0)
+                {
+                    RenderMannequinSheet(cam, idleMannequins, new Vector3(0f, 0f, 1f), Path.Combine(PreviewRenderDir, "idle_check_front.png"));
+                    RenderMannequinSheet(cam, idleMannequins, new Vector3(1f, 0f, 0f), Path.Combine(PreviewRenderDir, "idle_check_side.png"));
+                    RenderMannequinSheet(cam, idleMannequins, new Vector3(0f, 0f, -1f), Path.Combine(PreviewRenderDir, "idle_check_back.png"));
+                }
+
                 Debug.Log($"[ArmorKitBuilder] Rendered Prefab Mode views (front/side/back + mannequin sheets) to {PreviewRenderDir}");
             }
             finally
@@ -280,10 +287,16 @@ namespace ProjectC.Editor.Equipment
 
             try
             {
+                var parentRoot = mannequins.Count > 0 ? mannequins[0].parent : null;
+                var allSiblings = new List<GameObject>();
+                if (parentRoot != null)
+                {
+                    foreach (Transform ch in parentRoot) allSiblings.Add(ch.gameObject);
+                }
+
                 for (int i = 0; i < mannequins.Count; i++)
                 {
-                    for (int j = 0; j < mannequins.Count; j++)
-                        mannequins[j].gameObject.SetActive(j == i);
+                    foreach (var sib in allSiblings) sib.SetActive(sib == mannequins[i].gameObject);
 
                     Bounds b = CalculateHierarchyBounds(mannequins[i].gameObject);
                     cam.orthographic = true;
@@ -308,8 +321,10 @@ namespace ProjectC.Editor.Equipment
             }
             finally
             {
-                for (int j = 0; j < mannequins.Count; j++)
-                    mannequins[j].gameObject.SetActive(true);
+                if (mannequins.Count > 0 && mannequins[0].parent != null)
+                {
+                    foreach (Transform ch in mannequins[0].parent) ch.gameObject.SetActive(true);
+                }
                 cam.targetTexture = null;
                 RenderTexture.active = prev;
                 RenderTexture.ReleaseTemporary(rt);
@@ -628,10 +643,9 @@ namespace ProjectC.Editor.Equipment
                 var mr = root.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = mat;
 
-                ComputeWorldOrientations(primaryPart, mesh, out Quaternion worldRotL, out _, out _, out _, out Vector3 mainScale);
                 root.transform.localPosition = Vector3.zero;
-                root.transform.localRotation = worldRotL;
-                root.transform.localScale = mainScale;
+                root.transform.localRotation = Quaternion.identity;
+                root.transform.localScale = Vector3.one;
 
                 GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 return saved;
@@ -658,7 +672,8 @@ namespace ProjectC.Editor.Equipment
                     var (singleMesh, mirrorMesh, _, _, _) = meshCache[part.modelName];
                     Material mat = partMats[part.modelName];
 
-                    ComputeWorldOrientations(part, singleMesh, out Quaternion worldRotL, out Quaternion worldRotR, out Vector3 worldOffL, out Vector3 worldOffR, out Vector3 partScale);
+                    Vector3 worldOffL = part.worldOffsetL;
+                    Vector3 worldOffR = part.worldOffsetR;
 
                     if (!part.isPaired)
                     {
@@ -670,7 +685,7 @@ namespace ProjectC.Editor.Equipment
                         mr.sharedMaterial = mat;
                         var mount = node.AddComponent<EquipmentMirrorMount>();
                         mount.bone = part.boneL;
-                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, partScale, singleMesh, out mount.localPosition, out mount.localEulerAngles, out mount.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneL, Quaternion.identity, worldOffL, Vector3.one, null, out mount.localPosition, out mount.localEulerAngles, out mount.localScale);
                         node.transform.localPosition = mount.localPosition;
                         node.transform.localEulerAngles = mount.localEulerAngles;
                         node.transform.localScale = mount.localScale;
@@ -686,7 +701,7 @@ namespace ProjectC.Editor.Equipment
                         nodeL.AddComponent<MeshRenderer>().sharedMaterial = mat;
                         var mountL = nodeL.AddComponent<EquipmentMirrorMount>();
                         mountL.bone = part.boneL;
-                        ComputeBoneLocalMount(refAnimator, part.boneL, worldRotL, worldOffL, partScale, meshForL, out mountL.localPosition, out mountL.localEulerAngles, out mountL.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneL, Quaternion.identity, worldOffL, Vector3.one, null, out mountL.localPosition, out mountL.localEulerAngles, out mountL.localScale);
                         nodeL.transform.localPosition = mountL.localPosition;
                         nodeL.transform.localEulerAngles = mountL.localEulerAngles;
                         nodeL.transform.localScale = mountL.localScale;
@@ -697,7 +712,7 @@ namespace ProjectC.Editor.Equipment
                         nodeR.AddComponent<MeshRenderer>().sharedMaterial = mat;
                         var mountR = nodeR.AddComponent<EquipmentMirrorMount>();
                         mountR.bone = part.boneR;
-                        ComputeBoneLocalMount(refAnimator, part.boneR, worldRotR, worldOffR, partScale, meshForR, out mountR.localPosition, out mountR.localEulerAngles, out mountR.localScale);
+                        ComputeBoneLocalMount(refAnimator, part.boneR, Quaternion.identity, worldOffR, Vector3.one, null, out mountR.localPosition, out mountR.localEulerAngles, out mountR.localScale);
                         nodeR.transform.localPosition = mountR.localPosition;
                         nodeR.transform.localEulerAngles = mountR.localEulerAngles;
                         nodeR.transform.localScale = mountR.localScale;
@@ -1024,6 +1039,19 @@ namespace ProjectC.Editor.Equipment
             }
             Animator playerAnim = playerPrefab.GetComponentInChildren<Animator>(true);
             GameObject bodyTemplate = playerAnim != null ? playerAnim.gameObject : playerPrefab;
+            var customApplier = playerPrefab.GetComponent<ProjectC.Player.CharacterCustomisationApplier>();
+            GameObject maleRuntimeModel = null, femaleRuntimeModel = null;
+            Material maleMat = null, femaleMat = null;
+            if (customApplier != null)
+            {
+                var so = new SerializedObject(customApplier);
+                maleRuntimeModel = so.FindProperty("_maleModel")?.objectReferenceValue as GameObject;
+                femaleRuntimeModel = so.FindProperty("_femaleModel")?.objectReferenceValue as GameObject;
+                maleMat = so.FindProperty("_maleMaterial")?.objectReferenceValue as Material;
+                femaleMat = so.FindProperty("_femaleMaterial")?.objectReferenceValue as Material;
+            }
+            AnimationClip idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(
+                "Assets/Kevin Iglesias/Human Animations/Animations/Male/Idles/HumanM@Idle01.fbx");
 
             var previewRoot = new GameObject("ArmorPreview");
             try
@@ -1081,16 +1109,67 @@ namespace ProjectC.Editor.Equipment
                         var mounts = eqInst.GetComponentsInChildren<EquipmentMirrorMount>(true);
                         foreach (var mount in mounts)
                         {
-                            Transform bone = anim.GetBoneTransform(mount.bone);
+                            Transform bone = ProjectC.Player.CharacterEquipmentVisualApplier.ResolveMountBone(
+                                anim, mount.bone, spec.equipSlot, HumanBodyBones.LastBone, out HumanBodyBones effBone);
                             if (bone == null) continue;
                             GameObject node = mount.gameObject;
                             node.name = $"{spec.line}_{spec.slotTag}_{node.name}";
-                            node.transform.SetParent(bone, false);
-                            node.transform.localPosition = mount.localPosition;
-                            node.transform.localEulerAngles = mount.localEulerAngles;
-                            node.transform.localScale = mount.localScale;
+                            ProjectC.Player.CharacterEquipmentVisualApplier.ApplyMountToBone(anim, mount, effBone, bone);
                         }
                         UnityEngine.Object.DestroyImmediate(eqInst);
+                    }
+                }
+
+                // Also spawn 6 full-kit IdleCheck mannequins (3 Male + 3 Female in Idle01 pose)
+                string[] sampleLines = { "01_STEEL", "04_AGRAV", "05_MEDICAL_FIELD", "09_SUPERHEAVY", "11_RANGER", "14_KORU" };
+                for (int idx = 0; idx < sampleLines.Length; idx++)
+                {
+                    bool useFemale = (idx % 2 == 1) && femaleRuntimeModel != null;
+                    GameObject srcBody = useFemale ? femaleRuntimeModel : (maleRuntimeModel != null ? maleRuntimeModel : bodyTemplate);
+                    Material srcMat = useFemale ? femaleMat : maleMat;
+                    string sLine = sampleLines[idx];
+                    var groupItems = specs.Where(s => s.line == sLine).ToList();
+
+                    var holder = new GameObject($"IdleCheck_{(useFemale ? "F" : "M")}_{sLine}");
+                    holder.transform.SetParent(previewRoot.transform, false);
+                    float x = (idx - (Cols - 1) * 0.5f) * SpacingX;
+                    holder.transform.localPosition = new Vector3(x, 0f, -3 * SpacingZ);
+
+                    GameObject bodyInst = UnityEngine.Object.Instantiate(srcBody, holder.transform, false);
+                    bodyInst.name = "Body";
+                    bodyInst.transform.localPosition = Vector3.zero;
+                    bodyInst.transform.localRotation = Quaternion.identity;
+                    bodyInst.transform.localScale = Vector3.one;
+
+                    if (srcMat != null)
+                    {
+                        foreach (var smr in bodyInst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                            smr.sharedMaterial = srcMat;
+                    }
+
+                    Animator anim = bodyInst.GetComponent<Animator>() ?? bodyInst.GetComponentInChildren<Animator>(true);
+                    foreach (var spec in groupItems)
+                    {
+                        string eqPath = $"{PrefabDir}/PF_ARM_{spec.line}_{spec.slotTag}_Eq.prefab";
+                        GameObject eqPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(eqPath);
+                        if (eqPrefab == null || anim == null) continue;
+
+                        GameObject eqInst = UnityEngine.Object.Instantiate(eqPrefab);
+                        var mounts = eqInst.GetComponentsInChildren<EquipmentMirrorMount>(true);
+                        foreach (var mount in mounts)
+                        {
+                            Transform bone = ProjectC.Player.CharacterEquipmentVisualApplier.ResolveMountBone(
+                                anim, mount.bone, spec.equipSlot, HumanBodyBones.LastBone, out HumanBodyBones effBone);
+                            if (bone == null) continue;
+                            mount.gameObject.name = $"{spec.line}_{spec.slotTag}_{mount.gameObject.name}";
+                            ProjectC.Player.CharacterEquipmentVisualApplier.ApplyMountToBone(anim, mount, effBone, bone);
+                        }
+                        UnityEngine.Object.DestroyImmediate(eqInst);
+                    }
+
+                    if (idleClip != null)
+                    {
+                        idleClip.SampleAnimation(bodyInst, 0f);
                     }
                 }
 
@@ -1099,6 +1178,334 @@ namespace ProjectC.Editor.Equipment
             finally
             {
                 UnityEngine.Object.DestroyImmediate(previewRoot);
+            }
+        }
+
+        private static void BuildCanonicalAndMirrorMeshAssets(
+            ArmorPartSpec part,
+            Mesh srcMesh,
+            string assetPath,
+            out Mesh singleMesh,
+            out Mesh mirrorMesh)
+        {
+            BuildCanonicalVerticesInWorldAxes(part, srcMesh, out Vector3[] cVerts, out Vector3[] cNorms, out Vector4[] cTangs, out Vector2[] uvs, out int[] tris);
+
+            var mVerts = new Vector3[cVerts.Length];
+            for (int i = 0; i < cVerts.Length; i++)
+            {
+                Vector3 v = cVerts[i];
+                mVerts[i] = new Vector3(-v.x, v.y, v.z);
+            }
+            var mNorms = new Vector3[cNorms != null ? cNorms.Length : 0];
+            for (int i = 0; i < mNorms.Length; i++)
+            {
+                Vector3 n = cNorms[i];
+                mNorms[i] = new Vector3(-n.x, n.y, n.z);
+            }
+            var mTangs = new Vector4[cTangs != null ? cTangs.Length : 0];
+            for (int i = 0; i < mTangs.Length; i++)
+            {
+                Vector4 tg = cTangs[i];
+                mTangs[i] = new Vector4(-tg.x, tg.y, tg.z, -tg.w);
+            }
+            var mTris = new int[tris.Length];
+            int triCount = tris.Length / 3;
+            for (int t = 0; t < triCount; t++)
+            {
+                mTris[t * 3] = tris[t * 3];
+                mTris[t * 3 + 1] = tris[t * 3 + 2];
+                mTris[t * 3 + 2] = tris[t * 3 + 1];
+            }
+
+            string mirrorName = $"{part.modelName}_Mirror";
+            string singleName = $"{part.modelName}_Single";
+
+            Mesh mainAsset = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (part.isPaired)
+            {
+                if (mainAsset == null)
+                {
+                    mainAsset = new Mesh { name = mirrorName };
+                    FillMeshData(mainAsset, mirrorName, mVerts, mNorms, mTangs, uvs, mTris);
+                    AssetDatabase.CreateAsset(mainAsset, assetPath);
+                }
+                else
+                {
+                    mainAsset.Clear();
+                    FillMeshData(mainAsset, mirrorName, mVerts, mNorms, mTangs, uvs, mTris);
+                    EditorUtility.SetDirty(mainAsset);
+                }
+
+                Mesh subSingle = AssetDatabase.LoadAllAssetsAtPath(assetPath)
+                    .OfType<Mesh>()
+                    .FirstOrDefault(x => x != mainAsset && x.name == singleName);
+                if (subSingle == null)
+                {
+                    subSingle = new Mesh { name = singleName };
+                    FillMeshData(subSingle, singleName, cVerts, cNorms, cTangs, uvs, tris);
+                    AssetDatabase.AddObjectToAsset(subSingle, assetPath);
+                }
+                else
+                {
+                    subSingle.Clear();
+                    FillMeshData(subSingle, singleName, cVerts, cNorms, cTangs, uvs, tris);
+                    EditorUtility.SetDirty(subSingle);
+                }
+
+                singleMesh = subSingle;
+                mirrorMesh = mainAsset;
+            }
+            else
+            {
+                if (mainAsset == null)
+                {
+                    mainAsset = new Mesh { name = singleName };
+                    FillMeshData(mainAsset, singleName, cVerts, cNorms, cTangs, uvs, tris);
+                    AssetDatabase.CreateAsset(mainAsset, assetPath);
+                }
+                else
+                {
+                    mainAsset.Clear();
+                    FillMeshData(mainAsset, singleName, cVerts, cNorms, cTangs, uvs, tris);
+                    EditorUtility.SetDirty(mainAsset);
+                }
+                singleMesh = mainAsset;
+                mirrorMesh = null;
+            }
+        }
+
+        private static void BuildCanonicalVerticesInWorldAxes(
+            ArmorPartSpec part,
+            Mesh srcMesh,
+            out Vector3[] outVerts,
+            out Vector3[] outNorms,
+            out Vector4[] outTangs,
+            out Vector2[] outUvs,
+            out int[] outTris)
+        {
+            Vector3[] srcV = srcMesh.vertices;
+            Vector3[] srcN = srcMesh.normals;
+            Vector4[] srcT = srcMesh.tangents;
+            outUvs = srcMesh.uv;
+            outTris = srcMesh.triangles;
+
+            outVerts = new Vector3[srcV.Length];
+            outNorms = new Vector3[srcN != null ? srcN.Length : 0];
+            outTangs = new Vector4[srcT != null ? srcT.Length : 0];
+
+            // Special PCA-based alignment for diagonal Bracers (Hands)
+            if (part.kind == PartKind.Hands && part.modelName.Contains("BRACER", StringComparison.OrdinalIgnoreCase))
+            {
+                ComputeMeshPca(srcMesh, out Vector3 mean, out Vector3 axis0, out Vector3 axis1, out Vector3 axis2, out _, out float posSpread, out float negSpread);
+                // Narrow end goes toward wrist (-X_world on LeftLowerArm in T-pose)
+                Vector3 wristAxis = (posSpread >= negSpread) ? -axis0 : axis0;
+                Vector3 u0 = wristAxis.normalized;
+                Vector3 u1 = (axis1 - Vector3.Dot(axis1, u0) * u0).normalized;
+                Vector3 u2 = Vector3.Cross(u0, u1).normalized;
+
+                // Left forearm in T-pose: from elbow (-0.434, 1.437, -0.014) to wrist (-0.629, 1.425, -0.010)
+                Vector3 armDirL = new Vector3(-0.998f, -0.061f, 0.020f).normalized;
+                Vector3 armFwdL = Vector3.forward;
+                armFwdL = (armFwdL - Vector3.Dot(armFwdL, armDirL) * armDirL).normalized;
+                Vector3 armUpL = Vector3.Cross(armFwdL, armDirL).normalized;
+                if (armUpL.y < 0f) armUpL = -armUpL;
+                // Ensure right-handed mapping from (u0, u1, u2) to (armDirL, armFwdL, armUpL)
+                float det = Vector3.Dot(Vector3.Cross(armDirL, armFwdL), armUpL);
+                if (det < 0f) u2 = -u2;
+
+                var pCoords = new Vector3[srcV.Length];
+                Vector3 pMin = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+                Vector3 pMax = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+                for (int i = 0; i < srcV.Length; i++)
+                {
+                    Vector3 d = srcV[i] - mean;
+                    Vector3 p = new Vector3(Vector3.Dot(d, u0), Vector3.Dot(d, u2), Vector3.Dot(d, u1));
+                    pCoords[i] = p;
+                    pMin = Vector3.Min(pMin, p);
+                    pMax = Vector3.Max(pMax, p);
+                }
+                Vector3 pCenter = (pMin + pMax) * 0.5f;
+                Vector3 pSize = Vector3.Max(pMax - pMin, new Vector3(1e-4f, 1e-4f, 1e-4f));
+                Vector3 scale = new Vector3(
+                    part.targetSize.x > 0f ? part.targetSize.x / pSize.x : part.baseScale,
+                    part.targetSize.y > 0f ? part.targetSize.y / pSize.y : part.baseScale,
+                    part.targetSize.z > 0f ? part.targetSize.z / pSize.z : part.baseScale);
+
+                for (int i = 0; i < srcV.Length; i++)
+                {
+                    Vector3 p = Vector3.Scale(pCoords[i] - pCenter, scale);
+                    outVerts[i] = armDirL * p.x + armUpL * p.y + armFwdL * p.z;
+                }
+                for (int i = 0; i < outNorms.Length; i++)
+                {
+                    Vector3 n = srcN[i];
+                    Vector3 pn = new Vector3(Vector3.Dot(n, u0), Vector3.Dot(n, u2), Vector3.Dot(n, u1));
+                    outNorms[i] = (armDirL * pn.x + armUpL * pn.y + armFwdL * pn.z).normalized;
+                }
+                for (int i = 0; i < outTangs.Length; i++)
+                {
+                    Vector3 t = new Vector3(srcT[i].x, srcT[i].y, srcT[i].z);
+                    Vector3 pt = new Vector3(Vector3.Dot(t, u0), Vector3.Dot(t, u2), Vector3.Dot(t, u1));
+                    Vector3 wt = (armDirL * pt.x + armUpL * pt.y + armFwdL * pt.z).normalized;
+                    outTangs[i] = new Vector4(wt.x, wt.y, wt.z, srcT[i].w);
+                }
+                return;
+            }
+
+            // Determine canonical rotation from raw FBX space into character world space (Left side)
+            Quaternion baseFront = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(-90f, 0f, 0f);
+            Quaternion baseBack = Quaternion.Euler(0f, -90f, 0f) * EulerMinus90X();
+            Quaternion rotL;
+
+            switch (part.kind)
+            {
+                case PartKind.Head:
+                case PartKind.Chest:
+                case PartKind.Mantle:
+                case PartKind.LegsBelt:
+                case PartKind.UtilityBelt:
+                case PartKind.LegsKnee:
+                    rotL = Quaternion.Euler(0f, part.yawOffsetL, 0f) * baseFront;
+                    break;
+                case PartKind.Back:
+                    rotL = Quaternion.Euler(0f, part.yawOffsetL, 0f) * baseBack;
+                    break;
+                case PartKind.LegsThigh:
+                    if (part.modelName.Contains("11_RANGER", StringComparison.OrdinalIgnoreCase))
+                        rotL = Quaternion.Euler(part.pitchOffset, part.yawOffsetL, part.rollOffset) * EulerMinus90X();
+                    else
+                        rotL = Quaternion.Euler(part.pitchOffset, part.yawOffsetL, part.rollOffset) * baseFront;
+                    break;
+                case PartKind.Shoulders:
+                    rotL = Quaternion.Euler(part.pitchOffset, part.yawOffsetL, part.rollOffset) * EulerMinus90X();
+                    break;
+                case PartKind.Hands:
+                    // Gauntlets
+                    if (part.modelName.Contains("09_SUPERHEAVY", StringComparison.OrdinalIgnoreCase))
+                        rotL = Quaternion.LookRotation(new Vector3(-1f, 0f, 0f), new Vector3(0f, 0f, 1f));
+                    else
+                        rotL = Quaternion.Euler(0f, 0f, 90f);
+                    break;
+                case PartKind.Feet:
+                    rotL = EulerMinus90X();
+                    FitBootRotation(srcMesh, ref rotL);
+                    break;
+                default:
+                    rotL = baseFront;
+                    break;
+            }
+
+            Vector3 wMin = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            Vector3 wMax = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+            for (int i = 0; i < srcV.Length; i++)
+            {
+                Vector3 rv = rotL * srcV[i];
+                outVerts[i] = rv;
+                wMin = Vector3.Min(wMin, rv);
+                wMax = Vector3.Max(wMax, rv);
+            }
+
+            Vector3 wCenter = (wMin + wMax) * 0.5f;
+            Vector3 wSize = Vector3.Max(wMax - wMin, new Vector3(1e-4f, 1e-4f, 1e-4f));
+
+            float sx = part.targetSize.x > 1e-4f ? part.targetSize.x / wSize.x : -1f;
+            float sy = part.targetSize.y > 1e-4f ? part.targetSize.y / wSize.y : -1f;
+            float sz = part.targetSize.z > 1e-4f ? part.targetSize.z / wSize.z : -1f;
+            float common = float.MaxValue;
+            if (sx > 0f && sx < common) common = sx;
+            if (sy > 0f && sy < common) common = sy;
+            if (sz > 0f && sz < common) common = sz;
+            if (common == float.MaxValue) common = part.baseScale > 0f ? part.baseScale : 1f;
+            if (sx <= 0f) sx = common;
+            if (sy <= 0f) sy = common;
+            if (sz <= 0f) sz = common;
+
+            Vector3 worldScale = new Vector3(sx, sy, sz);
+            for (int i = 0; i < outVerts.Length; i++)
+            {
+                outVerts[i] = Vector3.Scale(outVerts[i] - wCenter, worldScale);
+            }
+
+            // Auto-check and enforce mid-band torso clearance for Chest plates so ribcage/back/breasts never poke through
+            if (part.kind == PartKind.Chest && !part.modelName.Contains("LAMES", StringComparison.OrdinalIgnoreCase))
+            {
+                EnforceChestMidBandClearance(outVerts, minWidthX: 0.525f, minDepthZ: 0.400f);
+            }
+            else if (part.kind == PartKind.UtilityBelt || part.kind == PartKind.LegsBelt)
+            {
+                EnforceBeltClearance(outVerts, minWidthX: 0.485f, minDepthZ: 0.365f);
+            }
+
+            Vector3 invScale = new Vector3(1f / Mathf.Max(1e-4f, worldScale.x), 1f / Mathf.Max(1e-4f, worldScale.y), 1f / Mathf.Max(1e-4f, worldScale.z));
+            for (int i = 0; i < outNorms.Length; i++)
+            {
+                outNorms[i] = Vector3.Scale(rotL * srcN[i], invScale).normalized;
+            }
+            for (int i = 0; i < outTangs.Length; i++)
+            {
+                Vector3 t = rotL * new Vector3(srcT[i].x, srcT[i].y, srcT[i].z);
+                Vector3 wt = Vector3.Scale(t, worldScale).normalized;
+                outTangs[i] = new Vector4(wt.x, wt.y, wt.z, srcT[i].w);
+            }
+        }
+
+        private static Quaternion EulerMinus90X() => Quaternion.Euler(-90f, 0f, 0f);
+
+        private static void EnforceChestMidBandClearance(Vector3[] verts, float minWidthX, float minDepthZ)
+        {
+            float bMinX = float.MaxValue, bMaxX = float.MinValue;
+            float bMinZ = float.MaxValue, bMaxZ = float.MinValue;
+            int count = 0;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = verts[i];
+                // Mid-ribcage band of the cuirass
+                if (v.y < -0.11f || v.y > 0.11f) continue;
+                count++;
+                if (v.x < bMinX) bMinX = v.x;
+                if (v.x > bMaxX) bMaxX = v.x;
+                if (v.z < bMinZ) bMinZ = v.z;
+                if (v.z > bMaxZ) bMaxZ = v.z;
+            }
+            if (count < 10) return;
+
+            float midCenterZ = (bMinZ + bMaxZ) * 0.5f;
+            float midWidthX = Mathf.Max(0.01f, bMaxX - bMinX);
+            float midDepthZ = Mathf.Max(0.01f, bMaxZ - bMinZ);
+
+            float boostX = midWidthX < minWidthX ? Mathf.Min(1.28f, minWidthX / midWidthX) : 1f;
+            float boostZ = midDepthZ < minDepthZ ? Mathf.Min(1.32f, minDepthZ / midDepthZ) : 1f;
+
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = verts[i];
+                v.z -= midCenterZ * 0.65f;
+                v.x *= boostX;
+                v.z *= boostZ;
+                verts[i] = v;
+            }
+        }
+
+        private static void EnforceBeltClearance(Vector3[] verts, float minWidthX, float minDepthZ)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue;
+            float minZ = float.MaxValue, maxZ = float.MinValue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 v = verts[i];
+                if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+                if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+            }
+            float wX = Mathf.Max(0.01f, maxX - minX);
+            float dZ = Mathf.Max(0.01f, maxZ - minZ);
+            float boostX = wX < minWidthX ? minWidthX / wX : 1f;
+            float boostZ = dZ < minDepthZ ? minDepthZ / dZ : 1f;
+            if (boostX > 1.001f || boostZ > 1.001f)
+            {
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    verts[i] = new Vector3(verts[i].x * boostX, verts[i].y, verts[i].z * boostZ);
+                }
             }
         }
 
@@ -1157,8 +1564,8 @@ namespace ProjectC.Editor.Equipment
                             nodeName = "HEAD",
                             boneL = HumanBodyBones.Head,
                             baseScale = 0.30f,
-                            targetSize = new Vector3(0.25f, 0.285f, 0.27f),
-                            worldOffsetL = new Vector3(0f, 0.095f, 0.02f)
+                            targetSize = new Vector3(0.295f, 0.325f, 0.325f),
+                            worldOffsetL = new Vector3(0f, 0.085f, 0.022f)
                         }
                     }
                 });
@@ -1203,13 +1610,13 @@ namespace ProjectC.Editor.Equipment
                             kind = PartKind.Chest,
                             isPaired = false,
                             nodeName = "CHEST",
-                            boneL = HumanBodyBones.Spine,
+                            boneL = isLames ? HumanBodyBones.Spine : HumanBodyBones.Chest,
                             baseScale = 0.55f,
                             yawOffsetL = chestYaw,
                             targetSize = isLames
-                                ? new Vector3(0.50f, 0.36f, 0.31f)
-                                : new Vector3(0.45f, 0.47f, 0.305f),
-                            worldOffsetL = isLames ? new Vector3(0f, 0.06f, 0.02f) : new Vector3(0f, 0.32f, 0.01f)
+                                ? new Vector3(0.54f, 0.39f, 0.38f)
+                                : new Vector3(0.58f, 0.52f, 0.41f),
+                            worldOffsetL = isLames ? new Vector3(0f, 0.03f, 0.008f) : new Vector3(0f, 0.085f, 0.012f)
                         }
                     }
                 });
@@ -1220,7 +1627,7 @@ namespace ProjectC.Editor.Equipment
                 ("01_STEEL", "CL_F_ACC_PAULDRON_01", false, 0f, 0f, false),
                 ("02_COMPOSITE", "CL_F_ACC_PAULDRON_02_COMPOSITE", false, 0f, 0f, false),
                 ("03_BRONZE", "CL_F_ACC_PAULDRON_03_BRONZE", false, 0f, 0f, false),
-                ("04_AGRAV", "CL_F_ACC_PAULDRON_04_AGRAV", false, 0f, 0f, false),
+                ("04_AGRAV", "CL_F_ACC_PAULDRON_04_AGRAV", false, 180f, 0f, false),
                 ("05_MEDICAL", "CL_F_ACC_PAULDRON_05_MEDICAL", false, 0f, 0f, false),
                 ("05_MEDICAL_FIELD", "CL_F_ACC_PAULDRON_05_MEDICAL_FIELD", false, 0f, 0f, false),
                 ("07_THOUGHTS_ENGINEER", "CL_F_ACC_PAULDRON_07_THOUGHTS_ENGINEER_v2", false, 0f, 0f, false),
@@ -1229,7 +1636,7 @@ namespace ProjectC.Editor.Equipment
                 ("11_RANGER", "CL_F_ACC_MANTLE_11_RANGER", true, 0f, 0f, false),
                 ("12_CHROME", "CL_F_ACC_PAULDRON_12_CHROME", false, 0f, 0f, false),
                 ("13_RUNIC", "CL_F_ACC_PAULDRON_13_RUNIC", false, 0f, 0f, false),
-                ("14_KORU", "CL_F_ACC_PAULDRON_14_KORU", false, 0f, 0f, false),
+                ("14_KORU", "CL_F_ACC_PAULDRON_14_KORU", false, 90f, 0f, false),
             };
             foreach (var s in shoulders)
             {
@@ -1252,10 +1659,10 @@ namespace ProjectC.Editor.Equipment
                                 kind = PartKind.Mantle,
                                 isPaired = false,
                                 nodeName = "MANTLE",
-                                boneL = HumanBodyBones.Spine,
+                                boneL = HumanBodyBones.Chest,
                                 baseScale = 0.55f,
-                                targetSize = new Vector3(0.52f, 0.42f, 0.40f),
-                                worldOffsetL = new Vector3(0f, 0.36f, 0.00f)
+                                targetSize = new Vector3(0.60f, 0.45f, 0.43f),
+                                worldOffsetL = new Vector3(0f, 0.13f, 0.008f)
                             }
                         }
                     });
@@ -1284,10 +1691,11 @@ namespace ProjectC.Editor.Equipment
                                 baseScale = 0.40f,
                                 yawOffsetL = s.yawL,
                                 yawOffsetR = s.yawR,
+                                rollOffset = -12f,
                                 swapLR = s.swap,
-                                targetSize = new Vector3(0.23f, 0.25f, 0.265f),
-                                worldOffsetL = new Vector3(-0.20f, 0.01f, -0.02f),
-                                worldOffsetR = new Vector3(0.20f, 0.01f, -0.02f)
+                                targetSize = new Vector3(0.255f, 0.26f, 0.28f),
+                                worldOffsetL = new Vector3(-0.215f, 0.015f, -0.015f),
+                                worldOffsetR = new Vector3(0.215f, 0.015f, -0.015f)
                             }
                         }
                     });
@@ -1295,13 +1703,13 @@ namespace ProjectC.Editor.Equipment
             }
 
             // 4. HANDS (6)
-            (string line, string model, float yawL, float yawR, float pitch, float roll, Vector3 offL, Vector3 offR)[] hands = {
-                ("09_SUPERHEAVY", "CL_F_HANDS_GAUNTLET_09_SUPERHEAVY_v3b", 0f, 0f, 0f, 90f, new Vector3(0.02f, 0.00f, 0f), new Vector3(-0.02f, 0.00f, 0f)),
-                ("10_TANK", "CL_F_HANDS_GAUNTLET_10_TANK", -90f, 0f, 0f, 0f, new Vector3(0.08f, 0.00f, 0f), new Vector3(-0.08f, 0.00f, 0f)),
-                ("11_RANGER", "CL_F_HANDS_BRACER_11_RANGER_v2", 0f, 0f, 0f, 90f, new Vector3(0.09f, 0.00f, 0f), new Vector3(-0.09f, 0.00f, 0f)),
-                ("12_CHROME", "CL_F_HANDS_BRACER_12_CHROME", 0f, 0f, 0f, 0f, new Vector3(0.09f, 0.00f, 0f), new Vector3(-0.09f, 0.00f, 0f)),
-                ("13_RUNIC", "CL_F_HANDS_BRACER_13_RUNIC", 0f, 0f, 0f, 90f, new Vector3(0.09f, 0.00f, 0f), new Vector3(-0.09f, 0.00f, 0f)),
-                ("14_KORU", "CL_F_HANDS_BRACER_14_KORU", 0f, 0f, 0f, 0f, new Vector3(0.09f, 0.00f, 0f), new Vector3(-0.09f, 0.00f, 0f)),
+            (string line, string model, bool isBracer)[] hands = {
+                ("09_SUPERHEAVY", "CL_F_HANDS_GAUNTLET_09_SUPERHEAVY_v3b", false),
+                ("10_TANK", "CL_F_HANDS_GAUNTLET_10_TANK", false),
+                ("11_RANGER", "CL_F_HANDS_BRACER_11_RANGER_v2", true),
+                ("12_CHROME", "CL_F_HANDS_BRACER_12_CHROME", true),
+                ("13_RUNIC", "CL_F_HANDS_BRACER_13_RUNIC", true),
+                ("14_KORU", "CL_F_HANDS_BRACER_14_KORU", true),
             };
             foreach (var h in hands)
             {
@@ -1322,16 +1730,18 @@ namespace ProjectC.Editor.Equipment
                             kind = PartKind.Hands,
                             isPaired = true,
                             nodeName = "HANDS",
-                            boneL = HumanBodyBones.LeftHand,
-                            boneR = HumanBodyBones.RightHand,
+                            boneL = h.isBracer ? HumanBodyBones.LeftLowerArm : HumanBodyBones.LeftHand,
+                            boneR = h.isBracer ? HumanBodyBones.RightLowerArm : HumanBodyBones.RightHand,
                             baseScale = 0.20f,
-                            yawOffsetL = h.yawL,
-                            yawOffsetR = h.yawR,
-                            pitchOffset = h.pitch,
-                            rollOffset = h.roll,
-                            targetSize = new Vector3(0.185f, 0.13f, 0.155f),
-                            worldOffsetL = new Vector3(-0.085f, -0.01f, 0.01f),
-                            worldOffsetR = new Vector3(0.085f, -0.01f, 0.01f)
+                            targetSize = h.isBracer
+                                ? new Vector3(0.22f, 0.148f, 0.155f)
+                                : new Vector3(0.22f, 0.125f, 0.16f),
+                            worldOffsetL = h.isBracer
+                                ? new Vector3(-0.102f, -0.004f, 0.004f)
+                                : new Vector3(-0.012f, -0.002f, 0.004f),
+                            worldOffsetR = h.isBracer
+                                ? new Vector3(0.102f, -0.004f, 0.004f)
+                                : new Vector3(0.012f, -0.002f, 0.004f)
                         }
                     }
                 });
@@ -1377,9 +1787,9 @@ namespace ProjectC.Editor.Equipment
                             baseScale = 0.38f,
                             yawOffsetL = f.yaw,
                             yawOffsetR = f.yaw,
-                            targetSize = new Vector3(0.18f, 0.26f, 0.34f),
-                            worldOffsetL = new Vector3(0f, 0f, 0f),
-                            worldOffsetR = new Vector3(0f, 0f, 0f)
+                            targetSize = new Vector3(0.21f, 0.30f, 0.38f),
+                            worldOffsetL = new Vector3(-0.006f, 0.017f, 0.052f),
+                            worldOffsetR = new Vector3(0.006f, 0.017f, 0.052f)
                         }
                     }
                 });
@@ -1415,10 +1825,10 @@ namespace ProjectC.Editor.Equipment
                             kind = PartKind.Back,
                             isPaired = false,
                             nodeName = "BACK",
-                            boneL = HumanBodyBones.Spine,
+                            boneL = HumanBodyBones.Chest,
                             baseScale = 0.55f,
-                            targetSize = new Vector3(0.40f, 0.52f, 0.26f),
-                            worldOffsetL = new Vector3(0f, 0.30f, -0.20f)
+                            targetSize = new Vector3(0.39f, 0.50f, 0.24f),
+                            worldOffsetL = new Vector3(0f, 0.075f, -0.225f)
                         }
                     }
                 });
@@ -1450,11 +1860,11 @@ namespace ProjectC.Editor.Equipment
                             kind = PartKind.UtilityBelt,
                             isPaired = false,
                             nodeName = "BELT",
-                            boneL = HumanBodyBones.Hips,
+                            boneL = HumanBodyBones.Spine,
                             baseScale = 0.28f,
                             yawOffsetL = ub.yaw,
-                            targetSize = new Vector3(0.37f, 0f, 0.27f),
-                            worldOffsetL = new Vector3(0f, 0.02f, 0f)
+                            targetSize = new Vector3(0.49f, 0f, 0.37f),
+                            worldOffsetL = new Vector3(0f, -0.042f, 0.002f)
                         }
                     }
                 });
@@ -1490,10 +1900,10 @@ namespace ProjectC.Editor.Equipment
                             kind = PartKind.LegsBelt,
                             isPaired = false,
                             nodeName = "BELT",
-                            boneL = HumanBodyBones.Hips,
+                            boneL = HumanBodyBones.Spine,
                             baseScale = 0.28f,
-                            targetSize = new Vector3(0.37f, 0f, 0.27f),
-                            worldOffsetL = new Vector3(0f, 0.02f, 0f)
+                            targetSize = new Vector3(0.49f, 0f, 0.37f),
+                            worldOffsetL = new Vector3(0f, -0.042f, 0.002f)
                         }
                     }
                 });
@@ -1545,9 +1955,9 @@ namespace ProjectC.Editor.Equipment
                         yawOffsetL = yawL,
                         yawOffsetR = yawR,
                         swapLR = swap,
-                        targetSize = new Vector3(0.235f, 0.41f, 0.24f),
-                        worldOffsetL = new Vector3(-0.02f, -0.19f, 0.00f),
-                        worldOffsetR = new Vector3(0.02f, -0.19f, 0.00f)
+                        targetSize = new Vector3(0.28f, 0.42f, 0.31f),
+                        worldOffsetL = new Vector3(-0.042f, -0.180f, 0.022f),
+                        worldOffsetR = new Vector3(0.042f, -0.180f, 0.022f)
                     });
                 }
 
@@ -1567,9 +1977,9 @@ namespace ProjectC.Editor.Equipment
                         yawOffsetL = yawL,
                         yawOffsetR = yawR,
                         swapLR = swap,
-                        targetSize = new Vector3(0.17f, 0.19f, 0.195f),
-                        worldOffsetL = new Vector3(0.00f, -0.03f, 0.03f),
-                        worldOffsetR = new Vector3(0.00f, -0.03f, 0.03f)
+                        targetSize = new Vector3(0.21f, 0.24f, 0.245f),
+                        worldOffsetL = new Vector3(-0.004f, -0.022f, 0.018f),
+                        worldOffsetR = new Vector3(0.004f, -0.022f, 0.018f)
                     });
                 }
 
@@ -1583,20 +1993,121 @@ namespace ProjectC.Editor.Equipment
         {
             switch (model)
             {
-                case "CL_F_LEGS_THIGH_10_TANK":
-                    yawL = 90f; yawR = 0f; swap = false;
+                case "CL_F_LEGS_THIGH_11_RANGER":
+                    yawL = 0f; yawR = 0f; swap = false;
                     break;
                 default:
-                    yawL = 0f; yawR = 0f; swap = false;
+                    yawL = -15f; yawR = 0f; swap = false;
                     break;
             }
         }
 
         private static void GetKneeOrientation(string model, out float yawL, out float yawR, out bool swap)
         {
-            yawL = 90f;
+            yawL = 0f;
             yawR = 0f;
             swap = false;
+        }
+
+        private static void FixLegacyClothingAndWeapons()
+        {
+            // 1. Bind legacy ClothingItemData assets (that previously pointed to PF_Item_Crate / PF_Item_Cloth / Human_Hammer)
+            // to real armor visual & equipped prefabs so world pickups and equipped visuals look right.
+            (string assetPath, string lineTag)[] legacyClothings = {
+                ("Assets/_Project/Resources/Items/Clothing/Clothing_WorkerHelmet.asset", "01_STEEL_HEAD"),
+                ("Assets/_Project/Resources/Items/Clothing/Clothing_SteelChestplate.asset", "01_STEEL_CHEST"),
+                ("Assets/_Project/Resources/Items/Clothing/Clothing_TravelerBoots.asset", "11_RANGER_FEET"),
+                ("Assets/_Project/Resources/Items/Clothing/Clothing_MerchantCloak.asset", "11_RANGER_SHOULDERS"),
+                ("Assets/_Project/Resources/Items/Clothing/Clothing_SmithApron.asset", "03_BRONZE_CHEST"),
+                ("Assets/_Project/Resources/Equipment/Clothing/Clothing_MiningHelmet.asset", "02_COMPOSITE_HEAD"),
+                ("Assets/_Project/Resources/Equipment/Clothing/Clothing_SteelToeBoots.asset", "01_STEEL_FEET"),
+                ("Assets/_Project/Resources/Equipment/Clothing/Clothing_WorkCoveralls.asset", "07_THOUGHTS_ENGINEER_CHEST"),
+            };
+
+            foreach (var (assetPath, lineTag) in legacyClothings)
+            {
+                var item = AssetDatabase.LoadAssetAtPath<ClothingItemData>(assetPath);
+                if (item == null) continue;
+                var visPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabDir}/PF_ARM_{lineTag}.prefab");
+                var eqPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabDir}/PF_ARM_{lineTag}_Eq.prefab");
+                if (visPrefab != null && eqPrefab != null)
+                {
+                    item.visualPrefab = visPrefab;
+                    item.equippedVisualPrefab = eqPrefab;
+                    item.attachBoneOverride = HumanBodyBones.LastBone;
+                    item.attachPositionOffset = Vector3.zero;
+                    item.attachRotationOffset = Vector3.zero;
+                    item.attachScale = Vector3.one;
+                    EditorUtility.SetDirty(item);
+                }
+            }
+
+            // 2. Configure grip offsets & rotations for all WeaponItemData so weapons sit in RightHand by the grip
+            // instead of piercing the wrist by the blade center.
+            // In RightHand local space: +Y is along fingers, +Z is out of palm, -X is thumb direction (forward/up in Idle).
+            string[] weaponGuids = AssetDatabase.FindAssets("t:WeaponItemData");
+            foreach (string g in weaponGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(g);
+                var wpn = AssetDatabase.LoadAssetAtPath<WeaponItemData>(path);
+                if (wpn == null || wpn.visualPrefab == null) continue;
+
+                string vpName = wpn.visualPrefab.name;
+                wpn.attachBoneOverride = HumanBodyBones.RightHand;
+                wpn.attachScale = Vector3.one;
+
+                if (vpName.Contains("PISTOL", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.04f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, -90f, -90f);
+                }
+                else if (vpName.Contains("XBOW", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.10f, 0.09f, 0.04f);
+                    wpn.attachRotationOffset = new Vector3(0f, -90f, -90f);
+                }
+                else if (vpName.Contains("BOW", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachBoneOverride = HumanBodyBones.LeftHand;
+                    wpn.attachPositionOffset = new Vector3(0.0f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                else if (vpName.Contains("GSWORD", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.42f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                else if (vpName.Contains("SWORD", StringComparison.OrdinalIgnoreCase) || vpName.Contains("RAPIER", StringComparison.OrdinalIgnoreCase) || vpName.Contains("CANE", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.30f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                else if (vpName.Contains("AXE", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.24f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                else if (vpName.Contains("KNIFE", StringComparison.OrdinalIgnoreCase))
+                {
+                    wpn.attachPositionOffset = new Vector3(-0.09f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                else
+                {
+                    // Legacy weapons (Weapon_IronDagger, Weapon_WoodenSword, etc.) — bind to real weapon visual prefabs if pointing to PF_Item_Crate
+                    if (vpName == "PF_Item_Crate")
+                    {
+                        string replacement = path.Contains("Dagger", StringComparison.OrdinalIgnoreCase)
+                            ? "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_KNIFE_01_STEEL.prefab"
+                            : "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_SWORD_01_STEEL.prefab";
+                        var repPf = AssetDatabase.LoadAssetAtPath<GameObject>(replacement);
+                        if (repPf != null) wpn.visualPrefab = repPf;
+                    }
+                    wpn.attachPositionOffset = new Vector3(-0.25f, 0.08f, 0.03f);
+                    wpn.attachRotationOffset = new Vector3(0f, 0f, 90f);
+                }
+                EditorUtility.SetDirty(wpn);
+            }
         }
 
         [MenuItem("Tools/Project C/Armor/0. Fix FBX Scale & Inspect Meshes")]
@@ -2231,6 +2742,522 @@ namespace ProjectC.Editor.Equipment
             float lobe1 = act1 > 0 ? (float)two1 / act1 : 0f;
             float lobe2 = act2 > 0 ? (float)two2 / act2 : 0f;
             twoLobe = Mathf.Max(lobe1, lobe2);
+        }
+
+        [MenuItem("Tools/Project C/Armor/0e. Audit Player Models & All Equippables")]
+        public static void AuditPlayerModelsAndEquipment()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# Player Models & Equippable Items Audit");
+
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/NetworkPlayer.prefab");
+            if (playerPrefab != null)
+            {
+                var customApplier = playerPrefab.GetComponent<ProjectC.Player.CharacterCustomisationApplier>();
+                GameObject maleModel = null;
+                GameObject femaleModel = null;
+                if (customApplier != null)
+                {
+                    var so = new SerializedObject(customApplier);
+                    maleModel = so.FindProperty("_maleModel")?.objectReferenceValue as GameObject;
+                    femaleModel = so.FindProperty("_femaleModel")?.objectReferenceValue as GameObject;
+                }
+
+                var defaultVisual = playerPrefab.transform.Find("Visual_Model");
+                GameObject defaultBody = (defaultVisual != null && defaultVisual.childCount > 0) ? defaultVisual.GetChild(0).gameObject : null;
+
+                DumpBodyModel(sb, "Default Visual_Model/Child0 in NetworkPlayer.prefab", defaultBody);
+                DumpBodyModel(sb, "CharacterCustomisationApplier._maleModel", maleModel);
+                DumpBodyModel(sb, "CharacterCustomisationApplier._femaleModel", femaleModel);
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("## All Equippable ItemData Assets in Project");
+            sb.AppendLine("| AssetPath | Type | Name | Slot | EquipSlot | visualPrefab | equippedVisualPrefab | attachBone | attachScale |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+
+            string[] itemGuids = AssetDatabase.FindAssets("t:ItemData");
+            foreach (string g in itemGuids.OrderBy(AssetDatabase.GUIDToAssetPath))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(g);
+                var item = AssetDatabase.LoadAssetAtPath<ItemData>(p);
+                if (item == null) continue;
+                EquipSlot cSlot = (item is ClothingItemData cid) ? cid.slot : EquipSlot.None;
+                bool isEquippable = item.itemType == ItemType.Equipment || item.equipSlot != EquipSlot.None || cSlot != EquipSlot.None || item is WeaponItemData || item is ModuleItemData;
+                if (!isEquippable) continue;
+
+                string vp = item.visualPrefab != null ? item.visualPrefab.name : "null";
+                string eqp = item.equippedVisualPrefab != null ? item.equippedVisualPrefab.name : "null";
+                sb.AppendLine($"| {p} | {item.GetType().Name} | {item.itemName} | {cSlot} | {item.equipSlot} | {vp} | {eqp} | {item.attachBoneOverride} | {item.attachScale} |");
+            }
+
+            Directory.CreateDirectory(ReportDir);
+            string outPath = Path.Combine(ReportDir, "player_models_audit.md");
+            File.WriteAllText(outPath, sb.ToString(), Encoding.UTF8);
+            Debug.Log($"[ArmorKitBuilder] Wrote player models & equippables audit to {outPath}");
+        }
+
+        private static void DumpBodyModel(StringBuilder sb, string label, GameObject modelAssetOrChild)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"## {label}");
+            if (modelAssetOrChild == null)
+            {
+                sb.AppendLine("- NULL");
+                return;
+            }
+
+            string assetPath = AssetDatabase.GetAssetPath(modelAssetOrChild);
+            sb.AppendLine($"- Name: `{modelAssetOrChild.name}`, AssetPath: `{assetPath}`");
+
+            GameObject inst = UnityEngine.Object.Instantiate(modelAssetOrChild);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+            try
+            {
+                var anim = inst.GetComponent<Animator>() ?? inst.GetComponentInChildren<Animator>(true);
+                sb.AppendLine($"- Animator: {(anim != null ? anim.name : "NULL")}, isHuman={(anim != null && anim.isHuman)}, avatar={(anim != null && anim.avatar != null ? anim.avatar.name : "NULL")}");
+
+                var smrs = inst.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                foreach (var smr in smrs)
+                {
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked);
+                    Vector3[] v = baked.vertices;
+                    Bounds wb = new Bounds();
+                    for (int i = 0; i < v.Length; i++)
+                    {
+                        Vector3 wp = smr.transform.position + smr.transform.rotation * v[i];
+                        if (i == 0) wb = new Bounds(wp, Vector3.zero);
+                        else wb.Encapsulate(wp);
+                    }
+                    sb.AppendLine($"- SMR `{smr.name}`: localScale={smr.transform.localScale:F3}, lossyScale={smr.transform.lossyScale:F3}, worldBounds center={wb.center:F3}, size={wb.size:F3}, minY={wb.min.y:F3}, maxY={wb.max.y:F3}");
+                    DumpBodySlices(sb, smr, baked);
+                    UnityEngine.Object.DestroyImmediate(baked);
+                }
+
+                if (anim != null && anim.isHuman)
+                {
+                    sb.AppendLine("### Humanoid Bones (at Root pos=0, rot=identity, scale=1)");
+                    sb.AppendLine("| Bone | TransformName | WorldPos | WorldEuler | LocalScale | LossyScale | Up | Forward | Right |");
+                    sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+                    HumanBodyBones[] testBones = {
+                        HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest,
+                        HumanBodyBones.Neck, HumanBodyBones.Head,
+                        HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder,
+                        HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm,
+                        HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm,
+                        HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
+                        HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg,
+                        HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg,
+                        HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
+                        HumanBodyBones.LeftToes, HumanBodyBones.RightToes
+                    };
+                    foreach (var hb in testBones)
+                    {
+                        Transform bt = anim.GetBoneTransform(hb);
+                        if (bt == null)
+                        {
+                            sb.AppendLine($"| {hb} | NULL | - | - | - | - | - | - | - |");
+                            continue;
+                        }
+                        sb.AppendLine($"| {hb} | {bt.name} | {bt.position:F3} | {bt.eulerAngles:F1} | {bt.localScale:F3} | {bt.lossyScale:F3} | {bt.up:F2} | {bt.forward:F2} | {bt.right:F2} |");
+                    }
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+        }
+
+        private static void DumpBodySlices(StringBuilder sb, SkinnedMeshRenderer smr, Mesh baked)
+        {
+            Vector3[] verts = baked.vertices;
+            var wv = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+                wv[i] = smr.transform.position + smr.transform.rotation * verts[i];
+
+            sb.AppendLine("### Body Mesh Slices (World Space at Root=0)");
+            sb.AppendLine("| Band (Y m) | Region | TorsoWidthX (|x|<0.24) | FullWidthX | DepthZ (min..max, size) | LeftLegX (x<0) | RightLegX (x>0) |");
+            sb.AppendLine("|---|---|---|---|---|---|---|");
+            (float y0, float y1, string label)[] bands = {
+                (0.00f, 0.12f, "Foot Sole/Ankle"),
+                (0.12f, 0.28f, "Boot Shaft / Lower Calf"),
+                (0.28f, 0.46f, "Mid Calf / Shin"),
+                (0.46f, 0.58f, "Knee"),
+                (0.58f, 0.78f, "Lower/Mid Thigh"),
+                (0.78f, 0.94f, "Upper Thigh / Hip"),
+                (0.94f, 1.06f, "Pelvis / Belt (Hips)"),
+                (1.06f, 1.20f, "Waist / Lower Spine"),
+                (1.20f, 1.38f, "Chest / Ribcage"),
+                (1.38f, 1.50f, "Shoulders / UpperChest"),
+                (1.50f, 1.58f, "Neck"),
+                (1.58f, 1.82f, "Head")
+            };
+            foreach (var b in bands)
+            {
+                float tMinX = float.MaxValue, tMaxX = float.MinValue;
+                float fMinX = float.MaxValue, fMaxX = float.MinValue;
+                float minZ = float.MaxValue, maxZ = float.MinValue;
+                float lMinX = float.MaxValue, lMaxX = float.MinValue;
+                float rMinX = float.MaxValue, rMaxX = float.MinValue;
+                int count = 0;
+                for (int i = 0; i < wv.Length; i++)
+                {
+                    Vector3 p = wv[i];
+                    if (p.y < b.y0 || p.y > b.y1) continue;
+                    count++;
+                    if (p.x < fMinX) fMinX = p.x;
+                    if (p.x > fMaxX) fMaxX = p.x;
+                    if (Mathf.Abs(p.x) < 0.24f)
+                    {
+                        if (p.x < tMinX) tMinX = p.x;
+                        if (p.x > tMaxX) tMaxX = p.x;
+                        if (p.z < minZ) minZ = p.z;
+                        if (p.z > maxZ) maxZ = p.z;
+                    }
+                    if (p.x < 0f && p.x > -0.25f)
+                    {
+                        if (p.x < lMinX) lMinX = p.x;
+                        if (p.x > lMaxX) lMaxX = p.x;
+                    }
+                    if (p.x > 0f && p.x < 0.25f)
+                    {
+                        if (p.x < rMinX) rMinX = p.x;
+                        if (p.x > rMaxX) rMaxX = p.x;
+                    }
+                }
+                if (count == 0) continue;
+                string torsoW = tMinX <= tMaxX ? $"{tMaxX - tMinX:F3} ({tMinX:F3}..{tMaxX:F3})" : "-";
+                string fullW = $"{fMaxX - fMinX:F3} ({fMinX:F3}..{fMaxX:F3})";
+                string depthZ = minZ <= maxZ ? $"{maxZ - minZ:F3} ({minZ:F3}..{maxZ:F3})" : "-";
+                string legL = lMinX <= lMaxX ? $"{lMaxX - lMinX:F3} ({lMinX:F3}..{lMaxX:F3})" : "-";
+                string legR = rMinX <= rMaxX ? $"{rMaxX - rMinX:F3} ({rMinX:F3}..{rMaxX:F3})" : "-";
+                sb.AppendLine($"| {b.y0:F2}..{b.y1:F2} | {b.label} | {torsoW} | {fullW} | {depthZ} | {legL} | {legR} |");
+            }
+        }
+
+        [MenuItem("Tools/Project C/Armor/0f. Inspect Idle Pose & Detailed Armor Mesh Axes")]
+        public static void InspectIdlePoseAndArmorAxes()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# Idle Pose & Detailed Armor Mesh Axes");
+
+            string maleIdlePath = "Assets/Kevin Iglesias/Human Animations/Animations/Male/Idles/HumanM@Idle01.fbx";
+            AnimationClip idleClip = AssetDatabase.LoadAssetAtPath<AnimationClip>(maleIdlePath);
+            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/NetworkPlayer.prefab");
+            if (playerPrefab != null && idleClip != null)
+            {
+                var customApplier = playerPrefab.GetComponent<ProjectC.Player.CharacterCustomisationApplier>();
+                var so = new SerializedObject(customApplier);
+                var maleModel = so.FindProperty("_maleModel")?.objectReferenceValue as GameObject;
+                var femaleModel = so.FindProperty("_femaleModel")?.objectReferenceValue as GameObject;
+
+                DumpIdlePoseModel(sb, "Male (_maleModel) in HumanM@Idle01", maleModel, idleClip);
+                DumpIdlePoseModel(sb, "Female (_femaleModel) in HumanM@Idle01", femaleModel, idleClip);
+            }
+
+            // Also inspect principal axes and front/back/top/bottom features of all 93 armor meshes
+            sb.AppendLine();
+            sb.AppendLine("## All 93 Armor Meshes Feature Profile (in raw FBX local space)");
+            sb.AppendLine("| Category | Model | BoundsSize (X,Y,Z) | BoundsCenter | TopZ_CenterXY | BotZ_CenterXY |NegX_SpanYZ | PosX_SpanYZ |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|");
+
+            string[] guids = AssetDatabase.FindAssets("t:Model", new[] { ArmorSourceRoot });
+            var fbxPaths = guids.Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p.EndsWith("_Dec.fbx", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(p => p, StringComparer.Ordinal)
+                .ToList();
+
+            foreach (string path in fbxPaths)
+            {
+                Mesh m = LoadMeshFromFbx(path);
+                if (m == null) continue;
+                Vector3[] v = m.vertices;
+                Bounds b = m.bounds;
+                float zTopCut = b.max.z - b.size.z * 0.2f;
+                float zBotCut = b.min.z + b.size.z * 0.2f;
+                Vector2 topXY = Vector2.zero, botXY = Vector2.zero;
+                int nTop = 0, nBot = 0;
+                float negXMaxZ = float.MinValue, negXMinZ = float.MaxValue;
+                float posXMaxZ = float.MinValue, posXMinZ = float.MaxValue;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    Vector3 p = v[i];
+                    if (p.z >= zTopCut) { topXY += new Vector2(p.x, p.y); nTop++; }
+                    if (p.z <= zBotCut) { botXY += new Vector2(p.x, p.y); nBot++; }
+                    if (p.x < b.center.x - b.size.x * 0.15f)
+                    {
+                        if (p.z > negXMaxZ) negXMaxZ = p.z;
+                        if (p.z < negXMinZ) negXMinZ = p.z;
+                    }
+                    if (p.x > b.center.x + b.size.x * 0.15f)
+                    {
+                        if (p.z > posXMaxZ) posXMaxZ = p.z;
+                        if (p.z < posXMinZ) posXMinZ = p.z;
+                    }
+                }
+                if (nTop > 0) topXY /= nTop;
+                if (nBot > 0) botXY /= nBot;
+                string cat = path.Split('/')[3];
+                sb.AppendLine($"| {cat} | {Path.GetFileNameWithoutExtension(path)} | ({b.size.x:F3},{b.size.y:F3},{b.size.z:F3}) | ({b.center.x:F3},{b.center.y:F3},{b.center.z:F3}) | ({topXY.x:F3},{topXY.y:F3}) | ({botXY.x:F3},{botXY.y:F3}) | {negXMinZ:F2}..{negXMaxZ:F2} | {posXMinZ:F2}..{posXMaxZ:F2} |");
+            }
+
+            string outPath = Path.Combine(ReportDir, "idle_pose_and_axes.md");
+            File.WriteAllText(outPath, sb.ToString(), Encoding.UTF8);
+            Debug.Log($"[ArmorKitBuilder] Wrote idle pose & axes report to {outPath}");
+        }
+
+        private static void DumpIdlePoseModel(StringBuilder sb, string label, GameObject modelAsset, AnimationClip clip)
+        {
+            if (modelAsset == null) return;
+            sb.AppendLine();
+            sb.AppendLine($"## {label}");
+            GameObject inst = UnityEngine.Object.Instantiate(modelAsset);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+            try
+            {
+                clip.SampleAnimation(inst, 0f);
+                var anim = inst.GetComponent<Animator>() ?? inst.GetComponentInChildren<Animator>(true);
+                if (anim != null && anim.isHuman)
+                {
+                    sb.AppendLine("| Bone | WorldPos | WorldEuler | Up | Forward | Right |");
+                    sb.AppendLine("|---|---|---|---|---|---|");
+                    HumanBodyBones[] testBones = {
+                        HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest,
+                        HumanBodyBones.Neck, HumanBodyBones.Head,
+                        HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder,
+                        HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm,
+                        HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm,
+                        HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
+                        HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg,
+                        HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg,
+                        HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot
+                    };
+                    foreach (var hb in testBones)
+                    {
+                        Transform bt = anim.GetBoneTransform(hb);
+                        if (bt == null) continue;
+                        sb.AppendLine($"| {hb} | {bt.position:F3} | {bt.eulerAngles:F1} | {bt.up:F2} | {bt.forward:F2} | {bt.right:F2} |");
+                    }
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(inst);
+            }
+        }
+
+        [MenuItem("Tools/Project C/Armor/0g. Render Weapon Models & Male/Female Bodies")]
+        public static void RenderWeaponsAndBodies()
+        {
+            Directory.CreateDirectory(ReportDir);
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+
+            // 1. Render weapons contact sheet (1 family sample each: AXE, SWORD, GSWORD, RAPIER, KNIFE, CANE, BOW, XBOW, PISTOL)
+            string[] wpnSamples = {
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_AXE_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_SWORD_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_GSWORD_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_RAPIER_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_KNIFE_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_CANE_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_BOW_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_XBOW_01_STEEL.prefab",
+                "Assets/_Project/Prefabs/Items/Weapons/PF_Item_WPN_PISTOL_01_STEEL.prefab"
+            };
+
+            var sb = new StringBuilder();
+            sb.AppendLine("# Weapons Prefab Inspection");
+            sb.AppendLine("| Prefab | MeshBoundsLocal | ChildLocalRot | ChildLocalScale | WorldBounds (min..max, size) |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (string wp in wpnSamples)
+            {
+                var pf = AssetDatabase.LoadAssetAtPath<GameObject>(wp);
+                if (pf == null) continue;
+                var mf = pf.GetComponentInChildren<MeshFilter>(true);
+                var mr = pf.GetComponentInChildren<MeshRenderer>(true);
+                if (mf == null || mf.sharedMesh == null || mr == null) continue;
+                Bounds lb = mf.sharedMesh.bounds;
+                Bounds wb = mr.bounds;
+                sb.AppendLine($"| {pf.name} | center={lb.center:F3} size={lb.size:F3} | {mf.transform.localEulerAngles:F1} | {mf.transform.localScale:F3} | min={wb.min:F3} max={wb.max:F3} size={wb.size:F3} |");
+            }
+
+            // Also compute PCA principal axes of the 6 Hands models
+            sb.AppendLine();
+            sb.AppendLine("## Hands 6 Models PCA & Geometry Analysis");
+            string[] handModels = {
+                "CL_F_HANDS_GAUNTLET_09_SUPERHEAVY_v3b",
+                "CL_F_HANDS_GAUNTLET_10_TANK",
+                "CL_F_HANDS_BRACER_11_RANGER_v2",
+                "CL_F_HANDS_BRACER_12_CHROME",
+                "CL_F_HANDS_BRACER_13_RUNIC",
+                "CL_F_HANDS_BRACER_14_KORU"
+            };
+            foreach (string hm in handModels)
+            {
+                string path = $"{ArmorSourceRoot}/Hands/{hm}/{hm}_Dec.fbx";
+                Mesh m = LoadMeshFromFbx(path);
+                if (m == null) continue;
+                ComputeMeshPca(m, out Vector3 mean, out Vector3 axis0, out Vector3 axis1, out Vector3 axis2, out Vector3 extents, out float endPosSpread, out float endNegSpread);
+                sb.AppendLine($"- `{hm}`: mean={mean:F3}, mainAxis(largest)={axis0:F3} (span={extents.x * 2f:F3}), midAxis={axis1:F3} (span={extents.y * 2f:F3}), thinAxis={axis2:F3} (span={extents.z * 2f:F3}), +mainEndSpread={endPosSpread:F3}, -mainEndSpread={endNegSpread:F3}");
+            }
+
+            File.WriteAllText(Path.Combine(ReportDir, "weapons_and_hands_pca.md"), sb.ToString(), Encoding.UTF8);
+            Debug.Log("[ArmorKitBuilder] Wrote weapons_and_hands_pca.md");
+        }
+
+        public static void ComputeMeshPca(
+            Mesh mesh,
+            out Vector3 mean,
+            out Vector3 axis0,
+            out Vector3 axis1,
+            out Vector3 axis2,
+            out Vector3 extents,
+            out float endPosSpread,
+            out float endNegSpread)
+        {
+            Vector3[] v = mesh.vertices;
+            mean = Vector3.zero;
+            if (v.Length == 0)
+            {
+                axis0 = Vector3.forward; axis1 = Vector3.up; axis2 = Vector3.right;
+                extents = Vector3.one; endPosSpread = 0f; endNegSpread = 0f;
+                return;
+            }
+            for (int i = 0; i < v.Length; i++) mean += v[i];
+            mean /= v.Length;
+
+            float cxx = 0f, cxy = 0f, cxz = 0f, cyy = 0f, cyz = 0f, czz = 0f;
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 d = v[i] - mean;
+                cxx += d.x * d.x; cxy += d.x * d.y; cxz += d.x * d.z;
+                cyy += d.y * d.y; cyz += d.y * d.z; czz += d.z * d.z;
+            }
+            float invN = 1f / v.Length;
+            cxx *= invN; cxy *= invN; cxz *= invN; cyy *= invN; cyz *= invN; czz *= invN;
+
+            // Power iteration for largest eigenvector (axis0)
+            Vector3 a0 = new Vector3(1f, 1f, 1f).normalized;
+            for (int it = 0; it < 40; it++)
+            {
+                Vector3 next = new Vector3(
+                    cxx * a0.x + cxy * a0.y + cxz * a0.z,
+                    cxy * a0.x + cyy * a0.y + cyz * a0.z,
+                    cxz * a0.x + cyz * a0.y + czz * a0.z);
+                if (next.sqrMagnitude > 1e-12f) a0 = next.normalized;
+            }
+            axis0 = a0;
+
+            // Deflate covariance matrix to find second eigenvector (axis1)
+            float lam0 = a0.x * (cxx * a0.x + cxy * a0.y + cxz * a0.z)
+                       + a0.y * (cxy * a0.x + cyy * a0.y + cyz * a0.z)
+                       + a0.z * (cxz * a0.x + cyz * a0.y + czz * a0.z);
+            float dxx = cxx - lam0 * a0.x * a0.x;
+            float dxy = cxy - lam0 * a0.x * a0.y;
+            float dxz = cxz - lam0 * a0.x * a0.z;
+            float dyy = cyy - lam0 * a0.y * a0.y;
+            float dyz = cyz - lam0 * a0.y * a0.z;
+            float dzz = czz - lam0 * a0.z * a0.z;
+
+            Vector3 a1 = Mathf.Abs(a0.x) < 0.8f ? Vector3.Cross(a0, Vector3.right).normalized : Vector3.Cross(a0, Vector3.up).normalized;
+            for (int it = 0; it < 40; it++)
+            {
+                Vector3 next = new Vector3(
+                    dxx * a1.x + dxy * a1.y + dxz * a1.z,
+                    dxy * a1.x + dyy * a1.y + dyz * a1.z,
+                    dxz * a1.x + dyz * a1.y + dzz * a1.z);
+                next -= Vector3.Dot(next, a0) * a0;
+                if (next.sqrMagnitude > 1e-12f) a1 = next.normalized;
+            }
+            axis1 = a1;
+            axis2 = Vector3.Cross(axis0, axis1).normalized;
+
+            float min0 = float.MaxValue, max0 = float.MinValue;
+            float min1 = float.MaxValue, max1 = float.MinValue;
+            float min2 = float.MaxValue, max2 = float.MinValue;
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 d = v[i] - mean;
+                float p0 = Vector3.Dot(d, axis0);
+                float p1 = Vector3.Dot(d, axis1);
+                float p2 = Vector3.Dot(d, axis2);
+                if (p0 < min0) min0 = p0; if (p0 > max0) max0 = p0;
+                if (p1 < min1) min1 = p1; if (p1 > max1) max1 = p1;
+                if (p2 < min2) min2 = p2; if (p2 > max2) max2 = p2;
+            }
+            extents = new Vector3((max0 - min0) * 0.5f, (max1 - min1) * 0.5f, (max2 - min2) * 0.5f);
+
+            // Measure radial spread near +axis0 end vs -axis0 end (wrist end is narrower than elbow/cuff end)
+            float posCut = min0 + (max0 - min0) * 0.75f;
+            float negCut = min0 + (max0 - min0) * 0.25f;
+            float posSum = 0f, negSum = 0f;
+            int posCnt = 0, negCnt = 0;
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 d = v[i] - mean;
+                float p0 = Vector3.Dot(d, axis0);
+                float r = Mathf.Sqrt( Mathf.Pow(Vector3.Dot(d, axis1), 2f) + Mathf.Pow(Vector3.Dot(d, axis2), 2f) );
+                if (p0 >= posCut) { posSum += r; posCnt++; }
+                if (p0 <= negCut) { negSum += r; negCnt++; }
+            }
+            endPosSpread = posCnt > 0 ? posSum / posCnt : 0f;
+            endNegSpread = negCnt > 0 ? negSum / negCnt : 0f;
+        }
+
+        [MenuItem("Tools/Project C/Armor/0h. Analyze Shoulders & Thighs Orientation")]
+        public static void AnalyzeShouldersAndThighs()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# Shoulders & Thighs Cavity / Normal / Thickness Direction Analysis");
+            sb.AppendLine("| Category | Model | Size (X,Y,Z) | AvgNormal | TopHalfCenter (X,Y,Z) | BotHalfCenter (X,Y,Z) | OuterDirGuess |");
+            sb.AppendLine("|---|---|---|---|---|---|---|");
+
+            string[] folders = { "Shoulders", "Legs" };
+            string[] guids = AssetDatabase.FindAssets("t:Model", new[] { ArmorSourceRoot });
+            var fbxPaths = guids.Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p.EndsWith("_Dec.fbx", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(p => p, StringComparer.Ordinal)
+                .ToList();
+
+            foreach (string path in fbxPaths)
+            {
+                if (!path.Contains("/Shoulders/") && !path.Contains("/Legs/")) continue;
+                Mesh m = LoadMeshFromFbx(path);
+                if (m == null) continue;
+                Vector3[] v = m.vertices;
+                Vector3[] n = m.normals;
+                Bounds b = m.bounds;
+                Vector3 avgN = Vector3.zero;
+                if (n != null && n.Length == v.Length)
+                {
+                    for (int i = 0; i < n.Length; i++) avgN += n[i];
+                    avgN /= Mathf.Max(1, n.Length);
+                }
+                Vector3 topC = Vector3.zero, botC = Vector3.zero;
+                int nTop = 0, nBot = 0;
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (v[i].z >= b.center.z) { topC += v[i]; nTop++; }
+                    else { botC += v[i]; nBot++; }
+                }
+                if (nTop > 0) topC /= nTop;
+                if (nBot > 0) botC /= nBot;
+
+                // For arch/cup shapes (like pauldrons/thighs/knees), the side with lower Z (skirt/hang) is the outer side!
+                Vector3 skirtDir = (botC - topC);
+                skirtDir.z = 0f;
+                string cat = path.Split('/')[3];
+                sb.AppendLine($"| {cat} | {Path.GetFileNameWithoutExtension(path)} | ({b.size.x:F3},{b.size.y:F3},{b.size.z:F3}) | ({avgN.x:F2},{avgN.y:F2},{avgN.z:F2}) | ({topC.x:F3},{topC.y:F3},{topC.z:F3}) | ({botC.x:F3},{botC.y:F3},{botC.z:F3}) | ({skirtDir.x:F3},{skirtDir.y:F3}) |");
+            }
+
+            File.WriteAllText(Path.Combine(ReportDir, "shoulders_thighs_analysis.md"), sb.ToString(), Encoding.UTF8);
+            Debug.Log("[ArmorKitBuilder] Wrote shoulders_thighs_analysis.md");
         }
     }
 }

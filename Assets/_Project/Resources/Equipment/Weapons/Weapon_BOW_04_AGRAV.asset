@@ -23,9 +23,9 @@ MonoBehaviour:
   weightKg: 0.9
   basePrice: 130
   visualPrefab: {fileID: 5175531564114236355, guid: be9bdfacc0f64a74ea93081fc18664c8, type: 3}
-  attachBoneOverride: 55
-  attachPositionOffset: {x: 0, y: 0, z: 0}
-  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachBoneOverride: 17
+  attachPositionOffset: {x: 0, y: 0.08, z: 0.03}
+  attachRotationOffset: {x: 0, y: 0, z: 90}
   attachScale: {x: 1, y: 1, z: 1}
   equippedVisualPrefab: {fileID: 0}
   weaponClass: 4

@@ -185,14 +185,7 @@ namespace ProjectC.Player
                     foreach (var mount in mounts)
                     {
                         if (mount == null) continue;
-                        Transform boneTransform = mount.bone != HumanBodyBones.LastBone
-                            ? _animator.GetBoneTransform(mount.bone)
-                            : null;
-                        if (boneTransform == null)
-                        {
-                            EquipSlotToBone.TryGetBoneTransformWithOverride(
-                                slot, item.attachBoneOverride, _animator, out boneTransform);
-                        }
+                        Transform boneTransform = ResolveMountBone(_animator, mount.bone, slot, item.attachBoneOverride, out HumanBodyBones effectiveBone);
                         if (boneTransform == null)
                         {
                             if (_logWarnings)
@@ -203,10 +196,7 @@ namespace ProjectC.Player
                         }
 
                         GameObject node = mount.gameObject;
-                        node.transform.SetParent(boneTransform, worldPositionStays: false);
-                        node.transform.localPosition = mount.localPosition;
-                        node.transform.localEulerAngles = mount.localEulerAngles;
-                        node.transform.localScale = mount.localScale;
+                        ApplyMountToBone(_animator, mount, effectiveBone, boneTransform);
 
                         foreach (var col in node.GetComponentsInChildren<Collider>(true))
                         {
@@ -248,13 +238,17 @@ namespace ProjectC.Player
 
             // 2. Instantiate visualPrefab.
             GameObject go = Instantiate(item.visualPrefab);
+            Vector3 prefabAuthoredScale = go.transform.localScale;
+            Quaternion prefabAuthoredRot = go.transform.localRotation;
             go.name = $"Visual_{slot}_{SanitizeName(item.itemName)}";
 
             // 3. Parent + transform.
             go.transform.SetParent(bone, worldPositionStays: false);
-            go.transform.localPosition = item.attachPositionOffset;
-            go.transform.localEulerAngles = item.attachRotationOffset;
-            go.transform.localScale = item.attachScale;
+            float invRigScale = GetInverseRigScale(_animator != null ? _animator.transform : null, bone);
+            HumanBodyBones targetBoneEnum = item.attachBoneOverride != HumanBodyBones.LastBone ? item.attachBoneOverride : HumanBodyBones.LastBone;
+            go.transform.localPosition = AdjustLocalPositionForSkeleton(_animator, targetBoneEnum, bone, item.attachPositionOffset, invRigScale);
+            go.transform.localRotation = Quaternion.Euler(item.attachRotationOffset) * prefabAuthoredRot;
+            go.transform.localScale = Vector3.Scale(prefabAuthoredScale, item.attachScale) * invRigScale;
 
             // 4. Disable colliders (visual only — нет физики на экипировке).
             foreach (var col in go.GetComponentsInChildren<Collider>(true))
@@ -302,6 +296,166 @@ namespace ProjectC.Player
                 }
             }
             _spawnedVisuals.Clear();
+        }
+
+        // === Skeleton-Adaptive Mount Placement ===
+
+        /// <summary>
+        /// Находит целевую кость для EquipmentMirrorMount с защитой от Hips-арматуры (1_5.fbx)
+        /// и fallback'ом Chest -> Spine.
+        /// </summary>
+        public static Transform ResolveMountBone(
+            Animator animator,
+            HumanBodyBones mountBone,
+            EquipSlot fallbackSlot,
+            HumanBodyBones itemOverrideBone,
+            out HumanBodyBones effectiveBone)
+        {
+            effectiveBone = mountBone;
+            if (animator == null || !animator.isHuman) return null;
+
+            if (mountBone != HumanBodyBones.LastBone)
+            {
+                if (mountBone == HumanBodyBones.Hips)
+                {
+                    Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                    Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+                    if (EquipSlotToBone.IsArmatureRootHips(animator.transform, hips, spine))
+                    {
+                        effectiveBone = HumanBodyBones.Spine;
+                        return spine;
+                    }
+                    return hips;
+                }
+                if (mountBone == HumanBodyBones.Chest)
+                {
+                    Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                    if (chest != null) return chest;
+                    effectiveBone = HumanBodyBones.Spine;
+                    return animator.GetBoneTransform(HumanBodyBones.Spine);
+                }
+                Transform bt = animator.GetBoneTransform(mountBone);
+                if (bt != null) return bt;
+            }
+
+            effectiveBone = itemOverrideBone;
+            EquipSlotToBone.TryGetBoneTransformWithOverride(fallbackSlot, itemOverrideBone, animator, out Transform resolved);
+            return resolved;
+        }
+
+        /// <summary>
+        /// Прикрепляет узел с EquipmentMirrorMount к кости с компенсацией FBX-масштаба арматуры
+        /// (например localScale=100 на B-hips у женской модели 1_5.fbx) и анатомической разницы
+        /// между скелетами Male/Female (высота пивота Head, ширина ключицы Shoulder, длина предплечья).
+        /// </summary>
+        public static void ApplyMountToBone(
+            Animator animator,
+            EquipmentMirrorMount mount,
+            HumanBodyBones effectiveBone,
+            Transform boneTransform)
+        {
+            if (mount == null || boneTransform == null) return;
+            Transform nodeTransform = mount.transform;
+            nodeTransform.SetParent(boneTransform, worldPositionStays: false);
+
+            float invRigScale = GetInverseRigScale(animator != null ? animator.transform : null, boneTransform);
+            nodeTransform.localPosition = AdjustLocalPositionForSkeleton(
+                animator, effectiveBone, boneTransform, mount.localPosition, invRigScale);
+            nodeTransform.localEulerAngles = mount.localEulerAngles;
+            nodeTransform.localScale = mount.localScale * invRigScale;
+        }
+
+        /// <summary>
+        /// Возвращает 1 / rigScale, где rigScale — внутренний множитель масштаба костей внутри FBX
+        /// относительно корня Animator (равен 1.0 для HumanM/testing.fbx и 100.0 для 1_5.fbx).
+        /// Внешний масштаб персонажа (Visual_Model.localScale для роста/ширины) не компенсируется,
+        /// поэтому броня масштабируется вместе с пропорциями персонажа.
+        /// </summary>
+        public static float GetInverseRigScale(Transform animatorRoot, Transform boneTransform)
+        {
+            if (boneTransform == null) return 1f;
+            float rigScale = 1f;
+            Transform cur = boneTransform;
+            int guard = 0;
+            while (cur != null && cur != animatorRoot && guard++ < 64)
+            {
+                rigScale *= Mathf.Abs(cur.localScale.x);
+                cur = cur.parent;
+            }
+            if (rigScale < 1e-4f) return 1f;
+            return Mathf.Abs(rigScale - 1f) > 0.01f ? (1f / rigScale) : 1f;
+        }
+
+        /// <summary>
+        /// Адаптирует эталонный localPosition (рассчитанный для HumanM_Model, где rigScale=1)
+        /// под анатомические особенности текущего скелета (например Female 1_5.fbx).
+        /// </summary>
+        public static Vector3 AdjustLocalPositionForSkeleton(
+            Animator animator,
+            HumanBodyBones bone,
+            Transform boneTransform,
+            Vector3 authoredLocalPosMeters,
+            float invRigScale)
+        {
+            Vector3 pos = authoredLocalPosMeters * invRigScale;
+            if (animator == null || !animator.isHuman || boneTransform == null) return pos;
+
+            // 1. Head: у Female (1_5.fbx) пивот B-head расположен на 6.7 см выше над B-neck (0.140 м против 0.073 м у Male),
+            // хотя сама голова находится на той же высоте от шеи. Компенсируем сдвиг пивота вдоль +Y кости Head.
+            if (bone == HumanBodyBones.Head)
+            {
+                Transform neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+                if (neck != null)
+                {
+                    float rootScaleY = Mathf.Max(1e-4f, Mathf.Abs(animator.transform.lossyScale.y));
+                    float neckToHeadMeters = Vector3.Distance(neck.position, boneTransform.position) / rootScaleY;
+                    const float RefNeckToHeadMeters = 0.073f;
+                    float extraPivotHeight = neckToHeadMeters - RefNeckToHeadMeters;
+                    if (Mathf.Abs(extraPivotHeight) > 0.008f)
+                    {
+                        pos.y -= (extraPivotHeight * 0.80f) * invRigScale;
+                        pos.z += 0.018f * invRigScale;
+                    }
+                }
+            }
+            // 2. Shoulders: у Male расстояние от B-shoulder до B-upperArm вдоль оси +Y ключицы равно 0.2008 м,
+            // а у Female — 0.154 м. Сдвигаем наплечник вдоль ключицы точно на плечевой сустав текущего скелета.
+            else if (bone == HumanBodyBones.LeftShoulder || bone == HumanBodyBones.RightShoulder)
+            {
+                HumanBodyBones upperArmBone = bone == HumanBodyBones.LeftShoulder
+                    ? HumanBodyBones.LeftUpperArm
+                    : HumanBodyBones.RightUpperArm;
+                Transform upperArm = animator.GetBoneTransform(upperArmBone);
+                if (upperArm != null)
+                {
+                    float currentClavLenMeters = boneTransform.InverseTransformPoint(upperArm.position).y / Mathf.Max(1e-5f, invRigScale);
+                    const float RefClavLenMeters = 0.2008f;
+                    float deltaClav = currentClavLenMeters - RefClavLenMeters;
+                    if (Mathf.Abs(deltaClav) > 0.004f)
+                    {
+                        pos.y += deltaClav * invRigScale;
+                    }
+                }
+            }
+            // 3. Forearms (наручи): масштабируем позицию вдоль предплечья пропорционально длине кости от локтя до кисти.
+            else if (bone == HumanBodyBones.LeftLowerArm || bone == HumanBodyBones.RightLowerArm)
+            {
+                HumanBodyBones handBone = bone == HumanBodyBones.LeftLowerArm
+                    ? HumanBodyBones.LeftHand
+                    : HumanBodyBones.RightHand;
+                Transform hand = animator.GetBoneTransform(handBone);
+                if (hand != null)
+                {
+                    float currentForearmMeters = boneTransform.InverseTransformPoint(hand.position).y / Mathf.Max(1e-5f, invRigScale);
+                    const float RefForearmMeters = 0.1954f;
+                    if (currentForearmMeters > 0.05f)
+                    {
+                        pos.y *= (currentForearmMeters / RefForearmMeters);
+                    }
+                }
+            }
+
+            return pos;
         }
 
         // === Helpers ===

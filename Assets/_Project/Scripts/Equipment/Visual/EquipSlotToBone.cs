@@ -38,18 +38,18 @@ namespace ProjectC.Equipment.Visual
             bone = slot switch
             {
                 EquipSlot.Head       => animator.GetBoneTransform(HumanBodyBones.Head),
-                EquipSlot.Chest      => animator.GetBoneTransform(HumanBodyBones.Spine),     // верх спины
-                EquipSlot.Legs       => animator.GetBoneTransform(HumanBodyBones.Hips),     // штаны крепятся к бёдрам
+                EquipSlot.Chest      => GetUpperTorsoBone(animator),                         // грудная клетка (fallback на Spine)
+                EquipSlot.Legs       => GetPelvisOrSpineBone(animator),                      // таз (или Spine, если Hips = root арматуры)
                 EquipSlot.Feet       => animator.GetBoneTransform(HumanBodyBones.LeftFoot),  // основная нога; меш обычно симметричный
-                EquipSlot.Back       => animator.GetBoneTransform(HumanBodyBones.Spine),     // плащ/ранец за спиной — offset back (через attachPositionOffset)
+                EquipSlot.Back       => GetUpperTorsoBone(animator),                         // ранец/плащ на грудной клетке
                 EquipSlot.Hands      => animator.GetBoneTransform(HumanBodyBones.LeftHand), // перчатки симметричные
-                EquipSlot.Accessory1 => animator.GetBoneTransform(HumanBodyBones.Spine),     // кольцо в UI; визуально decorative на торсе
-                EquipSlot.Accessory2 => animator.GetBoneTransform(HumanBodyBones.Spine),
+                EquipSlot.Accessory1 => GetUpperTorsoBone(animator),                         // оплечье / нагрудный аксессуар
+                EquipSlot.Accessory2 => GetPelvisOrSpineBone(animator),                      // поясной аксессуар
                 EquipSlot.WeaponMain => animator.GetBoneTransform(HumanBodyBones.RightHand), // основное оружие — правая рука
                 EquipSlot.WeaponOff  => animator.GetBoneTransform(HumanBodyBones.LeftHand),  // парное оружие / щит — левая рука
-                EquipSlot.Module1    => animator.GetBoneTransform(HumanBodyBones.Spine),     // имплант 1 — на торсе (дизайнер потом настроит)
-                EquipSlot.Module2    => animator.GetBoneTransform(HumanBodyBones.Spine),
-                EquipSlot.Module3    => animator.GetBoneTransform(HumanBodyBones.Spine),
+                EquipSlot.Module1    => GetUpperTorsoBone(animator),                         // имплант 1 — на торсе
+                EquipSlot.Module2    => GetUpperTorsoBone(animator),
+                EquipSlot.Module3    => GetUpperTorsoBone(animator),
                 _ => null,
             };
             return bone != null;
@@ -71,11 +71,58 @@ namespace ProjectC.Equipment.Visual
 
             if (overrideBone != HumanBodyBones.LastBone)
             {
+                if (overrideBone == HumanBodyBones.Hips)
+                {
+                    bone = GetPelvisOrSpineBone(animator);
+                    return bone != null;
+                }
+                if (overrideBone == HumanBodyBones.Chest)
+                {
+                    bone = GetUpperTorsoBone(animator);
+                    return bone != null;
+                }
                 bone = animator.GetBoneTransform(overrideBone);
                 return bone != null;
             }
 
             return TryGetBoneTransform(slot, animator, out bone);
+        }
+
+        /// <summary>
+        /// Возвращает кость грудной клетки (Chest), либо Spine если Chest не замаплена в аватаре.
+        /// </summary>
+        public static Transform GetUpperTorsoBone(Animator animator)
+        {
+            if (animator == null) return null;
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            return chest != null ? chest : animator.GetBoneTransform(HumanBodyBones.Spine);
+        }
+
+        /// <summary>
+        /// На ригах вроде 1_5.fbx объект арматуры B-hips замаплен как Hips, но находится на земле (y=0)
+        /// с поворотом -90° по X и localScale=100. В этом случае реальной костью таза/поясницы служит Spine.
+        /// </summary>
+        public static Transform GetPelvisOrSpineBone(Animator animator)
+        {
+            if (animator == null) return null;
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (hips == null) return spine;
+            if (spine != null && IsArmatureRootHips(animator.transform, hips, spine))
+            {
+                return spine;
+            }
+            return hips;
+        }
+
+        public static bool IsArmatureRootHips(Transform animatorRoot, Transform hips, Transform spine)
+        {
+            if (hips == null || spine == null) return false;
+            if (Mathf.Abs(hips.localScale.x) > 10f) return true;
+            float rootY = animatorRoot != null ? animatorRoot.position.y : 0f;
+            float hipsRelY = Mathf.Abs(hips.position.y - rootY);
+            float spineRelY = Mathf.Abs(spine.position.y - rootY);
+            return hipsRelY < 0.25f && spineRelY > 0.5f;
         }
     }
 }

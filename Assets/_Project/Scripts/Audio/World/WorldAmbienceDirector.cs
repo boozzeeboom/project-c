@@ -1095,7 +1095,7 @@ namespace ProjectC.Audio
                 ResolveAnchor("Primum_roads/Аллея_паром", new Vector3(40248f, 2475.2f, 40010.8f)),
                 110f, PickLoop(walla, 0), 0.30f, null, 0f, Vector2.zero, 1f));
             zones.Add(CreateZone("City_FarmMarket",
-                ResolveAnchor("Primum_farms/Ферма Примума", new Vector3(39876.5f, 2494f, 40053.7f)),
+                ResolveAnchor("Primum_farms/00_Средняя 0_0", new Vector3(39876.5f, 2494f, 40053.7f)),
                 130f, PickLoop(walla, 1), 0.33f, null, 0f, Vector2.zero, 1f));
 
             _zones = zones.ToArray();

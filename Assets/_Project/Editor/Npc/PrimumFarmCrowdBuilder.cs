@@ -43,15 +43,24 @@ namespace ProjectC.EditorTools.Npc
             }
         }
 
-        /// <summary>Зоны = объекты-дети Primum_farms. Цели подобраны по площади палуб.</summary>
+        /// <summary>Зоны = именованные корни под Primum_farms (0_2 — внутри import-враппера).</summary>
         internal static readonly FarmZoneSpec[] Zones =
         {
-            new FarmZoneSpec("farm_0_0", "Средняя 0_0", 24),
-            new FarmZoneSpec("farm_0_1", "Ферма Примума 0_1", 10),
-            new FarmZoneSpec("farm_0_2", "Ферма Примума 0_2", 16),
-            new FarmZoneSpec("farm_0_3", "Ферма Примума 0_3", 14),
-            new FarmZoneSpec("farm_0_4", "Ферма Примума 0_4", 12)
+            new FarmZoneSpec("farm_0_0", "00_Средняя 0_0", 24),
+            new FarmZoneSpec("farm_0_1", "01_Ферма Примума 0_1", 10),
+            new FarmZoneSpec("farm_0_2", "02_Ферма Примума 0_2", 16),
+            new FarmZoneSpec("farm_0_3", "03_Ферма Примума 0_3", 14),
+            new FarmZoneSpec("farm_0_4", "04_Ферма Примума 0_4", 12)
         };
+
+        internal static Transform FindFarm(Transform farmsRoot, string name)
+        {
+            var direct = farmsRoot.Find(name);
+            if (direct != null) return direct;
+            foreach (var child in farmsRoot.GetComponentsInChildren<Transform>(true))
+                if (child.name == name) return child;
+            return null;
+        }
 
         internal static int TotalTarget
         {
@@ -168,7 +177,7 @@ namespace ProjectC.EditorTools.Npc
             int farmCount = 0;
             for (int i = 0; i < Zones.Length; i++)
             {
-                var farm = farms.Find(Zones[i].RootName);
+                var farm = FindFarm(farms, Zones[i].RootName);
                 if (farm == null) continue;
                 farmMean += worldRoot.transform.InverseTransformPoint(farm.position);
                 farmCount++;
@@ -191,7 +200,7 @@ namespace ProjectC.EditorTools.Npc
             int missing = 0;
             for (int i = 0; i < Zones.Length; i++)
             {
-                var farm = farms.Find(Zones[i].RootName);
+                var farm = FindFarm(farms, Zones[i].RootName);
                 if (farm == null) missing++;
 
                 var element = zonesProperty.GetArrayElementAtIndex(i);

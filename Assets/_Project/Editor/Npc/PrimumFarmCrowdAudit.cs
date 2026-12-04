@@ -157,7 +157,7 @@ namespace ProjectC.EditorTools.Npc
             for (int z = 0; z < PrimumFarmCrowdBuilder.Zones.Length; z++)
             {
                 var spec = PrimumFarmCrowdBuilder.Zones[z];
-                var farm = farms.Find(spec.RootName);
+                var farm = PrimumFarmCrowdBuilder.FindFarm(farms, spec.RootName);
                 if (farm == null) { sb.AppendLine($"[{spec.Id}] корень '{spec.RootName}' НЕ найден."); continue; }
 
                 int seed = StableHash(spec.Id) ^ 0x5F356495;

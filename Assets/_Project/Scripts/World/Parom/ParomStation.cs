@@ -1,4 +1,4 @@
-// ParomStation.cs — T-PAROM-28
+// ParomStation.cs — T-PAROM-28 / T-PAROM-32
 // Визуал станции парома на точке-якоре: будка/платформа/навес с локальным
 // смещением, доворотом и масштабом. Живое превью в редакторе (DontSave).
 
@@ -65,7 +65,11 @@ namespace ProjectC.World.Parom
                 EnsureRuntimeVisual();
                 return;
             }
-            EnsurePreview(false);
+#if UNITY_EDITOR
+            // T-PAROM-32: создание превью меняет иерархию якоря. В edit-режиме
+            // OnEnable может прийти из импорта/инстанцирования — откладываем.
+            SchedulePreviewRefresh();
+#endif
         }
 
         private void OnDisable()
@@ -86,7 +90,13 @@ namespace ProjectC.World.Parom
         {
             _visualScale = Mathf.Max(_visualScale, 0.01f);
             if (Application.isPlaying) return;
-            EnsurePreview(false);
+#if UNITY_EDITOR
+            // T-PAROM-32: внутри OnValidate нельзя менять иерархию (InstantiatePrefab /
+            // DestroyImmediate шлют OnTransformChildrenChanged, и Unity пишет
+            // «SendMessage cannot be called during Awake, CheckConsistency, or OnValidate»).
+            // Поэтому превью пересобирается отложенно, после выхода из OnValidate.
+            SchedulePreviewRefresh();
+#endif
         }
 
         private void Update()
@@ -177,6 +187,27 @@ namespace ProjectC.World.Parom
 #if UNITY_EDITOR
         // --- Превью в редакторе ---
         private GameObject _warnedNetworkedPrefab;
+        private bool _previewRefreshScheduled;
+        private bool _previewBusy;
+
+        /// <summary>
+        /// T-PAROM-32: отложенный пересчёт превью. Вызывается из OnValidate/OnEnable,
+        /// где менять иерархию нельзя; повторные запросы в одном кадре схлопываются.
+        /// </summary>
+        private void SchedulePreviewRefresh()
+        {
+            if (_previewRefreshScheduled) return;
+            _previewRefreshScheduled = true;
+            UnityEditor.EditorApplication.delayCall += DelayedPreviewRefresh;
+        }
+
+        private void DelayedPreviewRefresh()
+        {
+            UnityEditor.EditorApplication.delayCall -= DelayedPreviewRefresh;
+            _previewRefreshScheduled = false;
+            if (this == null || Application.isPlaying) return;
+            EnsurePreview(false);
+        }
 
         /// <summary>Пересоздать превью (кнопка инспектора / меню).</summary>
         [ContextMenu("Превью: пересоздать")]
@@ -205,6 +236,10 @@ namespace ProjectC.World.Parom
 
         private void EnsurePreview(bool forceRebuild)
         {
+            // Защита от рекурсии: InstantiatePrefab/DestroyImmediate ниже могут
+            // дёрнуть OnValidate на дочерних компонентах превью.
+            if (_previewBusy) return;
+
             if (_visualPrefab == null || !_showPreviewInEditor)
             {
                 RemovePreviewObjects();
@@ -226,25 +261,33 @@ namespace ProjectC.World.Parom
                 return;
             }
 
-            Transform existing = transform.Find(PreviewObjectName);
-            if (existing != null)
+            _previewBusy = true;
+            try
             {
-                GameObject source = UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(existing.gameObject);
-                bool sameSource = source == _visualPrefab;
-                if (!forceRebuild && sameSource)
+                Transform existing = transform.Find(PreviewObjectName);
+                if (existing != null)
                 {
-                    UpdatePreviewPose(existing);
-                    return;
+                    GameObject source = UnityEditor.PrefabUtility.GetCorrespondingObjectFromSource(existing.gameObject);
+                    bool sameSource = source == _visualPrefab;
+                    if (!forceRebuild && sameSource)
+                    {
+                        UpdatePreviewPose(existing);
+                        return;
+                    }
+                    DestroyImmediate(existing.gameObject);
                 }
-                DestroyImmediate(existing.gameObject);
-            }
 
-            GameObject inst = CreateEditorInstance();
-            if (inst == null) return;
-            inst.name = PreviewObjectName;
-            SetHideFlagsRecursive(inst, HideFlags.DontSave);
-            DisableColliders(inst);
-            ApplyConfiguredPose(inst.transform);
+                GameObject inst = CreateEditorInstance();
+                if (inst == null) return;
+                inst.name = PreviewObjectName;
+                SetHideFlagsRecursive(inst, HideFlags.DontSave);
+                DisableColliders(inst);
+                ApplyConfiguredPose(inst.transform);
+            }
+            finally
+            {
+                _previewBusy = false;
+            }
         }
 
         private GameObject CreateEditorInstance()

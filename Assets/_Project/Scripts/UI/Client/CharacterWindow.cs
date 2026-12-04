@@ -2116,7 +2116,9 @@ private void SubscribeLocale()
                 }
                 if (_statStrValue != null)
                 {
-                    string bonusStr = (snap.effectiveStrength - snap.strength > 0.01f) ? $" (+{snap.effectiveStrength - snap.strength:F0})" : "";
+                    float baseStr = ProjectC.Stats.PlayerStats.StatsToFlat(snap.strengthTier);
+                    float diffStr = snap.effectiveStrength - baseStr;
+                    string bonusStr = Mathf.Abs(diffStr) > 0.05f ? (diffStr > 0f ? $" (+{diffStr:F0})" : $" ({diffStr:F0})") : "";
                     _statStrValue.text = $"{snap.effectiveStrength:F1} {snap.strength:F0}/{snap.strengthXpForNextTier:F0} T{snap.strengthTier}{bonusStr}";
                 }
 
@@ -2130,7 +2132,9 @@ private void SubscribeLocale()
                 }
                 if (_statDexValue != null)
                 {
-                    string bonusDex = (snap.effectiveDexterity - snap.dexterity > 0.01f) ? $" (+{snap.effectiveDexterity - snap.dexterity:F0})" : "";
+                    float baseDex = ProjectC.Stats.PlayerStats.StatsToFlat(snap.dexterityTier);
+                    float diffDex = snap.effectiveDexterity - baseDex;
+                    string bonusDex = Mathf.Abs(diffDex) > 0.05f ? (diffDex > 0f ? $" (+{diffDex:F0})" : $" ({diffDex:F0})") : "";
                     _statDexValue.text = $"{snap.effectiveDexterity:F1} {snap.dexterity:F0}/{snap.dexterityXpForNextTier:F0} T{snap.dexterityTier}{bonusDex}";
                 }
 
@@ -2144,7 +2148,9 @@ private void SubscribeLocale()
                 }
                 if (_statIntValue != null)
                 {
-                    string bonusInt = (snap.effectiveIntelligence - snap.intelligence > 0.01f) ? $" (+{snap.effectiveIntelligence - snap.intelligence:F0})" : "";
+                    float baseInt = ProjectC.Stats.PlayerStats.StatsToFlat(snap.intelligenceTier);
+                    float diffInt = snap.effectiveIntelligence - baseInt;
+                    string bonusInt = Mathf.Abs(diffInt) > 0.05f ? (diffInt > 0f ? $" (+{diffInt:F0})" : $" ({diffInt:F0})") : "";
                     _statIntValue.text = $"{snap.effectiveIntelligence:F1} {snap.intelligence:F0}/{snap.intelligenceXpForNextTier:F0} T{snap.intelligenceTier}{bonusInt}";
                 }
 

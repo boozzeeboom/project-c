@@ -282,7 +282,8 @@ private void LocalizeStaticTexts()
             var all = Resources.LoadAll<SkillNodeConfig>("Skills");
             foreach (var s in all)
             {
-                if (s != null && !string.IsNullOrEmpty(s.skillId) && s.category == SkillCategory.Social)
+                if (s != null && !string.IsNullOrEmpty(s.skillId) &&
+                    (s.category == SkillCategory.Social || s.skillId.StartsWith("social_")))
                     _allSkillConfigs.Add(s);
             }
             _allSkillConfigs.Sort((a, b) =>
@@ -314,7 +315,26 @@ private void LocalizeStaticTexts()
         {
             if (s.knowledgeUnlockType == KnowledgeUnlockType.AlwaysVisible) return true;
             if (learned != null && learned.Contains(s.skillId)) return true;
-            return knownIds != null && knownIds.Contains(s.skillId);
+            if (knownIds != null && knownIds.Contains(s.skillId)) return true;
+            if (string.IsNullOrEmpty(s.knowledgeUnlockId))
+            {
+                if (s.LearnXpCost <= 0f && (s.prerequisites == null || s.prerequisites.Length == 0))
+                    return true;
+                if (s.prerequisites != null && s.prerequisites.Length > 0 && learned != null)
+                {
+                    bool allPrereqsLearned = true;
+                    for (int i = 0; i < s.prerequisites.Length; i++)
+                    {
+                        if (s.prerequisites[i] != null && !learned.Contains(s.prerequisites[i].skillId))
+                        {
+                            allPrereqsLearned = false;
+                            break;
+                        }
+                    }
+                    if (allPrereqsLearned) return true;
+                }
+            }
+            return false;
         }
 
         private bool MatchesSearch(SkillNodeConfig s)
@@ -506,11 +526,20 @@ private string FormatEffectsText(SkillNodeConfig s)
             {
                 if (e.type == SkillEffect.Type.StatMod)
                 {
-                    if (e.floatValue > 0f) parts.Add($"{e.statType}+{e.floatValue:F0}");
-                    if (e.multiplier > 0f) parts.Add($"x{e.multiplier:F2}");
+                    if (Mathf.Abs(e.floatValue) > 0.001f)
+                        parts.Add($"{e.statType}{(e.floatValue > 0f ? "+" : "")}{e.floatValue:F0}");
+                    if (e.multiplier > 0f) parts.Add($"x{1f + e.multiplier:F2}");
+                    else if (e.multiplier < 0f) parts.Add($"Скидка {Mathf.Abs(e.multiplier) * 100f:F0}%");
                 }
-                else if ((int)e.type >= 3 && !string.IsNullOrEmpty(e.stringParam))
-                    parts.Add($"[{e.stringParam}]");
+                else if (!string.IsNullOrEmpty(e.stringParam))
+                {
+                    if (e.stringParam == "dialog_xp_10pct")
+                        parts.Add("+25% XP диалогов/квестов и убеждения");
+                    else if (e.stringParam == "recruit_npc")
+                        parts.Add("Лидерство (+20% репутации, скидка 3%)");
+                    else
+                        parts.Add($"[{e.stringParam}]");
+                }
             }
             return parts.Count > 0 ? string.Join(" ", parts) : Loc.Get("ui.skill.none", "(none)");
         }

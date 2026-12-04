@@ -9,6 +9,7 @@
 // поэтому перекрывать наводимый элемент не может. Никаких новых данных карточка не берёт: текст даёт вызывающий вид.
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -57,8 +58,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private readonly VisualElement _layer;
         private readonly VisualElement _card;
-        private readonly Dictionary<VisualElement, Func<CnTipCard>> _targets =
-            new Dictionary<VisualElement, Func<CnTipCard>>();
+        private ConditionalWeakTable<VisualElement, Func<CnTipCard>> _targets = new();
 
         private VisualElement _pending;   // цель, ждущая задержки
         private float _timer;
@@ -106,17 +106,15 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (target == null) return;
 
-            if (_targets.ContainsKey(target))
-            {
-                _targets[target] = content;
-                return;
-            }
-
-            _targets[target] = content;
+            if (content == null) return;
+            bool registered = _targets.Remove(target);
+            _targets.Add(target, content);
+            if (registered) return;
 
             target.RegisterCallback<PointerEnterEvent>(_ => Enter(target));
             target.RegisterCallback<PointerLeaveEvent>(_ => Leave(target));
             target.RegisterCallback<PointerDownEvent>(_ => Hide());
+            target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));
         }
 
         /// <summary>Показ без наведения (для проверки вида): карточка висит, пока не позовут Hide.</summary>
@@ -168,7 +166,7 @@ namespace ProjectCCloudyNavigator.UI
 
         public void Dispose()
         {
-            _targets.Clear();
+            _targets = new();
             Hide();
             _layer.RemoveFromHierarchy();
         }

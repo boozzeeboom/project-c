@@ -107,17 +107,10 @@ namespace ProjectCCloudyNavigator.UI
             }
             _root.Add(grid);
 
-            var social = CnStyle.Box("cn-skills__btn");
-            social.Add(CnStyle.Label("СОЦИАЛЬНЫЕ НАВЫКИ", "cn-skills__btn-t"));
-            social.tooltip = null;
-            _tip?.Hover(social, () => CnTipCard.Make("СОЦИАЛЬНЫЕ НАВЫКИ", "граф общения, торговли и убеждения")
-                .Foot("клик — социальный граф"));
-            social.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                OnOpen?.Invoke(true);
-            });
-            _root.Add(social);
+            var branches = CnStyle.Row("cn-skills__branches");
+            branches.Add(CnStyle.Control("Боевые", "cn-skills__branch", () => OnOpen?.Invoke(false)));
+            branches.Add(CnStyle.Control("Социальные", "cn-skills__branch", () => OnOpen?.Invoke(true)));
+            _root.Add(branches);
         }
 
         public void Refresh(CnDataFeed feed)

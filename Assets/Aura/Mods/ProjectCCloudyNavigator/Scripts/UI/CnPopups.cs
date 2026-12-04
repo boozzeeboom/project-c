@@ -46,6 +46,8 @@ namespace ProjectCCloudyNavigator.UI
 
         private Section _section = Section.None;
 
+        public bool RelationGraphActive => _section == Section.Rel && _rel.GraphActive && _popup.IsOpen;
+
         /// <summary>Отчёт о результате действия — ставит главное окно после своей постройки.</summary>
         public Action<CnActionResult> OnResult { get; set; }
 
@@ -74,7 +76,7 @@ namespace ProjectCCloudyNavigator.UI
             _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion);
             _section = Section.Quests;
             _quests.Focus(focusId);
-            _popup.Show("ЗАДАНИЯ", contracts ? "контракты" : "квесты", _quests.Build(), ResetSection);
+            _popup.Show("Журнал заданий", "Квесты и контракты", _quests.Build(), ResetSection);
         }
 
         /// <summary>Граф навыков. social = true — социальный раздел, иначе боевой.</summary>
@@ -83,7 +85,7 @@ namespace ProjectCCloudyNavigator.UI
             _skills ??= new CnSkillsPanel(_actions, Report, _tip);
             _section = social ? Section.Social : Section.Skills;
             _skills.Open(social);
-            _popup.Show("НАВЫКИ", social ? "социальные" : "боевые", _skills.Build(), ResetSection);
+            _popup.Show("Навыки", "Изучение и предпосылки", _skills.Build(), ResetSection);
         }
 
         /// <summary>Окно корабля: index — корабль, который надо показать первым, tab — сразу нужная вкладка.</summary>
@@ -94,7 +96,7 @@ namespace ProjectCCloudyNavigator.UI
             _section = Section.Ship;
             _ship.Open();
             _view.shipTab = tab;   // после Open(): он сбрасывает вкладку на обзор
-            _popup.Show("КОРАБЛЬ", "телеметрия и модули", _ship.Build(), ResetSection);
+            _popup.Show("Корабль", "Телеметрия · модули · трюм", _ship.Build(), ResetSection);
         }
 
         /// <summary>
@@ -108,7 +110,7 @@ namespace ProjectCCloudyNavigator.UI
             _view.bagFilter = filter;
             _section = Section.Bag;
             _bag.Open();
-            _popup.Show("БАГАЖ", filter == CnViewState.FilterEquippable ? "надеваемое" : "багаж игрока и трюм",
+            _popup.Show("Багаж", "Снаряжение и груз",
                 _bag.Build(), ResetSection);
         }
 
@@ -118,7 +120,7 @@ namespace ProjectCCloudyNavigator.UI
             _calendar ??= new CnCalendarPanel(_tip);
             _section = Section.Calendar;
             _calendar.Open();
-            _popup.Show("КАЛЕНДАРЬ", "год игры", _calendar.Build(), ResetSection);
+            _popup.Show("Календарь", "События · сроки · личные записи", _calendar.Build(), ResetSection);
         }
 
         /// <summary>Отношения: репутация фракций и отношение людей.</summary>
@@ -127,7 +129,7 @@ namespace ProjectCCloudyNavigator.UI
             _rel ??= new CnRelPanel(_tip);
             _section = Section.Rel;
             _rel.Open();
-            _popup.Show("ОТНОШЕНИЯ", "репутация и люди", _rel.Build(), ResetSection);
+            _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection);
         }
 
         public void Refresh(CnDataFeed feed, float dt)

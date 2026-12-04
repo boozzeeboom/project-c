@@ -89,7 +89,7 @@ namespace ProjectCCloudyNavigator.UI
             return line;
         }
 
-        /// <summary>Ширина колонки: 36 / 34 / 32 / 30 px — те же ступени, что altW мода.</summary>
+        /// <summary>Ширина шкалы, рассчитанная по ширине навигатора.</summary>
         public void SetWidth(float width)
         {
             _width = width;

@@ -7,6 +7,7 @@
 //
 // Ширина текста для раскладки тросов (lines.js мода мерил её canvas.measureText) здесь — оценка по средней ширине
 // глифа Inter: точного измерителя вне панели нет, а раскладке нужна только ширина «на глаз» для зазоров.
+using System;
 using ProjectCMainMenu;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -17,17 +18,17 @@ namespace ProjectCCloudyNavigator.UI
     public static class CnStyle
     {
         // ---- PAL мода (src/palette.js) ----
-        public static readonly Color Veil = ProjectCMainMenuPalette.Hex("#070a09");       // veilDark
-        public static readonly Color VeilMid = ProjectCMainMenuPalette.Hex("#121711");
-        public static readonly Color VeilSoft = ProjectCMainMenuPalette.Hex("#1f2620");
-        public static readonly Color VeilHi = ProjectCMainMenuPalette.Hex("#2b342c");
-        public static readonly Color VeilEdge = ProjectCMainMenuPalette.Hex("#4a574c");
+        public static readonly Color Veil = ProjectCMainMenuPalette.Hex("#0c1420");
+        public static readonly Color VeilMid = ProjectCMainMenuPalette.Hex("#142031");
+        public static readonly Color VeilSoft = ProjectCMainMenuPalette.Hex("#1c2a3e");
+        public static readonly Color VeilHi = ProjectCMainMenuPalette.Hex("#26374e");
+        public static readonly Color VeilEdge = ProjectCMainMenuPalette.Hex("#465970");
         public static readonly Color GasMid = ProjectCMainMenuPalette.Hex("#16412c");
         public static readonly Color GasBright = ProjectCMainMenuPalette.Hex("#2f7c50");
         public static readonly Color GasAccent = ProjectCMainMenuPalette.Hex("#54a373");
-        public static readonly Color Ink = ProjectCMainMenuPalette.Hex("#eef3ef");
-        public static readonly Color Muted = ProjectCMainMenuPalette.Hex("#a8b6ac");       // inkDim
-        public static readonly Color Dim = ProjectCMainMenuPalette.Hex("#71806f");         // inkFaint
+        public static readonly Color Ink = ProjectCMainMenuPalette.Hex("#edf3fb");
+        public static readonly Color Muted = ProjectCMainMenuPalette.Hex("#b2c2d8");
+        public static readonly Color Dim = ProjectCMainMenuPalette.Hex("#8fa4bf");
         public static readonly Color Accent = ProjectCMainMenuPalette.Hex("#78b891");
         public static readonly Color BrassDeep = ProjectCMainMenuPalette.Hex("#8d7a4e");   // PAL.brass
         public static readonly Color Brass = ProjectCMainMenuPalette.Hex("#b9915a");       // латунь бирок
@@ -36,8 +37,8 @@ namespace ProjectCCloudyNavigator.UI
         public static readonly Color DangerInk = ProjectCMainMenuPalette.Hex("#e08a72");   // --danger-ink
         public static readonly Color Danger = ProjectCMainMenuPalette.Hex("#7a2420");
 
-        /// <summary>Тон рваного троса вражды и минуса в награде: в моде это литерал #964e3e (rel-graph.js:354, 356).</summary>
-        public static readonly Color DangerRust = ProjectCMainMenuPalette.Hex("#964e3e");
+        public static readonly Color AtlasBrass = new Color32(230, 189, 126, 255);
+        public static readonly Color Ice = new Color32(152, 200, 225, 255);
 
         /// <summary>Поверхность панели/карточки.</summary>
         public static readonly Color Panel = VeilSoft;
@@ -83,6 +84,15 @@ namespace ProjectCCloudyNavigator.UI
             label.AddToClassList("cn-l");   // сброс отступов темы (CN_Window.uss)
             if (!string.IsNullOrEmpty(className)) label.AddToClassList(className);
             return label;
+        }
+
+        public static Button Control(string text, string classes, Action clicked)
+        {
+            var button = new Button(clicked) { text = text, enableRichText = false };
+            button.AddToClassList("cn-control");
+            foreach (string className in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                button.AddToClassList(className);
+            return button;
         }
 
         /// <summary>Подпись капсом: в USS нет text-transform, верхний регистр делает код.</summary>

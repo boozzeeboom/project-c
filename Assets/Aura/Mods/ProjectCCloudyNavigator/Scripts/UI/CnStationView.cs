@@ -135,7 +135,7 @@ namespace ProjectCCloudyNavigator.UI
             _root.RegisterCallback<GeometryChangedEvent>(_ => Fit());
 
             // ---- шапка
-            _root.Add(CnStyle.Label("ДОМАШНЯЯ СТАНЦИЯ", "cn-home__kicker"));
+            _root.Add(CnStyle.Label("ПЕРСОНАЖ", "cn-home__kicker"));
 
             // ---- прибор-календарь (calendar.js .cal)
             var cal = CnStyle.Box("cn-cal");
@@ -203,6 +203,7 @@ namespace ProjectCCloudyNavigator.UI
             _dex = AddStat(stats, 1, "DEX", false);
             _int = AddStat(stats, 2, "INT", false);
             _root.Add(stats);
+            _root.Add(CnStyle.Label("ЭКИПИРОВКА", "cn-home__section"));
 
             // ---- кольцо слотов: 5 | ниша + кредиты | 5
             _fig = CnStyle.Row("cn-fig");
@@ -288,10 +289,11 @@ namespace ProjectCCloudyNavigator.UI
             // ---- репутация: последний гибкий блок
             _rel = CnStyle.Box("cn-rel");
             var relHead = CnStyle.Row("cn-rel__head");
-            relHead.Add(CnStyle.Label("РЕПУТАЦИЯ", "cn-rel__t"));
+            relHead.Add(CnStyle.Label("СВЯЗИ И РЕПУТАЦИЯ", "cn-rel__t"));
             relHead.Add(CnStyle.Box("cn-grow"));
             _relCount = CnStyle.Label(string.Empty, "cn-rel__n");
             relHead.Add(_relCount);
+            relHead.Add(CnStyle.Label("›", "cn-rel__open"));
             _rel.Add(relHead);
             _relRows = CnStyle.Box("cn-rel__rows");
             _rel.Add(_relRows);

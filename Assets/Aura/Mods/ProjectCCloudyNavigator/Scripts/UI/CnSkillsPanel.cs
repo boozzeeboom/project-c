@@ -36,18 +36,20 @@ namespace ProjectCCloudyNavigator.UI
 
         // Шкала легаси SkillTreeWindow: node.left = treeX * 2.5 + 10, node.top = treeY * 2.5 + 10.
         private const float Scale = 2.5f;
-        private const float PadX = 10f;
-        private const float PadY = 10f;
-        private const float NodeW = 148f;
-        private const float NodeH = 30f;
+        private const float PadX = 24f;
+        private const float PadY = 24f;
+        private const float NodeW = 174f;
+        private const float NodeH = 52f;
 
         /// <summary>Минимальный зазор между узлами одного ряда после разведения (D11).</summary>
-        private const float RowGapX = 10f;
+        private const float RowGapX = 20f;
+        private const float RowGapY = 30f;
 
         private readonly VisualElement _root;
         private readonly VisualElement _tabs;
         private readonly ScrollView _scroll;
         private readonly VisualElement _graph;
+        private readonly Label _stageHint;
         private readonly ScrollView _det;
         private readonly CnActions _actions;
         private readonly Action<CnActionResult> _report;
@@ -58,12 +60,17 @@ namespace ProjectCCloudyNavigator.UI
         private int _mode = ModeCombat;
         private string _selected = string.Empty;
         private string _signature = string.Empty;
+        private bool _revealSelected;
+        private CnSkillNodeRow[] _lastNodes;
+        private CnSkillSlotRow[] _lastSlots;
 
         private struct Edge
         {
             public Vector2 a;
             public Vector2 b;
+            public Vector2 tangent;
             public bool on;
+            public bool focused;
         }
 
         /// <summary>actions — единственный путь к игре; report — строка отчёта главного окна.</summary>
@@ -78,15 +85,20 @@ namespace ProjectCCloudyNavigator.UI
             _tabs = CnStyle.Row("cn-skg__tabs");
             _root.Add(_tabs);
 
-            var cols = CnStyle.Row("cn-skg__cols");
-            cols.style.alignItems = Align.Stretch;
+            var cols = CnStyle.Box("cn-skg__cols");
 
+            var stage = CnStyle.Box("cn-skg__stage");
+            stage.Add(new CnAtlasField());
             _scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
             _scroll.AddToClassList("cn-skg__scroll");
             _graph = CnStyle.Box("cn-skg__graph");
             _graph.generateVisualContent += OnGenerate;
             _scroll.Add(_graph);
-            cols.Add(_scroll);
+            stage.Add(_scroll);
+            _stageHint = CnStyle.Label("", "cn-skg__stage-hint");
+            _stageHint.pickingMode = PickingMode.Ignore;
+            stage.Add(_stageHint);
+            cols.Add(stage);
 
             _det = new ScrollView(ScrollViewMode.Vertical);
             _det.AddToClassList("cn-skg__det");
@@ -94,6 +106,7 @@ namespace ProjectCCloudyNavigator.UI
             cols.Add(_det);
 
             _root.Add(cols);
+            cols.RegisterCallback<GeometryChangedEvent>(evt => cols.EnableInClassList("is-stacked", evt.newRect.width < 750f));
         }
 
         public VisualElement Build() => _root;
@@ -101,18 +114,16 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Открыть на нужном графе: true — социальные.</summary>
         public void Open(bool social)
         {
-            int mode = social ? ModeSocial : ModeCombat;
-            if (_mode != mode)
-            {
-                _mode = mode;
-                _selected = string.Empty;
-            }
+            SetMode(social ? ModeSocial : ModeCombat);
             _signature = string.Empty;
         }
 
         public void Refresh(CnDataFeed feed)
         {
-            if (feed == null) return;
+            if (feed == null || _root.panel == null) return;
+            if (_signature.Length > 0 && ReferenceEquals(_lastNodes, feed.skillNodes) && ReferenceEquals(_lastSlots, feed.skillSlots)) return;
+            _lastNodes = feed.skillNodes;
+            _lastSlots = feed.skillSlots;
 
             string signature = Signature(feed);
             if (signature == _signature) return;
@@ -138,7 +149,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 var n = all[i];
                 sb.Append(n.skillId).Append(Visible(n) ? 'v' : '-').Append(n.learned ? 'l' : '.')
-                  .Append(n.category).Append(n.treeX).Append(',').Append(n.treeY).Append(';');
+                  .Append(n.canLearn ? '+' : '-').Append(n.category).Append(n.treeX).Append(',').Append(n.treeY).Append(';');
             }
 
             // Слоты не входят в узлы, но от них зависит разметка привязки: смена биндинга должна пересобрать разбор.
@@ -158,75 +169,54 @@ namespace ProjectCCloudyNavigator.UI
         {
             var all = feed.skillNodes ?? new CnSkillNodeRow[0];
             var byId = new Dictionary<string, CnSkillNodeRow>(all.Length);
-            for (int i = 0; i < all.Length; i++) byId[all[i].skillId] = all[i];
-
             var picked = new List<CnSkillNodeRow>(all.Length);
-            var foreign = new HashSet<string>();
-
-            for (int i = 0; i < all.Length; i++)
+            int combat = 0;
+            int social = 0;
+            foreach (var node in all)
             {
-                var n = all[i];
-                if (!Visible(n)) continue;
-                if (_mode == ModeSocial && n.category != SocialCategory) continue;
-                picked.Add(n);
+                if (!Visible(node) || string.IsNullOrEmpty(node.skillId)) continue;
+                byId[node.skillId] = node;
+                int mode = Branch(node);
+                if (mode == ModeSocial) social++;
+                else combat++;
+                if (mode == _mode) picked.Add(node);
             }
 
-            if (_mode == ModeSocial)
+            if (_selected.Length > 0 && (!byId.TryGetValue(_selected, out var selected) || Branch(selected) != _mode))
+                _selected = string.Empty;
+
+            BuildTabs(combat, social);
+            BuildGraph(picked, byId);
+            BuildDetail(picked, byId, feed);
+            if (picked.Count == 0)
             {
-                int origin = picked.Count;
-                for (int i = 0; i < origin; i++)
-                {
-                    var ids = picked[i].prerequisites;
-                    if (ids == null) continue;
-
-                    for (int k = 0; k < ids.Length; k++)
-                    {
-                        if (!byId.TryGetValue(ids[k], out var pre)) continue;
-                        if (!Visible(pre) || pre.category == SocialCategory) continue;
-                        if (foreign.Add(ids[k])) picked.Add(pre);
-                    }
-                }
+                _stageHint.text = "В этой ветке пока нет открытых навыков";
+                _stageHint.AddToClassList("is-empty");
             }
-
-            BuildTabs(all, all.Length);
-            BuildGraph(picked, byId, foreign);
-            BuildDetail(picked, byId, foreign, feed);
+            else
+            {
+                _stageHint.text = "Линии показывают известные предпосылки · Выберите навык для разбора";
+                _stageHint.RemoveFromClassList("is-empty");
+            }
         }
 
         // ------------------------------------------------------------------ вкладки
 
-        private void BuildTabs(CnSkillNodeRow[] all, int total)
+        private static int Branch(CnSkillNodeRow node) => node.category == SocialCategory ? ModeSocial : ModeCombat;
+
+        private void BuildTabs(int combat, int social)
         {
             _tabs.Clear();
-
-            int combat = 0, social = 0;
-            for (int i = 0; i < all.Length; i++)
-            {
-                var n = all[i];
-                if (!Visible(n)) continue;
-                if (n.category == SocialCategory) social++;
-                else combat++;
-            }
-
-            _tabs.Add(Tab("БОЕВЫЕ " + combat, _mode == ModeCombat, true, () => SetMode(ModeCombat)));
-            _tabs.Add(Tab("СОЦИАЛЬНЫЕ " + social, _mode == ModeSocial, false, () => SetMode(ModeSocial)));
+            _tabs.Add(Tab("Боевые  " + combat, ModeCombat));
+            _tabs.Add(Tab("Социальные  " + social, ModeSocial));
             _tabs.Add(CnStyle.Box("cn-grow"));
-            _tabs.Add(CnStyle.Label(total > 0
-                ? "видно " + (combat + social) + " из " + total + " · остальные не открыты"
-                : "каталог навыков не найден", "cn-skg__hint"));
+            _tabs.Add(CnStyle.Label("ОТКРЫТЫЕ НАВЫКИ", "cn-atlas-kicker"));
         }
 
-        private VisualElement Tab(string label, bool active, bool first, Action onSelect)
+        private VisualElement Tab(string label, int mode)
         {
-            var tag = CnStyle.Box("cn-skg__tab");
-            if (first) tag.AddToClassList("is-first");
-            if (active) tag.AddToClassList("is-on");
-            tag.Add(CnStyle.Label(label, "cn-skg__tab-t"));
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                onSelect();
-            });
+            var tag = CnStyle.Control(label, "cn-skg__branch", () => SetMode(mode));
+            tag.EnableInClassList("is-on", mode == _mode);
             return tag;
         }
 
@@ -236,6 +226,8 @@ namespace ProjectCCloudyNavigator.UI
             _mode = mode;
             _selected = string.Empty;
             _signature = string.Empty;
+            _scroll.scrollOffset = Vector2.zero;
+            _det.scrollOffset = Vector2.zero;
         }
 
         private void Select(string skillId)
@@ -243,12 +235,13 @@ namespace ProjectCCloudyNavigator.UI
             if (_selected == skillId) return;
             _selected = skillId;
             _signature = string.Empty;
+            _revealSelected = true;
+            _det.scrollOffset = Vector2.zero;
         }
 
         // ------------------------------------------------------------------ граф
 
-        private void BuildGraph(List<CnSkillNodeRow> picked, Dictionary<string, CnSkillNodeRow> byId,
-            HashSet<string> foreign)
+        private void BuildGraph(List<CnSkillNodeRow> picked, Dictionary<string, CnSkillNodeRow> byId)
         {
             _edges.Clear();
             _graph.Clear();
@@ -261,23 +254,7 @@ namespace ProjectCCloudyNavigator.UI
                 return;
             }
 
-            int minX = int.MaxValue, minY = int.MaxValue;
-            for (int i = 0; i < picked.Count; i++)
-            {
-                minX = Mathf.Min(minX, picked[i].treeX);
-                minY = Mathf.Min(minY, picked[i].treeY);
-            }
-
-            var position = new Dictionary<string, Vector2>(picked.Count);
-            for (int i = 0; i < picked.Count; i++)
-            {
-                var n = picked[i];
-                position[n.skillId] = new Vector2((n.treeX - minX) * Scale + PadX, (n.treeY - minY) * Scale + PadY);
-            }
-
-            SpreadRows(picked, position);
-
-            // Полотно считается по разрешённым позициям: разведённые вправо узлы не должны вылезти за край.
+            var position = PlaceNodes(picked);
             float right = 0f, bottom = 0f;
             foreach (var p in position.Values)
             {
@@ -287,96 +264,117 @@ namespace ProjectCCloudyNavigator.UI
             _graph.style.width = Mathf.Max(right + PadX, 240f);
             _graph.style.height = Mathf.Max(bottom + PadY, 160f);
 
-            // Рёбра: от низа предпосылки к верху зависимого — как в легаси.
-            for (int i = 0; i < picked.Count; i++)
+            var nearby = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var node in picked)
             {
-                var n = picked[i];
-                if (n.prerequisites == null || n.prerequisites.Length == 0) continue;
-                if (!position.TryGetValue(n.skillId, out var to)) continue;
+                if (node.prerequisites == null) continue;
+                var to = position[node.skillId];
 
-                for (int k = 0; k < n.prerequisites.Length; k++)
+                foreach (string id in node.prerequisites)
                 {
-                    if (!position.TryGetValue(n.prerequisites[k], out var from)) continue;
-                    if (!byId.TryGetValue(n.prerequisites[k], out var pre)) continue;
-
-                    _edges.Add(new Edge
-                    {
-                        a = new Vector2(from.x + NodeW * 0.5f, from.y + NodeH),
-                        b = new Vector2(to.x + NodeW * 0.5f, to.y),
-                        on = pre.learned
-                    });
+                    if (string.IsNullOrEmpty(id) || id == node.skillId || !position.TryGetValue(id, out var from)) continue;
+                    bool focused = node.skillId == _selected || id == _selected;
+                    if (focused) nearby.Add(node.skillId == _selected ? id : node.skillId);
+                    _edges.Add(CreateEdge(from, to, byId[id].learned, focused));
                 }
             }
 
-            for (int i = 0; i < picked.Count; i++)
+            foreach (var row in picked)
             {
-                var n = picked[i];
-                _graph.Add(MakeNode(n, position[n.skillId], foreign.Contains(n.skillId)));
+                var node = MakeNode(row, position[row.skillId], nearby.Contains(row.skillId));
+                _graph.Add(node);
+                if (_revealSelected && _selected == row.skillId)
+                    node.schedule.Execute(() => { if (node.panel != null) _scroll.ScrollTo(node); });
             }
 
+            _revealSelected = false;
             _graph.MarkDirtyRepaint();
         }
 
-        private VisualElement MakeNode(CnSkillNodeRow n, Vector2 at, bool foreign)
+        private static Edge CreateEdge(Vector2 from, Vector2 to, bool learned, bool focused)
         {
-            var node = CnStyle.Row("cn-skg__node");
+            var half = new Vector2(NodeW, NodeH) * 0.5f;
+            var delta = to - from;
+            bool horizontal = Mathf.Approximately(delta.y, 0f);
+            var direction = horizontal ? Vector2.right * Mathf.Sign(delta.x) : Vector2.up * Mathf.Sign(delta.y);
+            var port = Vector2.Scale(direction, half);
+            var start = from + half + port;
+            var end = to + half - port;
+            return new Edge
+            {
+                a = start,
+                b = end,
+                tangent = direction * Mathf.Clamp(Vector2.Distance(start, end) * 0.44f, 8f, 72f),
+                on = learned,
+                focused = focused
+            };
+        }
+
+        private VisualElement MakeNode(CnSkillNodeRow n, Vector2 at, bool linked)
+        {
+            var node = new Button(() => Select(n.skillId));
+            node.AddToClassList("cn-skg__node");
             node.style.left = at.x;
             node.style.top = at.y;
             node.style.width = NodeW;
             node.style.height = NodeH;
 
             node.AddToClassList(n.learned ? "is-learned" : "is-known");
-            if (foreign) node.AddToClassList("is-foreign");
             if (_selected == n.skillId) node.AddToClassList("is-sel");
-            CnStyle.Fill(node, CnStyle.VeilSoft, n.learned ? 0.86f : 0.58f);
+            node.EnableInClassList("is-linked", linked);
+            node.EnableInClassList("is-dim", _selected.Length > 0 && _selected != n.skillId && !linked);
 
-            node.Add(CnStyle.Label(n.learned ? "✓" : "○", "cn-skg__badge"));
-            node.Add(CnStyle.Label(n.displayName, "cn-skg__title"));
-            node.Add(CnStyle.Box("cn-grow"));
-            node.Add(CnStyle.Label(n.active ? "A" : "P", n.active ? "cn-skg__type is-on" : "cn-skg__type"));
+            var name = CnStyle.Label(n.displayName, "cn-skg__title");
+            name.enableRichText = false;
+            name.pickingMode = PickingMode.Ignore;
+            node.Add(name);
+            var meta = CnStyle.Deco("cn-skg__node-meta");
+            meta.Add(CnStyle.Label(n.learned ? "✓ Изучен" : n.canLearn ? "Можно изучить" : "Известен", "cn-skg__badge"));
+            meta.Add(CnStyle.Box("cn-grow"));
+            var type = CnStyle.Label(n.active ? "АКТ" : "ПАС", "cn-skg__type");
+            type.EnableInClassList("is-on", n.active);
+            meta.Add(type);
+            node.Add(meta);
 
             // Карточка узла (skill-graph.js nodeCard): имя, тип, стоимость, состояние изучения и чужая ветка.
             var card = CnTipCard.Make(n.displayName, n.active ? "активный" : "пассивный");
             card.Row("стоимость", n.learnXp > 0f ? n.learnXp.ToString("0") + " XP" : "—");
             card.Row("состояние", n.learned ? "выучен" : n.canLearn ? "можно изучить" : "предпосылки не выучены");
-            if (foreign) card.Row("ветка", "другой раздел");
             card.Foot("клик — разбор и слоты");
             _tip?.Hover(node, () => card);
-            node.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                Select(n.skillId);
-            });
-
             return node;
         }
 
-        /// <summary>
-        /// D11: в каталоге ranged_crossbow (50, 250) и ranged_reload (100, 250) стоят через 50 единиц — это 125 px
-        /// при ширине узла 148 px, то есть нахлёст. Раздвигаем только реально наехавшие пары внутри одного ряда
-        /// (treeY), порядок — порядок каталога, поэтому результат детерминирован.
-        /// </summary>
-        private static void SpreadRows(List<CnSkillNodeRow> picked, Dictionary<string, Vector2> position)
+        private static Dictionary<string, Vector2> PlaceNodes(List<CnSkillNodeRow> picked)
         {
-            var rows = new Dictionary<int, List<string>>(picked.Count);
-            for (int i = 0; i < picked.Count; i++)
+            picked.Sort((first, second) =>
             {
-                var n = picked[i];
-                if (!rows.TryGetValue(n.treeY, out var row)) rows[n.treeY] = row = new List<string>(4);
-                row.Add(n.skillId);
-            }
+                int row = first.treeY.CompareTo(second.treeY);
+                if (row != 0) return row;
+                int col = first.treeX.CompareTo(second.treeX);
+                return col != 0 ? col : string.CompareOrdinal(first.skillId, second.skillId);
+            });
 
-            foreach (var row in rows.Values)
+            int minX = int.MaxValue;
+            foreach (var row in picked) minX = Mathf.Min(minX, row.treeX);
+            int minY = picked[0].treeY;
+            int rowY = minY;
+            float height = PadY;
+            float nextX = PadX;
+            var positions = new Dictionary<string, Vector2>(picked.Count, StringComparer.Ordinal);
+            foreach (var node in picked)
             {
-                row.Sort((a, b) => position[a].x.CompareTo(position[b].x));
-                for (int i = 1; i < row.Count; i++)
+                if (node.treeY != rowY)
                 {
-                    var prev = position[row[i - 1]];
-                    var cur = position[row[i]];
-                    float min = prev.x + NodeW + RowGapX;
-                    if (cur.x < min) position[row[i]] = new Vector2(min, cur.y);
+                    rowY = node.treeY;
+                    height = Mathf.Max(height + NodeH + RowGapY, PadY + (rowY - minY) * Scale);
+                    nextX = PadX;
                 }
+                float left = Mathf.Max(nextX, PadX + (node.treeX - minX) * Scale);
+                positions[node.skillId] = new Vector2(left, height);
+                nextX = left + NodeW + RowGapX;
             }
+            return positions;
         }
 
         private void OnGenerate(MeshGenerationContext context)
@@ -384,29 +382,30 @@ namespace ProjectCCloudyNavigator.UI
             if (_edges.Count == 0) return;
 
             var painter = context.painter2D;
-            painter.lineWidth = 2f;
-            painter.lineJoin = LineJoin.Miter;
-            painter.lineCap = LineCap.Butt;
-
-            for (int i = 0; i < _edges.Count; i++)
+            painter.lineCap = LineCap.Round;
+            for (int pass = 0; pass < 2; pass++)
             {
-                var edge = _edges[i];
-                painter.strokeColor = edge.on
-                    ? CnStyle.A(CnStyle.Accent, 0.90f)
-                    : CnStyle.A(CnStyle.VeilEdge, 0.55f);
-                painter.BeginPath();
-                painter.MoveTo(edge.a);
-                painter.LineTo(edge.b);
-                painter.Stroke();
+                foreach (var edge in _edges)
+                {
+                    if (edge.focused != (pass == 1)) continue;
+                    var tint = edge.focused ? CnStyle.AtlasBrass : edge.on ? CnStyle.Ice : new Color32(141, 167, 206, 255);
+                    tint.a = edge.focused ? 0.95f : _selected.Length > 0 ? 0.17f : edge.on ? 0.65f : 0.36f;
+                    painter.strokeColor = tint;
+                    painter.lineWidth = edge.focused ? 2f : 1.2f;
+                    painter.BeginPath();
+                    painter.MoveTo(edge.a);
+                    painter.BezierCurveTo(edge.a + edge.tangent, edge.b - edge.tangent, edge.b);
+                    painter.Stroke();
+                }
             }
         }
 
         // ------------------------------------------------------------------ разбор узла
 
-        private void BuildDetail(List<CnSkillNodeRow> picked, Dictionary<string, CnSkillNodeRow> byId,
-            HashSet<string> foreign, CnDataFeed feed)
+        private void BuildDetail(List<CnSkillNodeRow> picked, Dictionary<string, CnSkillNodeRow> byId, CnDataFeed feed)
         {
             _det.Clear();
+            _det.Add(CnStyle.Label("ДОСЬЕ НАВЫКА", "cn-atlas-kicker"));
 
             CnSkillNodeRow row = default;
             bool found = false;
@@ -433,7 +432,6 @@ namespace ProjectCCloudyNavigator.UI
             var meta = CnStyle.Row("cn-skg__det-meta");
             meta.Add(CnStyle.Label(row.learned ? "ВЫУЧЕН" : "ИЗВЕСТЕН", "cn-skg__det-state"));
             meta.Add(CnStyle.Label(row.active ? "АКТИВНЫЙ" : "ПАССИВНЫЙ", "cn-skg__det-type"));
-            if (foreign.Contains(row.skillId)) meta.Add(CnStyle.Label("ДРУГОЙ РАЗДЕЛ", "cn-skg__det-foreign"));
             _det.Add(meta);
 
             BuildActions(row, feed);
@@ -460,13 +458,21 @@ namespace ProjectCCloudyNavigator.UI
                 for (int i = 0; i < row.prerequisites.Length; i++)
                 {
                     string id = row.prerequisites[i];
-                    bool resolved = byId.TryGetValue(id, out var pre);
-                    bool learnedPre = resolved && pre.learned;
+                    if (string.IsNullOrEmpty(id) || !byId.TryGetValue(id, out var pre))
+                    {
+                        _det.Add(CnStyle.Label("Неизвестная предпосылка", "cn-skg__prereq"));
+                        continue;
+                    }
 
-                    string label = (learnedPre ? "✓ " : "✕ ") + (resolved ? pre.displayName : id);
-                    if (!ContainsSkill(picked, id)) label += " · другой раздел";
-
-                    _det.Add(CnStyle.Label(label, learnedPre ? "cn-skg__prereq is-on" : "cn-skg__prereq"));
+                    int branch = Branch(pre);
+                    string label = (pre.learned ? "✓ " : "○ ") + pre.displayName;
+                    if (branch != _mode) label += branch == ModeSocial ? " · Социальные" : " · Боевые";
+                    var link = CnStyle.Control(label + "  ›", "cn-skg__prereq-action", () =>
+                    {
+                        SetMode(branch);
+                        Select(pre.skillId);
+                    });
+                    _det.Add(link);
                 }
             }
 
@@ -584,13 +590,6 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (result.message != null) _report?.Invoke(result);
             _signature = string.Empty;
-        }
-
-        private static bool ContainsSkill(List<CnSkillNodeRow> picked, string skillId)
-        {
-            for (int i = 0; i < picked.Count; i++)
-                if (picked[i].skillId == skillId) return true;
-            return false;
         }
 
         private void DetailRow(string key, string value)

@@ -97,26 +97,19 @@ namespace ProjectCCloudyNavigator.UI
 
             _root = CnStyle.Box("cn-main");
 
-            // ---- шапка (#hdr): легенда + клавиша, строка «СЕЙЧАС»
             _header = CnStyle.Box("cn-hdr");
-            CnStyle.Fill(_header, CnStyle.Veil, 0.7f);
-
-            var legend = CnStyle.Row("cn-hdr__legend");
-            legend.Add(CnStyle.Label("Линии — твои дела · каретка — где ты сейчас · справа — что получишь", "cn-hdr__lt"));
-
-            // Явный вход в «ЗАДАНИЯ»: линии открывают попап на своей строке, но без линий нужен вход тоже.
-            var quests = CnStyle.Tag("задания");
-            quests.AddToClassList("cn-hdr__tag");
-            _tip?.Hover(quests, () => CnTipCard.Make("ЗАДАНИЯ", "журнал и контракты").Foot("клик — открыть"));
-            quests.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                _popups?.OpenQuests(null, false);
-            });
-            legend.Add(quests);
-
-            legend.Add(CnStyle.Label("[ — окно персонажа", "cn-hdr__key"));
-            _header.Add(legend);
+            var brand = CnStyle.Row("cn-hdr__brand");
+            var identity = CnStyle.Box("cn-hdr__identity");
+            identity.Add(CnStyle.Label("БОРТОВОЙ ИНТЕРФЕЙС", "cn-atlas-kicker"));
+            identity.Add(CnStyle.Label("Облачный навигатор", "cn-hdr__title"));
+            brand.Add(identity);
+            brand.Add(CnStyle.Box("cn-grow"));
+            var navigation = CnStyle.Row("cn-hdr__nav");
+            navigation.Add(CnStyle.Control("Журнал", "cn-hdr__button", () => _popups?.OpenQuests(null, false)));
+            navigation.Add(CnStyle.Control("Атлас связей", "cn-hdr__button cn-hdr__atlas", () => _popups?.OpenRel()));
+            navigation.Add(CnStyle.Control("Календарь", "cn-hdr__button", () => _popups?.OpenCalendar()));
+            brand.Add(navigation);
+            _header.Add(brand);
 
             var now = CnStyle.Row("cn-now");
             _nowKey = CnStyle.Label("СЕЙЧАС", "cn-now__k");
@@ -126,6 +119,13 @@ namespace ProjectCCloudyNavigator.UI
             _nowTail = CnStyle.Label(string.Empty, "cn-now__tail");
             now.Add(_nowTail);
             _header.Add(now);
+
+            var legend = CnStyle.Row("cn-hdr__legend");
+            legend.Add(CnStyle.Label("МАРШРУТЫ", "cn-atlas-kicker"));
+            legend.Add(CnStyle.Label("Остановки задания · текущая цель · награда", "cn-hdr__lt"));
+            legend.Add(CnStyle.Box("cn-grow"));
+            legend.Add(CnStyle.Label("[  /  Esc   В игру", "cn-hdr__key"));
+            _header.Add(legend);
             _root.Add(_header);
 
             // ---- лента: клик по телу строки открывает полноразмерное окно заданий

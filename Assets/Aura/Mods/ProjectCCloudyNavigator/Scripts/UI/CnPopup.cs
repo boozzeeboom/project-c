@@ -53,26 +53,23 @@ namespace ProjectCCloudyNavigator.UI
             CnStyle.HaloShadow(_win, 34, 20, 48, CnStyle.Shadow, 0.55f);
             // 06 §4: .bg-pop/.sh-pop > .halo-popin — внутренний ореол rgba(47,124,80,.14), радиус 2px.
             // Без него плотная заливка окна читается плоской плашкой: кромка отделяет её от затемнения.
-            CnStyle.HaloInner(_win, 12, CnStyle.GasBright, 0.14f);
+            CnStyle.HaloInner(_win, 12, CnStyle.Ice, 0.08f);
             _win.RegisterCallback<ClickEvent>(evt => evt.StopPropagation());
+            _win.RegisterCallback<GeometryChangedEvent>(evt => _win.EnableInClassList("is-compact", evt.newRect.width < 880f));
             _root.Add(_win);
 
             var head = CnStyle.Row("cn-pop__head");
+            var signet = CnStyle.Label("CN", "cn-pop__signet");
+            head.Add(signet);
+            var heading = CnStyle.Box("cn-pop__heading");
             _title = CnStyle.Label(string.Empty, "cn-pop__title");
-            head.Add(_title);
+            heading.Add(_title);
             _sub = CnStyle.Label(string.Empty, "cn-pop__sub");
-            head.Add(_sub);
+            heading.Add(_sub);
+            head.Add(heading);
             head.Add(CnStyle.Box("cn-grow"));
 
-            var close = CnStyle.Box("cn-pop__x");
-            close.Add(CnStyle.Label("✕", "cn-pop__x-t"));
-            close.tooltip = null;
-            _tip?.Hover(close, () => CnTipCard.Make("ЗАКРЫТЬ", "Esc или клик").Foot("вернуться к окну"));
-            close.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                Close();
-            });
+            var close = CnStyle.Control("‹  Навигатор", "cn-pop__x", Close);
             head.Add(close);
             _win.Add(head);
 
@@ -83,6 +80,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Показ с новым содержимым. content может быть null — тогда тело остаётся пустым.</summary>
         public void Show(string title, string subtitle, VisualElement content, Action onClose)
         {
+            _tip?.Hide();
             _title.text = title ?? string.Empty;
             _sub.text = subtitle ?? string.Empty;
 
@@ -102,6 +100,7 @@ namespace ProjectCCloudyNavigator.UI
             if (!IsOpen) return;
 
             IsOpen = false;
+            _tip?.Hide();
             _root.style.display = DisplayStyle.None;
             _body.Clear();
 

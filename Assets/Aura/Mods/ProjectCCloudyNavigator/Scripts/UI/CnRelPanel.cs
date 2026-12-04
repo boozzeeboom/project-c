@@ -1,9 +1,3 @@
-// Cloudy Navigator — полноэкранный список отношений (мод v4-1/v4-2: всплывающий список репутации).
-//
-// Показываются только реальные данные: фракции из ReputationClientState с тирами из FactionDefinition
-// (диапазон отображения −100…+100, решение №5) и люди из NpcAttitudeClientState (их диапазон остаётся −100…+200).
-// Граф связей (кто кому что предлагает) в этот слой не входит: он строится по ассетам, а не по снапшотам, и
-// переносится отдельным этапом — здесь окно не рисует рёбер, которых не может проверить.
 using System.Text;
 using ProjectCCloudyNavigator.Data;
 using UnityEngine;
@@ -18,14 +12,16 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _factionCount;
         private readonly CnTip _tip;
         private readonly CnRelGraphView _graph;
-        private readonly VisualElement _tabGraph;
-        private readonly VisualElement _tabLists;
-        private VisualElement _lists;
+        private readonly Button _tabGraph;
+        private readonly Button _tabLists;
+        private readonly VisualElement _body;
+        private readonly VisualElement _lists;
         private readonly Label _npcCount;
         private readonly VisualElement _factions;
         private readonly VisualElement _npcs;
 
         private string _signature = string.Empty;
+        public bool GraphActive { get; private set; }
 
         public CnRelPanel(CnTip tip)
         {
@@ -33,12 +29,11 @@ namespace ProjectCCloudyNavigator.UI
             _root = CnStyle.Box("cn-relp");
 
             var head = CnStyle.Row("cn-relp__head");
-            head.Add(CnStyle.Label("РЕПУТАЦИЯ", "cn-relp__title"));
-            head.Add(CnStyle.Label("фракции −100…+100 · люди −100…+200", "cn-relp__note"));
+            head.Add(CnStyle.Label("ШКАЛЫ ОТНОШЕНИЙ", "cn-relp__title"));
+            head.Add(CnStyle.Label("Фракции −100…+100 · Люди −100…+200", "cn-relp__note"));
             head.Add(CnStyle.Box("cn-grow"));
             _factionCount = CnStyle.Label(string.Empty, "cn-relp__count");
             head.Add(_factionCount);
-            _root.Add(head);
 
             var cols = CnStyle.Row("cn-relp__cols");
             cols.style.alignItems = Align.Stretch;
@@ -63,41 +58,35 @@ namespace ProjectCCloudyNavigator.UI
             cols.Add(right);
 
             _lists = CnStyle.Box("cn-relp__lists");
+            _lists.Add(head);
             _lists.Add(cols);
-            _lists.Add(CnStyle.Label(
-                "рёбра строятся только по полям ассетов: фракция NPC, выдача и сдача квеста, вражда и союз фракций. " +
-                "Скрытых субъектов граф не рисует — их знание игроку ещё не приходило.", "cn-relp__footer"));
 
-            // Две вкладки: граф связей (как rel-graph.js) и плоские списки репутации.
             var tabs = CnStyle.Row("cn-relp__tabs");
-            _tabGraph = CnStyle.Tag("граф связей");
-            _tabGraph.AddToClassList("cn-relp__tab");
-            _tabLists = CnStyle.Tag("списки");
-            _tabLists.AddToClassList("cn-relp__tab");
+            _tabGraph = CnStyle.Control("Карта связей", "cn-relp__tab", () => SetMode(true));
+            _tabLists = CnStyle.Control("Репутация", "cn-relp__tab", () => SetMode(false));
             tabs.Add(_tabGraph);
             tabs.Add(_tabLists);
 
             _graph = new CnRelGraphView(tip);
 
-            var body = CnStyle.Box("cn-relp__body");
-            body.Add(_graph.Root);
-            body.Add(_lists);
+            _body = CnStyle.Box("cn-relp__body");
 
             _root.Add(tabs);
-            _root.Add(body);
+            _root.Add(_body);
 
-            _tabGraph.RegisterCallback<ClickEvent>(evt => { evt.StopPropagation(); SetMode(true); });
-            _tabLists.RegisterCallback<ClickEvent>(evt => { evt.StopPropagation(); SetMode(false); });
             SetMode(true);
         }
 
         /// <summary>Вкладка графа или списков. Граф — главный вид, списки остаются справкой по числам.</summary>
         private void SetMode(bool graph)
         {
-            _graph.Root.style.display = graph ? DisplayStyle.Flex : DisplayStyle.None;
-            _lists.style.display = graph ? DisplayStyle.None : DisplayStyle.Flex;
-            _tabGraph.EnableInClassList("is-off", !graph);
-            _tabLists.EnableInClassList("is-off", graph);
+            if (GraphActive == graph && _body.childCount > 0) return;
+            GraphActive = graph;
+            _tip?.Hide();
+            _body.Clear();
+            _body.Add(graph ? _graph.Root : _lists);
+            _tabGraph.EnableInClassList("is-on", graph);
+            _tabLists.EnableInClassList("is-on", !graph);
         }
 
         public VisualElement Build() => _root;
@@ -108,8 +97,11 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (feed == null) return;
 
-            // Граф обновляется всегда: у него своя сигнатура по узлам и рёбрам, независимая от списков.
-            _graph.Refresh(feed);
+            if (GraphActive)
+            {
+                _graph.Refresh(feed);
+                return;
+            }
 
             string signature = Signature(feed);
             if (signature == _signature) return;

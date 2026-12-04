@@ -168,7 +168,7 @@ namespace ProjectCCloudyNavigator
             var section = _popups.Current;
             using (ReadModelMarker.Auto())
             {
-                _feed.Tick(step, section == CnPopups.Section.Rel,
+                _feed.Tick(step, _popups.RelationGraphActive,
                     section == CnPopups.Section.Skills || section == CnPopups.Section.Social);
                 _actions.Tick(step);
             }
@@ -300,7 +300,7 @@ namespace ProjectCCloudyNavigator
 
         /// <summary>
         /// Колонки мода (src/main.js layout()): homeW = 152 / 164 / clamp(0.17·W, 186…226),
-        /// altW = 36 / 34 / 32 / 30, colW = W − homeW − altW; narrow при colW &lt; 720, dock-narrow при colW &lt; 660.
+        /// Полоса высоты держит единицы измерения; narrow при colW &lt; 720, dock-narrow при colW &lt; 660.
         /// Ширина станции и шкалы задаётся здесь, поэтому док не может их сдвинуть.
         /// </summary>
         private void ApplyLayout(float width)
@@ -310,7 +310,7 @@ namespace ProjectCCloudyNavigator
 
             float homeW = width < 760f ? 152f : width < 920f ? 164f : Mathf.Clamp(width * 0.17f, 186f, 226f);
             homeW = Mathf.Round(homeW);
-            float altW = width >= 1200f ? 36f : width >= 920f ? 34f : width >= 760f ? 32f : 30f;
+            float altW = width >= 1200f ? 48f : width >= 920f ? 46f : 44f;
             float colW = width - homeW - altW;
 
             _width = width;

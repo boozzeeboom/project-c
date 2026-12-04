@@ -38,11 +38,11 @@ MonoBehaviour:
   metalCityVolume: 1
   metalShipVolume: 1
   stepsVolume: 0.12209303
-  playerEffortVolume: 0.42
-  playerDamageVolume: 0.5
+  playerEffortVolume: 0.2883721
+  playerDamageVolume: 0.20116279
   playerVoiceVolume: 0.55
-  playerSfxVolume: 0.45
-  playerBreathVolume: 0.18
+  playerSfxVolume: 0.19186047
+  playerBreathVolume: 0.13720931
   uiVolume: 0.5
   hoverGain: 0.5
   pressGain: 0.7

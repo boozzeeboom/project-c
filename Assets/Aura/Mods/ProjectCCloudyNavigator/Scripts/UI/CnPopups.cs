@@ -27,7 +27,8 @@ namespace ProjectCCloudyNavigator.UI
             Skills = 4,
             Social = 5,
             Calendar = 6,
-            Rel = 7
+            Rel = 7,
+            Courses = 8
         }
 
         private readonly CnPopup _popup;
@@ -43,6 +44,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnRelPanel _rel;
         private CnShipPanel _ship;
         private CnBagPanel _bag;
+        private CnCurrentRose _rose;
 
         private Section _section = Section.None;
 
@@ -58,7 +60,7 @@ namespace ProjectCCloudyNavigator.UI
             _tip = tip;
             _hover = hover;
             _motion = motion;
-            _popup = new CnPopup(tip);
+            _popup = new CnPopup(tip, motion, OpenCourses);
         }
 
         public VisualElement Root => _popup.Root;
@@ -67,7 +69,31 @@ namespace ProjectCCloudyNavigator.UI
 
         public void Mount(VisualElement parent)
         {
-            if (parent != null) parent.Add(_popup.Root);
+            if (parent == null) return;
+            parent.Add(_popup.Root);
+            parent.RegisterCallback<FocusInEvent>(evt =>
+            {
+                if (_popup.IsOpen && evt.target is VisualElement target && !_popup.Root.Contains(target))
+                    _popup.Root.Q<Button>(className: "cn-pop__x")?.Focus();
+            });
+        }
+
+        public void OpenCourses()
+        {
+            _rose ??= new CnCurrentRose(route =>
+            {
+                switch (route)
+                {
+                    case Section.Quests: OpenQuests(null, false); break;
+                    case Section.Ship: OpenShip(_view.selectedShip); break;
+                    case Section.Bag: OpenBag(-1); break;
+                    case Section.Skills: case Section.Social: OpenSkills(route == Section.Social); break;
+                    case Section.Calendar: OpenCalendar(); break;
+                    case Section.Rel: OpenRel(); break;
+                }
+            });
+            _section = Section.Courses;
+            _popup.Show("Роза течений", "Выберите назначение", _rose.Root, ResetSection, 0);
         }
 
         /// <summary>Окно «ЗАДАНИЯ». focusId — id линии («q:questId» / «c:contractId»), contracts — сразу вкладка контрактов.</summary>
@@ -76,7 +102,7 @@ namespace ProjectCCloudyNavigator.UI
             _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion);
             _section = Section.Quests;
             _quests.Focus(focusId);
-            _popup.Show("Журнал заданий", "Квесты и контракты", _quests.Build(), ResetSection);
+            _popup.Show("Журнал заданий", "Квесты и контракты", _quests.Build(), ResetSection, 2);
         }
 
         /// <summary>Граф навыков. social = true — социальный раздел, иначе боевой.</summary>
@@ -85,7 +111,7 @@ namespace ProjectCCloudyNavigator.UI
             _skills ??= new CnSkillsPanel(_actions, Report, _tip);
             _section = social ? Section.Social : Section.Skills;
             _skills.Open(social);
-            _popup.Show("Навыки", "Изучение и предпосылки", _skills.Build(), ResetSection);
+            _popup.Show("Навыки", "Изучение и предпосылки", _skills.Build(), ResetSection, social ? 7 : 6);
         }
 
         /// <summary>Окно корабля: index — корабль, который надо показать первым, tab — сразу нужная вкладка.</summary>
@@ -96,7 +122,7 @@ namespace ProjectCCloudyNavigator.UI
             _section = Section.Ship;
             _ship.Open();
             _view.shipTab = tab;   // после Open(): он сбрасывает вкладку на обзор
-            _popup.Show("Корабль", "Телеметрия · модули · трюм", _ship.Build(), ResetSection);
+            _popup.Show("Корабль", "Телеметрия · модули · трюм", _ship.Build(), ResetSection, 5);
         }
 
         /// <summary>
@@ -111,7 +137,7 @@ namespace ProjectCCloudyNavigator.UI
             _section = Section.Bag;
             _bag.Open();
             _popup.Show("Багаж", "Снаряжение и груз",
-                _bag.Build(), ResetSection);
+                _bag.Build(), ResetSection, 4);
         }
 
         /// <summary>Календарь года: сетка месяцев и сроки контрактов.</summary>
@@ -120,7 +146,7 @@ namespace ProjectCCloudyNavigator.UI
             _calendar ??= new CnCalendarPanel(_tip);
             _section = Section.Calendar;
             _calendar.Open();
-            _popup.Show("Календарь", "События · сроки · личные записи", _calendar.Build(), ResetSection);
+            _popup.Show("Календарь", "События · сроки · личные записи", _calendar.Build(), ResetSection, 3);
         }
 
         /// <summary>Отношения: репутация фракций и отношение людей.</summary>
@@ -129,17 +155,23 @@ namespace ProjectCCloudyNavigator.UI
             _rel ??= new CnRelPanel(_tip);
             _section = Section.Rel;
             _rel.Open();
-            _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection);
+            _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection, 1);
         }
 
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
+            _popup.Tick(dt);
 
             if (_section == Section.Quests) _quests.Refresh(feed);
-            else if (_section == Section.Skills || _section == Section.Social) _skills.Refresh(feed);
+            else if (_section == Section.Skills || _section == Section.Social)
+            {
+                _skills.Refresh(feed);
+                var branch = _skills.Social ? Section.Social : Section.Skills;
+                if (_section != branch) { _section = branch; _popup.SetCourse(_skills.Social ? 7 : 6); }
+            }
             else if (_section == Section.Calendar) _calendar.Refresh(feed);
-            else if (_section == Section.Rel) _rel.Refresh(feed);
+            else if (_section == Section.Rel) { _rel.Refresh(feed); _rel.TickTrace(dt, _motion.Reduced); }
             else if (_section == Section.Ship) _ship.Refresh(feed);
             else if (_section == Section.Bag) _bag.Refresh(feed);
         }
@@ -156,6 +188,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private void Report(CnActionResult result)
         {
+            _popup.Signal(result.message, result.ok);
             OnResult?.Invoke(result);
         }
     }

@@ -22,6 +22,14 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _title;
         private readonly Label _sub;
         private readonly CnTip _tip;
+        private readonly CnMotion _motion;
+        private readonly CnPressureRibbon _ribbon;
+        private readonly Button _courses;
+        private readonly Button _close;
+        private readonly Label _signal;
+        private readonly Label _stamp;
+        private VisualElement _returnFocus;
+        private float _signalTime;
 
         private Action _onClose;
 
@@ -33,9 +41,10 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Контейнер содержимого: сюда панель кладёт своё дерево.</summary>
         public VisualElement Body => _body;
 
-        public CnPopup(CnTip tip)
+        public CnPopup(CnTip tip, CnMotion motion, Action openCourses)
         {
             _tip = tip;
+            _motion = motion;
             _root = CnStyle.Box("cn-pop");
             _root.style.display = DisplayStyle.None;
             _root.pickingMode = PickingMode.Position;
@@ -59,9 +68,11 @@ namespace ProjectCCloudyNavigator.UI
             _root.Add(_win);
 
             var head = CnStyle.Row("cn-pop__head");
-            var signet = CnStyle.Label("CN", "cn-pop__signet");
-            head.Add(signet);
+            _ribbon = new CnPressureRibbon(head, motion);
+            _stamp = CnStyle.Label(string.Empty, "cn-pop__signet");
+            head.Add(_stamp);
             var heading = CnStyle.Box("cn-pop__heading");
+            heading.Add(CnStyle.Label("LIQUIDCLOUDS   /   БОРТОВОЙ ПРИБОР", "cn-instrument-kicker"));
             _title = CnStyle.Label(string.Empty, "cn-pop__title");
             heading.Add(_title);
             _sub = CnStyle.Label(string.Empty, "cn-pop__sub");
@@ -69,17 +80,26 @@ namespace ProjectCCloudyNavigator.UI
             head.Add(heading);
             head.Add(CnStyle.Box("cn-grow"));
 
-            var close = CnStyle.Control("‹  Навигатор", "cn-pop__x", Close);
-            head.Add(close);
+            _courses = CnStyle.Control("Роза течений", "cn-course-trigger", openCourses);
+            head.Add(_courses);
+            _close = CnStyle.Control("На станцию", "cn-pop__x", Close);
+            head.Add(_close);
             _win.Add(head);
 
             _body = CnStyle.Box("cn-pop__body");
             _win.Add(_body);
+            _signal = CnStyle.Label(string.Empty, "cn-action-signal");
+            _signal.enableRichText = false;
+            _win.Add(_signal);
         }
 
         /// <summary>Показ с новым содержимым. content может быть null — тогда тело остаётся пустым.</summary>
-        public void Show(string title, string subtitle, VisualElement content, Action onClose)
+        public void Show(string title, string subtitle, VisualElement content, Action onClose, int course)
         {
+            if (!IsOpen) _returnFocus = _root.panel?.focusController?.focusedElement as VisualElement;
+            SetCourse(course);
+            _courses.style.display = course > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _signal.RemoveFromClassList("is-live");
             _tip?.Hide();
             _title.text = title ?? string.Empty;
             _sub.text = subtitle ?? string.Empty;
@@ -91,6 +111,9 @@ namespace ProjectCCloudyNavigator.UI
             IsOpen = true;
             _root.style.display = DisplayStyle.Flex;
             _root.BringToFront();
+            _close.Focus();
+            _motion.Swap(_body, null);
+            _ribbon.Pulse();
             _tip?.BringToFront();   // подсказка окна остаётся выше попапа (в моде .tip z-index 80)
         }
 
@@ -104,6 +127,9 @@ namespace ProjectCCloudyNavigator.UI
             _root.style.display = DisplayStyle.None;
             _body.Clear();
 
+            if (_returnFocus?.panel != null) _returnFocus.Focus();
+            _returnFocus = null;
+
             var callback = _onClose;
             _onClose = null;
             callback?.Invoke();
@@ -115,6 +141,26 @@ namespace ProjectCCloudyNavigator.UI
             _onClose = null;
             _body.Clear();
             _root.RemoveFromHierarchy();
+        }
+
+        public void Signal(string message, bool success)
+        {
+            if (!IsOpen || string.IsNullOrWhiteSpace(message)) return;
+            _signal.text = (success ? "ПРИНЯТО   /   " : "НЕДОСТУПНО   /   ") + message;
+            _signal.EnableInClassList("is-rejected", !success);
+            _signal.AddToClassList("is-live");
+            _signalTime = 4f;
+            _ribbon.Pulse();
+        }
+
+        public void SetCourse(int course) => _stamp.text = course > 0 ? course.ToString("00") : "LC";
+
+        public void Tick(float delta)
+        {
+            _ribbon.Tick(delta);
+            if (_signalTime <= 0f) return;
+            _signalTime -= delta;
+            if (_signalTime <= 0f) _signal.RemoveFromClassList("is-live");
         }
     }
 }

@@ -44,6 +44,14 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _indexPageText;
         private readonly Label _orbitPageText;
         private readonly Label _zoomText;
+        private readonly Label _traceText;
+        private readonly List<VisualElement> _attachPorts = new(OrbitPageSize + 1);
+        private Neighbor _trace;
+        private float _tracePhase = 1f;
+        private bool _panMoved;
+        private int _sheet;
+        private readonly Button _indexSheet;
+        private readonly Button _detailSheet;
         private readonly VisualElement _orbitPager;
         private readonly VisualElement _empty;
         private readonly Button _back;
@@ -104,6 +112,13 @@ namespace ProjectCCloudyNavigator.UI
             toolbar.Add(CnStyle.Control("+", "cn-atlas-tool cn-atlas-step", () => Zoom(WheelFactor, CanvasSize() * 0.5f)));
             toolbar.Add(CnStyle.Control("К центру", "cn-atlas-tool", ResetCamera));
             _root.Add(toolbar);
+
+            var sheets = CnStyle.Row("cn-atlas-sheets");
+            _indexSheet = CnStyle.Control("Указатель", "cn-sheet-link", () => Sheet(_sheet == 1 ? 0 : 1));
+            _detailSheet = CnStyle.Control("Досье", "cn-sheet-link", () => Sheet(_sheet == 2 ? 0 : 2));
+            sheets.Add(_indexSheet);
+            sheets.Add(_detailSheet);
+            _root.Add(sheets);
 
             var body = CnStyle.Box("cn-atlas-body");
             var indexPane = CnStyle.Box("cn-atlas-index");
@@ -173,6 +188,9 @@ namespace ProjectCCloudyNavigator.UI
             ShowNotes(false);
             frame.Add(_canvas);
 
+            _traceText = SafeLabel(string.Empty, "cn-trace-readout");
+            frame.Add(_traceText);
+
             var footer = CnStyle.Row("cn-atlas-footer");
             footer.Add(CnStyle.Label("Колесо — масштаб · фон — панорама", "cn-atlas-caption"));
             footer.Add(CnStyle.Box("cn-grow"));
@@ -193,19 +211,28 @@ namespace ProjectCCloudyNavigator.UI
             _root.Add(body);
 
             body.RegisterCallback<GeometryChangedEvent>(evt =>
-                body.EnableInClassList("is-stacked", evt.newRect.width < 1010f));
+            {
+                body.EnableInClassList("is-stacked", evt.newRect.width < 1010f);
+                _root.EnableInClassList("is-sheet", evt.newRect.width < 690f);
+                if (evt.newRect.width >= 690f && _sheet != 0) Sheet(0);
+            });
             _canvas.RegisterCallback<GeometryChangedEvent>(_ => Arrange());
             _canvas.RegisterCallback<PointerDownEvent>(OnPanStart);
             _canvas.RegisterCallback<PointerMoveEvent>(OnPanMove);
             _canvas.RegisterCallback<PointerUpEvent>(evt =>
             {
-                if (evt.pointerId == _panPointer) EndPan();
+                if (evt.pointerId != _panPointer || evt.button != 0) return;
+                var edge = !_panMoved && ((Vector2)evt.position - _dragFrom).sqrMagnitude < 36f ? EdgeAt(evt.position) : null;
+                EndPan();
+                if (edge != null) Focus(edge.Node.key);
             });
             _canvas.RegisterCallback<PointerCaptureOutEvent>(evt =>
             {
                 if (evt.pointerId == _panPointer) _panPointer = -1;
             });
-            _canvas.RegisterCallback<DetachFromPanelEvent>(_ => EndPan());
+            _canvas.RegisterCallback<PointerCancelEvent>(evt => { if (evt.pointerId == _panPointer) EndPan(); });
+            _canvas.RegisterCallback<PointerLeaveEvent>(_ => Trace(null));
+            _canvas.RegisterCallback<DetachFromPanelEvent>(_ => { EndPan(); Trace(null); });
             _canvas.RegisterCallback<WheelEvent>(evt =>
             {
                 if (Mathf.Approximately(evt.delta.y, 0f)) return;
@@ -382,11 +409,22 @@ namespace ProjectCCloudyNavigator.UI
 
         private void Focus(string key, bool remember = true)
         {
+            if (_sheet != 0) Sheet(0);
             if (!_byKey.ContainsKey(key) || _selected == key) return;
             if (remember && _selected.Length > 0) _history.Push(_selected);
             _selected = key;
             _orbitPage = 0;
             RefreshFocus(true);
+        }
+
+        private void Sheet(int sheet)
+        {
+            _sheet = sheet;
+            _root.EnableInClassList("show-index", sheet == 1);
+            _root.EnableInClassList("show-detail", sheet == 2);
+            _indexSheet.text = sheet == 1 ? "‹  На карту" : "Указатель";
+            _detailSheet.text = sheet == 2 ? "‹  На карту" : "Досье";
+            Trace(null);
         }
 
         private void Back()
@@ -443,6 +481,8 @@ namespace ProjectCCloudyNavigator.UI
 
         private void RenderOrbit()
         {
+            _attachPorts.Clear();
+            Trace(null, true);
             _cards.Clear();
             _visibleCards.Clear();
             _rects.Clear();
@@ -481,6 +521,7 @@ namespace ProjectCCloudyNavigator.UI
             text.Add(SafeLabel(DisplayName(node), "cn-atlas-node-name"));
             button.Add(text);
             _cards.Add(button);
+            if (node.kind < 2) _attachPorts.Add(button);
             _visibleCards.Add((node.key, button));
         }
 
@@ -490,7 +531,9 @@ namespace ProjectCCloudyNavigator.UI
             button.AddToClassList(className);
             button.AddToClassList(KindClasses[node.kind]);
             button.EnableInClassList("is-on", node.key == _selected);
-            _tip?.Hover(button, () => CnTipCard.Make(DisplayName(node), KindNames[node.kind]));
+            BindTrace(button, node.key);
+            if (className != "cn-atlas-node")
+                _tip?.Hover(button, () => CnTipCard.Make(DisplayName(node), KindNames[node.kind]).Foot("Нажмите, чтобы поставить в центр карты"));
             return button;
         }
 
@@ -530,7 +573,9 @@ namespace ProjectCCloudyNavigator.UI
             foreach (var neighbor in _neighbors)
             {
                 var block = CnStyle.Box("cn-atlas-relation");
-                block.Add(CnStyle.Control(DisplayName(neighbor.Node) + "  ›", "cn-atlas-open", () => Focus(neighbor.Node.key)));
+                var link = CnStyle.Control(DisplayName(neighbor.Node) + "  ›", "cn-atlas-open", () => Focus(neighbor.Node.key));
+                BindTrace(link, neighbor.Node.key);
+                block.Add(link);
                 foreach (var edge in neighbor.Links)
                 {
                     string verb = EdgeTitle(edge);
@@ -593,19 +638,105 @@ namespace ProjectCCloudyNavigator.UI
             {
                 var neighbor = _neighbors[index];
                 if (!_rects.TryGetValue(neighbor.Node.key, out var rect)) continue;
-                var delta = rect.center - focus.center;
-                var from = Port(focus, delta);
-                var to = Port(rect, -delta);
-                var perpendicular = new Vector2(-delta.y, delta.x).normalized;
-                var control = (from + to) * 0.5f + perpendicular * Mathf.Min(15f, delta.magnitude * 0.11f);
+                Curve(focus, rect, out var from, out var control, out var to);
                 var tint = neighbor.Links.Count == 1 ? EdgeColor(neighbor.Links[0]) : CnStyle.Ice;
-                painter.strokeColor = new Color(tint.r, tint.g, tint.b, 0.15f);
-                painter.lineWidth = 5f;
+                bool hot = _trace == neighbor;
+                bool dim = !hot && _trace != null;
+                if (hot) tint = CnStyle.AtlasBrass;
+                painter.strokeColor = new Color(tint.r, tint.g, tint.b, hot ? .27f : dim ? .04f : .15f);
+                painter.lineWidth = hot ? 8f : 5f;
                 DrawCurve(painter, from, control, to);
-                painter.strokeColor = new Color(tint.r, tint.g, tint.b, 0.72f);
-                painter.lineWidth = 1.25f;
+                painter.strokeColor = new Color(tint.r, tint.g, tint.b, hot ? 1f : dim ? .23f : .72f);
+                painter.lineWidth = hot ? 2.4f : 1.25f;
                 DrawCurve(painter, from, control, to);
+                if (!hot) continue;
+                bool forward = neighbor.Links[0].from == _selected;
+                float along = forward ? Mathf.Lerp(.12f, .72f, _tracePhase) : Mathf.Lerp(.88f, .28f, _tracePhase);
+                var at = Sample(from, control, to, along);
+                var tangent = Vector2.Lerp(control - from, to - control, along).normalized * (forward ? 1f : -1f);
+                var side = new Vector2(-tangent.y, tangent.x) * 4f;
+                painter.fillColor = tint;
+                painter.BeginPath();
+                painter.MoveTo(at + tangent * 7f);
+                painter.LineTo(at - tangent * 4f + side);
+                painter.LineTo(at - tangent * 4f - side);
+                painter.ClosePath();
+                painter.Fill();
             }
+        }
+
+        private void BindTrace(VisualElement element, string key)
+        {
+            void Preview() => Trace(_neighbors.Find(neighbor => neighbor.Node.key == key));
+            void Clear() { if (_trace?.Node.key == key) Trace(null); }
+            element.RegisterCallback<PointerEnterEvent>(_ => Preview());
+            element.RegisterCallback<PointerLeaveEvent>(_ => Clear());
+            element.RegisterCallback<FocusEvent>(_ => Preview());
+            element.RegisterCallback<BlurEvent>(_ => Clear());
+        }
+
+        private void Trace(Neighbor neighbor, bool force = false)
+        {
+            if (!force && _trace == neighbor) return;
+            _trace = neighbor;
+            _tracePhase = 0f;
+            foreach (var card in _visibleCards) card.View.EnableInClassList("is-traced", card.Key == neighbor?.Node.key);
+            _traceText.EnableInClassList("is-reading", neighbor != null);
+            if (neighbor == null) _traceText.text = "ТРАССИРОВКА   /   Наведите на линию или соседа. Нажмите, чтобы перейти.";
+            else
+            {
+                var edge = neighbor.Links[0];
+                _traceText.text = DisplayName(_byKey[edge.from]) + "   →   " + EdgeTitle(edge) + "   →   " + DisplayName(_byKey[edge.to]) +
+                    (neighbor.Links.Count > 1 ? "   ·   ещё " + (neighbor.Links.Count - 1) + " в досье" : string.Empty);
+            }
+            _edges.MarkDirtyRepaint();
+        }
+
+        public void TickTrace(float delta, bool reduced)
+        {
+            if (_trace == null || _tracePhase >= 1f) return;
+            _tracePhase = reduced ? 1f : Mathf.Min(1f, _tracePhase + delta * 2.8f);
+            _edges.MarkDirtyRepaint();
+        }
+
+        private static void Curve(Rect focus, Rect neighbor, out Vector2 from, out Vector2 control, out Vector2 to)
+        {
+            var delta = neighbor.center - focus.center;
+            from = Port(focus, delta);
+            to = Port(neighbor, -delta);
+            var perpendicular = new Vector2(-delta.y, delta.x).normalized;
+            control = (from + to) * .5f + perpendicular * Mathf.Min(15f, delta.magnitude * .11f);
+        }
+
+        private static Vector2 Sample(Vector2 from, Vector2 control, Vector2 to, float along) =>
+            Vector2.Lerp(Vector2.Lerp(from, control, along), Vector2.Lerp(control, to, along), along);
+
+        private Neighbor EdgeAt(Vector2 world)
+        {
+            if (!_rects.TryGetValue(_selected, out var focus) || !_canvas.worldBound.Contains(world)) return null;
+            var pointer = _edges.WorldToLocal(world);
+            float radius = 8f / Mathf.Max(.05f, _fit * _zoom);
+            float nearest = radius * radius;
+            Neighbor hit = null;
+            int start = _orbitPage * OrbitPageSize;
+            int end = Mathf.Min(start + OrbitPageSize, _neighbors.Count);
+            for (int index = start; index < end; index++)
+            {
+                var neighbor = _neighbors[index];
+                if (!_rects.TryGetValue(neighbor.Node.key, out var rect)) continue;
+                Curve(focus, rect, out var from, out var control, out var to);
+                var previous = from;
+                for (int segment = 1; segment <= 10; segment++)
+                {
+                    var next = Sample(from, control, to, segment * .1f);
+                    var line = next - previous;
+                    float along = Vector2.Dot(pointer - previous, line) / Mathf.Max(.001f, line.sqrMagnitude);
+                    float distance = (pointer - Vector2.Lerp(previous, next, along)).sqrMagnitude;
+                    if (distance < nearest) { nearest = distance; hit = neighbor; }
+                    previous = next;
+                }
+            }
+            return hit;
         }
 
         private static void DrawCurve(Painter2D painter, Vector2 from, Vector2 control, Vector2 to)
@@ -621,8 +752,9 @@ namespace ProjectCCloudyNavigator.UI
 
         private void OnPanStart(PointerDownEvent evt)
         {
-            if (evt.button != 0 || evt.target != _canvas) return;
+            if (evt.button != 0 || !evt.isPrimary || _panPointer >= 0 || evt.target != _canvas) return;
             _panPointer = evt.pointerId;
+            _panMoved = false;
             _dragFrom = evt.position;
             _panFrom = _pan;
             _canvas.CapturePointer(_panPointer);
@@ -630,7 +762,15 @@ namespace ProjectCCloudyNavigator.UI
 
         private void OnPanMove(PointerMoveEvent evt)
         {
-            if (evt.pointerId != _panPointer || _panPointer < 0) return;
+            if (_panPointer < 0)
+            {
+                if (evt.target == _canvas && evt.pressedButtons == 0) Trace(EdgeAt(evt.position));
+                return;
+            }
+            if (evt.pointerId != _panPointer) return;
+            if (!_panMoved && ((Vector2)evt.position - _dragFrom).sqrMagnitude < 36f) return;
+            _panMoved = true;
+            Trace(null);
             _pan = _panFrom + (Vector2)evt.position - _dragFrom;
             ApplyCamera();
         }

@@ -46,6 +46,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnDockView _dock;
         private readonly CnTip _tip;
         private readonly CnMotion _motion;
+        private readonly CnPressureRibbon _ribbon;
 
         private string _message = string.Empty;
         private bool _messageOk;
@@ -99,15 +100,14 @@ namespace ProjectCCloudyNavigator.UI
 
             _header = CnStyle.Box("cn-hdr");
             var brand = CnStyle.Row("cn-hdr__brand");
+            _ribbon = new CnPressureRibbon(brand, motion);
             var identity = CnStyle.Box("cn-hdr__identity");
-            identity.Add(CnStyle.Label("БОРТОВОЙ ИНТЕРФЕЙС", "cn-atlas-kicker"));
+            identity.Add(CnStyle.Label("LIQUIDCLOUDS   /   СТАНЦИЯ", "cn-instrument-kicker"));
             identity.Add(CnStyle.Label("Облачный навигатор", "cn-hdr__title"));
             brand.Add(identity);
             brand.Add(CnStyle.Box("cn-grow"));
             var navigation = CnStyle.Row("cn-hdr__nav");
-            navigation.Add(CnStyle.Control("Журнал", "cn-hdr__button", () => _popups?.OpenQuests(null, false)));
-            navigation.Add(CnStyle.Control("Атлас связей", "cn-hdr__button cn-hdr__atlas", () => _popups?.OpenRel()));
-            navigation.Add(CnStyle.Control("Календарь", "cn-hdr__button", () => _popups?.OpenCalendar()));
+            navigation.Add(CnStyle.Control("Роза течений   ›", "cn-course-trigger", () => _popups?.OpenCourses()));
             brand.Add(navigation);
             _header.Add(brand);
 
@@ -173,6 +173,7 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (feed == null) return;
+            if (!_popups.IsOpen) _ribbon.Tick(dt);
 
             bool refreshNow = false;
             if (_messageTimer > 0f)
@@ -429,7 +430,7 @@ namespace ProjectCCloudyNavigator.UI
             bool active = c.state == (byte)ContractState.Active;
             string reward = "+" + c.reward.ToString("0") + " CR";
             string cargo = "×" + c.quantity + " " + c.displayName;
-            string route = c.fromLocationId + " → " + c.toLocationId;
+            string route = c.fromName + " → " + c.toName;
 
             var line = new CnLineModel
             {
@@ -446,7 +447,7 @@ namespace ProjectCCloudyNavigator.UI
             line.steps.Add(new CnStep
             {
                 label = "Контракт", sub = state, done = active,
-                need = "взять контракт", have = state, from = c.fromLocationId, gives = reward
+                need = "взять контракт", have = state, from = c.fromName, gives = reward
             });
 
             if (c.isReceiptContract)
@@ -454,19 +455,19 @@ namespace ProjectCCloudyNavigator.UI
                 line.steps.Add(new CnStep
                 {
                     label = "Груз", sub = c.receiptCargoIssued ? "выдан" : "по расписке", done = c.receiptCargoIssued,
-                    need = cargo, have = c.receiptCargoIssued ? "выдан" : "не выдан", from = c.fromLocationId, gives = "груз к перевозке"
+                    need = cargo, have = c.receiptCargoIssued ? "выдан" : "не выдан", from = c.fromName, gives = "груз к перевозке"
                 });
             }
 
             line.steps.Add(new CnStep
             {
-                label = "Доставка", sub = c.toLocationId, done = false,
-                need = cargo + " в " + c.toLocationId, have = "в пути", from = route, gives = "—"
+                label = "Доставка", sub = c.toName, done = false,
+                need = cargo + " в " + c.toName, have = "в пути", from = route, gives = "—"
             });
             line.steps.Add(new CnStep
             {
                 label = "Сдача", sub = reward, done = false,
-                need = "сдать на рынке " + c.toLocationId, have = "—", from = c.toLocationId, gives = reward
+                need = "сдать на рынке " + c.toName, have = "—", from = c.toName, gives = reward
             });
 
             line.cur = FirstOpen(line.steps);

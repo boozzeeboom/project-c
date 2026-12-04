@@ -12,16 +12,16 @@
 /* ---------------------------------------------------------------- корень */
 
 .cn-root {
-    --cn-ink: #edf3fb;
-    --cn-muted: #b2c2d8;
-    --cn-faint: #8fa4bf;
-    --cn-ice: #98c8e1;
-    --cn-brass: #e6bd7e;
-    --cn-depth: #0d1623;
-    --cn-surface: #142031;
-    --cn-raised: #1c2a3e;
-    --cn-line: #34475f;
-    --cn-engaged: #344054;
+    --cn-ink: #edf6f1;
+    --cn-muted: #b5c9ca;
+    --cn-faint: #92adaf;
+    --cn-ice: #92dbd2;
+    --cn-brass: #f1c789;
+    --cn-depth: #0b1820;
+    --cn-surface: #12242e;
+    --cn-raised: #20353e;
+    --cn-line: #335158;
+    --cn-engaged: #25474b;
     position: absolute;
     left: 0;
     top: 0;
@@ -1726,18 +1726,19 @@
     flex-direction: column;
     border-width: 1px;
     border-color: var(--cn-line);
-    border-radius: 10px;
+    border-radius: 3px 18px 3px 18px;
 }
 
 .cn-pop__head {
-    height: 66px;
+    height: 82px;
     padding-left: 16px;
     padding-right: 10px;
     border-bottom-width: 1px;
     border-bottom-color: var(--cn-line);
     background-color: var(--cn-depth);
-    border-top-left-radius: 9px;
-    border-top-right-radius: 9px;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 18px;
+    overflow: hidden;
     flex-shrink: 0;
 }
 
@@ -1759,13 +1760,13 @@
 }
 
 .cn-pop__signet {
-    width: 38px;
-    height: 38px;
+    width: 46px;
+    height: 46px;
     flex-shrink: 0;
     margin-right: 11px;
     border-width: 1px;
     border-color: #887452;
-    border-radius: 6px;
+    border-radius: 23px;
     background-color: var(--cn-raised);
     color: var(--cn-brass);
     font-size: 13px;
@@ -3697,12 +3698,15 @@
 }
 
 .cn-tip__card {
+    border-radius: 2px 10px 2px 8px;
     position: absolute;
     max-width: 290px;
     padding: 9px 11px 10px 11px;
     border-width: 1px;
-    border-color: rgba(86, 111, 144, 0.92);
-    background-color: rgba(20, 32, 49, 0.97);
+    border-left-width: 3px;
+    border-color: var(--cn-line);
+    border-left-color: var(--cn-ice);
+    background-color: var(--cn-depth);
     opacity: 1;
     transition-property: opacity;
     transition-duration: 0.15s;
@@ -4338,3 +4342,165 @@
 .cn-tag--off .cn-halo--cap {
     display: none;
 }
+
+.cn-pressure-ribbon, .cn-rose-stage, .cn-rose-chart, .cn-rose-list {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+.cn-pressure-ribbon { left: 26%; opacity: 0.72; }
+.cn-instrument-kicker {
+    color: var(--cn-ice);
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    -unity-font-style: bold;
+}
+.cn-course-trigger {
+    min-height: 38px;
+    padding: 0 16px;
+    margin-right: 8px;
+    background-color: var(--cn-surface);
+    border-radius: 17px 3px 17px 3px;
+    border-color: var(--cn-ice);
+    color: var(--cn-ink);
+    -unity-font-style: bold;
+}
+.cn-course-trigger:hover, .cn-course-trigger:focus { background-color: var(--cn-engaged); border-color: var(--cn-brass); }
+.cn-action-signal, .cn-trace-readout, .cn-receiving-port {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 12px;
+    white-space: normal;
+    background-color: var(--cn-depth);
+    color: var(--cn-muted);
+    border-left-color: var(--cn-line);
+    border-left-width: 3px;
+}
+.cn-action-signal { display: none; margin: 0 14px 8px 14px; border-left-color: var(--cn-ice); color: var(--cn-ink); }
+.cn-action-signal.is-live { display: flex; }
+.cn-action-signal.is-rejected { color: var(--cn-brass); border-left-color: var(--cn-brass); }
+.cn-rose, .cn-rose-surface { flex-grow: 1; min-height: 0; }
+.cn-rose-surface {
+    overflow: hidden;
+    background-color: var(--cn-depth);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 4px 16px 4px 16px;
+}
+.cn-rose-list { display: none; padding: 6px; }
+.cn-rose.is-list .cn-rose-list { display: flex; }
+.cn-rose.is-list .cn-rose-stage { display: none; }
+.cn-rose-hub {
+    position: absolute;
+    width: 122px;
+    height: 88px;
+    border-radius: 54px;
+    border-width: 2px;
+    border-color: var(--cn-ice);
+    background-color: var(--cn-surface);
+    align-items: center;
+    justify-content: center;
+}
+.cn-rose-hub:hover, .cn-rose-hub.is-tracing { border-color: var(--cn-brass); background-color: var(--cn-engaged); }
+.cn-rose-hub-name { color: var(--cn-ink); font-size: 14px; margin-top: 4px; }
+.cn-rose-port {
+    width: 168px;
+    height: 50px;
+    padding: 5px 11px;
+    border-radius: 2px 16px 2px 12px;
+    border-left-width: 3px;
+    align-items: flex-start;
+    justify-content: center;
+    transition-property: background-color, border-left-color;
+    transition-duration: 0.12s;
+}
+.cn-rose-stage > .cn-rose-port { position: absolute; }
+.cn-rose-list .cn-rose-port { width: auto; margin-bottom: 5px; flex-shrink: 0; }
+.cn-rose-port-name { color: var(--cn-ink); font-size: 14px; -unity-font-style: bold; }
+.cn-rose-port.is-bearing, .cn-rose-port:focus {
+    border-left-color: var(--cn-brass);
+    background-color: var(--cn-engaged);
+}
+.cn-rose-readout {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 10px;
+    color: var(--cn-ice);
+    font-size: 13px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+.cn-receiving-port { margin: 4px 0; border-left-color: var(--cn-ice); color: var(--cn-ice); }
+.cn-receiving-port.is-offline { border-left-color: var(--cn-line); color: var(--cn-faint); }
+.cn-trace-readout.is-reading { border-left-color: var(--cn-brass); color: var(--cn-brass); }
+.cn-atlas-node.is-traced { border-color: var(--cn-brass); background-color: var(--cn-engaged); }
+.cn-drag-grip, .cn-skill-grip, .cn-note-jack {
+    color: var(--cn-ice);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+.cn-drag-grip { min-width: 26px; height: 26px; margin-right: 6px; font-size: 18px; }
+.cn-skill-grip { position: absolute; top: 0; right: 1px; width: 25px; height: 25px; font-size: 18px; }
+.cn-note-jack { height: 20px; font-size: 10px; -unity-text-align: middle-left; }
+.cn-drag-grip:hover, .cn-skill-grip:hover, .cn-note-jack:hover { color: var(--cn-brass); background-color: var(--cn-engaged); }
+.cn-skg__node.is-learned .cn-skg__title { margin-right: 20px; }
+.cn-quickports { flex-shrink: 0; flex-wrap: wrap; padding: 5px 0 1px 0; }
+.cn-quickports > .cn-instrument-kicker { margin: 3px 8px 3px 0; }
+.cn-quickport {
+    flex-grow: 1;
+    flex-basis: 78px;
+    min-width: 60px;
+    margin: 2px;
+    padding: 3px 6px;
+    align-items: flex-start;
+    border-radius: 3px 9px 3px 3px;
+}
+.cn-quickport-name { color: var(--cn-muted); font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cn-port-source { opacity: 0.68; }
+.cn-port-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 168px;
+    height: 28px;
+    padding: 0 8px;
+    background-color: var(--cn-depth);
+    color: var(--cn-ink);
+    border-width: 1px;
+    border-color: var(--cn-ice);
+    border-radius: 9px 2px 9px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+.cn-root .cn-port-ready { border-color: var(--cn-ice); }
+.cn-root .cn-port-hot { border-color: var(--cn-brass); background-color: var(--cn-engaged); color: var(--cn-brass); }
+.cn-pop__win.is-compact .cn-pop__head { height: 65px; padding-left: 8px; }
+.cn-pop__win.is-compact .cn-pop__signet { display: none; }
+.cn-pop__win.is-compact .cn-bgp__type { width: 64px; }
+.cn-pop__win.is-compact .cn-bgp__q, .cn-pop__win.is-compact .cn-bgp__w { width: 44px; }
+.cn-course-glyph { position: absolute; width: 21px; height: 21px; right: 8px; top: 3px; }
+.cn-waypoint {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 6px;
+    padding: 0 9px 0 3px;
+    height: 28px;
+    border-width: 0 0 1px 0;
+    border-radius: 0;
+    background-color: transparent;
+}
+.cn-waypoint-code { margin-right: 6px; font-size: 10px; color: var(--cn-faint); }
+.cn-waypoint-name { font-size: 12px; color: var(--cn-muted); }
+.cn-waypoint.is-on { border-bottom-color: var(--cn-brass); background-color: transparent; }
+.cn-waypoint.is-on .cn-waypoint-code { color: var(--cn-brass); }
+.cn-waypoint.is-on .cn-waypoint-name, .cn-waypoint:focus .cn-waypoint-name { color: var(--cn-ink); }
+.cn-atlas-sheets { display: none; margin-bottom: 5px; }
+.cn-relg.is-sheet .cn-atlas-sheets { display: flex; }
+.cn-sheet-link { flex-grow: 1; margin: 0 2px; }
+.cn-relg.is-sheet .cn-atlas-index, .cn-relg.is-sheet .cn-atlas-detail { display: none; }
+.cn-relg.show-index .cn-atlas-index, .cn-relg.show-detail .cn-atlas-detail { display: flex; width: auto; flex-grow: 1; margin: 0; }
+.cn-relg.show-index .cn-atlas-workspace, .cn-relg.show-detail .cn-atlas-frame { display: none; }

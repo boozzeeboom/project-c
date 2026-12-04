@@ -49,6 +49,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _tabs;
         private readonly ScrollView _scroll;
         private readonly VisualElement _graph;
+        private readonly VisualElement _rail = CnStyle.Row("cn-quickports");
+        private readonly List<VisualElement> _ports = new();
         private readonly Label _stageHint;
         private readonly ScrollView _det;
         private readonly CnActions _actions;
@@ -106,10 +108,12 @@ namespace ProjectCCloudyNavigator.UI
             cols.Add(_det);
 
             _root.Add(cols);
+            _root.Add(_rail);
             cols.RegisterCallback<GeometryChangedEvent>(evt => cols.EnableInClassList("is-stacked", evt.newRect.width < 750f));
         }
 
         public VisualElement Build() => _root;
+        public bool Social => _mode == ModeSocial;
 
         /// <summary>Открыть на нужном графе: true — социальные.</summary>
         public void Open(bool social)
@@ -121,15 +125,34 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed)
         {
             if (feed == null || _root.panel == null) return;
-            if (_signature.Length > 0 && ReferenceEquals(_lastNodes, feed.skillNodes) && ReferenceEquals(_lastSlots, feed.skillSlots)) return;
+            if (_signature.Length > 0 && ReferenceEquals(_lastNodes, feed.skillNodes) && SameSlots(feed.skillSlots)) return;
             _lastNodes = feed.skillNodes;
-            _lastSlots = feed.skillSlots;
+            if (feed.skillSlots != null)
+            {
+                if (_lastSlots?.Length != feed.skillSlots.Length) _lastSlots = new CnSkillSlotRow[feed.skillSlots.Length];
+                Array.Copy(feed.skillSlots, _lastSlots, _lastSlots.Length);
+            }
+            else _lastSlots = null;
 
             string signature = Signature(feed);
             if (signature == _signature) return;
             _signature = signature;
 
             Rebuild(feed);
+        }
+
+        private bool SameSlots(CnSkillSlotRow[] slots)
+        {
+            if (slots == null || _lastSlots == null) return slots == _lastSlots;
+            if (slots.Length != _lastSlots.Length) return false;
+            for (int index = 0; index < slots.Length; index++)
+            {
+                var slot = slots[index];
+                var previous = _lastSlots[index];
+                if (slot.slot != previous.slot || slot.skillId != previous.skillId || slot.code != previous.code ||
+                    slot.displayName != previous.displayName || slot.onCooldown != previous.onCooldown || slot.bound != previous.bound || slot.known != previous.known) return false;
+            }
+            return true;
         }
 
         // ------------------------------------------------------------------ данные
@@ -148,7 +171,7 @@ namespace ProjectCCloudyNavigator.UI
             for (int i = 0; i < all.Length; i++)
             {
                 var n = all[i];
-                sb.Append(n.skillId).Append(Visible(n) ? 'v' : '-').Append(n.learned ? 'l' : '.')
+                sb.Append(n.skillId).Append(n.displayName).Append(Visible(n) ? 'v' : '-').Append(n.learned ? 'l' : '.')
                   .Append(n.canLearn ? '+' : '-').Append(n.category).Append(n.treeX).Append(',').Append(n.treeY).Append(';');
             }
 
@@ -158,8 +181,8 @@ namespace ProjectCCloudyNavigator.UI
             if (slots != null)
             {
                 for (int i = 0; i < slots.Length; i++)
-                    sb.Append(slots[i].slot).Append(':').Append(slots[i].skillId)
-                      .Append(slots[i].onCooldown ? 'c' : '.').Append(';');
+                    sb.Append(slots[i].slot).Append(':').Append(slots[i].skillId).Append(slots[i].displayName).Append(slots[i].code)
+                      .Append(slots[i].known).Append(slots[i].bound).Append(slots[i].onCooldown ? 'c' : '.').Append(';');
             }
 
             return sb.ToString();
@@ -186,6 +209,7 @@ namespace ProjectCCloudyNavigator.UI
                 _selected = string.Empty;
 
             BuildTabs(combat, social);
+            BuildRail(byId, feed.skillSlots);
             BuildGraph(picked, byId);
             BuildDetail(picked, byId, feed);
             if (picked.Count == 0)
@@ -215,9 +239,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private VisualElement Tab(string label, int mode)
         {
-            var tag = CnStyle.Control(label, "cn-skg__branch", () => SetMode(mode));
-            tag.EnableInClassList("is-on", mode == _mode);
-            return tag;
+            return CnStyle.Waypoint(mode == ModeCombat ? "06" : "07", label, mode == _mode, () => SetMode(mode));
         }
 
         private void SetMode(int mode)
@@ -336,11 +358,22 @@ namespace ProjectCCloudyNavigator.UI
             meta.Add(type);
             node.Add(meta);
 
+            if (n.learned && _ports.Count > 0)
+            {
+                var grip = CnStyle.Label("≡", "cn-skill-grip");
+                grip.AddManipulator(new CnPortDrag(_root, _ports, n.displayName, port =>
+                {
+                    if (_actions == null || port.userData is not CnSkillSlotRow slot || slot.skillId == n.skillId) return;
+                    SkillAction(_actions.BindSkillSlot(slot.slot, n.skillId, slot.code, n.displayName));
+                }, () => Select(n.skillId)));
+                node.Add(grip);
+            }
+
             // Карточка узла (skill-graph.js nodeCard): имя, тип, стоимость, состояние изучения и чужая ветка.
             var card = CnTipCard.Make(n.displayName, n.active ? "активный" : "пассивный");
             card.Row("стоимость", n.learnXp > 0f ? n.learnXp.ToString("0") + " XP" : "—");
             card.Row("состояние", n.learned ? "выучен" : n.canLearn ? "можно изучить" : "предпосылки не выучены");
-            card.Foot("клик — разбор и слоты");
+            card.Foot(n.learned ? "Нажмите для разбора или потяните ≡ в ячейку назначения" : "Нажмите для разбора");
             _tip?.Hover(node, () => card);
             return node;
         }
@@ -528,21 +561,26 @@ namespace ProjectCCloudyNavigator.UI
 
             if (acts.childCount > 0) _det.Add(acts);
 
-            if (!row.learned) return;
+        }
 
-            _det.Add(CnStyle.Label("СЛОТЫ", "cn-skg__det-sec"));
-            var binds = CnStyle.Row("cn-skg__binds");
-
-            var slots = feed != null ? feed.skillSlots : null;
+        private void BuildRail(Dictionary<string, CnSkillNodeRow> visible, CnSkillSlotRow[] slots)
+        {
+            _rail.Clear();
+            _ports.Clear();
+            _rail.Add(CnStyle.Label("НАЗНАЧЕНИЕ", "cn-instrument-kicker"));
             if (slots == null || slots.Length == 0)
             {
-                binds.Add(CnStyle.Label("служба ввода навыков недоступна", "cn-skg__blocked"));
-                _det.Add(binds);
+                _rail.Add(CnStyle.Label("Служба ввода недоступна", "cn-atlas-caption"));
                 return;
             }
-
-            for (int i = 0; i < slots.Length; i++) binds.Add(SlotTag(slots[i], row, i == 0));
-            _det.Add(binds);
+            visible.TryGetValue(_selected, out var selected);
+            foreach (var slot in slots)
+            {
+                var port = SlotTag(slot, selected, _ports.Count == 0);
+                port.userData = slot;
+                _ports.Add(port);
+                _rail.Add(port);
+            }
         }
 
         /// <summary>
@@ -554,7 +592,12 @@ namespace ProjectCCloudyNavigator.UI
             bool mine = slot.bound && slot.skillId == row.skillId;
             bool taken = slot.bound && !mine;
 
-            var tag = CnStyle.Row("cn-skg__bind");
+            var tag = CnStyle.Control(string.Empty, "cn-quickport", () =>
+            {
+                if (!row.learned || _actions == null) return;
+                SkillAction(mine ? _actions.UnbindSkillSlot(slot.slot, slot.code, row.displayName)
+                    : _actions.BindSkillSlot(slot.slot, row.skillId, slot.code, row.displayName));
+            });
             if (first) tag.AddToClassList("is-first");
             if (mine) tag.AddToClassList("is-on");
             if (taken) tag.AddToClassList("is-taken");
@@ -563,24 +606,16 @@ namespace ProjectCCloudyNavigator.UI
             var caption = CnStyle.Label(slot.code, "cn-skg__bind-t");
             caption.style.color = mine ? CnStyle.Accent : taken ? CnStyle.Dim : CnStyle.Muted;
             tag.Add(caption);
+            string occupant = !slot.bound ? "Свободно" : !slot.known || string.IsNullOrWhiteSpace(slot.displayName) ? "Занято" : slot.displayName;
+            tag.Add(CnStyle.Label(occupant, "cn-quickport-name"));
 
             // Карточка слота (skills.js bindTip): занят этим навыком / другим / свободен — и что сделает клик.
             var slotCard = CnTipCard.Make(slot.code, mine ? "здесь: " + row.displayName :
-                taken ? "занят: " + (string.IsNullOrEmpty(slot.displayName) ? slot.skillId : slot.displayName) : "свободен");
+                taken ? occupant : "свободен");
             if (mine && slot.onCooldown) slotCard.Row("состояние", "перезарядка");
-            slotCard.Foot(mine ? "клик — снять привязку" : taken ? "клик — заменить" : "клик — привязать");
+            slotCard.Foot(!row.learned ? "Выберите изученный навык или перетащите его сюда за ≡" : mine ? "клик — снять привязку" : taken ? "клик — заменить" : "клик — привязать");
             tag.tooltip = null;
             _tip?.Hover(tag, () => slotCard);
-
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                if (_actions == null) return;
-
-                SkillAction(mine
-                    ? _actions.UnbindSkillSlot(slot.slot, slot.code, row.displayName)
-                    : _actions.BindSkillSlot(slot.slot, row.skillId, slot.code, row.displayName));
-            });
 
             return tag;
         }

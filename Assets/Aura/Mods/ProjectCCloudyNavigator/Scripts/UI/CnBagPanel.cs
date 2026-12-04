@@ -36,6 +36,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly ScrollView _scroll;
         private readonly VisualElement _rows;
         private readonly Label _footer;
+        private readonly Label _port;
+        private readonly VisualElement[] _ports;
 
         private string _signature = string.Empty;
 
@@ -85,6 +87,11 @@ namespace ProjectCCloudyNavigator.UI
             _filters = CnStyle.Row("cn-bgp__sorts");
             _root.Add(_filters);
 
+            _port = CnStyle.Label(string.Empty, "cn-receiving-port");
+            _port.enableRichText = false;
+            _ports = new VisualElement[] { _port };
+            _root.Add(_port);
+
             _scroll = new ScrollView(ScrollViewMode.Vertical);
             _scroll.AddToClassList("cn-bgp__scroll");
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -115,7 +122,8 @@ namespace ProjectCCloudyNavigator.UI
         {
             var sb = new StringBuilder(192);
             sb.Append(_view.bagFocus).Append('#').Append(_view.bagSort).Append('#').Append(_view.bagFilter)
-              .Append('#').Append(_actions.Zone.label).Append('#');
+              .Append('#').Append(_view.selectedShip).Append('#').Append(_actions.Zone.label)
+              .Append(_actions.Zone.allowed).Append(_actions.Zone.isMarket).Append(_actions.Zone.consoleShipNetworkObjectId).Append('#');
 
             var ships = feed.ships;
             if (ships != null)
@@ -123,7 +131,7 @@ namespace ProjectCCloudyNavigator.UI
                 for (int i = 0; i < ships.Length; i++)
                 {
                     var s = ships[i];
-                    sb.Append(s.displayName).Append(s.cargoUsed).Append('/').Append(s.cargoMax).Append(';');
+                    sb.Append(s.shipNetworkObjectId).Append(':').Append(s.displayName).Append(s.cargoUsed).Append('/').Append(s.cargoMax).Append(';');
                     if (s.cargoDetail != null)
                         for (int k = 0; k < s.cargoDetail.Length; k++)
                             sb.Append(s.cargoDetail[k].itemId).Append(':').Append(s.cargoDetail[k].quantity).Append(',');
@@ -282,6 +290,14 @@ namespace ProjectCCloudyNavigator.UI
             var zone = _actions.Zone;
             var entries = new List<Entry>(32);
 
+            int destination = _view.bagFocus < 0 ? CnViewState.TargetShip(feed, _view, zone) : _view.bagFocus;
+            bool hasShip = destination >= 0 && destination < (feed.ships?.Length ?? 0);
+            bool reachable = hasShip && CnViewState.ZoneAllows(zone, feed.ships[destination].shipNetworkObjectId);
+            string receiver = _view.bagFocus >= 0 ? "Личный багаж" : hasShip ? "Трюм · " + feed.ships[destination].displayName : "Нет корабля";
+            _port.text = reachable ? "ПРИЁМ   /   " + receiver + "     ·     Перетащите сюда одну упаковку"
+                : "ПРИЁМ ЗАКРЫТ   /   " + (!hasShip ? "Нет корабля для обмена" : !zone.allowed ? zone.label : "Нужна консоль этого корабля");
+            _port.EnableInClassList("is-offline", !reachable);
+
             int focus = _view.bagFocus;
             if (focus < 0)
             {
@@ -296,7 +312,7 @@ namespace ProjectCCloudyNavigator.UI
                     entries.Add(new Entry
                     {
                         fromShip = false,
-                        name = string.IsNullOrEmpty(it.itemName) ? "#" + it.itemId : it.itemName,
+                        name = string.IsNullOrWhiteSpace(it.itemName) ? "Предмет без названия" : it.itemName,
                         typeLabel = ItemTypeNames.GetDisplayName((ItemType)it.type),
                         type = it.type,
                         equipSlot = it.equipSlot,
@@ -428,6 +444,14 @@ namespace ProjectCCloudyNavigator.UI
             var row = CnStyle.Row("cn-bgp__row");
             if (first) row.AddToClassList("is-first");
 
+            bool available = entry.allowed && entry.packs > 0 && entry.shipId != 0;
+            var grip = CnStyle.Label(available ? "≡" : "—", "cn-drag-grip");
+            row.Add(grip);
+            void Transfer() => _onResult?.Invoke(entry.fromShip
+                ? _actions.RetrieveFromShip(entry.shipId, entry.cargoItemId, entry.name, entry.quantity, 1)
+                : _actions.StoreToShip(entry.shipId, entry.inventoryItemId, entry.name, entry.quantity, 1));
+            if (available) grip.AddManipulator(new CnPortDrag(_root, _ports, entry.name, _ => Transfer()));
+
             row.Add(CnStyle.Label(entry.name, "cn-bgp__name"));
 
             if (!entry.fromShip)
@@ -443,9 +467,8 @@ namespace ProjectCCloudyNavigator.UI
             row.Add(CnStyle.Label("×" + entry.quantity, "cn-bgp__q"));
             row.Add(CnStyle.Label(entry.weight.ToString("0.0") + " кг", "cn-bgp__w"));
 
-            bool available = entry.allowed && entry.packs > 0 && entry.shipId != 0;
-
-            var act = CnStyle.Label(entry.fromShip ? "В БАГАЖ" : "В ТРЮМ", "cn-bgp__act");
+            var act = CnStyle.Control(entry.fromShip ? "В багаж" : "В трюм", "cn-bgp__act", Transfer);
+            act.SetEnabled(available);
             act.EnableInClassList("is-blocked", !available);
             row.Add(act);
 
@@ -456,7 +479,7 @@ namespace ProjectCCloudyNavigator.UI
             if (entry.fragile) card.Row("свойство", "хрупкий ❄");
             card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
             card.Foot(available
-                ? (entry.fromShip ? "клик — одна упаковка в багаж" : "клик — одна упаковка в трюм")
+                ? "потяните за ≡ в зону приёма или нажмите действие справа"
                 : (!entry.allowed ? _actions.Zone.label : entry.packs <= 0 ? "нет полной упаковки по курсу" : "нет корабля для переноса"),
                 available ? (byte)0 : (byte)1);
             _tip?.Hover(row, () => card);
@@ -465,21 +488,6 @@ namespace ProjectCCloudyNavigator.UI
             string hoverName = entry.name;
             row.RegisterCallback<PointerEnterEvent>(_ => _hover?.SetItem(hoverName));
             row.RegisterCallback<PointerLeaveEvent>(_ => _hover?.Clear());
-
-            if (available)
-            {
-                Entry captured = entry;
-                row.RegisterCallback<ClickEvent>(evt =>
-                {
-                    evt.StopPropagation();
-                    if (captured.fromShip)
-                        _onResult?.Invoke(_actions.RetrieveFromShip(captured.shipId, captured.cargoItemId,
-                            captured.name, captured.quantity, 1));
-                    else
-                        _onResult?.Invoke(_actions.StoreToShip(captured.shipId, captured.inventoryItemId,
-                            captured.name, captured.quantity, 1));
-                });
-            }
 
             return row;
         }

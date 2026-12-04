@@ -248,13 +248,8 @@ namespace ProjectCCloudyNavigator.UI
                 int tab = i;
                 bool active = _view.shipTab == tab;
 
-                var tag = CnStyle.Box("cn-shp__tab");
-                if (i == 0) tag.AddToClassList("is-first");
-                if (active) tag.AddToClassList("is-on");
-                tag.Add(CnStyle.Label(TabNames[i], "cn-shp__tab-t"));
-                tag.RegisterCallback<ClickEvent>(evt =>
+                var tag = CnStyle.Waypoint((i + 1).ToString("00"), TabNames[i], active, () =>
                 {
-                    evt.StopPropagation();
                     if (_view.shipTab == tab) return;
                     _view.shipTab = tab;
                     _swapPending = true;
@@ -264,7 +259,7 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             _tabs.Add(CnStyle.Box("cn-grow"));
-            _tabs.Add(CnStyle.Label("выбор корабля — клиентский: на сервере активного корабля нет", "cn-shp__hint"));
+            _tabs.Add(CnStyle.Label("СУДОВЫЕ СИСТЕМЫ", "cn-shp__hint"));
         }
 
         private void BuildBody(CnDataFeed feed, int index)

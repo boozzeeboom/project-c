@@ -70,7 +70,14 @@ namespace ProjectCCloudyNavigator.UI
             textField.RegisterValueChangedCallback(evt => _notes.SetText(note.id, evt.newValue));
             view.Add(textField);
 
-            view.Add(CnStyle.Label("ПРИВЯЗКА К ЗАПИСИ", "cn-relg__note-lbl"));
+            var jack = CnStyle.Label("≡  СВЯЗАТЬ С УЗЛОМ", "cn-note-jack");
+            jack.AddManipulator(new CnPortDrag(_canvas, _attachPorts, "Связать заметку", port =>
+            {
+                if (port.userData is not string key || !_byKey.TryGetValue(key, out var node) || node.kind >= 2) return;
+                _notes.Attach(note.id, key);
+                RebuildNotes();
+            }));
+            view.Add(jack);
             view.Add(AttachField(note));
 
             var actions = CnStyle.Row("cn-relg__note-acts");
@@ -132,7 +139,7 @@ namespace ProjectCCloudyNavigator.UI
             Vector2 origin = default;
             bool moved = false;
 
-            void Stop(int pointerId)
+            void Stop(int pointerId, bool commit)
             {
                 if (pointer != pointerId || pointer < 0) return;
                 pointer = -1;
@@ -140,7 +147,9 @@ namespace ProjectCCloudyNavigator.UI
                 if (moved)
                 {
                     var at = NotePosition(view);
-                    _notes.SetPos(note.id, at.x, at.y);
+                    if (commit) _notes.SetPos(note.id, at.x, at.y);
+                    else PlaceNote(view, origin, false);
+                    _cableLayer.MarkDirtyRepaint();
                 }
                 if (handle.HasPointerCapture(pointerId)) handle.ReleasePointer(pointerId);
             }
@@ -165,8 +174,10 @@ namespace ProjectCCloudyNavigator.UI
                 PlaceNote(view, origin + delta, false);
                 _cableLayer.MarkDirtyRepaint();
             });
-            handle.RegisterCallback<PointerUpEvent>(evt => Stop(evt.pointerId));
-            handle.RegisterCallback<PointerCaptureOutEvent>(evt => Stop(evt.pointerId));
+            handle.RegisterCallback<PointerUpEvent>(evt => { if (evt.button == 0) Stop(evt.pointerId, true); });
+            handle.RegisterCallback<PointerCancelEvent>(evt => Stop(evt.pointerId, false));
+            handle.RegisterCallback<PointerCaptureOutEvent>(evt => Stop(evt.pointerId, false));
+            handle.RegisterCallback<DetachFromPanelEvent>(_ => Stop(pointer, false));
         }
 
         private void LayoutNotes()

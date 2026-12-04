@@ -75,6 +75,8 @@ namespace ProjectCCloudyNavigator.Data
         public int quantity;
         public string fromLocationId;
         public string toLocationId;
+        public string fromName;
+        public string toName;
         public float reward;
         public float cargoValue;
         public float timeLimit;
@@ -604,6 +606,7 @@ namespace ProjectCCloudyNavigator.Data
                 return;
             }
 
+            EnsureQuestDatabase();
             var rows = new CnQuestRow[list.Length];
             for (int i = 0; i < list.Length; i++)
             {
@@ -616,7 +619,7 @@ namespace ProjectCCloudyNavigator.Data
                     var o = goals[g];
                     goalRows[g] = new CnQuestGoal
                     {
-                        description = o.description,
+                        description = Caption(o.description, null, "Цель задания"),
                         completed = o.completed,
                         currentValue = o.currentValue,
                         requiredQuantity = o.requiredQuantity
@@ -626,7 +629,8 @@ namespace ProjectCCloudyNavigator.Data
                 rows[i] = new CnQuestRow
                 {
                     questId = q.questId,
-                    displayName = q.displayName,
+                    displayName = Caption(q.displayName, q.questId, null) ??
+                        Caption(_questDatabase?.GetQuest(q.questId)?.displayName, q.questId, "Задание без названия"),
                     currentStageId = q.currentStageId,
                     state = q.state,
                     // В игре слежение одно: серверное isTracked и локальный QuestTracker могут расходиться —
@@ -681,6 +685,8 @@ namespace ProjectCCloudyNavigator.Data
                 quantity = c.quantity,
                 fromLocationId = c.fromLocationId,
                 toLocationId = c.toLocationId,
+                fromName = LocationName(c.fromLocationId),
+                toName = LocationName(c.toLocationId),
                 reward = c.reward,
                 cargoValue = c.cargoValue,
                 timeLimit = c.timeLimit,
@@ -689,6 +695,14 @@ namespace ProjectCCloudyNavigator.Data
                 receiptCargoIssued = c.receiptCargoIssued,
                 isActive = isActive
             };
+        }
+
+        private static string LocationName(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return "Порт не указан";
+            var station = ProjectC.Docking.Network.DockingZoneRegistry.GetByLocation(id);
+            var name = station != null ? Caption(station.DisplayName, station.StationId, null) : null;
+            return name ?? Loc.Get("ui.contract.rank." + id.ToLowerInvariant(), "Название порта не записано");
         }
 
         // ------------------------------------------------------------------ багаж
@@ -951,9 +965,7 @@ namespace ProjectCCloudyNavigator.Data
                         var row = new CnFactionRow
                         {
                             wireId = e.faction,
-                            displayName = def != null && !string.IsNullOrEmpty(def.displayName)
-                                ? def.displayName
-                                : "фракция " + e.faction,
+                            displayName = Caption(def?.displayName, def?.factionKey, "Название фракции не записано"),
                             value = e.value,
                             hasTiers = hasTiers
                         };
@@ -1070,7 +1082,7 @@ namespace ProjectCCloudyNavigator.Data
                     key = key,
                     kind = 1,
                     // Имя резолвится тем же путём, что и строка панели: displayName у NpcDefinition — ключ локализации.
-                    name = ResolveNpcName(npcRows[i].npcId),
+                    name = npcRows[i].displayName,
                     value = npcRows[i].value,
                     scaleMin = -100,   // NpcAttitude: −100…+200 (rel-ring.js/relations.js:18)
                     scaleMax = 200,
@@ -1271,17 +1283,17 @@ namespace ProjectCCloudyNavigator.Data
             var factionRows = factions;
             if (factionRows != null)
                 for (int i = 0; i < factionRows.Length; i++)
-                    sb.Append('f').Append(factionRows[i].wireId).Append(factionRows[i].value).Append(';');
+                    sb.Append('f').Append(factionRows[i].wireId).Append(':').Append(factionRows[i].value).Append(':').Append(factionRows[i].displayName).Append(';');
 
             var npcRows = npcs;
             if (npcRows != null)
                 for (int i = 0; i < npcRows.Length; i++)
-                    sb.Append('n').Append(npcRows[i].npcId).Append(npcRows[i].value).Append(';');
+                    sb.Append('n').Append(npcRows[i].npcId).Append(':').Append(npcRows[i].value).Append(':').Append(npcRows[i].displayName).Append(';');
 
             var questRows = quests;
             if (questRows != null)
                 for (int i = 0; i < questRows.Length; i++)
-                    sb.Append('q').Append(questRows[i].questId).Append(questRows[i].state).Append(';');
+                    sb.Append('q').Append(questRows[i].questId).Append(':').Append(questRows[i].state).Append(':').Append(questRows[i].displayName).Append(';');
 
             return sb.ToString();
         }
@@ -1290,27 +1302,26 @@ namespace ProjectCCloudyNavigator.Data
         {
             if (string.IsNullOrEmpty(npcId)) return string.Empty;
 
+            var attitudes = NpcAttitudeClientState.Instance;
+            if (attitudes != null && attitudes.TryGetKnownNpcName(npcId, out var known) &&
+                Caption(known, npcId, null) is string recorded) return recorded;
             EnsureQuestDatabase();
-            if (_questDatabase != null)
-            {
-                string name = NpcName(_questDatabase.GetNpc(npcId));
-                if (!string.IsNullOrEmpty(name)) return name;
-            }
-
-            return npcId; // имени нет — показываем id, а не выдуманную подпись
+            var definition = _questDatabase?.GetNpc(npcId);
+            if (Caption(definition?.displayName, npcId, null) is string authored) return authored;
+            string runtime = NpcNameResolver.GetDisplayName(npcId);
+            string tail = npcId.Substring(npcId.LastIndexOf('_') + 1);
+            return Caption(runtime == "NPC " + tail ? null : runtime, npcId, "Имя не записано");
         }
 
-        /// <summary>
-        /// Имя NPC. <c>NpcDefinition.displayName</c> — ключ локализации («loc key в будущем», NpcDefinition.cs:71),
-        /// поэтому Loc.Get; если перевода нет, Loc возвращает фолбэк — npcId, а не сам ключ.
-        /// </summary>
-        private static string NpcName(NpcDefinition def)
+        private static string Caption(string value, string id, string fallback)
         {
-            if (def == null) return string.Empty;
-
-            string name = Loc.Get(def.displayName, def.npcId);
-            if (!string.IsNullOrWhiteSpace(name)) return name;
-            return def.npcId;
+            if (string.IsNullOrWhiteSpace(value) || value == id) return fallback;
+            int dot = value.IndexOf('.');
+            if (dot <= 0 || value.IndexOf(' ') >= 0) return value;
+            bool key = value.StartsWith("dialogue.", System.StringComparison.Ordinal) || value.StartsWith("static.", System.StringComparison.Ordinal) ||
+                value.StartsWith("quest.", System.StringComparison.Ordinal) || value.StartsWith("npc.", System.StringComparison.Ordinal) ||
+                value.StartsWith("faction.", System.StringComparison.Ordinal) || value.StartsWith("ui.", System.StringComparison.Ordinal);
+            return !key ? value : Loc.TryGet(value, out var localized) ? localized : fallback;
         }
 
         /// <summary>
@@ -1337,7 +1348,7 @@ namespace ProjectCCloudyNavigator.Data
                 for (int k = 0; k < turnIns.Length; k++)
                 {
                     if (turnIns[k] != questId) continue;
-                    return NpcName(npc);
+                    return ResolveNpcName(npc.npcId);
                 }
             }
 
@@ -1347,15 +1358,16 @@ namespace ProjectCCloudyNavigator.Data
         /// <summary>Каталог NPC/квестов ищется в сцене один раз и только если он там есть.</summary>
         private void EnsureQuestDatabase()
         {
-            if (_questDatabaseSearched) return;
-            _questDatabaseSearched = true;
+            if (_questDatabase != null) return;
 
             // QuestWorld.Database — публичный путь к каталогу, которым инициализирован сервер: на host-played
             // сессии он есть. FindAnyObjectByType<QuestDatabase>() оставлен запасом: он ищет объекты сцены,
             // а QuestDatabase — ассет, поэтому в редакторе даёт null (проверено пробой).
             var world = QuestWorld.Instance;
             if (world != null) _questDatabase = world.Database;
-            if (_questDatabase == null) _questDatabase = UnityEngine.Object.FindAnyObjectByType<ProjectC.Quests.QuestDatabase>();
+            if (_questDatabase != null || _questDatabaseSearched) return;
+            _questDatabaseSearched = true;
+            _questDatabase = UnityEngine.Object.FindAnyObjectByType<ProjectC.Quests.QuestDatabase>();
         }
 
         // ------------------------------------------------------------------ навыки
@@ -1552,7 +1564,7 @@ namespace ProjectCCloudyNavigator.Data
         /// <summary>Имя навыка — тем же ключом локализации, что легаси (static.skill.{id}.displayName).</summary>
         private static string SkillName(SkillNodeConfig cfg)
         {
-            string fallback = string.IsNullOrEmpty(cfg.displayName) ? cfg.skillId : cfg.displayName;
+            string fallback = Caption(cfg.displayName, cfg.skillId, "Навык без названия");
             return Loc.Get($"static.skill.{cfg.skillId}.displayName", fallback);
         }
 

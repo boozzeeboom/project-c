@@ -62,8 +62,8 @@ namespace ProjectCCloudyNavigator.UI
             _lists.Add(cols);
 
             var tabs = CnStyle.Row("cn-relp__tabs");
-            _tabGraph = CnStyle.Control("Карта связей", "cn-relp__tab", () => SetMode(true));
-            _tabLists = CnStyle.Control("Репутация", "cn-relp__tab", () => SetMode(false));
+            _tabGraph = CnStyle.Waypoint("01", "Карта связей", true, () => SetMode(true));
+            _tabLists = CnStyle.Waypoint("02", "Репутация", false, () => SetMode(false));
             tabs.Add(_tabGraph);
             tabs.Add(_tabLists);
 
@@ -92,6 +92,8 @@ namespace ProjectCCloudyNavigator.UI
         public VisualElement Build() => _root;
 
         public void Open() => _signature = string.Empty;
+
+        public void TickTrace(float delta, bool reduced) { if (GraphActive) _graph.TickTrace(delta, reduced); }
 
         public void Refresh(CnDataFeed feed)
         {
@@ -142,7 +144,7 @@ namespace ProjectCCloudyNavigator.UI
             if (factions != null)
             {
                 for (int i = 0; i < factions.Length; i++)
-                    sb.Append(factions[i].wireId).Append(':').Append(factions[i].value).Append(':').Append(factions[i].tier).Append(';');
+                    sb.Append(factions[i].wireId).Append(':').Append(factions[i].displayName).Append(':').Append(factions[i].value).Append(':').Append(factions[i].tier).Append(';');
             }
 
             sb.Append('#');
@@ -151,7 +153,7 @@ namespace ProjectCCloudyNavigator.UI
             if (npcs != null)
             {
                 for (int i = 0; i < npcs.Length; i++)
-                    sb.Append(npcs[i].npcId).Append(':').Append(npcs[i].value).Append(';');
+                    sb.Append(npcs[i].npcId).Append(':').Append(npcs[i].displayName).Append(':').Append(npcs[i].value).Append(';');
             }
 
             return sb.ToString();

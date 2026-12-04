@@ -85,6 +85,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (parent == null || _layer.parent == parent) return;
             parent.Add(_layer);
+            parent.RegisterCallback<PointerDownEvent>(_ => Hide(), TrickleDown.TrickleDown);
             _layer.BringToFront();
         }
 
@@ -113,6 +114,8 @@ namespace ProjectCCloudyNavigator.UI
 
             target.RegisterCallback<PointerEnterEvent>(_ => Enter(target));
             target.RegisterCallback<PointerLeaveEvent>(_ => Leave(target));
+            target.RegisterCallback<FocusEvent>(_ => Enter(target));
+            target.RegisterCallback<BlurEvent>(_ => Leave(target));
             target.RegisterCallback<PointerDownEvent>(_ => Hide());
             target.RegisterCallback<DetachFromPanelEvent>(_ => Leave(target));
         }
@@ -271,6 +274,7 @@ namespace ProjectCCloudyNavigator.UI
             _card.Add(Corner("cn-tip__corner--a"));
             _card.Add(Corner("cn-tip__corner--b"));
 
+            _card.Add(CnStyle.Label("LIQUIDCLOUDS   /   СВЕДЕНИЯ", "cn-instrument-kicker"));
             if (!string.IsNullOrEmpty(card.title))
                 _card.Add(CnStyle.Label(card.title.ToUpperInvariant(), "cn-tip__title"));
 
@@ -287,11 +291,11 @@ namespace ProjectCCloudyNavigator.UI
 
             if (!string.IsNullOrEmpty(card.foot))
             {
-                string cls = card.tone == 1 ? "cn-tip__foot cn-tip__foot--warn"
-                    : card.tone == 2 ? "cn-tip__foot cn-tip__foot--danger"
-                    : "cn-tip__foot";
-                _card.Add(CnStyle.Label(card.foot.ToUpperInvariant(), cls));
+                var foot = CnStyle.Label(card.foot, "cn-tip__foot");
+                if (card.tone != 0) foot.AddToClassList(card.tone == 1 ? "cn-tip__foot--warn" : "cn-tip__foot--danger");
+                _card.Add(foot);
             }
+            _card.Query<VisualElement>().ForEach(element => element.pickingMode = PickingMode.Ignore);
         }
 
         private static VisualElement Corner(string modifier)

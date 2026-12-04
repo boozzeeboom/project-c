@@ -94,7 +94,7 @@ namespace ProjectCCloudyNavigator.UI
                     if (!_bound[index])
                         return CnTipCard.Make(code, "слот пуст").Foot("навык назначается в окне персонажа (P)");
 
-                    var card = CnTipCard.Make(code, string.IsNullOrEmpty(row.displayName) ? row.skillId : row.displayName);
+                    var card = CnTipCard.Make(code, string.IsNullOrEmpty(row.displayName) ? "Навык без названия" : row.displayName);
                     if (row.onCooldown) card.Row("состояние", "перезарядка");
                     card.Foot("клик — боевой граф навыков");
                     return card;

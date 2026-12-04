@@ -95,6 +95,15 @@ namespace ProjectCCloudyNavigator.UI
             return button;
         }
 
+        public static Button Waypoint(string code, string title, bool active, Action select)
+        {
+            var port = Control(string.Empty, "cn-waypoint", select);
+            port.Add(Label(code, "cn-waypoint-code"));
+            port.Add(Label(title, "cn-waypoint-name"));
+            port.EnableInClassList("is-on", active);
+            return port;
+        }
+
         /// <summary>Подпись капсом: в USS нет text-transform, верхний регистр делает код.</summary>
         public static Label Cap(string text, string className = "cn-cap")
         {

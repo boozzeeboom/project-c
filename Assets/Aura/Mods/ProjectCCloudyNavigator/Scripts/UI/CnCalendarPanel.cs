@@ -56,6 +56,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _months;
         private readonly VisualElement _side;
         private readonly CnNotesStore _notes;
+        private readonly VisualElement[] _dayGrid;
+        private CnNote _moveNote;
 
         // Адрес клетки — абсолютный номер дня, поэтому сетка и панель дня говорят на одном языке.
         private readonly Dictionary<int, VisualElement> _cells = new Dictionary<int, VisualElement>(400);
@@ -109,6 +111,7 @@ namespace ProjectCCloudyNavigator.UI
             _scroll.AddToClassList("cn-calp__scroll");
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _months = CnStyle.Box("cn-calp__months");
+            _dayGrid = new[] { _months };
             _scroll.Add(_months);
             cols.Add(_scroll);
 
@@ -131,6 +134,7 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public void Open()
         {
+            _moveNote = null;
             _gridSignature = string.Empty;
             _sideSignature = string.Empty;
             _marksSignature = string.Empty;
@@ -188,7 +192,7 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             string side = SideSignature(feed);
-            if (side != _sideSignature)
+            if (side != _sideSignature && !_root.ClassListContains("cn-port-busy"))
             {
                 _sideSignature = side;
                 BuildSide(feed);
@@ -402,6 +406,7 @@ namespace ProjectCCloudyNavigator.UI
 
                 if (interactive)
                 {
+                    cell.userData = dayAbsolute;
                     // 06 §6: .cm-d/.cp-d > .halo-calhl2 — рамка 4 px, rgba(185,145,90,.95). 06 §8: calhl2 .85 s
                     // (scale 1 → 1.9, opacity .95 → 0). Кольцо погашено, импульс играет ApplyMarks.
                     var selPulse = CnStyle.Ring(cell, 0f, 4f, CnStyle.Brass, 0.95f);
@@ -414,7 +419,8 @@ namespace ProjectCCloudyNavigator.UI
                     cell.RegisterCallback<ClickEvent>(evt =>
                     {
                         evt.StopPropagation();
-                        SelectDay(dayAbsolute);
+                        if (_moveNote != null) MoveNote(_moveNote, dayAbsolute);
+                        else SelectDay(dayAbsolute);
                     });
                 }
 
@@ -484,6 +490,21 @@ namespace ProjectCCloudyNavigator.UI
             _selected = day;
             _pulseDay = day;   // calhl2 играет в ApplyMarks: клик дерево не строит (InvalidateDay)
             InvalidateDay();
+        }
+
+        private void MoveNote(CnNote note, int day)
+        {
+            _moveNote = null;
+            if (day < _yearStart || day >= _yearStart + _totalDays) return;
+            if (day != note.day && _notes.Edit(note, day, note.time, note.type, note.text)) SelectDay(day);
+            InvalidateDay();
+        }
+
+        private VisualElement DayAt(VisualElement hit)
+        {
+            for (var element = hit; element != null && element != _months; element = element.parent)
+                if (element.userData is int day && _cells.TryGetValue(day, out var cell) && cell == element) return cell;
+            return null;
         }
 
         /// <summary>Панель дня и точки пересоберутся на ближайшем кадре: обработчик клика не строит дерево сам.</summary>
@@ -583,13 +604,18 @@ namespace ProjectCCloudyNavigator.UI
         {
             var row = CnStyle.Row("cn-calp__ev");
 
-            var mark = CnStyle.Deco("cn-calp__ev-i");
-            CnStyle.Fill(mark, CnStyle.Accent, 0.9f);
-            row.Add(mark);
+            var grip = CnStyle.Label(_moveNote == note ? "×" : "≡", "cn-drag-grip");
+            grip.AddManipulator(new CnPortDrag(_root, _dayGrid, note.text, port => MoveNote(note, (int)port.userData), () =>
+            {
+                _moveNote = _moveNote == note ? null : note;
+                InvalidateDay();
+            }, DayAt));
+            _tip?.Hover(grip, () => CnTipCard.Make("Перенести запись", note.text).Foot("Потяните на день или нажмите здесь, затем выберите дату"));
+            row.Add(grip);
 
             var body = CnStyle.Box("cn-calp__ev-b");
             body.Add(CnStyle.Label(string.IsNullOrEmpty(note.text) ? "Заметка" : note.text, "cn-calp__ev-t"));
-            body.Add(CnStyle.Label(Hm(note.time) + " · " + CnNotesStore.TypeLabel(note.type), "cn-calp__ev-s"));
+            body.Add(CnStyle.Label(_moveNote == note ? "Выберите день · × отменить" : Hm(note.time) + " · " + CnNotesStore.TypeLabel(note.type), "cn-calp__ev-s"));
             row.Add(body);
             row.Add(CnStyle.Box("cn-grow"));
 
@@ -606,6 +632,7 @@ namespace ProjectCCloudyNavigator.UI
             delete.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
+                if (_moveNote == note) _moveNote = null;
                 _notes.Delete(note.id);
                 InvalidateDay();
             });
@@ -712,6 +739,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private void OpenForm(CnNote note)
         {
+            _moveNote = null;
             _form = note == null
                 ? new DayForm()
                 : new DayForm

@@ -45,6 +45,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly ScrollView _list;
         private readonly VisualElement _rows;
         private readonly VisualElement _detail;
+        private readonly Label _trackingPort;
+        private readonly VisualElement[] _trackingPorts;
 
         private CnDataFeed _feed;
         private int _mode;
@@ -66,6 +68,11 @@ namespace ProjectCCloudyNavigator.UI
 
             _filters = CnStyle.Row("cn-qp__filters");
             _root.Add(_filters);
+
+            _trackingPort = CnStyle.Label(string.Empty, "cn-receiving-port");
+            _trackingPort.enableRichText = false;
+            _trackingPorts = new VisualElement[] { _trackingPort };
+            _root.Add(_trackingPort);
 
             var cols = CnStyle.Row("cn-qp__cols");
             cols.style.alignItems = Align.Stretch;
@@ -149,6 +156,10 @@ namespace ProjectCCloudyNavigator.UI
 
         private void Rebuild(CnDataFeed feed)
         {
+            _trackingPort.style.display = _mode == ModeQuests ? DisplayStyle.Flex : DisplayStyle.None;
+            string tracked = null;
+            if (feed.quests != null) foreach (var quest in feed.quests) if (quest.isTracked) { tracked = quest.displayName; break; }
+            _trackingPort.text = "ВЕДУЩАЯ ЦЕЛЬ   /   " + (tracked ?? "Не выбрана") + "     ·     Перетащите сюда задание за ≡";
             BuildTabs(feed);
             BuildFilters();
             BuildList(feed);
@@ -178,7 +189,7 @@ namespace ProjectCCloudyNavigator.UI
             for (int i = 0; i < quests.Length; i++)
             {
                 var q = quests[i];
-                sb.Append(q.questId).Append(q.state).Append(q.isTracked ? 't' : '-');
+                sb.Append(q.questId).Append(q.displayName).Append(q.state).Append(q.isTracked ? 't' : '-');
                 var goals = q.goals ?? new CnQuestGoal[0];
                 for (int g = 0; g < goals.Length; g++)
                     sb.Append(goals[g].currentValue).Append('/').Append(goals[g].requiredQuantity).Append(goals[g].completed ? 'c' : '-');
@@ -198,15 +209,14 @@ namespace ProjectCCloudyNavigator.UI
             var contracts = feed.contracts ?? new CnContractRow[0];
 
             // Подписи бирок — как в моде (src/quests.js:515,519): «ЗАДАНИЯ · N» и «КОНТРАКТЫ · N».
-            var q = Tab("ЗАДАНИЯ · " + quests.Length, _mode == ModeQuests, true, () => SetMode(ModeQuests));
-            if (_mode == ModeQuests) q.AddToClassList("is-first");
+            var q = CnStyle.Waypoint("01", "Задания · " + quests.Length, _mode == ModeQuests, () => SetMode(ModeQuests));
             _tabs.Add(q);
 
-            var c = Tab("КОНТРАКТЫ · " + contracts.Length, _mode == ModeContracts, false, () => SetMode(ModeContracts));
+            var c = CnStyle.Waypoint("02", "Контракты · " + contracts.Length, _mode == ModeContracts, () => SetMode(ModeContracts));
             _tabs.Add(c);
 
             _tabs.Add(CnStyle.Box("cn-grow"));
-            _tabs.Add(CnStyle.Label("клик по строке ленты открывает эту вкладку", "cn-qp__hint"));
+            _tabs.Add(CnStyle.Label("БОРТОВОЙ ЖУРНАЛ", "cn-qp__hint"));
         }
 
         private void BuildFilters()
@@ -303,7 +313,18 @@ namespace ProjectCCloudyNavigator.UI
             row.AddToClassList("cn-qrow--quest");
             if (id == _selected) row.AddToClassList("is-selected");
 
-            row.Add(CnStyle.Label(Glyph(q.state), "cn-qrow__g"));
+            if (!q.isTracked)
+            {
+                var grip = CnStyle.Label("≡", "cn-drag-grip");
+                grip.AddManipulator(new CnPortDrag(_root, _trackingPorts, q.displayName, _ =>
+                {
+                    if (_feed?.trackedQuestId == q.questId) return;
+                    _onResult?.Invoke(_actions.ToggleQuest(q.questId, q.displayName));
+                    _signature = string.Empty;
+                }));
+                row.Add(grip);
+            }
+            else row.Add(CnStyle.Label(Glyph(q.state), "cn-qrow__g"));
             var name = CnStyle.Label(string.IsNullOrEmpty(q.displayName) ? q.questId : q.displayName, "cn-qrow__t");
             row.Add(name);
 
@@ -355,7 +376,7 @@ namespace ProjectCCloudyNavigator.UI
             row.Add(CnStyle.Label(active ? "◆" : "○", "cn-qrow__g"));
 
             var stack = CnStyle.Box("cn-qrow__stack");
-            stack.Add(CnStyle.Label(c.fromLocationId + " → " + c.toLocationId, "cn-qrow__t"));
+            stack.Add(CnStyle.Label(c.fromName + " → " + c.toName, "cn-qrow__t"));
             stack.Add(CnStyle.Label("×" + c.quantity + " " + c.displayName, "cn-qrow__sub"));
             row.Add(stack);
 
@@ -465,7 +486,6 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             _detail.Add(acts);
-            _detail.Add(CnStyle.Label(quest.questId, "cn-qp__det-id"));
         }
 
         private void BuildContractDetail(CnDataFeed feed)
@@ -504,7 +524,7 @@ namespace ProjectCCloudyNavigator.UI
             _detail.Add(meta);
 
             var rows = CnStyle.Box("cn-qp__goals");
-            rows.Add(DetailLine("МАРШРУТ", c.fromLocationId + " → " + c.toLocationId));
+            rows.Add(DetailLine("МАРШРУТ", c.fromName + " → " + c.toName));
             rows.Add(DetailLine("ГРУЗ", "×" + c.quantity + " " + c.displayName));
             rows.Add(DetailLine("НАГРАДА", "+" + c.reward.ToString("0") + " CR"));
             if (c.isReceiptContract) rows.Add(DetailLine("РАСПИСКА", c.receiptCargoIssued ? "груз выдан" : "груз не выдан"));
@@ -521,7 +541,7 @@ namespace ProjectCCloudyNavigator.UI
                 bool here = _actions.Zone.allowed && _actions.Zone.isMarket &&
                             string.Equals(_actions.Zone.marketLocationId, c.fromLocationId, StringComparison.OrdinalIgnoreCase);
                 acts.Add(Tag("ВЗЯТЬ", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass",
-                    here ? null : "контракт берут на рынке " + c.fromLocationId,
+                    here ? null : "контракт берут на рынке " + c.fromName,
                     () => _actions.AcceptContract(id, st)));
             }
             else if (active)

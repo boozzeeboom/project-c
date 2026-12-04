@@ -40,6 +40,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _bagHint;
         private readonly Label _bagSum;
         private readonly VisualElement _strip;
+        private readonly VisualElement[] _holdPort;
+        private readonly VisualElement[] _bagPort;
 
         private int _shipCount;
         private string _shipSignature = string.Empty;
@@ -66,6 +68,7 @@ namespace ProjectCCloudyNavigator.UI
 
             // ---- КОРАБЛЬ: шапка открывает окно корабля, счётчик «1 / 2» листает корабль
             var ships = CnStyle.Box("cn-ships");
+            _holdPort = new[] { ships };
             var shipHead = CnStyle.Row("cn-dock__head");
             shipHead.AddToClassList("cn-clickable");
             shipHead.tooltip = null;
@@ -95,6 +98,7 @@ namespace ProjectCCloudyNavigator.UI
 
             // ---- БАГАЖ: шапка открывает полный багаж
             var bag = CnStyle.Box("cn-bag");
+            _bagPort = new[] { bag };
             var bagHead = CnStyle.Row("cn-dock__head");
             bagHead.AddToClassList("cn-clickable");
             bagHead.tooltip = null;
@@ -277,7 +281,7 @@ namespace ProjectCCloudyNavigator.UI
             if (row.dangerous) tips.Row("свойство", "опасный ⚠");
             if (row.fragile) tips.Row("свойство", "хрупкий ❄");
             tips.Row("в багаж", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
-            tips.Foot(zoneAllowed ? "клик — одна упаковка в багаж" : "подойди к обменнику", zoneAllowed ? (byte)0 : (byte)1);
+            tips.Foot(zoneAllowed && packs > 0 ? "Потяните в багаж или нажмите: одна упаковка" : !zoneAllowed ? "Подойдите к обменнику" : "Нет полной упаковки", zoneAllowed && packs > 0 ? (byte)0 : (byte)1);
             _tip?.Hover(line, () => tips);
 
             // Наведение на груз — тот же субъект «предмет», что у плитки багажа: лента подсвечивает свои линии.
@@ -290,7 +294,9 @@ namespace ProjectCCloudyNavigator.UI
             string itemId = row.itemId;
             string name = row.displayName;
             int quantity = row.quantity;
-            line.RegisterCallback<ClickEvent>(_ => _onResult?.Invoke(_actions.RetrieveFromShip(shipNetId, itemId, name, quantity, 1)));
+            void Transfer() => _onResult?.Invoke(_actions.RetrieveFromShip(shipNetId, itemId, name, quantity, 1));
+            if (zoneAllowed && packs > 0) line.AddManipulator(new CnPortDrag(_root, _bagPort, name, _ => Transfer(), Transfer));
+            else line.RegisterCallback<ClickEvent>(_ => Transfer());
             return line;
         }
 
@@ -365,7 +371,7 @@ namespace ProjectCCloudyNavigator.UI
             var tips = CnTipCard.Make(name, "×" + item.quantity + " · " + (item.quantity * item.weightKg).ToString("0.0") + " кг");
             tips.Row("в трюм", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
             bool canStore = zoneAllowed && shipNetId != 0 && packs > 0;
-            tips.Foot(canStore ? "клик — одна упаковка в трюм" : "подойди к обменнику", canStore ? (byte)0 : (byte)1);
+            tips.Foot(canStore ? "Потяните на корабль или нажмите: одна упаковка" : !zoneAllowed ? "Подойдите к обменнику" : "Нет корабля или полной упаковки", canStore ? (byte)0 : (byte)1);
             _tip?.Hover(tile, () => tips);
 
             string hoverName = name;
@@ -376,7 +382,9 @@ namespace ProjectCCloudyNavigator.UI
 
             int itemId = item.itemId;
             int quantity = item.quantity;
-            tile.RegisterCallback<ClickEvent>(_ => _onResult?.Invoke(_actions.StoreToShip(shipNetId, itemId, name, quantity, 1)));
+            void Transfer() => _onResult?.Invoke(_actions.StoreToShip(shipNetId, itemId, name, quantity, 1));
+            if (canStore) tile.AddManipulator(new CnPortDrag(_root, _holdPort, name, _ => Transfer(), Transfer));
+            else tile.RegisterCallback<ClickEvent>(_ => Transfer());
             return tile;
         }
     }

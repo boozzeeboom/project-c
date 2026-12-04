@@ -43,6 +43,7 @@ namespace ProjectC.Combat
         public void SetDebugLog(bool v) => _debugLog = v;
 
         private ulong _clientId;
+        private bool _hasClientId;
         private bool _hpInitialized;
         private bool _hpFallbackUsed;        // R3: true если HP был инициализирован fallback=100
         private Coroutine _hpInitCoroutine;
@@ -61,6 +62,7 @@ namespace ProjectC.Combat
         public void Initialize(ulong clientId)
         {
             _clientId = clientId;
+            _hasClientId = true;
             if (IsServer && !_hpInitialized)
             {
                 TryInitializeHp();
@@ -79,14 +81,17 @@ namespace ProjectC.Combat
             }
             if (!IsServer) return;
 
-            if (_clientId == 0 && NetworkObject != null && NetworkObject.OwnerClientId != 0)
+            if (!_hasClientId && NetworkObject != null)
+            {
                 _clientId = NetworkObject.OwnerClientId;
+                _hasClientId = true;
+            }
 
-            if (_clientId != 0 && CombatServer.Instance != null)
+            if (_hasClientId && CombatServer.Instance != null)
             {
                 CombatServer.Instance.RegisterTarget(_clientId, this);
             }
-            if (!_hpInitialized && _clientId != 0 && _hpInitCoroutine == null)
+            if (!_hpInitialized && _hasClientId && _hpInitCoroutine == null)
             {
                 TryInitializeHp();
                 if (!_hpInitialized)
@@ -109,7 +114,7 @@ namespace ProjectC.Combat
                 _hpInitCoroutine = null;
             }
             _deathRespawnTimer = -1f;
-            if (CombatServer.Instance != null && _clientId != 0)
+            if (CombatServer.Instance != null && _hasClientId)
             {
                 CombatServer.Instance.UnregisterTarget(_clientId);
             }
@@ -148,7 +153,12 @@ namespace ProjectC.Combat
         {
             // R3: разрешаем пересчёт если был fallback (StatsServer мог загрузиться позже)
             if (_hpInitialized && !_hpFallbackUsed) return;
-            if (_clientId == 0) return;
+            if (!_hasClientId && NetworkObject != null)
+            {
+                _clientId = NetworkObject.OwnerClientId;
+                _hasClientId = true;
+            }
+            if (!_hasClientId) return;
 
             var statsServer = ProjectC.Stats.StatsServer.Instance;
             if (statsServer == null) return;
@@ -169,6 +179,38 @@ namespace ProjectC.Combat
 
             if (_debugLog)
                 Debug.Log($"[PlayerTarget] HP initialized: {_currentHp.Value}/{maxHp} for client={_clientId}");
+        }
+
+        /// <summary>
+        /// Обновляет максимальное HP персонажа при росте Силы (STR), смене экипировки или изучении навыков.
+        /// </summary>
+        public void RefreshMaxHpFromStats(int newMaxHp)
+        {
+            bool isServer = Unity.Netcode.NetworkManager.Singleton != null
+                         && Unity.Netcode.NetworkManager.Singleton.IsServer;
+            if (!isServer || newMaxHp <= 0) return;
+
+            if (!_hpInitialized || _hpFallbackUsed)
+            {
+                _maxHp.Value = newMaxHp;
+                _currentHp.Value = _hpFallbackUsed ? Mathf.Min(_currentHp.Value, newMaxHp) : newMaxHp;
+                _hpInitialized = true;
+                _hpFallbackUsed = false;
+                return;
+            }
+
+            int oldMax = _maxHp.Value;
+            if (oldMax == newMaxHp) return;
+
+            _maxHp.Value = newMaxHp;
+            if (_currentHp.Value > 0)
+            {
+                int delta = newMaxHp - oldMax;
+                if (delta > 0)
+                    _currentHp.Value = Mathf.Clamp(_currentHp.Value + delta, 1, newMaxHp);
+                else
+                    _currentHp.Value = Mathf.Clamp(_currentHp.Value, 1, newMaxHp);
+            }
         }
 
         public void SetHp(int hp)
@@ -207,6 +249,11 @@ namespace ProjectC.Combat
                     }
                 }
             }
+
+            int skillFlatArmor = 0;
+            float skillArmorMult = 0f;
+            ProjectC.Skills.SkillsWorld.Instance?.GetDefenseSkillBonuses(_clientId, out skillFlatArmor, out skillArmorMult);
+            total = Mathf.RoundToInt((total + skillFlatArmor) * (1f + skillArmorMult));
             return total;
         }
 
@@ -232,7 +279,7 @@ namespace ProjectC.Combat
         {
             get
             {
-                if (_clientId != 0) return _clientId;
+                if (_hasClientId) return _clientId;
                 if (NetworkObject != null && NetworkObject.OwnerClientId != 0)
                     return NetworkObject.OwnerClientId;
                 return 0;
@@ -241,8 +288,11 @@ namespace ProjectC.Combat
 
         public void ApplyDamage(DamageResult result, ulong attackerClientId)
         {
-            if (_clientId == 0 && NetworkObject != null && NetworkObject.OwnerClientId != 0)
+            if (!_hasClientId && NetworkObject != null)
+            {
                 _clientId = NetworkObject.OwnerClientId;
+                _hasClientId = true;
+            }
 
             if (!result.isHit) return;
 
@@ -356,7 +406,13 @@ namespace ProjectC.Combat
             if (questWorld != null)
             {
                 var rng = new System.Random(System.DateTime.UtcNow.Millisecond + (int)_clientId);
-                questWorld.ApplyDeathKnowledgeLoss(_clientId, 0.25f, rng);
+                // Высокий Интеллект защищает память персонажа и снижает шанс потери знаний при смерти
+                float effInt = statsServer != null
+                    ? statsServer.GetEffectiveStat(_clientId, ProjectC.Stats.StatType.Intelligence)
+                    : 10f;
+                float intProtection = 1f + Mathf.Max(0f, effInt - 10f) * 0.03f;
+                float lossChance = Mathf.Clamp(0.25f / intProtection, 0.03f, 0.25f);
+                questWorld.ApplyDeathKnowledgeLoss(_clientId, lossChance, rng);
             }
 
             if (_debugLog) Debug.Log($"[PlayerTarget] TriggerDeathRespawn DONE. client={_clientId}");

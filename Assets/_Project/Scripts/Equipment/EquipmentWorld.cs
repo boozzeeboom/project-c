@@ -105,6 +105,36 @@ namespace ProjectC.Equipment
                 out _, out _, out _);
         }
 
+        /// <summary>
+        /// Специализированные бонусы от надетых персонажных модулей (имплантов):
+        /// урон оружия (Weapon), ускорение крафта (Processor) и дальность сенсоров (Sensor).
+        /// </summary>
+        public void GetModuleEffectBonuses(
+            ulong clientId,
+            out float weaponDamageBonus,
+            out float craftingSpeedMultiplier,
+            out float sensorRangeBonus)
+        {
+            weaponDamageBonus = 0f;
+            craftingSpeedMultiplier = 0f;
+            sensorRangeBonus = 0f;
+            var equip = GetEquipment(clientId);
+            var inv = ProjectC.Items.InventoryWorld.Instance;
+            if (inv == null || equip.slotItemIds == null || equip.slotOccupied == null) return;
+
+            for (int i = 0; i < equip.slotItemIds.Length; i++)
+            {
+                if (equip.slotOccupied[i] != 1) continue;
+                int itemId = equip.slotItemIds[i];
+                if (inv.GetItemDefinition(itemId) is ModuleItemData m)
+                {
+                    weaponDamageBonus += m.weaponDamageBonus;
+                    craftingSpeedMultiplier += m.craftingSpeedMultiplier;
+                    sensorRangeBonus += m.sensorRangeBonus;
+                }
+            }
+        }
+
         // === Write API ===
 
         public void SetEquipment(ulong clientId, EquipmentData data)

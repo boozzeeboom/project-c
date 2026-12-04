@@ -67,6 +67,10 @@ namespace ProjectC.Skills
                     Debug.LogError($"[SkillsWorld] Skill '{skill.name}' has empty skillId — skipping.");
                     continue;
                 }
+                if (skill.skillId.StartsWith("social_", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    skill.category = SkillCategory.Social;
+                }
                 _skillsById[skill.skillId] = skill;
             }
             Debug.Log($"[SkillsWorld] Loaded {_skillsById.Count} skills from Resources/{config.SkillsResourcesPath}/");
@@ -146,7 +150,9 @@ namespace ProjectC.Skills
             foreach (var kv in _skillsById)
             {
                 var skill = kv.Value;
-                if (skill.knowledgeUnlockType != KnowledgeUnlockType.LearnFirst) continue;
+                bool autoUnlockable = skill.knowledgeUnlockType == KnowledgeUnlockType.LearnFirst
+                    || (skill.knowledgeUnlockType == KnowledgeUnlockType.Hidden && string.IsNullOrEmpty(skill.knowledgeUnlockId));
+                if (!autoUnlockable) continue;
                 if (skill.prerequisites == null) continue;
 
                 foreach (var prereq in skill.prerequisites)
@@ -391,6 +397,60 @@ namespace ProjectC.Skills
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Проверяет, изучен ли конкретный навык игроком.
+        /// </summary>
+        public bool HasLearnedSkill(ulong clientId, string skillId)
+        {
+            if (string.IsNullOrEmpty(skillId)) return false;
+            return GetLearnedSkillIds(clientId).Contains(skillId);
+        }
+
+        /// <summary>
+        /// Проверяет, есть ли среди изученных навыков эффект с заданным stringParam (например "dialog_xp_10pct").
+        /// </summary>
+        public bool HasEffectParam(ulong clientId, string param)
+        {
+            if (string.IsNullOrEmpty(param)) return false;
+            var learnedIds = GetLearnedSkillIds(clientId);
+            if (learnedIds == null || learnedIds.Count == 0) return false;
+
+            foreach (var skillId in learnedIds)
+            {
+                if (!TryGetSkill(skillId, out var skill) || skill.effects == null) continue;
+                foreach (var eff in skill.effects)
+                {
+                    if (string.Equals(eff.stringParam, param, System.StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Возвращает суммарный бонус защиты от изученных пассивных/активных навыков ветки Defense.
+        /// </summary>
+        public void GetDefenseSkillBonuses(ulong clientId, out int flatArmorBonus, out float armorMultiplier)
+        {
+            flatArmorBonus = 0;
+            armorMultiplier = 0f;
+            var learnedIds = GetLearnedSkillIds(clientId);
+            if (learnedIds == null || learnedIds.Count == 0) return;
+
+            float flatSum = 0f;
+            foreach (var skillId in learnedIds)
+            {
+                if (!TryGetSkill(skillId, out var skill) || skill.effects == null) continue;
+                if (skill.discipline != CombatDiscipline.Defense) continue;
+                foreach (var eff in skill.effects)
+                {
+                    if (eff.floatValue > 0f) flatSum += eff.floatValue;
+                    if (eff.multiplier > 0f) armorMultiplier += eff.multiplier;
+                }
+            }
+            flatArmorBonus = Mathf.RoundToInt(flatSum);
         }
     }
 }

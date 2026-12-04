@@ -89,6 +89,9 @@ namespace ProjectC.Stats.Dto
                 && strengthTotalXp == other.strengthTotalXp
                 && dexterityTotalXp == other.dexterityTotalXp
                 && intelligenceTotalXp == other.intelligenceTotalXp
+                && effectiveStrength == other.effectiveStrength
+                && effectiveDexterity == other.effectiveDexterity
+                && effectiveIntelligence == other.effectiveIntelligence
                 && currentHp == other.currentHp
                 && maxHp == other.maxHp;
         }
@@ -114,6 +117,9 @@ namespace ProjectC.Stats.Dto
                 hash = hash * 31 + strengthTotalXp.GetHashCode();
                 hash = hash * 31 + dexterityTotalXp.GetHashCode();
                 hash = hash * 31 + intelligenceTotalXp.GetHashCode();
+                hash = hash * 31 + effectiveStrength.GetHashCode();
+                hash = hash * 31 + effectiveDexterity.GetHashCode();
+                hash = hash * 31 + effectiveIntelligence.GetHashCode();
                 hash = hash * 31 + currentHp;
                 hash = hash * 31 + maxHp;
                 return hash;

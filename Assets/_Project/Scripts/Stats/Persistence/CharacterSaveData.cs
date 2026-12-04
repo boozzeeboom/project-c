@@ -39,6 +39,9 @@ namespace ProjectC.Stats.Persistence
     public class PlayerStatsSave
     {
         public StatBucket[] buckets = new StatBucket[3];
+        public string[] uniqueDialogEvents = Array.Empty<string>();
+        public float totalWalkedDistance;
+        public float totalPilotedDistance;
 
         public static PlayerStatsSave FromPlayerStats(PlayerStats s) => new PlayerStatsSave
         {

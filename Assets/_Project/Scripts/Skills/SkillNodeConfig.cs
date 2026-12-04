@@ -331,6 +331,12 @@ namespace ProjectC.Skills
         private void AutoSetDisciplineFromPrefix()
         {
             if (string.IsNullOrEmpty(skillId)) return;
+            if (skillId.StartsWith("social_"))
+            {
+                category = SkillCategory.Social;
+                discipline = CombatDiscipline.None;
+                return;
+            }
             CombatDiscipline newDiscipline;
             if (skillId.StartsWith("melee_"))            newDiscipline = CombatDiscipline.Melee;
             else if (skillId.StartsWith("ranged_"))      newDiscipline = CombatDiscipline.Ranged;

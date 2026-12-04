@@ -28,6 +28,7 @@ namespace ProjectC.Combat
     public class PlayerAttacker : NetworkBehaviour, IAttacker
     {
         private ulong _clientId;
+        private bool _hasClientId;
         private readonly List<IDamageSource> _activeSources = new List<IDamageSource>();
 
         /// <summary>Id клиента (для damage attribution и NetworkVariable sync).</summary>
@@ -40,6 +41,7 @@ namespace ProjectC.Combat
         public void Initialize(ulong clientId)
         {
             _clientId = clientId;
+            _hasClientId = true;
             RebuildSources();
         }
 
@@ -53,10 +55,15 @@ namespace ProjectC.Combat
         {
             base.OnNetworkSpawn();
             if (!IsServer) return;
+            if (!_hasClientId && NetworkObject != null)
+            {
+                _clientId = NetworkObject.OwnerClientId;
+                _hasClientId = true;
+            }
             // _clientId должен быть уже выставлен NetworkPlayer.RegisterWithCombatServer.
             // Если Instance уже доступен — регистрируемся. Иначе push-down в CombatServer
             // подхватит позже.
-            if (_clientId != 0 && CombatServer.Instance != null)
+            if (_hasClientId && CombatServer.Instance != null)
             {
                 CombatServer.Instance.RegisterAttacker(_clientId, this);
             }
@@ -66,7 +73,7 @@ namespace ProjectC.Combat
         {
             base.OnNetworkDespawn();
             if (!IsServer) return;
-            if (CombatServer.Instance != null && _clientId != 0)
+            if (CombatServer.Instance != null && _hasClientId)
             {
                 CombatServer.Instance.UnregisterAttacker(_clientId);
             }

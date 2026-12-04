@@ -1630,6 +1630,26 @@ namespace ProjectC.Player
                     _rb.angularVelocity = Vector3.zero;
             }
 
+            // T-P05: начисляем дистанцию пилотирования (INT XP) по реальной скорости судна (FO-safe)
+            if (powered && _pilots.Count > 0 && _rb != null)
+            {
+                float speed = _rb.linearVelocity.magnitude;
+                float deltaDist = speed * dt;
+                if (deltaDist > 0.02f)
+                {
+                    float perPilotDist = deltaDist / _pilots.Count;
+                    long nowUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    foreach (var pilotId in _pilots)
+                    {
+                        ProjectC.Core.WorldEventBus.Publish(new ProjectC.Core.ShipPilotTickEvent
+                        {
+                            PlayerId = pilotId,
+                            DeltaDistance = perPilotDist,
+                            TimestampUnix = nowUnix
+                        });
+                    }
+                }
+            }
         }
 
         /// <summary>

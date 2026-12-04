@@ -311,6 +311,9 @@ namespace ProjectC.Player
         public bool DiagnosticOnPlatform => _onPlatform;
         public Vector3 DiagnosticPlatformDelta => _platformDelta;
         public string DiagnosticPlatformName => _currentPlatform != null ? _currentPlatform.name : "<none>";
+        public Transform CurrentPlatform => _onPlatform ? _currentPlatform : null;
+        public bool HasLocomotionInput => _moveInput.sqrMagnitude > 0.0001f;
+        public float BaseRunSpeed => runSpeed;
 
         /// <summary>
         /// T-FO06DG: сдвиг кэша платформы вместе с миром при controlled rebase.
@@ -324,6 +327,7 @@ namespace ProjectC.Player
             _platformLastPos += translation;
             _platformDelta = Vector3.zero;
             _platformRemainderY = 0f; // T-PAROM-14
+            ProjectC.Stats.StatsServer.Instance?.NotifyOriginShifted(OwnerClientId, translation);
         }
         public bool DiagnosticControllerEnabled => _controller != null && _controller.enabled;
         public SpringArmCamera DiagnosticCamera => _myCamera;
@@ -1327,12 +1331,6 @@ namespace ProjectC.Player
                 _jumpPressed = IsActionJustPressed(InputBindingsConfig.GameAction.Jump);
                 _runPressed = IsActionHeld(InputBindingsConfig.GameAction.Run);
 
-                // T-P05: owner-only jump notification → server → StatsServer → DEX XP
-                if (_jumpPressed && IsOwner)
-                {
-                    SubmitJumpRpc();
-                }
-
                 if (GlobalMotionRuntimeEvidenceProbe.IsActive)
                     GlobalMotionRuntimeEvidenceProbe.RecordEvent("player", "Update.beforeProcessMovement", $"position={transform.position} moveInput={_moveInput} jump={_jumpPressed} run={_runPressed}");
                 ProcessMovement(_moveInput, _jumpPressed, _runPressed);
@@ -1504,7 +1502,8 @@ namespace ProjectC.Player
                 Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
 
-                float currentSpeed = run ? runSpeed : walkSpeed;
+                float dexSpeedMult = GetDexterityMoveSpeedMultiplier();
+                float currentSpeed = (run ? runSpeed : walkSpeed) * dexSpeedMult;
                 horizontalVel = moveDirection * currentSpeed;
             }
 
@@ -1517,9 +1516,12 @@ namespace ProjectC.Player
 
             if (groundedForMovement && jump)
             {
-                _velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
+                float dexJumpMult = GetDexterityJumpMultiplier();
+                _velocity.y = Mathf.Sqrt((jumpForce * dexJumpMult) * -2f * gravity);
                 if (_animator != null) _animator.SetTrigger("Jump");
                 if (IsOwner) GetComponent<PlayerVocalAudio>()?.NotifyJump();
+                // T-P05: отправляем событие прыжка ТОЛЬКО при реальном отрыве от земли/платформы
+                if (IsOwner) SubmitJumpRpc();
             }
 
             // T-JITTER02: гравитация только в воздухе.
@@ -1834,6 +1836,37 @@ namespace ProjectC.Player
             if (driftSpeed <= 0.001f) return Vector3.zero;
 
             return dir * driftSpeed;
+        }
+
+        /// <summary>
+        /// Множитель скорости пешего передвижения от эффективной Ловкости (DEX).
+        /// Базовая DEX = 10 (tier 0) → 1.0x. Каждые +5 ед. DEX (+1 тир) дают +2% к скорости (макс. +30%).
+        /// </summary>
+        public float GetDexterityMoveSpeedMultiplier()
+        {
+            float effDex = 10f;
+            var st = ProjectC.Stats.StatsClientState.Instance;
+            if (st != null && st.CurrentStats.HasValue)
+                effDex = Mathf.Max(10f, st.CurrentStats.Value.effectiveDexterity);
+            else if (IsServer && ProjectC.Stats.StatsServer.Instance != null)
+                effDex = Mathf.Max(10f, ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(OwnerClientId, ProjectC.Stats.StatType.Dexterity));
+
+            float bonus = Mathf.Clamp((effDex - 10f) * 0.004f, 0f, 0.30f);
+            return 1f + bonus;
+        }
+
+        /// <summary>
+        /// Множитель высоты прыжка от эффективной Ловкости (DEX): до +15% на высоких тирах.
+        /// </summary>
+        private float GetDexterityJumpMultiplier()
+        {
+            float effDex = 10f;
+            var st = ProjectC.Stats.StatsClientState.Instance;
+            if (st != null && st.CurrentStats.HasValue)
+                effDex = Mathf.Max(10f, st.CurrentStats.Value.effectiveDexterity);
+
+            float bonus = Mathf.Clamp((effDex - 10f) * 0.002f, 0f, 0.15f);
+            return 1f + bonus;
         }
 
 

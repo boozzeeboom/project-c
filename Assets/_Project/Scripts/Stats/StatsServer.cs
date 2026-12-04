@@ -56,6 +56,8 @@ namespace ProjectC.Stats
         private Action<DialogVisitedEvent> _handleDialog;
         private Action<ShipPilotTickEvent> _handlePilot;
         private Action<PlayerJumpedEvent> _handleJumped;
+        private Action<DamageDealtEvent> _handleDamageDealt;
+        private Action<EntityKilledEvent> _handleEntityKilled;
 
         // === State (server-side) ===
         private StatsWorld _world;
@@ -63,6 +65,8 @@ namespace ProjectC.Stats
 
         // Walk distance tracker (per-player last position)
         private readonly Dictionary<ulong, Vector3> _lastWalkPosPerPlayer = new Dictionary<ulong, Vector3>();
+        private readonly Dictionary<ulong, Transform> _lastWalkPlatformPerPlayer = new Dictionary<ulong, Transform>();
+        private readonly Dictionary<ulong, Vector3> _lastWalkPlatformLocalPosPerPlayer = new Dictionary<ulong, Vector3>();
         private readonly Dictionary<ulong, float> _walkDistanceBuffer = new Dictionary<ulong, float>();
 
         // Pilot distance buffer (per-player)
@@ -132,6 +136,8 @@ namespace ProjectC.Stats
             _handleDialog        = OnDialogVisited;
             _handlePilot         = OnPilotTick;
             _handleJumped        = OnJumped;
+            _handleDamageDealt   = OnDamageDealt;
+            _handleEntityKilled  = OnEntityKilled;
 
             WorldEventBus.Subscribe(_handleMining);
             WorldEventBus.Subscribe(_handleCrafting);
@@ -142,10 +148,12 @@ namespace ProjectC.Stats
             WorldEventBus.Subscribe(_handleDialog);
             WorldEventBus.Subscribe(_handlePilot);
             WorldEventBus.Subscribe(_handleJumped);
+            WorldEventBus.Subscribe(_handleDamageDealt);
+            WorldEventBus.Subscribe(_handleEntityKilled);
 
             if (_debugConfig != null && _debugConfig.DebugLogging)
             {
-                Debug.Log($"[StatsServer] OnNetworkSpawn — subscribed to 9 WorldEventBus events. " +
+                Debug.Log($"[StatsServer] OnNetworkSpawn — subscribed to 11 WorldEventBus events. " +
                           $"Config: base={(_expConfig != null ? _expConfig.TierBaseXp : 100f)} growth={(_expConfig != null ? _expConfig.TierGrowthRate : 1.5f)} globalMult={(_expConfig != null ? _expConfig.GlobalMultiplier : 1f)}");
             }
         }
@@ -163,7 +171,7 @@ namespace ProjectC.Stats
                 {
                     try
                     {
-                        var data = _world.BuildSaveData(clientId);
+                        var data = BuildFullSaveData(clientId);
                         if (data != null) _repo.Save(clientId, data);
                         Debug.Log($"[StatsServer] OnNetworkDespawn: FLUSHED save for client={clientId}");
                     }
@@ -191,6 +199,8 @@ namespace ProjectC.Stats
             if (_handleDialog != null)         WorldEventBus.Unsubscribe(_handleDialog);
             if (_handlePilot != null)          WorldEventBus.Unsubscribe(_handlePilot);
             if (_handleJumped != null)         WorldEventBus.Unsubscribe(_handleJumped);
+            if (_handleDamageDealt != null)    WorldEventBus.Unsubscribe(_handleDamageDealt);
+            if (_handleEntityKilled != null)   WorldEventBus.Unsubscribe(_handleEntityKilled);
 
             StatsWorld.Reset();
             ProjectC.Skills.SkillsWorld.Reset();
@@ -205,6 +215,7 @@ namespace ProjectC.Stats
             if (_repo.TryLoad(clientId, out var data))
             {
                 _world.LoadPlayer(clientId, data);
+                RestoreExtraStatsData(clientId, data);
                 // T-P12/T-P13: also load skills
                 var skillsWorld = ProjectC.Skills.SkillsWorld.Instance;
                 if (skillsWorld != null)
@@ -256,7 +267,7 @@ namespace ProjectC.Stats
         {
             if (_repo == null || _world == null) return;
             // Build save DTO from current state + atomic save
-            var data = _world.BuildSaveData(clientId);
+            var data = BuildFullSaveData(clientId);
             _repo.Save(clientId, data);
             if (_debugConfig != null && _debugConfig.DebugLogging)
             {
@@ -267,9 +278,32 @@ namespace ProjectC.Stats
 
         // === WorldEventBus handlers ===
 
+        private static bool IsValidPlayerId(ulong playerId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsListening) return true;
+            return nm.ConnectedClients != null && nm.ConnectedClients.ContainsKey(playerId);
+        }
+
+        private float GetSocialXpMultiplier(ulong clientId)
+        {
+            float mult = 1f;
+            var sw = ProjectC.Skills.SkillsWorld.Instance;
+            if (sw != null)
+            {
+                if (sw.HasLearnedSkill(clientId, "social_basic_talk"))
+                    mult += 0.10f;
+                if (sw.HasLearnedSkill(clientId, "social_persuasion") || sw.HasEffectParam(clientId, "dialog_xp_10pct"))
+                    mult += 0.25f;
+                if (sw.HasLearnedSkill(clientId, "social_leadership"))
+                    mult += 0.15f;
+            }
+            return mult;
+        }
+
         private void OnMiningCompleted(MiningCompletedEvent ev)
         {
-            if (ev.PlayerId == 0 || ev.Quantity <= 0) return;
+            if (!IsValidPlayerId(ev.PlayerId) || ev.Quantity <= 0) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Mining) : StatType.Intelligence;
             float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Mining) : 0f) * ev.Quantity;
             ApplyXp(ev.PlayerId, stat, xp, $"Mining ×{ev.Quantity}");
@@ -277,7 +311,7 @@ namespace ProjectC.Stats
 
         private void OnCraftingCompleted(CraftingCompletedEvent ev)
         {
-            if (ev.PlayerId == 0 || ev.Quantity <= 0) return;
+            if (!IsValidPlayerId(ev.PlayerId) || ev.Quantity <= 0) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Crafting) : StatType.Intelligence;
             float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Crafting) : 0f) * ev.Quantity;
             ApplyXp(ev.PlayerId, stat, xp, $"Crafting ×{ev.Quantity}");
@@ -285,7 +319,7 @@ namespace ProjectC.Stats
 
         private void OnExchangeCompleted(ExchangeCompletedEvent ev)
         {
-            if (ev.PlayerId == 0 || ev.Quantity <= 0) return;
+            if (!IsValidPlayerId(ev.PlayerId) || ev.Quantity <= 0) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Exchange) : StatType.Intelligence;
             float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Exchange) : 0f) * ev.Quantity;
             ApplyXp(ev.PlayerId, stat, xp, $"Exchange({ev.Op}) ×{ev.Quantity}");
@@ -293,31 +327,34 @@ namespace ProjectC.Stats
 
         private void OnMarketTraded(MarketTradedEvent ev)
         {
-            if (ev.PlayerId == 0 || ev.Quantity <= 0) return;
+            if (!IsValidPlayerId(ev.PlayerId) || ev.Quantity <= 0) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Market) : StatType.Intelligence;
             float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Market) : 0f) * ev.Quantity;
+            var sw = ProjectC.Skills.SkillsWorld.Instance;
+            if (sw != null && sw.HasLearnedSkill(ev.PlayerId, "social_barter"))
+                xp *= 1.20f;
             ApplyXp(ev.PlayerId, stat, xp, $"Market({ev.Op}) ×{ev.Quantity}");
         }
 
         private void OnQuestAccepted(QuestAcceptedEvent ev)
         {
-            if (ev.PlayerId == 0 || string.IsNullOrEmpty(ev.QuestId)) return;
+            if (!IsValidPlayerId(ev.PlayerId) || string.IsNullOrEmpty(ev.QuestId)) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.QuestAccepted) : StatType.Intelligence;
-            float xp = _expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestAccepted) : 0f;
+            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestAccepted) : 3f) * GetSocialXpMultiplier(ev.PlayerId);
             ApplyXp(ev.PlayerId, stat, xp, $"QuestAccepted:{ev.QuestId}");
         }
 
         private void OnQuestCompleted(QuestCompletedEvent ev)
         {
-            if (ev.PlayerId == 0 || string.IsNullOrEmpty(ev.QuestId)) return;
+            if (!IsValidPlayerId(ev.PlayerId) || string.IsNullOrEmpty(ev.QuestId)) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.QuestCompleted) : StatType.Intelligence;
-            float xp = _expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestCompleted) : 0f;
+            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestCompleted) : 10f) * GetSocialXpMultiplier(ev.PlayerId);
             ApplyXp(ev.PlayerId, stat, xp, $"QuestCompleted:{ev.QuestId}");
         }
 
         private void OnDialogVisited(DialogVisitedEvent ev)
         {
-            if (ev.PlayerId == 0 || string.IsNullOrEmpty(ev.NpcId)) return;
+            if (!IsValidPlayerId(ev.PlayerId) || string.IsNullOrEmpty(ev.NpcId)) return;
             if (_expConfig == null) return;
 
             // Q1.4: unique-event tracking. eventKey включает NodeId если есть.
@@ -332,7 +369,7 @@ namespace ProjectC.Stats
             }
 
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Dialog) : StatType.Intelligence;
-            float xp = _expConfig != null ? _expConfig.GetBaseXp(XpSource.Dialog) : 0f;
+            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Dialog) : 1f) * GetSocialXpMultiplier(ev.PlayerId);
             ApplyXp(ev.PlayerId, stat, xp, $"Dialog '{eventKey}' (unique)");
 
             if (_debugConfig != null && _debugConfig.DebugLogging)
@@ -343,7 +380,7 @@ namespace ProjectC.Stats
 
         private void OnPilotTick(ShipPilotTickEvent ev)
         {
-            if (ev.PlayerId == 0 || ev.DeltaDistance <= 0f || _sourceMapConfig == null) return;
+            if (!IsValidPlayerId(ev.PlayerId) || ev.DeltaDistance <= 0f || _sourceMapConfig == null) return;
 
             // Q1.5: total piloted distance
             if ((_debugConfig != null && _debugConfig.TrackTotalDistance))
@@ -371,10 +408,58 @@ namespace ProjectC.Stats
 
         private void OnJumped(PlayerJumpedEvent ev)
         {
-            if (ev.PlayerId == 0 || _expConfig == null) return;
-            var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Jump) : StatType.Intelligence;
+            if (!IsValidPlayerId(ev.PlayerId) || _expConfig == null) return;
+            var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Jump) : StatType.Dexterity;
             float xp = _expConfig != null ? _expConfig.GetBaseXp(XpSource.Jump) : 0f;
             ApplyXp(ev.PlayerId, stat, xp, "Jump");
+        }
+
+        private void OnDamageDealt(DamageDealtEvent ev)
+        {
+            if (!IsValidPlayerId(ev.PlayerId) || !ev.Result.isHit || ev.Result.finalDamage <= 0) return;
+            if (ev.PlayerId == ev.Result.targetId) return;
+
+            StatType stat = ResolveCombatStatForDamage(ev.PlayerId, ev.Result);
+            float baseXp = ev.Result.isCrit ? 1.5f : 1.0f;
+            ApplyXp(ev.PlayerId, stat, baseXp, $"CombatHit({ev.Result.damageType})");
+        }
+
+        private void OnEntityKilled(EntityKilledEvent ev)
+        {
+            if (!IsValidPlayerId(ev.PlayerId) || ev.PlayerId == ev.Result.targetId) return;
+
+            StatType primaryStat = ResolveCombatStatForDamage(ev.PlayerId, ev.Result);
+            ApplyXp(ev.PlayerId, primaryStat, 5.0f, $"Kill({ev.Result.damageType})");
+            if (primaryStat != StatType.Intelligence)
+            {
+                ApplyXp(ev.PlayerId, StatType.Intelligence, 2.0f, "KillTactics");
+            }
+        }
+
+        private static StatType ResolveCombatStatForDamage(ulong playerId, ProjectC.Combat.Core.DamageResult result)
+        {
+            switch (result.damageType)
+            {
+                case ProjectC.Combat.Core.DamageType.Ballistic:
+                    return StatType.Dexterity;
+                case ProjectC.Combat.Core.DamageType.Antigrav:
+                case ProjectC.Combat.Core.DamageType.Explosive:
+                case ProjectC.Combat.Core.DamageType.Mesium:
+                    return StatType.Intelligence;
+                default:
+                    if (result.sourceId != 0 && ProjectC.Items.InventoryWorld.Instance != null)
+                    {
+                        var def = ProjectC.Items.InventoryWorld.Instance.GetItemDefinition((int)result.sourceId);
+                        if (def is ProjectC.Equipment.WeaponItemData w &&
+                            (w.weaponClass == ProjectC.Equipment.WeaponClass.Dagger ||
+                             w.weaponClass == ProjectC.Equipment.WeaponClass.Spear ||
+                             w.handling == ProjectC.Equipment.WeaponHandling.Ranged))
+                        {
+                            return StatType.Dexterity;
+                        }
+                    }
+                    return StatType.Strength;
+            }
         }
 
         // === Central ApplyXp (core) ===
@@ -443,7 +528,13 @@ namespace ProjectC.Stats
                 return false;
             }
 
-            ApplyXp(clientId, stat, xpDelta, "Direct spend");
+            currentXp = Mathf.Max(0f, currentXp + xpDelta);
+            _world.SetStats(clientId, stats);
+            if (_debugConfig != null && _debugConfig.DebugLogging)
+            {
+                Debug.Log($"[StatsServer] ApplyXpDirect spend: client={clientId} stat={stat} delta={xpDelta:F1} remaining={currentXp:F1}");
+            }
+            SendSnapshotToOwner(clientId);
             return true;
         }
 
@@ -477,27 +568,54 @@ namespace ProjectC.Stats
         /// </summary>
         public void RecomputeAndSendSnapshot(ulong clientId)
         {
-            var stats = _world.GetOrCreateStats(clientId);
-            // Берём бонусы от экипировки (EquipmentWorld — singleton)
-            float bonusStr = 0f, bonusDex = 0f, bonusInt = 0f;
+            SendSnapshotToOwner(clientId);
+        }
+
+        /// <summary>
+        /// Единый расчёт эффективных характеристик персонажа на сервере:
+        /// (StatsToFlat(tier) + equipFlat + skillFlat) * (1 + equipMult).
+        /// Используется для UI-снапшота, боёвки, расчёта HP, крафта, добычи и торговли.
+        /// </summary>
+        public void GetEffectiveStats(ulong clientId, out float effectiveStr, out float effectiveDex, out float effectiveInt)
+        {
+            var stats = _world != null ? _world.GetOrCreateStats(clientId) : PlayerStats.Default;
+            float baseStr = PlayerStats.StatsToFlat(stats.strength.tier);
+            float baseDex = PlayerStats.StatsToFlat(stats.dexterity.tier);
+            float baseInt = PlayerStats.StatsToFlat(stats.intelligence.tier);
+
+            float eqStr = 0f, eqDex = 0f, eqInt = 0f;
             float multStr = 0f, multDex = 0f, multInt = 0f;
             var eqWorld = ProjectC.Equipment.EquipmentWorld.Instance;
             if (eqWorld != null)
             {
                 eqWorld.GetEquipStatBonuses(clientId,
-                    out bonusStr, out bonusDex, out bonusInt,
+                    out eqStr, out eqDex, out eqInt,
                     out multStr, out multDex, out multInt);
             }
-            _pendingEquipBonus[clientId] = (bonusStr, bonusDex, bonusInt);
-            if (Debug.isDebugBuild)
+
+            float skStr = 0f, skDex = 0f, skInt = 0f;
+            var skWorld = ProjectC.Skills.SkillsWorld.Instance;
+            if (skWorld != null)
             {
-                Debug.Log($"[StatsServer] Recompute equip: client={clientId} +STR={bonusStr} +DEX={bonusDex} +INT={bonusInt}");
+                skWorld.GetStatModBonuses(clientId, out skStr, out skDex, out skInt);
             }
-            SendSnapshotToOwner(clientId);
+
+            effectiveStr = Mathf.Max(1f, (baseStr + eqStr + skStr) * (1f + multStr));
+            effectiveDex = Mathf.Max(1f, (baseDex + eqDex + skDex) * (1f + multDex));
+            effectiveInt = Mathf.Max(1f, (baseInt + eqInt + skInt) * (1f + multInt));
         }
 
-        // SESSION 2: cache для бонусов экипировки (заполняется в Recompute, читается в SendSnapshot)
-        private readonly System.Collections.Generic.Dictionary<ulong, (float str, float dex, float iq)> _pendingEquipBonus = new System.Collections.Generic.Dictionary<ulong, (float, float, float)>();
+        public float GetEffectiveStat(ulong clientId, StatType stat)
+        {
+            GetEffectiveStats(clientId, out float s, out float d, out float i);
+            return stat switch
+            {
+                StatType.Strength     => s,
+                StatType.Dexterity    => d,
+                StatType.Intelligence => i,
+                _                     => 10f,
+            };
+        }
 
         private void SendSnapshotToOwner(ulong clientId)
         {
@@ -507,22 +625,16 @@ namespace ProjectC.Stats
             if (netPlayer == null) return;
 
             var stats = _world.GetOrCreateStats(clientId);
-            // P8: equip bonuses + multipliers. effective = (base + flat) * (1 + mult).
-            float bonusStr = 0f, bonusDex = 0f, bonusInt = 0f;
-            float multStr = 0f, multDex = 0f, multInt = 0f;
-            var eqWorld = ProjectC.Equipment.EquipmentWorld.Instance;
-            if (eqWorld != null)
-            {
-                eqWorld.GetEquipStatBonuses(clientId,
-                    out bonusStr, out bonusDex, out bonusInt,
-                    out multStr, out multDex, out multInt);
-            }
+            GetEffectiveStats(clientId, out float effStr, out float effDex, out float effInt);
+
             // T-HP01: read HP from PlayerTarget (server-side).
-            // Если HP ещё не проинициализирован (0) — вычисляем maxHp из STR и считаем что полное.
-            int currentHp = 0, maxHp = 0;
+            // Синхронизируем maxHp с актуальной эффективной Силой персонажа.
+            int computedMaxHp = ComputeMaxHp(clientId);
+            int currentHp = computedMaxHp, maxHp = computedMaxHp;
             var pt = netPlayer.GetComponent<ProjectC.Combat.PlayerTarget>();
             if (pt != null)
             {
+                pt.RefreshMaxHpFromStats(computedMaxHp);
                 currentHp = pt.GetCurrentHp();
                 maxHp = pt.GetMaxHp();
             }
@@ -546,9 +658,9 @@ namespace ProjectC.Stats
                 strengthTotalXp           = stats.strength.totalXp,
                 dexterityTotalXp          = stats.dexterity.totalXp,
                 intelligenceTotalXp       = stats.intelligence.totalXp,
-                effectiveStrength         = (PlayerStats.StatsToFlat(stats.strength.tier) + bonusStr) * (1f + multStr),
-                effectiveDexterity        = (PlayerStats.StatsToFlat(stats.dexterity.tier) + bonusDex) * (1f + multDex),
-                effectiveIntelligence     = (PlayerStats.StatsToFlat(stats.intelligence.tier) + bonusInt) * (1f + multInt),
+                effectiveStrength         = effStr,
+                effectiveDexterity        = effDex,
+                effectiveIntelligence     = effInt,
                 currentHp                 = currentHp,
                 maxHp                     = maxHp,
             };
@@ -592,7 +704,7 @@ namespace ProjectC.Stats
                     {
                         try
                         {
-                            var d = _world.BuildSaveData(cid);
+                            var d = BuildFullSaveData(cid);
                             if (d != null) _repo.Save(cid, d);
                         }
                         catch { /* silent on periodic; main flow catches errors */ }
@@ -622,13 +734,74 @@ namespace ProjectC.Stats
                 {
                     // Обновить lastPos чтобы при disembark не было гигантского delta
                     _lastWalkPosPerPlayer[clientId] = netPlayer.transform.position;
+                    _lastWalkPlatformPerPlayer.Remove(clientId);
+                    _lastWalkPlatformLocalPosPerPlayer.Remove(clientId);
                     continue;
                 }
 
                 Vector3 currentPos = netPlayer.transform.position;
+                Transform riddenPlatform = ResolveRiddenPlatform(netPlayer, currentPos);
+
+                // Если персонаж в свободном падении / воздухе вне платформы — это не пеший шаг.
+                if (riddenPlatform == null && netPlayer.DiagnosticControllerEnabled && !netPlayer.DiagnosticIsGrounded)
+                {
+                    _lastWalkPosPerPlayer[clientId] = currentPos;
+                    _lastWalkPlatformPerPlayer.Remove(clientId);
+                    _lastWalkPlatformLocalPosPerPlayer.Remove(clientId);
+                    continue;
+                }
+
+                // Если персонаж стоит на движущейся платформе (паром ParomTrolley, палуба корабля и т.д.) —
+                // считаем ТОЛЬКО его собственное горизонтальное перемещение относительно платформы!
+                if (riddenPlatform != null)
+                {
+                    Vector3 localPos = riddenPlatform.InverseTransformPoint(currentPos);
+                    if (_lastWalkPlatformPerPlayer.TryGetValue(clientId, out var prevPlat) &&
+                        prevPlat == riddenPlatform &&
+                        _lastWalkPlatformLocalPosPerPlayer.TryGetValue(clientId, out var prevLocalPos))
+                    {
+                        // На локальном владельце: если клавиши движения не нажаты, стояние на пароме не даёт Walk XP.
+                        bool hasOwnStep = !netPlayer.IsOwner || netPlayer.HasLocomotionInput;
+                        if (hasOwnStep)
+                        {
+                            float localDx = localPos.x - prevLocalPos.x;
+                            float localDz = localPos.z - prevLocalPos.z;
+                            float localDistXZ = Mathf.Sqrt(localDx * localDx + localDz * localDz);
+                            float maxOwnStep = Mathf.Max(0.35f, netPlayer.BaseRunSpeed * netPlayer.GetDexterityMoveSpeedMultiplier() * Time.fixedDeltaTime * 1.5f);
+                            if (localDistXZ > 0.01f && localDistXZ <= maxOwnStep)
+                            {
+                                AccumulateWalkedXp(clientId, localDistXZ);
+                            }
+                        }
+                    }
+
+                    _lastWalkPlatformPerPlayer[clientId] = riddenPlatform;
+                    _lastWalkPlatformLocalPosPerPlayer[clientId] = localPos;
+                    _lastWalkPosPerPlayer[clientId] = currentPos;
+                    continue;
+                }
+
+                // Переход с платформы на обычную землю — сбрасываем привязку без ложного скачка
+                if (_lastWalkPlatformPerPlayer.Remove(clientId))
+                {
+                    _lastWalkPlatformLocalPosPerPlayer.Remove(clientId);
+                    _lastWalkPosPerPlayer[clientId] = currentPos;
+                    continue;
+                }
+
+                // На обычной земле: если локальный владелец не жмёт движение (например, инерция ветра), не считаем как шаг
+                if (netPlayer.IsOwner && !netPlayer.HasLocomotionInput)
+                {
+                    _lastWalkPosPerPlayer[clientId] = currentPos;
+                    continue;
+                }
+
                 if (_lastWalkPosPerPlayer.TryGetValue(clientId, out var lastPos))
                 {
-                    float dist = Vector3.Distance(currentPos, lastPos);
+                    // Учитываем только горизонтальную дистанцию XZ (падение/подъём по Y — не бег)
+                    float dx = currentPos.x - lastPos.x;
+                    float dz = currentPos.z - lastPos.z;
+                    float dist = Mathf.Sqrt(dx * dx + dz * dz);
                     if (dist > 0.01f && dist < MaxWalkDeltaPerFixedUpdate)  // SESSION 1 fix: clamp teleport
                     {
                         AccumulateWalkedXp(clientId, dist);
@@ -644,6 +817,39 @@ namespace ProjectC.Stats
             }
         }
 
+        /// <summary>
+        /// Определяет Transform движущейся платформы под ногами игрока (паром, корабль).
+        /// </summary>
+        private static Transform ResolveRiddenPlatform(NetworkPlayer netPlayer, Vector3 playerPos)
+        {
+            if (netPlayer == null) return null;
+            if (netPlayer.CurrentPlatform != null) return netPlayer.CurrentPlatform;
+
+            // Fallback для remote-клиента на сервере: проверяем активные паромы
+            var routes = ProjectC.World.Parom.ParomRoute.Active;
+            if (routes != null)
+            {
+                for (int i = 0; i < routes.Count; i++)
+                {
+                    var r = routes[i];
+                    if (r == null || r.TrolleyTransform == null) continue;
+                    Vector3 diff = playerPos - r.TrolleyTransform.position;
+                    if (Mathf.Abs(diff.y) <= 6f && (diff.x * diff.x + diff.z * diff.z) <= 100f)
+                        return r.TrolleyTransform;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Сдвиг опорной позиции ходьбы при Floating Origin rebase.
+        /// </summary>
+        public void NotifyOriginShifted(ulong clientId, Vector3 translation)
+        {
+            if (_lastWalkPosPerPlayer.TryGetValue(clientId, out var pos))
+                _lastWalkPosPerPlayer[clientId] = pos + translation;
+        }
+
         private void AccumulateWalkedXp(ulong clientId, float deltaDistance)
         {
             // Q1.5: total walked distance
@@ -656,11 +862,15 @@ namespace ProjectC.Stats
 
             if (!_walkDistanceBuffer.TryGetValue(clientId, out var buffer)) buffer = 0f;
             buffer += deltaDistance;
-            if (buffer >= (_debugConfig != null ? _debugConfig.WalkDistanceXpThreshold : 1f))
+            float threshold = _debugConfig != null && _debugConfig.WalkDistanceXpThreshold > 0.01f
+                ? _debugConfig.WalkDistanceXpThreshold
+                : 1f;
+            if (buffer >= threshold)
             {
-                float overshoot = buffer - (_debugConfig != null ? _debugConfig.WalkDistanceXpThreshold : 1f);
-                float xp = _expConfig != null ? _expConfig.GetBaseXp(XpSource.Walk) : 0f * (buffer / (_debugConfig != null ? _debugConfig.WalkDistanceXpThreshold : 1f));
-                var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Walk) : StatType.Intelligence;
+                float overshoot = buffer % threshold;
+                float earnedUnits = (buffer - overshoot) / threshold;
+                float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Walk) : 1f) * earnedUnits;
+                var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Walk) : StatType.Dexterity;
                 ApplyXp(clientId, stat, xp, $"Walk +{buffer:F2}m");
                 _walkDistanceBuffer[clientId] = overshoot;
             }
@@ -709,14 +919,49 @@ namespace ProjectC.Stats
         public int ComputeMaxHp(ulong clientId)
         {
             if (_world == null) return 0;
-            var stats = _world.GetOrCreateStats(clientId);
-            int strFlat = PlayerStats.StatsToFlat(stats.strength.tier);
+            GetEffectiveStats(clientId, out float effStr, out _, out _);
+            int strFlat = Mathf.RoundToInt(effStr);
 
             if (_healthConfig != null)
                 return _healthConfig.ComputeMaxHp(strFlat);
 
             // Fallback defaults (если HealthConfig не загружен)
             return Mathf.Max(1, Mathf.RoundToInt(100f + strFlat * 10f));
+        }
+
+        private CharacterSaveData BuildFullSaveData(ulong clientId)
+        {
+            if (_world == null) return null;
+            var data = _world.BuildSaveData(clientId);
+            if (data != null && data.stats != null)
+            {
+                if (_uniqueDialogEvents.TryGetValue(clientId, out var set) && set.Count > 0)
+                {
+                    var arr = new string[set.Count];
+                    set.CopyTo(arr);
+                    data.stats.uniqueDialogEvents = arr;
+                }
+                else
+                {
+                    data.stats.uniqueDialogEvents = Array.Empty<string>();
+                }
+                data.stats.totalWalkedDistance = GetTotalWalkedDistance(clientId);
+                data.stats.totalPilotedDistance = GetTotalPilotedDistance(clientId);
+            }
+            return data;
+        }
+
+        private void RestoreExtraStatsData(ulong clientId, CharacterSaveData data)
+        {
+            if (data?.stats == null) return;
+            if (data.stats.uniqueDialogEvents != null && data.stats.uniqueDialogEvents.Length > 0)
+            {
+                _uniqueDialogEvents[clientId] = new HashSet<string>(data.stats.uniqueDialogEvents);
+            }
+            if (data.stats.totalWalkedDistance > 0f)
+                _totalWalkedDistance[clientId] = data.stats.totalWalkedDistance;
+            if (data.stats.totalPilotedDistance > 0f)
+                _totalPilotedDistance[clientId] = data.stats.totalPilotedDistance;
         }
 
         /// <summary>
@@ -730,7 +975,7 @@ namespace ProjectC.Stats
                 Debug.LogWarning($"[StatsServer.SaveCharacter] client={clientId} SKIP: _repo={_repo != null} _world={_world != null}");
                 return;
             }
-            var data = _world.BuildSaveData(clientId);
+            var data = BuildFullSaveData(clientId);
             Debug.Log($"[StatsServer.SaveCharacter] client={clientId} saving... skillsCount={data?.skills?.learnedSkillIds?.Length ?? 0}");
             _repo.Save(clientId, data);
             Debug.Log($"[StatsServer.SaveCharacter] client={clientId} SAVED to {_repo.GetSavePath(clientId)}");
@@ -742,6 +987,8 @@ namespace ProjectC.Stats
             if (_world == null) return;
             _world.RemovePlayer(clientId);
             _lastWalkPosPerPlayer.Remove(clientId);
+            _lastWalkPlatformPerPlayer.Remove(clientId);
+            _lastWalkPlatformLocalPosPerPlayer.Remove(clientId);
             _walkDistanceBuffer.Remove(clientId);
             _pilotDistanceBuffer.Remove(clientId);
             _totalWalkedDistance.Remove(clientId);

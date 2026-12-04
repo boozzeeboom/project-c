@@ -20,7 +20,7 @@ MonoBehaviour:
     TopY: 2200
     DensityMultiplier: 10
     CoverageThreshold: 0.1
-    DayRampTop: {r: 1, g: 0.99, b: 0.96, a: 1}
+    DayRampTop: {r: 0.7264151, g: 0.7264151, b: 0.7264151, a: 1}
     DayRampMid: {r: 0.7, g: 0.78, b: 0.92, a: 1}
     DayRampBot: {r: 0.28, g: 0.35, b: 0.55, a: 1}
     SunsetRampTop: {r: 1, g: 0.9, b: 0.78, a: 1}
@@ -31,7 +31,7 @@ MonoBehaviour:
     TopY: 2500
     DensityMultiplier: 5.28
     CoverageThreshold: 0.179
-    DayRampTop: {r: 1, g: 0.99, b: 0.97, a: 1}
+    DayRampTop: {r: 0.8207547, g: 0.8207547, b: 0.8207547, a: 1}
     DayRampMid: {r: 0.72, g: 0.8, b: 0.94, a: 1}
     DayRampBot: {r: 0.34, g: 0.42, b: 0.64, a: 1}
     SunsetRampTop: {r: 1, g: 0.92, b: 0.82, a: 1}
@@ -42,9 +42,9 @@ MonoBehaviour:
     TopY: 4500
     DensityMultiplier: 0.87
     CoverageThreshold: 0.498
-    DayRampTop: {r: 1, g: 0.98, b: 0.95, a: 1}
-    DayRampMid: {r: 0.7, g: 0.78, b: 0.94, a: 1}
-    DayRampBot: {r: 0.4, g: 0.48, b: 0.72, a: 1}
+    DayRampTop: {r: 1, g: 1, b: 1, a: 1}
+    DayRampMid: {r: 0.69803923, g: 0.8267312, b: 0.9411765, a: 1}
+    DayRampBot: {r: 0.4, g: 0.5458621, b: 0.72156864, a: 1}
     SunsetRampTop: {r: 1, g: 0.94, b: 0.86, a: 1}
     SunsetRampMid: {r: 0.98, g: 0.75, b: 0.6, a: 1}
     SunsetRampBot: {r: 0.55, g: 0.4, b: 0.5, a: 1}
@@ -71,11 +71,11 @@ MonoBehaviour:
   LayerNoiseMask: 0
   DebugDensityScale: 0.05
   CloudLightingV4: 1
-  LightingV4Strength: 0.7
+  LightingV4Strength: 0.641
   CloudShapeV4: 1
-  ShapeV4Strength: 0.212
+  ShapeV4Strength: 0.427
   CloudDetailV4: 1
-  DetailV4Strength: 1
+  DetailV4Strength: 0.639
   CloudStableV4: 1
   StableV4Strength: 1
   HalfResRender: 1
@@ -90,7 +90,7 @@ MonoBehaviour:
   ShadowMapResolution: 512
   ShadowAreaSize: 8192
   ShadowMarchSteps: 24
-  ShadowV4Strength: 0.65
+  ShadowV4Strength: 0.481
   WindSpeedMultiplier: 0.01
   DebugDensityDirect: 0
   DebugLayerMask: 0

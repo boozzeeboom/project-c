@@ -180,6 +180,12 @@ namespace ProjectC.Rendering
         [Tooltip("Ссылка на hidden shader (обязательна для inclusion в билд). Fallback: Shader.Find.")]
         [SerializeField] private Shader _cloudsShader;
 
+        /// <summary>
+        /// T-EDITOR-SCENEVIEW-COMFORT: рисовать облака в Scene view редактора.
+        /// В билде и в Play Mode флаг не используется — облака всегда включены.
+        /// </summary>
+        public static bool SceneViewCloudsEnabled = true;
+
         [System.NonSerialized] private Material _runtimeMaterial;
         [System.NonSerialized] private Material _materialSource;
         private VolumetricCloudsPass _pass;
@@ -704,6 +710,13 @@ namespace ProjectC.Rendering
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
+            var cameraData = frameData.Get<UniversalCameraData>();
+#if UNITY_EDITOR
+            // Облака закрывают мир при редактировании сцены: Scene view их не рисует,
+            // пока комфорт-режим включён. На игру и билд не влияет.
+            if (!Application.isPlaying && cameraData.cameraType == CameraType.SceneView && !Clouds.SceneViewCloudsEnabled)
+                return;
+#endif
             var resources = frameData.Get<UniversalResourceData>();
             var colorTarget = resources.activeColorTexture;
             if (!colorTarget.IsValid()) return;
@@ -716,7 +729,6 @@ namespace ProjectC.Rendering
                 return;
             }
 
-            var cameraData = frameData.Get<UniversalCameraData>();
             var camera = cameraData.camera;
             var descriptor = cameraData.cameraTargetDescriptor;
             int width = Mathf.Max(1, descriptor.width), height = Mathf.Max(1, descriptor.height);

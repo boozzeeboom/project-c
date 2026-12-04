@@ -65,16 +65,19 @@ namespace ProjectC.EditorTools.SceneViewTools
         private static void ApplyAll()
         {
             bool enabled = Enabled;
+            ProjectC.Rendering.VolumetricCloudsRenderFeature.SceneViewCloudsEnabled = !enabled;
             foreach (SceneView view in SceneView.sceneViews)
             {
                 if (view != null) ApplyTo(view, enabled);
             }
+            SceneView.RepaintAll();
         }
 
         private static void ApplyTo(SceneView view, bool enabled)
         {
             // В комфорт-режиме всё выключено; при выключении возвращаем стандартную отрисовку.
             bool show = !enabled;
+            ProjectC.Rendering.VolumetricCloudsRenderFeature.SceneViewCloudsEnabled = show;
             SceneView.SceneViewState state = view.sceneViewState;
             bool changed = false;
 

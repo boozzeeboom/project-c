@@ -153,7 +153,19 @@ namespace ProjectC.Trade.Network
             var r = TradeWorld.Instance.TryBuy(clientId, locationId, itemId, quantity);
             var dto = BuildTradeResultDto(r, TradeOp.Buy, locationId, itemId, quantity, 0, clientId);
             SendTradeResultToOwner(clientId, dto);
-            if (r.IsSuccess) SendSnapshotToClient(clientId, zone);
+            if (r.IsSuccess)
+            {
+                SendSnapshotToClient(clientId, zone);
+                ProjectC.Core.WorldEventBus.Publish(new ProjectC.Core.MarketTradedEvent
+                {
+                    PlayerId = clientId,
+                    Op = "buy",
+                    ItemId = 0,
+                    Quantity = quantity,
+                    NewCredits = Mathf.RoundToInt(dto.newCredits),
+                    TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                });
+            }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -169,7 +181,19 @@ namespace ProjectC.Trade.Network
             var r = TradeWorld.Instance.TrySell(clientId, locationId, itemId, quantity);
             var dto = BuildTradeResultDto(r, TradeOp.Sell, locationId, itemId, quantity, 0, clientId);
             SendTradeResultToOwner(clientId, dto);
-            if (r.IsSuccess) SendSnapshotToClient(clientId, zone);
+            if (r.IsSuccess)
+            {
+                SendSnapshotToClient(clientId, zone);
+                ProjectC.Core.WorldEventBus.Publish(new ProjectC.Core.MarketTradedEvent
+                {
+                    PlayerId = clientId,
+                    Op = "sell",
+                    ItemId = 0,
+                    Quantity = quantity,
+                    NewCredits = Mathf.RoundToInt(dto.newCredits),
+                    TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                });
+            }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

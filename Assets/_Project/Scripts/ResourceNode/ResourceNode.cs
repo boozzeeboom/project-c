@@ -89,6 +89,7 @@ namespace ProjectC.ResourceNode
         private int _currentHarvests;              // сколько осталось до истощения
         private ulong _currentGathererClientId;    // кто сейчас собирает (0 = nobody)
         private float _gatherStartServerTime;      // server-time начала сбора
+        private float _effectiveGatherSeconds;     // длительность сбора с учётом STR игрока
         private float _cooldownEndServerTime;      // server-time окончания cooldown
 
         // Кэш сколько собрано всего (для ID в UI "Собрано N").
@@ -281,6 +282,14 @@ namespace ProjectC.ResourceNode
 
             _currentGathererClientId = clientId;
             _gatherStartServerTime = serverTime;
+
+            // Сила (STR) ускоряет физическую добычу ресурсов: +4% скорости за каждый тир STR сверх базовых 10
+            float effStr = ProjectC.Stats.StatsServer.Instance != null
+                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Strength)
+                : 10f;
+            float strSpeedMult = 1f + Mathf.Clamp((effStr - 10f) * 0.008f, 0f, 1.0f);
+            _effectiveGatherSeconds = Mathf.Max(0.4f, _config.GatherSeconds / strSpeedMult);
+
             _replicatedState.Value = ResourceNodeState.Occupied;
 
             return true;
@@ -297,11 +306,12 @@ namespace ProjectC.ResourceNode
                 return GatherTickResult.Interrupted("ResourceNode: _config == null");
             }
 
+            float requiredSeconds = _effectiveGatherSeconds > 0.1f ? _effectiveGatherSeconds : _config.GatherSeconds;
             float elapsed = serverTime - _gatherStartServerTime;
-            if (elapsed < _config.GatherSeconds)
+            if (elapsed < requiredSeconds)
             {
                 // InProgress
-                return GatherTickResult.InProgress(elapsed / _config.GatherSeconds);
+                return GatherTickResult.InProgress(elapsed / requiredSeconds);
             }
 
             // Время вышло — завершаем сбор

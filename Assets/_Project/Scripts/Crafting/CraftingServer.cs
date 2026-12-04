@@ -292,8 +292,19 @@ namespace ProjectC.Crafting
             }
 
             float startTime = NetworkManager != null ? (float)NetworkManager.ServerTime.Time : Time.realtimeSinceStartup;
-            // B5: используем CraftSpeedMultiplier из конфига станции
+            // B5: используем CraftSpeedMultiplier станции + бонус от Интеллекта (INT) и Processor-имплантов игрока
             float speedMult = Mathf.Max(0.1f, csComponent != null && csComponent.Config != null ? csComponent.Config.CraftSpeedMultiplier : 1f);
+            float effInt = ProjectC.Stats.StatsServer.Instance != null
+                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Intelligence)
+                : 10f;
+            float intCraftBonus = Mathf.Clamp((effInt - 10f) * 0.01f, 0f, 1.0f); // +5% скорости за каждый тир INT
+            float moduleCraftBonus = 0f;
+            if (ProjectC.Equipment.EquipmentWorld.Instance != null)
+            {
+                ProjectC.Equipment.EquipmentWorld.Instance.GetModuleEffectBonuses(
+                    clientId, out _, out moduleCraftBonus, out _);
+            }
+            speedMult *= (1f + intCraftBonus + Mathf.Max(0f, moduleCraftBonus));
             float duration = Mathf.Max(0.5f, recipe.CraftSeconds / speedMult);
 
             // B4+B3 done above via csComponent; reuse it (no double GetComponent)

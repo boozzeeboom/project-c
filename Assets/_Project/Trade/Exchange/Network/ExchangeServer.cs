@@ -156,6 +156,14 @@ namespace ProjectC.Trade.Network
                     var wh = TradeWorld.Instance.GetOrLoadWarehouse(clientId, locationId);
                     TradeWorld.Instance.Repository.SetWarehouse(
                         clientId, locationId, wh.SaveToList());
+                    ProjectC.Core.WorldEventBus.Publish(new ProjectC.Core.ExchangeCompletedEvent
+                    {
+                        PlayerId = clientId,
+                        Op = "pack",
+                        ItemId = inventoryItemId,
+                        Quantity = Mathf.Max(1, Mathf.Abs(result.WarehouseDelta)),
+                        TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                    });
                 }
 
                 if (ProjectC.Items.Network.InventoryServer.Instance != null)
@@ -216,6 +224,14 @@ namespace ProjectC.Trade.Network
                     var wh = TradeWorld.Instance.GetOrLoadWarehouse(clientId, locationId);
                     TradeWorld.Instance.Repository.SetWarehouse(
                         clientId, locationId, wh.SaveToList());
+                    ProjectC.Core.WorldEventBus.Publish(new ProjectC.Core.ExchangeCompletedEvent
+                    {
+                        PlayerId = clientId,
+                        Op = "unpack",
+                        ItemId = 0,
+                        Quantity = Mathf.Max(1, countToRemove),
+                        TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                    });
                 }
 
                 if (ProjectC.Items.Network.InventoryServer.Instance != null)

@@ -215,6 +215,56 @@ namespace ProjectC.Quests
         }
 
         /// <summary>
+        /// Вычисляет торговые и дипломатические модификаторы игрока от эффективного Интеллекта (INT)
+        /// и изученных социальных навыков (social_basic_talk, social_barter, social_persuasion, social_leadership).
+        /// </summary>
+        public static void GetPlayerSocialTradeModifiers(
+            ulong clientId,
+            out float buyPriceFactor,
+            out float sellPriceBonusFactor,
+            out float reputationGainMultiplier)
+        {
+            float effInt = ProjectC.Stats.StatsServer.Instance != null
+                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Intelligence)
+                : 10f;
+
+            // Каждый тир INT (+5 ед. сверх 10) даёт 1% скидки на покупку, +1% к цене продажи и +2% к росту отношения
+            float intSteps = Mathf.Max(0f, (effInt - 10f) / 5f);
+            float buyDiscount = Mathf.Clamp(intSteps * 0.01f, 0f, 0.15f);
+            float sellBonus = Mathf.Clamp(intSteps * 0.01f, 0f, 0.15f);
+            float repBonus = Mathf.Clamp(intSteps * 0.02f, 0f, 0.30f);
+
+            var sw = ProjectC.Skills.SkillsWorld.Instance;
+            if (sw != null)
+            {
+                if (sw.HasLearnedSkill(clientId, "social_basic_talk"))
+                {
+                    repBonus += 0.10f;
+                }
+                if (sw.HasLearnedSkill(clientId, "social_barter"))
+                {
+                    buyDiscount += 0.05f;
+                    sellBonus += 0.05f;
+                }
+                if (sw.HasLearnedSkill(clientId, "social_persuasion"))
+                {
+                    buyDiscount += 0.02f;
+                    repBonus += 0.25f;
+                }
+                if (sw.HasLearnedSkill(clientId, "social_leadership"))
+                {
+                    buyDiscount += 0.03f;
+                    sellBonus += 0.03f;
+                    repBonus += 0.20f;
+                }
+            }
+
+            buyPriceFactor = Mathf.Clamp(1f - buyDiscount, 0.70f, 1f);
+            sellPriceBonusFactor = 1f + Mathf.Clamp(sellBonus, 0f, 0.30f);
+            reputationGainMultiplier = 1f + repBonus;
+        }
+
+        /// <summary>
         /// T-MERCH01: Начислить репутацию с NPC и его фракцией за полученные от игрока кредиты:
         /// скорость +0.1 за каждые 100 CR (= 0.001 за 1 CR).
         /// Дробная часть хранится в серверной памяти (и сохраняется в JSON), а при накоплении >= 1.0
@@ -230,7 +280,8 @@ namespace ProjectC.Quests
                 return (0f, GetNpcAttitudeExact(clientId, id), GetReputationExact(clientId, fw));
             }
 
-            float gain = MerchantPriceResolver.CalculateReputationGain(creditsReceivedFromPlayer);
+            GetPlayerSocialTradeModifiers(clientId, out _, out _, out float repGainMult);
+            float gain = MerchantPriceResolver.CalculateReputationGain(creditsReceivedFromPlayer) * repGainMult;
             string npcId = npc.npcId;
             int factionWireId = npc.EffectiveFactionWireId;
 
@@ -360,9 +411,10 @@ namespace ProjectC.Quests
 
             var table = npc.merchantTable;
             bool isTestAll = npc.sellAllItemsForTesting;
-            float priceMult = table != null ? table.priceMultiplier : 1.0f;
+            GetPlayerSocialTradeModifiers(clientId, out float socialBuyFactor, out float socialSellFactor, out _);
+            float priceMult = (table != null ? table.priceMultiplier : 1.0f) * socialBuyFactor;
             bool allowSell = isTestAll ? npc.allowPlayerSellInTestMode : (table != null ? table.allowPlayerSellToNpc : npc.allowPlayerSellInTestMode);
-            float sellBackMult = table != null ? table.sellBackPriceMultiplier : 0.5f;
+            float sellBackMult = Mathf.Clamp((table != null ? table.sellBackPriceMultiplier : 0.5f) * socialSellFactor, 0.05f, 0.90f);
             bool enableDiscount = table != null ? table.enableReputationDiscount : true;
             float maxDisc = table != null ? table.EffectiveMaxDiscountRatio : MerchantPriceResolver.DefaultMaxDiscountRatio;
             float maxMarkup = table != null ? table.maxReputationMarkupRatio : MerchantPriceResolver.DefaultMaxMarkupRatio;
@@ -378,7 +430,7 @@ namespace ProjectC.Quests
                 exactAtt, exactRep, enableRefusal, refuseAtt, refuseFac, refuseScore);
             float standingScore = MerchantPriceResolver.CalculateStandingScore(exactAtt, exactRep);
 
-            float attFactor = MerchantPriceResolver.CalculateAttitudePriceFactor(exactAtt, exactRep, enableDiscount, maxDisc, maxMarkup);
+            float attFactor = MerchantPriceResolver.CalculateAttitudePriceFactor(exactAtt, exactRep, enableDiscount, maxDisc, maxMarkup) * socialBuyFactor;
             int discountPct = Mathf.RoundToInt((attFactor - 1f) * 100f);
 
             string shopTitle = (table != null && !string.IsNullOrEmpty(table.shopTitle))
@@ -596,7 +648,8 @@ namespace ProjectC.Quests
 
             var table = npc.merchantTable;
             bool isTestAll = npc.sellAllItemsForTesting;
-            float priceMult = table != null ? table.priceMultiplier : 1.0f;
+            GetPlayerSocialTradeModifiers(clientId, out float socialBuyFactor, out _, out _);
+            float priceMult = (table != null ? table.priceMultiplier : 1.0f) * socialBuyFactor;
             bool enableDiscount = table != null ? table.enableReputationDiscount : true;
             float maxDisc = table != null ? table.EffectiveMaxDiscountRatio : MerchantPriceResolver.DefaultMaxDiscountRatio;
             float maxMarkup = table != null ? table.maxReputationMarkupRatio : MerchantPriceResolver.DefaultMaxMarkupRatio;
@@ -753,8 +806,9 @@ namespace ProjectC.Quests
                 return FailMerchant(MerchantTradeResultCode.ItemNotOwned, false, npc.npcId, itemId, quantity,
                     $"В рюкзаке только {owned} шт.");
 
-            float priceMult = table != null ? table.priceMultiplier : 1.0f;
-            float sellBackMult = table != null ? table.sellBackPriceMultiplier : 0.5f;
+            GetPlayerSocialTradeModifiers(clientId, out float socialBuyFactor, out float socialSellFactor, out _);
+            float priceMult = (table != null ? table.priceMultiplier : 1.0f) * socialBuyFactor;
+            float sellBackMult = Mathf.Clamp((table != null ? table.sellBackPriceMultiplier : 0.5f) * socialSellFactor, 0.05f, 0.90f);
             bool enableDiscount = table != null ? table.enableReputationDiscount : true;
             float maxDisc = table != null ? table.EffectiveMaxDiscountRatio : MerchantPriceResolver.DefaultMaxDiscountRatio;
             float maxMarkup = table != null ? table.maxReputationMarkupRatio : MerchantPriceResolver.DefaultMaxMarkupRatio;
@@ -855,7 +909,8 @@ namespace ProjectC.Quests
                 return (0f, GetNpcAttitudeExact(clientId, id), GetReputationExact(clientId, fw));
             }
 
-            float gain = BlacksmithUpgradeEngine.CalculateReputationGain(creditsSpentByPlayer);
+            GetPlayerSocialTradeModifiers(clientId, out _, out _, out float repGainMult);
+            float gain = BlacksmithUpgradeEngine.CalculateReputationGain(creditsSpentByPlayer) * repGainMult;
             string npcId = npc.npcId;
             int factionWireId = npc.EffectiveFactionWireId;
 
@@ -1549,6 +1604,13 @@ namespace ProjectC.Quests
                         }
                     }
                     existing.EnsureObjectiveProgress(def.GetStage(existing.currentStageId));
+                    SavePlayer(clientId); // T-Q18
+                    WorldEventBus.Publish(new QuestAcceptedEvent
+                    {
+                        PlayerId = clientId,
+                        QuestId = questId,
+                        TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                    });
                     return Ok("Accepted", questId);
                 }
             }
@@ -1593,6 +1655,12 @@ namespace ProjectC.Quests
 
             if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] TryAccept: client={clientId} quest={questId} fromNpc={fromNpcId} → Active");
             SavePlayer(clientId); // T-Q18
+            WorldEventBus.Publish(new QuestAcceptedEvent
+            {
+                PlayerId = clientId,
+                QuestId = questId,
+                TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            });
             return Ok("Accepted", questId);
         }
 
@@ -1683,6 +1751,12 @@ namespace ProjectC.Quests
 
             if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] TryTurnIn: client={clientId} quest={questId} toNpc={toNpcId} → TurnedIn");
             SavePlayer(clientId); // T-Q18
+            WorldEventBus.Publish(new QuestCompletedEvent
+            {
+                PlayerId = clientId,
+                QuestId = questId,
+                TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            });
             return Ok("Turned in", questId);
         }
 

@@ -590,6 +590,17 @@ namespace ProjectC.Quests
                     BroadcastKnowledgeChange(clientId);
             }
 
+            // Публикуем посещение стартовой ноды диалога (чтобы разговор с жителями, торговцами,
+            // кузнецами и капитанами по E начислял уникальный INT XP через StatsServer.OnDialogVisited).
+            WorldEventBus.Publish(new DialogVisitedEvent
+            {
+                PlayerId = clientId,
+                TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                TreeId = tree.treeId ?? "",
+                NodeId = session.currentNodeId ?? "greeting",
+                NpcId = npcId
+            });
+
             DialogStepDto step;
             using (TalkBuildStepMarker.Auto())
                 step = BuildDialogStep(tree, session.currentNodeId, clientId);
@@ -680,16 +691,6 @@ namespace ProjectC.Quests
                 NpcId = talkingToNpcId
             });
 
-            // SESSION 1 refactor: прямой вызов StatsServer INT XP (не полагаемся на WorldEventBus).
-            try {
-                var ss = StatsServer.Instance;
-                if (ss != null) {
-                    ss.ApplyXp(clientId, StatType.Intelligence, 1.0f, $"Dialog {talkingToNpcId}/{currentNodeId}");
-                }
-            } catch (System.Exception ex) {
-                if (debugMode) Debug.LogWarning("[QuestServer] Dialog XP grant failed: " + ex.Message);
-            }
-
             // Advance to target node
             var nextNode = session.tree.GetNode(edge.targetNodeId);
             if (nextNode == null)
@@ -701,6 +702,17 @@ namespace ProjectC.Quests
                 return;
             }
             session.currentNodeId = nextNode.nodeId;
+
+            // Публикуем посещение новой целевой ноды диалога (для уникального INT XP за новую ветку разговора)
+            WorldEventBus.Publish(new DialogVisitedEvent
+            {
+                PlayerId = clientId,
+                TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                TreeId = dialogTreeId,
+                NodeId = nextNode.nodeId,
+                NpcId = talkingToNpcId
+            });
+
             // M11 fix: fire onEnterActions of the target node (reputation, attitude, complete objective, etc.)
             if (nextNode.onEnterActions != null)
             {
@@ -810,6 +822,15 @@ namespace ProjectC.Quests
             var result = QuestWorld.Instance.TryMerchantBuy(clientId, npc, itemId, quantity);
             if (result.IsSuccess)
             {
+                WorldEventBus.Publish(new MarketTradedEvent
+                {
+                    PlayerId = clientId,
+                    Op = "buy",
+                    ItemId = itemId,
+                    Quantity = quantity,
+                    NewCredits = Mathf.RoundToInt(result.newCredits),
+                    TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                });
                 if (ProjectC.Items.Network.InventoryServer.Instance != null)
                     ProjectC.Items.Network.InventoryServer.Instance.PushSnapshot(clientId);
                 if (ProjectC.Trade.Network.ContractServer.Instance != null)
@@ -878,6 +899,15 @@ namespace ProjectC.Quests
             var result = QuestWorld.Instance.TryMerchantSell(clientId, npc, itemId, quantity);
             if (result.IsSuccess)
             {
+                WorldEventBus.Publish(new MarketTradedEvent
+                {
+                    PlayerId = clientId,
+                    Op = "sell",
+                    ItemId = itemId,
+                    Quantity = quantity,
+                    NewCredits = Mathf.RoundToInt(result.newCredits),
+                    TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                });
                 if (ProjectC.Items.Network.InventoryServer.Instance != null)
                     ProjectC.Items.Network.InventoryServer.Instance.PushSnapshot(clientId);
                 if (ProjectC.Trade.Network.ContractServer.Instance != null)
@@ -965,6 +995,15 @@ namespace ProjectC.Quests
             var result = QuestWorld.Instance.TryBlacksmithUpgrade(clientId, npc, targetItemId, tier, mode);
             if (result.IsSuccess)
             {
+                WorldEventBus.Publish(new CraftingCompletedEvent
+                {
+                    PlayerId = clientId,
+                    StationNetId = 0,
+                    RecipeId = $"blacksmith_{npcId}_{targetItemId}_{targetTierByte}",
+                    ResultItemName = result.message ?? "",
+                    Quantity = 1,
+                    TimestampUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+                });
                 if (ProjectC.Items.Network.InventoryServer.Instance != null)
                     ProjectC.Items.Network.InventoryServer.Instance.PushSnapshot(clientId);
                 if (ProjectC.Trade.Network.ContractServer.Instance != null)

@@ -769,26 +769,37 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                         float heightAO = lerp(0.55, 1.0, saturate(layerStyle.a));
                         // T-CLOUD55: собственный вертикальный градиент массы.
                         // Без него ramp почти белый и облако читается пятном.
-                        float3 albedo = cloudColor * lerp(0.72, 1.0, saturate(layerStyle.a));
-                        float3 ambient = albedo * skyTint * (0.12 * surfaceAO * heightAO);
+                        float3 albedo = cloudColor * lerp(0.62, 1.0, saturate(layerStyle.a));
+                        float3 ambient = albedo * skyTint * (0.10 * surfaceAO * heightAO);
+                        // Тёплый прямой свет против прохладной тени — это и даёт
+                        // цветовой градиент, а не только яркостный.
+                        float3 sunTint = lerp(float3(1.0, 0.72, 0.52),
+                            float3(1.0, 0.97, 0.92), saturate(_SunDirection.y * 2.0));
 
                         float ms = MultiScatterApprox(sunVisibility, 0.5);
                         float3 rim = cloudColor * (silver * sunVisibility * (1.0 - accumulated.a));
-                        float3 lighting = (albedo * hg * ms * sunVisibility * shadowFactor + ambient + rim) * _CloudColorIntensity;
+                        float3 lighting = (albedo * sunTint * hg * ms * sunVisibility * shadowFactor + ambient + rim) * _CloudColorIntensity;
 
                         if (_CloudLightingV4Strength > 0.001)
                         {
                             float halfVisibility = sqrt(max(sunVisibility, 1e-4));
-                            float beer = dot(phaseV4, float3(max(sunVisibility, 1e-4), halfVisibility, sqrt(halfVisibility)));
+                            // T-CLOUD55: три фазы складываются с весами 1 / 0.5 / 0.25.
+                            // Без деления на сумму весов пик втрое ярче нормы и при
+                            // ColorIntensity 5 выбивает облако в белый.
+                            float beer = dot(phaseV4, float3(max(sunVisibility, 1e-4), halfVisibility, sqrt(halfVisibility))) * (1.0 / 1.75);
 
                             float powderWeight = 0.6 * saturate(0.5 - 0.5 * cosTheta) + 0.2;
                             float extinctionPerKm = density * _LightAbsorption * 1000.0;
                             float powder = lerp(1.0, 1.0 - exp(-extinctionPerKm * 0.15), powderWeight);
 
                             float crease = CloudCreaseV4(density, layerStyle.a);
-                            float3 lightingV4 = (albedo * beer * powder * crease * shadowFactor + ambient + rim) * _CloudColorIntensity;
+                            float3 lightingV4 = (albedo * sunTint * beer * powder * crease * shadowFactor + ambient + rim) * _CloudColorIntensity;
                             lighting = lerp(lighting, lightingV4, _CloudLightingV4Strength);
                         }
+
+                        // T-CLOUD55: мягкий rolloff держит яркость ниже клиппинга,
+                        // иначе градиент съедается тональной компрессией URP.
+                        lighting /= 1.0 + lighting * 0.45;
 
                         float stepTransmittance = BeerLambert(density, stepSize, _LightAbsorption * _CloudOpacity);
                         float weight = (1.0 - accumulated.a) * (1.0 - stepTransmittance);

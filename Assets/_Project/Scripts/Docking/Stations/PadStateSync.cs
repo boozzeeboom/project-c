@@ -9,9 +9,12 @@
 // T : unmanaged, IEquatable<T> — INetworkSerializable struct не подходит.
 
 using System.Collections.Generic;
+using System.Text;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
+using ProjectC.Docking.Network;   // DockStationController
+using ProjectC.Docking.Zones;     // OuterCommZone
 
 namespace ProjectC.Docking.Stations
 {
@@ -120,8 +123,17 @@ namespace ProjectC.Docking.Stations
     [RequireComponent(typeof(NetworkObject))]
     public class PadStateSync : NetworkBehaviour
     {
+        [Header("Identity")]
+        [Tooltip("Короткий id станции для снапшота (≤29 байт UTF-8). Пусто — берётся " +
+                 "DockStationController.StationId, затем OuterCommZone.StationId, затем имя объекта.")]
+        [SerializeField] private string stationIdOverride = "";
+
         [Header("Debug")]
         [SerializeField] private bool debugMode = true;
+
+        // T-DOCK-14b: кеш id станции для снапшота.
+        private FixedString32Bytes _stationIdFixed;
+        private bool _stationIdResolved;
 
         /// <summary>Серверный кеш состояний падов.</summary>
         private readonly Dictionary<string, PadStateEntry> _serverState = new Dictionary<string, PadStateEntry>();
@@ -258,7 +270,7 @@ namespace ProjectC.Docking.Stations
 
             var snapshot = new PadStateSnapshot
             {
-                stationId = name,
+                stationId = ResolveStationId(),
                 padCount = _padOrder.Length
             };
 
@@ -269,6 +281,77 @@ namespace ProjectC.Docking.Stations
             }
 
             SyncStateClientRpc(snapshot);
+        }
+
+        /// <summary>
+        /// Id станции для снапшота. Раньше брался из имени GameObject, но имена ферм
+        /// после структуризации ("02_Ферма Примума 0_2" — 32 байта UTF-8) не влезают
+        /// в FixedString32Bytes (29 байт) и роняли BroadcastState с ArgumentException.
+        /// </summary>
+        private FixedString32Bytes ResolveStationId()
+        {
+            if (_stationIdResolved) return _stationIdFixed;
+            _stationIdResolved = true;
+
+            string id = stationIdOverride;
+            if (string.IsNullOrEmpty(id))
+            {
+                var station = GetComponent<DockStationController>();
+                if (station == null) station = GetComponentInParent<DockStationController>();
+                if (station != null) id = station.StationId;
+            }
+            if (string.IsNullOrEmpty(id))
+            {
+                var zone = GetComponent<OuterCommZone>();
+                if (zone != null) id = zone.StationId;
+            }
+            if (string.IsNullOrEmpty(id)) id = name;
+
+            _stationIdFixed = ToFixedString32(id);
+
+            if (debugMode && ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[PadStateSync:{name}] stationId='{_stationIdFixed}'");
+
+            return _stationIdFixed;
+        }
+
+        /// <summary>
+        /// Безопасная конвертация в FixedString32Bytes: длинное значение обрезается
+        /// по границе UTF-8 символа, а не бросает ArgumentException.
+        /// </summary>
+        private static FixedString32Bytes ToFixedString32(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return default;
+
+            int max = FixedString32Bytes.UTF8MaxLengthInBytes;
+            if (Encoding.UTF8.GetByteCount(value) <= max)
+                return new FixedString32Bytes(value);
+
+            int bytes = 0;
+            int i = 0;
+            while (i < value.Length)
+            {
+                char c = value[i];
+                int charBytes;
+                int charLength = 1;
+                if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+                {
+                    charBytes = 4;
+                    charLength = 2;
+                }
+                else
+                {
+                    charBytes = c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+                }
+
+                if (bytes + charBytes > max) break;
+                bytes += charBytes;
+                i += charLength;
+            }
+
+            string trimmed = value.Substring(0, i);
+            Debug.LogError($"[PadStateSync] station id '{value}' exceeds {max} UTF-8 bytes; truncated to '{trimmed}'");
+            return new FixedString32Bytes(trimmed);
         }
 
         // ============================================================

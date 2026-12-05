@@ -11543,6 +11543,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_001_\u0412\u0435\u0440\u043D\u0435\u0440_\u041A\u0438\u043C"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -11569,11 +11573,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40084.7
+      value: 40089.7
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -12678,6 +12682,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_017_\u0410\u043D\u0430_\u0420\u043E\u0434\u0440\u0438\u0433\u0435\u0441"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -12704,11 +12712,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40169.6
+      value: 40174.6
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -29455,6 +29463,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_070_\u041F\u0430\u0445\u043E\u043C_\u0423\u0433\u043B\u0438\u0446\u043A\u0438\u0439"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -29485,7 +29497,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -31531,6 +31543,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_058_\u0422\u0430\u0440\u0430\u0441_\u0420\u0430\u0437\u0434\u043E\u043B\u044C\u0441\u043A\u0438\u0439"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -31561,7 +31577,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40014.965
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -76413,6 +76429,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_019_\u041C\u0430\u0440\u044B\u0441\u044F_\u041A\u043E\u0432\u0430\u043B\u044C"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -76439,11 +76459,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40137.7
+      value: 40142.7
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -89269,6 +89289,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_014_\u0410\u0433\u043B\u0430\u044F_\u041A\u043B\u0438\u043C\u0435\u043D\u043A\u043E"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -89299,7 +89323,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -93346,6 +93370,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_077_\u0413\u043E\u0440\u0434\u0435\u0439_\u0421\u044B\u0440\u043E\u043C\u044F\u0442\u043D\u0438\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -93368,7 +93396,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40107.21
+      value: 40109.21
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -93376,7 +93404,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -103071,6 +103099,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_023_\u0415\u0444\u0438\u043C_\u0421\u043A\u043E\u0440\u043D\u044F\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -108634,6 +108666,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_049_\u0421\u0435\u043C\u0451\u043D_\u041A\u0430\u043F\u0443\u0441\u0442\u0438\u043D"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -114536,6 +114572,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_008_\u041D\u0443\u0440\u043B\u0430\u043D_\u0411\u0435\u043A\u0435\u0442\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -114562,11 +114602,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40128.1
+      value: 40132.1
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -116589,6 +116629,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_036_\u0417\u0430\u0445\u0430\u0440_\u0420\u0435\u043C\u0438\u0437\u043E\u0432"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -124472,6 +124516,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_013_\u0418\u043D\u0435\u0441_\u0413\u0430\u043B\u044C\u044F\u0440\u0434\u043E"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -124498,11 +124546,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40139.4
+      value: 40142.4
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -124788,6 +124836,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_047_\u0414\u043E\u043D\u0430\u0442_\u0416\u0443\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -124810,7 +124862,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39900.703
+      value: 39900.46
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -124818,7 +124870,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40031.984
+      value: 40028.742
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -135954,6 +136006,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_073_\u0421\u0432\u044F\u0442\u043E\u0441\u043B\u0430\u0432_\u0410\u043D\u0442\u0438\u043F\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -135976,7 +136032,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40082.6
+      value: 40084.6
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -135984,7 +136040,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -165831,6 +165887,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_009_\u0421\u0430\u0431\u0438\u043D\u0430_\u041B\u043E\u0443"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -165853,15 +165913,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40091.8
+      value: 40091.81
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40127.5
+      value: 40131.594
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -181543,6 +181603,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_056_\u041E\u043B\u0435\u0433_\u0422\u0430\u0440\u0430\u0441\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -181573,7 +181637,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40014.965
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -183027,6 +183091,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_044_\u041A\u043B\u0430\u0432\u0434\u0438\u044F_\u041D\u0430\u0443\u043C\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -183885,6 +183953,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_021_\u0423\u0441\u0442\u0438\u043D_\u041E\u0431\u0443\u0445\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -183907,7 +183979,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39717.766
+      value: 39717.746
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -183915,7 +183987,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.77
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -197784,6 +197856,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_080_\u0420\u043E\u0434\u0438\u043E\u043D_\u0421\u043C\u0438\u0440\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -197814,7 +197890,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40014.99
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -199391,6 +199467,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_068_\u0413\u0430\u0432\u0440\u0438\u043B\u0430_\u041D\u0435\u0444\u0451\u0434\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -199421,7 +199501,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -200808,6 +200888,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_006_\u041B\u044E\u0431\u0430_\u041C\u0435\u0434\u0432\u0435\u0434\u0435\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -200838,7 +200922,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -204756,6 +204840,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_033_\u0410\u043D\u0430\u0441\u0442\u0430\u0441\u0438\u044F_\u0412\u0435\u0440\u0441\u0442\u0430\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -206425,6 +206513,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_020_\u041B\u0435\u0432_\u0413\u0440\u0430\u043D\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -206455,7 +206547,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.516
+      value: 40014.516
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -208824,6 +208916,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_005_\u041C\u0430\u043B\u0438\u043A_\u0410\u0441\u043B\u0430\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -208850,11 +208946,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40095
+      value: 40100
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -241032,6 +241128,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_018_\u0424\u0430\u0434\u0434\u0435\u0439_\u041F\u043E\u0440\u043E\u0448\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -241062,7 +241162,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -254808,6 +254908,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_005_\u0410\u0440\u043A\u0430\u0434\u0438\u0439_\u0421\u0432\u0435\u0447\u043A\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -254830,7 +254934,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39625.477
+      value: 39625.484
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -254838,7 +254942,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.79
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -255185,6 +255289,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_059_\u0410\u043B\u0438\u0441\u0430_\u041F\u043B\u0430\u0442\u043E\u043D\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -255207,7 +255315,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40002.117
+      value: 40002.1
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -255215,7 +255323,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.8
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -269383,6 +269491,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_069_\u041E\u043A\u0441\u0430\u043D\u0430_\u041A\u0435\u0440\u0436\u0435\u043D\u0446\u0435\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -269405,7 +269517,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40063.64
+      value: 40064.676
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -269413,7 +269525,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40027.9
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -307023,6 +307135,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_065_\u041F\u0440\u0430\u0441\u043A\u043E\u0432\u044C\u044F_\u0413\u043B\u0438\u043D\u043A\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -307045,7 +307161,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40033.383
+      value: 40035.383
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -307053,7 +307169,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -346075,6 +346191,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_072_\u041D\u0438\u043A\u0430_\u041B\u0435\u0432\u0438\u0442\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -346105,7 +346225,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -352020,6 +352140,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_037_\u0418\u043D\u043D\u0430_\u041A\u0430\u043D\u0430\u0435\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -354161,6 +354285,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_024_\u041E\u043B\u044C\u0433\u0430_\u041A\u0440\u0443\u0436\u0435\u0432\u0441\u043A\u0430\u044F"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -355295,6 +355423,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_060_\u041C\u0430\u043A\u0430\u0440_\u0420\u0443\u0434\u043D\u0435\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -355325,7 +355457,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40014.965
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -357079,6 +357211,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_048_\u0415\u043B\u0435\u043D\u0430_\u041F\u0438\u0440\u043E\u0433\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -357109,7 +357245,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.992
+      value: 40014.992
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -359927,6 +360063,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_051_\u0412\u0438\u043A\u0442\u043E\u0440\u0438\u044F_\u0420\u0430\u0434\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -359949,7 +360089,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39925.312
+      value: 39927.312
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -359957,7 +360097,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40031.984
+      value: 40028.2
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -362033,6 +362173,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_010_\u0412\u0435\u0440\u0430_\u041F\u0430\u0441\u0442\u0443\u0445\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -362640,6 +362784,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_038_\u041C\u0430\u0442\u0432\u0435\u0439_\u041D\u0430\u043B\u0438\u043C\u043E\u0432"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -371532,6 +371680,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_016_\u0421\u0442\u0435\u0444\u0430\u043D_\u041A\u043E\u0432\u0430\u0447"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -371554,15 +371706,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40102.5
+      value: 40102.504
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40158.8
+      value: 40154.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -376444,6 +376596,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_009_\u0422\u0438\u043C\u0443\u0440_\u0421\u043E\u043B\u043E\u0434\u043E\u0432"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -383596,6 +383752,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_015_\u041B\u0435\u0439\u043B\u0430_\u0425\u0430\u0434\u0434\u0430\u0434"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -383622,11 +383782,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40170.5
+      value: 40174.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -387152,6 +387312,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_018_\u0418\u043B\u044C\u0434\u0430\u0440_\u042E\u0441\u0443\u043F\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -387178,11 +387342,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40159.2
+      value: 40164.2
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -391868,6 +392032,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_014_\u0414\u044D\u0432\u0438\u0434_\u0427\u0435\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -391894,11 +392062,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40158.9
+      value: 40163.9
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -397457,6 +397625,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_003_\u0422\u044D\u043E_\u041C\u043E\u0440\u0435\u043D\u043E"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -397483,11 +397655,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40095.2
+      value: 40100.2
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -414020,6 +414192,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_002_\u0410\u0439\u0433\u0443\u043B\u044C_\u0421\u0430\u0444\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -414046,11 +414222,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40084.3
+      value: 40089.3
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -424997,6 +425173,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_004_\u042E\u043A\u0438_\u041E\u043A\u0430\u0434\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -425023,11 +425203,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40095.7
+      value: 40099.7
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -452145,6 +452325,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_063_\u0410\u0433\u0430\u0442\u0430_\u041A\u0443\u0437\u044C\u043C\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -452167,7 +452351,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40021.08
+      value: 40023.08
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -452175,7 +452359,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -452470,6 +452654,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_007_\u041F\u0451\u0442\u0440_\u0420\u044B\u0431\u0430\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -452492,7 +452680,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39631.63
+      value: 39631.605
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -452500,7 +452688,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.773
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -467270,6 +467458,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_040_\u0415\u0433\u043E\u0440_\u0414\u0440\u0435\u043C\u0438\u043D"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -482164,6 +482356,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_022_\u041C\u0430\u0440\u0438\u043D\u0430_\u041F\u043E\u0440\u0442\u043D\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -482194,7 +482390,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -483475,6 +483671,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_008_\u0417\u043E\u044F_\u0425\u043B\u0435\u0431\u043D\u0438\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -483505,7 +483705,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -484592,6 +484792,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_046_\u041D\u0430\u0442\u0430\u043B\u044C\u044F_\u0421\u044B\u0447\u0451\u0432\u0430"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1186066,6 +1186270,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_035_\u041F\u043E\u043B\u0438\u043D\u0430_\u041A\u043B\u044E\u0447\u043D\u0438\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1187960,6 +1188168,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_011_\u041C\u0438\u0440\u0440\u0430_\u0422\u0430\u043A\u044D\u0434\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1187986,11 +1188198,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40138.6
+      value: 40142.6
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1195162,6 +1195374,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_006_\u0411\u043E\u0433\u0434\u0430\u043D\u0430_\u0412\u0435\u0440\u0435\u0441"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1195188,11 +1195404,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40084
+      value: 40089.19
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1199203,6 +1199419,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_030_\u042D\u043C\u0438\u043B\u0438\u044F_\u0422\u043A\u0430\u0447\u0435\u043D\u043A\u043E"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1221232,6 +1221452,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_079_\u0415\u0441\u0435\u043D\u0438\u044F_\u041C\u043E\u0440\u043E\u0437\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1221254,7 +1221478,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40118.125
+      value: 40120.14
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1221262,7 +1221486,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.414
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1239562,6 +1239786,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_076_\u041B\u0438\u0434\u0438\u044F_\u041A\u0430\u0442\u0430\u0435\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1239592,7 +1239820,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1240812,6 +1241040,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_064_\u0412\u043B\u0430\u0441_\u0421\u043C\u043E\u043B\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1240842,7 +1241074,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1258131,6 +1258363,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_028_\u0414\u0430\u0440\u044C\u044F_\u041A\u043E\u0436\u0435\u0432\u043D\u0438\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1267727,6 +1267963,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_055_\u041C\u0438\u043B\u0430\u043D\u0430_\u0427\u0430\u0449\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1267749,7 +1267989,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39977.508
+      value: 39977.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1267757,7 +1267997,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.8
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1279281,6 +1279521,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_013_\u0420\u043E\u0441\u0442\u0438\u0441\u043B\u0430\u0432_\u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1279303,7 +1279547,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39674.695
+      value: 39676.695
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1279311,7 +1279555,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1306225,6 +1306469,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_025_\u0410\u043D\u0434\u0440\u0435\u0439_\u0412\u0430\u043B\u0435\u043D\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1306247,7 +1306495,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39748.523
+      value: 39748.6
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1306255,7 +1306503,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.8
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1319149,6 +1319397,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_075_\u0410\u0440\u0441\u0435\u043D\u0438\u0439_\u041C\u0435\u0437\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1319171,7 +1319423,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40094.906
+      value: 40096.906
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1319179,7 +1319431,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1333401,6 +1333653,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_067_\u041C\u0438\u0440\u043E\u0441\u043B\u0430\u0432\u0430_\u0412\u043E\u043B\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1333423,7 +1333679,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40045.688
+      value: 40047.688
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1333431,7 +1333687,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.2
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1357756,6 +1358012,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_045_\u0418\u043B\u044C\u044F_\u0410\u043F\u0443\u0445\u0442\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1375924,6 +1376184,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_062_\u0422\u0438\u0445\u043E\u043D_\u0421\u043B\u0438\u0432\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1375954,7 +1376218,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1377966,6 +1378230,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_050_\u0420\u043E\u043C\u0430\u043D_\u0411\u0435\u043B\u044C\u0441\u043A\u0438\u0439"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1380914,6 +1381182,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_074_\u0420\u0435\u0433\u0438\u043D\u0430_\u041F\u043E\u0434\u044A\u044F\u043A\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1380944,7 +1381216,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1385615,6 +1385887,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_012_\u0414\u0435\u043C\u0438\u0434_\u041A\u0443\u0437\u043D\u0435\u0446\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1385637,7 +1385913,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39656.742
+      value: 39656.72
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1385645,7 +1385921,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.516
+      value: 40013.836
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1387684,6 +1387960,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_001_\u042E\u0440\u0438\u0439_\u0422\u043A\u0430\u0447"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1387706,7 +1387986,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39600.867
+      value: 39602.867
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1387714,7 +1387994,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1389108,6 +1389388,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_039_\u0421\u043E\u0444\u044C\u044F_\u041A\u043B\u0435\u043F\u0438\u043A\u043E\u0432\u0430"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1390676,6 +1390960,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_027_\u0418\u0433\u043D\u0430\u0442_\u0414\u0443\u0431\u0440\u043E\u0432\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1390698,7 +1390986,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39760.83
+      value: 39760.9
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1390706,7 +1390994,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.8
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1402832,6 +1403120,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_042_\u0410\u0440\u0438\u043D\u0430_\u041B\u0435\u043A\u0430\u0440\u0435\u0432\u0430"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1437314,6 +1437606,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_016_\u041C\u0438\u0440\u043E\u043D_\u0422\u0435\u0442\u0435\u0440\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1437344,7 +1437640,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.11
+      value: 40014.11
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1481707,6 +1482003,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_003_\u0413\u0440\u0438\u0433\u043E\u0440\u0438\u0439_\u041F\u0435\u043A\u0430\u0440\u0435\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1481729,7 +1482029,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39613.17
+      value: 39615.17
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1481737,7 +1482037,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1541303,6 +1541603,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_007_\u0420\u0430\u0442\u043C\u0438\u0440_\u0418\u043B\u044C\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1541325,15 +1541629,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40114.2
+      value: 40114.184
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40128.3
+      value: 40131.56
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1546371,6 +1546675,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_078_\u0412\u043B\u0430\u0434\u043B\u0435\u043D_\u0418\u043B\u044C\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1546401,7 +1546709,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1550294,6 +1550602,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_043_\u0412\u0435\u043D\u0438\u0430\u043C\u0438\u043D_\u0411\u0438\u0440\u044E\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1552012,6 +1552324,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_031_\u0424\u043E\u043C\u0430_\u041F\u043B\u0430\u0442\u043E\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1553601,6 +1553917,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_066_\u0414\u043E\u0431\u0440\u044B\u043D\u044F_\u041A\u0440\u0430\u0432\u0446\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1553631,7 +1553951,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.965
+      value: 40015
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1555833,6 +1556153,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_054_\u041A\u0438\u0440\u0438\u043B\u043B_\u0420\u0435\u0437\u043D\u0438\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1555863,7 +1556187,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.992
+      value: 40014.992
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1557578,6 +1557902,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_011_\u0421\u0430\u0432\u0435\u043B\u0438\u0439_\u041C\u0443\u0445\u0438\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1557600,7 +1557928,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39662.39
+      value: 39664.39
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1557608,7 +1557936,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1560998,6 +1561326,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_017_\u042F\u0440\u043E\u0441\u043B\u0430\u0432\u0430_\u041D\u0430\u0443\u043C\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1561020,7 +1561352,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39693.656
+      value: 39695.645
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1561028,7 +1561360,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40031.605
+      value: 40027.8
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1562289,6 +1562621,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_071_\u042D\u043B\u044C\u0434\u0430\u0440_\u041F\u0430\u0440\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1562311,7 +1562647,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40075.945
+      value: 40076.98
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1562319,7 +1562655,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40027.9
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1563054,6 +1563390,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_004_\u041D\u0438\u043D\u0430_\u041A\u0440\u0443\u043F\u0435\u043D\u0438\u043D\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1563084,7 +1563424,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.92
+      value: 40014.92
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1579422,6 +1579762,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_012_\u0410\u0440\u043E\u043D_\u0428\u0430\u0445"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1579444,15 +1579788,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40093.5
+      value: 40093.492
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40128.5
+      value: 40131.57
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1592064,6 +1592408,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_061_\u0421\u0442\u0435\u043F\u0430\u043D\u0438\u0434\u0430_\u0413\u043B\u0438\u043D\u0441\u043A\u0430\u044F"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1592086,7 +1592434,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40008.773
+      value: 40010.773
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1592094,7 +1592442,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.5
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1611044,6 +1611392,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_057_\u0416\u0430\u043D\u043D\u0430_\u0410\u043D\u0442\u043E\u043D\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1611066,7 +1611418,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39989.812
+      value: 39989.047
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1611074,7 +1611426,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.785
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1633944,6 +1634296,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_034_\u041D\u0438\u043A\u0438\u0442\u0430_\u041C\u043E\u043B\u0447\u0430\u043D\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1634570,6 +1634926,10 @@ PrefabInstance:
       value: "BLACKSMITH_010_\u041A\u0430\u0441\u043F\u0430\u0440_\u0444\u043E\u043D
         \u0420\u0435\u0439\u043D"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1634596,11 +1634956,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40138.9
+      value: 40142.9
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1655977,6 +1656337,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_019_\u041A\u0441\u0435\u043D\u0438\u044F_\u0410\u0440\u0442\u0435\u043C\u044C\u0435\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1655999,7 +1656363,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39711.61
+      value: 39711.566
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1656007,7 +1656371,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.77
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1693149,6 +1693513,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_032_\u0413\u043B\u0435\u0431_\u0418\u043D\u043E\u0437\u0435\u043C\u0446\u0435\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1695274,6 +1695642,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_053_\u0418\u043D\u0433\u0430_\u0421\u0435\u043D\u0446\u043E\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1696889,6 +1697261,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "BLACKSMITH_020_\u0425\u0430\u043D\u0441_\u041C\u044E\u043B\u043B\u0435\u0440"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1696915,11 +1697291,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2481.0088
+      value: 2480.93
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40127.2
+      value: 40132.2
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1697961,6 +1698337,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_029_\u041F\u0440\u043E\u0445\u043E\u0440_\u0421\u0430\u043F\u043E\u0436\u043D\u0438\u043A\u043E\u0432"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1699851,6 +1700231,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_015_\u0411\u043E\u0440\u0438\u0441_\u0414\u043E\u0440\u043E\u0445\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1699873,7 +1700257,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 39681.35
+      value: 39683.348
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1699881,7 +1700265,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40032.01
+      value: 40028.43
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1701289,6 +1701673,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_052_\u0410\u0440\u0442\u0451\u043C_\u041F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u0432"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1701319,7 +1701707,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.992
+      value: 40014.992
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1704598,6 +1704986,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_041_\u041B\u0430\u0434\u0430_\u0421\u0442\u0440\u0435\u043B\u044C\u0446\u043E\u0432\u0430"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
@@ -1710068,6 +1710460,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "MERCHANT_002_\u041C\u0430\u0440\u0442\u0430_\u0421\u043E\u043B\u043E\u0432\u044C\u0451\u0432\u0430"
       objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction
       value: 
@@ -1710098,7 +1710494,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 40010.92
+      value: 40014.92
       objectReference: {fileID: 0}
     - target: {fileID: 4909245970462092621, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1718249,6 +1718645,10 @@ PrefabInstance:
     - target: {fileID: 836964523381807351, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: m_Name
       value: "MERCHANT_026_\u0422\u0430\u0438\u0441\u0438\u044F_\u0428\u0435\u043B\u043A\u043E\u0432\u0430"
+      objectReference: {fileID: 0}
+    - target: {fileID: 2702374124809470738, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
+      propertyPath: _maxHitsPerMinute
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3133185210611576092, guid: 172a127fa0f35124bb11eda19a17b16e, type: 3}
       propertyPath: faction

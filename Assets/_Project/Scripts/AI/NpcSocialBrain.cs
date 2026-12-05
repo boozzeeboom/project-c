@@ -162,6 +162,9 @@ namespace ProjectC.AI
         private float _patrolStuckTimer;
 
         private Vector3 _wanderTarget;
+        // T-MERCH-DIAG: переиспользуемый буфер проверки пути цели блуждания.
+        // NavMeshPath нельзя создавать в инициализаторе поля MonoBehaviour — только в Awake.
+        private NavMeshPath _wanderPath;
         private float _wanderCooldown;
         private bool _isFleeing;
         private float _fleeStartTime;
@@ -201,6 +204,7 @@ namespace ProjectC.AI
             _agent = GetComponent<NavMeshAgent>();
             _target = GetComponent<NpcTarget>();
             _grudgeTable = new GrudgeTable { grudgeDurationSec = grudgeDurationSec };
+            _wanderPath = new NavMeshPath();
             _morale.Initialize(personalityConfig);
             _emotion.Reset();
         }
@@ -761,17 +765,30 @@ namespace ProjectC.AI
             if (_agent == null || !_agent.isOnNavMesh) return;
             if (Time.unscaledTime < _wanderCooldown) return;
             Vector3 center = wanderAnchor != null ? wanderAnchor.position : _brain.SpawnPoint;
-            Vector2 disc = Random.insideUnitCircle * wanderRadius;
-            Vector3 cand = center + new Vector3(disc.x, 0, disc.y);
-            if (NavMesh.SamplePosition(cand, out NavMeshHit hit, wanderRadius, NavMesh.AllAreas))
+            // T-MERCH-DIAG: агент должен дойти до цели блуждания. При stoppingDistance 2.25
+            // точка ближе этого радиуса считается «уже достигнутой», поэтому такие цели
+            // пропускаем и ищем достижимую точку вне зоны остановки.
+            _brain.ApplyWanderStoppingDistance(0.35f);
+            float minDistance = 1.2f;
+            bool started = false;
+            for (int attempt = 0; attempt < 6 && !started; attempt++)
             {
+                Vector2 disc = Random.insideUnitCircle * wanderRadius;
+                Vector3 cand = center + new Vector3(disc.x, 0, disc.y);
+                if (!NavMesh.SamplePosition(cand, out NavMeshHit hit, wanderRadius, NavMesh.AllAreas)) continue;
+                if (Vector3.Distance(hit.position, transform.position) < minDistance) continue;
+                // Только цели с полным путём: частичный путь ведёт сквозь стену,
+                // агент упирается и выглядит «вкопанным».
+                if (!NavMesh.CalculatePath(transform.position, hit.position, NavMesh.AllAreas, _wanderPath)) continue;
+                if (_wanderPath.status != NavMeshPathStatus.PathComplete) continue;
                 _wanderTarget = hit.position;
                 float speed = patrolSpeed > 0f ? patrolSpeed : _brain.moveSpeed;
                 if (_agent.speed != speed) _agent.speed = speed;
                 _agent.isStopped = false;
                 _agent.SetDestination(_wanderTarget);
-                _wanderCooldown = Time.unscaledTime + Random.Range(wanderCooldownMin, wanderCooldownMax);
+                started = true;
             }
+            _wanderCooldown = Time.unscaledTime + Random.Range(wanderCooldownMin, wanderCooldownMax);
         }
 
         private void FaceTarget(Vector3 targetPos)

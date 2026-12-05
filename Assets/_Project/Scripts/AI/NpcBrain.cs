@@ -605,6 +605,23 @@ namespace ProjectC.AI
         }
         public bool IsSocialEnabled => _socialEnabled;
 
+        /// <summary>
+        /// T-MERCH-DIAG: в бою агент должен вставать на дистанции атаки (attackRange * ratio).
+        /// </summary>
+        public void ApplyCombatStoppingDistance()
+        {
+            if (_agent != null) _agent.stoppingDistance = attackRange * _stoppingDistanceRatio;
+        }
+
+        /// <summary>
+        /// T-MERCH-DIAG: для блуждания дистанция остановки почти нулевая, иначе в тесном
+        /// помещении агент «прибывает» сразу и не двигается (stoppingDistance 2.25 vs радиус 3).
+        /// </summary>
+        public void ApplyWanderStoppingDistance(float value)
+        {
+            if (_agent != null) _agent.stoppingDistance = Mathf.Max(0.05f, value);
+        }
+
         public void ApplySpawnerBehavior(BehaviorType behavior, float aggroHpThreshold, int maxHitsPerMinute)
         {
             if (!IsServer) return;
@@ -1297,6 +1314,7 @@ namespace ProjectC.AI
         private void EnterChase()
         {
             _state = BrainState.Chase;
+            ApplyCombatStoppingDistance();
             if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = false;
         }
 
@@ -1330,6 +1348,7 @@ namespace ProjectC.AI
         private void EnterAttack()
         {
             _state = BrainState.Attack;
+            ApplyCombatStoppingDistance();
             if (_agent != null && _agent.isOnNavMesh)
             {
                 _agent.isStopped = true;

@@ -9,8 +9,9 @@
 - FO-каталог перепечён после переноса: `stale=77`, `entries=239`, digest обновлён, проверка «всё чисто».
 - `NpcSocialBrain.ExecuteWander`: цель блуждания берётся только с полным путём (`NavMeshPathStatus.PathComplete`) и дальше 1.2 м; на время блуждания `stoppingDistance` = 0.35 (раньше 2.25 при радиусе 3 м — агент считал цель достигнутой и не двигался). `NpcBrain.EnterChase/EnterAttack` возвращают боевую дистанцию (`attackRange * 0.9`).
 - `_maxHitsPerMinute = 1` (per-instance) для всех 100 NPC: одно попадание переводит Passive в Chase.
+- Корень в `Editor/Npc/MerchantHousePlacement.cs`: скрытые двери `PRIMUM_DOORS` стоят на уровне платформы (y≈2493.6), а пол дома выше на 3.1–4.4 м, поэтому `NavMesh.SamplePosition` от точки «3 м вглубь» цеплял подполье. Теперь торговец ставится у витрины со стороны улицы (`StorefrontOffset = 1.5`), проверка принимает и старую постановку; `VerifyPlacement` — 80/80, 0 вне NavMesh.
 - Проверка редактора: 80/80 торговцев и 20/20 кузнецов на улице, 0 вне навмеша, все пары ≤25 м связаны полными путями, компиляция 0 errors. Play Mode **NOT RUN** — runtime-проверка за пользователем.
-- Изменены: `WorldScene_0_0.unity`, `NpcBrain.cs`, `NpcSocialBrain.cs`, `GlobalMotionPilotSceneCatalog.asset`, `GlobalMotionPilotProfile.asset`.
+- Изменены: `WorldScene_0_0.unity`, `NpcBrain.cs`, `NpcSocialBrain.cs`, `MerchantHousePlacement.cs`, `GlobalMotionPilotSceneCatalog.asset`, `GlobalMotionPilotProfile.asset`.
 
 ## 4 декабря 2026
 

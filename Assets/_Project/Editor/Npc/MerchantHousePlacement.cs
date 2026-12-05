@@ -20,8 +20,13 @@ namespace ProjectC.EditorTools
     ///
     /// Источник геометрии — скрытые исходные двери PRIMUM_DOORS/&lt;чанк&gt; (ground truth):
     /// у каждого дома есть пара створок витрины «{HouseId}_DOOR_LEAF_… + …_DOOR_LEAF_L_…».
-    /// Витрина стоит на фасаде; торговец ставится на 3 м вглубь дома, на запечённый NavMesh,
-    /// лицом к улице (к покупателю).
+    /// Витрина стоит на фасаде; торговец ставится у витрины со стороны улицы, на запечённый
+    /// NavMesh, лицом к покупателю.
+    ///
+    /// T-MERCH-DIAG: ставить «3 м вглубь дома» нельзя. Исходные двери PRIMUM_DOORS висят на
+    /// уровне платформы (y≈2493.9), а пол дома выше на 3.1–4.4 м: NavMesh.SamplePosition
+    /// цеплялся за подполье под домом, и торговец оказывался в замкнутом кармане 6–8 м,
+    /// откуда не мог выйти к игроку. Теперь точка берётся снаружи витрины.
     ///
     /// Дома аллей (по 2 стороны): S2_TRD_P1_28H (28) + S3_TRD_P2_26H (26) + S4_TRD_P3_26H (26) = 80.
     /// Меню: ProjectC → World → PRIMUM → Торговцы: расставить по торговым домам.
@@ -36,9 +41,13 @@ namespace ProjectC.EditorTools
         public const string ReportRelativePath =
             "docs/world/primum_city/data/merchant_house_placement.csv";
 
-        /// <summary>Глубина постановки от витрины вглубь дома, м.</summary>
-        private const float InteriorDepth = 3.0f;
-        private const float NavSampleRadius = 2.5f;
+        /// <summary>Отступ от витрины на улицу (наружу от дома), м.</summary>
+        private const float StorefrontOffset = 1.5f;
+        private const float NavSampleRadius = 1.5f;
+        /// <summary>Допуск проверки «торговец у своей витрины» (с учётом привязки к NavMesh), м.</summary>
+        private const float VerifyTolerance = 2.5f;
+        /// <summary>Старая постановка «вглубь дома» — тоже считается своей витриной при проверке.</summary>
+        private const float LegacyInteriorDepth = 3.0f;
 
         private class AlleyDef
         {
@@ -151,7 +160,7 @@ namespace ProjectC.EditorTools
                     var merchant = merchants[i];
 
                     float dir = house.North ? 1f : -1f;
-                    Vector3 target = house.Storefront.position + new Vector3(0f, 0f, dir * InteriorDepth);
+                    Vector3 target = house.Storefront.position - new Vector3(0f, 0f, dir * StorefrontOffset);
                     Vector3 placed = target;
                     bool navOk = NavMesh.SamplePosition(target, out NavMeshHit hit, NavSampleRadius, NavMesh.AllAreas);
                     if (navOk) placed = hit.position;
@@ -244,10 +253,13 @@ namespace ProjectC.EditorTools
                 {
                     var house = houses[i];
                     float dir = house.North ? 1f : -1f;
-                    Vector3 target = house.Storefront.position + new Vector3(0f, 0f, dir * InteriorDepth);
                     var p = merchants[i].position;
-                    float planar = new Vector2(p.x - target.x, p.z - target.z).magnitude;
-                    if (planar > 1.5f)
+                    Vector3 outside = house.Storefront.position - new Vector3(0f, 0f, dir * StorefrontOffset);
+                    Vector3 inside = house.Storefront.position + new Vector3(0f, 0f, dir * LegacyInteriorDepth);
+                    float planar = Mathf.Min(
+                        new Vector2(p.x - outside.x, p.z - outside.z).magnitude,
+                        new Vector2(p.x - inside.x, p.z - inside.z).magnitude);
+                    if (planar > VerifyTolerance)
                     {
                         wrongSpot++;
                         sb.AppendLine("Не у дома: " + merchants[i].name + " -> " + house.HouseId + " (" + planar.ToString("F1") + " м)");

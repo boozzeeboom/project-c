@@ -356,7 +356,7 @@ MonoBehaviour:
         layoutHash: af8f28ccb2dc5476c3ede0651d7f69eed9a50f84a9969db44c70659665048d2a
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       assetPath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
-      dependencyHash: da87c624b28381888d74777d2f788410
+      dependencyHash: 65fb13f5fb80e32e67a40a54438b956a
       inspectedComplete: 1
       saved: 1
       observations:
@@ -399,7 +399,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 9b395679ea7f7d1cc3744fc6a9ddb8ff769ec52978dcd0dc164edc44acd31604
+        layoutHash: bb88cf77d7e2347ad56711f69f676c666ee9d86a9e979f24916bd3722b2ac6cf
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1505408850:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -1225,6 +1225,16 @@ MonoBehaviour:
         isRoot: 1
         isNetworkObject: 1
         layoutHash: e63af7e77e75cf3e4a7f9e86df5f8a1e48049f5d2604fbf97a2f6c26bd07e2f2
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:4833365537996743480:900438746
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: a88403cba35681a17bdf5652b9ff28613564c8f2a136a4e5e81da95466d370ff
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:1729833554:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:4833365537996743480:900438746
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 6db2141794038fed566a6a2957825154d2e9a3f4eff787afb0623be4d9a3d469
     entries:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       sourceId: 336a190646b19bc46b22dd4e78f99800:100000:1757335980
@@ -5420,3 +5430,40 @@ MonoBehaviour:
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
       parentSourceId: 
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:4833365537996743480:900438746
+      reviewNote: 'T-MKT-PRICE01: FARM_MEGA_REFINERY_1 is authored scene content.
+        The free-traders market/dock adds DockStation components (NetworkObject,
+        OuterCommZone, DockStationController, PadStateSync) and three pads on the
+        S04 deck; the global executor leaves the source as authored (Unmanaged, SceneOwnedNetworkGameplay).'
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:1729833554:0
+      reviewNote: 'T-MKT-PRICE01: scene-placed market vendor for PRIMIUM_FARM_MEGA_1
+        (copy of the farm market vendor). MarketZone uses MarketConfig_Primium_farm_mega_1;
+        the global executor leaves it as authored (Unmanaged, SceneOwnedNetworkGameplay).'
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:4833365537996743480:900438746

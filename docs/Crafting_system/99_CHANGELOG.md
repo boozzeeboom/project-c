@@ -102,3 +102,17 @@
 
 **Файлы изменены:** `CraftingServer.cs`, `CraftingStation.cs`, `CraftingWorld.cs`, `CraftingClientState.cs`, `CraftingWindow.cs`
 **Файлы удалены:** `Dto/CraftingDtos.cs`
+
+---
+
+## v0.2.0-full-overhaul (2026-12-06, T-CRAFT-REV01)
+
+**Сессия:** Полное ревью, доработка архитектуры крафта и знаний (INT), генерация случайного качества/редкости/характеристик, редизайн UI в стиле `CloudyNavigator`, создание 28 рецептов, 4 крафт-столов и NPC-учителя рядом с Мирой в `WorldScene_0_0`.
+
+**Что сделано:**
+- ✅ Создан `00_README_AND_AUTHORING_GUIDE.md` — актуальная документация системы крафта, связи с `INT`, генератора качества и инструкция по созданию рецептов, столов и источников знаний.
+- ✅ Исправлены баги буферизации ингредиентов (`+1` / `+Нужно` / «Загрузить всё по рецепту»), проверки владельца для Хоста (`clientId = 0`), гонки регистрации станций и триггера зон `KnowledgeRevealTrigger` для Хоста.
+- ✅ Подключены все источники открытия знаний рецептов: диалог NPC (`UnlockRecipe`/`ResetRecipes`), награды квестов (`QuestUnlockType.Recipe`), исследование зон (`KnowledgeRevealTrigger`) и подбор предметов (`ItemData.unlocksKnowledgeOnPickup` / `RecipeData.KnowledgeUnlockItem`).
+- ✅ Создан `CraftingQualityEngine` — генерация случайной редкости (`Обычный..Легендарный`), качества (`10..100%`) и характеристик создаваемых предметов от `INT` игрока, с учётом этих бонусов в `EquipmentWorld`, `PlayerTarget` и `WeaponDamageSource`.
+- ✅ Обновлён UI `CraftingWindow` в стиле бортового интерфейса `CloudyNavigator` (`[`).
+- ✅ Созданы 4 крафт-стола, 28 рецептов, стенд чертежей и NPC Мастер Игнатий рядом с `[Mira]` в `WorldScene_0_0`, перепечён каталог Floating Origin.

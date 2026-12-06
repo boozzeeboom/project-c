@@ -47,6 +47,15 @@ namespace ProjectC.Crafting
             _jobs.Clear();
             _knownRecipes.Clear();
             IsInitialized = true;
+
+            // T-CRAFT-REV01: авто-регистрация всех рецептов из Resources/Crafting/Recipes,
+            // чтобы серверный и клиентский каталоги всегда совпадали без ручного дублирования.
+            var allRecipes = Resources.LoadAll<RecipeData>("Crafting/Recipes");
+            for (int i = 0; i < allRecipes.Length; i++)
+            {
+                if (allRecipes[i] != null)
+                    RegisterRecipe(allRecipes[i]);
+            }
         }
 
         public static void Shutdown()
@@ -80,9 +89,12 @@ namespace ProjectC.Crafting
 
         public static RecipeData GetRecipe(string recipeId)
         {
+            if (string.IsNullOrEmpty(recipeId)) return null;
             _recipesById.TryGetValue(recipeId, out var r);
             return r;
         }
+
+        public static IReadOnlyCollection<RecipeData> GetAllRecipes() => _recipesById.Values;
 
         // ==========================================================
         // Station registry (T-C04 replaces MonoBehaviour with CraftingStation)
@@ -92,7 +104,7 @@ namespace ProjectC.Crafting
         {
             if (station == null) return;
             _stations[netId] = station;
-            if (!_jobs.ContainsKey(netId)) _jobs[netId] = new CraftingJob { StationNetId = netId, State = CraftingJobState.Empty };
+            if (!_jobs.ContainsKey(netId)) _jobs[netId] = new CraftingJob { StationNetId = netId, OwnerClientId = CraftingJob.NoOwner, State = CraftingJobState.Empty };
         }
 
         public static void UnregisterStation(ulong netId)
@@ -190,6 +202,67 @@ namespace ProjectC.Crafting
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Открыть знания всех зарегистрированных рецептов для игрока (для тест-NPC / отладки).</summary>
+        public static int UnlockAllRecipes(ulong clientId)
+        {
+            var set = GetKnownRecipeSet(clientId);
+            int added = 0;
+            foreach (var kv in _recipesById)
+            {
+                if (!string.IsNullOrEmpty(kv.Key) && set.Add(kv.Key))
+                    added++;
+            }
+            return added;
+        }
+
+        /// <summary>Забыть все рецепты игрока (возврат к закрытому по умолчанию состоянию для теста).</summary>
+        public static int ClearAllRecipeKnowledge(ulong clientId)
+        {
+            var set = GetKnownRecipeSet(clientId);
+            int count = set.Count;
+            set.Clear();
+            return count;
+        }
+
+        /// <summary>
+        /// T-CRAFT-REV01: при подборе или получении предмета проверить, не открывает ли он знание о рецепте
+        /// (через RecipeData.KnowledgeUnlockItem или совпадение KnowledgeUnlockId с именем/id предмета).
+        /// </summary>
+        public static int TryUnlockRecipesByItem(ulong clientId, ProjectC.Items.ItemData item)
+        {
+            if (item == null || !IsInitialized) return 0;
+            int unlocked = 0;
+            string assetName = item.name ?? "";
+            string dispName = item.itemName ?? "";
+
+            foreach (var kv in _recipesById)
+            {
+                var recipe = kv.Value;
+                if (recipe == null || string.IsNullOrEmpty(recipe.RecipeId)) continue;
+
+                bool match = false;
+                if (recipe.KnowledgeUnlockItem != null && recipe.KnowledgeUnlockItem == item)
+                {
+                    match = true;
+                }
+                else if (recipe.KnowledgeUnlockType == RecipeKnowledgeUnlockType.Blueprint &&
+                         !string.IsNullOrEmpty(recipe.KnowledgeUnlockId))
+                {
+                    if (string.Equals(recipe.KnowledgeUnlockId, assetName, System.StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(recipe.KnowledgeUnlockId, dispName, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        match = true;
+                    }
+                }
+
+                if (match && UnlockRecipeKnowledge(clientId, recipe.RecipeId))
+                {
+                    unlocked++;
+                }
+            }
+            return unlocked;
         }
 
         public static HashSet<string> GetKnownRecipeIds(ulong clientId)

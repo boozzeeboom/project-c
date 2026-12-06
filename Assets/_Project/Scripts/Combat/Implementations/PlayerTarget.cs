@@ -234,6 +234,9 @@ namespace ProjectC.Combat
             var armorSlots = new[] {
                 ProjectC.Equipment.EquipSlot.Head,
                 ProjectC.Equipment.EquipSlot.Chest,
+                ProjectC.Equipment.EquipSlot.Hands,
+                ProjectC.Equipment.EquipSlot.Accessory1,
+                ProjectC.Equipment.EquipSlot.Accessory2,
                 ProjectC.Equipment.EquipSlot.Legs,
                 ProjectC.Equipment.EquipSlot.Feet,
                 ProjectC.Equipment.EquipSlot.Back,
@@ -243,10 +246,14 @@ namespace ProjectC.Combat
                 if (equip.TryGetItemId(slot, out int itemId) && itemId > 0)
                 {
                     var data = InventoryWorld.Instance.GetItemDefinition(itemId);
-                    if (data is ProjectC.Equipment.ClothingItemData c)
+                    int baseArmor = (data is ProjectC.Equipment.ClothingItemData c) ? c.armorDefense : 0;
+                    if (ProjectC.Quests.QuestWorld.Instance != null &&
+                        ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(_clientId, itemId, out var upg) &&
+                        upg != null)
                     {
-                        total += c.armorDefense;
+                        baseArmor = Mathf.Max(baseArmor, upg.finalStats.armor);
                     }
+                    total += baseArmor;
                 }
             }
 

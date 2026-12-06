@@ -51,6 +51,17 @@ namespace ProjectC.Crafting
                 if (r != null) CraftingWorld.RegisterRecipe(r);
             }
 
+            // T-CRAFT-REV01: подхватываем все CraftingStation, которые могли заспавниться до старта CraftingServer
+            var existingStations = FindObjectsByType<CraftingStation>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < existingStations.Length; i++)
+            {
+                var st = existingStations[i];
+                if (st != null && st.IsSpawned)
+                {
+                    CraftingWorld.RegisterStation(st.NetworkObjectId, st);
+                }
+            }
+
             // 2. TimeService
             _timeService = CraftingTimeService.Instance;
             if (_timeService == null)
@@ -184,7 +195,11 @@ namespace ProjectC.Crafting
             if (job.State == CraftingJobState.Completed) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.AlreadyCompleted, "Крафт уже завершён, заберите результат", stationNetId)); return; }
 
             // Owner: 0 = no owner, можно стать; иначе должен совпадать
-            if (job.OwnerClientId != 0 && job.OwnerClientId != clientId) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotOwner, "Станция занята другим игроком", stationNetId)); return; }
+            if (job.State != CraftingJobState.Empty && job.OwnerClientId != CraftingJob.NoOwner && job.OwnerClientId != clientId)
+            {
+                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotOwner, "Станция занята другим игроком", stationNetId));
+                return;
+            }
 
             // T-C07b: списать предметы из инвентаря
             var itemData = InventoryWorld.Instance?.GetItemDefinition(itemId);
@@ -209,10 +224,30 @@ namespace ProjectC.Crafting
                         "Недостаточно предметов: " + (removeResult.message ?? ""), stationNetId));
                     return;
                 }
+                ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(clientId);
             }
 
-            if (job.OwnerClientId == 0) job.OwnerClientId = clientId;
-            job.Buffer.Add(new BufferedIngredientDto { itemId = itemId, quantity = quantity, source = source, ownerClientId = clientId });
+            if (job.OwnerClientId == CraftingJob.NoOwner || job.State == CraftingJobState.Empty)
+                job.OwnerClientId = clientId;
+
+            // T-CRAFT-REV01 fix: агрегируем одинаковые itemId в одной ячейке буфера,
+            // чтобы нажатие +1 несколько раз не создавало дубликаты в job.Buffer!
+            bool merged = false;
+            for (int i = 0; i < job.Buffer.Count; i++)
+            {
+                if (job.Buffer[i].itemId == itemId && job.Buffer[i].source == source)
+                {
+                    var cur = job.Buffer[i];
+                    cur.quantity += quantity;
+                    job.Buffer[i] = cur;
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged)
+            {
+                job.Buffer.Add(new BufferedIngredientDto { itemId = itemId, quantity = quantity, source = source, ownerClientId = clientId });
+            }
             job.State = CraftingJobState.Buffered;
 
             SendResultToClient(clientId, CraftingResultDto.Ok(stationNetId));
@@ -238,7 +273,23 @@ namespace ProjectC.Crafting
             // T-KNOWLEDGE-V2: проверка знания рецепта (серверный гейт)
             if (!CraftingWorld.IsRecipeKnown(clientId, recipeId))
             {
-                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.MetaReqDenied, "Рецепт неизвестен", stationNetId));
+                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.MetaReqDenied, "Рецепт неизвестен — сначала изучите знание этого чертежа", stationNetId));
+                return;
+            }
+
+            // T-CRAFT-REV01: проверка минимального тира Интеллекта (INT) для сложного чертежа
+            float effIntForGate = ProjectC.Stats.StatsServer.Instance != null
+                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Intelligence)
+                : 10f;
+            int playerIntTier = ProjectC.Stats.StatsWorld.Instance != null
+                ? ProjectC.Stats.PlayerStats.GetTier(ProjectC.Stats.StatsWorld.Instance.GetOrCreateStats(clientId), ProjectC.Stats.StatType.Intelligence)
+                : Mathf.Max(0, Mathf.FloorToInt((effIntForGate - 10f) / 5f));
+            if (recipe.RequiredIntelligenceTier > 0 && playerIntTier < recipe.RequiredIntelligenceTier)
+            {
+                SendResultToClient(clientId, CraftingResultDto.Denied(
+                    CraftingResultCode.MetaReqDenied,
+                    $"Требуется Интеллект Тир {recipe.RequiredIntelligenceTier}+ (сейчас T{playerIntTier})",
+                    stationNetId));
                 return;
             }
 
@@ -383,6 +434,7 @@ namespace ProjectC.Crafting
                         for (int n = 0; n < c.quantity; n++)
                             invWorld.AddItemDirect(clientId, invItemId, itemData.itemType);
                     }
+                ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(clientId);
                     Debug.Log($"[CraftingServer] CancelCraft return: client={clientId} station={stationNetId} buffer={job.Buffer.Count} committed={job.Committed.Count}");
                 }
             }
@@ -422,6 +474,8 @@ namespace ProjectC.Crafting
             if (job != null && job.State == CraftingJobState.Completed)
             {
                 var recipe = CraftingWorld.GetRecipe(job.RecipeId);
+                string craftedSummaryMessage = null;
+                string craftedColorHex = "#52C48A";
                 if (recipe != null)
                 {
                     var invWorld = InventoryWorld.Instance;
@@ -429,6 +483,10 @@ namespace ProjectC.Crafting
                     {
                         try
                         {
+                            float effInt = ProjectC.Stats.StatsServer.Instance != null
+                                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Intelligence)
+                                : 10f;
+
                             foreach (var output in recipe.Outputs)
                             {
                                 if (output.item == null) continue;
@@ -437,15 +495,44 @@ namespace ProjectC.Crafting
                                 for (int n = 0; n < output.quantity; n++)
                                 {
                                     invWorld.AddItemDirect(clientId, invItemId, output.item.itemType);
+
+                                    // T-CRAFT-REV01: генерируем случайную редкость, качество и эффекты от INT игрока!
+                                    if (output.item.itemType != ItemType.Key)
+                                    {
+                                        long seed = ((long)clientId * 31337L)
+                                                    ^ ((long)invItemId * 10007L)
+                                                    ^ (long)(Time.realtimeSinceStartup * 1000f)
+                                                    ^ ((long)(n + 1) * 7919L)
+                                                    ^ System.DateTime.UtcNow.Ticks;
+                                        var varResult = CraftingQualityEngine.GenerateCraftedItemResult(output.item, invItemId, effInt, seed);
+                                        string statsSummary = CraftingQualityEngine.BuildCraftStatsSummary(varResult);
+                                        ProjectC.Quests.QuestWorld.Instance?.RegisterCraftedItemVariation(clientId, invItemId, varResult, statsSummary);
+                                        craftedSummaryMessage = $"✨ Создано: {varResult.displayName} ({statsSummary})";
+                                        craftedColorHex = varResult.tierColorHex ?? "#52C48A";
+                                    }
                                 }
                                 Debug.Log($"[CraftingServer] Collect grant: client={clientId} item={output.item.itemName} qty={output.quantity}");
                             }
+
+                            if (recipe.CustomIntXpReward > 0f && ProjectC.Stats.StatsServer.Instance != null)
+                            {
+                                ProjectC.Stats.StatsServer.Instance.ApplyXpDirect(clientId, ProjectC.Stats.StatType.Intelligence, recipe.CustomIntXpReward, out _);
+                            }
+
+                            ProjectC.Quests.QuestWorld.Instance?.SavePlayer(clientId);
+                            ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(clientId);
+                            ProjectC.Stats.StatsServer.Instance?.RecomputeAndSendSnapshot(clientId);
                         }
                         finally
                         {
                             // T5: сбрасываем state ДАЖЕ если выдача упала — иначе job зависнет в Completed навсегда
                             var cs = station.GetComponent<ProjectC.Crafting.CraftingStation>();
                             if (cs != null) cs.ServerCollect();
+                            if (job != null && !string.IsNullOrEmpty(craftedSummaryMessage))
+                            {
+                                job.LastCraftedItemSummary = craftedSummaryMessage;
+                                job.LastCraftedRarityColorHex = craftedColorHex;
+                            }
                         }
                     }
                     else
@@ -467,7 +554,12 @@ namespace ProjectC.Crafting
                 // Не Completed — всё равно нужно ответить snapshot'ом (но не сбрасывать)
             }
 
-            SendResultToClient(clientId, CraftingResultDto.Ok(stationNetId));
+            SendResultToClient(clientId, new CraftingResultDto
+            {
+                code = (byte)CraftingResultCode.Ok,
+                stationNetId = stationNetId,
+                message = job?.LastCraftedItemSummary ?? ""
+            });
             SendSnapshotToClient(clientId, BuildSnapshot(stationNetId));
             Debug.Log($"[CraftingServer] Collect: client={clientId} station={stationNetId}");
         }
@@ -534,7 +626,8 @@ namespace ProjectC.Crafting
             var netPlayer = FindNetworkPlayer(clientId);
             if (netPlayer == null)
             {
-                if (_debugMode) Debug.LogWarning($"[CraftingServer] SendRecipeKnowledge: no NetworkPlayer for client {clientId}");
+                if (_debugMode) Debug.LogWarning($"[CraftingServer] SendRecipeKnowledge: NetworkPlayer for client {clientId} not ready yet — scheduling retry");
+                StartCoroutine(RetrySendRecipeKnowledgeNextFrame(clientId));
                 return;
             }
 
@@ -545,6 +638,26 @@ namespace ProjectC.Crafting
             };
             netPlayer.ReceiveRecipeKnowledgeTargetRpc(dto);
             if (_debugMode) Debug.Log($"[CraftingServer] SendRecipeKnowledge: client={clientId} known={dto.knownRecipeIds.Length}");
+        }
+
+        private System.Collections.IEnumerator RetrySendRecipeKnowledgeNextFrame(ulong clientId)
+        {
+            yield return null;
+            for (int i = 0; i < 15; i++)
+            {
+                var netPlayer = FindNetworkPlayer(clientId);
+                if (netPlayer != null)
+                {
+                    var knownIds = CraftingWorld.GetKnownRecipeIds(clientId);
+                    var dto = new Dto.RecipeKnowledgeDto
+                    {
+                        knownRecipeIds = new List<string>(knownIds).ToArray(),
+                    };
+                    netPlayer.ReceiveRecipeKnowledgeTargetRpc(dto);
+                    yield break;
+                }
+                yield return null;
+            }
         }
 
         // ==========================================================
@@ -565,11 +678,6 @@ namespace ProjectC.Crafting
                 reason = "Рецепт не содержит ингредиентов";
                 return false;
             }
-            if (job.Buffer.Count != recipe.Ingredients.Length)
-            {
-                reason = $"Требуется {recipe.Ingredients.Length} ингредиентов, в буфере {job.Buffer.Count}";
-                return false;
-            }
 
             // Строим lookup buffer'а: itemId → total quantity
             var bufferLookup = new Dictionary<int, int>();
@@ -577,6 +685,12 @@ namespace ProjectC.Crafting
             {
                 bufferLookup.TryGetValue(b.itemId, out var cur);
                 bufferLookup[b.itemId] = cur + b.quantity;
+            }
+
+            if (bufferLookup.Count != recipe.Ingredients.Length)
+            {
+                reason = $"Требуется {recipe.Ingredients.Length} видов ингредиентов, в буфере {bufferLookup.Count}";
+                return false;
             }
 
             // Сверяем с каждым ингредиентом рецепта
@@ -642,6 +756,8 @@ namespace ProjectC.Crafting
                 buffer = job.Buffer.ToArray(),
                 committed = job.Committed.ToArray(),
                 resultItemName = job.ResultItemName ?? "",
+                craftedItemSummary = job.LastCraftedItemSummary ?? "",
+                craftedRarityColorHex = job.LastCraftedRarityColorHex ?? "",
             };
         }
 

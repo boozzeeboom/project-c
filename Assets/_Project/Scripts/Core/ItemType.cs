@@ -87,5 +87,9 @@ namespace ProjectC.Items
         [Header("Visual (paired equipment)")]
         [Tooltip("Префаб с EquipmentMirrorMount. Если null — используется visualPrefab.")]
         public GameObject equippedVisualPrefab;
+
+        [Header("Knowledge on Pickup (T-CRAFT-REV01)")]
+        [Tooltip("Опциональный список знаний (RecipeData / SkillNodeConfig / FactionDefinition / NpcDefinition), которые открываются игроку при подборе или получении этого предмета в инвентарь.")]
+        public UnityEngine.Object[] unlocksKnowledgeOnPickup;
     }
 }

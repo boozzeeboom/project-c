@@ -112,6 +112,13 @@ namespace ProjectC.Quests.Editor
                     DrawDialogTreeRef(property, position, ref y, w, lineH);
                     break;
 
+                case DialogueActionType.UnlockRecipe:
+                    DrawRecipeRef(property, position, ref y, w, lineH);
+                    break;
+
+                case DialogueActionType.ResetRecipes:
+                    break;
+
                 case DialogueActionType.EndConversation:
                     // nothing extra
                     break;
@@ -150,6 +157,7 @@ namespace ProjectC.Quests.Editor
                     lines += 3; break; // npcRef + fallback + delta
 
                 case DialogueActionType.SwitchDialogTree:
+                case DialogueActionType.UnlockRecipe:
                     lines += 2; break; // dialogTreeRef + fallback
 
                 case DialogueActionType.GiveCredits:
@@ -159,6 +167,7 @@ namespace ProjectC.Quests.Editor
                     lines += 1; break;
 
                 case DialogueActionType.OpenService:
+                case DialogueActionType.ResetRecipes:
                 case DialogueActionType.EndConversation:
                     break;
             }
@@ -212,6 +221,22 @@ namespace ProjectC.Quests.Editor
             EditorGUI.PropertyField(new Rect(position.x, y, w, h),
                 property.FindPropertyRelative("stringParam"),
                 new GUIContent(hasRef ? "  └ (not used — object ref active)" : "  └ Tree ID (string)"));
+            GUI.enabled = oldE;
+            y += h + 2;
+        }
+
+        private static void DrawRecipeRef(SerializedProperty property, Rect position, ref float y, float w, float h)
+        {
+            var refProp = property.FindPropertyRelative("recipeRef");
+            EditorGUI.PropertyField(new Rect(position.x, y, w, h), refProp, new GUIContent("Recipe (drag .asset)"));
+            y += h + 2;
+
+            bool hasRef = refProp != null && refProp.objectReferenceValue != null;
+            var oldE = GUI.enabled;
+            GUI.enabled = !hasRef;
+            EditorGUI.PropertyField(new Rect(position.x, y, w, h),
+                property.FindPropertyRelative("stringParam"),
+                new GUIContent(hasRef ? "  └ (not used — object ref active)" : "  └ Recipe ID / 'all' / CSV"));
             GUI.enabled = oldE;
             y += h + 2;
         }

@@ -99,6 +99,18 @@ namespace ProjectC.Quests.Editor
                         EditorGUI.PropertyField(new Rect(rx + rw * 0.30f + 4, ry, rw * 0.55f, rh),
                             prop.FindPropertyRelative("unlockDialog"), GUIContent.none);
                     }
+                    else if (ut == QuestUnlockType.Recipe)
+                    {
+                        var recProp = prop.FindPropertyRelative("unlockRecipe");
+                        EditorGUI.PropertyField(new Rect(rx + rw * 0.30f + 4, ry, rw * 0.55f, rh),
+                            recProp, GUIContent.none);
+                        if (recProp == null || recProp.objectReferenceValue == null)
+                        {
+                            ry += rh + 2;
+                            EditorGUI.PropertyField(new Rect(rx + rw * 0.30f + 4, ry, rw * 0.55f, rh),
+                                prop.FindPropertyRelative("unlockId"), new GUIContent("Recipe ID"));
+                        }
+                    }
                     else
                     {
                         EditorGUI.PropertyField(new Rect(rx + rw * 0.30f + 4, ry, rw * 0.55f, rh),

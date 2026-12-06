@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
+  m_Name: Recipe_Arm_Steel_Chest
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
+  _displayName: "\u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u043F\u0430\u043D\u0446\u0438\u0440\u044C
+    \u0431\u0430\u0441\u0442\u0438\u043E\u043D\u0430"
+  _icon: {fileID: 21300000, guid: 1b67feb9ff1ef3e4eaa08f2ab027b5ef, type: 3}
+  _description: "\u0422\u044F\u0436\u0451\u043B\u0430\u044F \u043D\u0430\u0433\u0440\u0443\u0434\u043D\u0430\u044F
+    \u0431\u0440\u043E\u043D\u044F \u0438\u0437 \u043A\u043E\u0432\u0430\u043D\u043E\u0439
+    \u0441\u0442\u0430\u043B\u0438 \u041F\u0440\u0438\u043C\u0443\u043C\u0430, \u043E\u0431\u0435\u0441\u043F\u0435\u0447\u0438\u0432\u0430\u044E\u0449\u0430\u044F
+    \u0432\u044B\u0441\u043E\u043A\u0443\u044E \u0437\u0430\u0449\u0438\u0442\u0443
+    \u0442\u043E\u0440\u0441\u0430."
+  _category: 6
+  _ingredients:
+  - item: {fileID: 11400000, guid: 1f954c9b6dc4f5843b65a0817d8a0a65, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: e7afe58e42dda7340a531c9eddc5e8b7, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 60c69136e77919442bec3d4f3c1f1376, type: 2}
+    quantity: 1
+  _outputs:
+  - item: {fileID: 11400000, guid: 6f0e46632302c43449846c82e7a35bb8, type: 2}
+    quantity: 1
+  _craftSeconds: 12
+  _recipeId: recipe_arm_steel_chest
+  _knowledgeUnlockType: 2
+  _knowledgeUnlockId: npc_recipe_master_ignatius
+  _knowledgeUnlockDescription: "\u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0443
+    \u041C\u0430\u0441\u0442\u0435\u0440\u0430 \u0418\u0433\u043D\u0430\u0442\u0438\u044F
+    (\u0440\u0430\u0437\u0434\u0435\u043B \u0411\u0440\u043E\u043D\u044F)"
+  _knowledgeUnlockItem: {fileID: 0}
+  _requiredIntelligenceTier: 1
+  _customIntXpReward: 45
+  _requiredSkillLevel: 0
+  _requiredSkill: 0

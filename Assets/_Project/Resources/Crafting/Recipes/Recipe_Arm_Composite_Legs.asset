@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
+  m_Name: Recipe_Arm_Composite_Legs
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
+  _displayName: "\u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u044B\u0435
+    \u043F\u043E\u043D\u043E\u0436\u0438 \u0448\u0442\u0443\u0440\u043C\u043E\u0432\u0438\u043A\u0430"
+  _icon: {fileID: 21300000, guid: 95365eccae2cf9541afdf893e703cf0c, type: 3}
+  _description: "\u041B\u0451\u0433\u043A\u0438\u0435 \u0448\u0430\u0440\u043D\u0438\u0440\u043D\u044B\u0435
+    \u043F\u043E\u043D\u043E\u0436\u0438 \u0438\u0437 \u043A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u0430
+    \u0438 \u0442\u0435\u0445\u043D\u0438\u0447\u0435\u0441\u043A\u043E\u0439 \u0440\u0435\u0437\u0438\u043D\u044B,
+    \u043D\u0435 \u0441\u043A\u043E\u0432\u044B\u0432\u0430\u044E\u0449\u0438\u0435
+    \u0431\u0435\u0433 \u0438 \u043F\u0440\u044B\u0436\u043A\u0438."
+  _category: 6
+  _ingredients:
+  - item: {fileID: 11400000, guid: 28ec3a25cdfb9f44581730a84d283793, type: 2}
+    quantity: 2
+  - item: {fileID: 11400000, guid: 9aa84a5ca10d06e419bd6343af8e920d, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: 8781514c92b3abc498f2c88f0374bdbb, type: 2}
+    quantity: 1
+  _outputs:
+  - item: {fileID: 11400000, guid: 16c7e7d32a7ad79429852c9a8de22ac0, type: 2}
+    quantity: 1
+  _craftSeconds: 12
+  _recipeId: recipe_arm_composite_legs
+  _knowledgeUnlockType: 2
+  _knowledgeUnlockId: npc_recipe_master_ignatius
+  _knowledgeUnlockDescription: "\u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0443
+    \u041C\u0430\u0441\u0442\u0435\u0440\u0430 \u0418\u0433\u043D\u0430\u0442\u0438\u044F
+    (\u0440\u0430\u0437\u0434\u0435\u043B \u0411\u0440\u043E\u043D\u044F)"
+  _knowledgeUnlockItem: {fileID: 0}
+  _requiredIntelligenceTier: 2
+  _customIntXpReward: 55
+  _requiredSkillLevel: 0
+  _requiredSkill: 0

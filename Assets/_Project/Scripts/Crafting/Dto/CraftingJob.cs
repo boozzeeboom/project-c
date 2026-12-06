@@ -6,8 +6,10 @@ namespace ProjectC.Crafting
     /// <summary>Server-side authoritative job for one station. Mutated by CraftingWorld.</summary>
     public class CraftingJob
     {
+        public const ulong NoOwner = ulong.MaxValue;
+
         public ulong StationNetId;
-        public ulong OwnerClientId;
+        public ulong OwnerClientId = NoOwner;
         public string RecipeId;            // null = none (V3: string key)
         public CraftingJobState State;
         public float StartTime;            // NetworkManager.ServerTime.Time when started
@@ -22,9 +24,13 @@ namespace ProjectC.Crafting
         /// <summary>Name of output item (resolved on CompleteCraft) for client toast.</summary>
         public string ResultItemName;
 
+        /// <summary>T-CRAFT-REV01: описание последнего скрафченного предмета (редкость, качество, статы).</summary>
+        public string LastCraftedItemSummary;
+        public string LastCraftedRarityColorHex;
+
         public void Reset()
         {
-            OwnerClientId = 0;
+            OwnerClientId = NoOwner;
             RecipeId = null;
             State = CraftingJobState.Empty;
             StartTime = 0f;

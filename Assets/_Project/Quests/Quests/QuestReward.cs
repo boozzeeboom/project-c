@@ -64,6 +64,9 @@ namespace ProjectC.Quests
 
         [Tooltip("DialogTree reference (для unlockType=DialogTree). Перетащи .asset из Data/Dialogs/. Приоритетнее unlockId.")]
         public DialogTree unlockDialog;
+
+        [Tooltip("RecipeData reference (для unlockType=Recipe). Перетащи .asset рецепта из Resources/Crafting/Recipes/. Приоритетнее unlockId.")]
+        public ProjectC.Crafting.RecipeData unlockRecipe;
     }
 
     /// <summary>

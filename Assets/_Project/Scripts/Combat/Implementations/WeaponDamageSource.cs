@@ -21,20 +21,65 @@ namespace ProjectC.Combat
     {
         private readonly ICombatDamageProvider _provider;
         private readonly ulong _sourceId;
+        private readonly ulong _ownerClientId;
 
-        public WeaponDamageSource(ICombatDamageProvider provider, ulong sourceId)
+        public WeaponDamageSource(ICombatDamageProvider provider, ulong sourceId, ulong ownerClientId = ulong.MaxValue)
         {
             _provider = provider;
             _sourceId = sourceId;
+            _ownerClientId = ownerClientId;
         }
 
         public ulong GetSourceId() => _sourceId;
         public DamageType GetDamageType() => _provider.GetDamageType();
         public DamageDice GetDamageDice() => _provider.GetDamageDice();
-        public int GetBaseDamage() => _provider.GetBaseDamage();
-        public int GetCritModifier() => _provider.GetCritModifier();
-        public float GetRange() => _provider.GetRange();
-        public string GetDisplayName() => _provider.GetDisplayName();
+
+        public int GetBaseDamage()
+        {
+            int baseDmg = _provider.GetBaseDamage();
+            if (_ownerClientId != ulong.MaxValue && ProjectC.Quests.QuestWorld.Instance != null &&
+                ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(_ownerClientId, (int)_sourceId, out var upg) &&
+                upg != null)
+            {
+                return UnityEngine.Mathf.Max(baseDmg, upg.finalStats.damage);
+            }
+            return baseDmg;
+        }
+
+        public int GetCritModifier()
+        {
+            int baseCrit = _provider.GetCritModifier();
+            if (_ownerClientId != ulong.MaxValue && ProjectC.Quests.QuestWorld.Instance != null &&
+                ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(_ownerClientId, (int)_sourceId, out var upg) &&
+                upg != null)
+            {
+                return UnityEngine.Mathf.Max(baseCrit, upg.finalStats.critChance);
+            }
+            return baseCrit;
+        }
+
+        public float GetRange()
+        {
+            float baseRange = _provider.GetRange();
+            if (_ownerClientId != ulong.MaxValue && ProjectC.Quests.QuestWorld.Instance != null &&
+                ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(_ownerClientId, (int)_sourceId, out var upg) &&
+                upg != null && upg.finalStats.rangeMilli > 0)
+            {
+                return UnityEngine.Mathf.Max(baseRange, upg.finalStats.rangeMilli / 1000f);
+            }
+            return baseRange;
+        }
+
+        public string GetDisplayName()
+        {
+            if (_ownerClientId != ulong.MaxValue && ProjectC.Quests.QuestWorld.Instance != null &&
+                ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(_ownerClientId, (int)_sourceId, out var upg) &&
+                upg != null && !string.IsNullOrEmpty(upg.displayName))
+            {
+                return upg.displayName;
+            }
+            return _provider.GetDisplayName();
+        }
 
         /// <summary>
         /// Cooldown per damage dice tier (per design):

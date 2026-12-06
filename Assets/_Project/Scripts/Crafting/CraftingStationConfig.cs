@@ -80,6 +80,24 @@ namespace ProjectC.Crafting
         public float InteractRadius => _interactRadius;
 
 #if UNITY_EDITOR
+        public void ConfigureForEditor(
+            string displayName,
+            string description,
+            Sprite icon,
+            StationType stationType,
+            List<RecipeData> allowedRecipes,
+            float craftSpeedMultiplier = 1.0f,
+            float interactRadius = 4.0f)
+        {
+            _displayName = displayName;
+            _description = description;
+            _icon = icon;
+            _stationType = stationType;
+            _allowedRecipes = allowedRecipes ?? new List<RecipeData>();
+            _craftSpeedMultiplier = Mathf.Clamp(craftSpeedMultiplier, 0.1f, 10f);
+            _interactRadius = Mathf.Max(0.5f, interactRadius);
+        }
+
         private void OnValidate()
         {
             if (string.IsNullOrEmpty(_displayName))

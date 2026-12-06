@@ -32,7 +32,7 @@ namespace ProjectC.Knowledge
         [Tooltip("Событие вызывается на сервере после открытия знаний (VFX, звук).")]
         public UnityEvent onRevealed;
 
-        private bool _triggered;
+        private readonly System.Collections.Generic.HashSet<ulong> _triggeredClients = new System.Collections.Generic.HashSet<ulong>();
 
         private void Awake()
         {
@@ -44,20 +44,20 @@ namespace ProjectC.Knowledge
         {
             // Server-only: триггер существует на всех машинах, RPC не нужен
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
-            if (_triggered && triggerOnce) return;
 
             if (!MatchesPlayerTag(other)) return;
 
             var netObj = other.GetComponentInParent<NetworkObject>();
             if (netObj == null) return;
             ulong clientId = netObj.OwnerClientId;
-            if (clientId == 0) return; // host or not a player
+            // FIX T-CRAFT-REV01: В NGO OwnerClientId == 0 — это Хост! Проверяем per-player вместо отсечения 0.
+            if (triggerOnce && _triggeredClients.Contains(clientId)) return;
 
             var allAssets = CollectAssets();
             if (KnowledgeManager.Instance != null)
                 KnowledgeManager.Instance.UnlockAll(clientId, allAssets);
 
-            if (triggerOnce) _triggered = true;
+            if (triggerOnce) _triggeredClients.Add(clientId);
             onRevealed?.Invoke();
         }
 

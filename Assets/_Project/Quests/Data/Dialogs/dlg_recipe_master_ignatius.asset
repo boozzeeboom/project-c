@@ -1,0 +1,2278 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bec96c5c83d6d5f4f8baed538e2e4fde, type: 3}
+  m_Name: dlg_recipe_master_ignatius
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Dialogue.DialogTree
+  treeId: dlg_recipe_master_ignatius
+  displayName: "\u041C\u0430\u0441\u0442\u0435\u0440 \u0418\u0433\u043D\u0430\u0442\u0438\u0439
+    \u2014 \u0410\u0440\u0445\u0438\u0432 \u0420\u0435\u043C\u0435\u0441\u043B\u0435\u043D\u043D\u044B\u0445
+    \u0417\u043D\u0430\u043D\u0438\u0439"
+  rootNodeId: root
+  nodes:
+  - nodeId: root
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\xAB\u041F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u044E
+      \u0443 \u0440\u0435\u043C\u0435\u0441\u043B\u0435\u043D\u043D\u044B\u0445 \u0441\u0442\u043E\u043B\u043E\u0432
+      \u041F\u0440\u0438\u043C\u0443\u043C\u0430! \u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E
+      \u0432\u0441\u0435 \u0447\u0435\u0440\u0442\u0435\u0436\u0438 \u0437\u0430\u043A\u0440\u044B\u0442\u044B.\n\u0412\u044B\u0431\u0435\u0440\u0438
+      \u0440\u0430\u0437\u0434\u0435\u043B, \u0447\u0442\u043E\u0431\u044B \u0438\u0437\u0443\u0447\u0438\u0442\u044C
+      \u043D\u0443\u0436\u043D\u044B\u0439 \u0447\u0435\u0440\u0442\u0451\u0436 \u043F\u043E
+      \u043A\u043D\u043E\u043F\u043A\u0435, \u043E\u0442\u043A\u0440\u043E\u0439
+      \u0441\u0440\u0430\u0437\u0443 \u0432\u0441\u0435 \u0437\u043D\u0430\u043D\u0438\u044F
+      \u0438\u043B\u0438 \u0432\u043E\u0437\u044C\u043C\u0438 \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0442
+      \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432 \u0434\u043B\u044F \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438
+      \u0441\u0442\u0430\u043D\u043A\u043E\u0432!\xBB"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F9F1 1. \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0447\u0435\u0440\u0442\u0435\u0436\u0438:
+        \u0412\u0435\u0440\u0441\u0442\u0430\u043A \u0438 \u0421\u043F\u043B\u0430\u0432\u044B
+        (6 \u0440\u0435\u0446\u0435\u043F\u0442\u043E\u0432)"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u2694 2. \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0447\u0435\u0440\u0442\u0435\u0436\u0438:
+        \u041E\u0440\u0443\u0436\u0435\u0439\u043D\u0430\u044F \u041D\u0430\u043A\u043E\u0432\u0430\u043B\u044C\u043D\u044F
+        (8 \u0440\u0435\u0446\u0435\u043F\u0442\u043E\u0432)"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F6E1 3. \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0447\u0435\u0440\u0442\u0435\u0436\u0438:
+        \u0411\u0440\u043E\u043D\u043D\u0430\u044F \u041C\u0430\u0441\u0442\u0435\u0440\u0441\u043A\u0430\u044F
+        (10 \u0440\u0435\u0446\u0435\u043F\u0442\u043E\u0432)"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u2699 4. \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0447\u0435\u0440\u0442\u0435\u0436\u0438:
+        \u041B\u0430\u0431\u043E\u0440\u0430\u0442\u043E\u0440\u0438\u044F \u0418\u043C\u043F\u043B\u0430\u043D\u0442\u043E\u0432
+        \u0438 \u0413\u0440\u0430\u043D\u0430\u0442 (4 \u0440\u0435\u0446\u0435\u043F\u0442\u0430)"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4DA \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0412\u0421\u0415
+        28 \u0440\u0435\u0446\u0435\u043F\u0442\u043E\u0432 \u0441\u0440\u0430\u0437\u0443
+        (\u0422\u0435\u0441\u0442)"
+      targetNodeId: unlocked_all
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: all
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4E6 \u041F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0442
+        \u0432\u0441\u0435\u0445 \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432
+        \u0434\u043B\u044F \u043A\u0440\u0430\u0444\u0442\u0430 (\xD75 \u043A\u0430\u0436\u0434\u043E\u0433\u043E)"
+      targetNodeId: gave_materials
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F9F9 \u0417\u0430\u0431\u044B\u0442\u044C \u0432\u0441\u0435
+        \u0440\u0435\u0446\u0435\u043F\u0442\u044B (\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C
+        \u0437\u043D\u0430\u043D\u0438\u044F \u0432 \u0437\u0430\u043A\u0440\u044B\u0442\u043E\u0435
+        \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435)"
+      targetNodeId: reset_done
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 56
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u0414\u043E \u0432\u0441\u0442\u0440\u0435\u0447\u0438, \u041C\u0430\u0441\u0442\u0435\u0440."
+      targetNodeId: 
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: cat_workbench
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\U0001F9F1 \u0427\u0435\u0440\u0442\u0435\u0436\u0438 \u0418\u043D\u0436\u0435\u043D\u0435\u0440\u043D\u043E\u0433\u043E
+      \u0412\u0435\u0440\u0441\u0442\u0430\u043A\u0430 \u0438 \u041F\u043B\u0430\u0432\u0438\u043B\u044C\u043D\u0438
+      \u2014 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0440\u0435\u0446\u0435\u043F\u0442,
+      \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C
+      \u0435\u0433\u043E \u0437\u043D\u0430\u043D\u0438\u0435:"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041C\u0435\u0434\u043D\u044B\u0439
+        \u0441\u043B\u0438\u0442\u043E\u043A [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_copper_ingot
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 800e2ac7e8c0acb4e97728e953551a59, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439
+        \u0441\u043B\u0438\u0442\u043E\u043A [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_iron_ingot
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 728ca92bda9c6c940becd0342e37c56d, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0411\u0440\u043E\u043D\u0437\u043E\u0432\u044B\u0439
+        \u043A\u0443\u0437\u043D\u0435\u0447\u043D\u044B\u0439 \u0441\u043B\u0438\u0442\u043E\u043A
+        [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_bronze_ingot
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 684ad1bea12500245b1a70c6e3ff5271, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439
+        \u043A\u0443\u0437\u043D\u0435\u0447\u043D\u044B\u0439 \u0441\u043B\u0438\u0442\u043E\u043A
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_steel_ingot
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: adaa901ab452a974f97033632ddfa8eb, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u044B\u0439
+        \u043A\u0443\u0437\u043D\u0435\u0447\u043D\u044B\u0439 \u0441\u043B\u0438\u0442\u043E\u043A
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_composite_ingot
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 0a86de8847552a54fae7cf2f6255e974, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u043B\u044E\u0447-\u0441\u0442\u0435\u0440\u0436\u0435\u043D\u044C
+        \u043C\u0430\u043B\u043E\u0433\u043E \u0441\u0443\u0434\u043D\u0430 [\u0418\u041D\u0422
+        T1+]"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_ship_key_light
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: f83cae18e2e12bc4a9cac880c4ef012e, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4DA \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0412\u0421\u0415
+        \u0440\u0435\u0446\u0435\u043F\u0442\u044B \u044D\u0442\u043E\u0439 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438"
+      targetNodeId: cat_workbench
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_copper_ingot,recipe_iron_ingot,recipe_bronze_ingot,recipe_steel_ingot,recipe_composite_ingot,recipe_ship_key_light
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u0435
+        \u043C\u0435\u043D\u044E"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: cat_weapons
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\u2694 \u0427\u0435\u0440\u0442\u0435\u0436\u0438 \u041E\u0440\u0443\u0436\u0435\u0439\u043D\u043E\u0439
+      \u041D\u0430\u043A\u043E\u0432\u0430\u043B\u044C\u043D\u0438 \u2014 \u043D\u0430\u0436\u043C\u0438\u0442\u0435
+      \u043D\u0430 \u043E\u0440\u0443\u0436\u0438\u0435, \u0447\u0442\u043E\u0431\u044B
+      \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0435\u0433\u043E \u0437\u043D\u0430\u043D\u0438\u0435:"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439
+        \u043D\u043E\u0436 \u0440\u0430\u0437\u0432\u0435\u0434\u0447\u0438\u043A\u0430
+        [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_knife_steel
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: c5625bf32245ba64fb373fc5168b49ae, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041F\u0435\u0445\u043E\u0442\u043D\u044B\u0439
+        \u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u043C\u0435\u0447 [\u0418\u041D\u0422
+        T1+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_sword_steel
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 171d331f7ff15c44ba0ac8885aaaca2c, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0411\u0440\u043E\u043D\u0437\u043E\u0432\u044B\u0439
+        \u0430\u0431\u043E\u0440\u0434\u0430\u0436\u043D\u044B\u0439 \u0442\u043E\u043F\u043E\u0440
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_axe_bronze
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: e89d3ec3e87b88847a1911f401227404, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u0430\u044F
+        \u0434\u0443\u044D\u043B\u044C\u043D\u0430\u044F \u0440\u0430\u043F\u0438\u0440\u0430
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_rapier_composite
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: f7e63f91906bdc348a106912c01b6280, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0414\u0432\u0443\u0440\u0443\u0447\u043D\u044B\u0439
+        \u043C\u0435\u0447 \u0441\u0442\u0440\u0430\u0436\u0438 \u041F\u0440\u0438\u043C\u0443\u043C\u0430
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_gsword_steel
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: dcb23b40f0ae2864086902485662e9a2, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0428\u0442\u0443\u0440\u043C\u043E\u0432\u043E\u0439
+        \u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u0430\u0440\u0431\u0430\u043B\u0435\u0442
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_xbow_steel
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 566f54dde5882c342be535f0f5a247e1, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u044B\u0439
+        \u043F\u043D\u0435\u0432\u043C\u043E-\u043F\u0438\u0441\u0442\u043E\u043B\u0435\u0442
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_pistol_composite
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 5981f1102661dbf48b2ec1a277fac44a, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0410\u043D\u0442\u0438\u0433\u0440\u0430\u0432\u0438\u0435\u0432\u044B\u0439
+        \u0440\u0435\u0437\u043E\u043D\u0430\u043D\u0441\u043D\u044B\u0439 \u043A\u043B\u0438\u043D\u043E\u043A
+        [\u0418\u041D\u0422 T3+]"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_sword_agrav
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 44c6c66ad51b3a84092a57d0e6c2d876, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4DA \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0412\u0421\u0415
+        \u0440\u0435\u0446\u0435\u043F\u0442\u044B \u044D\u0442\u043E\u0439 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438"
+      targetNodeId: cat_weapons
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_knife_steel,recipe_wpn_sword_steel,recipe_wpn_axe_bronze,recipe_wpn_rapier_composite,recipe_wpn_gsword_steel,recipe_wpn_xbow_steel,recipe_wpn_pistol_composite,recipe_wpn_sword_agrav
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u0435
+        \u043C\u0435\u043D\u044E"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: cat_armor
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\U0001F6E1 \u0427\u0435\u0440\u0442\u0435\u0436\u0438 \u0411\u0440\u043E\u043D\u043D\u043E\u0439
+      \u0438 \u041F\u043E\u0440\u0442\u043D\u044F\u0436\u043D\u043E\u0439 \u041C\u0430\u0441\u0442\u0435\u0440\u0441\u043A\u043E\u0439
+      \u2014 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0434\u043E\u0441\u043F\u0435\u0445,
+      \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C
+      \u0435\u0433\u043E \u0437\u043D\u0430\u043D\u0438\u0435:"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u0430\u0441\u043A\u0430
+        \u0440\u0443\u0434\u043E\u043A\u043E\u043F\u0430 [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_mining_helmet
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 78bda9211bc23db458d8ab910a72e29e, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0423\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0439
+        \u0440\u0430\u0431\u043E\u0447\u0438\u0439 \u043A\u043E\u043C\u0431\u0438\u043D\u0435\u0437\u043E\u043D
+        [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_work_coveralls
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 9d65815a86da68e4f9b180a500292103, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0411\u043E\u0442\u0438\u043D\u043A\u0438
+        \u0441\u043E \u0441\u0442\u0430\u043B\u044C\u043D\u044B\u043C \u043D\u043E\u0441\u043A\u043E\u043C
+        [\u0418\u041D\u0422 T0+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_steel_boots
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: e2a6b2ad5c5b8254cb3c51a9bbf7ecb6, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0411\u0440\u043E\u043D\u0437\u043E\u0432\u0430\u044F
+        \u043A\u0438\u0440\u0430\u0441\u0430 \u043D\u0430\u0432\u0438\u0433\u0430\u0442\u043E\u0440\u0430
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_bronze_chest
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: baf1bd81fe0be5f489beb6d7ed6f6fe1, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439
+        \u043F\u0430\u043D\u0446\u0438\u0440\u044C \u0431\u0430\u0441\u0442\u0438\u043E\u043D\u0430
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_steel_chest
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: dad4f20039f0d6843801bae1cb8c4301, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439
+        \u0448\u043B\u0435\u043C \u0447\u0430\u0441\u043E\u0432\u043E\u0433\u043E
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_steel_head
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 790ae5c2fb1f6b741a74e7872c9fb302, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041D\u0430\u0440\u0443\u0447\u0438
+        \u0432\u0435\u0442\u0440\u043E\u0432\u043E\u0433\u043E \u0440\u0435\u0439\u043D\u0434\u0436\u0435\u0440\u0430
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_ranger_hands
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 0993c995012b168409b08e1299168414, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0418\u043D\u0436\u0435\u043D\u0435\u0440\u043D\u044B\u0439
+        \u0440\u0430\u043D\u0435\u0446 \u0413\u0438\u043B\u044C\u0434\u0438\u0438
+        \u041C\u044B\u0441\u043B\u0438 [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_engineer_back
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 831fd1e52d5153d4da7ebceaf8165a90, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u044B\u0435
+        \u043F\u043E\u043D\u043E\u0436\u0438 \u0448\u0442\u0443\u0440\u043C\u043E\u0432\u0438\u043A\u0430
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_composite_legs
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 83c92e2a35b65fc4287c1f1786736bf7, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0410\u043D\u0442\u0438\u0433\u0440\u0430\u0432\u0438\u0435\u0432\u044B\u0439
+        \u043D\u0430\u0433\u0440\u0443\u0434\u043D\u0438\u043A \u0441\u0442\u0440\u0430\u0442\u043E\u0441\u0444\u0435\u0440\u044B
+        [\u0418\u041D\u0422 T3+]"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_agrav_chest
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 38435296652eca6459ddcf6492df8454, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4DA \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0412\u0421\u0415
+        \u0440\u0435\u0446\u0435\u043F\u0442\u044B \u044D\u0442\u043E\u0439 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438"
+      targetNodeId: cat_armor
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_arm_mining_helmet,recipe_arm_work_coveralls,recipe_arm_steel_boots,recipe_arm_bronze_chest,recipe_arm_steel_chest,recipe_arm_steel_head,recipe_arm_ranger_hands,recipe_arm_engineer_back,recipe_arm_composite_legs,recipe_arm_agrav_chest
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u0435
+        \u043C\u0435\u043D\u044E"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: cat_tech
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\u2699 \u0427\u0435\u0440\u0442\u0435\u0436\u0438 \u041B\u0430\u0431\u043E\u0440\u0430\u0442\u043E\u0440\u0438\u0438
+      \u0418\u043C\u043F\u043B\u0430\u043D\u0442\u043E\u0432 \u0438 \u0410\u043D\u0442\u0438\u0433\u0440\u0430\u0432\u0430
+      \u2014 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u043C\u043E\u0434\u0443\u043B\u044C
+      \u0438\u043B\u0438 \u0433\u0440\u0430\u043D\u0430\u0442\u0443, \u0447\u0442\u043E\u0431\u044B
+      \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0437\u043D\u0430\u043D\u0438\u0435:"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0421\u0435\u043D\u0441\u043E\u0440\u043D\u044B\u0439
+        \u0438\u043C\u043F\u043B\u0430\u043D\u0442 \xAB\u0411\u0430\u0437\u043E\u0432\u044B\u0439
+        \u0434\u0430\u043B\u044C\u043D\u043E\u043C\u0435\u0440\xBB [\u0418\u041D\u0422
+        T1+]"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_mod_rangefinder
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 6131bbb4abb808b4bb69f31526fe5a29, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041D\u0435\u0439\u0440\u043E-\u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440
+        \xAB\u041C\u043D\u0435\u043C\u043E\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0439
+        \u0443\u0441\u0438\u043B\u0438\u0442\u0435\u043B\u044C\xBB [\u0418\u041D\u0422
+        T2+]"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_mod_memory_aid
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: f7db61b05d3faaa40acb38e4224dda16, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u041E\u0441\u043A\u043E\u043B\u043E\u0447\u043D\u0430\u044F
+        \u0444\u0443\u0433\u0430\u0441\u043D\u0430\u044F \u0433\u0440\u0430\u043D\u0430\u0442\u0430
+        [\u0418\u041D\u0422 T1+]"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_grenade_basic
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 498c69b0e5e80ab4cbf8d4d466efd546, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4D6 \u0418\u0437\u0443\u0447\u0438\u0442\u044C: \u0418\u043C\u043F\u0443\u043B\u044C\u0441\u043D\u0430\u044F
+        \u0430\u043D\u0442\u0438\u0433\u0440\u0430\u0432-\u0433\u0440\u0430\u043D\u0430\u0442\u0430
+        [\u0418\u041D\u0422 T2+]"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_wpn_grenade_agrav
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 11400000, guid: 0319c677023ee144481b667e50f98678, type: 2}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\U0001F4DA \u0418\u0437\u0443\u0447\u0438\u0442\u044C \u0412\u0421\u0415
+        \u0440\u0435\u0446\u0435\u043F\u0442\u044B \u044D\u0442\u043E\u0439 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438"
+      targetNodeId: cat_tech
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: recipe_mod_rangefinder,recipe_mod_memory_aid,recipe_wpn_grenade_basic,recipe_wpn_grenade_agrav
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u0435
+        \u043C\u0435\u043D\u044E"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: unlocked_all
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\xAB\U0001F4DA \u0412\u0441\u0435 28 \u0440\u0435\u043C\u0435\u0441\u043B\u0435\u043D\u043D\u044B\u0445
+      \u0447\u0435\u0440\u0442\u0435\u0436\u0435\u0439 \u0437\u0430\u043F\u0438\u0441\u0430\u043D\u044B
+      \u0432 \u0442\u0432\u043E\u044E \u043F\u0430\u043C\u044F\u0442\u044C! \u0422\u0435\u043F\u0435\u0440\u044C
+      \u043F\u043E\u0434\u043E\u0439\u0434\u0438 \u043A \u043B\u044E\u0431\u043E\u043C\u0443
+      \u0438\u0437 \u0447\u0435\u0442\u044B\u0440\u0451\u0445 \u043A\u0440\u0430\u0444\u0442-\u0441\u0442\u043E\u043B\u043E\u0432
+      \u0440\u044F\u0434\u043E\u043C \u0441\u043E \u043C\u043D\u043E\u0439 \u0438
+      \u043D\u0430\u0436\u043C\u0438 [F].\xBB"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4E6 \u0412\u044B\u0434\u0430\u0442\u044C \u0442\u0430\u043A\u0436\u0435
+        \u043A\u043E\u043C\u043F\u043B\u0435\u043A\u0442 \u0440\u0435\u0441\u0443\u0440\u0441\u043E\u0432
+        \u0434\u043B\u044F \u043A\u0440\u0430\u0444\u0442\u0430"
+      targetNodeId: gave_materials
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u043A \u0432\u044B\u0431\u043E\u0440\u0443
+        \u0440\u0430\u0437\u0434\u0435\u043B\u043E\u0432"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u0421\u043F\u0430\u0441\u0438\u0431\u043E! \u0418\u0434\u0443 \u043A
+        \u0432\u0435\u0440\u0441\u0442\u0430\u043A\u0430\u043C."
+      targetNodeId: 
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  - nodeId: gave_materials
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\xAB\U0001F4E6 \u042F \u043F\u0435\u0440\u0435\u0434\u0430\u043B \u0432
+      \u0442\u0432\u043E\u0439 \u0440\u044E\u043A\u0437\u0430\u043A \u043F\u043E
+      5 \u0435\u0434\u0438\u043D\u0438\u0446 \u0432\u0441\u0435\u0445 \u0441\u043B\u0438\u0442\u043A\u043E\u0432,
+      \u0442\u043A\u0430\u043D\u0435\u0439, \u0434\u0435\u0442\u0430\u043B\u0435\u0439
+      \u0430\u0440\u0431\u0430\u043B\u0435\u0442\u0430, \u0430\u043D\u0442\u0438\u0433\u0440\u0430\u0432-\u0447\u0438\u043F\u043E\u0432
+      \u0438 \u043F\u0440\u043E\u0447\u0438\u0445 \u043A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442\u043E\u0432.
+      \u041C\u043E\u0436\u0435\u0448\u044C \u0441\u0440\u0430\u0437\u0443 \u0438\u0441\u043F\u044B\u0442\u044B\u0432\u0430\u0442\u044C
+      \u043B\u044E\u0431\u044B\u0435 \u0440\u0435\u0446\u0435\u043F\u0442\u044B!\xBB"
+    portraitEmotion: neutral
+    edges:
+    - label: "\U0001F4DA \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0442\u0430\u043A\u0436\u0435
+        \u0432\u0441\u0435 \u0440\u0435\u0446\u0435\u043F\u0442\u044B \u0441\u0440\u0430\u0437\u0443"
+      targetNodeId: unlocked_all
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 55
+        stringParam: all
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u043C\u0435\u043D\u044E
+        \u041C\u0430\u0441\u0442\u0435\u0440\u0430"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u041E\u0442\u043B\u0438\u0447\u043D\u043E, \u043F\u0440\u0438\u0441\u0442\u0443\u043F\u0430\u044E
+        \u043A \u0441\u0431\u043E\u0440\u043A\u0435!"
+      targetNodeId: 
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions:
+    - type: 20
+      stringParam: "Item_Resources_\u041C\u0435\u0434\u043D\u044B\u0439_\u0441\u043B\u0438\u0442\u043E\u043A"
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 66d116b9e862ae840be473d5ecd7b6cc, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: "Item_Resources_\u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439_\u0441\u043B\u0438\u0442\u043E\u043A"
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 7234a95bf60a4cb49bc1569125a11614, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Brass_Sheet
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: d6744dd3b33f6de4d8f2fb58cab3cde8, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Galvanized_Sheet_Steel
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: c1666adb477d0c94384f5ed5e91d8c03, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Forge_Material_Steel_Ingot
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 1f954c9b6dc4f5843b65a0817d8a0a65, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Food_Technical_Carbon_Fiber
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 7d3ac63ab2f97b141b98bc54ddb67314, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 2
+    - type: 20
+      stringParam: Item_Resources_Polymer_Sheet_Plexi-AG
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 76436369877dfc9419fa38918399ab4b, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: "Item_\u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439_\u0441\u043B\u0438\u0442\u043E\u043A"
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 141ce43e22c9a9d4d90e07d84f364be9, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Crystals
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 726a25d75eb621648a033a3a064f1a38, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Equipment_Standard_Leather_Belt
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 60c69136e77919442bec3d4f3c1f1376, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Equipment_Steel_Rivets
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: dd2fbba2fc475674aae00cec6ee227a9, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Forge_Material_Bronze_Ingot
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 03329aae6002cd14996d5bc528bcd307, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Teak_Beam
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 1909a25105ac31d4a86c9e603cfafc82, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Forge_Material_Composite_Ingot
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 28ec3a25cdfb9f44581730a84d283793, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Food_Steel_Frame_Rib
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: d37d79eee9b2da7409a457b8c144c175, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 2
+    - type: 20
+      stringParam: Item_Equipment_Copper_Wire_Coil
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: bb6444eab0664674b82a056989b8f4ee, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Food_Primium_Forged_Steel
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: e7afe58e42dda7340a531c9eddc5e8b7, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 2
+    - type: 20
+      stringParam: Item_WPN_XBOW_PROD_01_STEEL
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 97879dfcd61bb714c8dc6a02020b25ca, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 7
+    - type: 20
+      stringParam: Item_WPN_XBOW_STOCK_01_STEEL
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: e539312963820374895dcf77a365a940, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 7
+    - type: 20
+      stringParam: Item_Resources_Steel_Cable_6mm
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: c9336415c2452c244b1f8883ea30225c, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Equipment_Air_Compressor
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: be2f8c3ed0de86b45b1d00a674e70d66, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Equipment_Signal_Pipe
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 59b290b00f251994f87b75a332307a77, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Antigrav_Rod_Antigrav
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 38d43959c5393f04d8d95958e55f5207, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+    - type: 20
+      stringParam: Item_Antigrav_Antigrav_Chips
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 567c07894664b53438c42068a95410f7, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+    - type: 20
+      stringParam: Item_Resources_Canvas_Tarpaulin
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: b4f2e3d0e9475b44491637d54df42724, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Guild_Cloth
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: f85742ddc61d0ea42a4b52b77f63f955, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Equipment_Metal_Zipper
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 7a0f839f7a87aa145bd302661224bad1, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Resources_Synthetic_Suede
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 3131a7e99dabe724aa2a77c59962639c, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Steel_Heels
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 9d8971f0e092d7046818b3d899b12672, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Multilayer_Felt
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 8f92aebc67c7ef64bb116c4dec491a03, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Borosilicate_Glass
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: b421aa3850fdcdf42aa2de5d76f5c233, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Acoustic_Felt
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 5947f1d0c7b09d14fb9d46bc024541d0, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Equipment_Steel_Climbing_Carabiner
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 7caf1cfae6ce25140a175c94543fea18, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Resources_Technical_Rubber
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 9aa84a5ca10d06e419bd6343af8e920d, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Resources_Cord_Nylon
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 8781514c92b3abc498f2c88f0374bdbb, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Antigrav_Sheet_Antigrav
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 0d2c41d199a44a749b5e2430008d3f21, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+    - type: 20
+      stringParam: Item_Antigrav_Carbon-Antigrav_Composite
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 6471695c214826241a1e36d7efe477de, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+    - type: 20
+      stringParam: Item_Antigrav_Antigrav_Cable
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 60e7dbd1f355ccc4cafaa24617db8989, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+    - type: 20
+      stringParam: Item_Equipment_Marked_Metal_Canister
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 8ae97ab86e2df4b4fa0ea9d05d341087, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Resources_Sulfuric_Acid
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: f4d6ab9267f6e0d4d8fb80109f6580ea, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 0
+    - type: 20
+      stringParam: Item_Equipment_Sealing_Wire
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 4564b4c36e091aa418930135c78ba541, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Antigrav_Raw_Antigrav
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 5
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: e319e8ea3e39eb34aba147e43b3564e4, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 4
+  - nodeId: reset_done
+    speaker:
+      speakerKind: 0
+      refId: npc_recipe_master_ignatius
+      speakerNpc: {fileID: 0}
+    text: "\xAB\U0001F9F9 \u041F\u0430\u043C\u044F\u0442\u044C \u043E\u0447\u0438\u0449\u0435\u043D\u0430:
+      \u0442\u0435\u043F\u0435\u0440\u044C \u0442\u044B \u0441\u043D\u043E\u0432\u0430
+      \u043D\u0435 \u0437\u043D\u0430\u0435\u0448\u044C \u043D\u0438 \u043E\u0434\u043D\u043E\u0433\u043E
+      \u0440\u0435\u0446\u0435\u043F\u0442\u0430 (\u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435
+      \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E). \u041C\u043E\u0436\u0435\u0448\u044C
+      \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C, \u0447\u0442\u043E
+      \u0441\u0442\u043E\u043B\u044B \u0441\u043A\u0440\u044B\u0432\u0430\u044E\u0442
+      \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0435 \u0447\u0435\u0440\u0442\u0435\u0436\u0438.\xBB"
+    portraitEmotion: neutral
+    edges:
+    - label: "\u21A9 \u041D\u0430\u0437\u0430\u0434 \u0432 \u043C\u0435\u043D\u044E
+        \u041C\u0430\u0441\u0442\u0435\u0440\u0430"
+      targetNodeId: root
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    - label: "\u041F\u043E\u043D\u044F\u043B, \u043F\u043E\u0439\u0434\u0443 \u043F\u0440\u043E\u0432\u0435\u0440\u044E."
+      targetNodeId: 
+      condition:
+        type: 10
+        stringParam: 
+        requiredQuest: {fileID: 0}
+        requiredNpc: {fileID: 0}
+        requiredItem: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        questStateParam: 2
+      conditions: []
+      action:
+        type: 60
+        stringParam: 
+        questRef: {fileID: 0}
+        npcRef: {fileID: 0}
+        dialogTreeRef: {fileID: 0}
+        stageIdParam: 
+        intParam: 0
+        factionRef: {fileID: 0}
+        factionParam: 0
+        itemId: 0
+        itemRef: {fileID: 0}
+        recipeRef: {fileID: 0}
+        itemType: 0
+      hideIfUnavailable: 0
+    onEnterActions: []
+  localizationTable: {fileID: 0}

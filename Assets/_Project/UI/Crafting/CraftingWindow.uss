@@ -1,4 +1,4 @@
-/* CraftingWindow.uss - styles for crafting UI (T-C06) */
+/* CraftingWindow.uss - Cloudy Navigator style (T-CRAFT-REV01) */
 
 .crafting-root {
     position: absolute;
@@ -8,66 +8,133 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(8, 13, 21, 0.76);
 }
 
 .crafting-panel {
-    width: 720px;
-    min-height: 480px;
-    background-color: rgb(18, 16, 22);
-    border-radius: 10px;
-    border-width: 2px;
-    border-color: rgb(120, 80, 40);
+    width: 960px;
+    height: 620px;
+    background-color: rgb(12, 20, 32);
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
     padding: 0;
     flex-direction: column;
+    overflow: hidden;
+}
+
+.crafting-brass-cap {
+    height: 2px;
+    background-color: rgb(185, 145, 90);
 }
 
 .crafting-header {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: rgb(36, 24, 12);
-    padding-top: 10px;
-    padding-bottom: 10px;
-    padding-left: 16px;
-    padding-right: 16px;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
+    background-color: rgb(20, 32, 49);
+    padding-top: 12px;
+    padding-bottom: 12px;
+    padding-left: 18px;
+    padding-right: 18px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(46, 63, 84);
+}
+
+.crafting-header-titles {
+    flex-direction: column;
+    flex-grow: 1;
 }
 
 .crafting-title {
-    color: rgb(255, 200, 120);
-    font-size: 20px;
+    color: rgb(237, 243, 251);
+    font-size: 19px;
     -unity-font-style: bold;
-    flex-grow: 1;
+}
+
+.crafting-subtitle {
+    color: rgb(143, 164, 191);
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-top: 2px;
+}
+
+.crafting-header-badges {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 12px;
+}
+
+.crafting-badge {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-radius: 4px;
+    border-width: 1px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin-left: 8px;
+}
+
+.crafting-badge-knowledge {
+    background-color: rgba(185, 145, 90, 0.14);
+    border-color: rgb(185, 145, 90);
+    color: rgb(230, 189, 126);
+}
+
+.crafting-badge-int {
+    background-color: rgba(47, 124, 80, 0.22);
+    border-color: rgb(84, 163, 115);
+    color: rgb(120, 184, 145);
 }
 
 .crafting-close-btn {
     width: 32px;
     height: 32px;
-    background-color: rgba(0, 0, 0, 0.0);
-    color: rgb(220, 200, 180);
-    border-width: 0;
-    font-size: 18px;
+    background-color: rgb(28, 42, 62);
+    color: rgb(178, 194, 216);
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
+    border-radius: 4px;
+    font-size: 15px;
     -unity-font-style: bold;
     padding: 0;
 }
 
 .crafting-close-btn:hover {
-    color: rgb(255, 100, 80);
+    background-color: rgb(122, 36, 32);
+    border-color: rgb(194, 91, 69);
+    color: rgb(255, 220, 210);
+}
+
+.crafting-forecast-bar {
+    background-color: rgb(16, 26, 40);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(38, 55, 78);
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 18px;
+    padding-right: 18px;
+}
+
+.crafting-forecast-text {
+    color: rgb(178, 194, 216);
+    font-size: 11px;
+    white-space: normal;
 }
 
 .crafting-body {
     flex-direction: row;
     flex-grow: 1;
-    padding: 12px;
+    padding: 14px;
 }
 
 .crafting-left-pane {
-    width: 220px;
+    width: 310px;
     flex-shrink: 0;
     flex-direction: column;
-    margin-right: 12px;
+    margin-right: 14px;
 }
 
 .crafting-center-pane {
@@ -75,157 +142,366 @@
     flex-direction: column;
 }
 
-.crafting-section-title {
-    color: rgb(180, 160, 130);
-    font-size: 12px;
-    -unity-font-style: bold;
+.crafting-row-between {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 6px;
-    margin-top: 4px;
+}
+
+.crafting-section-title {
+    color: rgb(143, 164, 191);
+    font-size: 11px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    margin-bottom: 2px;
+    margin-top: 2px;
+}
+
+.crafting-category-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.crafting-chip-btn {
+    height: 22px;
+    padding-left: 8px;
+    padding-right: 8px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    background-color: rgb(20, 32, 49);
+    border-width: 1px;
+    border-color: rgb(54, 72, 95);
+    border-radius: 3px;
+    color: rgb(178, 194, 216);
+    font-size: 11px;
+}
+
+.crafting-chip-btn:hover {
+    background-color: rgb(38, 55, 78);
+    color: rgb(237, 243, 251);
+}
+
+.crafting-chip-btn-active {
+    background-color: rgba(185, 145, 90, 0.22);
+    border-color: rgb(230, 189, 126);
+    color: rgb(230, 189, 126);
+    -unity-font-style: bold;
+}
+
+.crafting-recipe-scroll {
+    flex-grow: 1;
+    background-color: rgb(16, 25, 38);
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: rgb(46, 63, 84);
+    padding: 6px;
 }
 
 .crafting-recipe-list {
     flex-grow: 1;
-    background-color: rgba(0, 0, 0, 0.3);
-    border-radius: 4px;
+}
+
+.crafting-recipe-row {
+    flex-direction: column;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-bottom: 5px;
+    background-color: rgb(22, 34, 51);
     border-width: 1px;
-    border-color: rgb(60, 50, 40);
+    border-color: rgb(46, 63, 84);
+    border-left-width: 3px;
+    border-left-color: rgb(84, 163, 115);
+    border-radius: 4px;
+}
+
+.crafting-recipe-row:hover {
+    background-color: rgb(30, 46, 68);
+    border-color: rgb(110, 134, 164);
+}
+
+.crafting-recipe-row-selected {
+    background-color: rgb(34, 52, 76);
+    border-color: rgb(230, 189, 126);
+    border-left-color: rgb(230, 189, 126);
+}
+
+.crafting-recipe-row-locked {
+    background-color: rgba(18, 26, 38, 0.7);
+    border-left-color: rgb(194, 91, 69);
+}
+
+.crafting-recipe-card {
+    background-color: rgb(20, 32, 49);
+    border-width: 1px;
+    border-color: rgb(54, 72, 95);
+    border-top-width: 2px;
+    border-top-color: rgb(185, 145, 90);
+    border-radius: 5px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.crafting-recipe-header-top {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.crafting-recipe-icon {
+    width: 48px;
+    height: 48px;
+    background-color: rgb(12, 20, 32);
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
+    border-radius: 4px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.crafting-recipe-title-col {
+    flex-direction: column;
+    flex-grow: 1;
 }
 
 .crafting-recipe-title {
-    color: rgb(255, 220, 160);
-    font-size: 18px;
+    color: rgb(237, 243, 251);
+    font-size: 17px;
     -unity-font-style: bold;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
+}
+
+.crafting-recipe-meta {
+    color: rgb(230, 189, 126);
+    font-size: 11px;
 }
 
 .crafting-recipe-desc {
-    color: rgb(180, 180, 180);
+    color: rgb(178, 194, 216);
     font-size: 12px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     white-space: normal;
+}
+
+.crafting-recipe-stats {
+    color: rgb(120, 184, 145);
+    font-size: 12px;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.crafting-recipe-unlock-hint {
+    color: rgb(201, 138, 75);
+    font-size: 11px;
+    white-space: normal;
+}
+
+.crafting-ingredients-scroll {
+    max-height: 155px;
+    min-height: 95px;
+    background-color: rgb(16, 25, 38);
+    border-width: 1px;
+    border-color: rgb(46, 63, 84);
+    border-radius: 4px;
+    padding: 6px;
+    margin-bottom: 8px;
 }
 
 .crafting-ingredients {
     flex-direction: column;
-    margin-bottom: 10px;
 }
 
 .crafting-ingredient-row {
     flex-direction: row;
     align-items: center;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    padding-left: 6px;
-    padding-right: 6px;
-    background-color: rgba(255, 255, 255, 0.04);
-    border-radius: 3px;
-    margin-bottom: 2px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: rgb(22, 34, 51);
+    border-width: 1px;
+    border-color: rgb(46, 63, 84);
+    border-radius: 4px;
+    margin-bottom: 4px;
 }
 
 .crafting-ingredient-name {
     flex-grow: 1;
-    color: rgb(220, 210, 190);
+    color: rgb(237, 243, 251);
     font-size: 13px;
 }
 
 .crafting-ingredient-qty {
-    color: rgb(180, 160, 130);
+    color: rgb(178, 194, 216);
     font-size: 12px;
-    margin-right: 8px;
+    margin-right: 10px;
+}
+
+.crafting-mini-action-btn {
+    height: 22px;
+    padding-left: 10px;
+    padding-right: 10px;
+    background-color: rgba(47, 124, 80, 0.25);
+    border-width: 1px;
+    border-color: rgb(84, 163, 115);
+    border-radius: 3px;
+    color: rgb(150, 220, 175);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.crafting-mini-action-btn:hover {
+    background-color: rgba(47, 124, 80, 0.45);
+}
+
+.crafting-mini-action-warn {
+    background-color: rgba(194, 91, 69, 0.20);
+    border-color: rgb(194, 91, 69);
+    color: rgb(224, 138, 114);
+}
+
+.crafting-mini-action-warn:hover {
+    background-color: rgba(194, 91, 69, 0.40);
 }
 
 .crafting-buffer-section {
-    margin-top: 8px;
-    margin-bottom: 8px;
+    margin-top: 2px;
+    margin-bottom: 6px;
 }
 
 .crafting-buffer-grid {
-    flex-direction: column;
-    min-height: 24px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 30px;
+    background-color: rgb(16, 25, 38);
+    border-width: 1px;
+    border-color: rgb(46, 63, 84);
+    border-radius: 4px;
+    padding: 6px;
 }
 
 .crafting-buffer-row {
     flex-direction: row;
     align-items: center;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    padding-left: 6px;
-    padding-right: 6px;
-    background-color: rgba(60, 80, 60, 0.4);
+    padding-top: 3px;
+    padding-bottom: 3px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: rgba(47, 124, 80, 0.24);
+    border-width: 1px;
+    border-color: rgb(84, 163, 115);
     border-radius: 3px;
+    margin-right: 6px;
     margin-bottom: 2px;
 }
 
+.crafting-result-banner {
+    background-color: rgba(185, 145, 90, 0.16);
+    border-width: 1px;
+    border-color: rgb(230, 189, 126);
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 6px;
+}
+
+.crafting-result-text {
+    color: rgb(230, 189, 126);
+    font-size: 12px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
 .crafting-progress {
-    height: 16px;
-    margin-top: 8px;
-    margin-bottom: 4px;
+    height: 18px;
+    margin-top: 4px;
+    margin-bottom: 2px;
 }
 
 .crafting-footer {
-    padding-top: 8px;
-    padding-bottom: 12px;
-    padding-left: 12px;
-    padding-right: 12px;
-    background-color: rgb(24, 20, 14);
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: rgb(20, 32, 49);
+    border-top-width: 1px;
+    border-top-color: rgb(46, 63, 84);
 }
 
 .crafting-message {
-    color: rgb(255, 180, 120);
+    color: rgb(230, 189, 126);
     font-size: 12px;
-    height: 18px;
+    flex-grow: 1;
+    white-space: normal;
     -unity-text-align: middle-left;
-    margin-bottom: 6px;
+    margin-right: 12px;
 }
 
 .crafting-button-row {
     flex-direction: row;
     justify-content: flex-end;
+    flex-shrink: 0;
 }
 
 .crafting-btn {
-    height: 32px;
-    min-width: 100px;
+    height: 34px;
+    min-width: 130px;
     margin-left: 8px;
-    padding-left: 12px;
-    padding-right: 12px;
+    padding-left: 14px;
+    padding-right: 14px;
     border-radius: 4px;
     font-size: 13px;
     -unity-font-style: bold;
 }
 
 .crafting-btn-primary {
-    background-color: rgb(160, 100, 50);
-    color: rgb(255, 240, 220);
+    background-color: rgb(141, 122, 78);
+    color: rgb(237, 243, 251);
     border-width: 1px;
-    border-color: rgb(200, 140, 80);
+    border-color: rgb(230, 189, 126);
 }
 
 .crafting-btn-primary:hover {
-    background-color: rgb(190, 120, 60);
+    background-color: rgb(185, 145, 90);
 }
 
 .crafting-btn-primary:disabled {
-    background-color: rgb(60, 50, 40);
-    color: rgb(120, 110, 100);
+    background-color: rgb(28, 42, 62);
+    border-color: rgb(54, 72, 95);
+    color: rgb(100, 116, 138);
+}
+
+.crafting-btn-collect {
+    background-color: rgb(47, 124, 80);
+    color: rgb(237, 243, 251);
+    border-width: 1px;
+    border-color: rgb(120, 184, 145);
+}
+
+.crafting-btn-collect:hover {
+    background-color: rgb(64, 152, 100);
 }
 
 .crafting-btn-secondary {
-    background-color: rgb(80, 50, 40);
-    color: rgb(220, 200, 180);
+    background-color: rgb(28, 42, 62);
+    color: rgb(178, 194, 216);
     border-width: 1px;
-    border-color: rgb(120, 80, 60);
+    border-color: rgb(70, 89, 112);
 }
 
 .crafting-btn-secondary:hover {
-    background-color: rgb(110, 70, 50);
+    background-color: rgb(38, 55, 78);
+    color: rgb(237, 243, 251);
 }
 
 .crafting-btn-secondary:disabled {
-    background-color: rgb(50, 40, 35);
-    color: rgb(100, 90, 80);
+    background-color: rgb(20, 30, 44);
+    color: rgb(90, 105, 125);
 }
 
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */

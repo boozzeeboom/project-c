@@ -35,6 +35,9 @@ namespace ProjectC.Crafting
         Ship = 2,
         Material = 3,
         Misc = 4,
+        Weapon = 5,
+        Armor = 6,
+        Gadget = 7,
     }
 
     /// <summary>Навык для Phase 2 skill gate (MVP: не проверяется).</summary>
@@ -116,14 +119,24 @@ namespace ProjectC.Crafting
         [SerializeField] private string _recipeId = "";
 
         [Header("Knowledge Unlock (T-KNOWLEDGE-V3)")]
-        [Tooltip("Как игрок узнаёт о рецепте. None = виден всегда. Blueprint/NpcTeach/QuestReward/Station = скрыт до открытия.")]
-        [SerializeField] private RecipeKnowledgeUnlockType _knowledgeUnlockType = RecipeKnowledgeUnlockType.None;
+        [Tooltip("Как игрок узнаёт о рецепте. По умолчанию все рецепты закрыты (NpcTeach/Blueprint/QuestReward/Station) до получения знания.")]
+        [SerializeField] private RecipeKnowledgeUnlockType _knowledgeUnlockType = RecipeKnowledgeUnlockType.NpcTeach;
 
         [Tooltip("ID источника: предмет / NPC / квест / станция.")]
         [SerializeField] private string _knowledgeUnlockId = "";
 
         [Tooltip("Подсказка 'как узнать' для UI.")]
         [SerializeField] private string _knowledgeUnlockDescription = "";
+
+        [Tooltip("Опциональный предмет-источник знания: при подборе или получении этого предмета в инвентарь игрок открывает знание рецепта.")]
+        [SerializeField] private ItemData _knowledgeUnlockItem;
+
+        [Header("Intelligence & Mastery (T-CRAFT-REV01)")]
+        [Tooltip("Минимальный тир Интеллекта (INT Tier 0..10), необходимый для крафта по этому рецепту. 0 = доступен при любом INT после открытия знания.")]
+        [Min(0)] [SerializeField] private int _requiredIntelligenceTier = 0;
+
+        [Tooltip("Дополнительный бонус XP Интеллекта при создании предмета (0 = базовый из ExperienceConfig).")]
+        [Min(0f)] [SerializeField] private float _customIntXpReward = 0f;
 
         [Header("Skill Gate (Phase 2)")]
         [Tooltip("MVP: 0 = нет требования. Phase 2: минимальный уровень навыка для крафта.")]
@@ -152,6 +165,9 @@ namespace ProjectC.Crafting
         public RecipeKnowledgeUnlockType KnowledgeUnlockType => _knowledgeUnlockType;
         public string KnowledgeUnlockId => _knowledgeUnlockId;
         public string KnowledgeUnlockDescription => _knowledgeUnlockDescription;
+        public ItemData KnowledgeUnlockItem => _knowledgeUnlockItem;
+        public int RequiredIntelligenceTier => _requiredIntelligenceTier;
+        public float CustomIntXpReward => _customIntXpReward;
 
         public int[] IngredientItemIds => _ingredientItemIds;
         public int[] OutputItemIds => _outputItemIds;
@@ -193,6 +209,40 @@ namespace ProjectC.Crafting
         }
 
 #if UNITY_EDITOR
+        public void ConfigureForEditor(
+            string recipeId,
+            string displayName,
+            string description,
+            Sprite icon,
+            RecipeCategory category,
+            RecipeIngredient[] ingredients,
+            RecipeOutput[] outputs,
+            float craftSeconds,
+            RecipeKnowledgeUnlockType unlockType,
+            string unlockId,
+            string unlockDescription,
+            int requiredIntTier = 0,
+            ItemData unlockItem = null,
+            float customIntXp = 0f)
+        {
+            _recipeId = recipeId;
+            _displayName = displayName;
+            _description = description;
+            _icon = icon;
+            _category = category;
+            _ingredients = ingredients;
+            _outputs = outputs;
+            _craftSeconds = Mathf.Max(1f, craftSeconds);
+            _knowledgeUnlockType = unlockType;
+            _knowledgeUnlockId = unlockId ?? "";
+            _knowledgeUnlockDescription = unlockDescription ?? "";
+            _requiredIntelligenceTier = Mathf.Max(0, requiredIntTier);
+            _knowledgeUnlockItem = unlockItem;
+            _customIntXpReward = Mathf.Max(0f, customIntXp);
+            _ingredientItemIds = null;
+            _outputItemIds = null;
+        }
+
         private void OnValidate()
         {
             if (_outputs == null || _outputs.Length == 0)

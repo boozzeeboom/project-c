@@ -26,7 +26,7 @@ namespace ProjectC.Crafting
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<ulong> _jobOwnerClientId = new NetworkVariable<ulong>(
-            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+            CraftingJob.NoOwner, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<FixedString64Bytes> _activeRecipeId = new NetworkVariable<FixedString64Bytes>(
             default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -162,21 +162,14 @@ namespace ProjectC.Crafting
         /// <summary>Отмена. Server-only.</summary>
         public void ServerCancelCraft()
         {
-            _replicatedState.Value = CraftingJobState.Buffered;
-            _jobOwnerClientId.Value = 0;
+            _replicatedState.Value = CraftingJobState.Empty;
+            _jobOwnerClientId.Value = CraftingJob.NoOwner;
             _activeRecipeId.Value = default;
             var job = CraftingWorld.GetJob(NetworkObjectId);
             if (job != null)
             {
                 // B2: ресурсы возвращены в CancelCraftRpc. Здесь только сброс состояния.
-                // Больше НЕ копируем Committed→Buffer (был источник дублирования).
-                job.Buffer.Clear();
-                job.Committed.Clear();
-                job.State = CraftingJobState.Buffered;
-                job.RecipeId = null;
-                job.StartTime = 0f;
-                job.Duration = 0f;
-                job.ResultItemName = null;
+                job.Reset();
             }
         }
 
@@ -184,7 +177,7 @@ namespace ProjectC.Crafting
         public void ServerCollect()
         {
             _replicatedState.Value = CraftingJobState.Empty;
-            _jobOwnerClientId.Value = 0;
+            _jobOwnerClientId.Value = CraftingJob.NoOwner;
             _activeRecipeId.Value = default;
             var job = CraftingWorld.GetJob(NetworkObjectId);
             if (job != null) job.Reset();

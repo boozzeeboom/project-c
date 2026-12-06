@@ -896,6 +896,38 @@ namespace ProjectC.Quests
         }
 
         /// <summary>
+        /// T-CRAFT-REV01: Сохранить сгенерированный при крафте предмет со случайной редкостью, качеством и характеристиками.
+        /// Использует общий с Кузнецом персистентный словарь и ItemVariationService.
+        /// </summary>
+        public int RegisterCraftedItemVariation(
+            ulong clientId,
+            int itemId,
+            ProjectC.Items.Variation.ItemVariationResult varResult,
+            string statsSummary)
+        {
+            if (itemId <= 0 || varResult == null) return 0;
+            int instanceId = _variationService.Instances.Add(varResult);
+
+            // Если у игрока уже был улучшенный у кузнеца тир — сохраняем его индекс, иначе -1 (чтобы предмет можно было ещё и улучшить у кузнеца)
+            int existingSmithTier = -1;
+            if (_upgradedItemsByPlayerItem.TryGetValue((clientId, itemId), out var prev) && prev != null && prev.upgradedTier >= 0)
+                existingSmithTier = prev.upgradedTier;
+
+            _upgradedItemsByPlayerItem[(clientId, itemId)] = new ProjectC.Quests.Persistence.BlacksmithUpgradedItemSaveEntry
+            {
+                itemId = itemId,
+                instanceId = instanceId,
+                upgradedTier = existingSmithTier,
+                seed = varResult.seed,
+                displayName = varResult.displayName ?? varResult.baseItemName ?? $"Item #{itemId}",
+                statsDiffSummary = statsSummary ?? "",
+                finalPrice = varResult.finalPrice,
+                finalStats = varResult.finalStats
+            };
+            return instanceId;
+        }
+
+        /// <summary>
         /// T-SMITH01: Начислить репутацию с кузнецом и его фракцией со скоростью +0.2 за каждые 100 CR,
         /// потраченные игроком у кузнеца (= 0.002 за 1 CR).
         /// </summary>
@@ -1858,11 +1890,30 @@ namespace ProjectC.Quests
             // 5) Unlocks: log only. Real impl в T-Q19 (dialog tree unlock, zone unlock, etc).
             if (reward.unlocks != null && reward.unlocks.Length > 0)
             {
+                bool anyRecipeUnlocked = false;
                 for (int i = 0; i < reward.unlocks.Length; i++)
                 {
                     var ul = reward.unlocks[i];
                     if (ul == null) continue;
-                    Debug.Log($"[QuestWorld] ApplyQuestRewards: unlock type={ul.unlockType} id='{ul.unlockId}' (T-Q19+ impl)");
+                    if (ul.unlockType == QuestUnlockType.Recipe)
+                    {
+                        string recipeId = ul.unlockRecipe != null && !string.IsNullOrEmpty(ul.unlockRecipe.RecipeId)
+                            ? ul.unlockRecipe.RecipeId
+                            : ul.unlockId;
+                        if (!string.IsNullOrEmpty(recipeId) && ProjectC.Crafting.CraftingWorld.UnlockRecipeKnowledge(clientId, recipeId))
+                        {
+                            anyRecipeUnlocked = true;
+                            Debug.Log($"[QuestWorld] ApplyQuestRewards: unlocked recipe knowledge '{recipeId}' for client {clientId}");
+                        }
+                    }
+                    else
+                    {
+                        Debug.Log($"[QuestWorld] ApplyQuestRewards: unlock type={ul.unlockType} id='{ul.unlockId}'");
+                    }
+                }
+                if (anyRecipeUnlocked)
+                {
+                    ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
                 }
             }
         }
@@ -2960,6 +3011,12 @@ namespace ProjectC.Quests
 
             if (totalLost > 0 && Debug.isDebugBuild)
                 Debug.Log($"[QuestWorld] ApplyDeathKnowledgeLoss: client={clientId} totalLost={totalLost}");
+
+            if (totalLost > 0)
+            {
+                SavePlayer(clientId);
+                ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
+            }
 
             return totalLost;
         }

@@ -42,8 +42,21 @@ namespace ProjectC.Crafting
         public static RecipeData GetRecipe(string recipeId)
         {
             EnsureLoaded();
+            if (string.IsNullOrEmpty(recipeId)) return null;
             _recipesById.TryGetValue(recipeId, out var r);
             return r;
+        }
+
+        public static IReadOnlyCollection<RecipeData> GetAllRecipes()
+        {
+            EnsureLoaded();
+            return _recipesById.Values;
+        }
+
+        public static void Reload()
+        {
+            _loaded = false;
+            EnsureLoaded();
         }
 
         public static string GetRecipeId(RecipeData recipe)

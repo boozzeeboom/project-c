@@ -1418,6 +1418,8 @@ namespace ProjectC.Quests
                 if (FindNetworkPlayer(clientId) != null)
                 {
                     SendQuestSnapshotToClient(clientId);
+                    if (ProjectC.Crafting.CraftingServer.Instance != null)
+                        ProjectC.Crafting.CraftingServer.Instance.SendRecipeKnowledgeToClient(clientId);
                     _initialQuestSnapshotPending.Remove(clientId);
                     yield break;
                 }
@@ -2055,6 +2057,52 @@ namespace ProjectC.Quests
                         actionType = (byte)action.type,
                         success = true
                     });
+                    break;
+                case DialogueActionType.UnlockRecipe:
+                    {
+                        string recipeKey = action.recipeRef != null && !string.IsNullOrEmpty(action.recipeRef.RecipeId)
+                            ? action.recipeRef.RecipeId
+                            : action.stringParam;
+                        bool unlockedAny = false;
+                        if (string.Equals(recipeKey, "all", System.StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(recipeKey, "*", System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            unlockedAny = ProjectC.Crafting.CraftingWorld.UnlockAllRecipes(clientId) > 0;
+                        }
+                        else if (!string.IsNullOrEmpty(recipeKey))
+                        {
+                            // Поддержка списка recipeId через запятую или точку с запятой (для пакетов рецептов по категориям)
+                            var parts = recipeKey.Split(new[] { ',', ';' }, System.StringSplitOptions.RemoveEmptyEntries);
+                            for (int pi = 0; pi < parts.Length; pi++)
+                            {
+                                string rid = parts[pi].Trim();
+                                if (!string.IsNullOrEmpty(rid) && ProjectC.Crafting.CraftingWorld.UnlockRecipeKnowledge(clientId, rid))
+                                    unlockedAny = true;
+                            }
+                        }
+                        QuestWorld.Instance?.SavePlayer(clientId);
+                        ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
+                        SendDialogActionResultToClient(clientId, new DialogActionResultDto
+                        {
+                            actionType = (byte)action.type,
+                            success = unlockedAny,
+                            resultData = recipeKey ?? ""
+                        });
+                    }
+                    break;
+                case DialogueActionType.ResetRecipes:
+                    {
+                        int cleared = ProjectC.Crafting.CraftingWorld.ClearAllRecipeKnowledge(clientId);
+                        QuestWorld.Instance?.SavePlayer(clientId);
+                        ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
+                        SendDialogActionResultToClient(clientId, new DialogActionResultDto
+                        {
+                            actionType = (byte)action.type,
+                            success = true,
+                            resultData = $"cleared:{cleared}",
+                            intParam = cleared
+                        });
+                    }
                     break;
             }
         }

@@ -7005,7 +7005,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.CraftingServer
   ShowTopMostFoldoutHeaderGroup: 1
-  baseRecipes: []
+  baseRecipes:
+  - {fileID: 11400000, guid: 800e2ac7e8c0acb4e97728e953551a59, type: 2}
+  - {fileID: 11400000, guid: 728ca92bda9c6c940becd0342e37c56d, type: 2}
+  - {fileID: 11400000, guid: 684ad1bea12500245b1a70c6e3ff5271, type: 2}
+  - {fileID: 11400000, guid: adaa901ab452a974f97033632ddfa8eb, type: 2}
+  - {fileID: 11400000, guid: 0a86de8847552a54fae7cf2f6255e974, type: 2}
+  - {fileID: 11400000, guid: f83cae18e2e12bc4a9cac880c4ef012e, type: 2}
+  - {fileID: 11400000, guid: c5625bf32245ba64fb373fc5168b49ae, type: 2}
+  - {fileID: 11400000, guid: 171d331f7ff15c44ba0ac8885aaaca2c, type: 2}
+  - {fileID: 11400000, guid: e89d3ec3e87b88847a1911f401227404, type: 2}
+  - {fileID: 11400000, guid: f7e63f91906bdc348a106912c01b6280, type: 2}
+  - {fileID: 11400000, guid: dcb23b40f0ae2864086902485662e9a2, type: 2}
+  - {fileID: 11400000, guid: 566f54dde5882c342be535f0f5a247e1, type: 2}
+  - {fileID: 11400000, guid: 5981f1102661dbf48b2ec1a277fac44a, type: 2}
+  - {fileID: 11400000, guid: 44c6c66ad51b3a84092a57d0e6c2d876, type: 2}
+  - {fileID: 11400000, guid: 78bda9211bc23db458d8ab910a72e29e, type: 2}
+  - {fileID: 11400000, guid: 9d65815a86da68e4f9b180a500292103, type: 2}
+  - {fileID: 11400000, guid: e2a6b2ad5c5b8254cb3c51a9bbf7ecb6, type: 2}
+  - {fileID: 11400000, guid: baf1bd81fe0be5f489beb6d7ed6f6fe1, type: 2}
+  - {fileID: 11400000, guid: dad4f20039f0d6843801bae1cb8c4301, type: 2}
+  - {fileID: 11400000, guid: 790ae5c2fb1f6b741a74e7872c9fb302, type: 2}
+  - {fileID: 11400000, guid: 0993c995012b168409b08e1299168414, type: 2}
+  - {fileID: 11400000, guid: 831fd1e52d5153d4da7ebceaf8165a90, type: 2}
+  - {fileID: 11400000, guid: 83c92e2a35b65fc4287c1f1786736bf7, type: 2}
+  - {fileID: 11400000, guid: 38435296652eca6459ddcf6492df8454, type: 2}
+  - {fileID: 11400000, guid: 6131bbb4abb808b4bb69f31526fe5a29, type: 2}
+  - {fileID: 11400000, guid: f7db61b05d3faaa40acb38e4224dda16, type: 2}
+  - {fileID: 11400000, guid: 498c69b0e5e80ab4cbf8d4d466efd546, type: 2}
+  - {fileID: 11400000, guid: 0319c677023ee144481b667e50f98678, type: 2}
   _maxOpsPerMinute: 30
   _debugMode: 0
 --- !u!114 &467779780

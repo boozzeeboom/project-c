@@ -38,6 +38,9 @@ namespace ProjectC.Crafting
         /// <summary>Сервер отказал в операции (CraftingResultDto.Denied). reason — human-readable.</summary>
         public event Action<ulong, string> OnCraftingDenied;             // (stationNetId, reason)
 
+        /// <summary>T-CRAFT-REV01: Игрок забрал готовый предмет со случайной редкостью/качеством/статами.</summary>
+        public event Action<ulong, string> OnCraftingCollectedSummary;   // (stationNetId, summaryMessage)
+
         /// <summary>Крафт отменён игроком через Cancel RPC.</summary>
         public event Action<ulong> OnCraftingCancelled;                  // (stationNetId)
 
@@ -208,6 +211,11 @@ namespace ProjectC.Crafting
                 case CraftingResultCode.Ok:
                     // Snapshot придёт отдельно (или уже пришёл) — просто сбрасываем таймаут.
                     StopTimeoutWatcher();
+                    if (!string.IsNullOrEmpty(result.message))
+                    {
+                        try { OnCraftingCollectedSummary?.Invoke(result.stationNetId, result.message); }
+                        catch (Exception ex) { Debug.LogError("[CraftingClientState] OnCraftingCollectedSummary handler threw: " + ex); }
+                    }
                     break;
                 case CraftingResultCode.NotEnoughResources:
                 case CraftingResultCode.StationBusy:

@@ -78,21 +78,33 @@ namespace ProjectC.Equipment
                 if (equip.slotOccupied[i] != 1) continue;
                 int itemId = equip.slotItemIds[i];
                 var data = inv.GetItemDefinition(itemId);
+                ProjectC.Quests.Persistence.BlacksmithUpgradedItemSaveEntry upg = null;
+                bool hasVariation = ProjectC.Quests.QuestWorld.Instance != null &&
+                                    ProjectC.Quests.QuestWorld.Instance.TryGetPlayerUpgradedItem(clientId, itemId, out upg) &&
+                                    upg != null;
+
                 if (data is ProjectC.Equipment.ClothingItemData c)
                 {
-                    bonusStrength += c.strengthBonus;
-                    bonusDexterity += c.dexterityBonus;
-                    bonusIntelligence += c.intelligenceBonus;
+                    bonusStrength += hasVariation ? Mathf.Max(c.strengthBonus, upg.finalStats.strengthMilli / 1000f) : c.strengthBonus;
+                    bonusDexterity += hasVariation ? Mathf.Max(c.dexterityBonus, upg.finalStats.dexterityMilli / 1000f) : c.dexterityBonus;
+                    bonusIntelligence += hasVariation ? Mathf.Max(c.intelligenceBonus, upg.finalStats.intelligenceMilli / 1000f) : c.intelligenceBonus;
                     multStrength += c.strengthMultiplier;
                     multDexterity += c.dexterityMultiplier;
                     multIntelligence += c.intelligenceMultiplier;
                 }
                 else if (data is ProjectC.Equipment.ModuleItemData m)
                 {
-                    bonusStrength += m.strengthBonus;
-                    bonusDexterity += m.dexterityBonus;
-                    bonusIntelligence += m.intelligenceBonus;
+                    bonusStrength += hasVariation ? Mathf.Max(m.strengthBonus, upg.finalStats.strengthMilli / 1000f) : m.strengthBonus;
+                    bonusDexterity += hasVariation ? Mathf.Max(m.dexterityBonus, upg.finalStats.dexterityMilli / 1000f) : m.dexterityBonus;
+                    bonusIntelligence += hasVariation ? Mathf.Max(m.intelligenceBonus, upg.finalStats.intelligenceMilli / 1000f) : m.intelligenceBonus;
                     // ModuleItemData has no multipliers (only flat bonuses for Utility type)
+                }
+                else if (hasVariation)
+                {
+                    // T-CRAFT-REV01: оружие или экипировка с прокнувшими бонусами характеристик (STR/DEX/INT)
+                    bonusStrength += upg.finalStats.strengthMilli / 1000f;
+                    bonusDexterity += upg.finalStats.dexterityMilli / 1000f;
+                    bonusIntelligence += upg.finalStats.intelligenceMilli / 1000f;
                 }
             }
         }

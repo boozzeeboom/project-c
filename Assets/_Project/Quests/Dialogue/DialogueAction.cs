@@ -67,6 +67,10 @@ namespace ProjectC.Dialogue
         EmitEvent = 51,
         /// <summary>Switch active DialogTree (NPC.runtime.currentTree) to stringParam.</summary>
         SwitchDialogTree = 52,
+        /// <summary>T-CRAFT-REV01: Открыть знание рецепта (recipeRef или stringParam = recipeId, либо "all" для всех рецептов).</summary>
+        UnlockRecipe = 55,
+        /// <summary>T-CRAFT-REV01: Сбросить (забыть) все известные рецепты для тестирования закрытости знаний.</summary>
+        ResetRecipes = 56,
         /// <summary>Close the dialog window. No params. Use on edge with targetNodeId == "" as "Goodbye" option.</summary>
         EndConversation = 60
     }
@@ -113,6 +117,9 @@ namespace ProjectC.Dialogue
 
         [Tooltip("Item reference (для GiveItem/TakeItem). Перетащи ItemData. Приоритетнее itemId.")]
         public ItemData itemRef;
+
+        [Tooltip("Recipe reference (для UnlockRecipe). Перетащи RecipeData из Resources/Crafting/Recipes/.")]
+        public ProjectC.Crafting.RecipeData recipeRef;
 
         [Tooltip("T-Q27: ItemType for GiveItem (по умолчанию Resources).")]
         public ItemType itemType = ItemType.Resources;

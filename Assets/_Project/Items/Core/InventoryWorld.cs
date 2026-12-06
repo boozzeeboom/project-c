@@ -873,6 +873,26 @@ namespace ProjectC.Items
                     Count = count,
                     TradeItemId = ""  // T-Q06: lookup via ItemData → TradeItemDefinition mapping
                 });
+
+                // T-CRAFT-REV01: автоматическое открытие знаний (рецептов/навыков/и др.) при подборе или получении предмета
+                bool anyKnowledgeUnlocked = false;
+                if (def.unlocksKnowledgeOnPickup != null && def.unlocksKnowledgeOnPickup.Length > 0 &&
+                    ProjectC.Knowledge.KnowledgeManager.Instance != null)
+                {
+                    if (ProjectC.Knowledge.KnowledgeManager.Instance.UnlockAll(clientId, def.unlocksKnowledgeOnPickup) > 0)
+                        anyKnowledgeUnlocked = true;
+                }
+                if (ProjectC.Crafting.CraftingWorld.IsInitialized &&
+                    ProjectC.Crafting.CraftingWorld.TryUnlockRecipesByItem(clientId, def) > 0)
+                {
+                    anyKnowledgeUnlocked = true;
+                    ProjectC.Quests.QuestWorld.Instance?.SavePlayer(clientId);
+                    ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
+                }
+                if (anyKnowledgeUnlocked && Debug.isDebugBuild)
+                {
+                    Debug.Log($"[InventoryWorld] Item '{def.itemName}' unlocked recipe/knowledge for client {clientId}");
+                }
             }
         }
         private void PublishItemRemoved(ulong clientId, int itemId, ItemType itemType, int count)

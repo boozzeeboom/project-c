@@ -115,7 +115,7 @@ namespace ProjectC.Combat
             // Иначе fallback на DefaultDamageSource (не-боевой предмет в слоте оружия).
             if (data is ProjectC.Combat.ICombatDamageProvider provider)
             {
-                _activeSources.Add(new WeaponDamageSource(provider, (ulong)itemId));
+                _activeSources.Add(new WeaponDamageSource(provider, (ulong)itemId, _clientId));
             }
             else
             {

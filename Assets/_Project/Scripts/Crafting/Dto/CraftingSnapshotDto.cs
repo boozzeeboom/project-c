@@ -16,6 +16,8 @@ namespace ProjectC.Crafting
         public BufferedIngredientDto[] buffer;
         public CommittedIngredientDto[] committed;
         public string resultItemName;  // populated on Completed (P16d)
+        public string craftedItemSummary;
+        public string craftedRarityColorHex;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -42,6 +44,14 @@ namespace ProjectC.Crafting
             var nm = resultItemName ?? "";
             s.SerializeValue(ref nm);
             if (s.IsReader) resultItemName = nm;
+
+            var sum = craftedItemSummary ?? "";
+            s.SerializeValue(ref sum);
+            if (s.IsReader) craftedItemSummary = sum;
+
+            var col = craftedRarityColorHex ?? "";
+            s.SerializeValue(ref col);
+            if (s.IsReader) craftedRarityColorHex = col;
         }
     }
 }

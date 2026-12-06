@@ -41,3 +41,31 @@
 - `Assets/_Project/Scripts/Crafting/CraftingProgressController.cs`, `CraftingWindow.uss` — актуализирован UI HUD-попапа прогресса крафта и встроенного прогрессбара под стиль `CloudyNavigator` (`[`), убрана ложная анимация заполнения прогрессбара (`0→100%`) при отказе/прерывании и подавлен дублирующий попап при открытом окне `CraftingWindow`.
 
 **Статус:** ✅ Компиляция 0 errors, FO каталог синхронизирован (`entries=246`).
+
+---
+
+## Итерация от 2026-12-07 (T-CRAFT-ART01)
+
+**Задача:** Художественная замена кубов-заглушек крафт-столов: пять low/mid-poly
+станций в стиле steampunk + dieselpunk America + Bavaria, FBX и префабы с
+готовыми процедурными материалами проекта.
+
+**Изменения:**
+- `Assets/_Project/Art/Models/Stations/Crafting/*.fbx` — 5 моделей
+  (Blender 5.3 через blender-mcp; `.blend` не сохранялись).
+- `Assets/_Project/Prefabs/Stations/Crafting/*.prefab` — 5 префабов:
+  root (`NetworkObject` + trigger `BoxCollider` + `CraftingStation` с конфигом),
+  `Model` (инстанс FBX) и `Collision` (твёрдый коллайдер).
+- `Assets/_Project/Editor/Crafting/CraftingStationPrefabBuilder.cs` — импорт FBX,
+  явный ремап 32 материалов (включая активный `M_PC_Bronze`, а не архивный дубль),
+  идемпотентная сборка префабов, меню валидации и генерация отчёта.
+- `docs/Crafting_system/STATIONS_ART.md` — стиль, габариты, контракт префаба,
+  пайплайн и ограничения.
+- `docs/Crafting_system/STATIONS_ART_REPORT.md` — автогенерируемый отчёт
+  (меши, треугольники, вершины, материалы, габариты).
+- `docs/Crafting_system/00_README_AND_AUTHORING_GUIDE.md` — ссылка на готовые
+  префабы и меню сборки.
+
+**Статус:** ✅ Компиляция 0 errors; 5 префабов, 0 проблем (меню валидации);
+≈52 тыс. треугольников на все станции; материалы — все из палитры проекта
+(0 архивных/встроенных).

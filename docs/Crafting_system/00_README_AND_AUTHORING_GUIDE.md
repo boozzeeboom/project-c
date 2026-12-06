@@ -102,6 +102,11 @@
    - `NetworkObject`
    - `BoxCollider` (`isTrigger = true`, размер ~`2.6 × 2.4 × 2.6`)
    - `CraftingStation` (привяжите созданный `CraftingStationConfig` в поле `_config`)
+   > Для 5 существующих станций готовые префабы уже собраны:
+   > `Assets/_Project/Prefabs/Stations/Crafting/Station_*.prefab` — их можно ставить
+   > вместо куба-заглушки (компоненты и `_config` внутри). Пересборка/проверка:
+   > `ProjectC → Crafting → Stations → 1. Import Station FBX & Build Prefabs` и
+   > `2. Validate Station Prefabs`. Подробности — `docs/Crafting_system/STATIONS_ART.md`.
 4. Поскольку на столе есть `NetworkObject`, обязательно выполните:
    `ProjectC → World → Floating Origin → Bake Pilot Catalog (Preview + Apply)` → **«Ребейк (сделать всё автоматически)»**.
 

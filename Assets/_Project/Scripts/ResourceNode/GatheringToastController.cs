@@ -16,10 +16,10 @@ namespace ProjectC.ResourceNode
     {
         [Header("Settings")]
         [Tooltip("Длительность показа финального тоста (Completed) в секундах.")]
-        [SerializeField] private float _completeDuration = 0.5f;
+        [SerializeField] private float _completeDuration = 1.6f;
 
         [Tooltip("Длительность показа тоста при прерывании/отказе в секундах.")]
-        [SerializeField] private float _interruptDuration = 1.0f;
+        [SerializeField] private float _interruptDuration = 2.8f;
 
         [Tooltip("Длительность flash-fill (progress 0→1) при Interrupted/Denied в секундах.")]
         [SerializeField] private float _interruptFlashFill = 0.2f;
@@ -31,8 +31,18 @@ namespace ProjectC.ResourceNode
         private Coroutine _activeCoroutine;
         private bool _built = false;
         private bool _subscribed = false;
+        private float _nextBuildRetryTime;
 
-        private void Awake() { _doc = GetComponent<UIDocument>(); }
+        private void Awake()
+        {
+            _doc = GetComponent<UIDocument>();
+
+            // T-MINE-REV01: в сцене/префабе могли остаться старые значения 0.5/1.0 c —
+            // причину отказа («нужен инструмент») игрок физически не успевал прочитать.
+            _completeDuration = Mathf.Max(_completeDuration, 1.4f);
+            _interruptDuration = Mathf.Max(_interruptDuration, 2.4f);
+            _interruptFlashFill = Mathf.Max(_interruptFlashFill, 0.1f);
+        }
 
         private void OnEnable()
         {
@@ -65,7 +75,16 @@ namespace ProjectC.ResourceNode
 
         private void Update()
         {
-            if (!_built) TryBuild();
+            if (!_built || _container == null || _container.panel == null)
+            {
+                // Пересборка не чаще 2 раз в секунду: если UIDocument ещё не в панели,
+                // не аллоцируем контейнер каждый кадр.
+                if (Time.unscaledTime >= _nextBuildRetryTime)
+                {
+                    _nextBuildRetryTime = Time.unscaledTime + 0.5f;
+                    TryBuild();
+                }
+            }
             if (!_subscribed) TrySubscribe();
         }
 
@@ -77,6 +96,8 @@ namespace ProjectC.ResourceNode
             if (_doc.panelSettings == null) return;
 
             var root = _doc.rootVisualElement;
+            var old = root.Q<VisualElement>("gathering-toast");
+            if (old != null) root.Remove(old);
 
             // Контейнер: только позиционирование — absolute, bottom 48, растянут по ширине.
             // Без фона, без padding. Внутри — inner с реальным оформлением.
@@ -86,7 +107,7 @@ namespace ProjectC.ResourceNode
                 pickingMode = PickingMode.Ignore
             };
             _container.style.position = Position.Absolute;
-            _container.style.bottom = 48;
+            _container.style.bottom = 72;
             _container.style.left = 0;
             _container.style.right = 0;
             _container.style.alignItems = Align.Center;
@@ -98,14 +119,22 @@ namespace ProjectC.ResourceNode
                 name = "gathering-toast-inner",
                 pickingMode = PickingMode.Ignore
             };
-            inner.style.width = 320;
-            inner.style.backgroundColor = new StyleColor(new Color(0.05f, 0.05f, 0.1f, 0.88f));
+            inner.style.width = 480;
+            inner.style.backgroundColor = new StyleColor(new Color(0.05f, 0.06f, 0.11f, 0.94f));
             inner.style.borderTopLeftRadius = 8;
             inner.style.borderTopRightRadius = 8;
             inner.style.borderBottomLeftRadius = 8;
             inner.style.borderBottomRightRadius = 8;
-            inner.style.paddingTop = 10;
-            inner.style.paddingBottom = 10;
+            inner.style.borderTopWidth = 1;
+            inner.style.borderBottomWidth = 1;
+            inner.style.borderLeftWidth = 1;
+            inner.style.borderRightWidth = 1;
+            inner.style.borderTopColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
+            inner.style.borderBottomColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
+            inner.style.borderLeftColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
+            inner.style.borderRightColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
+            inner.style.paddingTop = 12;
+            inner.style.paddingBottom = 12;
             inner.style.paddingLeft = 16;
             inner.style.paddingRight = 16;
             inner.style.marginLeft = 32;
@@ -155,20 +184,24 @@ namespace ProjectC.ResourceNode
 
         private void HandleProgress(float progress)
         {
-            if (!_built) TryBuild();
+            if (!_built || _container == null || _container.panel == null) TryBuild();
             if (_container == null || _progressBar == null) return;
             if (_activeCoroutine == null)
             {
-                _label.text = "Сбор ресурса…";
                 _progressBar.value = 0f;
                 _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
             }
+            string nodeName = GatheringClientState.Instance != null ? GatheringClientState.Instance.CurrentNodeName : "";
+            int pct = Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f);
+            _label.text = !string.IsNullOrEmpty(nodeName)
+                ? $"⛏ Добыча: {nodeName} ({pct}%)  [F — отмена]"
+                : $"⛏ Сбор ресурса… ({pct}%)  [F — отмена]";
             _progressBar.value = Mathf.Clamp01(progress);
         }
 
         private void HandleCompleted(string itemName, int quantity, bool isDepleted)
         {
-            if (!_built) TryBuild();
+            if (!_built || _container == null || _container.panel == null) TryBuild();
             if (_container == null || _progressBar == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
             _activeCoroutine = StartCoroutine(ShowCompletedAndHide(itemName, quantity, isDepleted));
@@ -176,15 +209,15 @@ namespace ProjectC.ResourceNode
 
         private void HandleInterrupted(string reason)
         {
-            if (!_built) TryBuild();
+            if (!_built || _container == null || _container.panel == null) TryBuild();
             if (_container == null || _progressBar == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
-            _activeCoroutine = StartCoroutine(ShowInterruptAndHide(reason));
+            _activeCoroutine = StartCoroutine(ShowInterruptAndHide("⚠️ " + (reason ?? "Сбор прерван")));
         }
 
         private void HandleDenied(string reason)
         {
-            if (!_built) TryBuild();
+            if (!_built || _container == null || _container.panel == null) TryBuild();
             if (_container == null || _progressBar == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
             _activeCoroutine = StartCoroutine(ShowInterruptAndHide("❌ " + (reason ?? "Отказано в доступе"), extended: true));
@@ -201,8 +234,18 @@ namespace ProjectC.ResourceNode
 
         private IEnumerator ShowCompletedAndHide(string itemName, int quantity, bool isDepleted)
         {
-            _label.text = "✅ Добыто: " + (string.IsNullOrEmpty(itemName) ? "Ресурс" : itemName) + " × " + quantity;
-            if (isDepleted) _label.text += " (узел истощён)";
+            string nameText = string.IsNullOrEmpty(itemName) ? "Ресурс" : itemName;
+            var state = GatheringClientState.Instance;
+            string remSuffix = "";
+            if (isDepleted)
+            {
+                remSuffix = " (истощено)";
+            }
+            else if (state != null && state.LastMaxHarvests > 0)
+            {
+                remSuffix = $" (запас: {state.LastRemainingHarvests}/{state.LastMaxHarvests})";
+            }
+            _label.text = $"✅ Добыто: {nameText} ×{quantity}{remSuffix}";
             _progressBar.value = 1f;
             _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
             yield return new WaitForSecondsRealtime(_completeDuration);
@@ -224,7 +267,7 @@ namespace ProjectC.ResourceNode
             }
             _progressBar.value = 1f;
             _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-            yield return new WaitForSecondsRealtime(extended ? 1.5f : _interruptDuration);
+            yield return new WaitForSecondsRealtime(extended ? 3.2f : _interruptDuration);
             _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _activeCoroutine = null;
         }

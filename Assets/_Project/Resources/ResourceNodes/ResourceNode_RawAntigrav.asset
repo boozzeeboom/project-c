@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cc8640948322db4b968053a5978b2f9, type: 3}
+  m_Name: ResourceNode_RawAntigrav
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.ResourceNode.ResourceNodeConfig
+  _gatherType: 0
+  _resultItem: {fileID: 11400000, guid: e319e8ea3e39eb34aba147e43b3564e4, type: 2}
+  _resultItemType: 4
+  _requiredTool: {fileID: 11400000, guid: 4283f155a08730047965c3bafcaf33a5, type: 2}
+  _requireToolStrictly: 1
+  _toolSpeedMultiplier: 1.4
+  _toolBonusYieldChance: 0.3
+  _minYield: 1
+  _maxYield: 1
+  _strBonusYieldChancePerPoint: 0.015
+  _gatherSeconds: 3.4
+  _maxHarvests: 3
+  _cooldownSeconds: 55
+  _gatherRange: 3.5
+  _nodeDisplayName: "\u0417\u0430\u043B\u0435\u0436\u044C \u0441\u044B\u0440\u043E\u0433\u043E
+    \u0430\u043D\u0442\u0438\u0433\u0440\u0430\u0432\u0438\u044F"
+  _animScaleAmplitude: 0.15
+  _animPulsePeriod: 0.4
+  _animHiddenDuration: 0.3
+  _animIdleEmission: {r: 0.1, g: 0.05, b: 0.18, a: 1}
+  _animGatherEmission: {r: 0.85, g: 0.35, b: 1.65, a: 1}

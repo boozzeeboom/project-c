@@ -613,14 +613,15 @@ namespace ProjectC.Player
                 // через AnimatorOverrideController. Animation Event OnAttackImpact на 60% клипа вызывает
                 // SkillInputService.TryActivate(slot, skipAnimation:true) для RPC на сервер.
                 InitializeSkillAnimationPlayer();
+
+                // T-G07 / T-MINE-REV01: подписка на события сбора ТОЛЬКО для локального владельца (IsOwner),
+                // чтобы чужие NetworkPlayer в сцене не проигрывали локальную анимацию добычи.
+                TrySubscribeToGatherClientState();
             }
             else
             {
                 _controller.enabled = false;
             }
-
-            // T-G07: подписка на события сбора (client, не server)
-            TrySubscribeToGatherClientState();
 
             // T-RTC06: Регистрация IAttacker/IDamageTarget в CombatServer (server-side only).
             // Add-only: PlayerAttacker + PlayerTarget как компоненты, register/unregister в lifecycle.
@@ -1139,19 +1140,27 @@ namespace ProjectC.Player
             
 
             // F — подбор предметов (высший приоритет на F, перед ModeSwitch)
+            bool pickedUpThisFrame = false;
             if (!_inShip
                 && IsActionJustPressed(InputBindingsConfig.GameAction.PickupItem)
                 && NetworkManager.Singleton != null
                 && IsSpawned)
             {
                 FindNearestInteractable();
+                pickedUpThisFrame = _nearestNetworkChest != null || _nearestPickup != null || _nearestNpcLoot != null;
                 TryPickup();
+                // Если PickupItem/ModeSwitch на разных биндах, но рядом нет предмета, а есть жила — пробуем сбор
+                if (!pickedUpThisFrame && !IsActionJustPressed(InputBindingsConfig.GameAction.ModeSwitch))
+                {
+                    TryGatherNearestNode();
+                }
             }
 
             // F — переключение режимов (посадка/выход/сбор/крафт/двери)
             // Guard: пропускаем RPC если NGO не готов или игрок не спавнен
             // (защита от NRE в __endSendRpc при scene transition / domain reload / shutdown)
-            if (IsActionJustPressed(InputBindingsConfig.GameAction.ModeSwitch)
+            if (!pickedUpThisFrame
+                && IsActionJustPressed(InputBindingsConfig.GameAction.ModeSwitch)
                 && NetworkManager.Singleton != null
                 && IsSpawned)
             {
@@ -2275,12 +2284,20 @@ namespace ProjectC.Player
         {
             if (_inShip) return false;
 
+            var gatherState = ProjectC.ResourceNode.GatheringClientState.Instance;
+            if (gatherState != null && gatherState.IsGathering)
+            {
+                // Повторное нажатие F во время активной добычи аккуратно отменяет сбор
+                gatherState.RequestCancelGather();
+                return true;
+            }
+
             var nearest = InteractableManager.FindNearestResourceNode(GetEffectivePosition(), pickupRange);
             if (nearest == null) return false;
 
             // Защита от двойного F (тот же паттерн что у MetaRequirement E-key handler).
             // _lastCanUseRequestTime / _pendingCanUseInteractableId — общие с TryInteractNearestMetaRequirement.
-            if (Time.unscaledTime - _lastCanUseRequestTime < CAN_USE_REQUEST_TIMEOUT
+            if (Time.unscaledTime - _lastCanUseRequestTime < 0.5f
                 && _pendingCanUseInteractableId == nearest.NetworkObjectId)
             {
                 return true; // уже ждём ответ сервера на этот нод
@@ -2288,10 +2305,16 @@ namespace ProjectC.Player
             _lastCanUseRequestTime = Time.unscaledTime;
             _pendingCanUseInteractableId = nearest.NetworkObjectId;
 
-            // MetaReq проверит инструмент (All/Any/AtLeastN).
-            // - deny → MetaRequirementClientState.OnAccessDenied → toast "Нужен ..."
-            // - allow → OnAccessAllowed → ResourceNode.OnMetaAccessAllowed → GatheringClientState.RequestStartGather
-            ProjectC.MetaRequirement.MetaRequirementClientState.Instance?.RequestCanUse(nearest.NetworkObjectId);
+            // Если на узле есть активный MetaRequirement с предметами — проверяем через MetaRequirementClientState,
+            // иначе сразу отправляем RequestStartGather (1 сетевой RTT вместо 2).
+            if (nearest.RequiresMetaCheck())
+            {
+                ProjectC.MetaRequirement.MetaRequirementClientState.Instance?.RequestCanUse(nearest.NetworkObjectId);
+            }
+            else
+            {
+                gatherState?.RequestStartGather(nearest.NetworkObjectId);
+            }
             return true;
         }
 

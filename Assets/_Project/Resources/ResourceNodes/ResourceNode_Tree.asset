@@ -13,16 +13,22 @@ MonoBehaviour:
   m_Name: ResourceNode_Tree
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.ResourceNode.ResourceNodeConfig
   _gatherType: 1
-  _resultItem: {fileID: 0}
+  _resultItem: {fileID: 11400000, guid: 1909a25105ac31d4a86c9e603cfafc82, type: 2}
   _resultItemType: 0
-  _requiredTool: {fileID: 0}
+  _requiredTool: {fileID: 11400000, guid: ab28ab69fe58d3944bdf4be19730f1a0, type: 2}
+  _requireToolStrictly: 1
+  _toolSpeedMultiplier: 1.45
+  _toolBonusYieldChance: 0.3
+  _minYield: 1
+  _maxYield: 2
+  _strBonusYieldChancePerPoint: 0.015
   _gatherSeconds: 3
-  _maxHarvests: 5
-  _cooldownSeconds: 60
-  _gatherRange: 3
-  _nodeDisplayName: "\u0414\u0435\u0440\u0435\u0432\u043E"
+  _maxHarvests: 4
+  _cooldownSeconds: 45
+  _gatherRange: 3.5
+  _nodeDisplayName: "\u0422\u0438\u043A\u043E\u0432\u043E\u0435 \u0434\u0435\u0440\u0435\u0432\u043E"
   _animScaleAmplitude: 0.15
   _animPulsePeriod: 0.4
   _animHiddenDuration: 0.3
-  _animIdleEmission: {r: 0.05, g: 0.05, b: 0.1, a: 1}
-  _animGatherEmission: {r: 0.3, g: 1.5, b: 0.3, a: 1}
+  _animIdleEmission: {r: 0.05, g: 0.09, b: 0.04, a: 1}
+  _animGatherEmission: {r: 0.45, g: 1.25, b: 0.35, a: 1}

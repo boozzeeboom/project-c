@@ -13,17 +13,23 @@ MonoBehaviour:
   m_Name: ResourceNode_PlantHerb
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.ResourceNode.ResourceNodeConfig
   _gatherType: 2
-  _resultItem: {fileID: 11400000, guid: 0d18eeec96dcf99459173f43545552e9, type: 2}
+  _resultItem: {fileID: 11400000, guid: 726a25d75eb621648a033a3a064f1a38, type: 2}
   _resultItemType: 0
-  _requiredTool: {fileID: 0}
-  _gatherSeconds: 1.5
-  _maxHarvests: 3
-  _cooldownSeconds: 30
-  _gatherRange: 3
+  _requiredTool: {fileID: 11400000, guid: 2081ace5d8601574d8e411c839064e96, type: 2}
+  _requireToolStrictly: 1
+  _toolSpeedMultiplier: 1.35
+  _toolBonusYieldChance: 0.25
+  _minYield: 1
+  _maxYield: 2
+  _strBonusYieldChancePerPoint: 0.015
+  _gatherSeconds: 2
+  _maxHarvests: 4
+  _cooldownSeconds: 35
+  _gatherRange: 3.5
   _nodeDisplayName: "\u041A\u0440\u0438\u0441\u0442\u0430\u043B\u043B\u0438\u0447\u0435\u0441\u043A\u0430\u044F
-    \u043F\u044B\u043B\u044C"
+    \u0434\u0440\u0443\u0437\u0430"
   _animScaleAmplitude: 0.15
   _animPulsePeriod: 0.4
   _animHiddenDuration: 0.3
-  _animIdleEmission: {r: 0.05, g: 0.05, b: 0.1, a: 1}
-  _animGatherEmission: {r: 0.3, g: 1.5, b: 0.3, a: 1}
+  _animIdleEmission: {r: 0.06, g: 0.14, b: 0.18, a: 1}
+  _animGatherEmission: {r: 0.3, g: 1.4, b: 1.6, a: 1}

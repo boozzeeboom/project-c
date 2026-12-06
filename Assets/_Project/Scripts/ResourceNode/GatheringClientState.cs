@@ -61,9 +61,14 @@ namespace ProjectC.ResourceNode
 
         /// <summary>Текущий netId ноды, на которой идёт сбор (0 = idle).</summary>
         public ulong CurrentNodeNetId { get; private set; }
+        public string CurrentNodeName { get; private set; } = "";
+        public int LastRemainingHarvests { get; private set; }
+        public int LastMaxHarvests { get; private set; }
 
         public bool IsGathering => CurrentNodeNetId != 0;
         public float LastProgress { get; private set; }
+
+        private float _lastServerActivityTime;
 
         // ==========================================================
         // Lifecycle
@@ -87,6 +92,20 @@ namespace ProjectC.ResourceNode
             if (Instance == this) Instance = null;
         }
 
+        private void Update()
+        {
+            // Zero-alloc серверный таймаут: проверяется только пока активен сбор
+            if (CurrentNodeNetId == 0) return;
+            if (Time.unscaledTime - _lastServerActivityTime < _serverTimeoutSec) return;
+
+            Debug.LogWarning("[GatheringClientState] Server timeout (" + _serverTimeoutSec + "s) — сбор прерван");
+            CurrentNodeNetId = 0;
+            CurrentNodeName = "";
+            LastProgress = 0f;
+            try { OnGatherInterrupted?.Invoke("Сервер не отвечает"); }
+            catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherInterrupted (timeout) handler threw: " + ex); }
+        }
+
         // ==========================================================
         // Outgoing: client → server
         // ==========================================================
@@ -102,7 +121,7 @@ namespace ProjectC.ResourceNode
             }
             CurrentNodeNetId = nodeNetId;
             LastProgress = 0f;
-            _serverTimeoutCoroutine = StartCoroutine(ServerTimeoutWatcher());
+            _lastServerActivityTime = Time.unscaledTime;
             GatheringServer.Instance.RequestStartGatherRpc(nodeNetId);
         }
 
@@ -126,88 +145,47 @@ namespace ProjectC.ResourceNode
             {
                 case GatherResultCode.InProgress:
                     LastProgress = result.progress;
-                    RestartTimeoutWatcher();
+                    if (!string.IsNullOrEmpty(result.itemName))
+                        CurrentNodeName = result.itemName;
+                    _lastServerActivityTime = Time.unscaledTime;
                     try { OnGatherProgress?.Invoke(result.progress); }
                     catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherProgress handler threw: " + ex); }
                     break;
 
                 case GatherResultCode.Completed:
-                    StopTimeoutWatcher();
                     CurrentNodeNetId = 0;
+                    CurrentNodeName = "";
                     LastProgress = 0f;
+                    LastRemainingHarvests = result.remainingHarvests;
+                    LastMaxHarvests = result.maxHarvests;
                     try { OnGatherCompleted?.Invoke(result.itemName, result.quantity, result.isDepleted); }
                     catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherCompleted handler threw: " + ex); }
                     break;
 
                 case GatherResultCode.Interrupted:
-                    StopTimeoutWatcher();
                     CurrentNodeNetId = 0;
+                    CurrentNodeName = "";
                     LastProgress = 0f;
                     try { OnGatherInterrupted?.Invoke(result.reason); }
                     catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherInterrupted handler threw: " + ex); }
                     break;
 
                 case GatherResultCode.Denied:
-                    StopTimeoutWatcher();
                     CurrentNodeNetId = 0;
+                    CurrentNodeName = "";
                     LastProgress = 0f;
                     try { OnGatherDenied?.Invoke(result.reason); }
                     catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherDenied handler threw: " + ex); }
                     break;
 
                 case GatherResultCode.Cancelled:
-                    StopTimeoutWatcher();
                     CurrentNodeNetId = 0;
+                    CurrentNodeName = "";
                     LastProgress = 0f;
                     try { OnGatherCancelled?.Invoke(); }
                     catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherCancelled handler threw: " + ex); }
                     break;
             }
-        }
-
-        // ==========================================================
-        // Server timeout watcher
-        // ==========================================================
-
-        private Coroutine _serverTimeoutCoroutine;
-
-        private IEnumerator ServerTimeoutWatcher()
-        {
-            float elapsed = 0f;
-            while (elapsed < _serverTimeoutSec && CurrentNodeNetId != 0)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            if (CurrentNodeNetId != 0)
-            {
-                // Сервер не отвечает — считаем сбор прерванным
-                Debug.LogWarning("[GatheringClientState] Server timeout (" + _serverTimeoutSec + "s) — сбор прерван");
-                CurrentNodeNetId = 0;
-                LastProgress = 0f;
-                try { OnGatherInterrupted?.Invoke("Сервер не отвечает"); }
-                catch (Exception ex) { Debug.LogError("[GatheringClientState] OnGatherInterrupted (timeout) handler threw: " + ex); }
-            }
-            _serverTimeoutCoroutine = null;
-        }
-
-        private void StopTimeoutWatcher()
-        {
-            if (_serverTimeoutCoroutine != null)
-            {
-                StopCoroutine(_serverTimeoutCoroutine);
-                _serverTimeoutCoroutine = null;
-            }
-        }
-
-        /// <summary>Сбросить таймаут при получении InProgress (сервер жив).</summary>
-        private void RestartTimeoutWatcher()
-        {
-            if (_serverTimeoutCoroutine != null)
-            {
-                StopCoroutine(_serverTimeoutCoroutine);
-            }
-            _serverTimeoutCoroutine = StartCoroutine(ServerTimeoutWatcher());
         }
     }
 }

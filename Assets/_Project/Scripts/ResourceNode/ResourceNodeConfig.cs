@@ -60,9 +60,30 @@ namespace ProjectC.ResourceNode
         [SerializeField] private ItemType _resultItemType = ItemType.Resources;
 
         [Header("Tool (optional)")]
-        [Tooltip("Инструмент, который должен быть у игрока. null = инструмент не требуется. " +
-                 "Проверка через MetaRequirement компонент на ResourceNode, не через это поле напрямую.")]
+        [Tooltip("Профильный инструмент для этого узла (например, Pickaxe или Carpenter's Axe). " +
+                 "Если _requireToolStrictly=true — обязателен для начала добычи. " +
+                 "Если _requireToolStrictly=false — добывать можно и без него, но наличие инструмента в инвентаре ускоряет добычу и даёт шанс бонусного выхода.")]
         [SerializeField] private ItemData _requiredTool;
+
+        [Tooltip("Если true — без _requiredTool в инвентаре начать сбор нельзя. " +
+                 "Если false — инструмент не блокирует сбор, но даёт бонус скорости (_toolSpeedMultiplier) и шанс +1 ресурса.")]
+        [SerializeField] private bool _requireToolStrictly = false;
+
+        [Tooltip("Множитель скорости добычи при наличии профильного инструмента (_requiredTool) в инвентаре.")]
+        [SerializeField] [Range(1f, 3f)] private float _toolSpeedMultiplier = 1.35f;
+
+        [Tooltip("Дополнительный шанс (0..1) получить +1 единицу ресурса при наличии профильного инструмента.")]
+        [SerializeField] [Range(0f, 1f)] private float _toolBonusYieldChance = 0.25f;
+
+        [Header("Yield & Progression")]
+        [Tooltip("Минимальное количество единиц ресурса за один успешный цикл сбора.")]
+        [SerializeField] [Min(1)] private int _minYield = 1;
+
+        [Tooltip("Максимальное количество единиц ресурса за один успешный цикл сбора.")]
+        [SerializeField] [Min(1)] private int _maxYield = 1;
+
+        [Tooltip("Шанс (0..1) получить +1 бонусную единицу ресурса за каждое очко Силы (STR) сверх базовых 10.")]
+        [SerializeField] [Range(0f, 0.2f)] private float _strBonusYieldChancePerPoint = 0.015f;
 
         [Header("Gather Timing")]
         [Tooltip("Сколько секунд идёт сбор одной единицы ресурса.")]
@@ -110,6 +131,27 @@ namespace ProjectC.ResourceNode
 
         public ItemData ResultItem => _resultItem;
         public ItemData RequiredTool => _requiredTool;
+        public string RequiredToolDisplayName
+        {
+            get
+            {
+                if (_requiredTool == null) return "";
+                string raw = !string.IsNullOrEmpty(_requiredTool.itemName) ? _requiredTool.itemName : _requiredTool.name;
+                return raw switch
+                {
+                    "Pickaxe" => "Кирка рудокопа",
+                    "Carpenter's Axe" => "Плотницкий топор",
+                    "Geological Hammer" => "Геологический молоток",
+                    _ => raw
+                };
+            }
+        }
+        public bool RequireToolStrictly => _requireToolStrictly;
+        public float ToolSpeedMultiplier => Mathf.Max(1f, _toolSpeedMultiplier);
+        public float ToolBonusYieldChance => Mathf.Clamp01(_toolBonusYieldChance);
+        public int MinYield => Mathf.Max(1, _minYield);
+        public int MaxYield => Mathf.Max(MinYield, _maxYield);
+        public float StrBonusYieldChancePerPoint => Mathf.Clamp(_strBonusYieldChancePerPoint, 0f, 0.2f);
         public ItemType ResultItemType =>
             _resultItem != null ? _resultItem.itemType : _resultItemType;
         public float GatherSeconds => _gatherSeconds;
@@ -131,43 +173,100 @@ namespace ProjectC.ResourceNode
         public int ResultItemId => _resultItemId;
         public int RequiredToolId => _requiredToolId;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticDomainState()
+        {
+            var configs = Resources.FindObjectsOfTypeAll<ResourceNodeConfig>();
+            for (int i = 0; i < configs.Length; i++)
+            {
+                if (configs[i] != null)
+                {
+                    configs[i]._resultItemId = -1;
+                    configs[i]._requiredToolId = -1;
+                }
+            }
+        }
+
         /// <summary>
         /// Резолвит ItemData → int id через InventoryWorld. Вызывается на сервере в
         /// ResourceNode.OnNetworkSpawn (после MetaRequirement). На клиенте не нужен.
         /// </summary>
         public void ResolveItemIds()
         {
-            if (InventoryWorld.Instance == null)
+            var inv = InventoryWorld.Instance;
+            if (inv == null)
             {
                 Debug.LogWarning("[ResourceNodeConfig] ResolveItemIds: InventoryWorld.Instance == null. " +
                                  "Id останутся -1. ResourceNode будет deny при попытке сбора.");
                 return;
             }
 
-            // T-IE DIAG: проверка что ссылки живы после импорта
             if (_resultItem == null)
+            {
                 Debug.LogWarning($"[ResourceNodeConfig] {name}: _resultItem == null! После импорта ItemData удалены/пересозданы. " +
                     "Переназначьте _resultItem в инспекторе на новый ItemData из Resources/Items/.");
+                _resultItemId = -1;
+            }
             else
-                Debug.Log($"[ResourceNodeConfig] {name}: resolving _resultItem='{_resultItem.itemName}'");
-
-            _resultItemId = _resultItem != null
-                ? InventoryWorld.Instance.GetOrRegisterItemId(_resultItem)
-                : -1;
+            {
+                _resultItemId = inv.GetOrRegisterItemId(_resultItem);
+                if (ProjectC.Core.ProjectLog.Verbose)
+                    Debug.Log($"[ResourceNodeConfig] {name}: resolved _resultItem='{_resultItem.itemName}' -> id={_resultItemId}");
+            }
 
             if (_requiredTool == null)
-                Debug.LogWarning($"[ResourceNodeConfig] {name}: _requiredTool == null. Tool-check будет отключён.");
+            {
+                _requiredToolId = -1;
+            }
             else
-                Debug.Log($"[ResourceNodeConfig] {name}: resolving _requiredTool='{_requiredTool.itemName}'");
-
-            _requiredToolId = _requiredTool != null
-                ? InventoryWorld.Instance.GetOrRegisterItemId(_requiredTool)
-                : -1;
+            {
+                _requiredToolId = inv.GetOrRegisterItemId(_requiredTool);
+                if (ProjectC.Core.ProjectLog.Verbose)
+                    Debug.Log($"[ResourceNodeConfig] {name}: resolved _requiredTool='{_requiredTool.itemName}' -> id={_requiredToolId}");
+            }
         }
 
 #if UNITY_EDITOR
+        public void ConfigureForEditor(
+            GatherType gatherType,
+            ItemData resultItem,
+            ItemData requiredTool,
+            bool requireToolStrictly,
+            float gatherSeconds,
+            int maxHarvests,
+            float cooldownSeconds,
+            float gatherRange,
+            string displayName,
+            int minYield = 1,
+            int maxYield = 1,
+            float toolSpeedMult = 1.35f,
+            float toolBonusChance = 0.25f,
+            Color? idleEmission = null,
+            Color? gatherEmission = null)
+        {
+            _gatherType = gatherType;
+            _resultItem = resultItem;
+            _resultItemType = resultItem != null ? resultItem.itemType : ItemType.Resources;
+            _requiredTool = requiredTool;
+            _requireToolStrictly = requireToolStrictly;
+            _toolSpeedMultiplier = Mathf.Max(1f, toolSpeedMult);
+            _toolBonusYieldChance = Mathf.Clamp01(toolBonusChance);
+            _minYield = Mathf.Max(1, minYield);
+            _maxYield = Mathf.Max(_minYield, maxYield);
+            _gatherSeconds = Mathf.Max(0.1f, gatherSeconds);
+            _maxHarvests = Mathf.Max(1, maxHarvests);
+            _cooldownSeconds = Mathf.Max(0f, cooldownSeconds);
+            _gatherRange = Mathf.Max(0.5f, gatherRange);
+            _nodeDisplayName = displayName ?? "";
+            if (idleEmission.HasValue) _animIdleEmission = idleEmission.Value;
+            if (gatherEmission.HasValue) _animGatherEmission = gatherEmission.Value;
+            _resultItemId = -1;
+            _requiredToolId = -1;
+        }
+
         private void OnValidate()
         {
+            if (_maxYield < _minYield) _maxYield = _minYield;
             // Если пользователь в Editor поменял _resultItem/_requiredTool — сбрасываем кеш id.
             // ResolveItemIds() будет вызван на сервере при следующем OnNetworkSpawn.
             // В editor-режиме мы не можем знать их int id до запуска, поэтому просто warn.

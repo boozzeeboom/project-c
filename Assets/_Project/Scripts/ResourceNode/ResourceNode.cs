@@ -32,6 +32,8 @@
 // =====================================================================================
 
 using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using ProjectC.Core;
@@ -56,8 +58,15 @@ namespace ProjectC.ResourceNode
     }
 
     [DisallowMultipleComponent]
-    public class ResourceNode : NetworkBehaviour
+    public class ResourceNode : NetworkBehaviour, IInteractable
     {
+        // Статический реестр всех живых ResourceNode в сценах (защита от гонки порядка OnNetworkSpawn с GatheringServer)
+        private static readonly Dictionary<ulong, ResourceNode> s_spawnedNodes = new Dictionary<ulong, ResourceNode>(32);
+        public static IReadOnlyDictionary<ulong, ResourceNode> SpawnedNodes => s_spawnedNodes;
+
+        public static bool TryGetSpawnedNode(ulong netId, out ResourceNode node)
+            => s_spawnedNodes.TryGetValue(netId, out node) && node != null;
+
         [Header("Config")]
         [Tooltip("ScriptableObject с параметрами сбора. ОБЯЗАТЕЛЕН.")]
         [SerializeField] private ResourceNodeConfig _config;
@@ -78,15 +87,37 @@ namespace ProjectC.ResourceNode
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
 
+        // Реплицируется остаток сборов до истощения (для 3D-подписи и UI).
+        private readonly NetworkVariable<int> _replicatedRemainingHarvests = new NetworkVariable<int>(
+            1,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+
         public ResourceNodeConfig Config => _config;
         public ResourceNodeState CurrentState => _replicatedState.Value;
+        public int RemainingHarvests => _replicatedRemainingHarvests.Value;
         public MetaReq MetaRequirementRef => _metaRequirement;
+
+        // IInteractable
+        public string InstanceId => NetworkObjectId.ToString();
+        public string DisplayName => _config != null ? _config.NodeDisplayName : "Ресурс";
+        public float InteractionRadius => _config != null ? _config.GatherRange : 3f;
+        public Vector3 Position => transform.position;
+
+        /// <summary>Есть ли на узле активный MetaRequirement с непустыми требованиями.</summary>
+        public bool RequiresMetaCheck()
+        {
+            if (_metaRequirement == null) return false;
+            if (_metaRequirement.RequiredItems != null && _metaRequirement.RequiredItems.Length > 0)
+                return true;
+            return _metaRequirement.Logic != ProjectC.MetaRequirement.RequirementLogic.All;
+        }
 
         // ==========================================================
         // Server-only state
         // ==========================================================
 
-        private int _currentHarvests;              // сколько осталось до истощения
+        private int _currentHarvests;              // сколько раз уже собрали с последнего восстановления
         private ulong _currentGathererClientId;    // кто сейчас собирает (0 = nobody)
         private float _gatherStartServerTime;      // server-time начала сбора
         private float _effectiveGatherSeconds;     // длительность сбора с учётом STR игрока
@@ -104,11 +135,21 @@ namespace ProjectC.ResourceNode
         // T-PERF02: гонка старта спамит варнингом N раз — достаточно 1 раза за домен.
         private static bool s_warnedServerNull;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticWarnings()
+        {
+            s_warnedServerNull = false;
+            s_spawnedNodes.Clear();
+        }
+
         // ==========================================================
         // Client-side: animation (T-G06)
         // ==========================================================
 
         private Renderer _renderer;
+        private readonly List<Renderer> _visualRenderers = new List<Renderer>(4);
+        private readonly List<Collider> _solidColliders = new List<Collider>(2);
+        private TextMeshPro _signTmp;
         private MaterialPropertyBlock _mpb;
         private Vector3 _baseScale;
         private static readonly int _emissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -128,33 +169,65 @@ namespace ProjectC.ResourceNode
                 _metaRequirement = GetComponent<MetaReq>();
             }
 
+            CacheVisualsAndColliders();
+
             // T-G06: инициализация материала для анимации (как LockBox)
             _renderer = GetComponent<Renderer>();
-            if (_renderer != null)
+            if (_renderer == null && _visualRenderers.Count > 0)
+                _renderer = _visualRenderers[0];
+
+            if (_visualRenderers.Count > 0)
             {
                 _mpb = new MaterialPropertyBlock();
-                _renderer.GetPropertyBlock(_mpb);
-                _mpb.SetColor(_emissionColorId, _config != null ? _config.AnimIdleEmission : Color.black);
-                _renderer.SetPropertyBlock(_mpb);
+                ApplyEmission(_config != null ? _config.AnimIdleEmission : Color.black);
             }
             _baseScale = transform.localScale;
+            UpdateSignText(ResourceNodeState.Idle, _config != null ? _config.MaxHarvests : 1);
+        }
+
+        private void CacheVisualsAndColliders()
+        {
+            _visualRenderers.Clear();
+            _solidColliders.Clear();
+            _signTmp = null;
+
+            Transform signTr = transform.Find("NodeSignTMP");
+            if (signTr != null)
+                _signTmp = signTr.GetComponent<TextMeshPro>();
+            if (_signTmp == null)
+                _signTmp = GetComponentInChildren<TextMeshPro>(true);
+
+            var renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var r = renderers[i];
+                if (r == null) continue;
+                if (_signTmp != null && r.gameObject == _signTmp.gameObject) continue;
+                _visualRenderers.Add(r);
+            }
+
+            var colliders = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                var c = colliders[i];
+                if (c == null || c.isTrigger) continue;
+                _solidColliders.Add(c);
+            }
         }
 
         private void OnEnable()
         {
             // Lazy-subscribe: если MetaRequirementClientState уже создан — подпишемся.
             TrySubscribeToMetaRequirement();
+            // Регистрируем сразу в InteractableManager (FindNearestResourceNode фильтрует по дистанции и IsSpawned),
+            // чтобы не зависеть от физического OnTriggerEnter при выключенном CharacterController в GlobalCoordinates.
+            InteractableManager.RegisterResourceNode(this);
         }
 
         private void OnDisable()
         {
             UnsubscribeFromMetaRequirement();
-        }
-
-        private void Update()
-        {
-            // Подстраховка: MetaRequirementClientState может быть создан ПОСЛЕ нашего OnEnable.
-            TrySubscribeToMetaRequirement();
+            InteractableManager.UnregisterResourceNode(this);
         }
 
         // ==========================================================
@@ -164,6 +237,10 @@ namespace ProjectC.ResourceNode
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            TrySubscribeToMetaRequirement();
+            s_spawnedNodes[NetworkObjectId] = this;
+            InteractableManager.RegisterResourceNode(this);
+
             if (IsServer)
             {
                 // Резолвим item ids (InventoryWorld должен быть уже жив)
@@ -173,29 +250,23 @@ namespace ProjectC.ResourceNode
                 }
 
                 // Регистрация в GatheringServer (registry для RPC dispatch).
+                // Если GatheringServer.OnNetworkSpawn ещё не сработал (BootstrapScene спавнится после WorldScene_0_0),
+                // GatheringServer сам подхватит нас из ResourceNode.SpawnedNodes в своём OnNetworkSpawn!
                 if (GatheringServer.Instance != null)
                 {
                     GatheringServer.Instance.RegisterNode(NetworkObjectId, this);
                 }
-                else
-                {
-                    // T-PERF02: гонка старта; recovery не подтверждён — варнинг 1 раз за домен, не N раз.
-                    if (!s_warnedServerNull)
-                    {
-                        s_warnedServerNull = true;
-                        Debug.LogWarning("[ResourceNode] OnNetworkSpawn: GatheringServer.Instance==null. " +
-                                         "Сбор работать не будет. Убедитесь, что [GatheringServer] GO в BootstrapScene.");
-                    }
-                }
 
                 // Инициализируем счётчик на максимум (1-й сбор сразу доступен)
                 _currentHarvests = 0;  // начнём с 0 — инкрементируемся после CompleteGather
+                _replicatedRemainingHarvests.Value = _config != null ? _config.MaxHarvests : 1;
             }
 
             // T-G06: подписка на смену состояния для анимации (все клиенты, не сервер).
             if (!_onValueChangedSubscribed)
             {
                 _replicatedState.OnValueChanged += OnReplicatedStateChanged;
+                _replicatedRemainingHarvests.OnValueChanged += OnRemainingHarvestsChanged;
                 // Если нод уже не Idle (spawned как Occupied/Depleted) — сразу применить
                 OnReplicatedStateChanged(ResourceNodeState.Idle, _replicatedState.Value);
                 _onValueChangedSubscribed = true;
@@ -208,8 +279,11 @@ namespace ProjectC.ResourceNode
             if (_onValueChangedSubscribed)
             {
                 _replicatedState.OnValueChanged -= OnReplicatedStateChanged;
+                _replicatedRemainingHarvests.OnValueChanged -= OnRemainingHarvestsChanged;
                 _onValueChangedSubscribed = false;
             }
+
+            s_spawnedNodes.Remove(NetworkObjectId);
 
             if (IsServer)
             {
@@ -219,6 +293,7 @@ namespace ProjectC.ResourceNode
                 }
             }
 
+            InteractableManager.UnregisterResourceNode(this);
             base.OnNetworkDespawn();
         }
 
@@ -228,14 +303,14 @@ namespace ProjectC.ResourceNode
 
         private void OnTriggerEnter(Collider other)
         {
-            if (!other.CompareTag("Player")) return;
             InteractableManager.RegisterResourceNode(this);
         }
 
         private void OnTriggerExit(Collider other)
         {
-            if (!other.CompareTag("Player")) return;
-            InteractableManager.UnregisterResourceNode(this);
+            // Не удаляем из InteractableManager в OnTriggerExit: в мире мало ResourceNode,
+            // а FindNearestResourceNode проверяет точную дистанцию sqrMagnitude.
+            // Это защищает от ложного OnTriggerExit при переключении CharacterController.enabled в GlobalCoordinates.
         }
 
         // ==========================================================
@@ -255,12 +330,14 @@ namespace ProjectC.ResourceNode
 
             if (_replicatedState.Value != ResourceNodeState.Idle)
             {
-                reason = $"{_config.NodeDisplayName} сейчас недоступен (state={_replicatedState.Value})";
+                reason = _replicatedState.Value == ResourceNodeState.Occupied
+                    ? $"{_config.NodeDisplayName}: уже добывается"
+                    : $"{_config.NodeDisplayName}: истощено (восстанавливается)";
                 return false;
             }
 
             // MetaRequirement tool check (если компонент есть).
-            if (_metaRequirement != null)
+            if (_metaRequirement != null && RequiresMetaCheck())
             {
                 if (!_metaRequirement.CanPlayerUse(clientId, out reason))
                 {
@@ -268,7 +345,37 @@ namespace ProjectC.ResourceNode
                 }
             }
 
+            // Проверка профильного инструмента из ResourceNodeConfig (если включён строгий режим)
+            if (_config.RequiredTool != null && _config.RequireToolStrictly)
+            {
+                if (!HasMatchingTool(clientId))
+                {
+                    string toolTitle = _config.RequiredToolDisplayName;
+                    reason = $"Нельзя добывать «{_config.NodeDisplayName}»: нужен инструмент «{toolTitle}» (возьмите на стойке рядом с жилами!)";
+                    return false;
+                }
+            }
+
             return true;
+        }
+
+        /// <summary>Есть ли у игрока в инвентаре профильный инструмент узла (_config.RequiredTool).</summary>
+        public bool HasMatchingTool(ulong clientId)
+        {
+            if (_config == null || _config.RequiredTool == null) return false;
+            var inv = InventoryWorld.Instance;
+            if (inv == null) return false;
+            if (_config.RequiredToolId <= 0)
+                _config.ResolveItemIds();
+            if (_config.RequiredToolId <= 0)
+            {
+                // T-MINE-REV01: инструмент есть в конфиге, но id не резолвится (битый ItemRegistry /
+                // пустой InventoryWorld на старте). Не блокируем добычу навсегда — fail-open.
+                Debug.LogWarning($"[ResourceNode] {name}: RequiredToolId не резолвится для " +
+                                 $"'{_config.RequiredTool.name}' — проверка инструмента пропущена (fail-open).");
+                return true;
+            }
+            return inv.CountOf(clientId, _config.RequiredToolId) > 0;
         }
 
         /// <summary>Сервер-only: начать сбор. Возвращает true если успешно.</summary>
@@ -288,7 +395,8 @@ namespace ProjectC.ResourceNode
                 ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Strength)
                 : 10f;
             float strSpeedMult = 1f + Mathf.Clamp((effStr - 10f) * 0.008f, 0f, 1.0f);
-            _effectiveGatherSeconds = Mathf.Max(0.4f, _config.GatherSeconds / strSpeedMult);
+            float toolSpeedMult = HasMatchingTool(clientId) ? _config.ToolSpeedMultiplier : 1f;
+            _effectiveGatherSeconds = Mathf.Max(0.35f, _config.GatherSeconds / (strSpeedMult * toolSpeedMult));
 
             _replicatedState.Value = ResourceNodeState.Occupied;
 
@@ -325,7 +433,8 @@ namespace ProjectC.ResourceNode
                 return GatherTickResult.Interrupted("ResourceNode: _config == null");
             }
 
-            if (InventoryWorld.Instance == null)
+            var inv = InventoryWorld.Instance;
+            if (inv == null)
             {
                 // Не критично: инвентарь ещё не инициализирован. Оставим Idle.
                 _currentGathererClientId = 0;
@@ -336,51 +445,81 @@ namespace ProjectC.ResourceNode
             // T-Gxx: BootstrapScene timing fix — если OnNetworkSpawn вызвался ДО
             // InventoryServer.OnNetworkSpawn, то _resultItemId мог остаться -1.
             // Пере-резолвим здесь, перед AddItemDirect.
-            if (_config.ResultItemId <= 0)
+            if (_config.ResultItemId <= 0 || inv.GetItemDefinition(_config.ResultItemId) == null)
             {
                 _config.ResolveItemIds();
             }
 
-            // Добавить предмет (AddItemDirect возвращает InventoryResultDto)
-            var addResult = InventoryWorld.Instance.AddItemDirect(
-                _currentGathererClientId,
-                _config.ResultItemId,
-                _config.ResultItemType);
+            ulong gathererId = _currentGathererClientId;
+            int targetYield = UnityEngine.Random.Range(_config.MinYield, _config.MaxYield + 1);
 
-            if (!addResult.IsSuccess)
+            // Бонусный выход (+1 шт.) от Силы (STR) и профильного инструмента
+            float effStr = ProjectC.Stats.StatsServer.Instance != null
+                ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(gathererId, ProjectC.Stats.StatType.Strength)
+                : 10f;
+            float strBonusChance = Mathf.Clamp((effStr - 10f) * _config.StrBonusYieldChancePerPoint, 0f, 0.60f);
+            float toolBonusChance = HasMatchingTool(gathererId) ? _config.ToolBonusYieldChance : 0f;
+            float totalBonusChance = Mathf.Clamp01(strBonusChance + toolBonusChance);
+            if (totalBonusChance > 0f && UnityEngine.Random.value < totalBonusChance)
             {
-                // T-Gxx: логируем реальную ошибку (не маскируем её хардкодом)
-                Debug.LogWarning($"[ResourceNode] CompleteGather: AddItemDirect failed: " +
-                    $"code={addResult.code} msg={addResult.message} itemId={_config.ResultItemId}");
-                // T-IE: показываем реальную причину, а не хардкод
-                string reason = !string.IsNullOrEmpty(addResult.message) ? addResult.message : "Инвентарь полон";
-                // Не влезло / не найден — оставим Idle, предмет остаётся доступным.
+                targetYield += 1;
+            }
+
+            int grantedQty = 0;
+            string lastErrorMessage = null;
+            for (int i = 0; i < targetYield; i++)
+            {
+                var addResult = inv.AddItemDirect(
+                    gathererId,
+                    _config.ResultItemId,
+                    _config.ResultItemType);
+                if (!addResult.IsSuccess)
+                {
+                    lastErrorMessage = addResult.message;
+                    if (grantedQty == 0)
+                    {
+                        Debug.LogWarning($"[ResourceNode] CompleteGather: AddItemDirect failed: " +
+                            $"code={addResult.code} msg={addResult.message} itemId={_config.ResultItemId}");
+                    }
+                    break;
+                }
+                grantedQty++;
+            }
+
+            if (grantedQty <= 0)
+            {
+                string reason = !string.IsNullOrEmpty(lastErrorMessage) ? lastErrorMessage : "Инвентарь полон";
                 _currentGathererClientId = 0;
                 _replicatedState.Value = ResourceNodeState.Idle;
                 return GatherTickResult.Interrupted(reason);
             }
 
+            // T-MINE-REV01 CRITICAL FIX: отправляем обновлённый снапшот инвентаря клиенту,
+            // чтобы добытый ресурс сразу отображался в UI инвентаря и крафт-столах!
+            ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(gathererId);
+
             _currentHarvests++;
-            _totalHarvestedThisLife++;
-            int currentQty = _currentHarvests;
+            _totalHarvestedThisLife += grantedQty;
+            int remaining = Mathf.Max(0, _config.MaxHarvests - _currentHarvests);
+            _replicatedRemainingHarvests.Value = remaining;
             string itemName = _config.NodeDisplayName;
-            ulong gathererId = _currentGathererClientId;
 
             // Узел истощён?
             if (_currentHarvests >= _config.MaxHarvests)
             {
+                _currentGathererClientId = 0;
                 _replicatedState.Value = ResourceNodeState.Depleted;
                 _cooldownEndServerTime = serverTimeSafe() + _config.CooldownSeconds;
 
                 // Через gathering state.tick — этот tick завершает, дальше cooldown-режим
-                return GatherTickResult.Completed(itemName, currentQty, depleted: true);
+                return GatherTickResult.Completed(itemName, grantedQty, _config.ResultItemId, remaining, _config.MaxHarvests, depleted: true);
             }
 
             // Ещё есть что собирать → возвращаем в Idle
             _currentGathererClientId = 0;
             _replicatedState.Value = ResourceNodeState.Idle;
 
-            return GatherTickResult.Completed(itemName, currentQty, depleted: false);
+            return GatherTickResult.Completed(itemName, grantedQty, _config.ResultItemId, remaining, _config.MaxHarvests, depleted: false);
         }
 
         private static float serverTimeSafe()
@@ -402,14 +541,18 @@ namespace ProjectC.ResourceNode
 
         /// <summary>Сервер-only: вызывается из GatheringServer.Update каждый кадр —
         /// проверяет cooldown и возвращает узел из Depleted → Idle когда время вышло.</summary>
-        public void TickCooldown(float serverTime)
+        public bool TickCooldown(float serverTime)
         {
-            if (_replicatedState.Value != ResourceNodeState.Depleted) return;
-            if (serverTime < _cooldownEndServerTime) return;
+            if (_replicatedState.Value != ResourceNodeState.Depleted
+                && _replicatedState.Value != ResourceNodeState.Cooldown)
+                return true;
+            if (serverTime < _cooldownEndServerTime) return false;
 
             // Cooldown закончился — узел снова готов
             _currentHarvests = 0;
+            _replicatedRemainingHarvests.Value = _config != null ? _config.MaxHarvests : 1;
             _replicatedState.Value = ResourceNodeState.Idle;
+            return true;
         }
 
         // ==========================================================
@@ -467,8 +610,15 @@ namespace ProjectC.ResourceNode
         // T-G06: Client-side animation
         // ==========================================================
 
+        private void OnRemainingHarvestsChanged(int previous, int current)
+        {
+            UpdateSignText(_replicatedState.Value, current);
+        }
+
         private void OnReplicatedStateChanged(ResourceNodeState previous, ResourceNodeState current)
         {
+            UpdateSignText(current, _replicatedRemainingHarvests.Value);
+
             if (!IsClient) return; // анимация только на клиентах (Host — тоже клиент, skip только для dedicated server)
 
             // Остановить текущую анимацию
@@ -481,24 +631,25 @@ namespace ProjectC.ResourceNode
             switch (current)
             {
                 case ResourceNodeState.Idle:
-                    // Вернуть scale к базовому, emission к покою
+                    // Вернуть scale к базовому, emission к покою, включить меши и твёрдые коллайдеры
                     transform.localScale = _baseScale;
+                    SetVisualsVisible(true);
                     ApplyEmission(_config != null ? _config.AnimIdleEmission : Color.black);
-                    gameObject.SetActive(true);
                     break;
 
                 case ResourceNodeState.Occupied:
+                    SetVisualsVisible(true);
                     // LOOP: scale-pulse + emissive flash
                     _gatherAnimCoroutine = StartCoroutine(GatherPulse());
                     break;
 
                 case ResourceNodeState.Depleted:
-                    // Плавное исчезание (scale → 0)
+                    // Плавное уменьшение визуала без деактивации корневого NetworkObject
                     _gatherAnimCoroutine = StartCoroutine(Disappear());
                     break;
 
                 case ResourceNodeState.Cooldown:
-                    gameObject.SetActive(false);
+                    SetVisualsVisible(false);
                     break;
             }
         }
@@ -529,26 +680,81 @@ namespace ProjectC.ResourceNode
             float duration = _config.AnimHiddenDuration;
             float elapsed = 0f;
             Vector3 startScale = transform.localScale;
+            Vector3 depletedScale = _baseScale * 0.35f;
             while (elapsed < duration)
             {
                 elapsed += Time.deltaTime;
                 float k = Mathf.Clamp01(elapsed / duration);
-                // scale плавно → 0, emission → idle перед исчезанием
-                transform.localScale = Vector3.Lerp(startScale, Vector3.zero, k);
+                transform.localScale = Vector3.Lerp(startScale, depletedScale, k);
                 if (_config != null) ApplyEmission(Color.Lerp(_config.AnimGatherEmission, _config.AnimIdleEmission, k));
                 yield return null;
             }
-            transform.localScale = Vector3.zero;
-            gameObject.SetActive(false);
-            // Когда сервер переключит Cooldown → Idle, OnReplicatedStateChanged покажет снова
+            transform.localScale = _baseScale;
+            SetVisualsVisible(false);
+        }
+
+        private void SetVisualsVisible(bool visible)
+        {
+            for (int i = 0; i < _visualRenderers.Count; i++)
+            {
+                if (_visualRenderers[i] != null)
+                    _visualRenderers[i].enabled = visible;
+            }
+            for (int i = 0; i < _solidColliders.Count; i++)
+            {
+                if (_solidColliders[i] != null)
+                    _solidColliders[i].enabled = visible;
+            }
         }
 
         private void ApplyEmission(Color color)
         {
-            if (_renderer == null || _mpb == null) return;
-            _renderer.GetPropertyBlock(_mpb);
-            _mpb.SetColor(_emissionColorId, color);
-            _renderer.SetPropertyBlock(_mpb);
+            if (_mpb == null || _visualRenderers.Count == 0) return;
+            for (int i = 0; i < _visualRenderers.Count; i++)
+            {
+                var r = _visualRenderers[i];
+                if (r == null) continue;
+                r.GetPropertyBlock(_mpb);
+                _mpb.SetColor(_emissionColorId, color);
+                r.SetPropertyBlock(_mpb);
+            }
+        }
+
+        public void UpdateSignText(ResourceNodeState state, int remainingHarvests)
+        {
+            if (_signTmp == null || _config == null) return;
+            string title = _config.NodeDisplayName;
+            int maxH = Mathf.Max(1, _config.MaxHarvests);
+            int rem = Mathf.Clamp(remainingHarvests, 0, maxH);
+            string actionVerb = _config.GatherType switch
+            {
+                GatherType.Mining => "Добывать руду",
+                GatherType.Lambering => "Рубить древесину",
+                GatherType.Gathering => "Собирать ресурс",
+                _ => "Добывать"
+            };
+            string toolLine = "";
+            if (_config.RequiredTool != null)
+            {
+                string toolName = _config.RequiredToolDisplayName;
+                toolLine = _config.RequireToolStrictly
+                    ? $"\n<size=58%><color=#FFD166>Нужен инструмент: {toolName}</color></size>"
+                    : $"\n<size=58%><color=#B2C2D8>Бонус от: {toolName}</color></size>";
+            }
+
+            switch (state)
+            {
+                case ResourceNodeState.Idle:
+                    _signTmp.text = $"{title}\n<size=68%><color=#A8E6BE>[F] {actionVerb} ({rem}/{maxH})</color></size>{toolLine}";
+                    break;
+                case ResourceNodeState.Occupied:
+                    _signTmp.text = $"{title}\n<size=68%><color=#FFD166>⛏ Идёт добыча… ({rem}/{maxH})</color></size>";
+                    break;
+                case ResourceNodeState.Depleted:
+                case ResourceNodeState.Cooldown:
+                    _signTmp.text = $"{title}\n<size=68%><color=#8892A0>[Истощено — восстановление]</color></size>";
+                    break;
+            }
         }
     }
 
@@ -568,18 +774,24 @@ namespace ProjectC.ResourceNode
         public float Progress;        // 0..1 для клиента (ProgressBar)
         public string Message;        // для toast'а при Interrupted
         public string ItemName;       // имя предмета при Completed
-        public int Quantity;          // сколько уже собрано (при Completed)
+        public int Quantity;          // сколько реально добавлено в инвентарь за этот сбор (при Completed)
+        public int ItemId;            // ID предмета в InventoryWorld
+        public int RemainingHarvests; // сколько сборов осталось на узле до истощения
+        public int MaxHarvests;       // максимум сборов на узле
         public bool IsDepleted;       // узел ушёл в Depleted? (при Completed)
 
-        public static GatherTickResult InProgress(float progress)
-            => new GatherTickResult { Type = ResultType.InProgress, Progress = Mathf.Clamp01(progress) };
+        public static GatherTickResult InProgress(float progress, string itemName = "")
+            => new GatherTickResult { Type = ResultType.InProgress, Progress = Mathf.Clamp01(progress), ItemName = itemName };
 
-        public static GatherTickResult Completed(string itemName, int quantity, bool depleted)
+        public static GatherTickResult Completed(string itemName, int quantity, int itemId, int remainingHarvests, int maxHarvests, bool depleted)
             => new GatherTickResult
             {
                 Type = ResultType.Completed,
                 ItemName = itemName,
                 Quantity = quantity,
+                ItemId = itemId,
+                RemainingHarvests = remainingHarvests,
+                MaxHarvests = maxHarvests,
                 IsDepleted = depleted,
             };
 

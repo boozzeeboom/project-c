@@ -81,6 +81,9 @@ namespace ProjectC.Items
                     }
                     collider.isTrigger = true;
 
+                    if (!_isCollected)
+                        Core.InteractableManager.RegisterPickup(this);
+
                     // T-PICKUP-RIDE-01: добавить PickupDeckRide (local carry на палубе корабля).
                     // Если компонент уже есть (например, на scene-placed pickup'е) — оставляем.
                     if (GetComponent<Core.PickupDeckRide>() == null)
@@ -236,6 +239,14 @@ namespace ProjectC.Items
             }
         }
 
+        private void OnEnable()
+        {
+            if (!_isCollected)
+            {
+                Core.InteractableManager.RegisterPickup(this);
+            }
+        }
+
         private void OnTriggerEnter(Collider other)
         {
             // Register with InteractableManager when player enters trigger
@@ -247,11 +258,8 @@ namespace ProjectC.Items
 
         private void OnTriggerExit(Collider other)
         {
-            // Unregister from InteractableManager when player exits trigger
-            if (other.CompareTag("Player") || other.GetComponent<CharacterController>() != null)
-            {
-                Core.InteractableManager.UnregisterPickup(this);
-            }
+            // Не удаляем из InteractableManager в OnTriggerExit: FindNearestPickup проверяет
+            // точную дистанцию, а выключение CharacterController в GlobalCoordinates вызывало ложный Exit.
         }
 
         private void OnDisable()

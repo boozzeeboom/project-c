@@ -222,15 +222,23 @@ namespace ProjectC.Core
         public static ProjectC.ResourceNode.ResourceNode FindNearestResourceNode(Vector3 position, float range)
         {
             ProjectC.ResourceNode.ResourceNode nearest = null;
-            float minDist = float.MaxValue;
+            float minDistSq = float.MaxValue;
             for (int i = 0; i < _resourceNodes.Count; i++)
             {
                 var node = _resourceNodes[i];
-                if (node == null || !node.gameObject.activeSelf) continue;
-                float dist = Vector3.Distance(position, node.transform.position);
-                if (dist < range && dist < minDist)
+                if (node == null)
                 {
-                    minDist = dist;
+                    _resourceNodes.RemoveAt(i--);
+                    continue;
+                }
+                if (!node.isActiveAndEnabled || !node.IsSpawned) continue;
+                if (node.CurrentState != ProjectC.ResourceNode.ResourceNodeState.Idle) continue;
+
+                float effectiveRange = node.Config != null ? Mathf.Max(range, node.Config.GatherRange) : range;
+                float distSq = (position - node.transform.position).sqrMagnitude;
+                if (distSq <= effectiveRange * effectiveRange && distSq < minDistSq)
+                {
+                    minDistSq = distSq;
                     nearest = node;
                 }
             }
@@ -571,17 +579,18 @@ namespace ProjectC.Core
         public static PickupItem FindNearestPickup(Vector3 position, float range)
         {
             PickupItem nearest = null;
-            float minDist = float.MaxValue;
+            float minDistSq = float.MaxValue;
+            float rangeSq = range * range;
 
             for (int i = 0; i < _pickups.Count; i++)
             {
                 var pickup = _pickups[i];
                 if (pickup == null || !pickup.gameObject.activeSelf) continue;
 
-                float dist = Vector3.Distance(position, pickup.transform.position);
-                if (dist < range && dist < minDist)
+                float distSq = (pickup.transform.position - position).sqrMagnitude;
+                if (distSq <= rangeSq && distSq < minDistSq)
                 {
-                    minDist = dist;
+                    minDistSq = distSq;
                     nearest = pickup;
                 }
             }
@@ -595,17 +604,18 @@ namespace ProjectC.Core
         public static ChestContainer FindNearestChest(Vector3 position, float range)
         {
             ChestContainer nearest = null;
-            float minDist = float.MaxValue;
+            float minDistSq = float.MaxValue;
+            float rangeSq = range * range;
 
             for (int i = 0; i < _chests.Count; i++)
             {
                 var chest = _chests[i];
                 if (chest == null || !chest.gameObject.activeSelf) continue;
 
-                float dist = Vector3.Distance(position, chest.transform.position);
-                if (dist < range && dist < minDist)
+                float distSq = (chest.transform.position - position).sqrMagnitude;
+                if (distSq <= rangeSq && distSq < minDistSq)
                 {
-                    minDist = dist;
+                    minDistSq = distSq;
                     nearest = chest;
                 }
             }

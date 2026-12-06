@@ -20,7 +20,7 @@ MonoBehaviour:
     scenes:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       assetPath: Assets/_Project/Scenes/BootstrapScene.unity
-      dependencyHash: c6c56de321e3936de67a5c7b4c3e560e
+      dependencyHash: e89fcd53bb6113177b613efad8b6682f
       inspectedComplete: 1
       saved: 1
       observations:
@@ -356,7 +356,7 @@ MonoBehaviour:
         layoutHash: af8f28ccb2dc5476c3ede0651d7f69eed9a50f84a9969db44c70659665048d2a
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       assetPath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
-      dependencyHash: 9be8164a90be6d8d6abf97bf4259967f
+      dependencyHash: 6beed5eb385a69533cae0c95d785719b
       inspectedComplete: 1
       saved: 1
       observations:
@@ -399,7 +399,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 82c05a0f7122b4506b4df96ae534494f4748dad009cb9c47d2549ba9fdda6d9f
+        layoutHash: ad819e843940b054201b1b3101effad884969d09a368498af756c9fc197d35d7
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1505408850:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -1239,27 +1239,52 @@ MonoBehaviour:
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: b54aee1250e777eb6d1e227aa010764c6ed4b6453cbd1cf48c65a0812e287273
+        layoutHash: ab92c940bcfeaaa2f0961307bf97069e1ee6802be3fdca52af425ff5990b23a1
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:311217396:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 84ec50053af661a72611077786f213b9b2941fa0817dd349f6406e06d698f52b
+        layoutHash: 07522c1b735cccc2a3e36a3ce223e890f3c09857c6995dcdc1db6e66f6358457
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1146304927:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: e57cd9451fa91cc25e060c8eb121b885ff47870f99b02ee8ad3e7191548d27c4
+        layoutHash: c5064fab3a9f3533b1dac15789366f4b7e92f85a25f3323cdeb170e38307f903
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:820853113:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 25dba54fa3a904458d95bc0ca6de2a33bdf7b95f0637143c28549124f27b95fa
+        layoutHash: cabee42eba685ba2079b437a3b51ca0c4b0e1dfd8c30d8e2683178e02189d46d
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1144172375:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
         isRoot: 0
         isNetworkObject: 1
         layoutHash: a49ab395c90fbfd9b04911b8a84719cc305e6baf70097b102069a48a2e5626e5
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:2037876963:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 79beab3cb76fb82813c06fbac8262ccc9babfbbd26e353abdcef807a3244472e
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:1690079152:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 5e3ad5da3f57d678e73ee6b771714a90aa26381d5dc0b002ed85de64fa444cd4
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:1858663286:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 90a3a552e6f9cba4580b52892d37aeb08d60ea5f94f7607a7809a5fa4b2e0057
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:1340172637:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 2f7fbe6982d102d388fbfe0569a7b071a38e886a427493e4b06493dd4dd30625
+      - sourceId: 837a3910185f2b9478ce71df025ccc7c:889940405:0
+        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 95b79df159c67c2872d56fbc43465c6dc93af370b0d00e302cd72b7675b78e20
     entries:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       sourceId: 336a190646b19bc46b22dd4e78f99800:100000:1757335980
@@ -5572,3 +5597,83 @@ MonoBehaviour:
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
       parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:2037876963:0
+      reviewNote: Auto-bake (2026-12-06)
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:1690079152:0
+      reviewNote: Auto-bake (2026-12-06)
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:1858663286:0
+      reviewNote: Auto-bake (2026-12-06)
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:1340172637:0
+      reviewNote: Auto-bake (2026-12-06)
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
+    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
+      sourceId: 837a3910185f2b9478ce71df025ccc7c:889940405:0
+      reviewNote: Auto-bake (2026-12-06)
+      treatment: 5
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0

@@ -69,6 +69,8 @@ namespace ProjectC.ResourceNode
             public ulong ClientId;
         }
         private readonly Dictionary<ulong, ActiveGatherJob> _activeGathers = new Dictionary<ulong, ActiveGatherJob>(8);
+        private readonly List<ulong> _clientIdsScratch = new List<ulong>(8);
+        private readonly List<ResourceNode> _depletedNodes = new List<ResourceNode>(16);
 
         // Per-client rate limiting
         private readonly Dictionary<ulong, List<float>> _opTimestamps = new Dictionary<ulong, List<float>>();
@@ -92,10 +94,22 @@ namespace ProjectC.ResourceNode
                 return;
             }
 
+            // T-MINE-REV01 CRITICAL FIX: подхватываем все ResourceNode, чей OnNetworkSpawn в WorldScene_0_0
+            // отработал РАНЬШЕ GatheringServer.OnNetworkSpawn в BootstrapScene!
+            foreach (var kv in ResourceNode.SpawnedNodes)
+            {
+                if (kv.Value != null)
+                {
+                    _nodes[kv.Key] = kv.Value;
+                    if (kv.Value.Config != null)
+                        kv.Value.Config.ResolveItemIds();
+                }
+            }
+
             // AUDIT_2026-07-12 CRITICAL 3: disconnect cleanup — освобождаем узел при отключении клиента
             NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
 
-            if (_debugMode) Debug.Log("[GatheringServer] OnNetworkSpawn — IsServer=true, tickInterval=" + _tickInterval + "s");
+            if (_debugMode) Debug.Log($"[GatheringServer] OnNetworkSpawn — IsServer=true, tickInterval={_tickInterval}s, recoveredNodes={_nodes.Count}");
         }
 
         public override void OnNetworkDespawn()
@@ -107,6 +121,8 @@ namespace ProjectC.ResourceNode
                 if (NetworkManager != null)
                     NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
                 _activeGathers.Clear();
+                _clientIdsScratch.Clear();
+                _depletedNodes.Clear();
                 _nodes.Clear();
                 _opTimestamps.Clear();
             }
@@ -140,17 +156,30 @@ namespace ProjectC.ResourceNode
 
         private void TickActiveGathers(float now)
         {
-            // Copy keys to list to avoid modification during iteration
-            var clientIds = new List<ulong>(_activeGathers.Keys);
-            for (int i = 0; i < clientIds.Count; i++)
+            if (_activeGathers.Count == 0) return;
+
+            // Zero-alloc copy keys to scratch list to avoid modification during iteration
+            _clientIdsScratch.Clear();
+            foreach (var kv in _activeGathers)
+                _clientIdsScratch.Add(kv.Key);
+
+            for (int i = 0; i < _clientIdsScratch.Count; i++)
             {
-                ulong clientId = clientIds[i];
+                ulong clientId = _clientIdsScratch[i];
                 if (!_activeGathers.TryGetValue(clientId, out var job)) continue;
-                if (!_nodes.TryGetValue(job.NodeNetId, out var node)) continue;
-                if (node == null)
+                if (!TryResolveNode(job.NodeNetId, out var node) || node == null)
                 {
                     // Node despawned — cancel
                     _activeGathers.Remove(clientId);
+                    continue;
+                }
+
+                // Проверяем, что игрок не ушёл слишком далеко от узла во время добычи
+                if (!CheckActiveGatherDistance(clientId, node))
+                {
+                    node.CancelGather();
+                    _activeGathers.Remove(clientId);
+                    SendGatherResultToClient(clientId, GatherResult.Interrupted("Сбор прерван: вы отошли слишком далеко"));
                     continue;
                 }
 
@@ -158,14 +187,23 @@ namespace ProjectC.ResourceNode
                 switch (result.Type)
                 {
                     case GatherTickResult.ResultType.InProgress:
-                        SendGatherResultToClient(clientId, GatherResult.InProgress(result.Progress));
+                        SendGatherResultToClient(clientId, GatherResult.InProgress(result.Progress, node.DisplayName));
                         break;
                     case GatherTickResult.ResultType.Completed:
                         // ResourceNode уже переключил _replicatedState на Idle/Depleted.
                         // Если Depleted — серверный tick уберёт сбор из active и начнёт кулдаун.
                         // Если просто _currentHarvests++ < _maxHarvests — возвращаем в Idle, новый F может начать новый сбор.
                         _activeGathers.Remove(clientId);
-                        SendGatherResultToClient(clientId, GatherResult.Completed(result.ItemName, result.Quantity, result.IsDepleted));
+                        if (result.IsDepleted && !_depletedNodes.Contains(node))
+                        {
+                            _depletedNodes.Add(node);
+                        }
+                        SendGatherResultToClient(clientId, GatherResult.Completed(
+                            result.ItemName,
+                            result.Quantity,
+                            result.IsDepleted,
+                            result.RemainingHarvests,
+                            result.MaxHarvests));
 
                         // AUDIT_2026-07-12 CRITICAL 2, 4: публикуем MiningCompletedEvent через WorldEventBus
                         // StatsServer подписан и начислит XP (единый паттерн с Crafting/Exchange/Market)
@@ -173,6 +211,7 @@ namespace ProjectC.ResourceNode
                             WorldEventBus.Publish(new MiningCompletedEvent
                             {
                                 PlayerId = clientId,
+                                ItemId = result.ItemId,
                                 ItemName = result.ItemName,
                                 Quantity = result.Quantity,
                                 IsDepleted = result.IsDepleted,
@@ -195,13 +234,15 @@ namespace ProjectC.ResourceNode
 
         private void TickCooldowns(float now)
         {
-            // Проходим по всем нодам и проверяем Depleted → Idle
-            var nodeNetIds = new List<ulong>(_nodes.Keys);
-            for (int i = 0; i < nodeNetIds.Count; i++)
+            if (_depletedNodes.Count == 0) return;
+
+            // Zero-alloc: обходим только истощённые ноды (O(depleted) вместо O(всех узлов мира))
+            for (int i = _depletedNodes.Count - 1; i >= 0; i--)
             {
-                if (_nodes.TryGetValue(nodeNetIds[i], out var node) && node != null)
+                var node = _depletedNodes[i];
+                if (node == null || node.TickCooldown(now))
                 {
-                    node.TickCooldown(now);
+                    _depletedNodes.RemoveAt(i);
                 }
             }
         }
@@ -217,7 +258,39 @@ namespace ProjectC.ResourceNode
 
         public void UnregisterNode(ulong netId)
         {
+            if (_nodes.TryGetValue(netId, out var node) && node != null)
+            {
+                _depletedNodes.Remove(node);
+            }
             _nodes.Remove(netId);
+        }
+
+        private bool TryResolveNode(ulong nodeNetId, out ResourceNode node)
+        {
+            if (_nodes.TryGetValue(nodeNetId, out node) && node != null)
+                return true;
+
+            if (ResourceNode.TryGetSpawnedNode(nodeNetId, out node) && node != null)
+            {
+                _nodes[nodeNetId] = node;
+                return true;
+            }
+
+            if (NetworkManager != null
+                && NetworkManager.SpawnManager != null
+                && NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(nodeNetId, out var no)
+                && no != null)
+            {
+                node = no.GetComponent<ResourceNode>();
+                if (node != null)
+                {
+                    _nodes[nodeNetId] = node;
+                    return true;
+                }
+            }
+
+            node = null;
+            return false;
         }
 
         // ==========================================================
@@ -227,20 +300,33 @@ namespace ProjectC.ResourceNode
         /// <summary>Клиент → сервер: запрос на старт сбора на указанном ноде.
         /// Клиент должен предварительно пройти MetaRequirement check (OnAccessAllowed).
         /// Сервер дополнительно проверяет state и distance.</summary>
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         public void RequestStartGatherRpc(ulong nodeNetId, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
 
-            if (!CheckRateLimit(clientId)) return;
-
-            if (_activeGathers.ContainsKey(clientId))
+            if (!CheckRateLimit(clientId))
             {
+                SendGatherResultToClient(clientId, GatherResult.Denied("Слишком много действий подряд — подождите немного"));
+                return;
+            }
+
+            if (_activeGathers.TryGetValue(clientId, out var existingJob))
+            {
+                // Повторное нажатие F по тому же узлу во время сбора = аккуратная отмена сбора
+                if (existingJob.NodeNetId == nodeNetId)
+                {
+                    if (TryResolveNode(existingJob.NodeNetId, out var activeNode) && activeNode != null)
+                        activeNode.CancelGather();
+                    _activeGathers.Remove(clientId);
+                    SendGatherResultToClient(clientId, GatherResult.Cancelled());
+                    return;
+                }
                 SendGatherResultToClient(clientId, GatherResult.Denied("Вы уже собираете другой ресурс"));
                 return;
             }
 
-            if (!_nodes.TryGetValue(nodeNetId, out var node) || node == null)
+            if (!TryResolveNode(nodeNetId, out var node) || node == null)
             {
                 SendGatherResultToClient(clientId, GatherResult.Denied("Ресурс не найден"));
                 return;
@@ -270,19 +356,19 @@ namespace ProjectC.ResourceNode
             };
 
             // Сразу шлём первый InProgress(0) — клиент знает, что сбор начался
-            SendGatherResultToClient(clientId, GatherResult.InProgress(0f));
+            SendGatherResultToClient(clientId, GatherResult.InProgress(0f, node.DisplayName));
 
             if (_debugMode) Debug.Log("[GatheringServer] RequestStartGather OK: client=" + clientId + " node=" + nodeNetId);
         }
 
         /// <summary>Клиент → сервер: отмена активного сбора.</summary>
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         public void RequestCancelGatherRpc(RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
             if (!_activeGathers.TryGetValue(clientId, out var job)) return;
 
-            if (_nodes.TryGetValue(job.NodeNetId, out var node) && node != null)
+            if (TryResolveNode(job.NodeNetId, out var node) && node != null)
             {
                 node.CancelGather();
             }
@@ -344,8 +430,17 @@ namespace ProjectC.ResourceNode
             if (node == null || node.Config == null) return false;
             var netPlayer = FindNetworkPlayer(clientId);
             if (netPlayer == null) return false;
-            float dist = Vector3.Distance(netPlayer.transform.position, node.transform.position);
-            return dist <= node.Config.GatherRange + 0.5f; // +0.5 tolerance
+            float maxDist = node.Config.GatherRange + 0.75f;
+            return (netPlayer.transform.position - node.transform.position).sqrMagnitude <= maxDist * maxDist;
+        }
+
+        private bool CheckActiveGatherDistance(ulong clientId, ResourceNode node)
+        {
+            if (node == null || node.Config == null) return false;
+            var netPlayer = FindNetworkPlayer(clientId);
+            if (netPlayer == null) return false;
+            float maxDist = node.Config.GatherRange + 2.5f;
+            return (netPlayer.transform.position - node.transform.position).sqrMagnitude <= maxDist * maxDist;
         }
 
         private bool CheckRateLimit(ulong clientId)
@@ -396,6 +491,8 @@ namespace ProjectC.ResourceNode
         public string itemName;    // для Completed
         public int quantity;       // для Completed
         public bool isDepleted;    // для Completed: узел ушёл в Depleted
+        public int remainingHarvests; // сколько осталось сборов на узле
+        public int maxHarvests;       // максимум сборов на узле
         public string reason;      // для Interrupted/Denied: human-readable причина
 
         public GatherResultCode Result => (GatherResultCode)code;
@@ -406,6 +503,8 @@ namespace ProjectC.ResourceNode
             s.SerializeValue(ref progress);
             s.SerializeValue(ref quantity);
             s.SerializeValue(ref isDepleted);
+            s.SerializeValue(ref remainingHarvests);
+            s.SerializeValue(ref maxHarvests);
             // NGO 2.x null-string pitfall (P16d): force non-null перед SerializeValue
             var n = itemName ?? "";
             var r = reason ?? "";
@@ -415,18 +514,21 @@ namespace ProjectC.ResourceNode
             if (s.IsReader) reason = r;
         }
 
-        public static GatherResult InProgress(float p) => new GatherResult
+        public static GatherResult InProgress(float p, string name = "") => new GatherResult
         {
             code = (byte)GatherResultCode.InProgress,
             progress = Mathf.Clamp01(p),
+            itemName = name ?? "",
         };
 
-        public static GatherResult Completed(string name, int qty, bool depleted) => new GatherResult
+        public static GatherResult Completed(string name, int qty, bool depleted, int remaining = 0, int max = 0) => new GatherResult
         {
             code = (byte)GatherResultCode.Completed,
             itemName = name ?? "",
             quantity = qty,
             isDepleted = depleted,
+            remainingHarvests = remaining,
+            maxHarvests = max,
         };
 
         public static GatherResult Interrupted(string reason) => new GatherResult

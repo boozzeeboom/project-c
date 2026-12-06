@@ -22,10 +22,10 @@ MonoBehaviour:
   maxStack: 1
   weightKg: 0.1
   basePrice: 0
-  visualPrefab: {fileID: 8575506402925109080, guid: 8ba780af791e0a94f83ebed9b49ee265, type: 3}
-  attachBoneOverride: 55
-  attachPositionOffset: {x: 0, y: 0, z: 0}
-  attachRotationOffset: {x: 0, y: 0, z: 0}
+  visualPrefab: {fileID: 7158314137521851763, guid: fc4673dcae24ad6489a9d84c188d85d6, type: 3}
+  attachBoneOverride: 18
+  attachPositionOffset: {x: -0.3, y: 0.08, z: 0.03}
+  attachRotationOffset: {x: 0, y: 0, z: 90}
   attachScale: {x: 1, y: 1, z: 1}
   equippedVisualPrefab: {fileID: 0}
   weaponClass: 6

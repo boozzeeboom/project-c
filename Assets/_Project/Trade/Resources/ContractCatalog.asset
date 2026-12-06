@@ -33,6 +33,8 @@ MonoBehaviour:
     enabled: 1
   - locationId: PRIMIUM_FARM_1_1
     enabled: 0
+  - locationId: PRIMIUM_FARM_MEGA_1
+    enabled: 1
   - locationId: PRIMIUM_TEST_ZONE
     enabled: 0
   - locationId: ROAD TO QUARTUS
@@ -240,6 +242,42 @@ MonoBehaviour:
   - fromLocationId: ROAD TO SECUND
     toLocationId: ROAD TO TERTIUS
     distanceKm: 60.068
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: SECUNDUS
+    distanceKm: 54.38
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: TERTIUS
+    distanceKm: 56.7
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: ROAD TO QUARTUS
+    distanceKm: 49.78
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_0
+    distanceKm: 18.79
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: ROAD TO SECUND
+    distanceKm: 54
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_1
+    distanceKm: 17.3
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_2
+    distanceKm: 15.46
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: QUARTUS
+    distanceKm: 49.57
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_3
+    distanceKm: 14.65
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_4
+    distanceKm: 13.53
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: ROAD TO TERTIUS
+    distanceKm: 56.22
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM
+    distanceKm: 22.44
   contractTypes:
   - type: 0
     publishable: 1

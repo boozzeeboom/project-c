@@ -201,6 +201,10 @@ private void SubscribeLocale()
                 var recipe = ResolveRecipe(_selectedRecipeKey);
                 if (recipe != null) BuildIngredientsPanel(recipe);
             }
+            var stSnap = CraftingClientState.Instance != null
+                ? CraftingClientState.Instance.GetSnapshot(_currentStationNetId)
+                : default;
+            UpdateButtonsVisibility((CraftingJobState)stSnap.jobState);
         }
 
 
@@ -342,6 +346,7 @@ private void SubscribeLocale()
             if (_toggleLockedBtn != null) _toggleLockedBtn.clicked += OnToggleLockedClicked;
             if (_fillAllBtn != null) _fillAllBtn.clicked += OnFillAllIngredientsClicked;
             if (_clearBufferBtn != null) _clearBufferBtn.clicked += OnCancelClicked;
+            if (_progressBar != null) _progressBar.style.display = DisplayStyle.None;
 
             BuildCategoryChips();
             LocalizeStaticTexts();
@@ -416,8 +421,12 @@ private void SubscribeLocale()
             if (_recipeUnlockHintLabel != null) _recipeUnlockHintLabel.text = "";
             if (_recipeIcon != null) _recipeIcon.style.backgroundImage = null;
             if (_craftedResultBanner != null) _craftedResultBanner.style.display = DisplayStyle.None;
-            if (_progressBar != null) _progressBar.value = 0f;
-            if (_messageLabel != null) _messageLabel.text = "Выберите чертёж, загрузите компоненты и запустите сборку";
+            if (_progressBar != null)
+            {
+                _progressBar.value = 0f;
+                _progressBar.style.display = DisplayStyle.None;
+            }
+            SetFooterMessage("Выберите чертёж, загрузите компоненты и запустите сборку", false);
             if (_ingredientsContainer != null) _ingredientsContainer.Clear();
             if (_bufferGrid != null) _bufferGrid.Clear();
             if (_recipeList != null) _recipeList.Clear();
@@ -696,16 +705,16 @@ private void SubscribeLocale()
             }
             else
             {
-                bool hasMaterials = CanCraftFromBagOrBuffer(r);
+                InspectRecipeIngredients(r, out bool allOnTable, out bool hasMaterials, out _, out _, out string missingShort);
                 bool intOk = playerIntTier >= r.RequiredIntelligenceTier;
                 string intReqStr = r.RequiredIntelligenceTier > 0 ? $"ИНТ T{r.RequiredIntelligenceTier}+ • " : "ИНТ T0+ • ";
                 string matStr = !intOk
                     ? $"Нужен ИНТ T{r.RequiredIntelligenceTier}"
-                    : (hasMaterials ? "✓ Ресурсы в наличии" : "Не хватает компонентов");
+                    : (allOnTable ? "✓ На столе (готово)" : (hasMaterials ? "✓ В рюкзаке (можно собрать)" : $"Не хватает: {missingShort}"));
                 subLine.text = intReqStr + matStr;
                 subLine.style.color = (!intOk)
                     ? new StyleColor(new Color(0.88f, 0.54f, 0.45f))
-                    : (hasMaterials ? new StyleColor(new Color(0.47f, 0.72f, 0.57f)) : new StyleColor(new Color(0.65f, 0.72f, 0.82f)));
+                    : (hasMaterials ? new StyleColor(new Color(0.47f, 0.72f, 0.57f)) : new StyleColor(new Color(0.88f, 0.52f, 0.45f)));
             }
 
             row.Add(topLine);
@@ -727,6 +736,7 @@ private void SubscribeLocale()
                 ? CraftingClientState.Instance.GetSnapshot(_currentStationNetId)
                 : default;
             UpdateButtonsVisibility((CraftingJobState)snap.jobState);
+            RefreshIdleFooterStatusForSelectedRecipe(recipe, (CraftingJobState)snap.jobState);
         }
 
         private RecipeData ResolveRecipe(string recipeId)
@@ -803,6 +813,137 @@ private void SubscribeLocale()
             return true;
         }
 
+        private void InspectRecipeIngredients(
+            RecipeData recipe,
+            out bool allOnTable,
+            out bool canCraftWithBag,
+            out bool canPullAnyFromBag,
+            out bool hasExtraItemsOnTable,
+            out string missingText)
+        {
+            allOnTable = false;
+            canCraftWithBag = false;
+            canPullAnyFromBag = false;
+            hasExtraItemsOnTable = false;
+            missingText = "";
+
+            if (recipe == null || recipe.Ingredients == null || recipe.Ingredients.Length == 0)
+                return;
+
+            allOnTable = true;
+            canCraftWithBag = true;
+            var missingParts = new List<string>();
+            var requiredByItemId = new Dictionary<int, int>();
+
+            for (int i = 0; i < recipe.Ingredients.Length; i++)
+            {
+                var ing = recipe.Ingredients[i];
+                if (ing.item == null || ing.quantity <= 0) continue;
+
+                int itemId = CraftingClientState.Instance != null ? CraftingClientState.Instance.GetItemId(ing.item) : -1;
+                if (itemId > 0)
+                {
+                    requiredByItemId.TryGetValue(itemId, out int prevReq);
+                    requiredByItemId[itemId] = prevReq + ing.quantity;
+                }
+
+                int inBuf = GetBufferCount(ing.item);
+                int inBag = GetBagCount(ing.item);
+                int totalHave = inBuf + inBag;
+                int neededOnTable = Mathf.Max(0, ing.quantity - inBuf);
+
+                if (neededOnTable > 0)
+                {
+                    allOnTable = false;
+                    if (inBag > 0)
+                        canPullAnyFromBag = true;
+                }
+
+                if (totalHave < ing.quantity)
+                {
+                    canCraftWithBag = false;
+                    string itemName = !string.IsNullOrEmpty(ing.item.itemName) ? ing.item.itemName : ing.item.name;
+                    missingParts.Add($"{itemName} ({totalHave}/{ing.quantity})");
+                }
+            }
+
+            if (CraftingClientState.Instance != null && _currentStationNetId != 0)
+            {
+                var snap = CraftingClientState.Instance.GetSnapshot(_currentStationNetId);
+                if (snap.buffer != null)
+                {
+                    for (int i = 0; i < snap.buffer.Length; i++)
+                    {
+                        var b = snap.buffer[i];
+                        if (!requiredByItemId.TryGetValue(b.itemId, out int reqQty) || b.quantity > reqQty)
+                        {
+                            hasExtraItemsOnTable = true;
+                            allOnTable = false;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            missingText = string.Join(", ", missingParts);
+        }
+
+        private void SetFooterMessage(string text, bool isError)
+        {
+            if (_messageLabel == null) return;
+            _messageLabel.text = text ?? "";
+            _messageLabel.style.color = isError
+                ? new StyleColor(new Color(0.95f, 0.48f, 0.42f))
+                : new StyleColor(new Color(0.90f, 0.74f, 0.49f));
+        }
+
+        private void RefreshIdleFooterStatusForSelectedRecipe(RecipeData recipe, CraftingJobState state)
+        {
+            if (state == CraftingJobState.InProgress || state == CraftingJobState.Completed)
+                return;
+
+            if (recipe == null)
+            {
+                SetFooterMessage("Выберите чертёж слева, чтобы увидеть требуемые компоненты", false);
+                return;
+            }
+
+            var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
+            bool isKnown = known != null && known.Contains(recipe.RecipeId);
+            if (!isKnown)
+            {
+                SetFooterMessage($"🔒 Чертёж «{recipe.DisplayName}» не изучен — сначала откройте это знание", true);
+                return;
+            }
+
+            GetLocalPlayerInt(out _, out int intTier);
+            if (intTier < recipe.RequiredIntelligenceTier)
+            {
+                SetFooterMessage($"⚠ Недостаточный Интеллект для «{recipe.DisplayName}»: нужен Тир {recipe.RequiredIntelligenceTier}+ (сейчас T{intTier})", true);
+                return;
+            }
+
+            InspectRecipeIngredients(recipe, out bool allOnTable, out bool canCraftWithBag, out _, out bool hasExtraItemsOnTable, out string missingText);
+            if (hasExtraItemsOnTable)
+            {
+                SetFooterMessage("⚠ На столе лежат лишние предметы от другого рецепта — нажмите «↩ Вернуть в рюкзак»", true);
+                return;
+            }
+            if (!canCraftWithBag)
+            {
+                SetFooterMessage($"❌ Не хватает ингредиентов для «{recipe.DisplayName}»: {missingText}", true);
+                return;
+            }
+            if (allOnTable)
+            {
+                SetFooterMessage($"✓ Все компоненты для «{recipe.DisplayName}» на столе — нажмите «⚒ Начать сборку»", false);
+            }
+            else
+            {
+                SetFooterMessage($"✓ Компоненты для «{recipe.DisplayName}» есть в рюкзаке — нажмите «⚡ Загрузить всё» или «⚒ Начать сборку»", false);
+            }
+        }
+
         private void BuildIngredientsPanel(RecipeData recipe)
         {
             if (_ingredientsContainer == null || _recipeTitleLabel == null) return;
@@ -812,6 +953,7 @@ private void SubscribeLocale()
             bool isKnown = known != null && known.Contains(recipe.RecipeId);
             GetLocalPlayerInt(out float effInt, out int intTier);
             var forecast = CraftingQualityEngine.CalculateForecast(effInt, intTier);
+            InspectRecipeIngredients(recipe, out bool allOnTable, out bool canCraftWithBag, out bool canPullAnyFromBag, out bool hasExtraItemsOnTable, out string missingText);
 
             _recipeTitleLabel.text = isKnown ? recipe.DisplayName : $"🔒 {recipe.DisplayName} [Знание не открыто]";
             _recipeDescLabel.text = recipe.Description ?? "";
@@ -845,19 +987,37 @@ private void SubscribeLocale()
                     _recipeUnlockHintLabel.text = !string.IsNullOrEmpty(recipe.KnowledgeUnlockDescription)
                         ? $"📖 Как получить знание: {recipe.KnowledgeUnlockDescription}"
                         : "📖 Как получить знание: обратитесь к Мастеру Игнатию рядом с Мирой, выполните квест или найдите чертёж.";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.90f, 0.62f, 0.38f));
                 }
                 else if (intTier < recipe.RequiredIntelligenceTier)
                 {
                     _recipeUnlockHintLabel.text = $"⚠ Для сборки этого чертежа требуется Интеллект Тир {recipe.RequiredIntelligenceTier}+ (сейчас T{intTier}).";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.95f, 0.48f, 0.42f));
+                }
+                else if (hasExtraItemsOnTable)
+                {
+                    _recipeUnlockHintLabel.text = "⚠ На столе лежат лишние предметы от другого рецепта — нажмите «↩ Вернуть в рюкзак».";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.95f, 0.56f, 0.42f));
+                }
+                else if (!canCraftWithBag)
+                {
+                    _recipeUnlockHintLabel.text = $"❌ Не хватает ингредиентов: {missingText}";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.95f, 0.48f, 0.42f));
+                }
+                else if (allOnTable)
+                {
+                    _recipeUnlockHintLabel.text = "✓ Все требуемые компоненты загружены на стол — готово к сборке.";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.47f, 0.82f, 0.58f));
                 }
                 else
                 {
-                    _recipeUnlockHintLabel.text = "";
+                    _recipeUnlockHintLabel.text = "📦 Все компоненты есть в рюкзаке — нажмите «⚡ Загрузить всё по рецепту» или «⚒ Начать сборку».";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
                 }
             }
 
             if (_fillAllBtn != null)
-                _fillAllBtn.SetEnabled(isKnown);
+                _fillAllBtn.SetEnabled(isKnown && canPullAnyFromBag);
 
             foreach (var ing in recipe.Ingredients)
             {
@@ -940,6 +1100,7 @@ private void SubscribeLocale()
             var recipe = ResolveRecipe(_selectedRecipeKey);
             if (recipe == null || recipe.Ingredients == null) return;
 
+            InspectRecipeIngredients(recipe, out bool allOnTable, out bool canCraftWithBag, out _, out _, out string missingText);
             int sent = 0;
             for (int i = 0; i < recipe.Ingredients.Length; i++)
             {
@@ -958,7 +1119,12 @@ private void SubscribeLocale()
             }
             if (sent == 0 && _messageLabel != null)
             {
-                _messageLabel.text = "Все доступные компоненты уже на столе или отсутствуют в рюкзаке";
+                if (allOnTable)
+                    SetFooterMessage("✓ Все необходимые компоненты уже лежат на столе", false);
+                else if (!canCraftWithBag)
+                    SetFooterMessage($"❌ Не хватает ингредиентов в рюкзаке: {missingText}", true);
+                else
+                    SetFooterMessage("Все доступные компоненты уже на столе", false);
             }
         }
 
@@ -1031,20 +1197,41 @@ private void SubscribeLocale()
             if (!_built) EnsureBuilt();
             if (snap.stationNetId != _currentStationNetId) return;
             BuildBufferPanel(snap);
+            RecipeData selRecipe = null;
             if (!string.IsNullOrEmpty(_selectedRecipeKey))
             {
-                var selRecipe = ResolveRecipe(_selectedRecipeKey);
+                selRecipe = ResolveRecipe(_selectedRecipeKey);
                 if (selRecipe != null) BuildIngredientsPanel(selRecipe);
             }
             BuildRecipeList();
             UpdateButtonsVisibility((CraftingJobState)snap.jobState);
             // FIX T-C07: показать что крафтится + прогресс
             var state = (CraftingJobState)snap.jobState;
-            if (state == CraftingJobState.InProgress && _progressBar != null)
+            if (_progressBar != null)
             {
-                _progressBar.value = Mathf.Clamp01(snap.progress);
-                if (_recipeTitleLabel != null && !string.IsNullOrEmpty(snap.resultItemName))
-                    _recipeTitleLabel.text = snap.resultItemName;
+                if (state == CraftingJobState.InProgress)
+                {
+                    float p = Mathf.Clamp01(snap.progress);
+                    _progressBar.style.display = DisplayStyle.Flex;
+                    _progressBar.value = p;
+                    string itemTitle = !string.IsNullOrEmpty(snap.resultItemName) ? snap.resultItemName : "Изделие";
+                    _progressBar.title = $"⚒ Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
+                    if (_recipeTitleLabel != null && !string.IsNullOrEmpty(snap.resultItemName))
+                        _recipeTitleLabel.text = snap.resultItemName;
+                }
+                else if (state == CraftingJobState.Completed)
+                {
+                    _progressBar.style.display = DisplayStyle.Flex;
+                    _progressBar.value = 1f;
+                    string itemTitle = !string.IsNullOrEmpty(snap.resultItemName) ? snap.resultItemName : "Изделие";
+                    _progressBar.title = $"✨ Готово к выдаче: {itemTitle} (100%)";
+                }
+                else
+                {
+                    _progressBar.value = 0f;
+                    _progressBar.title = "";
+                    _progressBar.style.display = DisplayStyle.None;
+                }
             }
             // T-C07: прячем кнопки +1 в ингредиентах при InProgress (сервер блокирует добавление)
             if (_ingredientsContainer != null)
@@ -1055,25 +1242,31 @@ private void SubscribeLocale()
             // Message при Completed
             if (state == CraftingJobState.Completed && _messageLabel != null)
             {
-                _messageLabel.text = "✅ Готово: " + snap.resultItemName + " — нажмите «Забрать»";
+                SetFooterMessage("✅ Готово: " + snap.resultItemName + " — нажмите «✨ Забрать изделие»", false);
             }
             if (!string.IsNullOrEmpty(snap.craftedItemSummary) && _craftedResultBanner != null && _craftedResultLabel != null)
             {
                 _craftedResultLabel.text = snap.craftedItemSummary;
                 _craftedResultBanner.style.display = DisplayStyle.Flex;
             }
-            // Message при Empty после Collect
-            if (state == CraftingJobState.Empty && string.IsNullOrEmpty(snap.activeRecipeId) && _messageLabel != null)
+            if ((state == CraftingJobState.Empty || state == CraftingJobState.Buffered) && string.IsNullOrEmpty(snap.craftedItemSummary))
             {
-                if (string.IsNullOrEmpty(snap.craftedItemSummary))
-                    _messageLabel.text = "Выберите чертёж, загрузите компоненты и нажмите «Начать сборку»";
+                RefreshIdleFooterStatusForSelectedRecipe(selRecipe, state);
             }
         }
 
         private void HandleProgress(ulong stationNetId, float progress, string resultItemName)
         {
             if (stationNetId != _currentStationNetId) return;
-            if (_progressBar != null) _progressBar.value = Mathf.Clamp01(progress);
+            float p = Mathf.Clamp01(progress);
+            if (_progressBar != null)
+            {
+                _progressBar.style.display = DisplayStyle.Flex;
+                _progressBar.value = p;
+                string itemTitle = !string.IsNullOrEmpty(resultItemName) ? resultItemName : "Изделие";
+                _progressBar.title = $"⚒ Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
+            }
+            SetFooterMessage($"⚒ Идёт сборка «{resultItemName}» ({Mathf.RoundToInt(p * 100f)}%)…", false);
             // FIX T-C07: обновляем название рецепта при каждом тике прогресса
             if (_recipeTitleLabel != null && !string.IsNullOrEmpty(resultItemName))
                 _recipeTitleLabel.text = resultItemName;
@@ -1082,14 +1275,19 @@ private void SubscribeLocale()
         private void HandleCompleted(ulong stationNetId, string resultItemName)
         {
             if (stationNetId != _currentStationNetId) return;
-            if (_messageLabel != null) _messageLabel.text = "✅ Готово: " + resultItemName + " — нажмите «Забрать»";
-            if (_progressBar != null) _progressBar.value = 1f;
+            SetFooterMessage("✅ Готово: " + resultItemName + " — нажмите «✨ Забрать изделие»", false);
+            if (_progressBar != null)
+            {
+                _progressBar.style.display = DisplayStyle.Flex;
+                _progressBar.value = 1f;
+                _progressBar.title = $"✨ Готово к выдаче: {resultItemName} (100%)";
+            }
         }
 
         private void HandleDenied(ulong stationNetId, string reason)
         {
             if (stationNetId != _currentStationNetId) return;
-            if (_messageLabel != null) _messageLabel.text = Loc.Format("ui.crafting.denied", reason ?? Loc.Get("ui.crafting.denied_fallback", "Denied"));
+            SetFooterMessage(Loc.Format("ui.crafting.denied", reason ?? Loc.Get("ui.crafting.denied_fallback", "Отказано")), true);
         }
 
         private void HandleCollectedSummary(ulong stationNetId, string summary)
@@ -1102,22 +1300,30 @@ private void SubscribeLocale()
             }
             if (_messageLabel != null && !string.IsNullOrEmpty(summary))
             {
-                _messageLabel.text = summary;
+                SetFooterMessage(summary, false);
             }
         }
 
         private void HandleCancelled(ulong stationNetId)
         {
             if (stationNetId != _currentStationNetId) return;
-            if (_messageLabel != null) _messageLabel.text = Loc.Get("ui.crafting.cancelled", "Crafting cancelled");
-            if (_progressBar != null) _progressBar.value = 0f;
+            SetFooterMessage(Loc.Get("ui.crafting.cancelled", "Крафт отменён"), false);
+            if (_progressBar != null)
+            {
+                _progressBar.value = 0f;
+                _progressBar.style.display = DisplayStyle.None;
+            }
         }
 
         private void HandleInterrupted(ulong stationNetId, string reason)
         {
             if (stationNetId != _currentStationNetId) return;
-            if (_messageLabel != null) _messageLabel.text = Loc.Format("ui.crafting.interrupted", reason ?? Loc.Get("ui.crafting.interrupted_fallback", "Interrupted"));
-            if (_progressBar != null) _progressBar.value = 0f;
+            SetFooterMessage(Loc.Format("ui.crafting.interrupted", reason ?? Loc.Get("ui.crafting.interrupted_fallback", "Прервано")), true);
+            if (_progressBar != null)
+            {
+                _progressBar.value = 0f;
+                _progressBar.style.display = DisplayStyle.None;
+            }
         }
 
         private void UpdateButtonsVisibility(CraftingJobState state)
@@ -1128,6 +1334,14 @@ private void SubscribeLocale()
             var recipe = ResolveRecipe(_selectedRecipeKey);
             GetLocalPlayerInt(out _, out int intTier);
             bool intOk = recipe == null || intTier >= recipe.RequiredIntelligenceTier;
+            bool hasIngredients = false;
+            bool hasExtraOnTable = false;
+            if (recipe != null)
+            {
+                InspectRecipeIngredients(recipe, out _, out hasIngredients, out _, out hasExtraOnTable, out _);
+            }
+            bool canActuallyStart = isSelectedKnown && intOk && hasIngredients && !hasExtraOnTable;
+            _startBtn.style.opacity = canActuallyStart ? 1f : 0.55f;
 
             switch (state)
             {
@@ -1135,13 +1349,13 @@ private void SubscribeLocale()
                     _startBtn.style.display = DisplayStyle.Flex;
                     _cancelBtn.style.display = DisplayStyle.None;
                     _collectBtn.style.display = DisplayStyle.None;
-                    _startBtn.SetEnabled(isSelectedKnown && intOk);
+                    _startBtn.SetEnabled(!string.IsNullOrEmpty(_selectedRecipeKey));
                     break;
                 case CraftingJobState.Buffered:
                     _startBtn.style.display = DisplayStyle.Flex;
                     _cancelBtn.style.display = DisplayStyle.Flex;
                     _collectBtn.style.display = DisplayStyle.None;
-                    _startBtn.SetEnabled(isSelectedKnown && intOk);
+                    _startBtn.SetEnabled(!string.IsNullOrEmpty(_selectedRecipeKey));
                     break;
                 case CraftingJobState.InProgress:
                     _startBtn.style.display = DisplayStyle.None;
@@ -1163,9 +1377,55 @@ private void SubscribeLocale()
 
         private void OnStartClicked()
         {
-            if (_currentStationNetId == 0 || string.IsNullOrEmpty(_selectedRecipeKey)) return;
+            if (_currentStationNetId == 0) return;
+            if (string.IsNullOrEmpty(_selectedRecipeKey))
+            {
+                SetFooterMessage("❌ Сначала выберите изученный чертёж в списке слева", true);
+                return;
+            }
+
+            var recipe = ResolveRecipe(_selectedRecipeKey);
+            if (recipe == null)
+            {
+                SetFooterMessage("❌ Выбранный чертёж не найден", true);
+                return;
+            }
+
+            var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
+            bool isKnown = known != null && known.Contains(recipe.RecipeId);
+            if (!isKnown)
+            {
+                SetFooterMessage($"❌ Невозможно начать сборку: знание чертежа «{recipe.DisplayName}» ещё не изучено", true);
+                return;
+            }
+
+            GetLocalPlayerInt(out _, out int intTier);
+            if (intTier < recipe.RequiredIntelligenceTier)
+            {
+                SetFooterMessage($"❌ Недостаточный Интеллект для «{recipe.DisplayName}»: требуется Тир {recipe.RequiredIntelligenceTier}+ (сейчас T{intTier})", true);
+                return;
+            }
+
+            InspectRecipeIngredients(recipe, out _, out bool canCraftWithBag, out _, out bool hasExtraItemsOnTable, out string missingText);
+            if (hasExtraItemsOnTable)
+            {
+                SetFooterMessage("❌ На столе лежат лишние предметы от другого рецепта — нажмите «↩ Вернуть в рюкзак»", true);
+                return;
+            }
+            if (!canCraftWithBag)
+            {
+                SetFooterMessage($"❌ Не хватает ингредиентов для «{recipe.DisplayName}»: {missingText}", true);
+                if (_recipeUnlockHintLabel != null)
+                {
+                    _recipeUnlockHintLabel.text = $"❌ Не хватает ингредиентов: {missingText}";
+                    _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.95f, 0.48f, 0.42f));
+                }
+                return;
+            }
+
+            if (_craftedResultBanner != null) _craftedResultBanner.style.display = DisplayStyle.None;
             CraftingClientState.Instance?.RequestStartCraft(_currentStationNetId, _selectedRecipeKey);
-            if (_messageLabel != null) _messageLabel.text = Loc.Get("ui.crafting.started", "Crafting started…");
+            SetFooterMessage(Loc.Get("ui.crafting.started", "⚒ Запуск технологической сборки…"), false);
         }
 
         private void OnCancelClicked()

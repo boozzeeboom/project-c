@@ -415,9 +415,33 @@
 }
 
 .crafting-progress {
-    height: 18px;
+    height: 22px;
     margin-top: 4px;
     margin-bottom: 2px;
+}
+
+.crafting-progress .unity-progress-bar__container {
+    min-height: 22px;
+    height: 22px;
+}
+
+.crafting-progress .unity-progress-bar__background {
+    background-color: rgb(16, 25, 38);
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
+    border-radius: 4px;
+}
+
+.crafting-progress .unity-progress-bar__progress {
+    background-color: rgb(185, 145, 90);
+    border-radius: 2px;
+    margin: 2px;
+}
+
+.crafting-progress .unity-progress-bar__title {
+    color: rgb(237, 243, 251);
+    font-size: 11px;
+    -unity-font-style: bold;
 }
 
 .crafting-footer {

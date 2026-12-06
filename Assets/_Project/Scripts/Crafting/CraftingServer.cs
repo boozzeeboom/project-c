@@ -264,8 +264,13 @@ namespace ProjectC.Crafting
 
             var job = CraftingWorld.GetJob(stationNetId);
             if (job == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
-            if (job.OwnerClientId != clientId) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotOwner, "Только владелец может запустить крафт", stationNetId)); return; }
+            if (job.State != CraftingJobState.Empty && job.OwnerClientId != CraftingJob.NoOwner && job.OwnerClientId != clientId)
+            {
+                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotOwner, "Станция занята другим игроком", stationNetId));
+                return;
+            }
             if (job.State == CraftingJobState.InProgress) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.AlreadyStarted, "Крафт уже идёт", stationNetId)); return; }
+            if (job.State == CraftingJobState.Completed) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.AlreadyCompleted, "Сначала заберите готовое изделие со стола", stationNetId)); return; }
 
             var recipe = CraftingWorld.GetRecipe(recipeId);
             if (recipe == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Рецепт не найден", stationNetId)); return; }
@@ -293,13 +298,18 @@ namespace ProjectC.Crafting
                 return;
             }
 
-            // T-C07c: валидация buffer — должен быть не пуст
-            if (job.Buffer.Count == 0) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.InvalidArgs, "Нет ингредиентов на станции", stationNetId)); return; }
+            // T-CRAFT-REV01: если на столе не хватает компонентов, пытаемся автоматически добрать из рюкзака игрока,
+            // а если предметов нет — возвращаем точный поимённый список недостающих ингредиентов.
+            if (!TryEnsureRecipeIngredientsInBuffer(clientId, job, recipe, out string missingReason))
+            {
+                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotEnoughResources, missingReason, stationNetId));
+                return;
+            }
 
-            // B3: валидация buffer → recipe (предотвращает крафт "мусора" по любому рецепту)
+            // B3: финальная сверка buffer → recipe
             if (!ValidateBufferMatchesRecipe(job, recipe, out string validationReason))
             {
-                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.InvalidArgs, validationReason, stationNetId));
+                SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotEnoughResources, validationReason, stationNetId));
                 return;
             }
 
@@ -664,15 +674,153 @@ namespace ProjectC.Crafting
         // Helpers
         // ==========================================================
 
+        /// <summary>
+        /// Проверяет наличие ингредиентов рецепта на столе (в job.Buffer) и при необходимости
+        /// автоматически добирает недостающие из инвентаря игрока. Если ресурсов не хватает —
+        /// возвращает false и подробный список недостающих предметов.
+        /// </summary>
+        private bool TryEnsureRecipeIngredientsInBuffer(ulong clientId, CraftingJob job, RecipeData recipe, out string reason)
+        {
+            reason = null;
+            if (recipe == null || recipe.Ingredients == null || recipe.Ingredients.Length == 0)
+            {
+                reason = "Рецепт не содержит ингредиентов";
+                return false;
+            }
+
+            var invWorld = InventoryWorld.Instance;
+            if (invWorld == null)
+            {
+                reason = "Инвентарь ещё не инициализирован";
+                return false;
+            }
+
+            var bufferLookup = new Dictionary<int, int>();
+            for (int i = 0; i < job.Buffer.Count; i++)
+            {
+                var b = job.Buffer[i];
+                bufferLookup.TryGetValue(b.itemId, out int cur);
+                bufferLookup[b.itemId] = cur + b.quantity;
+            }
+
+            var requiredByItemId = new Dictionary<int, (ItemData item, int reqQty)>();
+            for (int i = 0; i < recipe.Ingredients.Length; i++)
+            {
+                var ing = recipe.Ingredients[i];
+                if (ing.item == null || ing.quantity <= 0) continue;
+                int itemId = invWorld.GetOrRegisterItemId(ing.item);
+                if (itemId <= 0)
+                {
+                    reason = $"Предмет «{ing.item.itemName ?? ing.item.name}» не зарегистрирован в базе предметов";
+                    return false;
+                }
+                if (requiredByItemId.TryGetValue(itemId, out var prev))
+                    requiredByItemId[itemId] = (ing.item, prev.reqQty + ing.quantity);
+                else
+                    requiredByItemId[itemId] = (ing.item, ing.quantity);
+            }
+
+            // Проверяем, нет ли в буфере посторонних предметов или перебора
+            foreach (var kv in bufferLookup)
+            {
+                if (!requiredByItemId.TryGetValue(kv.Key, out var reqInfo))
+                {
+                    var extraDef = invWorld.GetItemDefinition(kv.Key);
+                    string extraName = extraDef != null ? (extraDef.itemName ?? extraDef.name) : $"ID {kv.Key}";
+                    reason = $"На столе лежит лишний компонент «{extraName}» (не входит в рецепт) — нажмите «Вернуть в рюкзак»";
+                    return false;
+                }
+                if (kv.Value > reqInfo.reqQty)
+                {
+                    string itemName = reqInfo.item.itemName ?? reqInfo.item.name;
+                    reason = $"На столе избыток «{itemName}» ({kv.Value} шт. вместо {reqInfo.reqQty}) — нажмите «Вернуть в рюкзак»";
+                    return false;
+                }
+            }
+
+            // Проверяем, хватает ли суммарно (на столе + в рюкзаке) каждого компонента
+            var missingList = new List<string>();
+            var toPullFromBag = new List<(int itemId, ItemData item, int pullQty)>();
+
+            foreach (var kv in requiredByItemId)
+            {
+                int itemId = kv.Key;
+                ItemData itemDef = kv.Value.item;
+                int reqQty = kv.Value.reqQty;
+                bufferLookup.TryGetValue(itemId, out int inBuf);
+                int needed = reqQty - inBuf;
+                if (needed <= 0) continue;
+
+                int inBag = invWorld.CountOf(clientId, itemId);
+                if (inBag < needed)
+                {
+                    int totalHave = inBuf + inBag;
+                    string itemName = !string.IsNullOrEmpty(itemDef.itemName) ? itemDef.itemName : itemDef.name;
+                    missingList.Add($"{itemName} ({totalHave}/{reqQty})");
+                }
+                else
+                {
+                    toPullFromBag.Add((itemId, itemDef, needed));
+                }
+            }
+
+            if (missingList.Count > 0)
+            {
+                reason = "Не хватает ингредиентов: " + string.Join(", ", missingList);
+                return false;
+            }
+
+            // Если недостающие компоненты есть в рюкзаке — списываем их на стол автоматически
+            if (toPullFromBag.Count > 0)
+            {
+                for (int i = 0; i < toPullFromBag.Count; i++)
+                {
+                    var pull = toPullFromBag[i];
+                    var rem = invWorld.RemoveItems(clientId, pull.itemId, pull.item.itemType, pull.pullQty);
+                    if (!rem.IsSuccess)
+                    {
+                        string itemName = !string.IsNullOrEmpty(pull.item.itemName) ? pull.item.itemName : pull.item.name;
+                        reason = $"Не удалось списать «{itemName}» ×{pull.pullQty} из инвентаря";
+                        return false;
+                    }
+
+                    bool merged = false;
+                    for (int b = 0; b < job.Buffer.Count; b++)
+                    {
+                        if (job.Buffer[b].itemId == pull.itemId && job.Buffer[b].source == (byte)CraftingSourceType.Inventory)
+                        {
+                            var cur = job.Buffer[b];
+                            cur.quantity += pull.pullQty;
+                            job.Buffer[b] = cur;
+                            merged = true;
+                            break;
+                        }
+                    }
+                    if (!merged)
+                    {
+                        job.Buffer.Add(new BufferedIngredientDto
+                        {
+                            itemId = pull.itemId,
+                            quantity = pull.pullQty,
+                            source = (byte)CraftingSourceType.Inventory,
+                            ownerClientId = clientId
+                        });
+                    }
+                }
+
+                if (job.OwnerClientId == CraftingJob.NoOwner || job.State == CraftingJobState.Empty)
+                    job.OwnerClientId = clientId;
+                job.State = CraftingJobState.Buffered;
+                ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(clientId);
+            }
+
+            return true;
+        }
+
         /// <summary>B3: проверяет что содержимое буфера соответствует рецепту (itemId + quantity).</summary>
         private bool ValidateBufferMatchesRecipe(CraftingJob job, RecipeData recipe, out string reason)
         {
             reason = null;
-            if (job.Buffer.Count == 0)
-            {
-                reason = "Буфер пуст";
-                return false;
-            }
             if (recipe.Ingredients == null || recipe.Ingredients.Length == 0)
             {
                 reason = "Рецепт не содержит ингредиентов";
@@ -687,12 +835,7 @@ namespace ProjectC.Crafting
                 bufferLookup[b.itemId] = cur + b.quantity;
             }
 
-            if (bufferLookup.Count != recipe.Ingredients.Length)
-            {
-                reason = $"Требуется {recipe.Ingredients.Length} видов ингредиентов, в буфере {bufferLookup.Count}";
-                return false;
-            }
-
+            var missing = new List<string>();
             // Сверяем с каждым ингредиентом рецепта
             foreach (var ing in recipe.Ingredients)
             {
@@ -709,9 +852,21 @@ namespace ProjectC.Crafting
                 }
                 if (!bufferLookup.TryGetValue(itemId, out var qty) || qty < ing.quantity)
                 {
-                    reason = $"Не хватает {ing.item.itemName} (нужно {ing.quantity}, в буфере {qty})";
-                    return false;
+                    string itemName = !string.IsNullOrEmpty(ing.item.itemName) ? ing.item.itemName : ing.item.name;
+                    missing.Add($"{itemName} ({qty}/{ing.quantity})");
                 }
+            }
+
+            if (missing.Count > 0)
+            {
+                reason = "Не хватает ингредиентов на столе: " + string.Join(", ", missing);
+                return false;
+            }
+
+            if (bufferLookup.Count != recipe.Ingredients.Length)
+            {
+                reason = $"На столе лежат лишние компоненты (требуется видов: {recipe.Ingredients.Length}, на столе: {bufferLookup.Count})";
+                return false;
             }
 
             return true;

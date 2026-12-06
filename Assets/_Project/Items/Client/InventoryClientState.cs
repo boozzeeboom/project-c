@@ -115,22 +115,23 @@ namespace ProjectC.Items.Client
         // ============================================================
 
         /// <summary>Попросить сервер выполнить pickup предмета (вызывается из PickupItem.Collect()).
-        /// T-KEY-05: instanceId=0 для обычных предметов.</summary>
-        public void RequestPickup(int itemId, ItemType itemType, Vector3 worldPos)
+        /// T-KEY-05: instanceId=0 для обычных предметов.
+        /// T-INV-STACK01: quantity — сколько шт. в дропнутом стеке.</summary>
+        public void RequestPickup(int itemId, ItemType itemType, Vector3 worldPos, int quantity = 1)
         {
             if (ProjectC.Items.Network.InventoryServer.Instance == null)
             {
                 Debug.LogWarning("[InventoryClientState] RequestPickup: InventoryServer.Instance is NULL (network not started?)");
                 return;
             }
-            ProjectC.Items.Network.InventoryServer.Instance.RequestPickupRpc(itemId, (byte)itemType, 0, worldPos);
+            ProjectC.Items.Network.InventoryServer.Instance.RequestPickupRpc(itemId, (byte)itemType, 0, worldPos, quantity);
         }
 
         /// <summary>T-KEY-05: overload с instanceId (для Key-предметов).</summary>
-        public void RequestPickup(int itemId, ItemType itemType, int instanceId, Vector3 worldPos)
+        public void RequestPickup(int itemId, ItemType itemType, int instanceId, Vector3 worldPos, int quantity = 1)
         {
             if (ProjectC.Items.Network.InventoryServer.Instance == null) return;
-            ProjectC.Items.Network.InventoryServer.Instance.RequestPickupRpc(itemId, (byte)itemType, instanceId, worldPos);
+            ProjectC.Items.Network.InventoryServer.Instance.RequestPickupRpc(itemId, (byte)itemType, instanceId, worldPos, quantity);
         }
 
         /// <summary>
@@ -142,8 +143,9 @@ namespace ProjectC.Items.Client
         /// <summary>
         /// T-Gxx/T-KEY-05: per-operation callback для PickupItem с поддержкой instanceId.
         /// Вызывается из PickupItem.Collect() вместо подписки на глобальное событие OnInventoryResult.
+        /// T-INV-STACK01: quantity — сколько шт. подбирается (дропнутый стек).
         /// </summary>
-        public void RequestPickup(int itemId, ItemType itemType, int instanceId, Vector3 worldPos,
+        public void RequestPickup(int itemId, ItemType itemType, int instanceId, Vector3 worldPos, int quantity,
             Action<InventoryResultDto> onResult)
         {
             if (_pendingPickupCallback != null)
@@ -151,7 +153,14 @@ namespace ProjectC.Items.Client
                 Debug.LogWarning("[InventoryClientState] RequestPickup: предыдущий pickup ещё ожидает ответа. Перезаписываем.");
             }
             _pendingPickupCallback = onResult;
-            RequestPickup(itemId, itemType, instanceId, worldPos);
+            RequestPickup(itemId, itemType, instanceId, worldPos, quantity);
+        }
+
+        /// <summary>T-Gxx/T-KEY-05: legacy overload без quantity (quantity = 1).</summary>
+        public void RequestPickup(int itemId, ItemType itemType, int instanceId, Vector3 worldPos,
+            Action<InventoryResultDto> onResult)
+        {
+            RequestPickup(itemId, itemType, instanceId, worldPos, 1, onResult);
         }
 
         /// <summary>
@@ -165,13 +174,20 @@ namespace ProjectC.Items.Client
                 Debug.LogWarning("[InventoryClientState] RequestPickup: предыдущий pickup ещё ожидает ответа. Перезаписываем.");
             }
             _pendingPickupCallback = onResult;
-            RequestPickup(itemId, itemType, 0, worldPos);
+            RequestPickup(itemId, itemType, 0, worldPos, 1);
         }
 
         public void RequestDrop(int slotIndex, int quantity, Vector3 worldPos, Vector3 playerPos)
         {
             if (ProjectC.Items.Network.InventoryServer.Instance == null) return;
             ProjectC.Items.Network.InventoryServer.Instance.RequestDropRpc(slotIndex, quantity, worldPos, playerPos);
+        }
+
+        /// <summary>T-INV-STACK01: разделить стек — отделить amount шт. в новый слот.</summary>
+        public void RequestSplit(int slotIndex, int amount)
+        {
+            if (ProjectC.Items.Network.InventoryServer.Instance == null) return;
+            ProjectC.Items.Network.InventoryServer.Instance.RequestSplitRpc(slotIndex, amount);
         }
 
         public void RequestMove(int fromSlot, int toSlot)
@@ -248,11 +264,34 @@ namespace ProjectC.Items.Client
         }
 
         /// <summary>Получить ItemData (definition) по itemId из локального кэша.
-        /// Возвращает null если предмет не зарегистрирован в ItemDatabase.</summary>
+        /// T-INV-ICON01: не зависит от InventoryServer (клиент может ещё не получить его
+        /// OnNetworkSpawn) — fallback напрямую в ItemRegistry.
+        /// Возвращает null если предмет не зарегистрирован.</summary>
         public ItemData GetItemDefinition(int itemId)
         {
             if (ProjectC.Items.Network.InventoryServer.Instance != null)
-                return ProjectC.Items.Network.InventoryServer.Instance.GetCachedDefinition(itemId);
+            {
+                var fromServer = ProjectC.Items.Network.InventoryServer.Instance.GetCachedDefinition(itemId);
+                if (fromServer != null) return fromServer;
+            }
+
+            var world = InventoryWorld.Instance;
+            if (world != null)
+            {
+                var fromWorld = world.GetItemDefinition(itemId);
+                if (fromWorld != null) return fromWorld;
+            }
+
+            var registry = ItemRegistry.Instance;
+            if (registry == null)
+            {
+                registry = Resources.Load<ItemRegistry>("ItemRegistry");
+                if (registry == null) registry = Resources.Load<ItemRegistry>("Items/Data/ItemRegistry");
+                if (registry != null) ItemRegistry.SetInstance(registry);
+            }
+            if (registry != null && registry.TryGetItem(itemId, out var def))
+                return def;
+
             return null;
         }
 

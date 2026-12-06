@@ -226,6 +226,7 @@
     height: 20px !important;
     margin-right: 5px !important;
     background-color: rgba(60, 70, 90, 0.5) !important;
+    -unity-background-scale-mode: scale-to-fit !important;
 }
 
 .sublist-row-name {

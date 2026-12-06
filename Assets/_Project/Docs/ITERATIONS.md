@@ -1,5 +1,11 @@
 # Iterations
 
+## 2026-12-07 — T-INV-ICON01 + T-INV-STACK01: иконки предметов в меню `P` и реальные стаки
+
+Иконки не показывались ни в одной под-вкладке CharacterWindow: `Resources.Load<StyleSheet>("UI/CharacterWindow")` возвращал inline-под-ассет UXML (8 правил) вместо `CharacterWindow.uss` (249 правил) — `.inventory-icon` оставался `0×0` (подтверждено EditorWindow-пробником `resolvedStyle.width=560/height=0`). Исправлено: загрузка USS по имени через `Resources.LoadAll` (`LoadCharacterWindowStyleSheet` в `CharacterWindow`, `LoadInventoryWheelStyleSheet` в `InventoryUI`), единый `ItemIconResolver` (ItemRegistry → InventoryWorld → InventoryServer → имя → иконка категории) и `-unity-background-scale-mode: scale-to-fit`; иконки добавлены в инвентарь (строка + detail-pane), одежду/модули, навыки, знания (фракции/навыки/рецепты), груз и модули корабля.
+
+Стаки: `InventoryData` получил параллельные списки количеств (`*Qtys`), `AddItem(qty,maxStack)`, `RemoveQuantityAt`, `SplitStack`, `CountOfItem`, `ConsolidateStacks` (миграция старых сейвов); `InventoryWorld` доливает/списывает стеки, `CountOf` суммирует штуки, добавлен `TrySplit`; `InventoryServer.RequestSplitRpc`; `InventorySaveData.*Qtys`; `PickupItem`/`PickupItemNetworkState.Quantity` — дропнутый стек подбирается целиком. UI: одна строка = стек, `Shift+ЛКМ` — разделить пополам, `Ctrl+ЛКМ` — отделить 1 шт., кастомный hover-попап с иконкой/весом/подсказками; `×1` скрыт. Проверено в Editor (без Play Mode): математика стаков, цикл pickup→split→drop→pickup→remove, резолвер иконок, CSS-пробник. Документация: `docs/Character/Character-menu/sub_inventory-tab/90_ICONS_AND_STACKS.md`. Compile: 0 errors. Play Mode — NOT RUN, проверяет пользователь.
+
 ## 2026-12-02 — T-SHIP-FLIGHT01: курс, модульные наклоны и накат барж
 
 Исправлены единицы yaw, состояние ввода пилотов между физическими тиками и разделение осей; физическая масса палубы и NPC NavTick сохранены. Руль задаётся прямым числом °/с, добавлено классовое сцепление против бокового сноса. Ускорение и накат видны в инспекторе. Расчёт четырёх классов и сценарий проверки: `docs/dev/T-SHIP-FLIGHT01_HELM.md`. Unity C# — 0 ошибок компиляции; Play Mode — NOT RUN.

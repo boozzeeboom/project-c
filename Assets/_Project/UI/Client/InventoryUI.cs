@@ -94,7 +94,9 @@ namespace ProjectC.UI.Client
         {
             _doc = GetComponent<UIDocument>();
             if (inventoryWheelUxml == null) inventoryWheelUxml = Resources.Load<VisualTreeAsset>("UI/InventoryWheel");
-            if (inventoryWheelUss  == null) inventoryWheelUss  = Resources.Load<StyleSheet>("UI/InventoryWheel");
+            // T-INV-ICON01 fix: Resources.Load<StyleSheet>("UI/InventoryWheel") возвращает
+            // inline-под-ассет UXML, а не сам .uss (иконки/стили строк не применялись).
+            if (inventoryWheelUss  == null) inventoryWheelUss  = LoadInventoryWheelStyleSheet();
             if (Instance == null) Instance = this;
 
             _toggleAction = new InputAction("ToggleInventory", binding: "<Keyboard>/tab", expectedControlType: "Button");
@@ -172,11 +174,30 @@ namespace ProjectC.UI.Client
         // Build
         // ============================================================
 
+        /// <summary>
+        /// T-INV-ICON01 fix: Resources.Load&lt;StyleSheet&gt;("UI/InventoryWheel") находит
+        /// inline-под-ассет UXML (name="inlineStyle"), а не InventoryWheel.uss.
+        /// Ищем по имени среди всех StyleSheet в Resources/UI.
+        /// </summary>
+        private static StyleSheet LoadInventoryWheelStyleSheet()
+        {
+            var sheets = Resources.LoadAll<StyleSheet>("UI");
+            if (sheets != null)
+            {
+                foreach (var sheet in sheets)
+                {
+                    if (sheet != null && sheet.name == "InventoryWheel") return sheet;
+                }
+            }
+            Debug.LogError("[InventoryUI] InventoryWheel.uss не найден в Resources/UI/");
+            return null;
+        }
+
         private void EnsureBuilt()
         {
             if (_doc.rootVisualElement == null) return;
             if (inventoryWheelUxml == null) inventoryWheelUxml = Resources.Load<VisualTreeAsset>("UI/InventoryWheel");
-            if (inventoryWheelUss  == null) inventoryWheelUss  = Resources.Load<StyleSheet>("UI/InventoryWheel");
+            if (inventoryWheelUss  == null) inventoryWheelUss  = LoadInventoryWheelStyleSheet();
             if (inventoryWheelUxml == null)
             {
                 Debug.LogError("[InventoryUI] UXML не найден в Resources/UI/");
@@ -422,10 +443,11 @@ namespace ProjectC.UI.Client
             var def = state != null ? state.GetItemDefinition(item.itemId) : null;
 
             var icon = row.Q<VisualElement>("row-icon");
+            // T-INV-ICON01: единый резолвер (не зависит от InventoryServer.Instance).
             if (def != null && def.icon != null)
-                icon.style.backgroundImage = new StyleBackground(def.icon);
+                ItemIconResolver.Apply(icon, def.icon);
             else
-                icon.style.backgroundImage = new StyleBackground(StyleKeyword.Null);
+                ItemIconResolver.Apply(icon, item.itemId, (ItemType)item.type, item.itemName);
 
             var name = row.Q<Label>("row-name");
             // T-KEY-08: для Key-предметов показываем имя корабля через scene-placed binding.

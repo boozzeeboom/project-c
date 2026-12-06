@@ -51,6 +51,16 @@ namespace ProjectC.UI.Client
         private Label _invDetailWeight;
         private Label _invDetailStat;
         private Label _invDetailDesc;
+        private VisualElement _invDetailIcon;
+        private Label _invDetailQty;
+
+        // T-INV-STACK01: кастомный попап наведения (иконка + вес + подсказки по жестам).
+        private VisualElement _tooltip;
+        private VisualElement _tooltipIcon;
+        private Label _tooltipName;
+        private Label _tooltipMeta;
+        private Label _tooltipHints;
+        private VisualElement _tooltipHost;
 
         // Caches
         private List<InventoryListItem> _inventoryCache = new List<InventoryListItem>();
@@ -83,7 +93,8 @@ namespace ProjectC.UI.Client
             public string displayName;
             public ItemType type;
             public int quantity;
-            public int slotIndex;  // для RequestDrop (slot в inventory server)
+            public int maxStack;
+            public int slotIndex;  // для RequestDrop / RequestSplit (slot в inventory server)
             public Sprite icon;
         }
 
@@ -128,6 +139,11 @@ namespace ProjectC.UI.Client
             _invDetailWeight = root.Q<Label>("inventory-detail-weight");
             _invDetailStat = root.Q<Label>("inventory-detail-stat");
             _invDetailDesc = root.Q<Label>("inventory-detail-desc");
+            _invDetailIcon = root.Q<VisualElement>("inventory-detail-icon");
+            _invDetailQty = root.Q<Label>("inventory-detail-qty");
+
+            // ---- T-INV-STACK01: tooltip ----
+            BuildTooltip(root);
 
             // ---- Subscribe ----
             SubscribeInventory();
@@ -221,6 +237,7 @@ namespace ProjectC.UI.Client
         /// </summary>
         public void OnTabHidden()
         {
+            HideTooltip();
             if (_inventorySection != null)
                 _inventorySection.style.display = DisplayStyle.None;
         }
@@ -381,7 +398,6 @@ public void RefreshLocalization()
             if (invState == null || !invState.CurrentSnapshot.HasValue)
             {
                 // Данных ещё нет — пустой кэш. UI покажет пустой список.
-                // СESSION 2 ROLLBACK: вернулись к ListView (было рабочее)
                 return;
             }
 
@@ -392,68 +408,57 @@ public void RefreshLocalization()
                 return;
             }
 
-            // T-KEY-08 fix: Key-предметы группируем по (itemId, instanceId) — иначе 2 разных
-            // ключа одного типа сливаются в "x2 Pushka". Остальные предметы — по itemId.
-            var groups = new Dictionary<(int itemId, int instanceId), (int totalQty, InventoryItemDto first)>();
+            // T-INV-STACK01: одна строка = один слот/стек. Группировка по itemId больше
+            // не нужна — сервер сам держит одинаковые предметы в одном стеке.
             foreach (var dto in items)
             {
                 if (dto.itemId <= 0) continue;
+                if (dto.quantity <= 0) continue;
 
-                int groupKey2 = (ItemType)dto.type == ItemType.Key ? dto.instanceId : 0;
-                var compositeKey = (dto.itemId, groupKey2);
-
-                if (groups.TryGetValue(compositeKey, out var existing))
-                    groups[compositeKey] = (existing.totalQty + dto.quantity, existing.first);
-                else
-                    groups[compositeKey] = (dto.quantity, dto);
-            }
-
-            // T-P19: сортировка по (ItemType, displayName) — категории сгруппированы,
-            // внутри категории — алфавитный порядок. Сначала заполняем _inventoryCache,
-            // потом сортируем in-place в конце (LINQ OrderBy может иметь ленивую оценку).
-            foreach (var kvp in groups)
-            {
-                var first = kvp.Value.first;
                 // R2-fix: itemName идёт прямо в DTO — не нужен GetItemDefinition для имени
-                string baseName = !string.IsNullOrEmpty(first.itemName) ? first.itemName : $"Item#{first.itemId}";
-                string displayName = (ItemType)first.type == ItemType.Key
-                    ? ResolveKeyItemNameForType(baseName, first)
+                string baseName = !string.IsNullOrEmpty(dto.itemName) ? dto.itemName : $"Item#{dto.itemId}";
+                string displayName = (ItemType)dto.type == ItemType.Key
+                    ? ResolveKeyItemNameForType(baseName, dto)
                     : baseName;
-                // Иконка — из кэша (опционально, не критично для отображения)
-                ItemData def = invState.GetItemDefinition(first.itemId);
+
+                ItemData def = ItemIconResolver.GetDefinition(dto.itemId, baseName);
+                var type = (ItemType)dto.type;
                 _inventoryCache.Add(new InventoryListItem
                 {
-                    itemId = first.itemId.ToString(),
-                    instanceId = first.instanceId,
+                    itemId = dto.itemId.ToString(),
+                    instanceId = dto.instanceId,
                     displayName = displayName,
-                    type = (ItemType)first.type,
-                    quantity = kvp.Value.totalQty,
-                    slotIndex = first.slotIndex,
-                    icon = def != null ? def.icon : null,
+                    type = type,
+                    quantity = dto.quantity,
+                    maxStack = def != null ? Mathf.Max(1, def.maxStack) : 1,
+                    slotIndex = dto.slotIndex,
+                    icon = ItemIconResolver.GetIcon(dto.itemId, type, baseName),
                 });
             }
 
-            // T-P19: in-place Sort гарантирует порядок в самом списке
+            // T-P19: in-place Sort — категории сгруппированы, внутри категории по имени,
+            // затем по слоту (стабильный порядок стеков одного предмета).
             _inventoryCache.Sort((a, b) =>
             {
                 int typeCmp = ((int)a.type).CompareTo((int)b.type);
                 if (typeCmp != 0) return typeCmp;
-                return string.Compare(a.displayName, b.displayName, System.StringComparison.OrdinalIgnoreCase);
+                int nameCmp = string.Compare(a.displayName, b.displayName, System.StringComparison.OrdinalIgnoreCase);
+                if (nameCmp != 0) return nameCmp;
+                return a.slotIndex.CompareTo(b.slotIndex);
             });
 
             // DIAG T-P19: выводим порядок сортировки
             if (ProjectC.Core.ProjectLog.Verbose && _inventoryCache.Count > 0)
             {
                 var diag = new System.Text.StringBuilder();
-                diag.Append("[InventoryTab] Sorted items: ");
+                diag.Append("[InventoryTab] Sorted stacks: ");
                 for (int i = 0; i < _inventoryCache.Count && i < 20; i++)
                 {
                     var it = _inventoryCache[i];
-                    diag.Append($"#{i}={it.displayName}(type={(int)it.type}) ");
+                    diag.Append($"#{i}={it.displayName}×{it.quantity}(slot={it.slotIndex}) ");
                 }
                 Debug.Log(diag.ToString());
             }
-
         }
 
         /// <summary>T-KEY-07: для Key-предметов с instanceId подставляет имя корабля из телепатрии.</summary>
@@ -614,15 +619,19 @@ public void RefreshLocalization()
             row.AddToClassList("inventory-row");
             var icon = new VisualElement { name = "row-icon" };
             icon.AddToClassList("inventory-icon");
+            icon.pickingMode = PickingMode.Ignore;
             row.Add(icon);
             var name = new Label { name = "row-name" };
             name.AddToClassList("inventory-name");
+            name.pickingMode = PickingMode.Ignore;
             row.Add(name);
             var type = new Label { name = "row-type" };
             type.AddToClassList("inventory-type");
+            type.pickingMode = PickingMode.Ignore;
             row.Add(type);
             var qty = new Label { name = "row-qty" };
             qty.AddToClassList("inventory-qty");
+            qty.pickingMode = PickingMode.Ignore;
             row.Add(qty);
             var equipBtn = new VisualElement { name = "row-equip-btn" };
             equipBtn.AddToClassList("inventory-equip-btn");
@@ -637,6 +646,17 @@ public void RefreshLocalization()
             dropLabel.AddToClassList("inventory-drop-label");
             dropBtn.Add(dropLabel);
             row.Add(dropBtn);
+
+            // T-INV-STACK01: hover-попап + жесты разделения стека.
+            row.RegisterCallback<PointerEnterEvent>(evt => ShowTooltipForRow(row, evt.position));
+            row.RegisterCallback<PointerMoveEvent>(evt =>
+            {
+                if (_tooltip != null && _tooltip.resolvedStyle.display == DisplayStyle.Flex)
+                    PositionTooltip(evt.position);
+            });
+            row.RegisterCallback<PointerLeaveEvent>(_ => HideTooltip());
+            row.RegisterCallback<MouseDownEvent>(evt => HandleRowMouseDown(row, evt));
+
             return row;
         }
 
@@ -648,16 +668,21 @@ public void RefreshLocalization()
             {
                 if (index < 0 || index >= list.Count) return;
                 var item = list[index];
+                row.userData = item;
 
                 var icon = row.Q<VisualElement>("row-icon");
-                if (item.icon != null)
-                    icon.style.backgroundImage = new StyleBackground(item.icon);
-                else
-                    icon.style.backgroundImage = new StyleBackground(StyleKeyword.Null);
+                if (icon != null)
+                {
+                    // T-INV-ICON01: единый резолвер — не зависит от InventoryServer.
+                    if (item.icon != null) ItemIconResolver.Apply(icon, item.icon);
+                    else ItemIconResolver.Apply(icon, int.TryParse(item.itemId, out int iconId) ? iconId : 0,
+                        item.type, item.displayName);
+                }
 
                 row.Q<Label>("row-name").text = item.displayName;
                 row.Q<Label>("row-type").text = ItemTypeNames.GetDisplayName(item.type);
-                row.Q<Label>("row-qty").text = $"×{item.quantity}";
+                // T-INV-STACK01: ×1 не показываем (шум), для стеков — ×N.
+                row.Q<Label>("row-qty").text = item.quantity > 1 ? $"×{item.quantity}" : "";
 
                 // [НАДЕТЬ] / [СНЯТЬ] — только для Equipment
                 var equipBtn = row.Q<VisualElement>("row-equip-btn");
@@ -727,6 +752,162 @@ public void RefreshLocalization()
                     dropBtn.RegisterCallback<UnityEngine.UIElements.ClickEvent>(dropCb);
                 }
             }
+        }
+
+        // ============================================================
+        // T-INV-STACK01: стаки — жесты разделения
+        // ============================================================
+
+        private void HandleRowMouseDown(VisualElement row, MouseDownEvent evt)
+        {
+            if (evt.button != 0) return;
+            if (!evt.shiftKey && !evt.ctrlKey && !evt.commandKey) return;
+            if (IsActionButtonTarget(evt.target as VisualElement)) return;
+            if (!(row.userData is InventoryListItem item)) return;
+
+            if (item.type == ItemType.Key || item.quantity <= 1 || item.maxStack <= 1)
+            {
+                // Делить нечего — подсказка в message label.
+                if (_messageLabel != null)
+                {
+                    _messageLabel.text = Loc.Get("ui.character.inv.split_not_stackable",
+                        "Этот предмет нельзя разделить");
+                    _messageLabel.style.color = new StyleColor(new Color(0.95f, 0.8f, 0.4f));
+                }
+                evt.StopPropagation();
+                return;
+            }
+
+            // Shift — половина, Ctrl — 1 шт.
+            int amount = evt.shiftKey ? Mathf.Max(1, item.quantity / 2) : 1;
+            var state = ProjectC.Items.Client.InventoryClientState.Instance;
+            if (state == null) return;
+            state.RequestSplit(item.slotIndex, amount);
+            HideTooltip();
+            if (_messageLabel != null)
+            {
+                string splitMsg = Loc.Get("ui.character.inv.split_request",
+                    "Отделено: {0} шт. (запрос отправлен...)");
+                _messageLabel.text = string.Format(splitMsg, amount);
+                _messageLabel.style.color = new StyleColor(new Color(0.6f, 0.8f, 1f));
+            }
+            evt.StopPropagation();
+        }
+
+        private static bool IsActionButtonTarget(VisualElement target)
+        {
+            while (target != null)
+            {
+                if (target.ClassListContains("inventory-equip-btn") ||
+                    target.ClassListContains("inventory-drop-btn"))
+                    return true;
+                target = target.parent;
+            }
+            return false;
+        }
+
+        // ============================================================
+        // T-INV-STACK01: tooltip наведения
+        // ============================================================
+
+        private void BuildTooltip(VisualElement root)
+        {
+            _tooltipHost = root.Q<VisualElement>("main-container") ?? root;
+            if (_tooltipHost == null) return;
+
+            _tooltip = new VisualElement { name = "inventory-tooltip" };
+            _tooltip.AddToClassList("inv-tooltip");
+            _tooltip.pickingMode = PickingMode.Ignore;
+            _tooltip.style.display = DisplayStyle.None;
+
+            _tooltipIcon = new VisualElement { name = "inventory-tooltip-icon" };
+            _tooltipIcon.AddToClassList("inv-tooltip-icon");
+            _tooltipIcon.pickingMode = PickingMode.Ignore;
+            _tooltip.Add(_tooltipIcon);
+
+            var text = new VisualElement();
+            text.AddToClassList("inv-tooltip-text");
+            text.pickingMode = PickingMode.Ignore;
+            _tooltipName = new Label();
+            _tooltipName.AddToClassList("inv-tooltip-name");
+            _tooltipName.pickingMode = PickingMode.Ignore;
+            text.Add(_tooltipName);
+            _tooltipMeta = new Label();
+            _tooltipMeta.AddToClassList("inv-tooltip-meta");
+            _tooltipMeta.pickingMode = PickingMode.Ignore;
+            text.Add(_tooltipMeta);
+            _tooltipHints = new Label();
+            _tooltipHints.AddToClassList("inv-tooltip-hints");
+            _tooltipHints.pickingMode = PickingMode.Ignore;
+            text.Add(_tooltipHints);
+            _tooltip.Add(text);
+
+            _tooltipHost.Add(_tooltip);
+        }
+
+        private void ShowTooltipForRow(VisualElement row, Vector2 panelPosition)
+        {
+            if (_tooltip == null) return;
+            if (!(row.userData is InventoryListItem item)) return;
+
+            var def = ItemIconResolver.GetDefinition(
+                int.TryParse(item.itemId, out int itemId) ? itemId : 0, item.displayName);
+            ItemIconResolver.Apply(_tooltipIcon, item.icon);
+
+            _tooltipName.text = item.displayName;
+
+            float unitWeight = def != null ? def.weightKg : 0f;
+            string qtyText = item.quantity > 1 ? $"×{item.quantity}" : "1 шт.";
+            string weightText = unitWeight > 0f
+                ? $"вес {unitWeight:F1} кг" + (item.quantity > 1 ? $" → {unitWeight * item.quantity:F1} кг" : "")
+                : "вес —";
+            string typeText = ItemTypeNames.GetDisplayName(item.type);
+            string stackText = item.maxStack > 1 ? $" · стек до {item.maxStack}" : "";
+            _tooltipMeta.text = $"{typeText} · {qtyText} · {weightText}{stackText}";
+
+            if (item.type != ItemType.Key && item.quantity > 1 && item.maxStack > 1)
+            {
+                _tooltipHints.text = Loc.Get("ui.character.inv.hint_split",
+                    "ЛКМ — выбрать\nShift + ЛКМ — разделить пополам\nCtrl + ЛКМ — отделить 1 шт.");
+            }
+            else
+            {
+                _tooltipHints.text = Loc.Get("ui.character.inv.hint_single",
+                    "ЛКМ — выбрать\nДелить можно только стопки (×2 и больше)");
+            }
+
+            _tooltip.style.display = DisplayStyle.Flex;
+            _tooltip.BringToFront();
+            PositionTooltip(panelPosition);
+        }
+
+        private void PositionTooltip(Vector2 panelPosition)
+        {
+            if (_tooltip == null || _tooltipHost == null) return;
+            Vector2 local = _tooltipHost.WorldToLocal(panelPosition);
+            const float offsetX = 16f;
+            const float offsetY = 12f;
+            const float approxTooltipWidth = 320f;
+            const float approxTooltipHeight = 140f;
+
+            float hostW = _tooltipHost.resolvedStyle.width;
+            float hostH = _tooltipHost.resolvedStyle.height;
+            if (hostW <= 0f) hostW = 1280f;
+            if (hostH <= 0f) hostH = 720f;
+
+            float x = local.x + offsetX;
+            float y = local.y + offsetY;
+            if (x + approxTooltipWidth > hostW) x = Mathf.Max(0f, local.x - approxTooltipWidth - 8f);
+            if (y + approxTooltipHeight > hostH) y = Mathf.Max(0f, hostH - approxTooltipHeight - 8f);
+
+            _tooltip.style.left = x;
+            _tooltip.style.top = y;
+        }
+
+        private void HideTooltip()
+        {
+            if (_tooltip == null) return;
+            _tooltip.style.display = DisplayStyle.None;
         }
 
         private void OnInventoryEquipBtnClick(ClickEvent evt) { /* placeholder for Unregister */ }
@@ -923,13 +1104,24 @@ public void RefreshLocalization()
             if (selectedItems == null) return;
             if (_inventoryList == null) return;
             int selectedIdx = _inventoryList.selectedIndex;
+            // T-INV-STACK01: индекс берём из фактического itemsSource (с учётом фильтров).
+            if (_inventoryList.itemsSource is List<InventoryListItem> source)
+            {
+                if (selectedIdx < 0 || selectedIdx >= source.Count)
+                {
+                    ClearInventoryDetail();
+                    return;
+                }
+                UpdateInventoryDetail(source[selectedIdx]);
+                return;
+            }
+
             if (selectedIdx < 0 || selectedIdx >= _inventoryCache.Count)
             {
                 ClearInventoryDetail();
                 return;
             }
-            var item = _inventoryCache[selectedIdx];
-            UpdateInventoryDetail(item);
+            UpdateInventoryDetail(_inventoryCache[selectedIdx]);
         }
 
         private void ClearInventoryDetail()
@@ -939,20 +1131,38 @@ public void RefreshLocalization()
             if (_invDetailWeight != null) _invDetailWeight.text = Loc.Get("ui.character.no_data");
             if (_invDetailStat != null) _invDetailStat.text = "—";
             if (_invDetailDesc != null) _invDetailDesc.text = "—";
+            if (_invDetailQty != null) _invDetailQty.text = "";
+            ItemIconResolver.Apply(_invDetailIcon, (Sprite)null);
         }
 
         private void UpdateInventoryDetail(InventoryListItem item)
         {
             // Резолвим ItemData
             ProjectC.Items.ItemData def = null;
+            int numericId = 0;
             if (int.TryParse(item.itemId, out int parsedId))
             {
-                def = ProjectC.Items.InventoryWorld.Instance?.GetItemDefinition(parsedId);
+                numericId = parsedId;
+                def = ItemIconResolver.GetDefinition(parsedId, item.displayName);
+            }
+            else
+            {
+                def = ItemIconResolver.GetDefinition(0, item.displayName);
             }
 
+            ItemIconResolver.Apply(_invDetailIcon, item.icon ?? ItemIconResolver.GetIcon(numericId, item.type, item.displayName));
+
             if (_invDetailName != null) _invDetailName.text = item.displayName;
+            if (_invDetailQty != null)
+                _invDetailQty.text = item.quantity > 1 ? $"×{item.quantity}" : "1 шт.";
             if (_invDetailType != null) _invDetailType.text = $"Тип: {ItemTypeNames.GetDisplayName(item.type)}";
-            if (_invDetailWeight != null) _invDetailWeight.text = $"Вес: {(def != null ? def.weightKg : 0):F1} кг";
+            if (_invDetailWeight != null)
+            {
+                float unitWeight = def != null ? def.weightKg : 0f;
+                _invDetailWeight.text = item.quantity > 1
+                    ? $"Вес: {unitWeight:F1} кг × {item.quantity} = {unitWeight * item.quantity:F1} кг"
+                    : $"Вес: {unitWeight:F1} кг";
+            }
             if (_invDetailDesc != null)
                 _invDetailDesc.text = def != null && !string.IsNullOrEmpty(def.description) ? def.description : "—";
 

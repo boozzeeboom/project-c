@@ -609,6 +609,12 @@ namespace ProjectC.Localization.Editor
             { "ui.character.active_contracts_count", "Активных: {0}" },
             { "ui.character.loading_contracts", "Загрузка контрактов..." },
 
+            // === T-INV-STACK01: инвентарь — стаки и подсказки ===
+            { "ui.character.inv.split_not_stackable", "Этот предмет нельзя разделить" },
+            { "ui.character.inv.split_request", "Отделено: {0} шт. (запрос отправлен...)" },
+            { "ui.character.inv.hint_split", "ЛКМ — выбрать\nShift + ЛКМ — разделить пополам\nCtrl + ЛКМ — отделить 1 шт." },
+            { "ui.character.inv.hint_single", "ЛКМ — выбрать\nДелить можно только стопки (×2 и больше)" },
+
             // === NEW: Quest states ===
             { "ui.quest.state.discovered", "ОБНАРУЖЕН" },
             { "ui.quest.state.offered", "ПРЕДЛОЖЕН" },

@@ -110,12 +110,20 @@ namespace ProjectC.Items
                 _repository.Save(clientId, loaded);
             }
             bool repairedLegacyKeys = RepairLegacyKeySlots(clientId, ref loaded);
+            // T-INV-STACK01: старые сейвы хранили каждый предмет отдельным слотом.
+            // Склеиваем одинаковые id в стеки (по maxStack предмета).
+            bool consolidated = false;
+            foreach (ItemType type in ItemTypes)
+            {
+                if (type == ItemType.Key) continue;
+                if (loaded.ConsolidateStacks(type, GetMaxStack)) consolidated = true;
+            }
             if (loaded.TotalCount > 0)
             {
                 _playerInventories[clientId] = loaded;
-                if (repairedLegacyKeys)
+                if (repairedLegacyKeys || consolidated)
                     SavePlayer(clientId);
-                if (Debug.isDebugBuild) Debug.Log($"[InventoryWorld] Loaded inventory for client {clientId}: {loaded.TotalCount} items");
+                if (Debug.isDebugBuild) Debug.Log($"[InventoryWorld] Loaded inventory for client {clientId}: {loaded.TotalCount} slots / {loaded.TotalItemQuantity} items (consolidated={consolidated})");
             }
         }
 
@@ -179,10 +187,20 @@ namespace ProjectC.Items
             {
                 var ids = data.GetIdsForType(type);
                 if (ids == null) continue;
+                // T-KEY-09: GetIdsForType(Key) возвращает копию — правим через Key API.
+                if (type == ItemType.Key)
+                {
+                    for (int i = data.KeySlotCount - 1; i >= 0; i--)
+                    {
+                        if (!_itemDatabase.ContainsKey(data.GetKeySlotAt(i).itemId))
+                            data.RemoveKeySlotAt(i);
+                    }
+                    continue;
+                }
                 for (int i = ids.Count - 1; i >= 0; i--)
                 {
                     if (!_itemDatabase.ContainsKey(ids[i]))
-                        ids.RemoveAt(i);
+                        data.RemoveQuantityAt(type, i, int.MaxValue);
                 }
             }
         }
@@ -318,16 +336,7 @@ namespace ProjectC.Items
         {
             if (itemId <= 0) return false;
             if (!_playerInventories.TryGetValue(clientId, out var data)) return false;
-            foreach (ItemType type in ItemTypes)
-            {
-                var ids = data.GetIdsForType(type);
-                if (ids == null) continue;
-                for (int i = 0; i < ids.Count; i++)
-                {
-                    if (ids[i] == itemId) return true;
-                }
-            }
-            return false;
+            return data.CountOfItem(itemId) > 0;
         }
         // === MetaRequirement extensions (2026-06-06, R2-META-REQ-001) ===
         // Обобщение для системы MetaRequirement: AND/OR/N-из-M логика.
@@ -373,22 +382,31 @@ namespace ProjectC.Items
             }
             return false;
         }
-        /// <summary>Сколько штук указанного itemId есть у игрока (по List&lt;int&gt;.Count, MVP без stackable).</summary>
+        /// <summary>Cколько ШТУК указанного itemId есть у игрока (с учётом стаков, T-INV-STACK01).</summary>
         public int CountOf(ulong clientId, int itemId)
         {
             if (itemId <= 0) return 0;
             if (!_playerInventories.TryGetValue(clientId, out var data)) return 0;
-            int n = 0;
-            foreach (ItemType type in ItemTypes)
-            {
-                var ids = data.GetIdsForType(type);
-                if (ids == null) continue;
-                for (int i = 0; i < ids.Count; i++)
-                {
-                    if (ids[i] == itemId) n++;
-                }
-            }
-            return n;
+            return data.CountOfItem(itemId);
+        }
+
+        /// <summary>T-INV-STACK01: maxStack предмета (1 = non-stackable / предмет не найден).</summary>
+        public int GetMaxStack(int itemId)
+        {
+            if (itemId > 0 && _itemDatabase.TryGetValue(itemId, out var def) && def != null)
+                return Mathf.Max(1, def.maxStack);
+            return MAX_STACK_DEFAULT;
+        }
+
+        /// <summary>
+        /// T-INV-STACK01: есть ли место для добавления quantity шт.
+        /// Если есть неполный стек — место есть даже при полном лимите слотов.
+        /// </summary>
+        private bool HasRoomForAdd(InventoryData data, int itemId, ItemType itemType, int quantity, int maxStack)
+        {
+            if (data.TotalCount < _maxSlots) return true;
+            if (itemType == ItemType.Key) return false;
+            return maxStack > 1 && data.CanMergeIntoExisting(itemType, itemId, maxStack);
         }
         /// <summary>Массив itemId, которых НЕТ у игрока. Используется для генерации reason в toast'е.
         /// Дубликаты входного списка → выходной список может быть короче (только уникальные missing).</summary>
@@ -414,7 +432,8 @@ namespace ProjectC.Items
             ItemType itemType,
             Vector3 worldPos,
             Vector3 playerPos,
-            int instanceId = 0)
+            int instanceId = 0,
+            int quantity = 1)
         {
             // Валидация: предмет существует
             if (!_itemDatabase.ContainsKey(itemId))
@@ -424,9 +443,12 @@ namespace ProjectC.Items
             if (dist > PICKUP_RANGE_M)
                 return Fail(InventoryResultCode.NotInZone,
                     $"Слишком далеко ({dist:F1}м, порог {PICKUP_RANGE_M:F1}м)", itemId, -1);
-            // Валидация: место в инвентаре
+            // T-INV-STACK01: количество (для подбора выброшенного стека)
+            if (quantity < 1) quantity = 1;
+            int maxStack = GetMaxStack(itemId);
+            // Валидация: место в инвентаре (долив в существующий стек не требует слота)
             var data = GetOrCreate(clientId);
-            if (data.TotalCount >= _maxSlots)
+            if (!HasRoomForAdd(data, itemId, itemType, quantity, maxStack))
                 return Fail(InventoryResultCode.InventoryFull,
                     $"Инвентарь полон ({data.TotalCount}/{_maxSlots})", itemId, -1);
                         // T-KEY-09: для Key-предметов — защита от дубликата, реактивация Lost instance
@@ -552,13 +574,14 @@ namespace ProjectC.Items
             }
             else
             {
-                data.AddItem(itemType, itemId);
+                // T-INV-STACK01: доливаем в существующий стек (до maxStack).
+                data.AddItem(itemType, itemId, quantity, maxStack);
             }
-            Debug.Log($"[InventoryWorld] Player {clientId} picked up ID={itemId} ({itemType}). Total: {data.TotalCount}");
+            Debug.Log($"[InventoryWorld] Player {clientId} picked up ID={itemId} ({itemType}) x{quantity}. Slots: {data.TotalCount}");
             // T-X0: persist + publish event
             SavePlayer(clientId);
-            PublishItemAdded(clientId, itemId, itemType, count: 1);
-            return Ok($"Подобран предмет", itemId, -1);
+            PublishItemAdded(clientId, itemId, itemType, count: quantity);
+            return Ok($"Подобран предмет", itemId, -1, quantity);
         }
         // ============================================================
         // Operations — TryDrop (Phase 10)
@@ -607,6 +630,7 @@ namespace ProjectC.Items
             // T-KEY-02: для Key-предметов синхронизируем удаление из _keySlots
             // T-KEY-05: перед удалением захватываем instanceId для KeyRodInstanceWorld
             int droppedKeyInstanceId = -1;
+            int droppedQuantity = 1;
             if (foundType == ItemType.Key)
             {
                 droppedKeyInstanceId = data.GetKeySlotAt(indexInList).instanceId;
@@ -616,8 +640,10 @@ namespace ProjectC.Items
             }
             else
             {
-                // Для не-Key типов: удаляем из стандартного List<int>
-                foundList.RemoveAt(indexInList);
+                // T-INV-STACK01: списываем quantity из стека (опустевший стек удаляется).
+                droppedQuantity = data.RemoveQuantityAt(foundType, indexInList, quantity);
+                if (droppedQuantity <= 0)
+                    return Fail(InventoryResultCode.NotEnoughQuantity, "В стеке нет предметов", foundItemId, slotIndex);
             }
                         // T-KEY-09: прямой вызов KeyRodInstanceWorld (без reflection)
             if (droppedKeyInstanceId > 0)
@@ -631,13 +657,67 @@ namespace ProjectC.Items
             }
                         // Log для verify
             if (foundList.Count == 0)
-                Debug.Log($"[InventoryWorld] Player {clientId} dropped last {foundType} ID={foundItemId} at {worldPos}");
+                Debug.Log($"[InventoryWorld] Player {clientId} dropped last {foundType} ID={foundItemId} x{droppedQuantity} at {worldPos}");
             else
-                Debug.Log($"[InventoryWorld] Player {clientId} dropped {foundType} ID={foundItemId} at {worldPos} (still has {foundList.Count} of this type)");
+                Debug.Log($"[InventoryWorld] Player {clientId} dropped {foundType} ID={foundItemId} x{droppedQuantity} at {worldPos} (still has {foundList.Count} slots of this type)");
             // T-X0: persist + publish event
             SavePlayer(clientId);
-            PublishItemRemoved(clientId, foundItemId, foundType, count: 1);
-            return Ok($"Dropped {foundType} ID={foundItemId}", foundItemId, slotIndex);
+            PublishItemRemoved(clientId, foundItemId, foundType, count: droppedQuantity);
+            return Ok($"Dropped {foundType} ID={foundItemId}", foundItemId, slotIndex, droppedQuantity);
+        }
+
+        // ============================================================
+        // Operations — TrySplit (T-INV-STACK01)
+        // ============================================================
+        /// <summary>
+        /// Отделить amount штук из стека в НОВЫЙ слот того же типа (Shift/Ctrl+ЛКМ в UI).
+        /// В исходном стеке должна остаться хотя бы 1 шт.; ключи не делятся.
+        /// </summary>
+        public InventoryResultDto TrySplit(ulong clientId, int slotIndex, int amount)
+        {
+            if (slotIndex < 0 || slotIndex >= _maxSlots)
+                return Fail(InventoryResultCode.InvalidSlot, $"Слот {slotIndex} вне диапазона", -1, slotIndex);
+            if (amount <= 0)
+                return Fail(InventoryResultCode.NotEnoughQuantity, "Amount должен быть > 0", -1, slotIndex);
+
+            var data = GetOrCreate(clientId);
+            int currentSlot = 0;
+            ItemType foundType = ItemType.Resources;
+            int indexInList = -1;
+            bool found = false;
+            foreach (ItemType type in ItemTypes)
+            {
+                var ids = data.GetIdsForType(type);
+                if (ids == null) continue;
+                if (currentSlot + ids.Count <= slotIndex)
+                {
+                    currentSlot += ids.Count;
+                    continue;
+                }
+                indexInList = slotIndex - currentSlot;
+                if (indexInList >= 0 && indexInList < ids.Count) { foundType = type; found = true; }
+                break;
+            }
+            if (!found)
+                return Fail(InventoryResultCode.InvalidSlot, $"Слот {slotIndex} пуст", -1, slotIndex);
+            if (foundType == ItemType.Key)
+                return Fail(InventoryResultCode.InternalError, "Ключи нельзя делить", -1, slotIndex);
+
+            int itemId = data.GetIdsForType(foundType)[indexInList];
+            int have = data.GetQuantityAt(foundType, indexInList);
+            if (have <= 1)
+                return Fail(InventoryResultCode.NotEnoughQuantity, $"В стеке 1 шт. — делить нечего", itemId, slotIndex);
+            if (amount >= have)
+                return Fail(InventoryResultCode.NotEnoughQuantity, $"Нельзя отделить всё ({amount}/{have})", itemId, slotIndex);
+            if (data.TotalCount >= _maxSlots)
+                return Fail(InventoryResultCode.InventoryFull, $"Нет свободного слота ({data.TotalCount}/{_maxSlots})", itemId, slotIndex);
+
+            if (!data.SplitStack(foundType, indexInList, amount))
+                return Fail(InventoryResultCode.InternalError, "Split failed", itemId, slotIndex);
+
+            SavePlayer(clientId);
+            Debug.Log($"[InventoryWorld] Player {clientId} split {foundType} ID={itemId}: {have} → {have - amount} + {amount}");
+            return Ok($"Разделено: {amount} шт.", itemId, slotIndex, amount);
         }
         // ===========================================================
         // Operations — TryMove (TODO)
@@ -709,10 +789,12 @@ namespace ProjectC.Items
             if (!_itemDatabase.ContainsKey(itemId))
                 return Fail(InventoryResultCode.ItemNotFound, $"ID={itemId}", itemId, -1);
             var data = GetOrCreate(clientId);
-            if (data.TotalCount >= _maxSlots)
+            int maxStack = GetMaxStack(itemId);
+            if (!HasRoomForAdd(data, itemId, itemType, 1, maxStack))
                 return Fail(InventoryResultCode.InventoryFull,
                     $"Инвентарь полон ({data.TotalCount}/{_maxSlots})", itemId, -1);
-            data.AddItem(itemType, itemId);
+            // T-INV-STACK01: доливаем в существующий стек (до maxStack).
+            data.AddItem(itemType, itemId, 1, maxStack);
             // T-X0: persist + publish event
             SavePlayer(clientId);
             PublishItemAdded(clientId, itemId, itemType, count: 1);
@@ -769,7 +851,8 @@ namespace ProjectC.Items
             }
             else
             {
-                data.AddItem(itemType, itemId);
+                // T-INV-STACK01: доливаем в существующий стек (до maxStack).
+                data.AddItem(itemType, itemId, 1, GetMaxStack(itemId));
             }
             SavePlayer(clientId);
             PublishItemAdded(clientId, itemId, itemType, count: 1);
@@ -836,26 +919,41 @@ namespace ProjectC.Items
             var ids = data.GetIdsForType(itemType);
             if (ids == null)
                 return Fail(InventoryResultCode.ItemNotOwned, $"Нет предметов типа {itemType}", itemId, -1);
-            // Считаем сколько раз itemId встречается в списке
-            int available = 0;
-            for (int i = 0; i < ids.Count; i++)
+            if (itemType == ItemType.Key)
             {
-                if (ids[i] == itemId) available++;
+                // Ключи — по 1 шт.; ищем слоты с этим itemId.
+                int availableKeys = data.CountOfItem(itemId);
+                if (availableKeys < count)
+                    return Fail(InventoryResultCode.NotEnoughQuantity,
+                        $"Недостаточно: have={availableKeys} need={count}", itemId, -1);
+                int removedKeys = 0;
+                for (int i = data.KeySlotCount - 1; i >= 0 && removedKeys < count; i--)
+                {
+                    if (data.GetKeySlotAt(i).itemId == itemId) { data.RemoveKeySlotAt(i); removedKeys++; }
+                }
+                SavePlayer(clientId);
+                PublishItemRemoved(clientId, itemId, itemType, count: removedKeys);
+                return Ok($"-{removedKeys}x {_itemDatabase[itemId].itemName}", itemId, -1, removedKeys);
             }
+
+            // T-INV-STACK01: считаем штуки с учётом количеств.
+            int available = data.CountOfItem(itemId);
             if (available < count)
                 return Fail(InventoryResultCode.NotEnoughQuantity,
                     $"Недостаточно: have={available} need={count}", itemId, -1);
-            // Удаляем первые `count` вхождений (для MVP — каждый id = 1 quantity).
+            // Удаляем с конца (сохраняем более ранние стеки).
             int removed = 0;
             for (int i = ids.Count - 1; i >= 0 && removed < count; i--)
             {
-                if (ids[i] == itemId) { ids.RemoveAt(i); removed++; }
+                if (ids[i] != itemId) continue;
+                int take = count - removed;
+                removed += data.RemoveQuantityAt(itemType, i, take);
             }
             // T-X0: persist + publish event (один event на count, не на каждый item).
             SavePlayer(clientId);
-            PublishItemRemoved(clientId, itemId, itemType, count);
-            Debug.Log($"[InventoryWorld] Player {clientId} removed {count}x ID={itemId} ({itemType}). Remaining: {ids.Count}");
-            return Ok($"-{count}x {_itemDatabase[itemId].itemName}", itemId, -1);
+            PublishItemRemoved(clientId, itemId, itemType, count: removed);
+            Debug.Log($"[InventoryWorld] Player {clientId} removed {removed}x ID={itemId} ({itemType}). Slots left: {ids.Count}");
+            return Ok($"-{removed}x {_itemDatabase[itemId].itemName}", itemId, -1, removed);
         }
         // ============================================================
         // T-X0: Event publishing helpers
@@ -935,10 +1033,11 @@ namespace ProjectC.Items
                 {
                     int id = ids[index];
                     if (id <= 0) continue;
+                    int qty = data.GetQuantityAt(type, index);
                     grouped.TryGetValue(id, out var group);
                     if (group.count == 0) group.type = (byte)type;
-                    group.count++;
-                    group.total++;
+                    group.count += qty;
+                    group.total += qty;
                     grouped[id] = group;
                 }
             }
@@ -981,8 +1080,9 @@ namespace ProjectC.Items
                 {
                     var ids = data.GetIdsForType(type);
                     if (ids == null) { idsNull++; continue; }
-                    foreach (int id in ids)
+                    for (int stackIndex = 0; stackIndex < ids.Count; stackIndex++)
                     {
+                        int id = ids[stackIndex];
                         // R2-fix: включаем itemName в DTO — клиент не должен гадать по кэшу
                         string name = null;
                         if (_itemDatabase.TryGetValue(id, out var def))
@@ -999,7 +1099,7 @@ namespace ProjectC.Items
                         {
                             itemId    = id,
                             type      = (byte)type,
-                            quantity  = 1,
+                            quantity  = data.GetQuantityAt(type, stackIndex),  // T-INV-STACK01
                             slotIndex = slotIndex++,
                             instanceId = instId,
                             itemName  = name ?? $"Item#{id}",
@@ -1089,8 +1189,8 @@ namespace ProjectC.Items
         // ===========================================================
         // Result helpers
         // ===========================================================
-        private static InventoryResultDto Ok(string message, int itemId, int slotIndex)
-            => new InventoryResultDto { code = (byte)InventoryResultCode.Ok, message = "ok", itemId = itemId, slotIndex = slotIndex, newCredits = -1f };
+        private static InventoryResultDto Ok(string message, int itemId, int slotIndex, int quantity = 1)
+            => new InventoryResultDto { code = (byte)InventoryResultCode.Ok, message = "ok", itemId = itemId, slotIndex = slotIndex, newCredits = -1f, quantity = quantity };
         private static InventoryResultDto Fail(InventoryResultCode code, string debugDetail, int itemId, int slotIndex)
         {
             Debug.Log($"[InventoryWorld] Fail: {code} — {debugDetail}");

@@ -226,6 +226,7 @@ private bool _built;
         {
             public ProjectC.Equipment.EquipSlot Slot;
             public int ItemId;          // inventory id; 0 = пусто
+            public ProjectC.Items.ItemData Data; // T-INV-ICON01: точное определение (для иконки)
             public string ItemName;
             public string SlotName;     // "Head" / "Chest" / "Module1" — для удобства
             public string Bonuses;      // "+3 STR" / "+1 STR, +1 INT" / etc
@@ -305,7 +306,10 @@ private bool _built;
         {
             _doc = GetComponent<UIDocument>();
             if (characterWindowUxml == null) characterWindowUxml = Resources.Load<VisualTreeAsset>("UI/CharacterWindow");
-            if (characterWindowUss  == null) characterWindowUss  = Resources.Load<StyleSheet>("UI/CharacterWindow");
+            // T-INV-ICON01 fix: Resources.Load<StyleSheet>("UI/CharacterWindow") возвращает
+            // inline-под-ассет UXML (name="inlineStyle"), а НЕ сам CharacterWindow.uss —
+            // из-за этого при незаполненном поле USS не применялся и иконки были 0x0.
+            if (characterWindowUss  == null) characterWindowUss  = LoadCharacterWindowStyleSheet();
             if (Instance == null) Instance = this;
             // T-KNOWLEDGE-V2: инициализируем каталог фракций
             if (ProjectC.Knowledge.FactionCatalog.Instance == null)
@@ -661,11 +665,31 @@ private void SubscribeLocale()
             return _built && _root != null && _mainContainer != null;
         }
 
-        private void EnsureBuilt()
+        /// <summary>
+        /// T-INV-ICON01 fix: корректная загрузка CharacterWindow.uss из Resources.
+        /// ВАЖНО: Resources.Load&lt;StyleSheet&gt;("UI/CharacterWindow") находит inline-стиль
+        /// UXML-ассета (name="inlineStyle", 8 правил), а не сам .uss (249 правил).
+        /// Поэтому ищем по имени среди всех StyleSheet в Resources/UI.
+        /// </summary>
+        private static StyleSheet LoadCharacterWindowStyleSheet()
         {
-            if (_doc.rootVisualElement == null) return;
+            var sheets = Resources.LoadAll<StyleSheet>("UI");
+            if (sheets != null)
+            {
+                foreach (var sheet in sheets)
+                {
+                    if (sheet != null && sheet.name == "CharacterWindow") return sheet;
+                }
+            }
+            Debug.LogError("[CharacterWindow] CharacterWindow.uss не найден в Resources/UI/");
+            return null;
+        }
+
+        private void EnsureBuilt()
+        {            if (_doc.rootVisualElement == null) return;
             if (characterWindowUxml == null) characterWindowUxml = Resources.Load<VisualTreeAsset>("UI/CharacterWindow");
-            if (characterWindowUss  == null) characterWindowUss  = Resources.Load<StyleSheet>("UI/CharacterWindow");
+            // T-INV-ICON01 fix: см. Awake — не Resources.Load<StyleSheet> (возвращает inlineStyle UXML).
+            if (characterWindowUss  == null) characterWindowUss  = LoadCharacterWindowStyleSheet();
             if (characterWindowUxml == null)
             {
                 Debug.LogError("[CharacterWindow] UXML не найден в Resources/UI/");
@@ -1319,11 +1343,11 @@ private void SubscribeLocale()
         // Section refresh: inventory (read from InventoryClientState — v2)
         // ============================================================
         //
-        // Phase 5 (INVENTORY_V2_REFACTOR.md): Раньше читался ЛОКАЛЬНЫЙ Inventory через
-        // GetComponentInChildren<Inventory>() + reflection на _inventory. Это давало
-        // рассинхрон с сервером (NetworkInventory обновлялся независимо). Теперь —
-        // единственный source of truth: InventoryClientState (server-authoritative
-        // snapshot). Подписка на OnSnapshotUpdated в EnsureBuilt.
+        // ⚠️ T-P19 / T-INV-STACK01: ЭТОТ БЛОК — LEGACY, НЕ ПОДКЛЮЧЁН.
+        // Вкладка ИНВЕНТАРЬ живёт в InventoryTab.cs (свои подписки + кэш + строки).
+        // Методы ниже оставлены только для истории; не вызывать их: они группируют
+        // предметы по itemId и игнорируют стаки (см. docs .../90_ICONS_AND_STACKS.md).
+        // Удаление — отдельный cleanup-тикет.
 
         private void RefreshInventoryCache()
         {
@@ -1694,6 +1718,10 @@ private void SubscribeLocale()
         {
             var row = new VisualElement();
             row.AddToClassList("reputation-row");
+            // T-INV-ICON01: иконка фракции (FactionDefinition.iconSprite)
+            var icon = new VisualElement { name = "rep-icon" };
+            icon.AddToClassList("knowledge-icon");
+            row.Add(icon);
             var faction = new Label { name = "rep-faction" };
             faction.AddToClassList("rep-faction");
             row.Add(faction);
@@ -1727,6 +1755,11 @@ private void SubscribeLocale()
 
             row.Q<Label>("rep-faction").text = r.displayName;
             row.Q<Label>("rep-value").text   = (r.value > 0 ? "+" : "") + r.value.ToString();
+
+            // T-INV-ICON01: иконка фракции по factionId (fallback — пусто).
+            var repIcon = row.Q<VisualElement>("rep-icon");
+            if (repIcon != null)
+                ItemIconResolver.Apply(repIcon, ItemIconResolver.GetFactionIcon(r.factionId));
 
             // Bar: center-zero, negative=red (left), positive=green (right).
             // Диапазон -100..+100 → 200 единиц, 0 = 50% от ширины бара.
@@ -1815,6 +1848,9 @@ private void SubscribeLocale()
         {
             var row = new VisualElement();
             row.AddToClassList("knowledge-row");
+            var icon = new VisualElement { name = "ks-icon" };
+            icon.AddToClassList("knowledge-icon");
+            row.Add(icon);
             var name = new Label { name = "ks-name" }; name.AddToClassList("knowledge-name"); row.Add(name);
             var hint = new Label { name = "ks-hint" }; hint.AddToClassList("knowledge-hint"); row.Add(hint);
             return row;
@@ -1826,6 +1862,8 @@ private void SubscribeLocale()
             var src = _knowledgeSkillsList.itemsSource as List<SkillKnowledgeItem>;
             if (src == null || index < 0 || index >= src.Count) return;
             var item = src[index];
+            // T-INV-ICON01: иконка навыка (SkillNodeConfig.icon).
+            ItemIconResolver.Apply(row.Q<VisualElement>("ks-icon"), ItemIconResolver.GetSkillIcon(item.skillId));
             var name = row.Q<Label>("ks-name");
             if (name != null) name.text = item.displayName;
             var hint = row.Q<Label>("ks-hint");
@@ -1836,6 +1874,9 @@ private void SubscribeLocale()
         {
             var row = new VisualElement();
             row.AddToClassList("knowledge-row");
+            var icon = new VisualElement { name = "kr-icon" };
+            icon.AddToClassList("knowledge-icon");
+            row.Add(icon);
             var name = new Label { name = "kr-name" }; name.AddToClassList("knowledge-name"); row.Add(name);
             return row;
         }
@@ -1846,6 +1887,8 @@ private void SubscribeLocale()
             var src = _knowledgeRecipesList.itemsSource as List<RecipeKnowledgeItem>;
             if (src == null || index < 0 || index >= src.Count) return;
             var item = src[index];
+            // T-INV-ICON01: иконка рецепта (RecipeData.Icon).
+            ItemIconResolver.Apply(row.Q<VisualElement>("kr-icon"), ItemIconResolver.GetRecipeIcon(item.recipeId));
             var name = row.Q<Label>("kr-name");
             if (name != null) name.text = item.displayName;
         }
@@ -2203,6 +2246,7 @@ private void SubscribeLocale()
                     {
                         Slot = slot,
                         ItemId = 0,
+                        Data = null,
                         ItemName = "—",
                         SlotName = slot.ToString(),
                         Bonuses = "",
@@ -2444,6 +2488,13 @@ private void SubscribeLocale()
                 var state = new Label { name = "skill-row-state", text = data.State switch { "LEARNED" => "✓", "AVAILABLE" => "○", _ => "✕" } };
                 state.AddToClassList("skill-row-state");
                 row.Add(state);
+
+                // 1b) T-INV-ICON01: иконка навыка (SkillNodeConfig.icon)
+                var skillIcon = new VisualElement { name = "skill-row-icon" };
+                skillIcon.AddToClassList("knowledge-icon");
+                skillIcon.pickingMode = PickingMode.Ignore;
+                ItemIconResolver.Apply(skillIcon, ItemIconResolver.GetSkillIcon(data.SkillId));
+                row.Add(skillIcon);
 
                 // 2) title
                 var title = new Label { name = "skill-row-title", text = data.DisplayName };
@@ -3013,6 +3064,21 @@ private void SubscribeLocale()
                 var row = new VisualElement();
                 row.AddToClassList("equip-slot-row");
 
+                // T-INV-ICON01: иконка надетого предмета (скрыта для пустого слота).
+                var icon = new VisualElement { name = "equip-slot-icon" };
+                icon.AddToClassList("equip-slot-icon");
+                icon.pickingMode = PickingMode.Ignore;
+                if (data.ItemId > 0)
+                {
+                    if (data.Data != null) ItemIconResolver.Apply(icon, data.Data.icon);
+                    else ItemIconResolver.Apply(icon, data.ItemId, ProjectC.Items.ItemType.Equipment, data.ItemName);
+                }
+                else
+                {
+                    icon.AddToClassList("icon-empty");
+                }
+                row.Add(icon);
+
                 var slot = new Label { name = "equip-slot-name", text = data.SlotName };
                 slot.AddToClassList("equip-slot-name");
                 row.Add(slot);
@@ -3137,6 +3203,7 @@ private void SubscribeLocale()
                 {
                     var slot = ProjectC.Equipment.EquipmentData.IndexToSlot(idx);
                     int itemId = 0;
+                    ProjectC.Items.ItemData itemData = null;
                     string itemName = "—";
                     string bonuses = "";
                     string tierText = "";
@@ -3144,7 +3211,7 @@ private void SubscribeLocale()
                     {
                         itemId = snap.equip.slotItemIds[idx];
                         itemName = LookupItemName(itemId);
-                        var itemData = LookupItemData(itemId);
+                        itemData = LookupItemData(itemId);
                         if (itemData != null)
                         {
                             bonuses = FormatBonuses(itemData);
@@ -3155,6 +3222,7 @@ private void SubscribeLocale()
                     {
                         Slot = slot,
                         ItemId = itemId,
+                        Data = itemData,
                         ItemName = itemName,
                         SlotName = slot.ToString(),
                         Bonuses = bonuses,
@@ -3168,6 +3236,7 @@ private void SubscribeLocale()
                 {
                     var slot = ProjectC.Equipment.EquipmentData.IndexToSlot(idx);
                     int itemId = 0;
+                    ProjectC.Items.ItemData itemData = null;
                     string itemName = "—";
                     string bonuses = "";
                     string tierText = "";
@@ -3176,7 +3245,7 @@ private void SubscribeLocale()
                     {
                         itemId = snap.equip.slotItemIds[idx];
                         itemName = LookupItemName(itemId);
-                        var itemData = LookupItemData(itemId);
+                        itemData = LookupItemData(itemId);
                         if (itemData != null)
                         {
                             bonuses = FormatBonuses(itemData);
@@ -3192,6 +3261,7 @@ private void SubscribeLocale()
                     {
                         Slot = slot,
                         ItemId = itemId,
+                        Data = itemData,
                         ItemName = itemName,
                         SlotName = slot.ToString(),
                         Bonuses = fullBonuses,

@@ -163,9 +163,10 @@ namespace ProjectC.Items.Network
         // CLIENT RPCs — RequestXxx
         // ============================================================
         /// <summary>Клиент хочет подобрать предмет в мире. Только Owner.
-        /// T-KEY-05: instanceId для Key-предметов (0 для обычных).</summary>
+        /// T-KEY-05: instanceId для Key-предметов (0 для обычных).
+        /// T-INV-STACK01: quantity — сколько шт. подбирается (дропнутый стек).</summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void RequestPickupRpc(int itemId, byte typeByte, int instanceId, Vector3 worldPos, RpcParams rpcParams = default)
+        public void RequestPickupRpc(int itemId, byte typeByte, int instanceId, Vector3 worldPos, int quantity, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
             if (!CheckRateLimit(clientId)) return;
@@ -185,7 +186,7 @@ namespace ProjectC.Items.Network
             var playerObj = nm.SpawnManager.GetPlayerNetworkObject(clientId);
             if (playerObj == null) { SendResult(clientId, FailResult(InventoryResultCode.NoPermission)); return; }
             Vector3 playerPos = playerObj.transform.position;
-            var result = InventoryWorld.Instance.TryPickup(clientId, itemId, (ItemType)typeByte, worldPos, playerPos);
+            var result = InventoryWorld.Instance.TryPickup(clientId, itemId, (ItemType)typeByte, worldPos, playerPos, instanceId, quantity);
             if (result.IsSuccess)
                 {
                 // T-KEY-05: если Key-предмет с instanceId — передаём владение игроку
@@ -242,14 +243,17 @@ namespace ProjectC.Items.Network
                         var pickup = go.GetComponent<ProjectC.Items.PickupItem>();
                         if (pickup != null)
                         {
+                            int dropQty = result.quantity > 0 ? result.quantity : 1;
                             // SetItemData (itemData + auto-register itemId на клиенте через GetOrRegisterItemId)
                             pickup.itemData = itemData;
                             pickup.itemId = InventoryWorld.Instance.GetOrRegisterItemId(itemData);
+                            pickup.quantity = dropQty;   // T-INV-STACK01: дропнутый стек подбирается целиком
                             var netState = go.GetComponent<ProjectC.Items.Network.PickupItemNetworkState>();
                             if (netState != null)
                             {
                                 netState.ItemId.Value = pickup.itemId;
                                 netState.ItemName.Value = itemData.itemName;
+                                netState.Quantity.Value = dropQty;
                             }
                             // T-ITEM-VIS01: создаём визуал сразу, не дожидаясь Start,
                             // чтобы дроп не оставался пустым при любом порядке инициализации.
@@ -278,6 +282,20 @@ namespace ProjectC.Items.Network
             ulong clientId = rpcParams.Receive.SenderClientId;
             if (!CheckRateLimit(clientId)) return;
             var result = InventoryWorld.Instance.TryMove(clientId, fromSlot, toSlot);
+            if (result.IsSuccess) SendSnapshot(clientId, null);
+            SendResult(clientId, result);
+        }
+
+        /// <summary>
+        /// T-INV-STACK01: разделить стек — отделить amount шт. в новый слот.
+        /// Вызывается из InventoryTab по Shift+ЛКМ (половина) / Ctrl+ЛКМ (1 шт.).
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestSplitRpc(int slotIndex, int amount, RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            if (!CheckRateLimit(clientId)) return;
+            var result = InventoryWorld.Instance.TrySplit(clientId, slotIndex, amount);
             if (result.IsSuccess) SendSnapshot(clientId, null);
             SendResult(clientId, result);
         }

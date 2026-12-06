@@ -25,16 +25,17 @@ namespace ProjectC.Items
 
     /// <summary>
     /// Network-serializable структура для передачи инвентаря.
-    /// Используется NetworkVariable для автоматической синхронизации между клиентами.
-    /// Формат: список ID предметов для каждого типа.
-    /// 
+    /// Формат: список стеков (itemId + quantity) для каждого типа.
+    ///
     /// R2-001: Реализует INetworkSerializable для надёжной синхронизации.
     /// T-KEY-02: добавлена поддержка ItemType.Key с InventorySlot (instance-id слой).
+    /// T-INV-STACK01 (2026-12-07): параллельные списки количеств — реальные стаки.
+    ///   _xxxIds[i] + _xxxQtys[i] = один стек (слот). Key — всегда 1 шт. (уникальный instance).
     /// </summary>
     [Serializable]
     public struct InventoryData : INetworkSerializable
     {
-        // 8 списков ID для каждого типа предмета (ItemType.Resources..Tech, 0..7)
+        // 8 списков стеков для каждого типа предмета (ItemType.Resources..Tech, 0..7)
         private List<int> _resourceIds;
         private List<int> _equipmentIds;
         private List<int> _foodIds;
@@ -43,6 +44,16 @@ namespace ProjectC.Items
         private List<int> _meziyIds;
         private List<int> _medicalIds;
         private List<int> _techIds;
+
+        // T-INV-STACK01: количества, параллельные _xxxIds (1..maxStack).
+        private List<int> _resourceQtys;
+        private List<int> _equipmentQtys;
+        private List<int> _foodQtys;
+        private List<int> _fuelQtys;
+        private List<int> _antigravQtys;
+        private List<int> _meziyQtys;
+        private List<int> _medicalQtys;
+        private List<int> _techQtys;
 
         // T-KEY-02: for ItemType.Key (=8) — parallel lists
         // _keyIds: List<int> itemIds (для backward compat с HasItem/HasAllItems/CountOf)
@@ -62,6 +73,14 @@ namespace ProjectC.Items
                 _meziyIds = new List<int>();
                 _medicalIds = new List<int>();
                 _techIds = new List<int>();
+                _resourceQtys = new List<int>();
+                _equipmentQtys = new List<int>();
+                _foodQtys = new List<int>();
+                _fuelQtys = new List<int>();
+                _antigravQtys = new List<int>();
+                _meziyQtys = new List<int>();
+                _medicalQtys = new List<int>();
+                _techQtys = new List<int>();
                 _keyIds = new List<int>();
                 _keySlots = new List<InventorySlot>();
             }
@@ -75,20 +94,31 @@ namespace ProjectC.Items
                 _meziyIds = null;
                 _medicalIds = null;
                 _techIds = null;
+                _resourceQtys = null;
+                _equipmentQtys = null;
+                _foodQtys = null;
+                _fuelQtys = null;
+                _antigravQtys = null;
+                _meziyQtys = null;
+                _medicalQtys = null;
+                _techQtys = null;
                 _keyIds = null;
                 _keySlots = null;
             }
         }
 
+        // ============================================================
+        // Доступ к спискам
+        // ============================================================
+
         /// <summary>
-        /// Получить список ID для типа предмета.
+        /// Получить список ID стеков для типа предмета.
         /// Для ItemType.Key возвращает itemIds из _keyIds (parallel к _keySlots).
-        /// Для всех остальных — существующий List&lt;int&gt;.
+        /// Для всех остальных — существующий List&lt;int&gt; (это ссылка на хранилище!).
         /// </summary>
         public List<int> GetIdsForType(ItemType type)
         {
             // T-KEY-09: Key-тип возвращает itemId из _keySlots (сериализуется).
-            // Старое _keyIds не сериализовалось при NetworkSync — пустой на клиенте.
             if (type == ItemType.Key)
             {
                 if (_keySlots == null || _keySlots.Count == 0) return null;
@@ -114,33 +144,115 @@ namespace ProjectC.Items
         }
 
         /// <summary>
-        /// Добавить предмет по типу и ID. Для ItemType.Key использует instanceId=0
-        /// (не-instance). Для создания Key с instanceId используйте AddKeyItem.
+        /// Список количеств, параллельный GetIdsForType(type). Для Key возвращает null
+        /// (ключи не стакаются — всегда 1 шт.).
         /// </summary>
-        public void AddItem(ItemType type, int itemId)
+        public List<int> GetQuantitiesForType(ItemType type)
         {
-            switch (type)
+            return type switch
             {
-                case ItemType.Resources: _resourceIds ??= new List<int>(); _resourceIds.Add(itemId); break;
-                case ItemType.Equipment: _equipmentIds ??= new List<int>(); _equipmentIds.Add(itemId); break;
-                case ItemType.Food: _foodIds ??= new List<int>(); _foodIds.Add(itemId); break;
-                case ItemType.Fuel: _fuelIds ??= new List<int>(); _fuelIds.Add(itemId); break;
-                case ItemType.Antigrav: _antigravIds ??= new List<int>(); _antigravIds.Add(itemId); break;
-                case ItemType.Meziy: _meziyIds ??= new List<int>(); _meziyIds.Add(itemId); break;
-                case ItemType.Medical: _medicalIds ??= new List<int>(); _medicalIds.Add(itemId); break;
-                case ItemType.Tech: _techIds ??= new List<int>(); _techIds.Add(itemId); break;
-                case ItemType.Key:
-                    if (_keyIds == null) _keyIds = new List<int>();
-                    if (_keySlots == null) _keySlots = new List<InventorySlot>();
-                    _keyIds.Add(itemId);
-                    _keySlots.Add(new InventorySlot { itemId = itemId, instanceId = 0 });
-                    break;
+                ItemType.Resources => _resourceQtys,
+                ItemType.Equipment => _equipmentQtys,
+                ItemType.Food => _foodQtys,
+                ItemType.Fuel => _fuelQtys,
+                ItemType.Antigrav => _antigravQtys,
+                ItemType.Meziy => _meziyQtys,
+                ItemType.Medical => _medicalQtys,
+                ItemType.Tech => _techQtys,
+                _ => null
+            };
+        }
+
+        /// <summary>Количество в стеке по индексу. Для невалидного индекса — 0.</summary>
+        public int GetQuantityAt(ItemType type, int index)
+        {
+            if (type == ItemType.Key)
+                return (index >= 0 && index < KeySlotCount) ? 1 : 0;
+
+            var ids = GetIdsForType(type);
+            var qtys = GetQuantitiesForType(type);
+            if (ids == null || qtys == null) return 0;
+            if (index < 0 || index >= ids.Count) return 0;
+            // Миграция/неконсистентность: если qtys короче — считаем 1 шт.
+            if (index >= qtys.Count) return 1;
+            return qtys[index] < 1 ? 1 : qtys[index];
+        }
+
+        /// <summary>Число занятых слотов этого типа.</summary>
+        public int GetSlotCountForType(ItemType type)
+        {
+            if (type == ItemType.Key) return KeySlotCount;
+            return GetIdsForType(type)?.Count ?? 0;
+        }
+
+        /// <summary>Есть ли место, чтобы долить предмет в существующий стек (без нового слота).</summary>
+        public bool CanMergeIntoExisting(ItemType type, int itemId, int maxStack)
+        {
+            if (type == ItemType.Key || maxStack <= 1) return false;
+            var ids = GetIdsForType(type);
+            if (ids == null) return false;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == itemId && GetQuantityAt(type, i) < maxStack)
+                    return true;
             }
+            return false;
         }
 
         // ============================================================
-        // T-KEY-02: Key-specific API (instance-id слой)
+        // Добавление
         // ============================================================
+
+        /// <summary>
+        /// Добавить предмет по типу и ID.
+        /// T-INV-STACK01: quantity доливается в существующие стеки (до maxStack),
+        /// остаток создаёт новые стеки. maxStack &lt;= 1 = non-stackable.
+        /// Для ItemType.Key quantity игнорируется (всегда 1 шт., уникальный instanceId).
+        /// </summary>
+        public void AddItem(ItemType type, int itemId, int quantity = 1, int maxStack = 1)
+        {
+            if (itemId <= 0) return;
+            if (quantity < 1) quantity = 1;
+
+            if (type == ItemType.Key)
+            {
+                if (_keyIds == null) _keyIds = new List<int>();
+                if (_keySlots == null) _keySlots = new List<InventorySlot>();
+                _keyIds.Add(itemId);
+                _keySlots.Add(new InventorySlot { itemId = itemId, instanceId = 0 });
+                return;
+            }
+
+            var ids = GetIdsForType(type);
+            var qtys = GetQuantitiesForType(type);
+            if (ids == null || qtys == null) return;
+            EnsureQuantityListInSync(ids, qtys);
+
+            int remaining = quantity;
+            if (maxStack > 1)
+            {
+                // 1) Доливаем в существующие неполные стеки (первый подходящий).
+                for (int i = 0; i < ids.Count && remaining > 0; i++)
+                {
+                    if (ids[i] != itemId) continue;
+                    int have = qtys[i];
+                    if (have >= maxStack) continue;
+                    int add = Math.Min(maxStack - have, remaining);
+                    qtys[i] = have + add;
+                    remaining -= add;
+                    break; // один стак за операцию — дальше создаём новые
+                }
+            }
+
+            // 2) Остаток — новыми стеками.
+            while (remaining > 0)
+            {
+                int chunk = maxStack > 1 ? Math.Min(maxStack, remaining) : 1;
+                ids.Add(itemId);
+                qtys.Add(chunk);
+                remaining -= chunk;
+            }
+        }
 
         /// <summary>Добавить Key с instanceId. Поддерживает обе параллельные структуры.</summary>
         public void AddKeyItem(int itemId, int instanceId)
@@ -150,6 +262,116 @@ namespace ProjectC.Items
             _keyIds.Add(itemId);
             _keySlots.Add(new InventorySlot { itemId = itemId, instanceId = instanceId });
         }
+
+        // ============================================================
+        // Удаление / изменение количеств
+        // ============================================================
+
+        /// <summary>
+        /// Уменьшить количество в стеке. Возвращает фактически снятое количество.
+        /// Опустевший стек удаляется. Для Key удаляет слот целиком (1 шт.).
+        /// </summary>
+        public int RemoveQuantityAt(ItemType type, int index, int amount)
+        {
+            if (amount <= 0) return 0;
+
+            if (type == ItemType.Key)
+            {
+                if (index < 0 || index >= KeySlotCount) return 0;
+                RemoveKeySlotAt(index);
+                return 1;
+            }
+
+            var ids = GetIdsForType(type);
+            var qtys = GetQuantitiesForType(type);
+            if (ids == null || qtys == null) return 0;
+            if (index < 0 || index >= ids.Count) return 0;
+            EnsureQuantityListInSync(ids, qtys);
+
+            int have = qtys[index];
+            int removed = Math.Min(have, amount);
+            int left = have - removed;
+            if (left <= 0)
+            {
+                ids.RemoveAt(index);
+                qtys.RemoveAt(index);
+            }
+            else
+            {
+                qtys[index] = left;
+            }
+            return removed;
+        }
+
+        /// <summary>
+        /// Разделить стек: снять amount из index и вернуть новый стек в конец списка того же типа.
+        /// Возвращает true при успехе. Ключи не делятся.
+        /// </summary>
+        public bool SplitStack(ItemType type, int index, int amount)        {
+            if (type == ItemType.Key) return false;
+            if (amount <= 0) return false;
+
+            var ids = GetIdsForType(type);
+            var qtys = GetQuantitiesForType(type);
+            if (ids == null || qtys == null) return false;
+            if (index < 0 || index >= ids.Count) return false;
+            EnsureQuantityListInSync(ids, qtys);
+
+            int have = qtys[index];
+            if (have <= 1) return false;
+            if (amount >= have) return false; // в исходном стеке должна остаться хотя бы 1 шт.
+
+            int itemId = ids[index];
+            qtys[index] = have - amount;
+            ids.Add(itemId);
+            qtys.Add(amount);
+            return true;
+        }
+
+        /// <summary>
+        /// T-INV-STACK01 (миграция): склеить неполные стеки одного itemId.
+        /// Нужно для старых сейвов, где каждый предмет лежал отдельным слотом по 1 шт.
+        /// Возвращает true, если что-то изменилось.
+        /// </summary>
+        public bool ConsolidateStacks(ItemType type, System.Func<int, int> maxStackForItem)
+        {
+            if (type == ItemType.Key || maxStackForItem == null) return false;
+            var ids = GetIdsForType(type);
+            var qtys = GetQuantitiesForType(type);
+            if (ids == null || qtys == null) return false;
+            EnsureQuantityListInSync(ids, qtys);
+
+            bool changed = false;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                int maxStack = Math.Max(1, maxStackForItem(ids[i]));
+                if (maxStack <= 1) continue;
+                if (qtys[i] >= maxStack) continue;
+
+                for (int j = i + 1; j < ids.Count && qtys[i] < maxStack; )
+                {
+                    if (ids[j] != ids[i]) { j++; continue; }
+                    int add = Math.Min(maxStack - qtys[i], qtys[j]);
+                    qtys[i] += add;
+                    qtys[j] -= add;
+                    changed = true;
+                    if (qtys[j] <= 0)
+                    {
+                        ids.RemoveAt(j);
+                        qtys.RemoveAt(j);
+                    }
+                    else
+                    {
+                        j++;
+                    }
+                }
+            }
+            return changed;
+        }
+
+        // ============================================================
+        // T-KEY-02: Key-specific API (instance-id слой)
+        // ============================================================
 
         /// <summary>Получить InventorySlot для Key по индексу. index: позиция в _keySlots.</summary>
         public InventorySlot GetKeySlotAt(int index)
@@ -266,8 +488,13 @@ namespace ProjectC.Items
             return result;
         }
 
+        // ============================================================
+        // Сводные значения
+        // ============================================================
+
         /// <summary>
-        /// Общее количество предметов
+        /// Общее количество ЗАНЯТЫХ СЛОТОВ (лимит maxSlots считается по слотам/стекам,
+        /// а не по штукам — стек ×50 занимает 1 слот).
         /// </summary>
         public int TotalCount
         {
@@ -282,9 +509,61 @@ namespace ProjectC.Items
                 if (_meziyIds != null) count += _meziyIds.Count;
                 if (_medicalIds != null) count += _medicalIds.Count;
                 if (_techIds != null) count += _techIds.Count;
-                if (_keySlots != null) count += _keySlots.Count;  // T-KEY-02
+                if (_keySlots != null) count += _keySlots.Count;
                 return count;
             }
+        }
+
+        /// <summary>Суммарное количество штук (с учётом стаков). Для логов/фазы веса.</summary>
+        public int TotalItemQuantity
+        {
+            get
+            {
+                int count = 0;
+                foreach (ItemType type in Enum.GetValues(typeof(ItemType)))
+                {
+                    if (type == ItemType.Key) { count += KeySlotCount; continue; }
+                    var ids = GetIdsForType(type);
+                    if (ids == null) continue;
+                    for (int i = 0; i < ids.Count; i++) count += GetQuantityAt(type, i);
+                }
+                return count;
+            }
+        }
+
+        /// <summary>Суммарное количество конкретного itemId во всех стеках.</summary>
+        public int CountOfItem(int itemId)
+        {
+            if (itemId <= 0) return 0;
+            int total = 0;
+            foreach (ItemType type in Enum.GetValues(typeof(ItemType)))
+            {
+                if (type == ItemType.Key)
+                {
+                    if (_keySlots == null) continue;
+                    for (int i = 0; i < _keySlots.Count; i++)
+                        if (_keySlots[i].itemId == itemId) total++;
+                    continue;
+                }
+                var ids = GetIdsForType(type);
+                if (ids == null) continue;
+                for (int i = 0; i < ids.Count; i++)
+                    if (ids[i] == itemId) total += GetQuantityAt(type, i);
+            }
+            return total;
+        }
+
+        // ============================================================
+        // Внутренние хелперы
+        // ============================================================
+
+        /// <summary>Гарантирует, что список количеств не короче списка id (миграция старых сейвов).</summary>
+        private static void EnsureQuantityListInSync(List<int> ids, List<int> qtys)
+        {
+            while (qtys.Count < ids.Count) qtys.Add(1);
+            if (qtys.Count > ids.Count) qtys.RemoveRange(ids.Count, qtys.Count - ids.Count);
+            for (int i = 0; i < qtys.Count; i++)
+                if (qtys[i] < 1) qtys[i] = 1;
         }
 
         // ==================== INetworkSerializable ====================
@@ -300,8 +579,44 @@ namespace ProjectC.Items
             SerializeIntList(serializer, ref _meziyIds);
             SerializeIntList(serializer, ref _medicalIds);
             SerializeIntList(serializer, ref _techIds);
+
+            // T-INV-STACK01: количества стеков (параллельно спискам выше).
+            SerializeIntList(serializer, ref _resourceQtys);
+            SerializeIntList(serializer, ref _equipmentQtys);
+            SerializeIntList(serializer, ref _foodQtys);
+            SerializeIntList(serializer, ref _fuelQtys);
+            SerializeIntList(serializer, ref _antigravQtys);
+            SerializeIntList(serializer, ref _meziyQtys);
+            SerializeIntList(serializer, ref _medicalQtys);
+            SerializeIntList(serializer, ref _techQtys);
+
             // T-KEY-02: Key slots (InventorySlot[])
             SerializeSlotList(serializer, ref _keySlots);
+
+            if (serializer.IsReader)
+            {
+                // Миграция: привести пары id/qty к одинаковой длине.
+                SyncAllQuantityLists();
+            }
+        }
+
+        private void SyncAllQuantityLists()
+        {
+            SyncPair(_resourceIds, _resourceQtys);
+            SyncPair(_equipmentIds, _equipmentQtys);
+            SyncPair(_foodIds, _foodQtys);
+            SyncPair(_fuelIds, _fuelQtys);
+            SyncPair(_antigravIds, _antigravQtys);
+            SyncPair(_meziyIds, _meziyQtys);
+            SyncPair(_medicalIds, _medicalQtys);
+            SyncPair(_techIds, _techQtys);
+        }
+
+        private static void SyncPair(List<int> ids, List<int> qtys)
+        {
+            ids ??= new List<int>();
+            qtys ??= new List<int>();
+            EnsureQuantityListInSync(ids, qtys);
         }
 
         private static void SerializeIntList<T>(BufferSerializer<T> serializer, ref List<int> list) where T : IReaderWriter

@@ -37,6 +37,8 @@ namespace ProjectC.Items.Dto
         public int    itemId;
         public int    slotIndex;
         public float  newCredits;
+        // T-INV-STACK01: сколько штук затронуто (drop/split/pickup). 0 = не применимо.
+        public int    quantity;
 
         public bool IsSuccess => code == (byte)InventoryResultCode.Ok;
 
@@ -60,6 +62,7 @@ namespace ProjectC.Items.Dto
             serializer.SerializeValue(ref itemId);
             serializer.SerializeValue(ref slotIndex);
             serializer.SerializeValue(ref newCredits);
+            serializer.SerializeValue(ref quantity);
         }
     }
 }

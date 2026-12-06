@@ -192,7 +192,13 @@
    <ui:ListView name="inventory-list" class="item-list inventory-list-pane" />
    <ui:VisualElement name="inventory-detail" class="inventory-detail-pane">
     <ui:Label text="Описание предмета" class="detail-title" />
-    <ui:Label name="inventory-detail-name" text="Выберите предмет слева" class="detail-name" />
+    <ui:VisualElement class="detail-head">
+     <ui:VisualElement name="inventory-detail-icon" class="detail-icon" picking-mode="Ignore" />
+     <ui:VisualElement class="detail-head-text">
+      <ui:Label name="inventory-detail-name" text="Выберите предмет слева" class="detail-name" />
+      <ui:Label name="inventory-detail-qty" text="" class="detail-qty" />
+     </ui:VisualElement>
+    </ui:VisualElement>
     <ui:Label name="inventory-detail-type" text="—" class="detail-type" />
     <ui:Label name="inventory-detail-weight" text="—" class="detail-row" />
     <ui:Label name="inventory-detail-stat" text="—" class="detail-row" />

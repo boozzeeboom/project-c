@@ -488,6 +488,14 @@ private void UpdateVisibility()
                 if (occupied && mod != null)
                     row.tooltip = $"{mod.displayName}\n{mod.BuildEffectsSummary()}\n{mod.description}";
 
+                // T-INV-ICON01: иконка модуля (если модуль есть в ItemData-базе).
+                var moduleIcon = new VisualElement { name = "ship-module-icon" };
+                moduleIcon.AddToClassList("ship-module-icon");
+                moduleIcon.pickingMode = PickingMode.Ignore;
+                if (occupied && mod != null)
+                    ItemIconResolver.Apply(moduleIcon, ItemIconResolver.GetIconByName(mod.displayName));
+                row.Add(moduleIcon);
+
                 var slotLbl = new Label(slot.gameObject.name);
                 slotLbl.AddToClassList("ship-module-slot");
                 row.Add(slotLbl);
@@ -550,10 +558,18 @@ private void UpdateVisibility()
                 row.AddToClassList("ship-cargo-row");
 
                 // Имя (с префиксом ⚠ для dangerous / ❄ для fragile — лёгкий визуал без иконок)
-                string dn = it.displayName.ToString();
-                if (string.IsNullOrEmpty(dn)) dn = it.itemId;
+                string rawName = it.displayName.ToString();
+                if (string.IsNullOrEmpty(rawName)) rawName = it.itemId;
+                string dn = rawName;
                 if (it.IsDangerous) dn = "⚠ " + dn;
                 else if (it.IsFragile) dn = "❄ " + dn;
+
+                // T-INV-ICON01: иконка предмета по имени (CargoDetailDto хранит строковый id).
+                var cargoIcon = new VisualElement { name = "ship-cargo-icon" };
+                cargoIcon.AddToClassList("ship-cargo-icon");
+                cargoIcon.pickingMode = PickingMode.Ignore;
+                ItemIconResolver.Apply(cargoIcon, ItemIconResolver.GetIconByName(rawName));
+                row.Add(cargoIcon);
 
                 var nameLbl = new Label(dn);
                 nameLbl.AddToClassList("ship-cargo-name");

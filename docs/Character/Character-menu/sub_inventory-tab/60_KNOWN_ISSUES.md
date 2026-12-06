@@ -157,6 +157,32 @@ Scene-placed `PickupItem` в `WorldScene_0_0.unity` имел свой MeshRender
 
 ---
 
+### ✅ РЕШЕНО (T-INV-STACK01, 2026-12-07): Stackable inventory не работает (qty=1 hardcoded)
+
+**Было:** Каждый `itemId` = 1 quantity. Подбор 2 одинаковых предметов давал 2 слота с qty=1.
+
+**Стало:** `InventoryData` хранит параллельные списки количеств; подбор/выдача доливают
+в существующий стек (до `ItemData.maxStack`), `BuildSnapshot` отдаёт реальный `quantity`,
+`RemoveItems`/`TryDrop` списывают из стеков, добавлены `TrySplit` + `RequestSplitRpc`.
+Persistence — `InventorySaveData.*Qtys` с миграцией старых сейвов (по 1 шт.).
+
+**Документация:** `90_ICONS_AND_STACKS.md`.
+
+---
+
+### ✅ РЕШЕНО (T-INV-ICON01, 2026-12-07): иконки предметов не отображались в меню `P`
+
+**Было:** иконки не показывались ни в одной под-вкладке CharacterWindow.
+
+**Причина:** `Resources.Load<StyleSheet>("UI/CharacterWindow")` возвращал inline-под-ассет
+UXML (8 правил) вместо `.uss` (249 правил) → `.inventory-icon` не получал размер 24×24.
+Плюс не было единого резолвера `ItemData` и иконочных элементов в других вкладках.
+
+**Стало:** `ItemIconResolver` + фикс загрузки USS + `-unity-background-scale-mode: scale-to-fit`
++ иконки в инвентаре, одежде/модулях, навыках, знаниях, грузе корабля.
+
+---
+
 ### 🟢 LOW: TAB-колесо не закрывается по Esc
 
 **Симптом:** Нажатие Esc не закрывает TAB-колесо (только Tab повторно или кнопка "ЗАКРЫТЬ").
@@ -202,7 +228,10 @@ private void Update() {
 
 ---
 
-### 🟢 LOW: Stackable inventory не работает (qty=1 hardcoded)
+### 🟢 LOW: Stackable inventory не работает (qty=1 hardcoded) — ✅ РЕШЕНО 2026-12-07
+
+**Статус:** решено в T-INV-STACK01, см. раздел «✅ РЕШЕНО (T-INV-STACK01)» выше и
+`90_ICONS_AND_STACKS.md`. Текст ниже оставлен как исторический контекст.
 
 **Симптом:** Каждый `itemId` = 1 quantity. Если подобрать 2 одинаковых предмета — будет 2 слота с qty=1, а не 1 слот с qty=2.
 
@@ -316,13 +345,13 @@ public struct InventoryData : INetworkSerializable
 
 ---
 
-### 6. Иконки для ItemData
+### 6. Иконки для ItemData — ✅ РЕШЕНО 2026-12-07 (T-INV-ICON01)
 
-**Сейчас:** все 24 .asset'а имеют `icon = null`.
+**Было:** все 24 .asset'а имели `icon = null`.
 
-**Нужно:** Создать/найти 24 спрайта, привязать к ItemData.
-
-**Опционально:** Можно использовать placeholder (белый квадрат с буквой типа).
+**Стало:** у всех 1159 ItemData-ассетов иконки заполнены (категорийные `Icon_Cat_*`),
+а UI-резолвер (`ItemIconResolver`) показывает их во всех под-вкладках CharacterWindow
+и в TAB-колесе. См. `90_ICONS_AND_STACKS.md`.
 
 ---
 

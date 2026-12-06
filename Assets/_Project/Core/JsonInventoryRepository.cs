@@ -53,6 +53,17 @@ namespace ProjectC.Core
         public List<int> medicalIds = new List<int>();
         public List<int> techIds = new List<int>();
 
+        // T-INV-STACK01: количества стеков, параллельные *Ids. Старые сейвы без полей —
+        // каждый id читается как 1 шт. (Migration в ConvertToInventoryData).
+        public List<int> resourceQtys = new List<int>();
+        public List<int> equipmentQtys = new List<int>();
+        public List<int> foodQtys = new List<int>();
+        public List<int> fuelQtys = new List<int>();
+        public List<int> antigravQtys = new List<int>();
+        public List<int> meziyQtys = new List<int>();
+        public List<int> medicalQtys = new List<int>();
+        public List<int> techQtys = new List<int>();
+
         // T-KEY-07: Key-specific (ItemType.Key = 8), parallel lists
         public List<int> keyIds = new List<int>();
         public List<int> keyInstanceIds = new List<int>();
@@ -137,16 +148,17 @@ namespace ProjectC.Core
             {
                 var ids = inv.GetIdsForType(t);
                 if (ids == null) continue;
+                var qtys = inv.GetQuantitiesForType(t);
                 switch (t)
                 {
-                    case ItemType.Resources: dto.resourceIds.AddRange(ids); break;
-                    case ItemType.Equipment: dto.equipmentIds.AddRange(ids); break;
-                    case ItemType.Food: dto.foodIds.AddRange(ids); break;
-                    case ItemType.Fuel: dto.fuelIds.AddRange(ids); break;
-                    case ItemType.Antigrav: dto.antigravIds.AddRange(ids); break;
-                    case ItemType.Meziy: dto.meziyIds.AddRange(ids); break;
-                    case ItemType.Medical: dto.medicalIds.AddRange(ids); break;
-                    case ItemType.Tech: dto.techIds.AddRange(ids); break;
+                    case ItemType.Resources: dto.resourceIds.AddRange(ids); AddQtys(dto.resourceQtys, qtys, ids.Count); break;
+                    case ItemType.Equipment: dto.equipmentIds.AddRange(ids); AddQtys(dto.equipmentQtys, qtys, ids.Count); break;
+                    case ItemType.Food: dto.foodIds.AddRange(ids); AddQtys(dto.foodQtys, qtys, ids.Count); break;
+                    case ItemType.Fuel: dto.fuelIds.AddRange(ids); AddQtys(dto.fuelQtys, qtys, ids.Count); break;
+                    case ItemType.Antigrav: dto.antigravIds.AddRange(ids); AddQtys(dto.antigravQtys, qtys, ids.Count); break;
+                    case ItemType.Meziy: dto.meziyIds.AddRange(ids); AddQtys(dto.meziyQtys, qtys, ids.Count); break;
+                    case ItemType.Medical: dto.medicalIds.AddRange(ids); AddQtys(dto.medicalQtys, qtys, ids.Count); break;
+                    case ItemType.Tech: dto.techIds.AddRange(ids); AddQtys(dto.techQtys, qtys, ids.Count); break;
                     case ItemType.Key:
                         dto.keyIds.AddRange(ids);
                         dto.keyInstanceIds.AddRange(inv.GetKeyInstanceIds());
@@ -156,17 +168,24 @@ namespace ProjectC.Core
             return dto;
         }
 
+        /// <summary>T-INV-STACK01: копируем количества (при отсутствии — 1 шт.).</summary>
+        private static void AddQtys(List<int> target, List<int> qtys, int idsCount)
+        {
+            for (int i = 0; i < idsCount; i++)
+                target.Add(qtys != null && i < qtys.Count && qtys[i] > 0 ? qtys[i] : 1);
+        }
+
         private static InventoryData ConvertToInventoryData(InventorySaveData dto)
         {
             var inv = new InventoryData(initialize: true);
-            if (dto.resourceIds != null) foreach (var id in dto.resourceIds) inv.AddItem(ItemType.Resources, id);
-            if (dto.equipmentIds != null) foreach (var id in dto.equipmentIds) inv.AddItem(ItemType.Equipment, id);
-            if (dto.foodIds != null) foreach (var id in dto.foodIds) inv.AddItem(ItemType.Food, id);
-            if (dto.fuelIds != null) foreach (var id in dto.fuelIds) inv.AddItem(ItemType.Fuel, id);
-            if (dto.antigravIds != null) foreach (var id in dto.antigravIds) inv.AddItem(ItemType.Antigrav, id);
-            if (dto.meziyIds != null) foreach (var id in dto.meziyIds) inv.AddItem(ItemType.Meziy, id);
-            if (dto.medicalIds != null) foreach (var id in dto.medicalIds) inv.AddItem(ItemType.Medical, id);
-            if (dto.techIds != null) foreach (var id in dto.techIds) inv.AddItem(ItemType.Tech, id);
+            if (dto.resourceIds != null) AddStacks(inv, ItemType.Resources, dto.resourceIds, dto.resourceQtys);
+            if (dto.equipmentIds != null) AddStacks(inv, ItemType.Equipment, dto.equipmentIds, dto.equipmentQtys);
+            if (dto.foodIds != null) AddStacks(inv, ItemType.Food, dto.foodIds, dto.foodQtys);
+            if (dto.fuelIds != null) AddStacks(inv, ItemType.Fuel, dto.fuelIds, dto.fuelQtys);
+            if (dto.antigravIds != null) AddStacks(inv, ItemType.Antigrav, dto.antigravIds, dto.antigravQtys);
+            if (dto.meziyIds != null) AddStacks(inv, ItemType.Meziy, dto.meziyIds, dto.meziyQtys);
+            if (dto.medicalIds != null) AddStacks(inv, ItemType.Medical, dto.medicalIds, dto.medicalQtys);
+            if (dto.techIds != null) AddStacks(inv, ItemType.Tech, dto.techIds, dto.techQtys);
             // T-KEY-07: Key type — параллельные keyIds + keyInstanceIds
             if (dto.keyIds != null && dto.keyInstanceIds != null)
             {
@@ -175,6 +194,20 @@ namespace ProjectC.Core
                     inv.AddKeyItem(dto.keyIds[i], dto.keyInstanceIds[i]);
             }
             return inv;
+        }
+
+        /// <summary>
+        /// T-INV-STACK01: восстановить стеки. Каждый id — отдельный стек (порядок сохраняется),
+        /// количество из параллельного списка; старые сейвы без qtys → 1 шт.
+        /// </summary>
+        private static void AddStacks(InventoryData inv, ItemType type, List<int> ids, List<int> qtys)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                int qty = qtys != null && i < qtys.Count && qtys[i] > 0 ? qtys[i] : 1;
+                // maxStack = qty: каждый id — уже готовый стек, склеивать при загрузке не нужно.
+                inv.AddItem(type, ids[i], qty, qty);
+            }
         }
     }
 }

@@ -33,6 +33,10 @@ namespace ProjectC.Items
         [Tooltip("itemId в InventoryWorld._itemDatabase. Проставляется сервером при server-spawn (drop). Если 0 — будет вычислен через GetOrRegisterItemId при Collect().")]
         public int itemId;   // public — server пишет после Instantiate (см. InventoryServer.RequestDropRpc)
 
+        /// <summary>T-INV-STACK01: сколько штук в этом пикапе (дропнутый стек). Scene-placed = 1.</summary>
+        [Tooltip("Количество штук в дропнутом стеке. Сервер выставляет при дропе; на клиент приходит через PickupItemNetworkState.Quantity.")]
+        public int quantity = 1;
+
         [Header("Settings")]
         public float floatSpeed = 1f;
         public float floatAmplitude = 0.2f;
@@ -305,8 +309,10 @@ namespace ProjectC.Items
             if (clientState != null)
             {
                 _isAwaitingServer = true;
+                int pickupQty = quantity > 0 ? quantity : 1;
                 // T-KEY-05: передаём instanceId (0 для обычных предметов)
-                clientState.RequestPickup(itemId, itemData.itemType, instanceId, transform.position,
+                // T-INV-STACK01: quantity — дропнутый стек подбирается целиком
+                clientState.RequestPickup(itemId, itemData.itemType, instanceId, transform.position, pickupQty,
                     HandlePickupResult);
             }
             else
@@ -369,6 +375,9 @@ namespace ProjectC.Items
 
             int networkedId = _netState.ItemId.Value;
             if (networkedId <= 0) return;
+
+            // T-INV-STACK01: количество в дропнутом стеке (сервер → все клиенты).
+            quantity = Mathf.Max(1, _netState.Quantity.Value);
 
             if (ItemRegistry.Instance == null && Time.time >= _nextRegistryRetry)
             {

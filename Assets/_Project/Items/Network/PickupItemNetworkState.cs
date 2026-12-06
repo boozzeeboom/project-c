@@ -21,5 +21,11 @@ namespace ProjectC.Items.Network
             default,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+
+        /// <summary>T-INV-STACK01: сколько штук лежит в дропнутом стеке (подбирается целиком).</summary>
+        public NetworkVariable<int> Quantity = new NetworkVariable<int>(
+            1,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
     }
 }

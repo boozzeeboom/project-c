@@ -14,17 +14,323 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Trade.Config.MarketConfig
   locationId: PRIMIUM_FARM_0_1
   displayName: "\u0424\u0435\u0440\u043C\u0430 \u041F\u0440\u0438\u043C\u0443\u043C\u0430
-    0_1"
-  description: "\u0426\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u0430\u044F
-    \u0440\u0430\u0441\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u0430\u044F
-    \u0432\u0435\u0442\u043A\u0430."
+    0_1 \u2014 \u0441\u043A\u043E\u0442 \u0438 \u043A\u043E\u0436\u0430 / Primum
+    Farm 0_1 \u2014 Cattle & Leather"
+  description: "\u0421\u043A\u043E\u0442\u043E\u0432\u043E\u0434\u0441\u0442\u0432\u043E,
+    \u0448\u0435\u0440\u0441\u0442\u044C, \u043A\u043E\u0436\u0435\u0432\u0435\u043D\u043D\u043E-\u0442\u043A\u0430\u0446\u043A\u043E\u0435
+    \u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0441\u0442\u0432\u043E. RU
+    + EN."
   tradeMode: 0
-  buyAnyItem: 1
-  globalBuyPriceConfig: {fileID: 11400000, guid: 9fe9080c051f91f47ace2b4fe92ced07, type: 2}
-  sellCommission: 0.8
+  buyAnyItem: 0
+  globalBuyPriceConfig: {fileID: 0}
+  sellCommission: 1
   buyCommission: 1
   priceFloorRatio: 0.5
   priceCeilingRatio: 5
   decayHalfLifeSeconds: 1800
-  regenMultiplier: 0.22
-  items: []
+  regenMultiplier: 0.6
+  items:
+  - itemId: resource_acoustic_felt_box
+    definition: {fileID: 11400000, guid: a6fc483ebc3887d4daa45ea271352b79, type: 2}
+    basePrice: 127.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_balaclava_mask_box
+    definition: {fileID: 11400000, guid: c1c5a8da6e56c874aa2c3e0355d731b1, type: 2}
+    basePrice: 93.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_canvas_apron_box
+    definition: {fileID: 11400000, guid: 9c5fba7ebfa8850429fff015b02686a0, type: 2}
+    basePrice: 93.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_canvas_tarpaulin_box
+    definition: {fileID: 11400000, guid: 7981c4d44b5666d4d90d8e65709f2bfa, type: 2}
+    basePrice: 102
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_cover_tarp_box
+    definition: {fileID: 11400000, guid: cf668e25a1419cd4485ad2f540a26312, type: 2}
+    basePrice: 85
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_filter_grade_silk_box
+    definition: {fileID: 11400000, guid: a7614a44b1191b34ea602aaa6b357b37, type: 2}
+    basePrice: 153
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_guild_cloth_box
+    definition: {fileID: 11400000, guid: 5665c14823b587f4cad78f4d62626032, type: 2}
+    basePrice: 110.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_lightweight_canvas_box
+    definition: {fileID: 11400000, guid: 4f90aee40d5687246b265ade885d49a9, type: 2}
+    basePrice: 76.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_mountain_wool_box
+    definition: {fileID: 11400000, guid: 5cb5ce0bb75113b428ad4967fda8426c, type: 2}
+    basePrice: 81
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_multilayer_felt_box
+    definition: {fileID: 11400000, guid: 11b2b643d5eba9749af5cc3c5b5de443, type: 2}
+    basePrice: 119
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_salted_butter_box
+    definition: {fileID: 11400000, guid: 03e04ecae755f3949b81e59d4f3a1340, type: 2}
+    basePrice: 59.5
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_surgical_silk_suture_box
+    definition: {fileID: 11400000, guid: f86ce05e9e06e5642adc9ef41ec9402f, type: 2}
+    basePrice: 187
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_underwear_knit_box
+    definition: {fileID: 11400000, guid: 6eefaee8fd0990b4384602347f020fe0, type: 2}
+    basePrice: 85
+    initialStock: 80
+    regenPerTick: 0.08
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: resource_activated_charcoal_box
+    definition: {fileID: 11400000, guid: 91889a76109241949bc2b0e9a0cecea9, type: 2}
+    basePrice: 63
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_anti_corrosion_enamel_paint_box
+    definition: {fileID: 11400000, guid: 1e42dbdc792ea6f418a98f69008c72c9, type: 2}
+    basePrice: 144
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_black_leaf_tea_primium_box
+    definition: {fileID: 11400000, guid: 3a237d7e4fbb29a4eb01e3fae982c027, type: 2}
+    basePrice: 108
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_cafeteria_menu_buffet_no5_box
+    definition: {fileID: 11400000, guid: 128b64dce83d0a64997b9bfc9e0c0abe, type: 2}
+    basePrice: 45
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_cast_iron_iron_box
+    definition: {fileID: 11400000, guid: 7e4e1741da4556049b81881298840ab1, type: 2}
+    basePrice: 90
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_caustic_alkali_box
+    definition: {fileID: 11400000, guid: 3f0a6d314630b2e47807eae49ff1fc21, type: 2}
+    basePrice: 117
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_copper_wire_box
+    definition: {fileID: 11400000, guid: 4fe6bfc3839e3e2408352630f649a638, type: 2}
+    basePrice: 162
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_corrugated_cardboard_box_box
+    definition: {fileID: 11400000, guid: 8887694e6ce7eac43b9dca9104865fd0, type: 2}
+    basePrice: 36
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_engineers_square_box
+    definition: {fileID: 11400000, guid: c7fe02cb166055141963c042b1198ce0, type: 2}
+    basePrice: 54
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_farm_timber_box
+    definition: {fileID: 11400000, guid: b4dad57359164664f97b86f87532f4b8, type: 2}
+    basePrice: 40.5
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_granulated_sugar_box
+    definition: {fileID: 11400000, guid: c0f8699acbe30f640b776ea4db580fa0, type: 2}
+    basePrice: 54
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_imported_olive_oil_box
+    definition: {fileID: 11400000, guid: d1cd1e66693664a439e88c0708f3459d, type: 2}
+    basePrice: 126
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_mezium_fuel_m_100_box
+    definition: {fileID: 11400000, guid: 621e95aa7171e1643a7cd3eb62b49118, type: 2}
+    basePrice: 288
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_mezium_oil_box
+    definition: {fileID: 11400000, guid: 0a0bf916a091c6f479b9af47ec886faa, type: 2}
+    basePrice: 216
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_mezium_skin_neutralizer_box
+    definition: {fileID: 11400000, guid: e1db3caf56768a04a95d33cbc28034f2, type: 2}
+    basePrice: 144
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_seam_sealant_nm_300_box
+    definition: {fileID: 11400000, guid: cda5d2a476c7f2149bcb3b761189a027, type: 2}
+    basePrice: 126
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_steel_cable_6mm_box
+    definition: {fileID: 11400000, guid: f791355669d16834286c77813a062f73, type: 2}
+    basePrice: 99
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_steel_rivets_box
+    definition: {fileID: 11400000, guid: 6b7fc966dd926bd46a270ebdff460f6b, type: 2}
+    basePrice: 45
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_steel_ruler_500mm_box
+    definition: {fileID: 11400000, guid: e1f21de8a7332394aa133bcd77687a73, type: 2}
+    basePrice: 45
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_sulfuric_acid_box
+    definition: {fileID: 11400000, guid: 85a005a4afe69f0418f779b8a60ce475, type: 2}
+    basePrice: 135
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_technical_cardboard_box
+    definition: {fileID: 11400000, guid: f9e071985e288f04db058835f8e8846f, type: 2}
+    basePrice: 31.5
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_technical_pressure_gauge_box
+    definition: {fileID: 11400000, guid: a0461ea004910684fbc1eca00ecebeac, type: 2}
+    basePrice: 108
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_technical_tweezers_box
+    definition: {fileID: 11400000, guid: 1b94d201296ed4041945f65abae2f5a2, type: 2}
+    basePrice: 36
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_universal_solvent_ru_5_box
+    definition: {fileID: 11400000, guid: e5cb93323dd833745a1e247975ded795, type: 2}
+    basePrice: 153
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1
+  - itemId: resource_vegetable_oil_box
+    definition: {fileID: 11400000, guid: 2490edde43899714aabf91a752b585ee, type: 2}
+    basePrice: 67.5
+    initialStock: 20
+    regenPerTick: 0.03
+    factionRestriction: 0
+    allowBuy: 0
+    allowSell: 1

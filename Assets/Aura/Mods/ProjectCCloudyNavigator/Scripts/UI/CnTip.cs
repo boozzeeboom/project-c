@@ -22,12 +22,13 @@ namespace ProjectCCloudyNavigator.UI
         public string sub;
         public string foot;
         public byte tone;   // 0 — обычная сноска, 1 — warn, 2 — danger (.tip-foot мода)
+        public Sprite icon; // T-INV-ICON01: иконка предмета в шапке карточки
 
         public readonly List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>();
 
-        public static CnTipCard Make(string title, string sub = null)
+        public static CnTipCard Make(string title, string sub = null, Sprite icon = null)
         {
-            return new CnTipCard { title = title, sub = sub };
+            return new CnTipCard { title = title, sub = sub, icon = icon };
         }
 
         /// <summary>Строка «ключ — значение»; пустая пара не добавляется, null в значении печатается прочерком.</summary>
@@ -246,20 +247,42 @@ namespace ProjectCCloudyNavigator.UI
         private float EstimateWidth()
         {
             float widest = 0f;
-            for (int i = 0; i < _card.childCount; i++)
-            {
-                var label = _card[i] as Label;
-                if (label == null) continue;
-                widest = Mathf.Max(widest, CnStyle.TextWidth(label.text, 11.5f, false));
-            }
+            ScanWidth(_card, ref widest);
             return Mathf.Clamp(widest + 26f, 120f, MaxWidth);
+        }
+
+        private static void ScanWidth(VisualElement element, ref float widest)
+        {
+            for (int i = 0; i < element.childCount; i++)
+            {
+                var child = element[i];
+                if (child is Label label)
+                {
+                    widest = Mathf.Max(widest, CnStyle.TextWidth(label.text, 11.5f, false));
+                }
+                else
+                {
+                    if (child.ClassListContains("cn-tip__icon")) widest = Mathf.Max(widest, 44f);
+                    ScanWidth(child, ref widest);
+                }
+            }
         }
 
         private float EstimateHeight()
         {
-            int lines = 1;
-            for (int i = 0; i < _card.childCount; i++) lines += _card[i] is Label ? 1 : 0;
-            return 12f + lines * 19f;
+            int lines = 0;
+            ScanLines(_card, ref lines);
+            return 12f + Mathf.Max(1, lines) * 19f;
+        }
+
+        private static void ScanLines(VisualElement element, ref int lines)
+        {
+            for (int i = 0; i < element.childCount; i++)
+            {
+                var child = element[i];
+                if (child is Label) lines++;
+                else ScanLines(child, ref lines);
+            }
         }
 
         /// <summary>cloudCard(): уголки, заголовок, подзаголовок, строки k/v, сноска.</summary>
@@ -275,11 +298,26 @@ namespace ProjectCCloudyNavigator.UI
             _card.Add(Corner("cn-tip__corner--b"));
 
             _card.Add(CnStyle.Label("LIQUIDCLOUDS   /   СВЕДЕНИЯ", "cn-instrument-kicker"));
-            if (!string.IsNullOrEmpty(card.title))
-                _card.Add(CnStyle.Label(card.title.ToUpperInvariant(), "cn-tip__title"));
 
-            if (!string.IsNullOrEmpty(card.sub))
-                _card.Add(CnStyle.Label(card.sub, "cn-tip__sub"));
+            // T-INV-ICON01: шапка карточки — иконка предмета + название/подзаголовок.
+            if (!string.IsNullOrEmpty(card.title) || !string.IsNullOrEmpty(card.sub) || card.icon != null)
+            {
+                var head = CnStyle.Row("cn-tip__head");
+                if (card.icon != null)
+                {
+                    var icon = CnStyle.Deco("cn-tip__icon");
+                    icon.style.backgroundImage = new StyleBackground(card.icon);
+                    head.Add(icon);
+                }
+
+                var text = CnStyle.Box("cn-tip__headtext");
+                if (!string.IsNullOrEmpty(card.title))
+                    text.Add(CnStyle.Label(card.title.ToUpperInvariant(), "cn-tip__title"));
+                if (!string.IsNullOrEmpty(card.sub))
+                    text.Add(CnStyle.Label(card.sub, "cn-tip__sub"));
+                head.Add(text);
+                _card.Add(head);
+            }
 
             for (int i = 0; i < card.rows.Count; i++)
             {

@@ -1,5 +1,9 @@
 # Iterations
 
+## 2026-12-07 (2) — T-INV-ICON01/T-INV-STACK01 в LiquidClouds (`[`, Cloudy Navigator)
+
+Уточнено: второй интерфейс — не `CharacterWindow` на `P`, а окно **Cloudy Navigator** по `Key.LeftBracket` (шапка «LIQUIDCLOUDS / СВЕДЕНИЯ»). В нём добавлены иконки предметов и стаки: `CnDataFeed` проецирует `Sprite icon`/`maxStack` для `CnBagItem` и `icon` для `CnCargoRow` (через `ProjectC.UI.Client.ItemIconResolver`, для груза — по имени); `CnBagPanel` показывает иконку в строке, поддерживает Shift+ЛКМ (половина) / Ctrl+ЛКМ (1 шт.) через `InventoryClientState.RequestSplit`, попап наведения получил иконку и строку «деление»; `CnDockView` — иконки плитки багажа/строки груза и те же жесты; `CnShipPanel` — иконки груза/модулей; `CnStationView` — иконка в слоте экипировки; `CnTip` — опциональная иконка в шапке карточки. USS-блок в `CN_Window.uss`, `scale-to-fit` для всех иконок. Документация: `docs/Character/Character-menu/sub_inventory-tab/91_LIQUIDCLOUDS_BAG_ICONS_STACKS.md`. Проверено в Editor CSS-пробником с реальным USS; Compile: 0 errors; Play Mode — NOT RUN.
+
 ## 2026-12-07 — T-INV-ICON01 + T-INV-STACK01: иконки предметов в меню `P` и реальные стаки
 
 Иконки не показывались ни в одной под-вкладке CharacterWindow: `Resources.Load<StyleSheet>("UI/CharacterWindow")` возвращал inline-под-ассет UXML (8 правил) вместо `CharacterWindow.uss` (249 правил) — `.inventory-icon` оставался `0×0` (подтверждено EditorWindow-пробником `resolvedStyle.width=560/height=0`). Исправлено: загрузка USS по имени через `Resources.LoadAll` (`LoadCharacterWindowStyleSheet` в `CharacterWindow`, `LoadInventoryWheelStyleSheet` в `InventoryUI`), единый `ItemIconResolver` (ItemRegistry → InventoryWorld → InventoryServer → имя → иконка категории) и `-unity-background-scale-mode: scale-to-fit`; иконки добавлены в инвентарь (строка + detail-pane), одежду/модули, навыки, знания (фракции/навыки/рецепты), груз и модули корабля.

@@ -1,5 +1,25 @@
 # Итерации — sub_inventory-tab
 
+## Итерация от 2026-12-07 (продолжение) — LiquidClouds (клавиша `[`)
+
+**Уточнение задачи:** рабочий интерфейс — окно **Cloudy Navigator** (`CloudyNavigatorHotkey`,
+`Key.LeftBracket`), бренд `LIQUIDCLOUDS`, а не `CharacterWindow` на `P`.
+
+**Изменения:**
+- `CnDataFeed` — `CnBagItem.icon/maxStack`, `CnCargoRow.icon` (резолв через
+  `ProjectC.UI.Client.ItemIconResolver`, груз — по имени).
+- `CnBagPanel` — иконка в строке (`.cn-bgp__icon`), Shift+ЛКМ/Ctrl+ЛКМ деление стека
+  (`InventoryClientState.RequestSplit`), попап с иконкой и строкой «деление».
+- `CnDockView` — иконки плитки багажа/груза + те же жесты на плитке.
+- `CnShipPanel` — иконки груза и модулей.
+- `CnStationView` — иконки в слотах экипировки.
+- `CnTip` — опциональная иконка в шапке карточки (`Make(title, sub, icon)`), обновлены оценки размеров.
+- `CN_Window.uss` — блок иконок/карточки.
+- NEW `91_LIQUIDCLOUDS_BAG_ICONS_STACKS.md` — дизайн/проверка.
+
+**Проверено (Editor, без Play Mode):** CSS-пробник с реальным `CN_Window.uss` (строка багажа,
+плитка, груз/модули, слот, попап с иконкой), компиляция 0 errors.
+
 ## Итерация от 2026-12-07
 
 **Задача:** T-INV-ICON01 + T-INV-STACK01 — иконки предметов во всех под-вкладках меню `P`

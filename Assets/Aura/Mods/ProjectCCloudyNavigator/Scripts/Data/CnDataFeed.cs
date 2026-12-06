@@ -28,6 +28,7 @@ using ProjectC.Quests;
 using ProjectC.Quests.Client;
 using ProjectC.Quests.Dto;
 using ProjectC.Quests.UI;
+using ProjectC.UI.Client;
 using ProjectC.Reputation;
 using ProjectC.Ship;
 using ProjectC.Ship.Key;
@@ -97,6 +98,9 @@ namespace ProjectCCloudyNavigator.Data
         public string itemName;
         public float weightKg;
         public byte equipSlot;   // ItemData.equipSlot (0 = EquipSlot.None, т.е. надеть нельзя)
+        // T-INV-ICON01/T-INV-STACK01: иконка и предел стека (для отрисовки и Shift/Ctrl+ЛКМ).
+        public Sprite icon;
+        public int maxStack;
     }
 
     /// <summary>Модуль корабля — проекция <c>ModuleSlot</c> + <c>ShipModule</c>.</summary>
@@ -120,6 +124,7 @@ namespace ProjectCCloudyNavigator.Data
         public byte flags;      // бит0 = опасный (IsDangerous), бит1 = хрупкий (IsFragile)
         public bool dangerous;
         public bool fragile;
+        public Sprite icon;     // T-INV-ICON01: иконка по имени груза
     }
 
     /// <summary>Корабль — проекция <c>ShipTelemetryState</c> + слоты + груз.</summary>
@@ -734,6 +739,10 @@ namespace ProjectCCloudyNavigator.Data
             {
                 var it = items[i];
                 var def = inv.GetItemDefinition(it.itemId);
+                // T-INV-ICON01: иконка не зависит от того, успел ли InventoryServer отдать кэш.
+                Sprite icon = def != null && def.icon != null
+                    ? def.icon
+                    : ItemIconResolver.GetIcon(it.itemId, (ItemType)it.type, it.itemName);
                 rows[i] = new CnBagItem
                 {
                     itemId = it.itemId,
@@ -744,7 +753,9 @@ namespace ProjectCCloudyNavigator.Data
                     itemName = string.IsNullOrEmpty(it.itemName) && def != null ? def.itemName : it.itemName,
                     weightKg = def != null ? def.weightKg : 0f,   // Derived: вес из ItemData, у снапшота его нет
                     // Слот экипировки — поле ассета предмета: по нему багаж отличает надеваемое от прочего.
-                    equipSlot = def != null ? (byte)def.equipSlot : (byte)0
+                    equipSlot = def != null ? (byte)def.equipSlot : (byte)0,
+                    icon = icon,
+                    maxStack = def != null ? Mathf.Max(1, def.maxStack) : 1
                 };
             }
 
@@ -799,15 +810,18 @@ namespace ProjectCCloudyNavigator.Data
                     for (int c = 0; c < cargo.Length; c++)
                     {
                         var e = cargo[c];
+                        string cargoName = e.displayName.ToString();
                         cargoRows[c] = new CnCargoRow
                         {
                             itemId = e.itemId,
-                            displayName = e.displayName.ToString(),
+                            displayName = cargoName,
                             quantity = e.quantity,
                             unitWeight = e.unitWeight,
                             flags = e.flags,
                             dangerous = (e.flags & 0x01) != 0,
-                            fragile = (e.flags & 0x02) != 0
+                            fragile = (e.flags & 0x02) != 0,
+                            // T-INV-ICON01: у груза только строковый id — иконку ищем по имени.
+                            icon = ItemIconResolver.GetIconByName(cargoName)
                         };
                     }
                 }

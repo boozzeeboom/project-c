@@ -4504,3 +4504,80 @@
 .cn-relg.is-sheet .cn-atlas-index, .cn-relg.is-sheet .cn-atlas-detail { display: none; }
 .cn-relg.show-index .cn-atlas-index, .cn-relg.show-detail .cn-atlas-detail { display: flex; width: auto; flex-grow: 1; margin: 0; }
 .cn-relg.show-index .cn-atlas-workspace, .cn-relg.show-detail .cn-atlas-frame { display: none; }
+
+/* ---------------------------------------------------------------- T-INV-ICON01 / T-INV-STACK01
+   Иконки предметов во всех списках LiquidClouds + подсказка жестов деления стека.
+   Спрайты предметов 1024x1024, поэтому везде scale-to-fit — иначе картинка кропается. */
+
+.cn-tip__head {
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.cn-tip__headtext {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.cn-tip__icon {
+    width: 34px;
+    height: 34px;
+    margin-right: 9px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-tip__head .cn-tip__title { white-space: nowrap; }
+.cn-tip__head .cn-tip__sub { margin-bottom: 0; white-space: normal; }
+
+.cn-bgp__icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 9px;
+    flex-shrink: 0;
+    border-radius: 2px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-bgp__icon.is-empty { background-color: rgba(126, 159, 200, 0.10); }
+.cn-bgp__row--split:hover .cn-bgp__q { color: var(--cn-brass); }
+
+.cn-tile__icon {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 1px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-tile__icon.is-empty { opacity: 0; }
+
+.cn-sh__cico {
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-sh__cico.is-empty { opacity: 0; }
+
+.cn-shp__cico,
+.cn-shp__mico {
+    width: 20px;
+    height: 20px;
+    margin-right: 7px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-shp__cico.is-empty,
+.cn-shp__mico.is-empty { opacity: 0; }
+
+.cn-slot__icon {
+    width: 30px;
+    height: 30px;
+    -unity-background-scale-mode: scale-to-fit;
+}

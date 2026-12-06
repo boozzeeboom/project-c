@@ -50,6 +50,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _fig;
         private readonly VisualElement[] _slots = new VisualElement[13];
         private readonly Label[] _slotText = new Label[13];
+        private readonly VisualElement[] _slotIcon = new VisualElement[13];   // T-INV-ICON01
 
         private readonly Label _calDate;
         private readonly VisualElement[] _calCells = new VisualElement[CnDataFeed.DaysPerWeek];
@@ -361,11 +362,16 @@ namespace ProjectCCloudyNavigator.UI
             glow?.AddToClassList("cn-halo--lit");
 
             var inner = CnStyle.Box("cn-slot__in");
+            // T-INV-ICON01: иконка надетого предмета (заменяет буквенную аббревиатуру).
+            var icon = CnStyle.Deco("cn-slot__icon");
+            icon.style.display = DisplayStyle.None;
+            inner.Add(icon);
             var text = CnStyle.Label(SlotCodes[index], "cn-slot__t");
             inner.Add(text);
             slot.Add(inner);
             _slots[index] = slot;
             _slotText[index] = text;
+            _slotIcon[index] = icon;
 
             // Наведение на слот (home.js): карточка «что надето» и подсветка этого слота в кольце.
             int slotIndex = index;
@@ -464,7 +470,8 @@ namespace ProjectCCloudyNavigator.UI
 
             var card = CnTipCard.Make(SlotNames[index], empty
                 ? (_hasEquipData ? "слот пуст" : "нет данных экипировки")
-                : item);
+                : item,
+                empty ? null : ProjectC.UI.Client.ItemIconResolver.GetIconByName(item));
 
             // Подсказка только рассказывает, что надето. Действие — клик, и оно ведёт туда, где предметы лежат.
             return card.Foot(index >= FirstModuleSlot
@@ -515,6 +522,22 @@ namespace ProjectCCloudyNavigator.UI
                 slot.EnableInClassList("cn-slot--empty", empty);
                 CnStyle.Fill(slot, CnStyle.Veil, empty ? 0.4f : 0.72f);
 
+                // T-INV-ICON01: у надетого предмета показываем иконку, у пустого — код слота.
+                Sprite icon = empty ? null : ProjectC.UI.Client.ItemIconResolver.GetIconByName(item);
+                var iconEl = _slotIcon[i];
+                if (iconEl != null)
+                {
+                    if (icon != null)
+                    {
+                        iconEl.style.backgroundImage = new StyleBackground(icon);
+                        iconEl.style.display = DisplayStyle.Flex;
+                    }
+                    else
+                    {
+                        iconEl.style.display = DisplayStyle.None;
+                    }
+                }
+                _slotText[i].style.display = icon != null ? DisplayStyle.None : DisplayStyle.Flex;
                 _slotText[i].text = empty ? SlotCodes[i] : Abbreviate(item);
             }
         }

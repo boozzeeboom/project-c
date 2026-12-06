@@ -366,6 +366,13 @@ namespace ProjectCCloudyNavigator.UI
                 if (i == 0) row.AddToClassList("is-first");
                 if (!m.isOccupied) row.AddToClassList("is-empty");
 
+                // T-INV-ICON01: иконка модуля (по имени, если модуль есть в ItemData-базе).
+                var moduleIcon = CnStyle.Deco("cn-shp__mico");
+                Sprite moduleSprite = m.isOccupied ? ProjectC.UI.Client.ItemIconResolver.GetIconByName(m.displayName) : null;
+                if (moduleSprite != null) moduleIcon.style.backgroundImage = new StyleBackground(moduleSprite);
+                else moduleIcon.AddToClassList("is-empty");
+                row.Add(moduleIcon);
+
                 row.Add(CnStyle.Label(m.slotType, "cn-shp__mslot"));
                 row.Add(CnStyle.Label(m.isOccupied ? m.displayName : "пусто", "cn-shp__mname"));
                 row.Add(CnStyle.Box("cn-grow"));
@@ -373,7 +380,7 @@ namespace ProjectCCloudyNavigator.UI
                     "cn-shp__mpower"));
 
                 // Карточка модуля (ships.js): слот, модуль, питание и прибавка грузовых слотов — всё из телеметрии.
-                var card = CnTipCard.Make(m.isOccupied ? m.displayName : "пусто", m.slotType);
+                var card = CnTipCard.Make(m.isOccupied ? m.displayName : "пусто", m.slotType, moduleSprite);
                 if (m.isOccupied)
                 {
                     card.Row("питание", m.powerConsumption + " ед.");
@@ -409,6 +416,12 @@ namespace ProjectCCloudyNavigator.UI
                 var row = CnStyle.Row("cn-shp__crow");
                 if (i == 0) row.AddToClassList("is-first");
 
+                // T-INV-ICON01: иконка груза.
+                var cargoIcon = CnStyle.Deco("cn-shp__cico");
+                if (c.icon != null) cargoIcon.style.backgroundImage = new StyleBackground(c.icon);
+                else cargoIcon.AddToClassList("is-empty");
+                row.Add(cargoIcon);
+
                 row.Add(CnStyle.Label("×" + c.quantity, "cn-shp__cq"));
                 row.Add(CnStyle.Label(c.displayName + flags, "cn-shp__cname"));
                 row.Add(CnStyle.Label("(" + (c.quantity * c.unitWeight).ToString("0") + " кг)", "cn-shp__cw"));
@@ -424,7 +437,7 @@ namespace ProjectCCloudyNavigator.UI
 
                 // Карточка строки груза: предмет, вес и курс переноса; тот же субъект «предмет», что в доке и багаже.
                 var card = CnTipCard.Make(c.displayName, "×" + c.quantity + " · " +
-                    (c.quantity * c.unitWeight).ToString("0") + " кг");
+                    (c.quantity * c.unitWeight).ToString("0") + " кг", c.icon);
                 if (c.dangerous) card.Row("свойство", "опасный ⚠");
                 if (c.fragile) card.Row("свойство", "хрупкий ❄");
                 card.Row("в багаж", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);

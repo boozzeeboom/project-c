@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using ProjectC.Items;
+using ProjectC.Items.Client;
 using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using UnityEngine;
@@ -55,6 +56,9 @@ namespace ProjectCCloudyNavigator.UI
             public ulong shipId;
             public string cargoItemId;
             public int inventoryItemId;
+            public int slotIndex;       // T-INV-STACK01: слот в снапшоте (для RequestSplit)
+            public int maxStack;        // T-INV-STACK01: предел стека предмета
+            public Sprite icon;         // T-INV-ICON01: иконка предмета/груза
             public int packs;
             public string rate;
             public bool allowed;
@@ -320,6 +324,9 @@ namespace ProjectCCloudyNavigator.UI
                         weight = it.quantity * it.weightKg,
                         shipId = shipId,
                         inventoryItemId = it.itemId,
+                        slotIndex = it.slotIndex,
+                        maxStack = it.maxStack,
+                        icon = it.icon,
                         packs = _actions.PacksForStore(it.itemId, it.quantity),
                         rate = _actions.StoreRateLabel(it.itemId),
                         allowed = allowed
@@ -367,6 +374,9 @@ namespace ProjectCCloudyNavigator.UI
                         fragile = c.fragile,
                         shipId = ship.shipNetworkObjectId,
                         cargoItemId = c.itemId,
+                        slotIndex = -1,
+                        maxStack = 1,
+                        icon = c.icon,
                         packs = _actions.PacksForRetrieve(c.itemId, c.quantity),
                         rate = _actions.RetrieveRateLabel(c.itemId),
                         allowed = allowed
@@ -452,6 +462,11 @@ namespace ProjectCCloudyNavigator.UI
                 : _actions.StoreToShip(entry.shipId, entry.inventoryItemId, entry.name, entry.quantity, 1));
             if (available) grip.AddManipulator(new CnPortDrag(_root, _ports, entry.name, _ => Transfer()));
 
+            // T-INV-ICON01: иконка предмета/груза в строке багажа.
+            var icon = CnStyle.Deco("cn-bgp__icon");
+            SetIcon(icon, entry.icon);
+            row.Add(icon);
+
             row.Add(CnStyle.Label(entry.name, "cn-bgp__name"));
 
             if (!entry.fromShip)
@@ -472,12 +487,33 @@ namespace ProjectCCloudyNavigator.UI
             act.EnableInClassList("is-blocked", !available);
             row.Add(act);
 
+            // T-INV-STACK01: Shift+ЛКМ — разделить пополам, Ctrl+ЛКМ — отделить 1 шт.
+            bool canSplit = !entry.fromShip && entry.quantity > 1 && entry.maxStack > 1 && entry.slotIndex >= 0;
+            if (canSplit)
+            {
+                var splitEntry = entry;
+                row.RegisterCallback<MouseDownEvent>(evt =>
+                {
+                    if (evt.button != 0) return;
+                    if (!evt.shiftKey && !evt.ctrlKey && !evt.commandKey) return;
+                    evt.StopPropagation();
+                    int amount = evt.shiftKey ? Mathf.Max(1, splitEntry.quantity / 2) : 1;
+                    var state = InventoryClientState.Instance;
+                    if (state == null) return;
+                    state.RequestSplit(splitEntry.slotIndex, amount);
+                    _onResult?.Invoke(CnActionResult.Ok("Отделено: " + amount + " шт."));
+                    _tip?.Hide();
+                });
+                row.AddToClassList("cn-bgp__row--split");
+            }
+
             // Карточка строки (cargo.js tooltip): предмет, количество, вес, курс обмена и честная причина отказа.
-            var card = CnTipCard.Make(entry.name, "×" + entry.quantity + " · " + entry.weight.ToString("0.0") + " кг");
+            var card = CnTipCard.Make(entry.name, "×" + entry.quantity + " · " + entry.weight.ToString("0.0") + " кг", entry.icon);
             if (!string.IsNullOrEmpty(entry.typeLabel)) card.Row("тип", entry.typeLabel);
             if (entry.dangerous) card.Row("свойство", "опасный ⚠");
             if (entry.fragile) card.Row("свойство", "хрупкий ❄");
             card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
+            if (canSplit) card.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
             card.Foot(available
                 ? "потяните за ≡ в зону приёма или нажмите действие справа"
                 : (!entry.allowed ? _actions.Zone.label : entry.packs <= 0 ? "нет полной упаковки по курсу" : "нет корабля для переноса"),
@@ -490,6 +526,22 @@ namespace ProjectCCloudyNavigator.UI
             row.RegisterCallback<PointerLeaveEvent>(_ => _hover?.Clear());
 
             return row;
+        }
+
+        /// <summary>T-INV-ICON01: пустой бокс-заглушка, если иконки нет (без «битых» картинок).</summary>
+        private static void SetIcon(VisualElement icon, Sprite sprite)
+        {
+            if (icon == null) return;
+            if (sprite != null)
+            {
+                icon.style.backgroundImage = new StyleBackground(sprite);
+                icon.RemoveFromClassList("is-empty");
+            }
+            else
+            {
+                icon.style.backgroundImage = new StyleBackground(StyleKeyword.Null);
+                icon.AddToClassList("is-empty");
+            }
         }
 
         private string BuildTooltip(Entry entry, bool available)

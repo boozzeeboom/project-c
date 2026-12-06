@@ -268,6 +268,8 @@ namespace ProjectCCloudyNavigator.UI
         {
             string flags = (row.dangerous ? " ⚠" : string.Empty) + (row.fragile ? " ❄" : string.Empty);
             var line = CnStyle.Row("cn-sh__crow");
+            // T-INV-ICON01: иконка груза.
+            line.Add(CargoIcon(row.icon));
             line.Add(CnStyle.Label("×" + row.quantity, "cn-sh__cq"));
             line.Add(CnStyle.Label(row.displayName + flags, "cn-sh__cn"));
             line.Add(CnStyle.Label("(" + (row.quantity * row.unitWeight).ToString("0") + " кг)", "cn-sh__cw"));
@@ -277,7 +279,7 @@ namespace ProjectCCloudyNavigator.UI
 
             // Карточка строки груза: предмет, вес и курс переноса — всё настоящее, без «кг в слотах».
             var tips = CnTipCard.Make(row.displayName, "×" + row.quantity + " · " +
-                (row.quantity * row.unitWeight).ToString("0") + " кг");
+                (row.quantity * row.unitWeight).ToString("0") + " кг", row.icon);
             if (row.dangerous) tips.Row("свойство", "опасный ⚠");
             if (row.fragile) tips.Row("свойство", "хрупкий ❄");
             tips.Row("в багаж", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
@@ -298,6 +300,31 @@ namespace ProjectCCloudyNavigator.UI
             if (zoneAllowed && packs > 0) line.AddManipulator(new CnPortDrag(_root, _bagPort, name, _ => Transfer(), Transfer));
             else line.RegisterCallback<ClickEvent>(_ => Transfer());
             return line;
+        }
+
+        // ------------------------------------------------------------------ иконки (T-INV-ICON01)
+
+        private static VisualElement BagIcon(Sprite sprite)
+        {
+            var icon = CnStyle.Deco("cn-tile__icon");
+            SetIconSprite(icon, sprite);
+            return icon;
+        }
+
+        private static VisualElement CargoIcon(Sprite sprite)
+        {
+            var icon = CnStyle.Deco("cn-sh__cico");
+            SetIconSprite(icon, sprite);
+            return icon;
+        }
+
+        private static void SetIconSprite(VisualElement icon, Sprite sprite)
+        {
+            if (icon == null) return;
+            if (sprite != null)
+                icon.style.backgroundImage = new StyleBackground(sprite);
+            else
+                icon.AddToClassList("is-empty");
         }
 
         // ------------------------------------------------------------------ багаж
@@ -354,13 +381,14 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         private VisualElement BagTile(CnBagItem item, ulong shipNetId, bool zoneAllowed, bool lineFirst, bool firstLine)
-        {
-            var tile = CnStyle.Box("cn-tile");
+        {            var tile = CnStyle.Box("cn-tile");
             if (lineFirst) tile.AddToClassList("is-line-first");
             if (firstLine) tile.AddToClassList("is-first-line");
             CnStyle.Fill(tile, CnStyle.VeilSoft, 0.85f);
 
             string name = string.IsNullOrEmpty(item.itemName) ? "#" + item.itemId : item.itemName;
+            // T-INV-ICON01: иконка предмета в плитке багажа.
+            tile.Add(BagIcon(item.icon));
             tile.Add(CnStyle.Label(name, "cn-tile__name"));
             tile.Add(CnStyle.Label("×" + item.quantity, "cn-tile__q"));
 
@@ -368,11 +396,31 @@ namespace ProjectCCloudyNavigator.UI
             string rate = _actions.StoreRateLabel(item.itemId);
 
             // Карточка плитки (bag.js tooltip.hover): имя, количество, вес и курс — реальные значения снапшота.
-            var tips = CnTipCard.Make(name, "×" + item.quantity + " · " + (item.quantity * item.weightKg).ToString("0.0") + " кг");
+            var tips = CnTipCard.Make(name, "×" + item.quantity + " · " + (item.quantity * item.weightKg).ToString("0.0") + " кг", item.icon);
             tips.Row("в трюм", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
+            bool canSplit = item.quantity > 1 && item.maxStack > 1 && item.slotIndex >= 0;
+            if (canSplit) tips.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
             bool canStore = zoneAllowed && shipNetId != 0 && packs > 0;
             tips.Foot(canStore ? "Потяните на корабль или нажмите: одна упаковка" : !zoneAllowed ? "Подойдите к обменнику" : "Нет корабля или полной упаковки", canStore ? (byte)0 : (byte)1);
             _tip?.Hover(tile, () => tips);
+
+            // T-INV-STACK01: Shift+ЛКМ — разделить пополам, Ctrl+ЛКМ — отделить 1 шт.
+            if (canSplit)
+            {
+                var splitItem = item;
+                tile.RegisterCallback<MouseDownEvent>(evt =>
+                {
+                    if (evt.button != 0) return;
+                    if (!evt.shiftKey && !evt.ctrlKey && !evt.commandKey) return;
+                    evt.StopPropagation();
+                    int amount = evt.shiftKey ? Mathf.Max(1, splitItem.quantity / 2) : 1;
+                    var state = ProjectC.Items.Client.InventoryClientState.Instance;
+                    if (state == null) return;
+                    state.RequestSplit(splitItem.slotIndex, amount);
+                    _onResult?.Invoke(CnActionResult.Ok("Отделено: " + amount + " шт."));
+                    _tip?.Hide();
+                });
+            }
 
             string hoverName = name;
             tile.RegisterCallback<PointerEnterEvent>(_ => _hover?.SetItem(hoverName));

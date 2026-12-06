@@ -36,6 +36,7 @@ namespace ProjectC.UI.Client
         private static Dictionary<int, ItemData> _itemsById;
         private static Dictionary<string, ItemData> _itemsByName;
         private static Dictionary<ItemType, Sprite> _fallbackByType;
+        private static bool _resourcesScanned;
         private static Dictionary<string, SkillNodeConfig> _skillsById;
         private static Dictionary<string, RecipeData> _recipesById;
         private static Dictionary<string, FactionDefinition> _factionsById;
@@ -49,6 +50,7 @@ namespace ProjectC.UI.Client
             _itemsById = null;
             _itemsByName = null;
             _fallbackByType = null;
+            _resourcesScanned = false;
             _skillsById = null;
             _recipesById = null;
             _factionsById = null;
@@ -97,6 +99,15 @@ namespace ProjectC.UI.Client
             EnsureItemIndexes();
             if (_itemsByName != null && _itemsByName.TryGetValue(itemName, out var def))
                 return def;
+
+            // T-INV-ICON01: редкий путь — экипировка/модули вне ItemRegistry.
+            // Ресурсы сканируются только по промаху (не на каждый первый вызов).
+            if (!_resourcesScanned)
+            {
+                ScanResourcesForItems();
+                if (_itemsByName != null && _itemsByName.TryGetValue(itemName, out def))
+                    return def;
+            }
             return null;
         }
 
@@ -224,11 +235,7 @@ namespace ProjectC.UI.Client
                 }
             }
 
-            // 2) Resources-скан (экипировка/модули регистрируются в runtime-базе отдельно).
-            CacheAll(Resources.LoadAll<ItemData>(ITEMS_RESOURCES_PATH));
-            CacheAll(Resources.LoadAll<ItemData>(EQUIPMENT_RESOURCES_PATH));
-
-            // 3) Fallback-иконки по типу (первый предмет категории с иконкой).
+            // 2) Fallback-иконки по типу (первый предмет категории с иконкой).
             foreach (var kvp in _itemsById)
             {
                 var def = kvp.Value;
@@ -236,6 +243,19 @@ namespace ProjectC.UI.Client
                 if (!_fallbackByType.ContainsKey(def.itemType))
                     _fallbackByType[def.itemType] = def.icon;
             }
+        }
+
+        /// <summary>
+        /// T-INV-ICON01: полный скан Resources для предметов вне ItemRegistry
+        /// (экипировка/модули, которые регистрируются в runtime-базе отдельно).
+        /// Вызывается только при промахе поиска по имени — первый показ окна не платит за него.
+        /// </summary>
+        private static void ScanResourcesForItems()
+        {
+            if (_resourcesScanned) return;
+            _resourcesScanned = true;
+            CacheAll(Resources.LoadAll<ItemData>(ITEMS_RESOURCES_PATH));
+            CacheAll(Resources.LoadAll<ItemData>(EQUIPMENT_RESOURCES_PATH));
         }
 
         private static void CacheAll(ItemData[] items)

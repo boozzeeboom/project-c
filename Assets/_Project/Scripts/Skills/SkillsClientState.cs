@@ -32,6 +32,9 @@ namespace ProjectC.Skills
         // T-KNOWLEDGE-V2: known (not learned) skill IDs
         public HashSet<string> KnownSkillIds { get; private set; } = new HashSet<string>();
 
+        /// <summary>T-SOC-50: версия набора изученных навыков для кэша социальных бонусов.</summary>
+        public int Version { get; private set; }
+
         // R4: client-side skill config cache (избегает Resources.LoadAll на каждый клик)
         private readonly Dictionary<string, SkillNodeConfig> _skillConfigCache = new Dictionary<string, SkillNodeConfig>();
 
@@ -86,6 +89,19 @@ namespace ProjectC.Skills
             return _skillConfigCache.TryGetValue(skillId, out config);
         }
 
+        /// <summary>T-SOC-50: собрать конфиги изученных навыков из локального кэша.</summary>
+        public void CollectLearnedSkillConfigs(List<SkillNodeConfig> buffer)
+        {
+            if (buffer == null) return;
+            buffer.Clear();
+            if (CurrentSkills.Count == 0) return;
+            foreach (var skillId in CurrentSkills)
+            {
+                if (_skillConfigCache.TryGetValue(skillId, out var cfg) && cfg != null)
+                    buffer.Add(cfg);
+            }
+        }
+
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
@@ -103,6 +119,8 @@ namespace ProjectC.Skills
             KnownSkillIds = snapshot.knownSkillIds != null
                 ? new HashSet<string>(snapshot.knownSkillIds)
                 : new HashSet<string>();
+
+            Version++;
 
             OnSkillsUpdated?.Invoke(CurrentSkills);
 
@@ -139,6 +157,7 @@ namespace ProjectC.Skills
         {
             CurrentSkills.Clear();
             KnownSkillIds.Clear();
+            Version++;
         }
     }
 }

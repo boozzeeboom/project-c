@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 188ed7efe3240db48aa86497fe5c1cbb, type: 3}
+  m_Name: Skill_SocialPilot3
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Skills.SkillNodeConfig
+  skillId: social_pilot_3
+  displayName: "\u041F\u0438\u043B\u043E\u0442\u0430\u0436 III"
+  description: "\u041C\u0430\u0441\u0442\u0435\u0440 \u0432\u044B\u0441\u0448\u0435\u0433\u043E
+    \u043F\u0438\u043B\u043E\u0442\u0430\u0436\u0430: \u043C\u0430\u043A\u0441\u0438\u043C\u0443\u043C
+    \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438 \u0431\u0435\u0437 \u043F\u043E\u0442\u0435\u0440\u0438
+    \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F."
+  icon: {fileID: 21300000, guid: f81c3d68526969a4b9978754cedf80da, type: 3}
+  category: 0
+  discipline: 0
+  subtype: 0
+  requiredWeaponMask: 0
+  prerequisites:
+  - {fileID: 11400000, guid: a891d66d3f07ca545b18693fcac35286, type: 2}
+  effects:
+  - type: 2
+    statType: 0
+    floatValue: 0.03
+    multiplier: 0
+    stringParam: ship_speed
+  knowledgeUnlockType: 0
+  knowledgeUnlockId: 
+  knowledgeUnlockDescription: "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F
+    \u043F\u043E\u0441\u043B\u0435 \u0438\u0437\u0443\u0447\u0435\u043D\u0438\u044F:
+    \u041F\u0438\u043B\u043E\u0442\u0430\u0436 II."
+  _learnXpCost: 230
+  _requiredStrengthTier: 0
+  _requiredDexterityTier: 0
+  _requiredIntelligenceTier: 4
+  socialLine: piloting
+  socialGrade: 4
+  treeX: 320
+  treeY: 30
+  _allowSelfDamage: 0
+  isActive: 0
+  cooldownSeconds: 0.5
+  attackClip: {fileID: 0}
+  attackClipSpeed: 1
+  aoeFormula: 0
+  aoeSize: 0
+  aoeConeAngleDeg: 60
+  aoeWidth: 0
+  debugVisualizeAoe: 0
+  debugVisualizeDuration: 0.6
+  throwRange: 25
+  throwScatter: 3
+  throwCount: 1
+  rangedMaxRange: 30
+  rangedHitChance: 70
+  castVfxPrefab: {fileID: 0}
+  castSpawnPoint: 0
+  castVfxDuration: 0.3
+  castVfxDelay: 0
+  projectileVfxPrefab: {fileID: 0}
+  projectileSpeed: 30
+  projectileArcHeight: 0
+  projectileTrailMaterial: {fileID: 0}
+  impactVfxPrefab: {fileID: 0}
+  impactScaleByDamage: 0
+  impactColorByDamageType: 1
+  impactVfxDuration: 0.5
+  twoDVfxAnimation: {fileID: 0}
+  twoDFps: 12

@@ -158,6 +158,14 @@ namespace ProjectC.Skills
         [Tooltip("Minimum Intelligence tier. 0 = no requirement.")]
         [SerializeField, Min(0)] private int _requiredIntelligenceTier = 0;
 
+        [Header("Social Skill Tree (T-SOC-50)")]
+        [Tooltip("Линия социальной ветки: rhetoric / commerce / contacts / scholarship / cartography / " +
+                 "piloting / comms / crafting / mining / companions / survival. Пусто у боевых навыков.")]
+        public string socialLine = "";
+
+        [Tooltip("Грейд внутри линии (1..5). 0 = не социальный навык.")]
+        [Range(0, 5)] public int socialGrade = 0;
+
         [Header("UI Layout (for skill tree visualization)")]
         [Tooltip("Position X в skill tree layout (pixels, для будущего Painter2D view в T-P19).")]
         public int treeX;

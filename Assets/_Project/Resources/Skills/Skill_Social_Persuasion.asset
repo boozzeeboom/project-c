@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Skills.SkillNodeConfig
   skillId: social_persuasion
   displayName: "\u0423\u0431\u0435\u0436\u0434\u0435\u043D\u0438\u0435"
-  description: Tactical bonus
+  description: "\u0412\u044B \u0443\u043C\u0435\u0435\u0442\u0435 \u0441\u043A\u043B\u043E\u043D\u044F\u0442\u044C
+    \u0441\u043E\u0431\u0435\u0441\u0435\u0434\u043D\u0438\u043A\u0430 \u043A \u0441\u0432\u043E\u0435\u0439
+    \u0442\u043E\u0447\u043A\u0435 \u0437\u0440\u0435\u043D\u0438\u044F: \u0434\u0438\u0430\u043B\u043E\u0433\u0438,
+    \u0441\u043A\u0438\u0434\u043A\u0430 \u043F\u0440\u0438 \u043F\u043E\u043A\u0443\u043F\u043A\u0435,
+    \u0440\u043E\u0441\u0442 \u043E\u0442\u043D\u043E\u0448\u0435\u043D\u0438\u044F."
   icon: {fileID: 21300000, guid: f81c3d68526969a4b9978754cedf80da, type: 3}
   category: 0
   discipline: 0
@@ -25,18 +29,32 @@ MonoBehaviour:
   effects:
   - type: 2
     statType: 0
-    floatValue: 0
+    floatValue: 0.25
     multiplier: 0
-    stringParam: dialog_xp_10pct
+    stringParam: social_dialog_xp
+  - type: 2
+    statType: 0
+    floatValue: 0.02
+    multiplier: 0
+    stringParam: trade_buy_discount
+  - type: 2
+    statType: 0
+    floatValue: 0.25
+    multiplier: 0
+    stringParam: trade_rep_gain
   knowledgeUnlockType: 0
   knowledgeUnlockId: 
-  knowledgeUnlockDescription: 
+  knowledgeUnlockDescription: "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F
+    \u043F\u043E\u0441\u043B\u0435 \u0438\u0437\u0443\u0447\u0435\u043D\u0438\u044F:
+    \u0411\u0430\u0437\u043E\u0432\u044B\u0439 \u0440\u0430\u0437\u0433\u043E\u0432\u043E\u0440."
   _learnXpCost: 100
   _requiredStrengthTier: 0
   _requiredDexterityTier: 0
   _requiredIntelligenceTier: 2
-  treeX: 200
-  treeY: 300
+  socialLine: rhetoric
+  socialGrade: 2
+  treeX: 0
+  treeY: 15
   _allowSelfDamage: 0
   isActive: 0
   cooldownSeconds: 0.5

@@ -37,6 +37,11 @@ namespace ProjectC.Skills
         // T-KNOWLEDGE-V2: known (but not learned) skill IDs per player
         private Dictionary<ulong, HashSet<string>> _knownPerPlayer = new Dictionary<ulong, HashSet<string>>();
 
+        // T-SOC-50: версия набора изученных навыков. Социальные подсистемы кэшируют
+        // профиль бонусов и пересобирают его только при изменении этого числа.
+        private int _learnVersion;
+        public int LearnVersion => _learnVersion;
+
         public SkillsWorld()
         {
             if (Instance != null)
@@ -46,13 +51,19 @@ namespace ProjectC.Skills
             Instance = this;
         }
 
-        public static void Reset() => Instance = null;
+        public static void Reset()
+        {
+            Instance = null;
+            SocialSkillService.ResetCaches();
+        }
 
         // === Skills registry ===
 
         public void LoadAllSkills(SkillsConfig config)
         {
             _skillsById.Clear();
+            SocialSkillService.ResetCaches();
+            _learnVersion++;
             if (config == null)
             {
                 Debug.LogWarning("[SkillsWorld] SkillsConfig is null — no skills loaded");
@@ -98,6 +109,20 @@ namespace ProjectC.Skills
                 _learnedPerPlayer[clientId] = learned;
             }
             return learned;
+        }
+
+        /// <summary>T-SOC-50: собрать конфиги всех изученных навыков игрока (без аллокаций).</summary>
+        public void CollectLearnedSkillConfigs(ulong clientId, List<SkillNodeConfig> buffer)
+        {
+            if (buffer == null) return;
+            buffer.Clear();
+            var learned = GetLearnedSkillIds(clientId);
+            if (learned.Count == 0) return;
+            foreach (var skillId in learned)
+            {
+                if (_skillsById.TryGetValue(skillId, out var cfg) && cfg != null)
+                    buffer.Add(cfg);
+            }
         }
 
         // === T-KNOWLEDGE-V2: Known skills (knowledge, not learned) ===
@@ -176,10 +201,12 @@ namespace ProjectC.Skills
             if (config == null) return;
             if (config.defaultSkills == null || config.defaultSkills.Length == 0) return;
             var learned = GetLearnedSkillIds(clientId);
+            bool changed = false;
             foreach (var skill in config.defaultSkills)
             {
-                if (skill != null) learned.Add(skill.skillId);
+                if (skill != null && learned.Add(skill.skillId)) changed = true;
             }
+            if (changed) _learnVersion++;
         }
 
         // === TryLearnSkill (5-step per roadmap §3.3) ===
@@ -266,6 +293,7 @@ namespace ProjectC.Skills
 
             // All checks passed
             learned.Add(skillId);
+            _learnVersion++;
             Debug.Log($"[SkillsWorld] Player {clientId} learned skill '{skill.displayName ?? skillId}' (XP cost: {skill.LearnXpCost})");
 
             // T-KNOWLEDGE-V2: auto-unlock knowledge of skills with LearnFirst prerequisite = this skill
@@ -291,6 +319,7 @@ namespace ProjectC.Skills
                 return false;
             }
             learned.Remove(skillId);
+            _learnVersion++;
             // Q3.4: XP НЕ возвращается (user decision: "без денежных потерь", но XP — не деньги)
             Debug.Log($"[SkillsWorld] Player {clientId} forgot skill '{skill.displayName ?? skillId}' (XP not refunded)");
             return true;
@@ -330,6 +359,7 @@ namespace ProjectC.Skills
             {
                 Debug.Log($"[SkillsWorld.LoadPlayer] client={clientId} data.skills.learnedSkillIds is null");
             }
+            _learnVersion++;
 
             // T-KNOWLEDGE-V2: restore known skill IDs (null = backward compat: empty set)
             var known = GetKnownSkillIds(clientId);
@@ -346,6 +376,7 @@ namespace ProjectC.Skills
         {
             _learnedPerPlayer.Remove(clientId);
             _knownPerPlayer.Remove(clientId);
+            _learnVersion++;
         }
 
         /// <summary>

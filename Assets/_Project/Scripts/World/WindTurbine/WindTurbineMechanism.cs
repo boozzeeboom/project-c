@@ -103,15 +103,27 @@ namespace ProjectC.World.WindTurbine
             {
                 _rotorBaseRotation = _rotor.rotor.localRotation;
                 _rotorAxis = ResolveRotorAxis(_rotor.rotor, _rotor.axis);
-                _rotorAngle = _rotor.phase * 360f;
+                _rotorAngle = ResolvePhase(_rotor.rotor, _rotor.phase) * 360f;
             }
 
             if (_anemometer != null && _anemometer.spinner != null)
             {
                 _anemoBaseRotation = _anemometer.spinner.localRotation;
                 _anemoAxis = Axis(_anemometer.axis);
-                _anemoAngle = _anemometer.phase * 360f;
+                _anemoAngle = ResolvePhase(_anemometer.spinner, _anemometer.phase) * 360f;
             }
+        }
+
+        /// <summary>
+        /// Явная фаза из инспектора важнее. Если она 0, фаза выводится из позиции
+        /// инстанса: ряд мельниц не должен крутиться синхронно.
+        /// </summary>
+        private static float ResolvePhase(Transform part, float configured)
+        {
+            if (configured > 0.0001f) return configured;
+            if (part == null) return 0f;
+            Vector3 p = part.position;
+            return Mathf.Repeat(Mathf.Abs(p.x * 0.173f + p.z * 0.311f + p.y * 0.071f), 1f);
         }
 
         private void Update()

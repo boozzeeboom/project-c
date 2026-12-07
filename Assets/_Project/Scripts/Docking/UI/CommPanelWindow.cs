@@ -21,6 +21,7 @@ using ProjectC.Localization;
 using ProjectC.Quests.UI;       // DialogWindow
 using ProjectC.UI;              // GameplayUiFont
 using ProjectC.World;           // WorldNorth
+using ProjectC.World.CommTowers; // T-COMMT10: реестр башен связи
 
 namespace ProjectC.Docking.UI
 {
@@ -78,6 +79,13 @@ namespace ProjectC.Docking.UI
         private string _lastRadioStatusText = "";
         private float _lastRadioStatusUntil;
         private string _activeHailedCaptainId = "";
+
+        // T-COMMT10: башни связи в зоне (T — рация, диалог с башней)
+        private readonly List<CommTowerInstance> _nearbyTowers =
+            new List<CommTowerInstance>(16);
+        private const int MaxTowerCards = 6;
+        private int _towerStatusIndex;
+        private string _towerStatusTowerId = "";
 
         private bool _built = false;
         private bool _subscribed = false;
@@ -335,6 +343,8 @@ private void OnDestroy()
                     }
                     else
                     {
+                        // T-COMMT10: закрытие рации обрывает канал с башней.
+                        CommTowerComms.HangUp();
                         var nm = Unity.Netcode.NetworkManager.Singleton;
                         bool dialogOpen = DialogWindow.Instance != null && DialogWindow.Instance.IsOpen;
                         if (nm != null && nm.IsListening && !dialogOpen)
@@ -787,6 +797,9 @@ private void OnDestroy()
 
             _pilotsListContainer.Clear();
 
+            // T-COMMT10: башни связи идут первыми — это наземные ориентиры.
+            BuildTowerSection(localPlayer);
+
             if (_scannedContacts.Count == 0)
             {
                 string emptyText = FormatLoc("ui.comm.empty_contacts",
@@ -820,6 +833,264 @@ private void OnDestroy()
                 var contact = _scannedContacts[i];
                 _pilotsListContainer.Add(BuildContactCard(contact, dialogOpen));
             }
+        }
+
+        // ====================================================
+        // T-COMMT10: БАШНИ СВЯЗИ (канал III)
+        // ====================================================
+
+        private void BuildTowerSection(NetworkPlayer localPlayer)
+        {
+            var header = new Label(Loc.Get("ui.comm.towers_header", "БАШНИ СВЯЗИ"));
+            header.AddToClassList("comm-contact-ship-name");
+            header.style.marginTop = 6f;
+            GameplayUiFont.Apply(header);
+            _pilotsListContainer.Add(header);
+
+            var localShip = localPlayer != null && localPlayer.IsInShip
+                ? localPlayer.CurrentShip
+                : null;
+            if (localShip == null)
+            {
+                var footHint = new Label(Loc.Get("ui.comm.towers_ship_only",
+                    "Связь с башнями доступна из кресла пилота."));
+                footHint.AddToClassList("comm-empty-contacts");
+                GameplayUiFont.Apply(footHint);
+                _pilotsListContainer.Add(footHint);
+                return;
+            }
+
+            Vector3 shipPos = localShip.transform.position;
+            var active = CommTowerComms.Active;
+            if (active != null)
+            {
+                _pilotsListContainer.Add(BuildActiveTowerCard(active, localPlayer, shipPos));
+                return;
+            }
+
+            CommTowerRegistry.CollectInZone(shipPos, _nearbyTowers);
+            if (_nearbyTowers.Count == 0)
+            {
+                var nearest = CommTowerRegistry.FindNearest(shipPos, out float nearestDistance);
+                string hintText = nearest != null
+                    ? FormatLoc("ui.comm.towers_none_in_zone",
+                        "В зоне связи башен нет. Ближайшая — «{0}», {1} (вне зоны).",
+                        nearest.Callsign, CommTowerComms.FormatDistance(nearestDistance))
+                    : Loc.Get("ui.comm.towers_none", "В этом секторе башни связи не обнаружены.");
+                var hint = new Label(hintText);
+                hint.AddToClassList("comm-empty-contacts");
+                GameplayUiFont.Apply(hint);
+                _pilotsListContainer.Add(hint);
+                return;
+            }
+
+            int shown = Mathf.Min(_nearbyTowers.Count, MaxTowerCards);
+            for (int i = 0; i < shown; i++)
+                _pilotsListContainer.Add(BuildTowerCard(_nearbyTowers[i], shipPos));
+
+            if (_nearbyTowers.Count > shown)
+            {
+                var more = new Label(FormatLoc("ui.comm.towers_more",
+                    "…и ещё {0} башен в зоне связи.", _nearbyTowers.Count - shown));
+                more.AddToClassList("comm-empty-contacts");
+                GameplayUiFont.Apply(more);
+                _pilotsListContainer.Add(more);
+            }
+        }
+
+        private VisualElement BuildTowerCard(CommTowerInstance tower, Vector3 shipPos)
+        {
+            float distance = tower.DistanceTo(shipPos);
+            float signal = CommTowerComms.SignalQuality01(tower, shipPos);
+
+            var card = new VisualElement();
+            card.AddToClassList("comm-contact-card");
+
+            var topRow = new VisualElement();
+            topRow.AddToClassList("comm-contact-row-top");
+            var nameLbl = new Label($"«{tower.Callsign}»  {tower.Frequency}");
+            nameLbl.AddToClassList("comm-contact-ship-name");
+            GameplayUiFont.Apply(nameLbl);
+            var signalLbl = new Label(ShipRadioScanner.FormatSignalBars(signal));
+            signalLbl.AddToClassList("comm-contact-signal");
+            GameplayUiFont.Apply(signalLbl);
+            topRow.Add(nameLbl);
+            topRow.Add(signalLbl);
+            card.Add(topRow);
+
+            var bottomRow = new VisualElement();
+            bottomRow.AddToClassList("comm-contact-row-bottom");
+            var bearingLbl = new Label(FormatBearing(tower, shipPos, distance));
+            bearingLbl.AddToClassList("comm-contact-bearing");
+            GameplayUiFont.Apply(bearingLbl);
+
+            var hailBtn = new Button(() => ContactTower(tower))
+            {
+                text = Loc.Get("ui.comm.btn.hail_tower", "Связаться")
+            };
+            hailBtn.AddToClassList("comm-hail-btn");
+            GameplayUiFont.Apply(hailBtn);
+
+            bottomRow.Add(bearingLbl);
+            bottomRow.Add(hailBtn);
+            card.Add(bottomRow);
+            return card;
+        }
+
+        private VisualElement BuildActiveTowerCard(CommTowerInstance tower,
+            NetworkPlayer localPlayer, Vector3 shipPos)
+        {
+            float distance = tower.DistanceTo(shipPos);
+            float signal = CommTowerComms.SignalQuality01(tower, shipPos);
+            if (_towerStatusTowerId != tower.TowerId)
+            {
+                _towerStatusTowerId = tower.TowerId;
+                _towerStatusIndex = 0;
+            }
+
+            var card = new VisualElement();
+            card.AddToClassList("comm-contact-card");
+            card.AddToClassList("comm-contact-card-active");
+
+            var topRow = new VisualElement();
+            topRow.AddToClassList("comm-contact-row-top");
+            var nameLbl = new Label(FormatLoc("ui.comm.towers_on_channel",
+                "● НА СВЯЗИ: «{0}»  {1}", tower.Callsign, tower.Frequency));
+            nameLbl.AddToClassList("comm-contact-ship-name");
+            GameplayUiFont.Apply(nameLbl);
+            var signalLbl = new Label(ShipRadioScanner.FormatSignalBars(signal));
+            signalLbl.AddToClassList("comm-contact-signal");
+            GameplayUiFont.Apply(signalLbl);
+            topRow.Add(nameLbl);
+            topRow.Add(signalLbl);
+            card.Add(topRow);
+
+            if (!string.IsNullOrEmpty(tower.OperatorName))
+            {
+                var operatorLbl = new Label(FormatLoc("ui.comm.towers_operator",
+                    "Оператор: {0}", tower.OperatorName));
+                operatorLbl.AddToClassList("comm-contact-captain");
+                GameplayUiFont.Apply(operatorLbl);
+                card.Add(operatorLbl);
+            }
+
+            if (!string.IsNullOrEmpty(tower.Greeting))
+            {
+                var greetingLbl = new Label(tower.Greeting);
+                greetingLbl.AddToClassList("comm-contact-bearing");
+                greetingLbl.style.whiteSpace = WhiteSpace.Normal;
+                greetingLbl.style.marginTop = 4f;
+                GameplayUiFont.Apply(greetingLbl);
+                card.Add(greetingLbl);
+            }
+
+            var statusLines = tower.StatusLines;
+            if (statusLines != null && statusLines.Length > 0)
+            {
+                int index = Mathf.Clamp(_towerStatusIndex, 0, statusLines.Length - 1);
+                var statusLbl = new Label("▸ " + statusLines[index]);
+                statusLbl.AddToClassList("comm-contact-bearing");
+                statusLbl.style.whiteSpace = WhiteSpace.Normal;
+                GameplayUiFont.Apply(statusLbl);
+                card.Add(statusLbl);
+            }
+
+            var telemetryLbl = new Label(FormatBearing(tower, shipPos, distance));
+            telemetryLbl.AddToClassList("comm-contact-bearing");
+            GameplayUiFont.Apply(telemetryLbl);
+            card.Add(telemetryLbl);
+
+            var actions = new VisualElement();
+            actions.style.flexDirection = FlexDirection.Row;
+            actions.style.flexWrap = Wrap.Wrap;
+
+            var summaryBtn = new Button(() =>
+            {
+                if (tower.StatusLines != null && tower.StatusLines.Length > 0)
+                    _towerStatusIndex = (_towerStatusIndex + 1) % tower.StatusLines.Length;
+                RefreshPilotScanner(forceRebuild: true);
+            })
+            {
+                text = Loc.Get("ui.comm.btn.tower_summary", "Сводка")
+            };
+            summaryBtn.AddToClassList("comm-hail-btn");
+            GameplayUiFont.Apply(summaryBtn);
+            actions.Add(summaryBtn);
+
+            if (tower.HasNpcDialogue)
+            {
+                var dialogBtn = new Button(() => OpenTowerDialogue(tower, localPlayer))
+                {
+                    text = Loc.Get("ui.comm.btn.tower_dialog", "Разговор")
+                };
+                dialogBtn.AddToClassList("comm-hail-btn");
+                GameplayUiFont.Apply(dialogBtn);
+                actions.Add(dialogBtn);
+            }
+
+            var travelBtn = new Button(() => TravelToTower(tower))
+            {
+                text = Loc.Get("ui.comm.btn.tower_travel", "Переход")
+            };
+            travelBtn.AddToClassList("comm-hail-btn");
+            GameplayUiFont.Apply(travelBtn);
+            actions.Add(travelBtn);
+
+            var hangUpBtn = new Button(() =>
+            {
+                CommTowerComms.HangUp();
+                RefreshPilotScanner(forceRebuild: true);
+            })
+            {
+                text = Loc.Get("ui.comm.btn.tower_hangup", "Отбой")
+            };
+            hangUpBtn.AddToClassList("comm-hail-btn");
+            GameplayUiFont.Apply(hangUpBtn);
+            actions.Add(hangUpBtn);
+
+            card.Add(actions);
+            return card;
+        }
+
+        private static string FormatBearing(CommTowerInstance tower, Vector3 shipPos, float distance)
+        {
+            Vector3 dir = tower.WorldPosition - shipPos;
+            dir.y = 0f;
+            float bearing = dir.sqrMagnitude > 0.01f
+                ? WorldNorth.GetHeadingDegrees(dir)
+                : 0f;
+            string cardinal = WorldNorth.GetCardinalLabel(bearing);
+            return FormatLoc("ui.comm.towers_bearing", "{0} • {1}° {2}",
+                CommTowerComms.FormatDistance(distance), bearing, cardinal);
+        }
+
+        private void ContactTower(CommTowerInstance tower)
+        {
+            if (tower == null) return;
+            CommTowerComms.Contact(tower);
+            SetRadioStatusMessage(FormatLoc("ui.comm.status.tower_hailing",
+                "Вызов башни «{0}»...", tower.Callsign), 4f);
+            RefreshPilotScanner(forceRebuild: true);
+        }
+
+        private void OpenTowerDialogue(CommTowerInstance tower, NetworkPlayer localPlayer)
+        {
+            if (tower == null || !tower.HasNpcDialogue) return;
+            if (localPlayer == null) return;
+            localPlayer.RequestTalkToNpc(tower.NpcDialogueId, null);
+            SetRadioStatusMessage(FormatLoc("ui.comm.status.tower_dialog",
+                "Башня «{0}» переводит на оператора.", tower.Callsign), 4f);
+        }
+
+        private void TravelToTower(CommTowerInstance tower)
+        {
+            if (!CommTowerComms.TryTravel(tower, out string error))
+            {
+                SetRadioStatusMessage(error, 4f);
+                return;
+            }
+            SetRadioStatusMessage(FormatLoc("ui.comm.status.tower_travel",
+                "Переход к башне «{0}» подтверждён.", tower.Callsign), 4f);
         }
 
         private VisualElement BuildContactCard(ShipRadioScanner.RadioContactInfo contact, bool dialogOpen)

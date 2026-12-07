@@ -29,6 +29,7 @@ namespace ProjectC.World.CommTowers
         private const string WorldRootName = "WorldRoot_0_0";
         private const string ContainerName = "RuntimeCommTowers";
         private const string ConfigResourcePath = "World/CommTowers/CommTowerWorldConfig";
+        private const string ContactsResourcePath = "World/CommTowers/CommTowerContacts";
 
         private struct SiteLocal
         {
@@ -46,6 +47,7 @@ namespace ProjectC.World.CommTowers
         public bool ScanFinished => _scanFinished;
 
         private CommTowerWorldConfig _config;
+        private CommTowerContactsConfig _contacts;
         private Terrain _terrain;
         private Transform _root;
 
@@ -117,12 +119,15 @@ namespace ProjectC.World.CommTowers
         {
             Instance = this;
             _config = Resources.Load<CommTowerWorldConfig>(ConfigResourcePath);
+            _contacts = Resources.Load<CommTowerContactsConfig>(ContactsResourcePath);
             _root = transform.parent;
             if (_config == null)
             {
                 _config = ScriptableObject.CreateInstance<CommTowerWorldConfig>();
                 _config.name = "CommTowerWorldConfig (defaults)";
             }
+            _config.EnsureVersion();
+            if (_contacts != null) _contacts.EnsureDefaults();
         }
 
         private void OnDestroy()
@@ -178,16 +183,17 @@ namespace ProjectC.World.CommTowers
             found.Sort((a, b) => b.prominence.CompareTo(a.prominence));
 
             _sites.Clear();
-            int limit = Mathf.Min(found.Count, _config.maxTowers);
-            for (int i = 0; i < limit; i++)
+            List<CommTowerSiteScanner.Site> selected =
+                CommTowerSiteScanner.SelectByElevationBands(found, _config.maxTowers);
+            for (int i = 0; i < selected.Count; i++)
             {
                 _sites.Add(new SiteLocal
                 {
-                    localPos = transform.InverseTransformPoint(found[i].worldPos),
-                    yaw = found[i].yaw,
-                    variant = found[i].variant,
-                    relief = found[i].relief,
-                    prominence = found[i].prominence,
+                    localPos = transform.InverseTransformPoint(selected[i].worldPos),
+                    yaw = selected[i].yaw,
+                    variant = selected[i].variant,
+                    relief = selected[i].relief,
+                    prominence = selected[i].prominence,
                 });
             }
             _scanFinished = true;
@@ -196,7 +202,8 @@ namespace ProjectC.World.CommTowers
                       $"пиков-кандидатов {stats.candidates}, площадок {found.Count}, " +
                       $"ставлю {_sites.Count} (уклон {stats.rejectedSlope}, занято " +
                       $"{stats.rejectedOccupied}, интервал {stats.rejectedSpacing}, шанс " +
-                      $"{stats.rejectedChance}).");
+                      $"{stats.rejectedChance}; " +
+                      CommTowerSiteScanner.DescribeElevation(selected) + ").");
 
             for (int i = 0; i < _sites.Count; i++)
             {
@@ -221,12 +228,31 @@ namespace ProjectC.World.CommTowers
             instance.transform.localRotation = Quaternion.Euler(0f, site.yaw, 0f);
 
             BuildFoundation(instance, prefabName, prefab, site.relief);
+            AttachContact(instance, index, variant);
 
             _instances.Add(instance);
             SpawnedCount++;
             if (_config.verbose)
                 Debug.Log($"[CommTowers] {instance.name} на {site.localPos}, " +
                           $"prominence {site.prominence:0} м, relief {site.relief:0.0} м.");
+        }
+
+        /// <summary>Позывной, частота и подвязки (NPC-диалог, переход) на инстанс.</summary>
+        private void AttachContact(GameObject instance, int index, int variant)
+        {
+            CommTowerContactEntry contact = _contacts != null ? _contacts.Get(variant) : null;
+            var tower = instance.AddComponent<CommTowerInstance>();
+            tower.Configure(
+                "CTW-" + (variant + 1).ToString("00") + "-" + index.ToString("000"),
+                variant,
+                contact != null ? contact.callsign : "CTW-" + (variant + 1).ToString("00"),
+                contact != null ? contact.frequency : "148.2 МГц",
+                contact != null ? contact.operatorName : "",
+                contact != null ? contact.greeting : "",
+                contact != null ? contact.statusLines : null,
+                contact != null ? contact.npcDialogueId : "",
+                contact != null ? contact.travelTargetId : "",
+                contact != null ? contact.rangeMeters : 7000f);
         }
 
         private GameObject LoadPrefab(string prefabName)

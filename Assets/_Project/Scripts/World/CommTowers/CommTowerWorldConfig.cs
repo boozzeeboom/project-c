@@ -12,7 +12,7 @@ namespace ProjectC.World.CommTowers
     public sealed class CommTowerWorldConfig : ScriptableObject
     {
         /// <summary>Версия дефолтов. Меняйте при правке значений ниже.</summary>
-        public const int CurrentConfigVersion = 1;
+        public const int CurrentConfigVersion = 2;
 
         [HideInInspector] public int configVersion;
 
@@ -21,23 +21,23 @@ namespace ProjectC.World.CommTowers
         public int seed = 20261207;
 
         [Tooltip("Шаг грубого скана террейна, м. Пик ищется по сетке этого шага.")]
-        [Range(300f, 1600f)] public float scanCellSize = 700f;
+        [Range(300f, 1600f)] public float scanCellSize = 500f;
 
         [Tooltip("Максимальное число башен в мире.")]
-        [Range(1, 40)] public int maxTowers = 24;
+        [Range(1, 160)] public int maxTowers = 80;
 
         [Tooltip("Минимальная дистанция между башнями, м.")]
-        [Min(1500f)] public float minSiteSpacing = 3200f;
+        [Min(600f)] public float minSiteSpacing = 1200f;
 
         [Tooltip("Шанс, что подходящий пик станет башней.")]
-        [Range(0.05f, 1f)] public float siteChance = 0.78f;
+        [Range(0.05f, 1f)] public float siteChance = 0.95f;
 
         [Header("Возвышенности")]
         [Tooltip("Ниже этой высоты (Y мира) башню не ставим.")]
-        public float minPeakY = 900f;
+        public float minPeakY = 350f;
 
         [Tooltip("Минимальное превышение пика над кольцом окружения, м.")]
-        [Min(20f)] public float minProminence = 80f;
+        [Min(20f)] public float minProminence = 60f;
 
         [Tooltip("Радиус локального максимума, в ячейках скана.")]
         [Range(1, 4)] public int peakWindow = 2;
@@ -74,5 +74,28 @@ namespace ProjectC.World.CommTowers
 
         [Tooltip("Логировать скан и постановку башен.")]
         public bool verbose;
+
+        /// <summary>
+        /// Переносит ассет на актуальные дефолты после правки раскладки.
+        /// Вызывается спавнером и editor-превью; в редакторе помечает ассет грязным.
+        /// </summary>
+        public void EnsureVersion()
+        {
+            if (configVersion == CurrentConfigVersion) return;
+            configVersion = CurrentConfigVersion;
+            scanCellSize = 500f;
+            maxTowers = 80;
+            minSiteSpacing = 1200f;
+            siteChance = 0.95f;
+            minPeakY = 350f;
+            minProminence = 60f;
+            peakWindow = 2;
+            prominenceRadiusCells = 3;
+            siteRadius = 34f;
+            maxSlope = 0.30f;
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(this);
+#endif
+        }
     }
 }

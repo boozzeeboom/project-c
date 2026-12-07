@@ -45,6 +45,7 @@ namespace ProjectC.UI.Chart
         private static readonly Color Ink = new Color(0.25f, 0.18f, 0.10f);
         private static readonly Color InkFaint = new Color(0.25f, 0.18f, 0.10f, 0.25f);
         private static readonly Color Accent = new Color(0.55f, 0.12f, 0.12f);
+        private static readonly Color TowerInk = new Color(0.62f, 0.28f, 0.08f, 0.95f);
 
         private bool _built;
         private VisualElement _overlay;
@@ -74,6 +75,11 @@ namespace ProjectC.UI.Chart
             new System.Collections.Generic.List<Label>();
         private const int MaxHouseLabels = 200;
 private const int MaxMarkLabels = 24;
+
+        // T-COMMT10: подписи башен связи в зоне
+        private readonly System.Collections.Generic.List<Label> _towerLabels =
+            new System.Collections.Generic.List<Label>();
+        private const int MaxTowerLabels = 12;
 
         // WORLD-MAP-PAN: свободный осмотр (иначе только слежение)
         private bool _follow = true;
@@ -280,6 +286,7 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             legend.Add(layersHdr);
 
             legend.Add(MakeLayerRow("● Порты", true, false));
+            legend.Add(MakeLayerRow("◆ Башни связи (в зоне)", true, false));
             var tracksRow = MakeLayerRow("— Треки", false, true);
             _tracksDot = tracksRow.childCount > 0 ? tracksRow[0] : null;
             _tracksLabel = tracksRow.childCount > 1 ? tracksRow[1] as Label : null;
@@ -486,6 +493,23 @@ ProjectC.World.ChartMarkManager.EnsureExists();
                 hl.style.display = DisplayStyle.None;
                 _canvas.Add(hl);
                 _houseLabels.Add(hl);
+            }
+
+            // T-COMMT10: башни связи в зоне (позывной)
+            for (int i = 0; i < MaxTowerLabels; i++)
+            {
+                var tl = new Label { text = "" };
+                tl.style.position = Position.Absolute;
+                tl.style.fontSize = 9;
+                tl.style.color = TowerInk;
+                tl.style.unityFontStyleAndWeight = FontStyle.Bold;
+                tl.style.backgroundColor = new Color(0.93f, 0.87f, 0.72f, 0.8f);
+                tl.style.paddingLeft = 2;
+                tl.style.paddingRight = 2;
+                tl.pickingMode = PickingMode.Ignore;
+                tl.style.display = DisplayStyle.None;
+                _canvas.Add(tl);
+                _towerLabels.Add(tl);
             }
 
             _built = true;
@@ -905,6 +929,61 @@ UpdateHouseLabels();
 
             // Подписи меток из пула (проекция каждый кадр, карта живая)
             UpdateMarkLabels();
+            UpdateTowerLabels();
+        }
+
+        // ==================== T-COMMT10: БАШНИ СВЯЗИ ====================
+
+        /// <summary>Позиция своего судна (в корабле) или персонажа — для зон связи.</summary>
+        private bool GetViewerXZ(out float wx, out float wz)
+        {
+            EnsureLocalPlayer();
+            if (_localPlayer != null)
+            {
+                Vector3 p = _localPlayer.IsInShip && _localPlayer.CurrentShip != null
+                    ? _localPlayer.CurrentShip.transform.position
+                    : _localPlayer.transform.position;
+                wx = p.x;
+                wz = p.z;
+                return true;
+            }
+            return GetOwnXZ(out wx, out wz);
+        }
+
+        /// <summary>
+        /// Отметки башен, в чью зону связи мы уже вошли. Появляются «сами» при
+        /// подлёте и исчезают после выхода из зоны — это не постоянные метки.
+        /// </summary>
+        private void UpdateTowerLabels()
+        {
+            if (_canvas == null || _towerLabels.Count == 0) return;
+            var rect = _canvas.contentRect;
+            float w = rect.width, h = rect.height;
+            if (w <= 1f || h <= 1f) return;
+            if (!GetCenter(out float cx, out float cz)) return;
+            if (!GetViewerXZ(out float vx, out float vz)) return;
+
+            Vector3 north = ProjectC.World.WorldNorth.NorthDirection;
+            float k = 1f / _metersPerPixel;
+            var towers = ProjectC.World.CommTowers.CommTowerRegistry.Towers;
+
+            int shown = 0;
+            for (int i = 0; i < towers.Count && shown < _towerLabels.Count; i++)
+            {
+                var tower = towers[i];
+                if (tower == null || !tower.IsOperational) continue;
+                if (!tower.IsInZoneXZ(vx, vz)) continue;
+                Vector3 tp = tower.WorldPosition;
+                WorldToMap(tp.x, tp.z, cx, cz, north, k, w, h, out float mx, out float my);
+                if (mx < -40 || my < -40 || mx > w + 40 || my > h + 40) continue;
+                var lb = _towerLabels[shown++];
+                lb.text = "◆ " + tower.Callsign;
+                lb.style.left = mx + 8f;
+                lb.style.top = my - 8f;
+                lb.style.display = DisplayStyle.Flex;
+            }
+            for (int i = shown; i < _towerLabels.Count; i++)
+                _towerLabels[i].style.display = DisplayStyle.None;
         }
 
         private void UpdateMarkLabels()
@@ -1043,6 +1122,33 @@ UpdateHouseLabels();
             }
 
             
+            // --- T-COMMT10: башни связи в зоне (видны при подлёте) ---
+            var towerList = ProjectC.World.CommTowers.CommTowerRegistry.Towers;
+            if (towerList.Count > 0 && GetViewerXZ(out float vx, out float vz))
+            {
+                painter.lineWidth = 1.5f;
+                for (int i = 0; i < towerList.Count; i++)
+                {
+                    var tower = towerList[i];
+                    if (tower == null || !tower.IsOperational) continue;
+                    if (!tower.IsInZoneXZ(vx, vz)) continue;
+                    Vector3 tp = tower.WorldPosition;
+                    WorldToMap(tp.x, tp.z, cx, cz, north, k, w, h, out float tx, out float ty);
+                    if (tx < -30 || ty < -30 || tx > w + 30 || ty > h + 30) continue;
+
+                    painter.fillColor = TowerInk;
+                    painter.strokeColor = Parchment;
+                    painter.BeginPath();
+                    painter.MoveTo(new Vector2(tx, ty - 6f));
+                    painter.LineTo(new Vector2(tx + 6f, ty));
+                    painter.LineTo(new Vector2(tx, ty + 6f));
+                    painter.LineTo(new Vector2(tx - 6f, ty));
+                    painter.ClosePath();
+                    painter.Fill();
+                    painter.Stroke();
+                }
+            }
+
             // --- Дома (открытые при подходе) + фермы Примума ---
             var houseDiscovery = ProjectC.World.HouseDiscovery.Instance;
             if (houseDiscovery != null)

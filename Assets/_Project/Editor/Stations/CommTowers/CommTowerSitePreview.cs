@@ -47,6 +47,7 @@ namespace ProjectC.EditorTools.Stations.CommTowers
                 config = ScriptableObject.CreateInstance<CommTowerWorldConfig>();
                 Debug.LogWarning("[CommTowers] Нет конфига в Resources — превью на дефолтах.");
             }
+            config.EnsureVersion();
 
             TerrainData data = terrain.terrainData;
             Vector3 origin = terrain.transform.position;
@@ -58,17 +59,18 @@ namespace ProjectC.EditorTools.Stations.CommTowers
                 HasBlockingColliders,
                 out CommTowerSiteScanner.Stats stats);
             sites.Sort((a, b) => b.prominence.CompareTo(a.prominence));
+            List<CommTowerSiteScanner.Site> selected =
+                CommTowerSiteScanner.SelectByElevationBands(sites, config.maxTowers);
 
             var root = new GameObject(PreviewRootName);
             root.hideFlags = HideFlags.DontSave | HideFlags.DontSaveInEditor |
                              HideFlags.DontSaveInBuild;
             if (worldRoot != null) root.transform.SetParent(worldRoot, false);
 
-            int limit = Mathf.Min(sites.Count, config.maxTowers);
             int placed = 0;
-            for (int i = 0; i < limit; i++)
+            for (int i = 0; i < selected.Count; i++)
             {
-                int variant = Mathf.Clamp(sites[i].variant, 0, config.prefabNames.Length - 1);
+                int variant = Mathf.Clamp(selected[i].variant, 0, config.prefabNames.Length - 1);
                 string prefabPath = CommTowerPrefabBuilder.PrefabPath(variant + 1);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 if (prefab == null)
@@ -79,15 +81,30 @@ namespace ProjectC.EditorTools.Stations.CommTowers
 
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
                 instance.name = "PREVIEW_" + i.ToString("000") + "_" + prefab.name;
-                instance.transform.position = sites[i].worldPos;
-                instance.transform.rotation = Quaternion.Euler(0f, sites[i].yaw, 0f);
+                instance.transform.position = selected[i].worldPos;
+                instance.transform.rotation = Quaternion.Euler(0f, selected[i].yaw, 0f);
                 placed++;
             }
 
             Debug.Log($"[CommTowers] Превью: {placed} башен из {sites.Count} площадок " +
                       $"(кандидатов {stats.candidates}, уклон {stats.rejectedSlope}, " +
                       $"занято {stats.rejectedOccupied}, интервал {stats.rejectedSpacing}). " +
+                      CommTowerSiteScanner.DescribeElevation(selected) + ". " +
+                      DescribeSpawnDistance(scene, selected) + ". " +
                       "Объекты с DontSave — 5b очищает.");
+        }
+
+        /// <summary>Диагностика: насколько близко первая башня к точке респауна.</summary>
+        private static string DescribeSpawnDistance(Scene scene,
+            List<CommTowerSiteScanner.Site> selected)
+        {
+            Transform spawn = FindDeep(scene, "Respawn_Default");
+            if (spawn == null || selected == null || selected.Count == 0) return "спавн не найден";
+
+            float best = float.MaxValue;
+            for (int i = 0; i < selected.Count; i++)
+                best = Mathf.Min(best, Vector3.Distance(spawn.position, selected[i].worldPos));
+            return $"ближайшая к Respawn_Default {best / 1000f:F1} км";
         }
 
         [MenuItem("ProjectC/Stations/Comm Towers/5b. Clear Site Preview", false, 357)]

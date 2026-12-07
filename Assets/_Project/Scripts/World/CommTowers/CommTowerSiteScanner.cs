@@ -211,5 +211,67 @@ namespace ProjectC.World.CommTowers
                 return h;
             }
         }
+
+        /// <summary>
+        /// Отбор башен из найденных площадок по высотным полосам по кругу.
+        /// Прямой топ-N по prominence даёт только самые высокие вершины — на
+        /// рабочей высоте полёта башен не видно. Полосы разносят башни по всему
+        /// диапазону рельефа. Используется и спавнером, и превью.
+        /// </summary>
+        public static List<Site> SelectByElevationBands(List<Site> sites, int limit)
+        {
+            var result = new List<Site>(Mathf.Max(0, limit));
+            if (sites == null || sites.Count == 0 || limit <= 0) return result;
+
+            const float bandHeight = 350f;
+            var bands = new SortedDictionary<int, List<Site>>();
+            for (int i = 0; i < sites.Count; i++)
+            {
+                int band = Mathf.FloorToInt(sites[i].groundY / bandHeight);
+                if (!bands.TryGetValue(band, out List<Site> list))
+                {
+                    list = new List<Site>(8);
+                    bands.Add(band, list);
+                }
+                list.Add(sites[i]);
+            }
+
+            var cursors = new Dictionary<int, int>(bands.Count);
+            foreach (int band in bands.Keys) cursors[band] = 0;
+
+            bool added = true;
+            while (result.Count < limit && added)
+            {
+                added = false;
+                foreach (KeyValuePair<int, List<Site>> pair in bands)
+                {
+                    int cursor = cursors[pair.Key];
+                    if (cursor >= pair.Value.Count) continue;
+                    result.Add(pair.Value[cursor]);
+                    cursors[pair.Key] = cursor + 1;
+                    added = true;
+                    if (result.Count >= limit) break;
+                }
+            }
+            return result;
+        }
+
+        /// <summary>Короткая сводка распределения площадок по высотам — для логов.</summary>
+        public static string DescribeElevation(IReadOnlyList<Site> sites)
+        {
+            int low = 0, mid = 0, high = 0, top = 0;
+            if (sites != null)
+            {
+                for (int i = 0; i < sites.Count; i++)
+                {
+                    float y = sites[i].groundY;
+                    if (y < 1000f) low++;
+                    else if (y < 2000f) mid++;
+                    else if (y < 3000f) high++;
+                    else top++;
+                }
+            }
+            return $"высоты: <1 км {low}, 1–2 км {mid}, 2–3 км {high}, 3+ км {top}";
+        }
     }
 }

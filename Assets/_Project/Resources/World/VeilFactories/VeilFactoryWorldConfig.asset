@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8107f7b8b5661024aac8b59cfd30182a, type: 3}
+  m_Name: VeilFactoryWorldConfig
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.VeilFactory.VeilFactoryWorldConfig
+  configVersion: 6
+  seed: 20261207
+  scanCellSize: 1000
+  minSiteSpacing: 6000
+  siteChance: 0.6
+  maxGroundY: 1150
+  minBasinDepth: 70
+  basinEdgeAllowance: 0.45
+  maxSlope: 0.16
+  siteRadius: 50
+  sink: 0.55
+  foundationSkirt: 1
+  activationDistance: 1200
+  deactivationDistance: 1700
+  maxActive: 3
+  checkInterval: 0.5
+  unloadDelay: 30
+  resourceFolder: World/VeilFactories
+  prefabNames:
+  - VeilFactory_Mega_01
+  - VeilFactory_B_01
+  - VeilFactory_C_01
+  - VeilFactory_D_01
+  castShadows: 1
+  smokeVisibleDistance: 900
+  smokeResumeDistance: 780
+  verbose: 0

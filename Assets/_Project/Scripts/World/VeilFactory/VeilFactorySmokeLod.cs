@@ -20,10 +20,10 @@ namespace ProjectC.World.VeilFactory
 
         [Header("LOD")]
         [Tooltip("Дальше этой дистанции дым не рисуется и не эмитится.")]
-        [Min(20f)] [SerializeField] private float _maxVisibleDistance = 190f;
+        [Min(20f)] [SerializeField] private float _maxVisibleDistance = 900f;
 
         [Tooltip("Ближе этой дистанции дым включается снова (гистерезис).")]
-        [Min(10f)] [SerializeField] private float _resumeDistance = 165f;
+        [Min(10f)] [SerializeField] private float _resumeDistance = 780f;
 
         [Tooltip("Интервал проверки дистанции, секунды.")]
         [Min(0.1f)] [SerializeField] private float _checkInterval = 0.5f;
@@ -128,6 +128,16 @@ namespace ProjectC.World.VeilFactory
         {
             _systems = systems ?? new ParticleSystem[0];
             _localCenter = localCenter;
+        }
+
+        /// <summary>
+        /// Дальность дыма из конфига мира: завод живёт только внутри 1200 м,
+        /// поэтому дым должен быть виден на подходе, а не только в 190 м.
+        /// </summary>
+        public void SetDistances(float maxVisible, float resume)
+        {
+            _maxVisibleDistance = Mathf.Max(20f, maxVisible);
+            _resumeDistance = Mathf.Clamp(resume, 10f, _maxVisibleDistance - 1f);
         }
     }
 }

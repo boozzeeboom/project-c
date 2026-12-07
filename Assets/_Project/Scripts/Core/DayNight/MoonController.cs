@@ -146,6 +146,17 @@ namespace ProjectC.Core
             Refresh();
         }
 
+        [ContextMenu("Log Moon State")]
+        private void LogMoonState()
+        {
+            Camera cam = ResolveCamera();
+            Debug.Log($"[Moon] phase={_moonPhase:F3} ({MoonPhaseName}) alt={_moonAltitudeDegrees:F1}° az={_moonAzimuthDegrees:F1}° " +
+                      $"lit={_illuminatedFraction:F2} above={IsAboveHorizon} phaseAllowed={_phaseAllowsMoon} force={forceVisible} " +
+                      $"cam={(cam != null ? cam.name : "null")} far={(cam != null ? cam.farClipPlane : 0f):F0} " +
+                      $"camPitch={(cam != null ? cam.transform.eulerAngles.x : 0f):F1} " +
+                      $"renderer={(moonMeshRenderer != null && moonMeshRenderer.enabled)} scale={transform.localScale.x:F0} pos={transform.position}");
+        }
+
         private void Refresh()
         {
             ApplyDayPhaseState();

@@ -12,6 +12,11 @@
 // Расстояние до луны — доля camera.farClipPlane (как у купола звёзд):
 // старая дистанция 400 000 была за дальней плоскостью камеры (30 000–120 000)
 // и луна не попадала в кадр. Угловой размер при этом сохраняется.
+//
+// rev.2: камера больше не кэшируется навсегда. В Bootstrap есть меню-камера
+// (far=1000), которая живёт до спавна игрока; старый код «прилипал» к ней и
+// продолжал ставить луну относительно неё, пока игровая камера смотрела из
+// другой точки. Отсюда были и гигантский диск, и пропадание при взгляде вверх.
 
 using UnityEngine;
 
@@ -64,6 +69,7 @@ namespace ProjectC.Core
         private static readonly int SunDirectionId = Shader.PropertyToID("_SunDirection");
         private static readonly int MoonPhaseId = Shader.PropertyToID("_MoonPhase");
         private static readonly int LitFractionId = Shader.PropertyToID("_LitFraction");
+        private static readonly int MoonVisibilityId = Shader.PropertyToID("_MoonVisibility");
 
         private MaterialPropertyBlock _propertyBlock;
         private Camera _camera;
@@ -185,7 +191,7 @@ namespace ProjectC.Core
 
             UpdateTransform(visibility);
             UpdateLight(visibility, horizonVisibility, darkness);
-            UpdateMaterial();
+            UpdateMaterial(visibility);
         }
 
         /// <summary>
@@ -235,6 +241,9 @@ namespace ProjectC.Core
             Vector3 up = Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.99f ? Vector3.forward : Vector3.up;
             transform.rotation = Quaternion.LookRotation(forward, up);
 
+            // Renderer включён, пока луна видна хоть немного: по нему её находит
+            // MoonSkyRenderFeature (AfterRenderingPostProcessing). Плавное
+            // появление у горизонта делает _MoonVisibility в шейдере.
             if (moonMeshRenderer != null)
             {
                 moonMeshRenderer.enabled = visibility > 0.01f;
@@ -260,7 +269,7 @@ namespace ProjectC.Core
             moonLight.transform.rotation = Quaternion.LookRotation(forward, up);
         }
 
-        private void UpdateMaterial()
+        private void UpdateMaterial(float visibility)
         {
             if (moonMeshRenderer == null) return;
 
@@ -268,6 +277,7 @@ namespace ProjectC.Core
             _propertyBlock.SetVector(SunDirectionId, new Vector4(_sunDirection.x, _sunDirection.y, _sunDirection.z, 0f));
             _propertyBlock.SetFloat(MoonPhaseId, _moonPhase);
             _propertyBlock.SetFloat(LitFractionId, _illuminatedFraction);
+            _propertyBlock.SetFloat(MoonVisibilityId, Mathf.Clamp01(visibility));
             moonMeshRenderer.SetPropertyBlock(_propertyBlock);
         }
 
@@ -334,37 +344,49 @@ namespace ProjectC.Core
 
         private Camera ResolveCamera()
         {
-            if (_camera != null && _camera.isActiveAndEnabled) return _camera;
-
             // SpringArmCamera при инициализации выставляет Billboard.ActiveCamera.
-            // Это надёжнее Camera.main: в Bootstrap есть вторая камера с тегом MainCamera,
-            // и Camera.main может вернуть её вместо камеры игрока.
+            // Проверяем это КАЖДЫЙ кадр: игровая камера появляется после Bootstrap,
+            // и закэшированная меню-камера (far=1000) не должна оставаться навсегда.
             Transform active = ProjectC.UI.Billboard.ActiveCamera;
             if (active != null)
             {
                 Camera activeCamera = active.GetComponent<Camera>();
                 if (activeCamera == null) activeCamera = active.GetComponentInChildren<Camera>();
-                if (activeCamera != null && activeCamera.isActiveAndEnabled)
+                if (activeCamera != null && activeCamera.isActiveAndEnabled && activeCamera.cameraType == CameraType.Game)
                 {
                     _camera = activeCamera;
                     return _camera;
                 }
             }
 
-            _camera = Camera.main;
-            if (_camera != null) return _camera;
+            // Кэш валиден, только пока это экранная игровая камера, а не рендер в текстуру.
+            if (_camera != null && _camera.isActiveAndEnabled &&
+                _camera.cameraType == CameraType.Game && _camera.targetTexture == null)
+            {
+                return _camera;
+            }
 
+            Camera main = Camera.main;
+            if (main != null && main.isActiveAndEnabled && main.cameraType == CameraType.Game)
+            {
+                _camera = main;
+                return _camera;
+            }
+
+            // Последний фолбэк: самая дальняя активная игровая камера.
+            // Меню-камера Bootstrap имеет far=1000, камера игрока — far пресета
+            // дальности (30 000+), поэтому выбор по far устойчив.
+            Camera best = null;
             Camera[] cameras = Camera.allCameras;
             for (int i = 0; i < cameras.Length; i++)
             {
                 Camera candidate = cameras[i];
-                if (candidate != null && candidate.isActiveAndEnabled && candidate.cameraType == CameraType.Game)
-                {
-                    _camera = candidate;
-                    break;
-                }
+                if (candidate == null || !candidate.isActiveAndEnabled) continue;
+                if (candidate.cameraType != CameraType.Game || candidate.targetTexture != null) continue;
+                if (best == null || candidate.farClipPlane > best.farClipPlane) best = candidate;
             }
 
+            _camera = best;
             return _camera;
         }
     }

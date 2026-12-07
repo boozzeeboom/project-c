@@ -7,6 +7,12 @@
 > терминатор считается от направления на солнце, дистанция — доля `camera.farClipPlane`.
 > Пункты «Moon position/orbit incorrect» и «Moon material phase orientation» ниже
 > больше не актуальны. Актуальная документация: `MOON_SYSTEM.md`.
+>
+> **2026-12-07 — T-MOON01 rev.2:** луна вынесена в отдельный проход
+> `MoonSkyRenderFeature` после пост-обработки (без bloom-ореола) с ручной
+> окклюзией по `_CameraDepthTexture`; исправлен захват меню-камеры Bootstrap
+> (`far = 1000`) вместо камеры игрока. Дневной bloom: threshold 0.18 -> 0.52,
+> чтобы небо и солнце не расползались в «засветку». Подробности — `MOON_SYSTEM.md` 3.1.
 
 ---
 
@@ -64,9 +70,9 @@
 
 ### Moon
 - ✅ MoonController with mesh object
-- ✅ Moon phases (texture-based)
-- ⚠️ Position/orbit needs debugging — mesh exists at 400000 distance but angle wrong
-- ⚠️ Material with phase textures needs correct orientation to Earth reference
+- ✅ Calendar-driven phase (TotalGameDays / 29.5), sun-arc position, illuminated fraction
+- ✅ Terminator from real _SunDirection, no fog, no double phase
+- ✅ Sky pass after post-processing (MoonSkyRenderFeature), depth-occluded by terrain
 
 ### Skybox
 - ✅ Day/Night/Twilight skybox materials

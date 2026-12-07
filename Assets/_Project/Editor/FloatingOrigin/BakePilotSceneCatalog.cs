@@ -724,6 +724,16 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     bool isRoot = go.transform.parent == null;
                     var facts = GlobalSceneExecutionPolicy.ReadOwnershipFacts(go, source.assetPath);
                     bool isNO = facts.NetworkObject;
+                    // Каталог описывает только authored-корни и NetworkObject. Маркер на вложенном обычном
+                    // объекте компилятор отвергает (invalid_or_duplicate_observation), а исполнитель не может
+                    // его связать: такой маркер — ошибка авторской разметки, а не новый источник каталога.
+                    if (!isRoot && !isNO)
+                    {
+                        errors.Add($"Маркер FO на '{go.name}' ({sid}) висит на вложенном объекте без NetworkObject: " +
+                                   "каталог принимает только корни сцены и NetworkObject. Убери GlobalSceneSourceMarker " +
+                                   "или верни объект в корень сцены.");
+                        continue;
+                    }
                     bool isBootstrapScene = string.Equals(source.assetPath, BootstrapScenePath, StringComparison.Ordinal);
                     string ddolReason = null;
                     MonoBehaviour ddolFlagComp = null;
@@ -1109,7 +1119,11 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 var scene = SceneManager.GetSceneByPath(item.scenePath);
                 if (!scene.IsValid() || !scene.isLoaded) return "Отказ: сцена не загружена: " + item.scenePath;
                 if (scene.isDirty) return "Отказ: сцена не сохранена: " + item.scenePath;
-                if (FindBySourceId(scene, item.sourceId) != null) return "Отказ: объект на месте, удаление отменено: " + item.sourceId;
+                // Объект может остаться в сцене, но перестать быть источником каталога (маркер снят или он
+                // больше не корень/NetworkObject). Живой маркер по этому sourceId — единственный запрет на удаление.
+                var live = FindBySourceId(scene, item.sourceId);
+                if (live != null && live.GetComponent<GlobalSceneSourceMarker>() != null)
+                    return "Отказ: маркер на месте, удаление отменено: " + item.sourceId;
                 removeIds.Add(item.sourceId);
             }
             // Живая запись не должна потерять родителя.

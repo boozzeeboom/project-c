@@ -89,6 +89,10 @@ Date: 2026-09-21. Статус: действует. Первый реальны�
    `sourceId = {sceneGuid}:{targetObjectId}:{targetPrefabId}`
    (`GlobalObjectId.GetGlobalObjectIdSlow`, руками не выдумывать),
    `frameId = 0`, `activateWhenReady = false` (для `Unmanaged`).
+   Маркер допустим только на корне сцены или на объекте с `NetworkObject`:
+   вложенный обычный объект (например, префаб-станция под `WorldRoot_0_0`)
+   компилятор отвергает как `invalid_or_duplicate_observation`. Такой контент
+   едет под фреймом сцены без маркера и без записи в каталоге (§3.1).
 4. **Добавь observation** в блок своей сцены в `GlobalMotionPilotSceneCatalog`:
    `parentSourceId` = sourceId ближайшего предка **с маркером**
    (у парома — `WorldRoot_0_0` `...:14177344:0`; предок без маркера не подходит —

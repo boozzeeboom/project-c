@@ -1,13 +1,15 @@
 // =====================================================================================
-// GatheringToastController.cs — UI-компонент тоста с ProgressBar (T-G04, v2)
+// GatheringToastController.cs — тост добычи (T-G04) в едином языке Liquid Clouds (T-UI21).
 // =====================================================================================
-// Паттерн скопирован из ShipKeyToast (работает снизу): position Absolute bottom=48.
-// ВЕРСИЯ 2: стили на самом _container, без inner — 1:1 как ShipKeyToast.
+// Вид и нижнюю «дорожку» даёт CloudToastView: глубокая подложка, подпись капсом,
+// значение справа и полоса прогресса. Логика событий/таймингов прежняя.
 // =====================================================================================
 
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
+using ProjectC.Localization;
+using ProjectC.UI.Toast;
 
 namespace ProjectC.ResourceNode
 {
@@ -25,9 +27,7 @@ namespace ProjectC.ResourceNode
         [SerializeField] private float _interruptFlashFill = 0.2f;
 
         private UIDocument _doc;
-        private VisualElement _container;
-        private Label _label;
-        private ProgressBar _progressBar;
+        private CloudToastView _view;
         private Coroutine _activeCoroutine;
         private bool _built = false;
         private bool _subscribed = false;
@@ -75,7 +75,7 @@ namespace ProjectC.ResourceNode
 
         private void Update()
         {
-            if (!_built || _container == null || _container.panel == null)
+            if (!_built || _view == null || _view.Root.panel == null)
             {
                 // Пересборка не чаще 2 раз в секунду: если UIDocument ещё не в панели,
                 // не аллоцируем контейнер каждый кадр.
@@ -98,75 +98,10 @@ namespace ProjectC.ResourceNode
             var root = _doc.rootVisualElement;
             var old = root.Q<VisualElement>("gathering-toast");
             if (old != null) root.Remove(old);
-
-            // Контейнер: только позиционирование — absolute, bottom 48, растянут по ширине.
-            // Без фона, без padding. Внутри — inner с реальным оформлением.
-            _container = new VisualElement
-            {
-                name = "gathering-toast",
-                pickingMode = PickingMode.Ignore
-            };
-            _container.style.position = Position.Absolute;
-            _container.style.bottom = 72;
-            _container.style.left = 0;
-            _container.style.right = 0;
-            _container.style.alignItems = Align.Center;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-            // Inner: сам тост-бокс фиксированной ширины с фоном.
-            var inner = new VisualElement
-            {
-                name = "gathering-toast-inner",
-                pickingMode = PickingMode.Ignore
-            };
-            inner.style.width = 480;
-            inner.style.backgroundColor = new StyleColor(new Color(0.05f, 0.06f, 0.11f, 0.94f));
-            inner.style.borderTopLeftRadius = 8;
-            inner.style.borderTopRightRadius = 8;
-            inner.style.borderBottomLeftRadius = 8;
-            inner.style.borderBottomRightRadius = 8;
-            inner.style.borderTopWidth = 1;
-            inner.style.borderBottomWidth = 1;
-            inner.style.borderLeftWidth = 1;
-            inner.style.borderRightWidth = 1;
-            inner.style.borderTopColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
-            inner.style.borderBottomColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
-            inner.style.borderLeftColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
-            inner.style.borderRightColor = new StyleColor(new Color(0.90f, 0.74f, 0.42f, 0.85f));
-            inner.style.paddingTop = 12;
-            inner.style.paddingBottom = 12;
-            inner.style.paddingLeft = 16;
-            inner.style.paddingRight = 16;
-            inner.style.marginLeft = 32;
-            inner.style.marginRight = 32;
-
-            _label = new Label
-            {
-                name = "gathering-toast-label",
-                text = "Сбор ресурса…",
-                pickingMode = PickingMode.Ignore
-            };
-            _label.style.color = new StyleColor(Color.white);
-            _label.style.fontSize = 16;
-            _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _label.style.whiteSpace = WhiteSpace.Normal;
-            _label.style.marginBottom = 6;
-
-            _progressBar = new ProgressBar
-            {
-                name = "gathering-progress-bar",
-                lowValue = 0f,
-                highValue = 1f,
-                value = 0f,
-            };
-            _progressBar.style.height = 14;
-            _progressBar.style.flexGrow = 1; // растягивается на всю ширину inner
-
-            inner.Add(_label);
-            inner.Add(_progressBar);
-            _container.Add(inner);
-            root.Add(_container);
+            _view?.Dispose();
+            _view = new CloudToastView("gathering-toast", 520f, "gathering-progress-bar");
+            root.Add(_view.Root);
+            ProjectC.UI.GameplayUiFont.ApplyTree(_view.Root);
             _built = true;
         }
 
@@ -184,91 +119,116 @@ namespace ProjectC.ResourceNode
 
         private void HandleProgress(float progress)
         {
-            if (!_built || _container == null || _container.panel == null) TryBuild();
-            if (_container == null || _progressBar == null) return;
+            if (!_built || _view == null || _view.Root.panel == null) TryBuild();
+            if (_view == null) return;
             if (_activeCoroutine == null)
             {
-                _progressBar.value = 0f;
-                _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                _view.SetProgress(true, 0f);
+                _view.Show();
             }
             string nodeName = GatheringClientState.Instance != null ? GatheringClientState.Instance.CurrentNodeName : "";
             int pct = Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f);
-            _label.text = !string.IsNullOrEmpty(nodeName)
-                ? $"⛏ Добыча: {nodeName} ({pct}%)  [F — отмена]"
-                : $"⛏ Сбор ресурса… ({pct}%)  [F — отмена]";
-            _progressBar.value = Mathf.Clamp01(progress);
+            _view.SetContent(
+                Loc.Get("ui.toast.gather_progress_kicker", "ДОБЫЧА • В ПРОЦЕССЕ"),
+                pct + "%",
+                string.IsNullOrEmpty(nodeName) ? Loc.Get("ui.toast.gather_progress_title", "Сбор ресурса…") : nodeName,
+                Loc.Get("ui.toast.gather_cancel_hint", "[F — отмена]"),
+                CloudToastTone.Ice,
+                "⛏");
+            _view.SetProgress(true, progress);
         }
 
         private void HandleCompleted(string itemName, int quantity, bool isDepleted)
         {
-            if (!_built || _container == null || _container.panel == null) TryBuild();
-            if (_container == null || _progressBar == null) return;
+            if (!_built || _view == null || _view.Root.panel == null) TryBuild();
+            if (_view == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
             _activeCoroutine = StartCoroutine(ShowCompletedAndHide(itemName, quantity, isDepleted));
         }
 
         private void HandleInterrupted(string reason)
         {
-            if (!_built || _container == null || _container.panel == null) TryBuild();
-            if (_container == null || _progressBar == null) return;
+            if (!_built || _view == null || _view.Root.panel == null) TryBuild();
+            if (_view == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
-            _activeCoroutine = StartCoroutine(ShowInterruptAndHide("⚠️ " + (reason ?? "Сбор прерван")));
+            _activeCoroutine = StartCoroutine(ShowInterruptAndHide(
+                Loc.Get("ui.toast.gather_interrupted_kicker", "ДОБЫЧА • ПРЕРВАНО"),
+                reason ?? Loc.Get("ui.toast.gather_interrupted", "Сбор прерван"),
+                CloudToastTone.Warn,
+                "⚠",
+                false));
         }
 
         private void HandleDenied(string reason)
         {
-            if (!_built || _container == null || _container.panel == null) TryBuild();
-            if (_container == null || _progressBar == null) return;
+            if (!_built || _view == null || _view.Root.panel == null) TryBuild();
+            if (_view == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
-            _activeCoroutine = StartCoroutine(ShowInterruptAndHide("❌ " + (reason ?? "Отказано в доступе"), extended: true));
+            _activeCoroutine = StartCoroutine(ShowInterruptAndHide(
+                Loc.Get("ui.toast.gather_denied_kicker", "ДОБЫЧА • ОТКАЗ"),
+                reason ?? Loc.Get("ui.toast.gather_denied", "Отказано в доступе"),
+                CloudToastTone.Danger,
+                "⛔",
+                true));
         }
 
         private void HandleCancelled()
         {
             if (!_built) TryBuild();
-            if (_container == null) return;
+            if (_view == null) return;
             if (_activeCoroutine != null) StopCoroutine(_activeCoroutine);
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _view.HideNow();
             _activeCoroutine = null;
         }
 
         private IEnumerator ShowCompletedAndHide(string itemName, int quantity, bool isDepleted)
         {
-            string nameText = string.IsNullOrEmpty(itemName) ? "Ресурс" : itemName;
+            string nameText = string.IsNullOrEmpty(itemName)
+                ? Loc.Get("ui.toast.gather_item_fallback", "Ресурс")
+                : itemName;
             var state = GatheringClientState.Instance;
             string remSuffix = "";
             if (isDepleted)
             {
-                remSuffix = " (истощено)";
+                remSuffix = Loc.Get("ui.toast.gather_depleted", "Истощено");
             }
             else if (state != null && state.LastMaxHarvests > 0)
             {
-                remSuffix = $" (запас: {state.LastRemainingHarvests}/{state.LastMaxHarvests})";
+                remSuffix = Loc.Get("ui.toast.gather_remaining", "Запас: {0}/{1}")
+                    .Replace("{0}", state.LastRemainingHarvests.ToString())
+                    .Replace("{1}", state.LastMaxHarvests.ToString());
             }
-            _label.text = $"✅ Добыто: {nameText} ×{quantity}{remSuffix}";
-            _progressBar.value = 1f;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            _view.SetContent(
+                Loc.Get("ui.toast.gather_done_kicker", "ДОБЫЧА • ЗАВЕРШЕНО"),
+                "×" + quantity,
+                nameText,
+                remSuffix,
+                CloudToastTone.Good,
+                "✅");
+            _view.SetProgress(true, 1f);
+            _view.Show();
             yield return new WaitForSecondsRealtime(_completeDuration);
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _view.Hide();
             _activeCoroutine = null;
         }
 
-        private IEnumerator ShowInterruptAndHide(string reason, bool extended = false)
+        private IEnumerator ShowInterruptAndHide(string kicker, string reason, CloudToastTone tone, string icon,
+            bool extended)
         {
-            _label.text = reason;
+            _view.SetContent(kicker, string.Empty, reason, string.Empty, tone, icon);
+            _view.SetProgress(true, 0f);
+            _view.Show();
             float elapsed = 0f;
-            float start = _progressBar.value;
             while (elapsed < _interruptFlashFill)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / _interruptFlashFill);
-                _progressBar.value = Mathf.Lerp(start, 1f, t);
+                _view.SetProgress(true, t);
                 yield return null;
             }
-            _progressBar.value = 1f;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            _view.SetProgress(true, 1f);
             yield return new WaitForSecondsRealtime(extended ? 3.2f : _interruptDuration);
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _view.Hide();
             _activeCoroutine = null;
         }
     }

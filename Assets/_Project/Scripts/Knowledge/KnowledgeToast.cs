@@ -3,6 +3,7 @@
 // Подписывается на 4 события клиентских стейтов и показывает diff.
 // Design: docs/Character/Knowledges/07_KNOWLEDGE_SYSTEM_V3_INTEGRATION_PLAN.md §4 V3.8
 // V3.9: UI Toolkit toast (pattern: QuestToast) — runtime-built VisualElement, queue, bottom-center.
+// T-UI21: вид переведён на CloudToastView (язык Liquid Clouds), логика diff/очереди прежняя.
 
 using System.Collections;
 using System.Collections.Generic;
@@ -14,6 +15,7 @@ using ProjectC.Reputation;
 using ProjectC.Quests.Dto;
 using ProjectC.Factions;
 using ProjectC.Localization;
+using ProjectC.UI.Toast;
 
 namespace ProjectC.Knowledge
 {
@@ -33,13 +35,32 @@ namespace ProjectC.Knowledge
         private HashSet<byte> _prevKnownFactions = new HashSet<byte>();
         private HashSet<string> _prevKnownNpcs = new HashSet<string>();
 
+        private readonly struct ToastEntry
+        {
+            public readonly string Kicker;
+            public readonly string Value;
+            public readonly string Title;
+            public readonly string Sub;
+            public readonly string Icon;
+            public readonly CloudToastTone Tone;
+
+            public ToastEntry(string kicker, string value, string title, string sub, string icon, CloudToastTone tone)
+            {
+                Kicker = kicker;
+                Value = value;
+                Title = title;
+                Sub = sub;
+                Icon = icon;
+                Tone = tone;
+            }
+        }
+
         // UI Toolkit
         private UIDocument _doc;
-        private VisualElement _container;
-        private Label _label;
+        private CloudToastView _view;
         private bool _built;
         private bool _subscribed;
-        private Queue<string> _queue = new Queue<string>();
+        private readonly Queue<ToastEntry> _queue = new Queue<ToastEntry>();
         private Coroutine _queueCoroutine;
 
         private void Awake()
@@ -69,6 +90,7 @@ namespace ProjectC.Knowledge
         private void OnDisable()
         {
             TryUnsubscribe();
+            _view?.HideNow();
             if (_queueCoroutine != null) { StopCoroutine(_queueCoroutine); _queueCoroutine = null; }
         }
 
@@ -92,49 +114,13 @@ namespace ProjectC.Knowledge
             if (_doc.panelSettings == null) return;
 
             var root = _doc.rootVisualElement;
+            var old = root.Q<VisualElement>("knowledge-toast");
+            if (old != null) old.RemoveFromHierarchy();
 
-            _container = new VisualElement
-            {
-                name = "knowledge-toast",
-                pickingMode = PickingMode.Ignore
-            };
-            _container.style.position = Position.Absolute;
-            _container.style.bottom = 48;
-            _container.style.left = 0;
-            _container.style.right = 0;
-            _container.style.alignItems = Align.Center;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-            _label = new Label
-            {
-                name = "knowledge-toast-label",
-                text = "",
-                pickingMode = PickingMode.Ignore
-            };
-            _label.style.color = new StyleColor(new Color(0.9f, 0.85f, 1f, 1f));
-            ProjectC.UI.GameplayUiFont.Apply(_label);
-            _label.style.fontSize = 17;
-            _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _label.style.whiteSpace = WhiteSpace.Normal;
-            _label.style.backgroundColor = new StyleColor(new Color(0.08f, 0.06f, 0.15f, 0.88f));
-            _label.style.paddingTop = 8;
-            _label.style.paddingBottom = 8;
-            _label.style.paddingLeft = 20;
-            _label.style.paddingRight = 20;
-            _label.style.borderTopLeftRadius = 6;
-            _label.style.borderTopRightRadius = 6;
-            _label.style.borderBottomLeftRadius = 6;
-            _label.style.borderBottomRightRadius = 6;
-            _label.style.textShadow = new TextShadow
-            {
-                offset = new Vector2(1, 1),
-                blurRadius = 2,
-                color = new Color(0, 0, 0, 0.9f)
-            };
-
-            _container.Add(_label);
-            root.Add(_container);
+            _view?.Dispose();
+            _view = new CloudToastView("knowledge-toast", 500f);
+            root.Add(_view.Root);
+            ProjectC.UI.GameplayUiFont.ApplyTree(_view.Root);
             _built = true;
         }
 
@@ -245,20 +231,21 @@ namespace ProjectC.Knowledge
         {
             int count = Mathf.Min(names.Count, _maxToastLines);
             string displayNames = string.Join(", ", names.GetRange(0, count));
-            if (names.Count > _maxToastLines)
-                displayNames += " " + Loc.Get("ui.knowledge.toast_and_more", "и ещё {0}").Replace("{0}", (names.Count - _maxToastLines).ToString());
+            string sub = names.Count > _maxToastLines
+                ? Loc.Get("ui.knowledge.toast_and_more", "и ещё {0}").Replace("{0}", (names.Count - _maxToastLines).ToString())
+                : string.Empty;
 
-            string template = Loc.Get("ui.knowledge.toast_format", "📖 Открыто знание — {0}: {1}");
-            string message = string.Format(template, category, displayNames);
-            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[KnowledgeToast] {message}");
-            EnqueueToast(message);
+            string kicker = Loc.Get("ui.toast.knowledge_kicker", "ОТКРЫТО ЗНАНИЕ") + " • " + category.ToUpperInvariant();
+            string value = names.Count > 1 ? "×" + names.Count : string.Empty;
+            if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[KnowledgeToast] {category}: {displayNames}");
+            EnqueueToast(new ToastEntry(kicker, value, displayNames, sub, "📖", CloudToastTone.Ice));
         }
 
-        private void EnqueueToast(string message)
+        private void EnqueueToast(ToastEntry entry)
         {
             if (!_built) TryBuild();
-            if (_container == null || _label == null) return;
-            _queue.Enqueue(message);
+            if (_view == null) return;
+            _queue.Enqueue(entry);
             if (_queueCoroutine == null) _queueCoroutine = StartCoroutine(ProcessQueue());
         }
 
@@ -269,20 +256,26 @@ namespace ProjectC.Knowledge
         public void ShowSystemToast(string message)
         {
             if (string.IsNullOrEmpty(message)) return;
-            EnqueueToast(message);
+            EnqueueToast(new ToastEntry(
+                Loc.Get("ui.toast.system_kicker", "СООБЩЕНИЕ"),
+                string.Empty,
+                message,
+                string.Empty,
+                string.Empty,
+                CloudToastTone.Ice));
         }
 
         private IEnumerator ProcessQueue()
         {
             while (_queue.Count > 0)
             {
-                var msg = _queue.Dequeue();
-                _label.text = msg;
-                _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                ToastEntry entry = _queue.Dequeue();
+                _view.SetContent(entry.Kicker, entry.Value, entry.Title, entry.Sub, entry.Tone, entry.Icon);
+                _view.Show();
                 yield return new WaitForSecondsRealtime(_toastDuration);
                 if (_queue.Count == 0)
                 {
-                    _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _view.Hide();
                     yield return new WaitForSecondsRealtime(_queueDelay);
                 }
             }

@@ -7,13 +7,15 @@
 // Назначение: scene-placed MonoBehaviour с UIDocument. Подписывается на
 // MetaRequirementClientState.OnAccessDenied и показывает Label в нижней части экрана.
 //
-// MVP-граница: один Label, fade-out по таймеру. Без анимаций, без стекинга сообщений.
-// Показывает reason (human-readable) как есть. В v2 — multiline с иконками предметов.
+// T-UI21: вид — CloudToastView (Liquid Clouds): капс-подпись «ДОСТУП • ЗАКРЫТО»,
+// иконка замка, фейд и общая нижняя дорожка. Показывает reason как есть.
 // =====================================================================================
 
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
+using ProjectC.Localization;
+using ProjectC.UI.Toast;
 
 namespace ProjectC.MetaRequirement
 {
@@ -27,17 +29,8 @@ namespace ProjectC.MetaRequirement
         [Tooltip("Cooldown между показами (защита от двойного deny).")]
         [SerializeField] private float _cooldown = 0.4f;
 
-        [Header("Внешний вид")]
-        [Tooltip("Цвет текста тоста.")]
-        [SerializeField] private Color _textColor = new Color(1f, 0.85f, 0.3f, 1f); // ярко-золотой, как у Ship Key
-        [Tooltip("Цвет фона (alpha < 1 = полупрозрачный).")]
-        [SerializeField] private Color _backgroundColor = new Color(0f, 0f, 0f, 0.7f);
-        [Tooltip("Размер шрифта.")]
-        [SerializeField] private int _fontSize = 20;
-
         private UIDocument _doc;
-        private VisualElement _container;
-        private Label _label;
+        private CloudToastView _view;
         private Coroutine _hideCoroutine;
         private float _lastShowTime = -10f;
         private bool _built = false;
@@ -93,50 +86,13 @@ namespace ProjectC.MetaRequirement
             if (_doc.panelSettings == null) return;
 
             var root = _doc.rootVisualElement;
+            var old = root.Q<VisualElement>("meta-requirement-toast");
+            if (old != null) old.RemoveFromHierarchy();
 
-            _container = new VisualElement
-            {
-                name = "meta-requirement-toast",
-                pickingMode = PickingMode.Ignore
-            };
-            _container.style.position = Position.Absolute;
-            _container.style.bottom = 48;
-            _container.style.left = 0;
-            _container.style.right = 0;
-            _container.style.alignItems = Align.Center;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _container.style.backgroundColor = new StyleColor(_backgroundColor);
-            _container.style.paddingTop = 10;
-            _container.style.paddingBottom = 10;
-            _container.style.paddingLeft = 24;
-            _container.style.paddingRight = 24;
-            _container.style.borderTopLeftRadius = 8;
-            _container.style.borderTopRightRadius = 8;
-            _container.style.borderBottomLeftRadius = 8;
-            _container.style.borderBottomRightRadius = 8;
-            _container.style.marginLeft = 24;
-            _container.style.marginRight = 24;
-
-            _label = new Label
-            {
-                name = "meta-requirement-toast-label",
-                text = "",
-                pickingMode = PickingMode.Ignore
-            };
-            _label.style.color = new StyleColor(_textColor);
-            _label.style.fontSize = _fontSize;
-            _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _label.style.whiteSpace = WhiteSpace.Normal;
-            _label.style.textShadow = new TextShadow
-            {
-                offset = new Vector2(1, 1),
-                blurRadius = 2,
-                color = new Color(0, 0, 0, 0.9f)
-            };
-
-            _container.Add(_label);
-            root.Add(_container);
+            _view?.Dispose();
+            _view = new CloudToastView("meta-requirement-toast", 500f);
+            root.Add(_view.Root);
+            ProjectC.UI.GameplayUiFont.ApplyTree(_view.Root);
             _built = true;
         }
 
@@ -153,12 +109,18 @@ namespace ProjectC.MetaRequirement
         private void ShowToast(ulong netId, string message)
         {
             if (!_built) TryBuild();
-            if (_container == null || _label == null) return;
+            if (_view == null) return;
             if (Time.unscaledTime - _lastShowTime < _cooldown) return;
             _lastShowTime = Time.unscaledTime;
 
-            _label.text = message;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            _view.SetContent(
+                Loc.Get("ui.toast.access_denied_kicker", "ДОСТУП • ЗАКРЫТО"),
+                string.Empty,
+                message,
+                string.Empty,
+                CloudToastTone.Danger,
+                "🔒");
+            _view.Show();
 
             if (_hideCoroutine != null) StopCoroutine(_hideCoroutine);
             _hideCoroutine = StartCoroutine(HideAfter(_duration));
@@ -167,10 +129,7 @@ namespace ProjectC.MetaRequirement
         private IEnumerator HideAfter(float seconds)
         {
             yield return new WaitForSecondsRealtime(seconds);
-            if (_container != null)
-            {
-                _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            }
+            _view?.Hide();
             _hideCoroutine = null;
         }
     }

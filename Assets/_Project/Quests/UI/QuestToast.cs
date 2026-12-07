@@ -6,6 +6,7 @@
 //   - Bottom-center positioned
 //   - Singleton subscribed to QuestClientState events
 //   - 2.5 sec display, 0.3 sec cooldown
+// T-UI21: вид — CloudToastView (Liquid Clouds), события/очередь прежние.
 // =====================================================================================
 
 using System.Collections;
@@ -14,6 +15,7 @@ using UnityEngine.UIElements;
 using ProjectC.Quests.Client;
 using ProjectC.Quests.Dto;
 using ProjectC.Localization;
+using ProjectC.UI.Toast;
 
 namespace ProjectC.Quests.UI
 {
@@ -27,13 +29,28 @@ namespace ProjectC.Quests.UI
         [Tooltip("T-Q25 fix: delay между последовательными toast'ами в queue (несколько rewards подряд).")]
         [SerializeField] private float _queueDelay = 1.2f;
 
+        private readonly struct ToastEntry
+        {
+            public readonly string Kicker;
+            public readonly string Title;
+            public readonly string Sub;
+            public readonly string Icon;
+            public readonly CloudToastTone Tone;
+
+            public ToastEntry(string kicker, string title, string sub, string icon, CloudToastTone tone)
+            {
+                Kicker = kicker;
+                Title = title;
+                Sub = sub;
+                Icon = icon;
+                Tone = tone;
+            }
+        }
+
         private UIDocument _doc;
-        private VisualElement _container;
-        private Label _label;
-        private Coroutine _hideCoroutine;
+        private CloudToastView _view;
         private Coroutine _queueCoroutine;
-        private System.Collections.Generic.Queue<string> _queue = new System.Collections.Generic.Queue<string>();
-        private float _lastShowTime = -10f;
+        private readonly System.Collections.Generic.Queue<ToastEntry> _queue = new System.Collections.Generic.Queue<ToastEntry>();
         private bool _built = false;
         private bool _subscribed = false;
 
@@ -53,7 +70,8 @@ namespace ProjectC.Quests.UI
         private void OnDisable()
         {
             Unsubscribe();
-            if (_hideCoroutine != null) { StopCoroutine(_hideCoroutine); _hideCoroutine = null; }
+            _view?.HideNow();
+            if (_queueCoroutine != null) { StopCoroutine(_queueCoroutine); _queueCoroutine = null; }
         }
 
         private void OnDestroy()
@@ -88,49 +106,13 @@ namespace ProjectC.Quests.UI
             if (_doc.panelSettings == null) return;
 
             var root = _doc.rootVisualElement;
+            var old = root.Q<VisualElement>("quest-toast");
+            if (old != null) old.RemoveFromHierarchy();
 
-            _container = new VisualElement
-            {
-                name = "quest-toast",
-                pickingMode = PickingMode.Ignore
-            };
-            _container.style.position = Position.Absolute;
-            _container.style.bottom = 80;  // higher than ShipKeyToast (48) to not overlap
-            _container.style.left = 0;
-            _container.style.right = 0;
-            _container.style.alignItems = Align.Center;
-            _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-
-            _label = new Label
-            {
-                name = "quest-toast-label",
-                text = "",
-                pickingMode = PickingMode.Ignore
-            };
-            _label.style.color = new StyleColor(new Color(0.85f, 0.95f, 1f, 1f));
-            ProjectC.UI.GameplayUiFont.Apply(_label);
-            _label.style.fontSize = 18;
-            _label.style.unityFontStyleAndWeight = FontStyle.Bold;
-            _label.style.unityTextAlign = TextAnchor.MiddleCenter;
-            _label.style.whiteSpace = WhiteSpace.Normal;
-            _label.style.backgroundColor = new StyleColor(new Color(0.05f, 0.05f, 0.1f, 0.88f));
-            _label.style.paddingTop = 10;
-            _label.style.paddingBottom = 10;
-            _label.style.paddingLeft = 24;
-            _label.style.paddingRight = 24;
-            _label.style.borderTopLeftRadius = 6;
-            _label.style.borderTopRightRadius = 6;
-            _label.style.borderBottomLeftRadius = 6;
-            _label.style.borderBottomRightRadius = 6;
-            _label.style.textShadow = new TextShadow
-            {
-                offset = new Vector2(1, 1),
-                blurRadius = 2,
-                color = new Color(0, 0, 0, 0.9f)
-            };
-
-            _container.Add(_label);
-            root.Add(_container);
+            _view?.Dispose();
+            _view = new CloudToastView("quest-toast", 500f);
+            root.Add(_view.Root);
+            ProjectC.UI.GameplayUiFont.ApplyTree(_view.Root);
             _built = true;
         }
 
@@ -147,7 +129,12 @@ namespace ProjectC.Quests.UI
         private void HandleQuestDiscovered(string questId, string displayName)
         {
             string name = string.IsNullOrEmpty(displayName) ? questId : displayName;
-            ShowToast(Loc.Format("ui.quest.toast_discovered", name));
+            ShowToast(new ToastEntry(
+                GetKicker("ui.toast.quest_kicker", "ЖУРНАЛ • КВЕСТ"),
+                Loc.Format("ui.quest.toast_discovered", name),
+                string.Empty,
+                string.Empty,
+                CloudToastTone.Brass));
         }
 
         private void HandleQuestResult(QuestResultDto result)
@@ -158,10 +145,19 @@ namespace ProjectC.Quests.UI
             // T-Q24: lookup displayName from QuestDatabase for nice text.
             string displayName = LookupQuestDisplayName(result.questId);
             string icon = "📜";
-            if (result.message.StartsWith("Turned")) icon = "✅";
-            else if (result.message.StartsWith("Already")) icon = "ℹ";
-            string text = $"{icon} {result.message}{(string.IsNullOrEmpty(displayName) ? "" : ": " + displayName)}";
-            ShowToast(text);
+            CloudToastTone tone = CloudToastTone.Brass;
+            if (result.message.StartsWith("Turned"))
+            {
+                icon = "✅";
+                tone = CloudToastTone.Good;
+            }
+            else if (result.message.StartsWith("Already"))
+            {
+                icon = "ℹ";
+                tone = CloudToastTone.Ice;
+            }
+            string text = $"{result.message}{(string.IsNullOrEmpty(displayName) ? "" : ": " + displayName)}";
+            ShowToast(new ToastEntry(GetKicker("ui.toast.quest_kicker", "ЖУРНАЛ • КВЕСТ"), text, string.Empty, icon, tone));
         }
 
         private static string LookupQuestDisplayName(string questId)
@@ -193,7 +189,12 @@ namespace ProjectC.Quests.UI
                     || result.actionType == (byte)ProjectC.Dialogue.DialogueActionType.AcceptQuest)
                 {
                     string reason = string.IsNullOrEmpty(result.resultData) ? Loc.Get("ui.quest.cant_accept") : result.resultData;
-                    ShowToast($"🔒 {reason}");
+                    ShowToast(new ToastEntry(
+                        GetKicker("ui.toast.quest_denied_kicker", "ЖУРНАЛ • ОТКАЗ"),
+                        reason,
+                        string.Empty,
+                        "🔒",
+                        CloudToastTone.Danger));
                 }
                 return;
             }
@@ -203,9 +204,16 @@ namespace ProjectC.Quests.UI
             string msg = FormatActionMessage(result);
             if (!string.IsNullOrEmpty(msg))
             {
-                ShowToast(msg);
+                ShowToast(new ToastEntry(
+                    GetKicker("ui.toast.quest_reward_kicker", "ЖУРНАЛ • СОБЫТИЕ"),
+                    msg,
+                    string.Empty,
+                    "✦",
+                    CloudToastTone.Brass));
             }
         }
+
+        private static string GetKicker(string key, string fallback) => Loc.Get(key, fallback);
 
         private string FormatActionMessage(DialogActionResultDto r)
         {
@@ -233,13 +241,13 @@ namespace ProjectC.Quests.UI
             }
         }
 
-        private void ShowToast(string message)
+        private void ShowToast(ToastEntry entry)
         {
             if (!_built) TryBuild();
-            if (_container == null || _label == null) return;
+            if (_view == null) return;
             // T-Q25 fix: queue-based. Все toast'ы показываются по очереди.
             // Cooldown убран — он дропал reward'ы. Дубли в одном frame крайне редки.
-            _queue.Enqueue(message);
+            _queue.Enqueue(entry);
             if (_queueCoroutine == null) _queueCoroutine = StartCoroutine(ProcessQueue());
         }
 
@@ -247,28 +255,17 @@ namespace ProjectC.Quests.UI
         {
             while (_queue.Count > 0)
             {
-                var msg = _queue.Dequeue();
-                _label.text = msg;
-                _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-                _lastShowTime = Time.unscaledTime;
+                ToastEntry entry = _queue.Dequeue();
+                _view.SetContent(entry.Kicker, string.Empty, entry.Title, entry.Sub, entry.Tone, entry.Icon);
+                _view.Show();
                 yield return new WaitForSecondsRealtime(_duration);
                 if (_queue.Count == 0)
                 {
-                    _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                    _view.Hide();
                     yield return new WaitForSecondsRealtime(_queueDelay);
                 }
             }
             _queueCoroutine = null;
-        }
-
-        private IEnumerator HideAfter(float seconds)
-        {
-            yield return new WaitForSecondsRealtime(seconds);
-            if (_container != null)
-            {
-                _container.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            }
-            _hideCoroutine = null;
         }
     }
 }

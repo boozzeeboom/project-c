@@ -16,6 +16,7 @@ using ProjectC.World.WaterPurifier;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Audio;
+using UnityEngine.Rendering;
 
 namespace ProjectC.EditorTools.Stations
 {
@@ -26,6 +27,9 @@ namespace ProjectC.EditorTools.Stations
         private const string PrefabPath = PrefabDir + "/Purifier_WaterMega_01.prefab";
         private const string MaterialDir = "Assets/_Project/Materials/WaterPurifier";
         private const string MixerPath = "Assets/_Project/Resources/Audio/ProjectMixer.mixer";
+        private const string WaterMaterialPath = MaterialDir + "/M_WTRP_WaterRibbon.mat";
+        private const string WaterShaderName = "ProjectC/WaterRibbon";
+        private const string RibbonMeshDir = "Assets/_Project/Generated/WaterPurifier";
 
         private const string BaseSteel = "Assets/_Project/Materials/Steel/M_PC_Steel_v2.mat";
         private const string BaseSteelDark = "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Dark.mat";
@@ -368,6 +372,8 @@ namespace ProjectC.EditorTools.Stations
                 AddBox(root, "Collider_AuxTower", new Vector3(7.2f, 8.3f, -2.6f), new Vector3(4.2f, 7.2f, 4.2f));
                 AddBox(root, "Collider_Catwalk", new Vector3(0f, 4.63f, 8.72f), new Vector3(10.4f, 0.18f, 1.25f));
 
+                BuildWaterRibbons(root, instance, problems);
+
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Debug.Log($"[WaterPurifier] Модель: {modelBounds.size} м, " +
                           $"рендереров {instance.GetComponentsInChildren<MeshRenderer>(true).Length}.");
@@ -424,6 +430,137 @@ namespace ProjectC.EditorTools.Stations
                 cycleSeconds = cycleSeconds,
                 phase = phase
             };
+        }
+
+        // ============================================================
+        // Visual-only water ribbons
+        // ============================================================
+
+        private static void BuildWaterRibbons(GameObject root, GameObject model, List<string> problems)
+        {
+            var material = CreateWaterMaterial(problems);
+            if (material == null) return;
+
+            Transform outlet05 = FindDeep(model.transform, "FX_Outlet_Dirty_05");
+            Transform outlet06 = FindDeep(model.transform, "FX_Outlet_Dirty_06");
+            if (outlet05 == null || outlet06 == null)
+            {
+                problems.Add("Нет маркеров FX_Outlet_Dirty_05/06 для водяных лент");
+                return;
+            }
+
+            EnsureFolder(RibbonMeshDir);
+            var waterRoot = new GameObject("WaterRibbons");
+            waterRoot.transform.SetParent(root.transform, false);
+
+            AddRibbon(waterRoot.transform, root.transform, outlet05, "WaterRibbon_05",
+                1f, 0.28f, 0.44f, material);
+            AddRibbon(waterRoot.transform, root.transform, outlet06, "WaterRibbon_06",
+                -1f, 0.28f, 0.44f, material);
+        }
+
+        private static void AddRibbon(Transform parent, Transform root, Transform outlet,
+            string name, float outwardSign, float widthTop, float widthBottom, Material material)
+        {
+            Vector3 top = root.InverseTransformPoint(outlet.position);
+            Vector3 bottom = new Vector3(top.x + outwardSign * 0.10f, 0.64f, top.z);
+            Mesh mesh = CreateRibbonMesh(name, top, bottom, outwardSign, widthTop, widthBottom);
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var filter = go.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        private static Mesh CreateRibbonMesh(string name, Vector3 top, Vector3 bottom,
+            float outwardSign, float widthTop, float widthBottom)
+        {
+            const int segments = 8;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uvs = new Vector2[(segments + 1) * 2];
+            var triangles = new int[segments * 6];
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                Vector3 point = Vector3.Lerp(top, bottom, t);
+                point.x += outwardSign * Mathf.Sin(t * Mathf.PI) * 0.08f;
+                float halfWidth = Mathf.Lerp(widthTop, widthBottom, t) * 0.5f;
+                int v = i * 2;
+                vertices[v] = point - Vector3.right * halfWidth;
+                vertices[v + 1] = point + Vector3.right * halfWidth;
+                uvs[v] = new Vector2(0f, t);
+                uvs[v + 1] = new Vector2(1f, t);
+            }
+
+            for (int i = 0; i < segments; i++)
+            {
+                int v = i * 2;
+                int n = (i + 1) * 2;
+                int k = i * 6;
+                triangles[k] = v;
+                triangles[k + 1] = n;
+                triangles[k + 2] = v + 1;
+                triangles[k + 3] = v + 1;
+                triangles[k + 4] = n;
+                triangles[k + 5] = n + 1;
+            }
+
+            string path = RibbonMeshDir + "/" + name + ".asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = name };
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            else
+            {
+                mesh.Clear();
+                mesh.name = name;
+            }
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static Material CreateWaterMaterial(List<string> problems)
+        {
+            var shader = Shader.Find(WaterShaderName);
+            if (shader == null)
+            {
+                problems.Add("Не найден шейдер " + WaterShaderName + " (Assets/_Project/Shaders/WaterRibbon.shader)");
+                return null;
+            }
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(WaterMaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, WaterMaterialPath);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            material.SetColor("_Color", new Color(0.42f, 0.68f, 0.66f, 1f));
+            material.SetColor("_FoamColor", new Color(0.86f, 0.96f, 0.94f, 1f));
+            material.SetFloat("_Alpha", 0.72f);
+            material.SetFloat("_FlowSpeed", 2.4f);
+            material.SetFloat("_StreakScale", 9f);
+            material.SetFloat("_EdgeSoftness", 0.18f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static Vector3 Axis(WaterPurifierMechanism.SpinAxis axis)
@@ -568,6 +705,29 @@ namespace ProjectC.EditorTools.Stations
             var boxColliders = prefab.GetComponents<BoxCollider>();
             if (boxColliders.Length < 8)
                 problems.Add("Коллайдеров меньше 8, сейчас " + boxColliders.Length);
+
+            Transform waterRoot = prefab.transform.Find("WaterRibbons");
+            if (waterRoot == null)
+            {
+                problems.Add("Нет WaterRibbons");
+            }
+            else
+            {
+                var ribbons = waterRoot.GetComponentsInChildren<MeshRenderer>(true);
+                if (ribbons.Length != 2)
+                    problems.Add("Водяных лент должно быть 2, сейчас " + ribbons.Length);
+                foreach (var ribbon in ribbons)
+                {
+                    var ribbonFilter = ribbon.GetComponent<MeshFilter>();
+                    if (ribbonFilter == null || ribbonFilter.sharedMesh == null)
+                        problems.Add(ribbon.name + ": нет меша ленты");
+                    if (ribbon.sharedMaterial == null || ribbon.sharedMaterial.shader == null ||
+                        ribbon.sharedMaterial.shader.name != WaterShaderName)
+                        problems.Add(ribbon.name + ": материал не WaterRibbon");
+                    Debug.Log($"[WaterPurifier] Вода {ribbon.name}: bounds={ribbon.bounds.size}, " +
+                              $"material={(ribbon.sharedMaterial != null ? ribbon.sharedMaterial.name : "NULL")}");
+                }
+            }
 
             var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
             int tris = 0;

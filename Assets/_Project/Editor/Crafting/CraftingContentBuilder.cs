@@ -1048,6 +1048,27 @@ namespace ProjectC.EditorTools.Crafting
                 });
             }
 
+            // Добавляем профильные инструменты добычи (Кирка, Плотницкий топор, Геологический молоток) по 1 шт.
+            var miningToolPaths = new[]
+            {
+                "Assets/_Project/Resources/Items/Pickaxe.asset",
+                "Assets/_Project/Resources/Items/Item_Equipment_Carpenter_s_Axe.asset",
+                "Assets/_Project/Resources/Items/Item_Equipment_Geological_Hammer.asset",
+            };
+            foreach (var toolPath in miningToolPaths)
+            {
+                var toolAsset = AssetDatabase.LoadAssetAtPath<ItemData>(toolPath);
+                if (toolAsset == null) continue;
+                giveMaterialsActions.Add(new DialogueAction
+                {
+                    type = DialogueActionType.GiveItem,
+                    itemRef = toolAsset,
+                    itemType = toolAsset.itemType,
+                    intParam = 1,
+                    stringParam = toolAsset.name
+                });
+            }
+
             var nodes = new List<DialogueNode>();
 
             // ROOT NODE

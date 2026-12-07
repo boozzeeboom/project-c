@@ -2200,6 +2200,45 @@ MonoBehaviour:
       itemRef: {fileID: 11400000, guid: e319e8ea3e39eb34aba147e43b3564e4, type: 2}
       recipeRef: {fileID: 0}
       itemType: 4
+    - type: 20
+      stringParam: Pickaxe
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 1
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 4283f155a08730047965c3bafcaf33a5, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 7
+    - type: 20
+      stringParam: Item_Equipment_Carpenter_s_Axe
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 1
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: ab28ab69fe58d3944bdf4be19730f1a0, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
+    - type: 20
+      stringParam: Item_Equipment_Geological_Hammer
+      questRef: {fileID: 0}
+      npcRef: {fileID: 0}
+      dialogTreeRef: {fileID: 0}
+      stageIdParam: 
+      intParam: 1
+      factionRef: {fileID: 0}
+      factionParam: 0
+      itemId: 0
+      itemRef: {fileID: 11400000, guid: 2081ace5d8601574d8e411c839064e96, type: 2}
+      recipeRef: {fileID: 0}
+      itemType: 1
   - nodeId: reset_done
     speaker:
       speakerKind: 0

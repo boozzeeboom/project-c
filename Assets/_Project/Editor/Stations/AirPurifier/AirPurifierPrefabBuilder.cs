@@ -809,6 +809,8 @@ namespace ProjectC.EditorTools.Stations
             velocity.space = ParticleSystemSimulationSpace.Local;
             velocity.radial = new ParticleSystem.MinMaxCurve(-5.4f, -3.6f);
             velocity.y = new ParticleSystem.MinMaxCurve(0.1f, 0.3f);
+            // T-AIRP01: у модуля должен быть один режим кривых, иначе ошибка в консоли.
+            StationVfxCurveUtil.UnifyVelocityCurveModes(system);
 
             var size = system.sizeOverLifetime;
             size.enabled = true;
@@ -871,6 +873,8 @@ namespace ProjectC.EditorTools.Stations
             velocity.y = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
             velocity.x = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
             velocity.z = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
+            // T-AIRP01: у модуля должен быть один режим кривых, иначе ошибка в консоли.
+            StationVfxCurveUtil.UnifyVelocityCurveModes(system);
 
             var size = system.sizeOverLifetime;
             size.enabled = true;

@@ -106,17 +106,17 @@ namespace ProjectC.World.WindTurbine
         private void CreateMissingSources()
         {
             if (_rotorSource == null)
-                _rotorSource = CreateSource("Loop_Rotor", new Vector3(0f, 23.9f, 10.9f), true, 6f, 75f);
+                _rotorSource = CreateSource("Loop_Rotor", new Vector3(0f, 26.6f, 8.2f), true, 8f, 95f);
             if (_generatorSource == null)
-                _generatorSource = CreateSource("Loop_Generator", new Vector3(0f, 4.2f, -6.6f), true, 5f, 48f);
+                _generatorSource = CreateSource("Loop_Generator", new Vector3(0f, 4.6f, -7.3f), true, 6f, 55f);
             if (_electricalSource == null)
-                _electricalSource = CreateSource("Loop_Electrical", new Vector3(7.1f, 2.2f, -5.2f), true, 3f, 30f);
+                _electricalSource = CreateSource("Loop_Electrical", new Vector3(6.9f, 2.2f, -4.4f), true, 3f, 35f);
             if (_gearSource == null)
-                _gearSource = CreateSource("OneShot_Gear", new Vector3(0f, 23.4f, 6.2f), false, 4f, 40f);
+                _gearSource = CreateSource("OneShot_Gear", new Vector3(0f, 25.2f, 1.0f), false, 5f, 45f);
             if (_groanSource == null)
-                _groanSource = CreateSource("OneShot_Groan", new Vector3(0f, 10f, 0f), false, 5f, 38f);
+                _groanSource = CreateSource("OneShot_Groan", new Vector3(0f, 12f, 0f), false, 6f, 45f);
             if (_relaySource == null)
-                _relaySource = CreateSource("OneShot_Relay", new Vector3(7.1f, 2.0f, -5.2f), false, 2f, 22f);
+                _relaySource = CreateSource("OneShot_Relay", new Vector3(6.9f, 2.0f, -4.4f), false, 2f, 26f);
         }
 
         private void ApplyClips()

@@ -360,8 +360,8 @@ namespace ProjectC.EditorTools.Stations
                     {
                         rotor = rotor,
                         axis = WindTurbineMechanism.SpinAxis.Y,
-                        rpm = 9.5f,
-                        spinUpSeconds = 12f,
+                        rpm = 8.5f,
+                        spinUpSeconds = 14f,
                         phase = 0f
                     },
                     new WindTurbineMechanism.AnemometerUnit
@@ -418,18 +418,18 @@ namespace ProjectC.EditorTools.Stations
             }
 
             return (
-                rotor: CreateSource(audioRoot.transform, "Loop_Rotor", new Vector3(0f, 23.9f, 10.9f),
-                    true, 6f, 75f, sfx),
-                generator: CreateSource(audioRoot.transform, "Loop_Generator", new Vector3(0f, 4.2f, -6.6f),
-                    true, 5f, 48f, sfx),
-                electrical: CreateSource(audioRoot.transform, "Loop_Electrical", new Vector3(7.1f, 2.2f, -5.2f),
-                    true, 3f, 30f, sfx),
-                gear: CreateSource(audioRoot.transform, "OneShot_Gear", new Vector3(0f, 23.4f, 6.2f),
-                    false, 4f, 40f, sfx),
-                groan: CreateSource(audioRoot.transform, "OneShot_Groan", new Vector3(0f, 10f, 0f),
-                    false, 5f, 38f, sfx),
-                relay: CreateSource(audioRoot.transform, "OneShot_Relay", new Vector3(7.1f, 2.0f, -5.2f),
-                    false, 2f, 22f, sfx));
+                rotor: CreateSource(audioRoot.transform, "Loop_Rotor", new Vector3(0f, 26.6f, 8.2f),
+                    true, 8f, 95f, sfx),
+                generator: CreateSource(audioRoot.transform, "Loop_Generator", new Vector3(0f, 4.6f, -7.3f),
+                    true, 6f, 55f, sfx),
+                electrical: CreateSource(audioRoot.transform, "Loop_Electrical", new Vector3(6.9f, 2.2f, -4.4f),
+                    true, 3f, 35f, sfx),
+                gear: CreateSource(audioRoot.transform, "OneShot_Gear", new Vector3(0f, 25.2f, 1.0f),
+                    false, 5f, 45f, sfx),
+                groan: CreateSource(audioRoot.transform, "OneShot_Groan", new Vector3(0f, 12f, 0f),
+                    false, 6f, 45f, sfx),
+                relay: CreateSource(audioRoot.transform, "OneShot_Relay", new Vector3(6.9f, 2.0f, -4.4f),
+                    false, 2f, 26f, sfx));
         }
 
         private static AudioSource CreateSource(Transform parent, string name, Vector3 localPosition,
@@ -460,15 +460,16 @@ namespace ProjectC.EditorTools.Stations
 
         private static void AddStaticColliders(GameObject root)
         {
-            AddBox(root, "Collider_Plinth", new Vector3(0f, 0.6f, 0f), new Vector3(15.0f, 1.2f, 15.0f));
-            AddBox(root, "Collider_Tower_Low", new Vector3(0f, 4.5f, 0f), new Vector3(12.4f, 6.6f, 12.4f));
-            AddBox(root, "Collider_Tower_Mid", new Vector3(0f, 10.9f, 0f), new Vector3(11.0f, 6.2f, 11.0f));
-            AddBox(root, "Collider_Tower_High", new Vector3(0f, 17.0f, 0f), new Vector3(9.8f, 6.2f, 9.8f));
-            AddBox(root, "Collider_Catwalk", new Vector3(0f, 13.45f, 0f), new Vector3(13.4f, 0.35f, 13.4f));
-            AddBox(root, "Collider_Annex", new Vector3(0f, 4.15f, -6.65f), new Vector3(9.4f, 7.9f, 5.9f));
-            AddBox(root, "Collider_Nacelle", new Vector3(0f, 23.45f, 6.65f), new Vector3(4.0f, 3.0f, 6.2f));
-            AddBox(root, "Collider_Transformer", new Vector3(7.1f, 2.05f, -5.2f), new Vector3(3.0f, 3.8f, 2.4f));
-            AddBox(root, "Collider_Generator", new Vector3(5.35f, 3.6f, -6.6f), new Vector3(3.0f, 2.4f, 2.4f));
+            AddBox(root, "Collider_Plinth", new Vector3(0f, 1.1f, 0f), new Vector3(16.0f, 1.6f, 16.0f));
+            AddBox(root, "Collider_Tower_Low", new Vector3(0f, 5.1f, 0f), new Vector3(13.6f, 6.6f, 13.6f));
+            AddBox(root, "Collider_Tower_Mid", new Vector3(0f, 11.1f, 0f), new Vector3(12.2f, 6.2f, 12.2f));
+            AddBox(root, "Collider_Tower_High", new Vector3(0f, 19.0f, 0f), new Vector3(10.2f, 10.0f, 10.2f));
+            AddBox(root, "Collider_Catwalk", new Vector3(0f, 14.0f, 0f), new Vector3(13.4f, 0.55f, 13.4f));
+            AddBox(root, "Collider_Annex", new Vector3(0f, 4.7f, -7.3f), new Vector3(9.6f, 8.6f, 5.0f));
+            AddBox(root, "Collider_Cap", new Vector3(0f, 26.3f, 0.1f), new Vector3(6.2f, 5.0f, 10.2f));
+            AddBox(root, "Collider_Bearing", new Vector3(0f, 26.6f, 5.4f), new Vector3(3.8f, 3.8f, 2.6f));
+            AddBox(root, "Collider_Transformer", new Vector3(7.0f, 2.15f, -4.4f), new Vector3(2.9f, 3.9f, 2.1f));
+            AddBox(root, "Collider_Generator", new Vector3(5.65f, 3.4f, -7.3f), new Vector3(2.8f, 2.4f, 2.4f));
         }
 
         private static void AddBox(GameObject root, string name, Vector3 center, Vector3 size)
@@ -512,6 +513,13 @@ namespace ProjectC.EditorTools.Stations
                     if (renderer == null) problems.Add("У ротора нет Renderer");
                     else if (!(size.y < size.x && size.y < size.z))
                         problems.Add(mechanism.Rotor.name + ": ось ротора не Y (local size " + size + ")");
+                    else
+                    {
+                        Vector3 worldSize = renderer.bounds.size;
+                        Debug.Log($"[WindTurbine] Ротор world size={worldSize}");
+                        if (Mathf.Max(worldSize.x, worldSize.z) < 28f)
+                            problems.Add("Ротор меньше 28 м по диаметру: " + worldSize);
+                    }
                 }
 
                 if (mechanism.Anemometer == null) problems.Add("Не назначен анемометр");
@@ -526,7 +534,7 @@ namespace ProjectC.EditorTools.Stations
             }
 
             var boxColliders = prefab.GetComponents<BoxCollider>();
-            if (boxColliders.Length < 8) problems.Add("Коллайдеров меньше 8, сейчас " + boxColliders.Length);
+            if (boxColliders.Length < 10) problems.Add("Коллайдеров меньше 10, сейчас " + boxColliders.Length);
 
             int tris = 0;
             int rendererCount = 0;
@@ -552,6 +560,7 @@ namespace ProjectC.EditorTools.Stations
 
             var model = prefab.transform.Find("Model");
             if (model == null) problems.Add("Нет дочернего Model");
+            if (rendererCount != 3) problems.Add("Ожидалось 3 рендерера (корпус, ротор, анемометр), сейчас " + rendererCount);
 
             Debug.Log($"[WindTurbine] Итог: renderers={rendererCount}, tris={tris}, " +
                       $"colliders={boxColliders.Length}, model={(model != null ? "OK" : "нет")}");

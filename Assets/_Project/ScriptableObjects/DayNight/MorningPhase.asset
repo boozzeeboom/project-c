@@ -99,7 +99,7 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   blendDuration: 0.5
-  starsVisible: 0
+  starsVisible: 1
   starVisibility: 0
   moonVisible: 1
   moonIntensityMultiplier: 1

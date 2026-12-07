@@ -262,6 +262,16 @@ namespace ProjectC.Knowledge
             if (_queueCoroutine == null) _queueCoroutine = StartCoroutine(ProcessQueue());
         }
 
+        /// <summary>
+        /// T-CONST01: системное сообщение вне «знаний» (например, подсказка «Звёздочёта»).
+        /// Использует ту же очередь и стиль, что и тосты знаний.
+        /// </summary>
+        public void ShowSystemToast(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            EnqueueToast(message);
+        }
+
         private IEnumerator ProcessQueue()
         {
             while (_queue.Count > 0)

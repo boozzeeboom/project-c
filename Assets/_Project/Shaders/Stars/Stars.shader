@@ -1,4 +1,6 @@
-Shader "Project C/Stars/Stars"
+// T-CONST01: не используется ни одним материалом. Переименован, чтобы не дублировать
+// имя с Assets/_Project/Shaders/Stars.shader (Unity терял один из двух шейдеров).
+Shader "Project C/Stars/Stars (Legacy Unused)"
 {
     Properties
     {

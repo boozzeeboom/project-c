@@ -130,6 +130,11 @@ diameter = 2 * distance * tan(moonAngularDiameterDegrees / 2)
 - луна ставится относительно камеры и не кэширует мировые координаты — Floating Origin её не ломает;
 - объект ориентирован локальной +Z на камеру (tidally locked), кратеры не «плывут».
 
+Позиция считается от **камеры игрока**, а не просто от `Camera.main`: в Bootstrap есть
+вторая камера с тегом `MainCamera`, и `Camera.main` мог вернуть её. `MoonController`
+сначала берёт `Billboard.ActiveCamera` (её выставляет `SpringArmCamera.InitializeCamera`),
+затем `Camera.main`, затем первую активную игровую камеру.
+
 Материал больше не применяет fog: небесное тело не должно растворяться
 в атмосферном тумане на 25 км.
 

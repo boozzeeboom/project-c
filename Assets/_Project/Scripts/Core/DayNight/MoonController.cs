@@ -325,6 +325,21 @@ namespace ProjectC.Core
         {
             if (_camera != null && _camera.isActiveAndEnabled) return _camera;
 
+            // SpringArmCamera при инициализации выставляет Billboard.ActiveCamera.
+            // Это надёжнее Camera.main: в Bootstrap есть вторая камера с тегом MainCamera,
+            // и Camera.main может вернуть её вместо камеры игрока.
+            Transform active = ProjectC.UI.Billboard.ActiveCamera;
+            if (active != null)
+            {
+                Camera activeCamera = active.GetComponent<Camera>();
+                if (activeCamera == null) activeCamera = active.GetComponentInChildren<Camera>();
+                if (activeCamera != null && activeCamera.isActiveAndEnabled)
+                {
+                    _camera = activeCamera;
+                    return _camera;
+                }
+            }
+
             _camera = Camera.main;
             if (_camera != null) return _camera;
 

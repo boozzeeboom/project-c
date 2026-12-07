@@ -443,6 +443,35 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok(Messages.Equipped + ": " + displayName);
         }
 
+        /// <summary>
+        /// Надеть предмет с заменой (T-CN-EQUIP03): двойной клик в багаже или перетаскивание на занятый слот.
+        /// Один серверный запрос <c>EquipmentServer.RequestEquipReplacingRpc</c>: прежний предмет возвращается
+        /// в багаж, новый занимает слот. Пара Unequip+Equip здесь не годится — сервер отверг бы вторую
+        /// операцию из-за лимита 5/с.
+        /// </summary>
+        public CnActionResult EquipItemReplacing(int inventoryItemId, byte equipSlot, string displayName)
+        {
+            if (inventoryItemId <= 0 || equipSlot == 0) return CnActionResult.Fail(Messages.NothingToEquip);
+
+            var server = EquipmentServer.Instance;
+            if (server == null) return CnActionResult.Fail(Messages.EquipmentServerUnavailable);
+
+            bool occupied = IsSlotOccupied((EquipSlot)equipSlot);
+            server.RequestEquipReplacingRpc(inventoryItemId, (EquipSlot)equipSlot);
+            InventoryClientState.Instance?.RequestRefresh();
+            return CnActionResult.Ok(occupied ? Messages.Replaced(displayName) : Messages.Equipped + ": " + displayName);
+        }
+
+        private static bool IsSlotOccupied(EquipSlot slot)
+        {
+            var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
+            if (snapshot == null) return false;
+            var equip = snapshot.Value.equip;
+            int index = EquipmentData.SlotToIndex(slot);
+            return index >= 0 && equip.slotOccupied != null && index < equip.slotOccupied.Length &&
+                   equip.slotOccupied[index] == 1;
+        }
+
         // ------------------------------------------------------------------ курс обмена
 
         /// <summary>
@@ -501,6 +530,8 @@ namespace ProjectCCloudyNavigator.Actions
             public const string NothingToDrop = "нечего выбрасывать";
             public const string NothingToEquip = "нечего надеть";
             public const string Equipped = "надето";
+
+            public static string Replaced(string displayName) => "заменено: надето " + displayName + ", прежний — в багаж";
 
             public const string TrackerUnavailable = "трекер квестов недоступен";
             public const string QuestUnavailable = "состояние квестов недоступно";

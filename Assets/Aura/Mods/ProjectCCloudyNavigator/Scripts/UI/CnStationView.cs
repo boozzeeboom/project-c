@@ -46,6 +46,10 @@ namespace ProjectCCloudyNavigator.UI
             "ГОЛ", "ТОР", "НОГ", "ОБВ", "СПН", "РУК", "АК I", "АК II", "ОРЖ", "ЛЕВ", "I", "II", "III"
         };
 
+        /// <summary>Имя слота экипировки по индексу 0…12 — общее для подсказок станции и сравнения предметов.</summary>
+        public static string SlotName(int index) =>
+            index >= 0 && index < SlotNames.Length ? SlotNames[index] : "слот";
+
         private readonly VisualElement _root;
         private readonly VisualElement _previewHost;
         private readonly VisualElement _nicheAct;
@@ -391,8 +395,9 @@ namespace ProjectCCloudyNavigator.UI
                 OnSlotClick?.Invoke(slotIndex);
             });
 
-            // T-CN-EQUIP02: слот принимает предмет багажа своего типа. Надеть — тот же путь, что у кнопки
-            // легаси-окна: EquipmentServer.RequestEquipRpc. Чужой предмет подсвечивается как заблокированный.
+            // T-CN-EQUIP02/03: слот принимает предмет багажа своего типа. Занятый слот заменяется одной
+            // серверной операцией RequestEquipReplacingRpc (прежний предмет уходит в багаж). Чужой предмет
+            // и повтор того же предмета подсвечиваются как заблокированные.
             if (_drag != null)
             {
                 byte equipSlot = (byte)EquipmentData.IndexToSlot(slotIndex);
@@ -402,11 +407,13 @@ namespace ProjectCCloudyNavigator.UI
                     CanDrop = payload =>
                     {
                         if (payload.equipSlot != equipSlot || payload.inventoryItemId <= 0) return false;
-                        // Сервер надевает только в пустой слот: занятый слот подсвечиваем как заблокированный.
                         var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
                         if (snapshot == null) return true;
                         var occupied = snapshot.Value.equip.slotOccupied;
-                        return occupied == null || slotIndex >= occupied.Length || occupied[slotIndex] == 0;
+                        if (occupied == null || slotIndex >= occupied.Length || occupied[slotIndex] == 0) return true;
+                        // Надет ровно этот же предмет — замена ничего не изменит, показываем как блок.
+                        var ids = snapshot.Value.equip.slotItemIds;
+                        return ids == null || slotIndex >= ids.Length || ids[slotIndex] != payload.inventoryItemId;
                     },
                     Drop = (payload, all) => _drag.EquipToSlot(payload, equipSlot)
                 });
@@ -485,23 +492,12 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         /// <summary>
-        /// Карточка слота (home.js tooltip.hover на hm-slot): только что надето в этом слоте.
-        /// Бонусов и веса в порте нет — в mod'е они брались из его демо-таблицы предметов, в игре таких полей здесь нет.
+        /// Карточка слота (home.js tooltip.hover на hm-slot): что надето и его характеристики из ассета
+        /// предмета. Данные те же, что у сравнения в багаже (CnItemCompare), поэтому обе карточки согласованы.
         /// </summary>
         private CnTipCard SlotCard(int index)
         {
-            string item = _slotItem[index];
-            bool empty = string.IsNullOrEmpty(item);
-
-            var card = CnTipCard.Make(SlotNames[index], empty
-                ? (_hasEquipData ? "слот пуст" : "нет данных экипировки")
-                : item,
-                empty ? null : ProjectC.UI.Client.ItemIconResolver.GetIconByName(item));
-
-            // Подсказка только рассказывает, что надето. Действие — клик, и оно ведёт туда, где предметы лежат.
-            return card.Foot(index >= FirstModuleSlot
-                ? "клик — модули корабля · перетащите модуль сюда"
-                : "клик — багаж · перетащите предмет сюда");
+            return CnItemCompare.SlotCard(index, SlotNames[index], _slotItem[index], _hasEquipData);
         }
 
         private void RefreshStats(CnDataFeed feed)

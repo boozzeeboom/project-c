@@ -24,6 +24,11 @@ namespace ProjectCCloudyNavigator.UI
         public byte tone;   // 0 — обычная сноска, 1 — warn, 2 — danger (.tip-foot мода)
         public Sprite icon; // T-INV-ICON01: иконка предмета в шапке карточки
 
+        // T-CN-EQUIP03: своя таблица вместо строк k/v — сравнение «надето / новое».
+        // body строится в момент показа, как и rows: данные всегда текущие.
+        public Func<VisualElement> body;
+        public float width; // желаемая max-width карточки; 0 — стандартные 290 px
+
         public readonly List<KeyValuePair<string, string>> rows = new List<KeyValuePair<string, string>>();
 
         public static CnTipCard Make(string title, string sub = null, Sprite icon = null)
@@ -43,6 +48,14 @@ namespace ProjectCCloudyNavigator.UI
         {
             foot = text;
             tone = footTone;
+            return this;
+        }
+
+        /// <summary>Своё содержимое карточки (таблица сравнения) и, при нужде, её ширина.</summary>
+        public CnTipCard Body(Func<VisualElement> build, float maxWidth = 0f)
+        {
+            body = build;
+            width = maxWidth;
             return this;
         }
     }
@@ -66,6 +79,7 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement _shown;     // цель показанной карточки
         private Rect _anchor;
         private bool _placed;
+        private float _maxWidth = MaxWidth;
 
         public CnTip()
         {
@@ -248,7 +262,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             float widest = 0f;
             ScanWidth(_card, ref widest);
-            return Mathf.Clamp(widest + 26f, 120f, MaxWidth);
+            return Mathf.Clamp(widest + 26f, 120f, _maxWidth);
         }
 
         private static void ScanWidth(VisualElement element, ref float widest)
@@ -290,6 +304,11 @@ namespace ProjectCCloudyNavigator.UI
         {
             _card.Clear();
 
+            // Широкая карточка (сравнение предметов) — свой предел ширины вместо 290 px из USS.
+            _maxWidth = card.width > 0f ? card.width : MaxWidth;
+            _card.style.maxWidth = _maxWidth;
+            _card.EnableInClassList("is-wide", card.width > 0f);
+
             // 06 §4: .tip-card > .halo-tipin — внутренний ореол rgba(47,124,80,.14). Ставится после Clear:
             // содержимое карточки пересобирается на каждом показе, и ореол обязан собираться вместе с ним.
             CnStyle.HaloInner(_card, 9, CnStyle.GasBright, 0.14f);
@@ -317,6 +336,12 @@ namespace ProjectCCloudyNavigator.UI
                     text.Add(CnStyle.Label(card.sub, "cn-tip__sub"));
                 head.Add(text);
                 _card.Add(head);
+            }
+
+            if (card.body != null)
+            {
+                var body = card.body();
+                if (body != null) _card.Add(body);
             }
 
             for (int i = 0; i < card.rows.Count; i++)

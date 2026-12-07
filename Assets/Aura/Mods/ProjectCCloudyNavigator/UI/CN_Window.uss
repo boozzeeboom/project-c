@@ -4903,6 +4903,97 @@
     white-space: normal;
 }
 
+/* === Сравнение предметов в подсказке (T-CN-EQUIP03) ===
+   Карточка шире стандартных 290 px: две колонки «НАДЕТО / НОВОЕ» и дельта.
+   Зелёная дельта — новое лучше, красная — хуже; значения справа, как числа в приборах. */
+.cn-tip__card.is-wide { max-width: 430px; }
+.cn-tip__card.is-wide .cn-tip__title { white-space: normal; }
+
+.cn-cmp { flex-direction: column; margin-top: 4px; }
+
+.cn-cmp__head {
+    border-top-width: 1px;
+    border-top-color: rgba(126, 159, 200, 0.16);
+    padding-top: 3px;
+}
+
+.cn-cmp__row { min-height: 18px; }
+.cn-cmp__names { margin-bottom: 2px; }
+
+.cn-cmp__hk {
+    width: 116px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 1.2px;
+    color: var(--cn-faint);
+    -unity-font-style: bold;
+}
+
+.cn-cmp__k {
+    width: 116px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--cn-faint);
+    white-space: nowrap;
+}
+
+.cn-cmp__hv {
+    width: 88px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 1.2px;
+    color: var(--cn-brass);
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+}
+
+.cn-cmp__hd {
+    width: 58px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 1.2px;
+    color: var(--cn-faint);
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+}
+
+.cn-cmp__v {
+    width: 88px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--cn-ink);
+    -unity-text-align: middle-right;
+}
+
+.cn-cmp__v.is-worn { color: var(--cn-muted); }
+.cn-cmp__v.is-new { color: var(--cn-ink); -unity-font-style: bold; }
+.cn-cmp.is-solo .cn-cmp__v.is-solo { width: auto; flex-grow: 1; }
+
+.cn-cmp__d {
+    width: 58px;
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--cn-faint);
+    -unity-text-align: middle-right;
+}
+
+.cn-cmp__d.is-better { color: #78b891; -unity-font-style: bold; }
+.cn-cmp__d.is-worse { color: #c05b45; -unity-font-style: bold; }
+.cn-cmp__empty { font-size: 10px; color: var(--cn-faint); white-space: normal; }
+
+.cn-cmp__sum {
+    margin-top: 5px;
+    font-size: 10.5px;
+    letter-spacing: 0.5px;
+    color: var(--cn-muted);
+    white-space: normal;
+}
+
+.cn-cmp__sum.is-better { color: #78b891; }
+.cn-cmp__sum.is-worse { color: #c05b45; }
+
+.cn-bgp__row--equip:hover .cn-bgp__name { color: var(--cn-brass); }
+
 /* Ползунки темы: трек и бегунок в палитре навигатора. */
 .cn-cust__slider .unity-base-slider__tracker,
 .cn-cust__slider .unity-slider__tracker {

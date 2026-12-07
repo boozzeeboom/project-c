@@ -162,6 +162,21 @@ namespace ProjectC.Equipment
             return true;
         }
 
+        /// <summary>
+        /// R2: itemId снапшота может не совпадать с ключом базы предметов (старые сейвы, миграции).
+        /// Как и в unequip, при промахе ищем подходящий предмет по слоту — для одежды и модулей.
+        /// </summary>
+        private static int ResolveEquippedDefinitionId(ProjectC.Items.InventoryWorld inv, int itemId, EquipSlot slot)
+        {
+            if (inv == null || inv.GetItemDefinition(itemId) != null) return itemId;
+            foreach (var kvp in inv.GetAllItems())
+            {
+                if (kvp.Value is ProjectC.Equipment.ClothingItemData c && c.slot == slot) return kvp.Key;
+                if (kvp.Value is ProjectC.Equipment.ModuleItemData m && m.slot == slot) return kvp.Key;
+            }
+            return itemId;
+        }
+
         // === Client → Server RPCs ===
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -205,6 +220,65 @@ namespace ProjectC.Equipment
             ProjectC.Stats.StatsServer.Instance?.SaveCharacter(clientId);
             SendEquipResult(clientId, EquipResultDto.Equipped(itemId, slot));
             // Recompute effective stats (after equip) — StatsServer T-P05 hook
+            TriggerStatsRecompute(clientId);
+            SendEquipmentSnapshotToOwner(clientId);
+        }
+
+        /// <summary>
+        /// T-CN-EQUIP03: надеть предмет с заменой за одну серверную операцию — двойной клик по предмету
+        /// в багаже Cloudy Navigator или дроп на занятый слот. Прежний предмет возвращается в багаж.
+        /// Отдельный RPC нужен потому, что пара RequestUnequipRpc + RequestEquipRpc упирается в лимит
+        /// 5 операций/с, и второй запрос сервер отверг бы как «Слишком быстро».
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestEquipReplacingRpc(int itemId, EquipSlot slot, RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            if (!RateLimit(clientId))
+            {
+                SendEquipResult(clientId, EquipResultDto.Denied("Слишком быстро"));
+                return;
+            }
+
+            if (!_world.TryEquipReplacing(clientId, itemId, slot, out int previousItemId, out var reason))
+            {
+                SendEquipResult(clientId, EquipResultDto.Denied(reason));
+                return;
+            }
+
+            var inv = ProjectC.Items.InventoryWorld.Instance;
+            if (inv != null)
+            {
+                // Сначала возвращаем прежний предмет в багаж: если места нет, слот откатывается и игрок
+                // ничего не теряет. Новый предмет ещё не списан — он лежит в багаже.
+                if (previousItemId > 0)
+                {
+                    int prevCorrectId = ResolveEquippedDefinitionId(inv, previousItemId, slot);
+                    var added = inv.AddItemDirect(clientId, prevCorrectId, ProjectC.Items.ItemType.Equipment);
+                    if (added.code != (byte)ProjectC.Items.Dto.InventoryResultCode.Ok)
+                    {
+                        var rollback = _world.GetOrCreateEquipment(clientId);
+                        rollback.SetItem(slot, previousItemId);
+                        _world.SetEquipment(clientId, rollback);
+                        SendEquipResult(clientId, EquipResultDto.Denied(added.message));
+                        return;
+                    }
+                    if (Debug.isDebugBuild)
+                    {
+                        Debug.Log($"[EquipmentServer] Replace → AddItemDirect: client={clientId} origId={previousItemId} correctId={prevCorrectId}");
+                    }
+                }
+
+                int correctId = ResolveEquippedDefinitionId(inv, itemId, slot);
+                var result = inv.RemoveItems(clientId, correctId, ProjectC.Items.ItemType.Equipment, 1);
+                if (Debug.isDebugBuild)
+                {
+                    Debug.Log($"[EquipmentServer] Replace → RemoveItems: client={clientId} origId={itemId} correctId={correctId} code={result.code} msg={result.message}");
+                }
+            }
+
+            ProjectC.Stats.StatsServer.Instance?.SaveCharacter(clientId);
+            SendEquipResult(clientId, EquipResultDto.Equipped(itemId, slot));
             TriggerStatsRecompute(clientId);
             SendEquipmentSnapshotToOwner(clientId);
         }

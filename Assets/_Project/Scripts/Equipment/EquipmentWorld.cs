@@ -163,19 +163,63 @@ namespace ProjectC.Equipment
         /// </summary>
         public bool TryEquip(ulong clientId, int itemId, EquipSlot slot, out string reason)
         {
+            if (!ValidateEquip(clientId, itemId, slot, out ItemData itemData, out reason)) return false;
+
+            // 6. Slot empty?
+            var equip = GetOrCreateEquipment(clientId);
+            if (equip.IsSlotOccupied(slot))
+            {
+                reason = "Слот занят, сначала снимите предмет";
+                return false;
+            }
+
+            // All checks passed
+            equip.SetItem(slot, itemId);
+            SetEquipment(clientId, equip);
+
+            if (Debug.isDebugBuild)
+            {
+                Debug.Log($"[EquipmentWorld] Player {clientId} equipped {itemData.itemName} (id={itemId}) in {slot}");
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// T-CN-EQUIP03: надеть предмет с заменой. Занятый слот освобождается, прежний itemId возвращается
+        /// вызывающему — инвентарём EquipmentWorld не владеет, поэтому возврат в багаж делает сервер.
+        /// Валидация та же, что у TryEquip (предмет, слот, навыки, владение), проверки «слот пуст» нет.
+        /// </summary>
+        public bool TryEquipReplacing(ulong clientId, int itemId, EquipSlot slot, out int previousItemId, out string reason)
+        {
+            previousItemId = 0;
+            if (!ValidateEquip(clientId, itemId, slot, out ItemData itemData, out reason)) return false;
+
+            var equip = GetOrCreateEquipment(clientId);
+            if (equip.TryGetItemId(slot, out int prev) && prev > 0) previousItemId = prev;
+
+            equip.SetItem(slot, itemId);
+            SetEquipment(clientId, equip);
+
+            if (Debug.isDebugBuild)
+            {
+                Debug.Log($"[EquipmentWorld] Player {clientId} equipped {itemData.itemName} (id={itemId}) in {slot}" +
+                          (previousItemId > 0 ? $", replaced {previousItemId}" : string.Empty));
+            }
+            return true;
+        }
+
+        /// <summary>Шаги 1–5 TryEquip: предмет существует, слот совпадает, навыки изучены, предмет в инвентаре.</summary>
+        private bool ValidateEquip(ulong clientId, int itemId, EquipSlot slot, out ItemData itemData, out string reason)
+        {
             reason = "";
             var inventory = ProjectC.Items.InventoryWorld.Instance;
 
             // 1. Item exists?
-            ItemData itemData = inventory != null ? inventory.GetItemDefinition(itemId) : null;
+            itemData = inventory != null ? inventory.GetItemDefinition(itemId) : null;
             if (itemData == null)
             {
-                // Fallback: search Resources/Items by registration order (как fallback в M13)
-                if (itemData == null)
-                {
-                    reason = "Предмет не найден";
-                    return false;
-                }
+                reason = "Предмет не найден";
+                return false;
             }
 
             // 2. Resolve required slot + skill requirements.
@@ -236,22 +280,6 @@ namespace ProjectC.Equipment
                 return false;
             }
 
-            // 6. Slot empty?
-            var equip = GetOrCreateEquipment(clientId);
-            if (equip.IsSlotOccupied(slot))
-            {
-                reason = "Слот занят, сначала снимите предмет";
-                return false;
-            }
-
-            // All checks passed
-            equip.SetItem(slot, itemId);
-            SetEquipment(clientId, equip);
-
-            if (Debug.isDebugBuild)
-            {
-                Debug.Log($"[EquipmentWorld] Player {clientId} equipped {itemData.itemName} (id={itemId}) in {slot}");
-            }
             return true;
         }
 

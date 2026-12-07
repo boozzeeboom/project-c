@@ -572,7 +572,21 @@ namespace ProjectCCloudyNavigator.UI
                 displayName = entry.name,
                 icon = entry.icon
             };
-            _drag?.Attach(row, payload, quickDrop: all => _drag.QuickDrop(payload, all));
+            // T-CN-EQUIP03: двойной клик по надеваемому предмету — надеть в его слот. Если слот занят,
+            // серверная операция заменяет надетое и возвращает прежний предмет в багаж.
+            Action doubleTap = null;
+            if (!entry.fromShip && entry.equipSlot != 0)
+            {
+                var equipEntry = entry;
+                row.AddToClassList("cn-bgp__row--equip");
+                doubleTap = () =>
+                {
+                    _onResult?.Invoke(_actions.EquipItemReplacing(equipEntry.inventoryItemId,
+                        equipEntry.equipSlot, equipEntry.name));
+                    _tip?.Hide();
+                };
+            }
+            _drag?.Attach(row, payload, quickDrop: all => _drag.QuickDrop(payload, all), doubleTap: doubleTap);
 
             // T-INV-ICON01: иконка предмета/груза в строке багажа.
             var icon = CnStyle.Deco("cn-bgp__icon");
@@ -621,20 +635,10 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             // Карточка строки (cargo.js tooltip): предмет, количество, вес, курс обмена и честная причина отказа.
-            var card = CnTipCard.Make(entry.name, "×" + entry.quantity + " · " + entry.weight.ToString("0.0") + " кг", entry.icon);
-            if (!string.IsNullOrEmpty(entry.typeLabel)) card.Row("тип", entry.typeLabel);
-            if (entry.dangerous) card.Row("свойство", "опасный ⚠");
-            if (entry.fragile) card.Row("свойство", "хрупкий ❄");
-            card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
-            if (!entry.fromShip) card.Row("на землю", "Alt+ЛКМ — 1 шт. · Alt+Shift — весь стак");
-            if (canSplit) card.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
-            card.Foot(available
-                ? (entry.fromShip
-                    ? "потяните строку в багаж · Shift — все упаковки · клик — одна"
-                    : "потяните строку в приём · Shift — все упаковки · Alt+ЛКМ — на землю")
-                : (!entry.allowed ? _actions.Zone.label : entry.packs <= 0 ? "нет полной упаковки по курсу" : "нет корабля для переноса"),
-                available ? (byte)0 : (byte)1);
-            _tip?.Hover(row, () => card);
+            // T-CN-EQUIP03: у надеваемого предмета карточка строится в момент показа — она сравнивает его
+            // с надетым в тот же слот (две колонки «НАДЕТО / НОВОЕ» и дельта), поэтому состояние читается
+            // заново при каждом наведении, а не на момент постройки строки.
+            _tip?.Hover(row, () => Card(entry, available, canSplit));
 
             // Наведение на предмет — субъект «предмет»: лента подсвечивает линии, которым он нужен.
             string hoverName = entry.name;
@@ -642,6 +646,57 @@ namespace ProjectCCloudyNavigator.UI
             row.RegisterCallback<PointerLeaveEvent>(_ => _hover?.Clear());
 
             return row;
+        }
+
+        /// <summary>Карточка строки: для надеваемого — сравнение с надетым плюс строки обмена и сброса.</summary>
+        private CnTipCard Card(Entry entry, bool available, bool canSplit)
+        {
+            bool equippable = !entry.fromShip && entry.equipSlot != 0;
+            var card = equippable
+                ? CnItemCompare.Build(ToBagItem(entry))
+                : CnTipCard.Make(entry.name, "×" + entry.quantity + " · " + entry.weight.ToString("0.0") + " кг", entry.icon);
+
+            if (!string.IsNullOrEmpty(entry.typeLabel)) card.Row("тип", entry.typeLabel);
+            if (entry.dangerous) card.Row("свойство", "опасный ⚠");
+            if (entry.fragile) card.Row("свойство", "хрупкий ❄");
+            card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
+            if (!entry.fromShip) card.Row("на землю", "Alt+ЛКМ — 1 шт. · Alt+Shift — весь стак");
+            if (canSplit) card.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
+
+            // У надеваемого предмета сноска объясняет надевание: зона обменника на экипировку не влияет,
+            // её причина уже видна в строке «курс».
+            if (equippable)
+            {
+                return card;
+            }
+
+            if (!available)
+            {
+                card.Foot(!entry.allowed
+                    ? _actions.Zone.label
+                    : entry.packs <= 0 ? "нет полной упаковки по курсу" : "нет корабля для переноса", 1);
+            }
+            else
+            {
+                card.Foot(entry.fromShip
+                    ? "потяните строку в багаж · Shift — все упаковки · клик — одна"
+                    : "потяните строку в приём · Shift — все упаковки · Alt+ЛКМ — на землю");
+            }
+
+            return card;
+        }
+
+        private static CnBagItem ToBagItem(in Entry entry)
+        {
+            return new CnBagItem
+            {
+                itemId = entry.inventoryItemId,
+                itemName = entry.name,
+                quantity = entry.quantity,
+                weightKg = entry.quantity > 0 ? entry.weight / entry.quantity : 0f,
+                equipSlot = entry.equipSlot,
+                icon = entry.icon
+            };
         }
 
         /// <summary>T-INV-ICON01: пустой бокс-заглушка, если иконки нет (без «битых» картинок).</summary>

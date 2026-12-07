@@ -161,12 +161,16 @@ namespace ProjectCCloudyNavigator.UI
             element.AddToClassList("cn-drop-target");
         }
 
-        /// <summary>Сделать элемент источником предмета. tap — короткий клик, quickDrop — Alt+ЛКМ.</summary>
-        public void Attach(VisualElement source, CnDragPayload payload, Action tap = null, Action<bool> quickDrop = null)
+        /// <summary>
+        /// Сделать элемент источником предмета. tap — короткий клик, quickDrop — Alt+ЛКМ,
+        /// doubleTap — двойной клик (T-CN-EQUIP03: надеть предмет из багажа).
+        /// </summary>
+        public void Attach(VisualElement source, CnDragPayload payload, Action tap = null, Action<bool> quickDrop = null,
+            Action doubleTap = null)
         {
             if (source == null || payload == null) return;
             source.AddToClassList("cn-hit");
-            source.AddManipulator(new CnItemDragManipulator(this, payload, tap, quickDrop));
+            source.AddManipulator(new CnItemDragManipulator(this, payload, tap, quickDrop, doubleTap));
         }
 
         /// <summary>Alt+ЛКМ: выбросить сразу, без перетаскивания. all — весь стек (Shift).</summary>
@@ -177,8 +181,9 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         /// <summary>
-        /// Надеть предмет из багажа в слот экипировки. Путь тот же, что у кнопки легаси-окна:
-        /// EquipmentServer.RequestEquipRpc; сервер сам переносит предмет из инвентаря в слот.
+        /// Надеть предмет из багажа в слот экипировки. T-CN-EQUIP03: занятый слот заменяется —
+        /// EquipmentServer.RequestEquipReplacingRpc за одну операцию возвращает прежний предмет в багаж
+        /// и ставит новый (пустой слот обрабатывается тем же запросом).
         /// </summary>
         public CnActionResult EquipToSlot(CnDragPayload payload, byte equipSlot)
         {
@@ -189,7 +194,7 @@ namespace ProjectCCloudyNavigator.UI
                 return CnActionResult.Fail("предмет не для этого слота");
             if (payload.inventoryItemId <= 0) return CnActionResult.Fail("у предмета нет слота в багаже");
 
-            return _actions.EquipItem(payload.inventoryItemId, equipSlot, payload.displayName);
+            return _actions.EquipItemReplacing(payload.inventoryItemId, equipSlot, payload.displayName);
         }
 
         internal void Begin(VisualElement source, CnDragPayload payload, Vector2 point)
@@ -467,16 +472,19 @@ namespace ProjectCCloudyNavigator.UI
             private readonly CnDragPayload _payload;
             private readonly Action _tap;
             private readonly Action<bool> _quickDrop;
+            private readonly Action _doubleTap;
             private int _pointer = -1;
             private Vector2 _down;
             private bool _started;
 
-            public CnItemDragManipulator(CnItemDrag drag, CnDragPayload payload, Action tap, Action<bool> quickDrop)
+            public CnItemDragManipulator(CnItemDrag drag, CnDragPayload payload, Action tap, Action<bool> quickDrop,
+                Action doubleTap)
             {
                 _drag = drag;
                 _payload = payload;
                 _tap = tap;
                 _quickDrop = quickDrop;
+                _doubleTap = doubleTap;
             }
 
             protected override void RegisterCallbacksOnTarget()
@@ -552,7 +560,10 @@ namespace ProjectCCloudyNavigator.UI
                 bool started = _started;
                 if (started) _drag.End(point, evt.shiftKey);
                 else if ((point - _down).sqrMagnitude < CnItemDrag.DragThreshold * CnItemDrag.DragThreshold && IsInside(point))
-                    _tap?.Invoke();
+                {
+                    if (evt.clickCount >= 2 && _doubleTap != null) _doubleTap();
+                    else _tap?.Invoke();
+                }
 
                 Finish();
             }

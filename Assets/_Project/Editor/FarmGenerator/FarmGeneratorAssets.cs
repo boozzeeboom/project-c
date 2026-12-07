@@ -1,0 +1,132 @@
+// T-FARMGEN01: создание ScriptableObject-ассетов фермы (DockStationDefinition + MarketConfig).
+
+using System.Collections.Generic;
+using ProjectC.Docking.Core;
+using ProjectC.Trade;
+using ProjectC.Trade.Config;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectC.Editor.FarmGenerator
+{
+    public static partial class FarmGenerator
+    {
+        private static DockStationDefinition CreateDockDefinition(FarmGenerationSettings s, GenerationReport report)
+        {
+            EnsureFolder(DockDefsFolder);
+            string path = DockDefsFolder + "/DockStation_" + s.namespaceId + ".asset";
+            AssetDatabase.DeleteAsset(path);
+
+            var def = ScriptableObject.CreateInstance<DockStationDefinition>();
+            using (var so = new SerializedObject(def))
+            {
+                so.FindProperty("stationId").stringValue = "DockStation_" + s.namespaceId;
+                so.FindProperty("locationId").stringValue = s.namespaceId.ToUpperInvariant();
+                so.FindProperty("displayName").stringValue = s.displayName.Trim();
+                so.FindProperty("maxConcurrentLandings").intValue = 10;
+                so.FindProperty("landingWindowSeconds").floatValue = 300f;
+                so.ApplyModifiedProperties();
+            }
+
+            AssetDatabase.CreateAsset(def, path);
+            AssetDatabase.SaveAssets();
+            report.notes.Add("DockStationDefinition: " + path);
+            return def;
+        }
+
+        private static MarketConfig CreateMarketConfig(FarmGenerationSettings s, FarmMarketTheme theme, GenerationReport report)
+        {
+            EnsureFolder(MarketConfigsFolder);
+            string path = MarketConfigsFolder + "/MarketConfig_" + s.namespaceId + ".asset";
+            AssetDatabase.DeleteAsset(path);
+
+            var db = AssetDatabase.LoadAssetAtPath<TradeDatabase>(TradeDatabasePath);
+            var all = db != null ? db.GetAllItems() : new List<TradeItemDefinition>();
+            var themeIds = new HashSet<string>(ThemeItems[theme]);
+
+            var sell = new List<TradeItemDefinition>();
+            var buy = new List<TradeItemDefinition>();
+            foreach (var item in all)
+            {
+                if (item == null || string.IsNullOrEmpty(item.itemId)) continue;
+                if (item.isContraband) continue;
+                if (item.requiredFaction != Faction.None) continue;
+                if (themeIds.Contains(item.itemId)) sell.Add(item);
+                else buy.Add(item);
+            }
+
+            if (sell.Count == 0)
+            {
+                report.problems.Add("Тема " + theme + ": в TradeItemDatabase нет ни одного товара темы");
+                return null;
+            }
+
+            var config = ScriptableObject.CreateInstance<MarketConfig>();
+            using (var so = new SerializedObject(config))
+            {
+                so.FindProperty("locationId").stringValue = s.namespaceId.ToUpperInvariant();
+                so.FindProperty("displayName").stringValue = s.displayName.Trim();
+                so.FindProperty("description").stringValue =
+                    "Фермерский рынок «" + s.displayName.Trim() + "». Тема: " + ThemeNames[theme] +
+                    ". Продаёт только тематический товар, скупает всё остальное.";
+                so.FindProperty("tradeMode").enumValueIndex = (int)MarketTradeMode.BuyAndSell;
+                so.FindProperty("buyAnyItem").boolValue = false;
+                so.FindProperty("globalBuyPriceConfig").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<GlobalBuyPriceConfig>(GlobalBuyPricesPath);
+                so.FindProperty("sellCommission").floatValue = 1.0f;
+                so.FindProperty("buyCommission").floatValue = 1.0f;
+                so.FindProperty("priceFloorRatio").floatValue = 0.5f;
+                so.FindProperty("priceCeilingRatio").floatValue = 5f;
+                so.FindProperty("decayHalfLifeSeconds").floatValue = 1800f;
+                so.FindProperty("regenMultiplier").floatValue = 0.6f;
+
+                var items = so.FindProperty("items");
+                items.arraySize = sell.Count + buy.Count;
+                int idx = 0;
+                foreach (var item in sell)
+                {
+                    var e = items.GetArrayElementAtIndex(idx++);
+                    e.FindPropertyRelative("itemId").stringValue = item.itemId;
+                    e.FindPropertyRelative("definition").objectReferenceValue = item;
+                    e.FindPropertyRelative("basePrice").floatValue = Mathf.Max(1f, item.basePrice * 0.9f);
+                    e.FindPropertyRelative("initialStock").intValue = 80;
+                    e.FindPropertyRelative("regenPerTick").floatValue = 0.08f;
+                    e.FindPropertyRelative("factionRestriction").enumValueIndex = 0;
+                    e.FindPropertyRelative("allowBuy").boolValue = true;
+                    e.FindPropertyRelative("allowSell").boolValue = false;
+                }
+                foreach (var item in buy)
+                {
+                    var e = items.GetArrayElementAtIndex(idx++);
+                    e.FindPropertyRelative("itemId").stringValue = item.itemId;
+                    e.FindPropertyRelative("definition").objectReferenceValue = item;
+                    e.FindPropertyRelative("basePrice").floatValue = Mathf.Max(1f, item.basePrice * 0.8f);
+                    e.FindPropertyRelative("initialStock").intValue = 20;
+                    e.FindPropertyRelative("regenPerTick").floatValue = 0.03f;
+                    e.FindPropertyRelative("factionRestriction").enumValueIndex = 0;
+                    e.FindPropertyRelative("allowBuy").boolValue = false;
+                    e.FindPropertyRelative("allowSell").boolValue = true;
+                }
+                so.ApplyModifiedProperties();
+            }
+
+            AssetDatabase.CreateAsset(config, path);
+            AssetDatabase.SaveAssets();
+            report.notes.Add("Рынок: продаёт " + sell.Count + ", скупает " + buy.Count + " товаров");
+            return config;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            var parts = path.Split('/');
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next)) AssetDatabase.CreateFolder(current, parts[i]);
+                current = next;
+            }
+        }
+    }
+}

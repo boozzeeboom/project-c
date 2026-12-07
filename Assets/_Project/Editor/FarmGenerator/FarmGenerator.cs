@@ -1,0 +1,1141 @@
+// T-FARMGEN01: процедурная сборка префаба фермы из набора Farm_parts.
+//
+// Собирает из подпрефабов (Assets/_Project/Prefabs/Farm_parts):
+//   площадки (круглая + прямоугольные), мостики, опоры, стыковочные площадки,
+//   жилые дома, склады/производство, лестницы и пропсы.
+// Плюс фермерская обвязка по эталону других ферм:
+//   DockStationDefinition + MarketConfig + DockStationController + OuterCommZone,
+//   менеджер маркета (NPC), ремонтный менеджер, пады со DockingPadTriggerBox.
+//
+// Меню: ProjectC/World/Farm Generator/Open Farm Generator…
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ProjectC.Docking.Core;
+using ProjectC.Docking.Network;
+using ProjectC.Docking.Stations;
+using ProjectC.Docking.Zones;
+using ProjectC.Ship;
+using ProjectC.Trade;
+using ProjectC.Trade.Config;
+using ProjectC.Trade.Network;
+using Unity.Netcode;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectC.Editor.FarmGenerator
+{
+    public enum FarmMarketTheme
+    {
+        Timber = 0,
+        Food = 1,
+        Metal = 2,
+        Chemistry = 3,
+        Antigrav = 4,
+        Textile = 5,
+        Technical = 6
+    }
+
+    public sealed class FarmGenerationSettings
+    {
+        public int seed = 1001;
+        public string namespaceId = "Primium_farm_gen_01";
+        public string displayName = "Генеративная ферма 01";
+        public FarmMarketTheme theme = FarmMarketTheme.Timber;
+        public bool randomTheme;
+        public int houses = 6;
+        public int industrial = 3;
+        public int dockPads = 2;
+        public int propsPerPlatform = 8;
+        public string outputFolder = FarmGenerator.GeneratedPrefabFolder;
+    }
+
+    public sealed class GenerationReport
+    {
+        public string prefabPath;
+        public string dockDefinitionPath;
+        public string marketConfigPath;
+        public int platforms;
+        public int houses;
+        public int industrial;
+        public int pads;
+        public int supports;
+        public int bridges;
+        public int stairs;
+        public int props;
+        public readonly List<string> problems = new List<string>();
+        public readonly List<string> notes = new List<string>();
+
+        public bool Ok { get { return problems.Count == 0; } }
+    }
+
+    public static partial class FarmGenerator
+    {
+        public const string KitFolder = "Assets/_Project/Prefabs/Farm_parts";
+        public const string GeneratedPrefabFolder = "Assets/_Project/Prefabs/City/Farms/Generated";
+        public const string DockDefsFolder = "Assets/_Project/Docking/Resources/Data";
+        public const string MarketConfigsFolder = "Assets/_Project/Trade/Data/Markets";
+        public const string TradeDatabasePath = "Assets/_Project/Trade/Data/TradeItemDatabase.asset";
+        public const string GlobalBuyPricesPath = "Assets/_Project/Trade/Data/GlobalBuyPrices_Road.asset";
+        public const string ModuleShopDbPath = "Assets/_Project/Data/Modules/ModuleShopDatabase.asset";
+        public const string MarketNpcPrefabPath = "Assets/_Project/Prefabs/NPC_ZONES/Npc_peacfull_market_zone Variant.prefab";
+
+        private const float RectHalfX = 12f;
+        private const float RectHalfZ = 8f;
+        private const float RoundHubRadius = 9f;
+        private const float AnnexHalfX = 6f;
+        private const float AnnexHalfZ = 4f;
+
+        private const float HouseWidth = 9f;
+        private const float HouseDepth = 3f;
+        private const float WarehouseDepth = 12f;
+        private const float ProductionDepth = 13f;
+
+        private const float DeckInset = 1.0f;
+        private const float BuildingGap = 1.5f;
+        private const float RowCorridor = 8.0f;
+        private const float DoorApron = 3.0f;
+        private const float IndustrialInset = 2.0f;
+        private const float PadDrop = 3.5f;
+        private const float PadStairRun = 4.2f;
+        private const float PadStairLanding = 1.2f;
+        private const float PadDepth = 12f;
+        private const float SupportHeight = 12f;
+        private const int StructureLayer = 8;
+
+        private static readonly Dictionary<string, Bounds> BoundsCache = new Dictionary<string, Bounds>();
+
+        private static readonly Dictionary<FarmMarketTheme, string> ThemeNames = new Dictionary<FarmMarketTheme, string>
+        {
+            { FarmMarketTheme.Timber, "Лесопильня: древесина, бумага, воск, чай" },
+            { FarmMarketTheme.Food, "Провизия: крупы, масло, вино" },
+            { FarmMarketTheme.Metal, "Металлургия: железо, медь, сталь, крепёж" },
+            { FarmMarketTheme.Chemistry, "Химия: мезий, растворители, герметики" },
+            { FarmMarketTheme.Antigrav, "Антиграв: сырьё, слитки, пластины, чипы" },
+            { FarmMarketTheme.Textile, "Текстиль: войлок, ткань, брезент, одежда" },
+            { FarmMarketTheme.Technical, "Техника: магазины, инструмент, расходники" }
+        };
+
+        private static readonly Dictionary<FarmMarketTheme, string[]> ThemeItems = new Dictionary<FarmMarketTheme, string[]>
+        {
+            { FarmMarketTheme.Timber, new[]
+                {
+                    "resource_wood_box", "resource_farm_timber_box", "resource_aviation_plywood_box",
+                    "resource_oak_veneer_box", "resource_teak_beam_box", "resource_pressed_cork_box",
+                    "resource_shellac_varnish_box", "resource_beeswax_box", "resource_technical_cardboard_box",
+                    "resource_corrugated_cardboard_box_box", "resource_book_poetry_above_the_clouds_box",
+                    "resource_poster_caution_mezium_box"
+                } },
+            { FarmMarketTheme.Food, new[]
+                {
+                    "resource_buckwheat_porridge_with_butter_box", "resource_butter_pancakes_box",
+                    "resource_salted_butter_box", "resource_granulated_sugar_box",
+                    "resource_imported_olive_oil_box", "resource_vegetable_oil_box",
+                    "resource_black_leaf_tea_primium_box", "resource_dry_white_table_wine_box",
+                    "resource_red_table_wine_box", "resource_cafeteria_menu_buffet_no5_box"
+                } },
+            { FarmMarketTheme.Metal, new[]
+                {
+                    "resource_iron_box", "resource_copper_box", "resource_gray_cast_iron_box",
+                    "resource_tin_bronze_box", "resource_duralumin_aluminum_box",
+                    "resource_galvanized_sheet_steel_box", "resource_brass_sheet_box",
+                    "resource_primium_forged_steel_box", "resource_steel_rivets_box",
+                    "resource_steel_frame_rib_box", "resource_steel_cable_6mm_box",
+                    "resource_cast_iron_bollard_box", "resource_steel_helmet_with_clips_box"
+                } },
+            { FarmMarketTheme.Chemistry, new[]
+                {
+                    "resource_raw_mezium_box", "resource_mezium_oil_box", "resource_mezium_fuel_m_100_box",
+                    "resource_refined_mezium_fuel_box", "resource_stabilized_mezium_m_1_box",
+                    "resource_mezium_neutralizer_n_7_box", "resource_mezium_skin_neutralizer_box",
+                    "resource_caustic_alkali_box", "resource_sulfuric_acid_box",
+                    "resource_universal_solvent_ru_5_box", "resource_seam_sealant_nm_300_box",
+                    "resource_mezium_resistant_sealant_hm_200_box", "resource_mezium_mag_concentrate_box"
+                } },
+            { FarmMarketTheme.Antigrav, new[]
+                {
+                    "resource_raw_antigrav_box", "resource_antigrav_box", "resource_antigrav_chips_box",
+                    "resource_rod_antigrav_box", "resource_sheet_antigrav_box",
+                    "resource_purified_antigrav_ag_1_box", "resource_technical_antigrav_ag_2_box",
+                    "resource_antigrav_brass_agl_8_box", "resource_antigrav_bronze_agb_12_box",
+                    "resource_antigrav_steel_ags_40_box", "antigrav_ingot_v01"
+                } },
+            { FarmMarketTheme.Textile, new[]
+                {
+                    "resource_mountain_wool_box", "resource_filter_grade_silk_box", "resource_guild_cloth_box",
+                    "resource_lightweight_canvas_box", "resource_canvas_tarpaulin_box",
+                    "resource_canvas_apron_box", "resource_underwear_knit_box", "resource_multilayer_felt_box",
+                    "resource_acoustic_felt_box", "resource_balaclava_mask_box", "resource_steel_heels_box",
+                    "resource_canvas_tape_measure_20m_box"
+                } },
+            { FarmMarketTheme.Technical, new[]
+                {
+                    "resource_engineers_square_box", "resource_steel_ruler_500mm_box",
+                    "resource_technical_tweezers_box", "resource_technical_pressure_gauge_box",
+                    "resource_technical_graphite_box", "resource_technical_rubber_box",
+                    "resource_technical_paraffin_box", "resource_mag_graphite_brushes_box",
+                    "resource_industrial_mag_5_box", "resource_standard_mag_3_box",
+                    "resource_portable_mag_1_box", "resource_gmag_7_box", "resource_gmag_9_box",
+                    "resource_gmag_grease_s_4_box", "resource_mag_technical_passport_box"
+                } }
+        };
+
+        private sealed class PlatformSpec
+        {
+            public string Role;
+            public string PrefabName;
+            public Vector3 Center;
+            public float Yaw;
+            public float HalfX;
+            public float HalfZ;
+            public bool Round;
+            public int Index;
+            public int Houses;
+            public int Industrial;
+            public Transform Root;
+            public readonly List<Rect> Occupied = new List<Rect>();
+            public readonly List<Rect> Reserved = new List<Rect>();
+            public readonly List<PadSpec> Pads = new List<PadSpec>();
+        }
+
+        private sealed class BridgeSpec
+        {
+            public float Length;
+            public Vector3 LocalCenter;
+            public float LocalYaw;
+            public string Name;
+        }
+
+        private sealed class PadSpec
+        {
+            public PlatformSpec Owner;
+            public Vector3 LocalCenter;
+            public string PadId;
+        }
+
+        private sealed class FarmPlan
+        {
+            public readonly List<PlatformSpec> Platforms = new List<PlatformSpec>();
+            public readonly List<BridgeSpec> Bridges = new List<BridgeSpec>();
+            public readonly List<BridgeSpec> AnnexBridges = new List<BridgeSpec>();
+            public int HousesRequested;
+            public int IndustrialRequested;
+            public int HousesPlaced;
+            public int IndustrialPlaced;
+            public int PadsRequested;
+            public int PadsPlaced;
+        }
+
+        [MenuItem("ProjectC/World/Farm Generator/Open Farm Generator…", false, 430)]
+        public static void OpenWindow()
+        {
+            EditorWindow.GetWindow<FarmGeneratorWindow>("Farm Generator");
+        }
+
+        [MenuItem("ProjectC/World/Farm Generator/Generate Sample Farm (seed 1001)", false, 431)]
+        public static void GenerateSample()
+        {
+            var s = new FarmGenerationSettings
+            {
+                seed = 1001,
+                namespaceId = "Primium_farm_gen_sample",
+                displayName = "Генеративная ферма (sample)",
+                theme = FarmMarketTheme.Timber,
+                houses = 6,
+                industrial = 3,
+                dockPads = 2,
+                propsPerPlatform = 8
+            };
+            LogReport(Generate(s));
+        }
+
+        [MenuItem("ProjectC/World/Farm Generator/Preview Layout (лог, без ассетов)", false, 432)]
+        public static void PreviewSample()
+        {
+            var s = new FarmGenerationSettings();
+            Debug.Log(PreviewToLog(s));
+        }
+
+        public static string PreviewToLog(FarmGenerationSettings s)
+        {
+            var plan = Plan(s);
+            var lines = new List<string>
+            {
+                $"[FarmGenerator] Превью seed={s.seed}, тема={s.theme}, платформ={plan.Platforms.Count}"
+            };
+            foreach (var p in plan.Platforms)
+            {
+                lines.Add($"  {p.Role} #{p.Index}: center={p.Center}, yaw={p.Yaw}, " +
+                          $"size={p.HalfX * 2:0.#}x{p.HalfZ * 2:0.#}, домов={p.Houses}, " +
+                          $"пром={p.Industrial}, падов={p.Pads.Count}");
+            }
+            lines.Add($"  Мостов: {plan.Bridges.Count + plan.AnnexBridges.Count}, " +
+                      $"домов: {plan.HousesPlaced}/{plan.HousesRequested}, " +
+                      $"пром: {plan.IndustrialPlaced}/{plan.IndustrialRequested}, " +
+                      $"падов: {plan.PadsPlaced}/{plan.PadsRequested}");
+            return string.Join("\n", lines);
+        }
+
+        public static GenerationReport Generate(FarmGenerationSettings s)
+        {
+            var report = new GenerationReport();
+            if (!ValidateSettings(s, report)) return report;
+
+            var plan = Plan(s);
+            report.platforms = plan.Platforms.Count;
+
+            var theme = s.randomTheme ? (FarmMarketTheme)new System.Random(s.seed).Next(0, 7) : s.theme;
+            s.theme = theme;
+            report.notes.Add($"Тема рынка: {theme} — {ThemeNames[theme]}");
+
+            var dockDef = CreateDockDefinition(s, report);
+            var marketConfig = CreateMarketConfig(s, theme, report);
+            report.dockDefinitionPath = dockDef != null ? AssetDatabase.GetAssetPath(dockDef) : null;
+            report.marketConfigPath = marketConfig != null ? AssetDatabase.GetAssetPath(marketConfig) : null;
+
+            var root = new GameObject(s.displayName.Trim());
+            root.layer = 0;
+            root.transform.localPosition = Vector3.zero;
+            root.transform.localRotation = Quaternion.identity;
+            root.transform.localScale = Vector3.one;
+
+            try
+            {
+                BuildStationRoot(root, s, dockDef);
+                BuildPlatforms(root.transform, plan, s, report);
+                BuildBridges(root.transform, plan, report);
+                BuildPadsAndStairs(plan, report);
+                BuildManagers(root.transform, plan, s, marketConfig, report);
+                BuildProps(plan, s, report);
+                return SavePrefab(root, s, report);
+            }
+            catch (Exception ex)
+            {
+                report.problems.Add("Исключение при сборке: " + ex.Message + "\n" + ex.StackTrace);
+                return report;
+            }
+            finally
+            {
+                if (root != null) UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static bool ValidateSettings(FarmGenerationSettings s, GenerationReport report)
+        {
+            if (string.IsNullOrWhiteSpace(s.namespaceId))
+            {
+                report.problems.Add("namespaceId пуст");
+                return false;
+            }
+            if (!s.namespaceId.All(ch => char.IsLetterOrDigit(ch) || ch == '_'))
+            {
+                report.problems.Add("namespaceId: только буквы, цифры и _");
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(s.displayName))
+            {
+                report.problems.Add("displayName пуст");
+                return false;
+            }
+
+            foreach (var name in RequiredParts())
+                if (LoadPart(name) == null)
+                    report.problems.Add($"Нет подпрефаба: {KitFolder}/{name}.prefab");
+
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(MarketNpcPrefabPath) == null)
+                report.problems.Add("Нет префаба NPC рынка: " + MarketNpcPrefabPath);
+            if (AssetDatabase.LoadAssetAtPath<TradeDatabase>(TradeDatabasePath) == null)
+                report.problems.Add("Нет TradeItemDatabase: " + TradeDatabasePath);
+            if (AssetDatabase.LoadAssetAtPath<ModuleShopDatabase>(ModuleShopDbPath) == null)
+                report.problems.Add("Нет ModuleShopDatabase: " + ModuleShopDbPath);
+
+            s.houses = Mathf.Clamp(s.houses, 3, 10);
+            s.industrial = Mathf.Clamp(s.industrial, 2, 10);
+            s.dockPads = Mathf.Clamp(s.dockPads, 1, 4);
+            s.propsPerPlatform = Mathf.Clamp(s.propsPerPlatform, 0, 24);
+            return report.problems.Count == 0;
+        }
+
+        private static string[] RequiredParts()
+        {
+            return new[]
+            {
+                "PM_FRM_PT_PLATFORM",
+                "PM_FRM_PT_PLATFORM_RECT_24X16",
+                "PM_FRM_PT_PLATFORM_RECT_12X8",
+                "PM_FRM_PT_PLATFORM_SUPPORT",
+                "PM_FRM_PT_BRIDGE_6M",
+                "PM_FRM_PT_BRIDGE_12M",
+                "PM_FRM_PT_DOCKING_PAD",
+                "PM_FRM_PT_STAIRS_35",
+                "PM_FRM_PT_HOUSE_CNT_1F",
+                "PM_FRM_PT_HOUSE_CNT_2F",
+                "PM_FRM_PT_WAREHOUSE_2F",
+                "PM_FRM_PT_PRODUCTION",
+                "PM_FRM_PROP_CRATE_L",
+                "PM_FRM_PROP_CRATE_S",
+                "PM_FRM_PROP_BARREL",
+                "PM_FRM_PROP_CONTAINER_S",
+                "PM_FRM_PROP_PALLET"
+            };
+        }
+
+        private static GameObject LoadPart(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<GameObject>(KitFolder + "/" + name + ".prefab");
+        }
+
+        private static FarmPlan Plan(FarmGenerationSettings s)
+        {
+            var rng = new System.Random(s.seed);
+            var plan = new FarmPlan
+            {
+                HousesRequested = s.houses,
+                IndustrialRequested = s.industrial,
+                PadsRequested = s.dockPads
+            };
+
+            var hub = new PlatformSpec
+            {
+                Role = "Hub",
+                PrefabName = "PM_FRM_PT_PLATFORM",
+                Center = Vector3.zero,
+                Yaw = -45f,
+                HalfX = RoundHubRadius,
+                HalfZ = RoundHubRadius,
+                Round = true,
+                Index = 0
+            };
+            plan.Platforms.Add(hub);
+
+            // Плаза хаба: маркет, ремонтный менеджер и подход к паду — без пропсов.
+            hub.Reserved.Add(Rect.MinMaxRect(-5.5f, -2.0f, 5.5f, 3.5f));
+            hub.Reserved.Add(Rect.MinMaxRect(-2.5f, 8.0f, 2.5f, 12.0f));
+
+            var roles = new List<string>();
+            int industrialLeft = s.industrial;
+            int houseSlotsLeft = s.houses;
+            while (industrialLeft > 0 || houseSlotsLeft > 0)
+            {
+                bool wantIndustrial = industrialLeft > 0 && (houseSlotsLeft <= 0 || rng.Next(2) == 0);
+                if (wantIndustrial)
+                {
+                    roles.Add("Industrial");
+                    industrialLeft--;
+                }
+                else
+                {
+                    roles.Add("Residential");
+                    houseSlotsLeft -= 4;
+                }
+                if (roles.Count >= 16) break;
+            }
+
+            PlatformSpec prev = hub;
+            float prevHalfX = RoundHubRadius;
+            for (int i = 0; i < roles.Count; i++)
+            {
+                float gap = rng.Next(2) == 0 ? 6f : 12f;
+                var p = new PlatformSpec
+                {
+                    Role = roles[i],
+                    PrefabName = "PM_FRM_PT_PLATFORM_RECT_24X16",
+                    Center = new Vector3(prev.Center.x + prevHalfX + gap + RectHalfX, 0f, 0f),
+                    Yaw = rng.Next(2) == 0 ? 0f : 180f,
+                    HalfX = RectHalfX,
+                    HalfZ = RectHalfZ,
+                    Index = i + 1
+                };
+                plan.Platforms.Add(p);
+                plan.Bridges.Add(new BridgeSpec
+                {
+                    Length = gap,
+                    LocalCenter = new Vector3(prev.Center.x + prevHalfX + gap * 0.5f, 0f, 0f),
+                    LocalYaw = 0f,
+                    Name = "Bridge_" + (plan.Bridges.Count + 1).ToString("00")
+                });
+                prev = p;
+                prevHalfX = RectHalfX;
+            }
+
+            var annex = new PlatformSpec
+            {
+                Role = "Annex",
+                PrefabName = "PM_FRM_PT_PLATFORM_RECT_12X8",
+                Center = new Vector3(prev.Center.x + prevHalfX + 6f + AnnexHalfX, 0f, 0f),
+                Yaw = 0f,
+                HalfX = AnnexHalfX,
+                HalfZ = AnnexHalfZ,
+                Index = plan.Platforms.Count
+            };
+            plan.Platforms.Add(annex);
+            plan.AnnexBridges.Add(new BridgeSpec
+            {
+                Length = 6f,
+                LocalCenter = new Vector3(prev.Center.x + prevHalfX + 3f, 0f, 0f),
+                LocalYaw = 0f,
+                Name = "Bridge_Annex"
+            });
+
+            foreach (var p in plan.Platforms.Where(x => x.Role == "Residential"))
+            {
+                int want = Mathf.Min(4, plan.HousesRequested - plan.HousesPlaced);
+                p.Houses = PlantHouses(p, want);
+                plan.HousesPlaced += p.Houses;
+            }
+
+            foreach (var p in plan.Platforms.Where(x => x.Role == "Industrial"))
+            {
+                p.Industrial = 1;
+                plan.IndustrialPlaced++;
+            }
+
+            AddPad(hub, plan, "Pad_Hub");
+            foreach (var p in plan.Platforms.Where(x => x.Role == "Industrial"))
+                if (plan.PadsPlaced < plan.PadsRequested) AddPad(p, plan, "Pad_" + p.Index.ToString("00"));
+            if (plan.PadsPlaced < plan.PadsRequested) AddPad(annex, plan, "Pad_Annex");
+
+            return plan;
+        }
+
+        private static int PlantHouses(PlatformSpec p, int want)
+        {
+            if (want <= 0) return 0;
+            int placed = 0;
+            float cursorFront = p.HalfZ - DeckInset;
+            while (placed < want)
+            {
+                float centerZ = cursorFront - HouseDepth * 0.5f;
+                if (centerZ - HouseDepth * 0.5f < -p.HalfZ + DeckInset) break;
+                float x = -p.HalfX + DeckInset;
+                while (placed < want && x + HouseWidth <= p.HalfX - DeckInset + 0.001f)
+                {
+                    var body = Rect.MinMaxRect(x, centerZ - HouseDepth * 0.5f, x + HouseWidth, centerZ + HouseDepth * 0.5f);
+                    var apron = Rect.MinMaxRect(body.xMin - 0.4f, body.yMax, body.xMax + 0.4f, body.yMax + DoorApron);
+                    if (IsFree(p, body) && IsFree(p, apron) && RectInDeck(p, apron))
+                    {
+                        p.Occupied.Add(body);
+                        p.Occupied.Add(apron);
+                        placed++;
+                    }
+                    x += HouseWidth + BuildingGap;
+                }
+                cursorFront = centerZ - HouseDepth * 0.5f - RowCorridor;
+            }
+            return placed;
+        }
+
+        private static void AddPad(PlatformSpec p, FarmPlan plan, string id)
+        {
+            if (plan.PadsPlaced >= plan.PadsRequested) return;
+            if (p.Role == "Industrial") ReserveIndustrialDoor(p);
+            p.Pads.Add(new PadSpec
+            {
+                Owner = p,
+                PadId = id,
+                LocalCenter = new Vector3(0f, -PadDrop, p.HalfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f)
+            });
+            plan.PadsPlaced++;
+        }
+
+        private static void ReserveIndustrialDoor(PlatformSpec p)
+        {
+            var zone = Rect.MinMaxRect(-3f, p.HalfZ - 4f, 3f, p.HalfZ + 1f);
+            p.Reserved.Add(zone);
+        }
+
+        private static bool IsFree(PlatformSpec p, Rect r)
+        {
+            foreach (var o in p.Occupied) if (o.Overlaps(r)) return false;
+            foreach (var o in p.Reserved) if (o.Overlaps(r)) return false;
+            return true;
+        }
+
+        private static bool RectInDeck(PlatformSpec p, Rect r)
+        {
+            return r.xMin >= -p.HalfX + 0.2f && r.xMax <= p.HalfX - 0.2f &&
+                   r.yMin >= -p.HalfZ + 0.2f && r.yMax <= p.HalfZ + 2.0f;
+        }
+
+        private static void BuildStationRoot(GameObject root, FarmGenerationSettings s, DockStationDefinition dockDef)
+        {
+            root.AddComponent<NetworkObject>();
+
+            var sphere = root.AddComponent<SphereCollider>();
+            sphere.isTrigger = true;
+            sphere.radius = 60f;
+
+            var comm = root.AddComponent<OuterCommZone>();
+            using (var so = new SerializedObject(comm))
+            {
+                so.FindProperty("stationId").stringValue = "DockStation_" + s.namespaceId;
+                so.FindProperty("commRange").floatValue = 1000f;
+                so.FindProperty("triggerRadius").floatValue = 60f;
+                so.FindProperty("drawGizmos").boolValue = true;
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(comm);
+
+            var dock = root.AddComponent<DockStationController>();
+            using (var so = new SerializedObject(dock))
+            {
+                so.FindProperty("dockStationDefinition").objectReferenceValue = dockDef;
+                so.FindProperty("debugMode").boolValue = false;
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(dock);
+
+            if (root.GetComponent<PadStateSync>() == null) root.AddComponent<PadStateSync>();
+        }
+
+        private static void BuildPlatforms(Transform root, FarmPlan plan, FarmGenerationSettings s, GenerationReport report)
+        {
+            var group = NewGroup("Platforms", root);
+            foreach (var p in plan.Platforms)
+            {
+                var holder = new GameObject("Platform_" + p.Index.ToString("00") + "_" + p.Role);
+                holder.layer = StructureLayer;
+                holder.transform.SetParent(group, false);
+                holder.transform.localPosition = p.Center;
+                holder.transform.localRotation = Quaternion.Euler(0f, p.Yaw, 0f);
+                p.Root = holder.transform;
+
+                Spawn(LoadPart(p.PrefabName), holder.transform, "Visual", Vector3.zero, 0f);
+                BuildSupports(p, report);
+                BuildBuildings(p, s, report);
+            }
+        }
+
+        private static void BuildSupports(PlatformSpec p, GenerationReport report)
+        {
+            var g = NewGroup("Supports", p.Root);
+            var offsets = new List<Vector3>();
+            if (p.Round)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = Mathf.PI * 0.25f + i * Mathf.PI * 0.5f;
+                    offsets.Add(new Vector3(Mathf.Cos(a) * 5.5f, 0f, Mathf.Sin(a) * 5.5f));
+                }
+            }
+            else if (p.Role == "Annex")
+            {
+                offsets.Add(Vector3.zero);
+            }
+            else
+            {
+                offsets.Add(new Vector3(-p.HalfX + 4f, 0f, -p.HalfZ + 4f));
+                offsets.Add(new Vector3(p.HalfX - 4f, 0f, -p.HalfZ + 4f));
+                offsets.Add(new Vector3(-p.HalfX + 4f, 0f, p.HalfZ - 4f));
+                offsets.Add(new Vector3(p.HalfX - 4f, 0f, p.HalfZ - 4f));
+            }
+
+            int n = 0;
+            foreach (var off in offsets)
+            {
+                Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "Support_" + (n + 1).ToString("00"),
+                    new Vector3(off.x, -SupportHeight, off.z), 0f);
+                n++;
+                report.supports++;
+            }
+
+            foreach (var pad in p.Pads)
+            {
+                float baseY = pad.LocalCenter.y - SupportHeight;
+                var padOffsets = new[]
+                {
+                    new Vector3(-5f, 0f, -2.5f), new Vector3(5f, 0f, -2.5f),
+                    new Vector3(-5f, 0f, 2.5f), new Vector3(5f, 0f, 2.5f)
+                };
+                foreach (var off in padOffsets)
+                {
+                    Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "PadSupport_" + (n + 1).ToString("00"),
+                        new Vector3(pad.LocalCenter.x + off.x, baseY, pad.LocalCenter.z + off.z), 0f);
+                    n++;
+                    report.supports++;
+                }
+            }
+        }
+
+        private static void BuildBuildings(PlatformSpec p, FarmGenerationSettings s, GenerationReport report)
+        {
+            var g = NewGroup("Buildings", p.Root);
+            var rng = new System.Random(unchecked(s.seed * 397) ^ (p.Index * 31));
+
+            if (p.Role == "Industrial")
+            {
+                bool warehouse = rng.Next(2) == 0;
+                string part = warehouse ? "PM_FRM_PT_WAREHOUSE_2F" : "PM_FRM_PT_PRODUCTION";
+                float depth = warehouse ? WarehouseDepth : ProductionDepth;
+                float z = p.HalfZ - IndustrialInset - depth * 0.5f;
+                Spawn(LoadPart(part), g, warehouse ? "Warehouse_01" : "Production_01",
+                    new Vector3(0f, 0f, z), 0f);
+                report.industrial++;
+                return;
+            }
+
+            if (p.Role != "Residential") return;
+
+            int i = 0;
+            float cursorFront = p.HalfZ - DeckInset;
+            while (i < p.Houses)
+            {
+                float centerZ = cursorFront - HouseDepth * 0.5f;
+                if (centerZ - HouseDepth * 0.5f < -p.HalfZ + DeckInset) break;
+                float x = -p.HalfX + DeckInset;
+                while (i < p.Houses && x + HouseWidth <= p.HalfX - DeckInset + 0.001f)
+                {
+                    var body = Rect.MinMaxRect(x, centerZ - HouseDepth * 0.5f, x + HouseWidth, centerZ + HouseDepth * 0.5f);
+                    if (HasBody(p, body))
+                    {
+                        bool two = rng.NextDouble() < 0.3;
+                        Spawn(LoadPart(two ? "PM_FRM_PT_HOUSE_CNT_2F" : "PM_FRM_PT_HOUSE_CNT_1F"),
+                            g, "House_" + (i + 1).ToString("00"),
+                            new Vector3(x + HouseWidth * 0.5f, 0f, centerZ), 0f);
+                        i++;
+                        report.houses++;
+                    }
+                    x += HouseWidth + BuildingGap;
+                }
+                cursorFront = centerZ - HouseDepth * 0.5f - RowCorridor;
+            }
+        }
+
+        private static bool HasBody(PlatformSpec p, Rect r)
+        {
+            foreach (var o in p.Occupied)
+                if (Mathf.Abs(o.center.x - r.center.x) < 0.01f && Mathf.Abs(o.center.y - r.center.y) < 0.01f &&
+                    Mathf.Abs(o.width - r.width) < 0.01f && Mathf.Abs(o.height - r.height) < 0.01f)
+                    return true;
+            return false;
+        }
+
+        private static void BuildBridges(Transform root, FarmPlan plan, GenerationReport report)
+        {
+            var g = NewGroup("Bridges", root);
+            foreach (var b in plan.Bridges.Concat(plan.AnnexBridges))
+            {
+                string part = Mathf.Approximately(b.Length, 6f) ? "PM_FRM_PT_BRIDGE_6M" : "PM_FRM_PT_BRIDGE_12M";
+                Spawn(LoadPart(part), g, b.Name, b.LocalCenter, b.LocalYaw);
+                report.bridges++;
+            }
+        }
+
+        private static void BuildPadsAndStairs(FarmPlan plan, GenerationReport report)
+        {
+            foreach (var p in plan.Platforms)
+            {
+                if (p.Pads.Count == 0) continue;
+                var g = NewGroup("Dockings", p.Root);
+                foreach (var pad in p.Pads)
+                {
+                    var padRoot = new GameObject(pad.PadId);
+                    padRoot.transform.SetParent(g, false);
+                    padRoot.transform.localPosition = pad.LocalCenter;
+                    padRoot.transform.localRotation = Quaternion.identity;
+
+                    var col = padRoot.AddComponent<BoxCollider>();
+                    col.isTrigger = true;
+                    col.center = new Vector3(0f, 1.5f, 0f);
+                    col.size = new Vector3(8f, 3f, 8f);
+
+                    var trig = padRoot.AddComponent<DockingPadTriggerBox>();
+                    using (var so = new SerializedObject(trig))
+                    {
+                        so.FindProperty("padId").stringValue = pad.PadId;
+                        var compat = so.FindProperty("compatibleShipClasses");
+                        compat.arraySize = 4;
+                        compat.GetArrayElementAtIndex(0).enumValueIndex = 0;
+                        compat.GetArrayElementAtIndex(1).enumValueIndex = 1;
+                        compat.GetArrayElementAtIndex(2).enumValueIndex = 2;
+                        compat.GetArrayElementAtIndex(3).enumValueIndex = 3;
+                        so.ApplyModifiedProperties();
+                    }
+                    EditorUtility.SetDirty(trig);
+
+                    padRoot.AddComponent<PadTriggerReference>();
+
+                    var marker = padRoot.AddComponent<DockPadVisualMarker>();
+                    using (var so = new SerializedObject(marker))
+                    {
+                        so.FindProperty("neutralMat").objectReferenceValue = PadMat("M_Pad_Neutral");
+                        so.FindProperty("freeMat").objectReferenceValue = PadMat("M_Pad_Free");
+                        so.FindProperty("pendingMat").objectReferenceValue = PadMat("M_Pad_Pending");
+                        so.FindProperty("assignedToMeMat").objectReferenceValue = PadMat("M_Pad_AssignedToMe");
+                        so.FindProperty("assignedOtherMat").objectReferenceValue = PadMat("M_Pad_AssignedOther");
+                        so.FindProperty("occupiedNpcMat").objectReferenceValue = PadMat("M_Pad_OccupiedNpc");
+                        so.FindProperty("occupiedPlayerMat").objectReferenceValue = PadMat("M_Pad_Occupied");
+                        so.FindProperty("markerSize").floatValue = 8f;
+                        so.FindProperty("markerHeight").floatValue = 0.1f;
+                        so.ApplyModifiedProperties();
+                    }
+                    EditorUtility.SetDirty(marker);
+
+                    Spawn(LoadPart("PM_FRM_PT_DOCKING_PAD"), padRoot.transform, "PadVisual", Vector3.zero, 0f);
+
+                    var labelGo = new GameObject(pad.PadId + "_Label");
+                    labelGo.transform.SetParent(padRoot.transform, false);
+                    labelGo.transform.localPosition = new Vector3(0f, 4f, 0f);
+                    var tmp = labelGo.AddComponent<TMPro.TextMeshPro>();
+                    tmp.text = pad.PadId;
+                    tmp.fontSize = 18f;
+                    tmp.alignment = TMPro.TextAlignmentOptions.Center;
+
+                    Spawn(LoadPart("PM_FRM_PT_STAIRS_35"), padRoot.transform, "Stairs",
+                        new Vector3(0f, 0f, -PadDepth * 0.5f), -90f);
+                    report.stairs++;
+                    report.pads++;
+                }
+            }
+        }
+
+        private static void BuildManagers(Transform root, FarmPlan plan, FarmGenerationSettings s,
+            MarketConfig marketConfig, GenerationReport report)
+        {
+            var hub = plan.Platforms[0];
+
+            var dockings = NewGroup("Dockings", root);
+            var rm = new GameObject("RepairManager");
+            rm.transform.SetParent(dockings, false);
+            rm.transform.localPosition = hub.Root.localPosition + new Vector3(3.2f, 0f, 0.6f);
+            rm.transform.localScale = Vector3.one;
+
+            var mf = rm.AddComponent<MeshFilter>();
+            mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Capsule.fbx")
+                           ?? Resources.GetBuiltinResource<Mesh>("Capsule");
+            var mr = rm.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Lit.mat");
+
+            var capsule = rm.AddComponent<CapsuleCollider>();
+            capsule.isTrigger = true;
+            capsule.radius = 0.5f;
+            capsule.height = 2f;
+            var sphere = rm.AddComponent<SphereCollider>();
+            sphere.radius = 1f;
+
+            var repair = rm.AddComponent<RepairManager>();
+            using (var so = new SerializedObject(repair))
+            {
+                so.FindProperty("_shopDatabase").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<ModuleShopDatabase>(ModuleShopDbPath);
+                so.FindProperty("_repaintCost").intValue = 500;
+                so.FindProperty("_hullRepairCost").intValue = 300;
+                so.FindProperty("_shipRecallCost").intValue = 500;
+                so.FindProperty("_interactionRadius").floatValue = 22f;
+                so.FindProperty("_interactHint").stringValue = "🛠 Ремонтный менеджер [E]";
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(repair);
+            rm.AddComponent<StationRootReference>();
+
+            var zone = new GameObject("Market_zone_" + s.namespaceId);
+            zone.transform.SetParent(root, false);
+            zone.transform.localPosition = hub.Root.localPosition + new Vector3(-3.0f, 0f, 0.8f);
+            zone.transform.localRotation = Quaternion.identity;
+            // Инстанцируем NPC в выключенной ветке: у эталонного префаба корень
+            // масштабирован ~0.005, и CharacterController ругается stepOffset'ом
+            // ещё до того, как мы выставим scale = 1 (как во всех инстансах сцены).
+            zone.SetActive(false);
+
+            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MarketNpcPrefabPath);
+            var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, zone.transform);
+            npc.name = "Npc_peacfull_market_zone";
+            npc.transform.localPosition = Vector3.zero;
+            npc.transform.localRotation = Quaternion.identity;
+            npc.transform.localScale = Vector3.one;
+
+            var mz = npc.GetComponent<MarketZone>();
+            if (mz == null) mz = npc.AddComponent<MarketZone>();
+            using (var so = new SerializedObject(mz))
+            {
+                so.FindProperty("_marketConfig").objectReferenceValue = marketConfig;
+                so.FindProperty("tradeRadius").floatValue = 14f;
+                so.FindProperty("shipDockRadius").floatValue = 240f;
+                so.FindProperty("drawGizmos").boolValue = true;
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(mz);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(mz);
+            zone.SetActive(true);
+            report.notes.Add("Менеджер маркета и ремонтный менеджер на хабе");
+        }
+
+        private static void BuildProps(FarmPlan plan, FarmGenerationSettings s, GenerationReport report)
+        {
+            var propsRoot = NewGroup("Props", plan.Platforms[0].Root.parent);
+            var rng = new System.Random(unchecked(s.seed * 7919));
+            var propNames = new[]
+            {
+                "PM_FRM_PROP_CRATE_L", "PM_FRM_PROP_CRATE_S", "PM_FRM_PROP_BARREL",
+                "PM_FRM_PROP_CONTAINER_S", "PM_FRM_PROP_PALLET"
+            };
+
+            foreach (var p in plan.Platforms)
+            {
+                int want = s.propsPerPlatform;
+                int placed = 0;
+                int attempts = 0;
+                while (placed < want && attempts < want * 30)
+                {
+                    attempts++;
+                    string name = propNames[rng.Next(propNames.Length)];
+                    var b = MeasurePrefab(name);
+                    float rx = Mathf.Max(0.4f, b.extents.x);
+                    float rz = Mathf.Max(0.4f, b.extents.z);
+                    float x = Mathf.Lerp(-p.HalfX + 1.5f + rx, p.HalfX - 1.5f - rx, (float)rng.NextDouble());
+                    float z = Mathf.Lerp(-p.HalfZ + 1.5f + rz, p.HalfZ - 1.5f - rz, (float)rng.NextDouble());
+                    var r = Rect.MinMaxRect(x - rx - 0.4f, z - rz - 0.4f, x + rx + 0.4f, z + rz + 0.4f);
+                    if (!RectInDeck(p, r) || !IsFree(p, r)) continue;
+
+                    p.Occupied.Add(r);
+                    var go = Spawn(LoadPart(name), p.Root, p.Role + "_" + p.Index.ToString("00") + "_Prop_" + (placed + 1).ToString("00"),
+                        new Vector3(x, 0f, z), rng.Next(0, 4) * 90f);
+                    go.transform.SetParent(propsRoot, true);
+                    placed++;
+                    report.props++;
+                }
+            }
+        }
+
+        private static Material PadMat(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/" + name + ".mat");
+        }
+
+        private static GameObject Spawn(GameObject prefab, Transform parent, string name, Vector3 localPos, float localYaw)
+        {
+            if (prefab == null) throw new InvalidOperationException("Не найден подпрефаб " + name);
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, localYaw, 0f);
+            go.transform.localScale = Vector3.one;
+            return go;
+        }
+
+        private static Transform NewGroup(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+            return go.transform;
+        }
+
+        private static Bounds MeasurePrefab(string prefabName)
+        {
+            Bounds cached;
+            if (BoundsCache.TryGetValue(prefabName, out cached)) return cached;
+            var prefab = LoadPart(prefabName);
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            inst.transform.position = Vector3.zero;
+            inst.transform.rotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+            bool has = false;
+            var b = new Bounds(Vector3.zero, Vector3.one);
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                if (!has) { b = r.bounds; has = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            UnityEngine.Object.DestroyImmediate(inst);
+            BoundsCache[prefabName] = b;
+            return b;
+        }
+
+        private static GenerationReport SavePrefab(GameObject root, FarmGenerationSettings s, GenerationReport report)
+        {
+            EnsureFolder(s.outputFolder);
+            string path = s.outputFolder + "/FARM_GEN_" + s.namespaceId + ".prefab";
+            var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
+            if (saved == null)
+            {
+                report.problems.Add("Не удалось сохранить префаб: " + path);
+                return report;
+            }
+            report.prefabPath = path;
+            AssetDatabase.SaveAssets();
+            ValidatePrefab(saved, report);
+
+            if (report.houses < s.houses)
+                report.notes.Add("Домов размещено " + report.houses + " из " + s.houses);
+            if (report.industrial < s.industrial)
+                report.notes.Add("Пром-зданий размещено " + report.industrial + " из " + s.industrial);
+            if (report.pads < s.dockPads)
+                report.notes.Add("Падов размещено " + report.pads + " из " + s.dockPads);
+
+            var audit = AuditPrefab(saved);
+            report.notes.AddRange(audit);
+            int auditProblems = audit.Count(l => l.Contains("!"));
+            int doorCount = saved.GetComponentsInChildren<DoorController>(true).Length;
+            Debug.Log($"[FarmAudit] {saved.name}: {audit[audit.Count - 1].Trim()} | " +
+                      $"дверей={doorCount} | замечаний={auditProblems}");
+            return report;
+        }
+
+        private static void ValidatePrefab(GameObject prefab, GenerationReport report)
+        {
+            var pads = prefab.GetComponentsInChildren<DockingPadTriggerBox>(true);
+            foreach (var pad in pads)
+            {
+                if (pad.GetComponent<PadTriggerReference>() == null)
+                    report.problems.Add(pad.name + ": нет PadTriggerReference");
+                if (pad.GetComponent<DockPadVisualMarker>() == null)
+                    report.problems.Add(pad.name + ": нет DockPadVisualMarker");
+                var col = pad.GetComponent<BoxCollider>();
+                if (col == null || !col.isTrigger)
+                    report.problems.Add(pad.name + ": BoxCollider должен быть trigger");
+                if (string.IsNullOrEmpty(pad.PadId))
+                    report.problems.Add(pad.name + ": пустой padId");
+            }
+
+            if (prefab.GetComponent<DockStationController>() == null) report.problems.Add("На корне нет DockStationController");
+            if (prefab.GetComponent<NetworkObject>() == null) report.problems.Add("На корне нет NetworkObject");
+            if (prefab.GetComponent<OuterCommZone>() == null) report.problems.Add("На корне нет OuterCommZone");
+            if (prefab.GetComponent<PadStateSync>() == null) report.problems.Add("На корне нет PadStateSync");
+
+            var mz = prefab.GetComponentInChildren<MarketZone>(true);
+            if (mz == null) report.problems.Add("Нет MarketZone (NPC рынка)");
+            else if (mz.Config == null) report.problems.Add("MarketZone без MarketConfig");
+
+            var repair = prefab.GetComponentInChildren<RepairManager>(true);
+            if (repair == null) report.problems.Add("Нет RepairManager");
+            else if (repair.GetComponent<StationRootReference>() == null)
+                report.problems.Add("RepairManager без StationRootReference");
+
+            var doors = prefab.GetComponentsInChildren<DoorController>(true).Length;
+            report.notes.Add("Дверей DoorController: " + doors);
+            report.notes.Add("Падов: " + pads.Length);
+        }
+
+        [MenuItem("ProjectC/World/Farm Generator/Audit Selected Prefab", false, 433)]
+        public static void AuditSelected()
+        {
+            var go = Selection.activeGameObject;
+            if (go == null || !PrefabUtility.IsPartOfPrefabAsset(go))
+            {
+                Debug.LogWarning("[FarmAudit] Выберите префаб фермы в Project.");
+                return;
+            }
+            var lines = AuditPrefab(go);
+            Debug.Log(string.Join("\n", lines.ToArray()));
+        }
+
+        public static List<string> AuditPrefab(GameObject prefab)
+        {
+            var outLines = new List<string> { "[FarmAudit] " + prefab.name };
+            var platformsRoot = prefab.transform.Find("Platforms");
+            if (platformsRoot == null)
+            {
+                outLines.Add("  ! нет группы Platforms");
+                return outLines;
+            }
+
+            int platforms = 0, houses = 0, industrial = 0, pads = 0, supports = 0, props = 0;
+            foreach (Transform holder in platformsRoot)
+            {
+                if (holder.name == "Props") continue;
+                if (!holder.name.StartsWith("Platform_")) continue;
+                platforms++;
+
+                float halfX = holder.name.Contains("Hub") ? RoundHubRadius
+                    : holder.name.Contains("Annex") ? AnnexHalfX : RectHalfX;
+                float halfZ = holder.name.Contains("Hub") ? RoundHubRadius
+                    : holder.name.Contains("Annex") ? AnnexHalfZ : RectHalfZ;
+
+                var visual = holder.Find("Visual");
+                if (visual == null) outLines.Add("  ! " + holder.name + ": нет Visual (вложенного префаба)");
+
+                var sup = holder.Find("Supports");
+                int supCount = sup != null ? sup.childCount : 0;
+                supports += supCount;
+                if (supCount == 0) outLines.Add("  ! " + holder.name + ": нет опор");
+
+                var buildings = holder.Find("Buildings");
+                if (buildings != null)
+                {
+                    foreach (Transform b in buildings)
+                    {
+                        float w, d;
+                        if (b.name.StartsWith("House_")) { w = HouseWidth; d = HouseDepth; houses++; }
+                        else if (b.name.StartsWith("Warehouse_")) { w = 20f; d = WarehouseDepth; industrial++; }
+                        else if (b.name.StartsWith("Production_")) { w = 18f; d = ProductionDepth; industrial++; }
+                        else { outLines.Add("  ! " + holder.name + ": неизвестное здание " + b.name); continue; }
+
+                        var lp = b.localPosition;
+                        if (Mathf.Abs(lp.x) + w * 0.5f > halfX + 0.1f || Mathf.Abs(lp.z) + d * 0.5f > halfZ + 0.1f)
+                            outLines.Add($"  ! {holder.name}/{b.name}: выходит за площадку ({lp.x:0.0},{lp.z:0.0})");
+                    }
+                }
+
+                var dockings = holder.Find("Dockings");
+                if (dockings != null)
+                {
+                    foreach (Transform pad in dockings)
+                    {
+                        pads++;
+                        float expectedZ = halfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f;
+                        var lp = pad.localPosition;
+                        if (Mathf.Abs(lp.z - expectedZ) > 0.15f || Mathf.Abs(lp.y + PadDrop) > 0.15f)
+                            outLines.Add($"  ! {pad.name}: неверная привязка к площадке ({lp.z:0.00} вместо {expectedZ:0.00})");
+
+                        if (pad.GetComponent<DockingPadTriggerBox>() == null)
+                            outLines.Add("  ! " + pad.name + ": нет DockingPadTriggerBox");
+                        var col = pad.GetComponent<BoxCollider>();
+                        if (col == null || !col.isTrigger) outLines.Add("  ! " + pad.name + ": BoxCollider не trigger");
+
+                        var stair = pad.Find("Stairs");
+                        if (stair == null) outLines.Add("  ! " + pad.name + ": нет лестницы");
+                        else
+                        {
+                            if (Mathf.Abs(stair.localPosition.z + PadDepth * 0.5f) > 0.1f)
+                                outLines.Add("  ! " + pad.name + ": лестница не на краю пада");
+                            if (Mathf.Abs(Mathf.DeltaAngle(stair.localEulerAngles.y, -90f)) > 0.5f)
+                                outLines.Add("  ! " + pad.name + ": лестница повёрнута не к площадке");
+                        }
+                    }
+                }
+            }
+
+            var bridgesRoot = prefab.transform.Find("Bridges");
+            int bridges = bridgesRoot != null ? bridgesRoot.childCount : 0;
+            var propsRoot = platformsRoot.Find("Props");
+            props = propsRoot != null ? propsRoot.childCount : 0;
+
+            var repair = prefab.GetComponentInChildren<RepairManager>(true);
+            if (repair == null) outLines.Add("  ! нет RepairManager");
+            else if (repair.GetComponent<StationRootReference>() == null) outLines.Add("  ! RepairManager без StationRootReference");
+
+            var mz = prefab.GetComponentInChildren<MarketZone>(true);
+            if (mz == null) outLines.Add("  ! нет MarketZone");
+            else if (mz.Config == null) outLines.Add("  ! MarketZone без MarketConfig");
+
+            if (prefab.GetComponent<DockStationController>() == null) outLines.Add("  ! нет DockStationController");
+            if (prefab.GetComponent<NetworkObject>() == null) outLines.Add("  ! нет NetworkObject");
+            if (prefab.GetComponent<OuterCommZone>() == null) outLines.Add("  ! нет OuterCommZone");
+
+            outLines.Add($"  Итог: площадок {platforms}, домов {houses}, пром {industrial}, падов {pads}, " +
+                         $"опор {supports}, мостов {bridges}, пропсов {props}");
+            return outLines;
+        }
+
+        public static void LogReport(GenerationReport r)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(r.Ok ? "[FarmGenerator] Готово." : "[FarmGenerator] Есть проблемы.");
+            if (!string.IsNullOrEmpty(r.prefabPath)) sb.AppendLine("  Prefab: " + r.prefabPath);
+            if (!string.IsNullOrEmpty(r.dockDefinitionPath)) sb.AppendLine("  DockStationDef: " + r.dockDefinitionPath);
+            if (!string.IsNullOrEmpty(r.marketConfigPath)) sb.AppendLine("  MarketConfig: " + r.marketConfigPath);
+            sb.AppendLine("  Площадки: " + r.platforms + ", дома: " + r.houses + ", пром: " + r.industrial + ", пады: " + r.pads);
+            sb.AppendLine("  Опоры: " + r.supports + ", мосты: " + r.bridges + ", лестницы: " + r.stairs + ", пропсы: " + r.props);
+            foreach (var n in r.notes) sb.AppendLine("  · " + n);
+            foreach (var p in r.problems) sb.AppendLine("  ! " + p);
+            if (r.Ok) Debug.Log(sb.ToString());
+            else Debug.LogError(sb.ToString());
+        }
+    }
+}

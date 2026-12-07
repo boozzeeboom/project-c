@@ -36,6 +36,12 @@
 
 Перф: 2 материала с GPU Instancing → ~5–7 draw calls на все 496; тени выкл, коллайдеров нет, `isStatic=false` (не ломает батчинг при сдвиге мира).
 
+Дистанционный куллинг (T-LOD01b): `DetailDistanceCuller` группирует 496 деталей
+в чанки по сетке 300 м (≈180 чанков) и за пределами `detailCullDistance`
+(4–12 км по пресету дальности) отключает **GameObject целиком**, а не только
+`Renderer.enabled`. Центры чанков хранятся в локальных координатах корня,
+поэтому сдвиг Floating Origin не оставляет устаревших bounds.
+
 ## Floating Origin
 
 `Terrain_0_0` и `RuinsValleys` — дети `WorldRoot_0_0` (🟢 едут бесплатно; heightmap в локальных координатах, хуков не надо). Проверка: F8 → `runtimeRebase.Completed` + 0 errors. Не кэшировать мировые высоты без хука; сейвы — паттерн `ShipPositionServer` (мировые + кумулятив).

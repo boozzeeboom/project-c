@@ -10,7 +10,8 @@
 // Владение (ownership map, подробно — docs/dev/T-CULL01_STAGE6_REPORT.md §1):
 //   shadowCastingMode  — CityShadowBudget (город), DoorVisibilityBudget (слой 10), ShadowBudget (фермы),
 //                        ShipShadowBudget (LODGroup heavy-корабля). Директор тени НЕ пишет нигде.
-//   Renderer.enabled   — DetailDistanceCuller (руины). Директор enabled НЕ пишет нигде.
+//   activeSelf         — DetailDistanceCuller (руины, чанки: SetActive(false) за дальностью).
+//   Renderer.enabled   — никто (руины с T-LOD01b больше не пишут enabled). Директор enabled НЕ пишет нигде.
 //   layerCullDistances — DoorVisibilityBudget (слой 10); camera.far — ViewDistanceApplier.
 //   Light.enabled      — PrimumLightPool.
 //   forceRenderingOff  — ТОЛЬКО директор (больше никто в проекте это свойство не пишет), и только

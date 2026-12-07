@@ -211,10 +211,13 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             uint2 noiseSize = max((uint2)_BlueNoiseTex_TexelSize.zw, 1u);
             ign = LOAD_TEXTURE2D(_BlueNoiseTex, (uint2)pixelPosition % noiseSize).r;
         #endif
-            // На длинных лучах джиттер даёт больше шума, чем пользы:
-            // история на такой дистанции его не усредняет.
+            // На длинных лучах джиттер раньше выключали (0.5) — и шаг марча
+            // давал жёсткие горизонтальные «этажи» на штормах (T-CLOUD64).
+            // Оставляем не меньше трети: полосы превращаются в мелкий шум,
+            // который усредняет история.
             float farFade = 1.0 - smoothstep(2000.0, 10000.0, rayLength);
-            return lerp(0.5, ign, _CloudStableV4Strength * farFade);
+            float jitterAmount = _CloudStableV4Strength * lerp(0.35, 1.0, farFade);
+            return lerp(0.5, ign, jitterAmount);
         }
 
         float2 CloudRayUv(float2 pixelPosition)
@@ -226,6 +229,40 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         float CloudEyeCos(float3 rayDir)
         {
             return max(dot(rayDir, -mul((float3x3)_Cloud_ViewToWorld, float3(0,0,1))), 1e-4);
+        }
+
+        // T-CLOUD64: попадает ли луч в какую-нибудь штормовую ячейку.
+        // Нужно, чтобы марчить штормовые лучи вдвое плотнее: при 29 шагах по
+        // столбу 4 км шаг 150–350 м и в кадре видны горизонтальные «этажи»
+        // (проверено CPU-рендером камеры; при ~48+ шагах полосы уходят).
+        bool StormRayHit(float3 rayOrigin, float3 rayDir, float tMin, float tMax)
+        {
+            for (int i = 0; i < _StormCellCount; i++)
+            {
+                float3 c = _StormCellPos[i].xyz;
+                float radius = _StormCellParams[i].x * 1.6;
+                float bottom = _StormCellParams[i].y;
+                float top = _StormCellParams[i].z;
+
+                // Интервал, где луч внутри слоя ячейки по Y.
+                float t0 = tMin, t1 = tMax;
+                if (abs(rayDir.y) > 1e-5)
+                {
+                    float ta = (bottom - rayOrigin.y) / rayDir.y;
+                    float tb = (top - rayOrigin.y) / rayDir.y;
+                    t0 = max(tMin, min(ta, tb));
+                    t1 = min(tMax, max(ta, tb));
+                }
+                if (t1 <= t0) continue;
+
+                // Минимальное расстояние до оси ячейки в этом интервале.
+                float2 d2 = rayDir.xz;
+                float len2 = max(dot(d2, d2), 1e-6);
+                float tClose = clamp(dot(c.xz - rayOrigin.xz, d2) / len2, t0, t1);
+                float3 p = rayOrigin + rayDir * tClose;
+                if (length(p.xz - c.xz) < radius) return true;
+            }
+            return false;
         }
 
         float CloudSceneDepthCode(float2 uv, out float eyeDepth)
@@ -360,17 +397,13 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         }
 
         // ---------------------------------------------------------------------------
-        // T-CLOUD62: шум шторма — гладкий FBM (БЕЗ abs).
+        // T-CLOUD64: шум шторма — billow (abs-сумма), как в исходной форме.
         //
-        // Раньше форма строилась на abs(Perlin). Нулевые изоповерхности Perlin —
-        // это целые простыни внутри объёма, и abs() резал по ним плотность в ноль.
-        // Вместе с height-профилем это давало горизонтальные «этажи», видимые
-        // даже в самом поле плотности — без реймарча (проверено CPU-портом
-        // шейдера, см. docs/.../STORM_FBM_T-CLOUD62.md).
-        //
-        // Теперь signed Perlin → 0..1 и обычный FBM: у поля нет нулевых
-        // поверхностей, силуэт задаёт порог по FBM, а envelope только мягко
-        // обрезает дальние клочки.
+        // Проверка на CPU-рендере камеры (Temp/StormDbg/march_*.png): жёсткие
+        // горизонтальные «этажи» в кадре даёт ШАГ МАРЧА, а не форма — при 29
+        // шагах они есть, при 96 исчезают. Поэтому форма возвращена к billow
+        // (чёткие кучевые доли), а полосы гасятся джиттером выборки
+        // (CloudStepJitter, T-CLOUD64).
         //
         // Perf: Perlin = 8 точек решётки на октаву; ранние гейты по высоте,
         // радиусу и профилю отсекают сэмплы вне ячейки.
@@ -382,15 +415,21 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             return frac(sin(x * 12.9898 + 78.233) * 43758.5453);
         }
 
-        // Multi-octave smooth FBM, 0..1. Non-integer lacunarity (2.3) keeps
-        // octave harmonics from aligning into a visible lattice.
-        float StormFbm(float3 pos, float baseScale, int octaves, uint seed)
+        // Одна октава abs(Perlin) — чёткие кучевые доли.
+        float StormBillow(float3 pos, float freq, uint seed)
+        {
+            return abs(Perlin3D_noPeriod(pos * freq, seed));
+        }
+
+        // Multi-octave billow. Non-integer lacunarity (2.3) keeps octave
+        // harmonics from aligning into a visible lattice.
+        float StormBillowFbm(float3 pos, float baseScale, uint seed)
         {
             float val = 0; float amp = 1.0; float norm = 0;
             float freq = 1.0 / max(baseScale, 0.001);
-            for (int o = 0; o < octaves; o++)
+            for (int o = 0; o < _StormNoiseOctaves; o++)
             {
-                val += Perlin3D_noPeriod(pos * freq, seed + (uint)(o * 73)) * 0.5 + 0.5;
+                val += StormBillow(pos, freq, seed + (uint)(o * 73));
                 norm += amp;
                 amp *= 0.5;
                 freq *= 2.3;
@@ -406,24 +445,24 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float wx = Perlin3D_noPeriod(pos * invScale, 42u);
             float wy = Perlin3D_noPeriod((pos + float3(0, 137, 0)) * invScale, 99u);
             float wz = Perlin3D_noPeriod((pos + float3(0, 0, 271)) * invScale, 156u);
-            // T-CLOUD62: изотропный варп. Множитель 0.35 по Y сплющивал шум в
-            // горизонтальные блины — именно они читались как «этажи».
+            // T-CLOUD62: изотропный варп. Множитель 0.35 по Y сплющивал шум
+            // в горизонтальные блины (плоские доли вместо кучевых).
             return float3(wx, wy, wz) * strength;
         }
 
         // ---------------------------------------------------------------------------
-        // StormDensity — storm cloud density (T-CLOUD62 rewrite).
+        // StormDensity — storm cloud density (T-CLOUD64).
         //
         // Pipeline per cell (cheap gates FIRST — noise only inside the cell):
         //   1. Envelope (XZ) — мягкий обрез, силуэт даёт шум
         //   2. Vertical profile — асимметричный пик + мягкие кромки
         //   3. Per-cell seed → yaw / пик / наковальня / масштаб / twist
         //   4. Изотропный domain warp (3D Perlin) + twist по высоте
-        //   5. Silhouette — узкий порог по гладкому FBM (без abs)
-        //   6. Эрозия только у кромки — «капуста» без внутренних полок
-        //   7. Far LOD (T-CLOUD61) — на дистанции столб сходится в одну массу
+        //   5. Billow-форма (abs) — чёткие кучевые доли
+        //   6. Fine cauliflower — эрозия кромки, ядро плотное
+        //   7. Far LOD — на дистанции гаснет только мелкая октава
         //
-        // No pre-baked texture, no frac(), no tiling, no zero-crossing sheets.
+        // No pre-baked texture, no frac(), no tiling.
         // ---------------------------------------------------------------------------
         float StormDensity(float3 worldPos, out float3 stormColor, out float stormHeight01)
         {
@@ -534,36 +573,27 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 // шума: растяжение по XZ делало дыры в массе плоскими «полками».
                 float3 clusterPos = cellPos + relTwisted + warpOff + noiseWind;
 
-                // ── 4. Silhouette: порог по гладкому FBM ──
-                // Узкий переход (soft) делает кромку шумовой, а не радиальной:
-                // облако обретает рваные кучевые края без плоских «полок».
-                // На дистанции огрубляем шум (крупнее кластеры), но форму НЕ
-                // заливаем: иначе остаётся лишь envelope+профиль — гладкая
-                // «бочка/воронка», одинаковая у всех ячеек (T-CLOUD63).
-                float shapeScale = clusterScale * lerp(0.55, 1.50, stormFar01);
-                int shapeOctaves = max(_StormNoiseOctaves, 2);
-                float fbm = StormFbm(clusterPos, shapeScale, shapeOctaves,
-                                     1000u + (uint)(i * 211));
-                // _StormClusterContrast: 0.1 → мягкая кромка (~0.11), 0.5 → резкая (~0.035).
-                float soft = max(0.035, 0.155 - _StormClusterContrast * 0.45)
-                             + stormFar01 * 0.10;
-                float cellShape = smoothstep(0.50, 0.50 + soft, fbm);
+                // ── 4. Billow-форма (T-CLOUD64) ──
+                float bigClusters = StormBillowFbm(clusterPos, clusterScale,
+                                                   1000u + (uint)(i * 211));
+                float shape = smoothstep(0.25 - _StormClusterContrast * 0.8,
+                                         0.25 + _StormClusterContrast * 0.8, bigClusters);
 
-                // ── 5. Эрозия только у кромки ──
-                // Подмешиваем более частый шум пропорционально (1 - shape): ядро
-                // остаётся плотным, а граница становится «капустой».
-                float erode = StormFbm(clusterPos + float3(53.1, 21.7, 9.3),
-                                       shapeScale * 0.28, 2,
-                                       1000u + (uint)(i * 211) + 17u);
-                cellShape = saturate(cellShape - (1.0 - cellShape) * erode
-                                     * _StormClusterContrast * 1.6 * (1.0 - stormFar01));
-                if (cellShape < 0.004) continue;
+                // Наковальня — широкая шапка у вершины (плотность, не плита).
+                float anvilBand = smoothstep(0.68, 0.84, h01) * (1.0 - smoothstep(0.9, 1.0, h01));
+                float anvil = anvilBand * anvilAmt * (0.35 + 0.65 * bigClusters);
+                float vProfileAnvil = saturate(vProfile + anvil * vEdgeBot * saturate(vMod) * 0.9);
+                float cellShape = saturate(shape + anvil);
+                if (cellShape < 0.01) continue;
 
-                // Широкая шапка-наковальня: плотность, а не отдельная плита.
-                float anvilBand = smoothstep(0.55, 0.95, h01);
-                float anvilBoost = 1.0 + anvilBand * anvilAmt * 0.55;
+                // ── 5. Мелкая капуста; на дистанции октава крупнее и слабее ──
+                float fineScale = clusterScale * lerp(0.22, 0.55, stormFar01);
+                float fine = StormBillowFbm(clusterPos + float3(31.7, 17.3, 7.1),
+                                            fineScale, 2000u + (uint)(i * 137));
+                float inner = lerp(0.55 + 0.45 * smoothstep(0.25, 0.75, fine),
+                                   1.0, stormFar01);
 
-                float cellDensity = cellShape * envelope * vProfile * anvilBoost
+                float cellDensity = cellShape * inner * envelope * vProfileAnvil
                                   * intensity * _StormDensityMult;
 
                 if (cellDensity > 0.002)
@@ -766,7 +796,10 @@ Shader "Hidden/ProjectC/VolumetricClouds"
 
                 float span = tMax - tMin;
                 float nearBias = 0.8 * saturate((span - 1500.0) / 6000.0);
-                float invSteps = rcp((float)_RaymarchSteps);
+                // T-CLOUD64: штормовые лучи марчатся плотнее (×2), обычные — как раньше.
+                int raySteps = _StormCellCount > 0 && StormRayHit(rayOrigin, rayDir, tMin, tMax)
+                    ? min(_RaymarchSteps * 2, 96) : _RaymarchSteps;
+                float invSteps = rcp((float)raySteps);
                 float segmentStart = tMin;
 
                 float rampBlend = saturate(_SunDirection.y * 2.0);
@@ -779,7 +812,7 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float3 phaseV4 = float3(CloudPhaseV4(cosTheta, 1.0),
                     0.5 * CloudPhaseV4(cosTheta, 0.5), 0.25 * CloudPhaseV4(cosTheta, 0.25));
 
-                [loop] for (int i = 0; i < _RaymarchSteps && accumulated.a < 0.99; i++)
+                [loop] for (int i = 0; i < raySteps && accumulated.a < 0.99; i++)
                 {
                     float end01 = (i + 1.0) * invSteps;
                     float segmentEnd = tMin + span * lerp(end01, end01 * end01, nearBias);

@@ -139,7 +139,7 @@ namespace ProjectC.World.Clouds
         [Range(50f, 5000f)] public float StormNoiseScale = 800f;
         [Tooltip("Сила warp-деформации (0=ровный круг, 1=рваные края).")]
         [Range(0f, 1f)] public float StormNoiseStrength = 0.6f;
-        [Tooltip("Октавы шума формы. Шейдер берёт минимум 2; 3 = мельче детали.")]
+        [Tooltip("Октавы шума формы. 1 = крупные доли, 2-3 = детальнее.")]
         [Range(1, 3)] public int StormNoiseOctaves = 2;
         [Tooltip("Скорость эволюции шума от ветра.")]
         [Range(0f, 0.5f)] public float StormNoiseSpeed = 0.05f;

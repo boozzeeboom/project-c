@@ -63,6 +63,18 @@ namespace ProjectC.Admin
 
         public bool IsVisible { get; private set; }
 
+        /// <summary>
+        /// T-CN-REL-NOTES: административный показ всех знаний и связей в Cloudy Navigator.
+        /// Переключатель живёт во вкладке «Мир» F12-панели, состояние переживает закрытие панели.
+        /// </summary>
+        public static bool ShowAllKnowledge { get; private set; }
+
+        public static void SetShowAllKnowledge(bool value)
+        {
+            ShowAllKnowledge = value;
+            if (Debug.isDebugBuild) Debug.Log($"[AdminRuntimeWindow] ShowAllKnowledge={value}");
+        }
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -635,6 +647,9 @@ namespace ProjectC.Admin
 
         private void BuildWorldTab()
         {
+            AddToggle("Открыть все знания и связи", ShowAllKnowledge, SetShowAllKnowledge);
+            AddLabel("Cloudy Navigator: показывать всех NPC и фракции, а не только известных игроку.", 12);
+
             var slice = FindAnyObjectByType<ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice>();
             AddLabel(slice != null
                 ? $"Rebase: frame={slice.FrameGeneration}, кумулятив={ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset}"

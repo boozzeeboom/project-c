@@ -414,6 +414,7 @@ namespace ProjectCCloudyNavigator.UI
             if (remember && _selected.Length > 0) _history.Push(_selected);
             _selected = key;
             _orbitPage = 0;
+            _noteChoicesDirty = true;   // заметки принадлежат экрану: при смене фокуса набор другой
             RefreshFocus(true);
         }
 
@@ -829,7 +830,7 @@ namespace ProjectCCloudyNavigator.UI
             _noteLayer.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             _cableLayer.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             _toggleNotes.EnableInClassList("is-on", visible);
-            _toggleNotes.text = "Стикеры · " + _notes.Count;
+            _toggleNotes.text = "Стикеры · " + VisibleNoteCount();
             if (visible && _noteChoicesDirty) RebuildNotes();
         }
 

@@ -23,6 +23,7 @@ namespace ProjectCCloudyNavigator.UI
         public int slotIndex = -1;
         public int quantity = 1;
         public int maxStack = 1;
+        public byte equipSlot;              // EquipSlot предмета (0 = надеть нельзя)
         public string cargoItemId;
         public ulong shipId;
         public string displayName;
@@ -54,6 +55,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnActions _actions;
         private readonly CnTip _tip;
         private readonly ConditionalWeakTable<VisualElement, CnDropTarget> _targets = new();
+        private readonly System.Collections.Generic.List<CnDropTarget> _targetList = new();
 
         private VisualElement _layer;
         private VisualElement _source;
@@ -70,6 +72,7 @@ namespace ProjectCCloudyNavigator.UI
         private Label _ghostQty;
         private VisualElement _drop;
         private Label _dropHint;
+        private VisualElement _cover;
 
         public CnItemDrag(CnActions actions, CnTip tip)
         {
@@ -116,6 +119,14 @@ namespace ProjectCCloudyNavigator.UI
             _drop.Add(dropInner);
             _layer.Add(_drop);
 
+            // Подсветка цели, закрытой затемнением попапа: рисуется над scrim по worldBound слота.
+            _cover = CnStyle.Box("cn-drop-cover");
+            _cover.pickingMode = PickingMode.Ignore;
+            _cover.style.position = Position.Absolute;
+            _cover.style.display = DisplayStyle.None;
+            CnStyle.Fill(_cover, CnStyle.Brass, 0.22f);
+            _layer.Add(_cover);
+
             _ghost = CnStyle.Row("cn-item-ghost");
             _ghost.pickingMode = PickingMode.Ignore;
             _ghost.usageHints = UsageHints.DynamicTransform;
@@ -143,8 +154,10 @@ namespace ProjectCCloudyNavigator.UI
         {
             if (element == null || target == null) return;
             target.Element = element;
+            if (_targets.TryGetValue(element, out var old)) _targetList.Remove(old);
             _targets.Remove(element);
             _targets.Add(element, target);
+            _targetList.Add(target);
             element.AddToClassList("cn-drop-target");
         }
 
@@ -161,6 +174,22 @@ namespace ProjectCCloudyNavigator.UI
         {
             var result = DropToGround(payload, all);
             if (!string.IsNullOrEmpty(result.message)) Report?.Invoke(result);
+        }
+
+        /// <summary>
+        /// Надеть предмет из багажа в слот экипировки. Путь тот же, что у кнопки легаси-окна:
+        /// EquipmentServer.RequestEquipRpc; сервер сам переносит предмет из инвентаря в слот.
+        /// </summary>
+        public CnActionResult EquipToSlot(CnDragPayload payload, byte equipSlot)
+        {
+            if (payload == null) return CnActionResult.Fail("нечего надеть");
+            if (!payload.fromBag)
+                return CnActionResult.Fail("из трюма надеть нельзя: сначала распакуйте в багаж");
+            if (payload.equipSlot == 0 || payload.equipSlot != equipSlot)
+                return CnActionResult.Fail("предмет не для этого слота");
+            if (payload.inventoryItemId <= 0) return CnActionResult.Fail("у предмета нет слота в багаже");
+
+            return _actions.EquipItem(payload.inventoryItemId, equipSlot, payload.displayName);
         }
 
         internal void Begin(VisualElement source, CnDragPayload payload, Vector2 point)
@@ -231,7 +260,7 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             var hit = _layer.panel.Pick(point);
-            var target = FindTarget(hit);
+            var target = FindTarget(hit, point);
             if (ReferenceEquals(target, _hotTarget)) return;
 
             ClearHot();
@@ -240,6 +269,12 @@ namespace ProjectCCloudyNavigator.UI
             _hotTarget = target;
             var el = target.Element;
             if (el == null) return;
+
+            // Цель может лежать под scrim попапа: тогда её собственная подсветка не видна, и зону
+            // показывает отдельная рамка слоя драга — на тех же worldBound, что и слот.
+            bool covered = hit == null || (hit != el && !el.Contains(hit));
+            if (covered) ShowCover(el, target.CanAcceptPayload(_payload));
+            else HideCover();
 
             _hotBackground = el.style.backgroundColor;
             _hotBackgroundSaved = true;
@@ -278,7 +313,7 @@ namespace ProjectCCloudyNavigator.UI
             }
             else
             {
-                var target = FindTarget(_layer?.panel?.Pick(point));
+                var target = FindTarget(_layer?.panel?.Pick(point), point);
                 if (target != null && target.AcceptsPayload(payload))
                 {
                     result = target.Drop != null
@@ -327,18 +362,50 @@ namespace ProjectCCloudyNavigator.UI
             return _layer.WorldToLocal(point).x >= width * (1f - GroundZoneWidth);
         }
 
-        private CnDropTarget FindTarget(VisualElement hit)
+        private CnDropTarget FindTarget(VisualElement hit, Vector2 point)
         {
+            var picked = hit;
             while (hit != null && hit != _layer)
             {
                 if (_targets.TryGetValue(hit, out var target)) return target;
                 hit = hit.parent;
             }
+
+            // Сквозь окно попапа не бросаем: цель под его содержимым — не то, куда метит игрок.
+            // Прозрачен только затемняющий слой.
+            if (picked != null && !IsScrim(picked)) return null;
+
+            // Цель может быть закрыта попапом (например, слот персонажа — затемнением окна багажа).
+            // Тогда ищем по геометрии: капля попадает в слот, даже если сверху лежит затемнение.
+            for (int i = _targetList.Count - 1; i >= 0; i--)
+            {
+                var target = _targetList[i];
+                var element = target.Element;
+                // Отсоединённые цели (панель пересобрала бирку) чистим здесь же: во время драга
+                // все живые цели уже в панели, поэтому panel == null — это именно мусор.
+                if (element == null || element.panel == null)
+                {
+                    _targetList.RemoveAt(i);
+                    continue;
+                }
+                if (element.resolvedStyle.display == DisplayStyle.None) continue;
+                if (!element.worldBound.Contains(point)) continue;
+                if (!target.AcceptsPayload(_payload)) continue;
+                return target;
+            }
             return null;
+        }
+
+        private bool IsScrim(VisualElement element)
+        {
+            for (var ve = element; ve != null && ve != _layer; ve = ve.parent)
+                if (ve.ClassListContains("cn-pop__scrim")) return true;
+            return false;
         }
 
         private void ClearHot()
         {
+            HideCover();
             var el = _hotTarget?.Element;
             el?.RemoveFromClassList("cn-drop-ready");
             el?.RemoveFromClassList("cn-drop-ok");
@@ -358,6 +425,7 @@ namespace ProjectCCloudyNavigator.UI
             _groundFill = false;
 
             ClearHot();
+            HideCover();
 
             if (_ghost != null)
             {
@@ -372,6 +440,24 @@ namespace ProjectCCloudyNavigator.UI
                 _drop.RemoveFromClassList("is-hot");
                 CnStyle.Fill(_drop, DropIdleTint, 0.44f);
             }
+        }
+
+        private void ShowCover(VisualElement element, bool ok)
+        {
+            if (_cover == null || _layer == null) return;
+            var bounds = element.worldBound;
+            var at = _layer.WorldToLocal(bounds.min);
+            _cover.style.left = at.x;
+            _cover.style.top = at.y;
+            _cover.style.width = bounds.width;
+            _cover.style.height = bounds.height;
+            _cover.style.display = DisplayStyle.Flex;
+            CnStyle.Fill(_cover, ok ? CnStyle.Brass : CnStyle.DangerLine, ok ? 0.22f : 0.18f);
+        }
+
+        private void HideCover()
+        {
+            if (_cover != null) _cover.style.display = DisplayStyle.None;
         }
 
         /// <summary>Манипулятор источника: захват указателя, порог 6 px, Alt+ЛКМ — быстрый сброс.</summary>

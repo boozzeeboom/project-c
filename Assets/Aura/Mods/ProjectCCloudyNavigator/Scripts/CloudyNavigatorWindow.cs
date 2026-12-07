@@ -10,6 +10,7 @@ using System.Text;
 using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using ProjectCCloudyNavigator.UI;
+using ProjectC.Items.Client;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -40,6 +41,7 @@ namespace ProjectCCloudyNavigator
         private float _lastWidth = -1f;
         private bool _openPending;
         private float _openWait;
+        private float _inventoryRetry;
 
         // Последние посчитанные колонки — только для пробника Probe().
         private float _width;
@@ -75,7 +77,7 @@ namespace ProjectCCloudyNavigator
 
             _popups = new CnPopups(_actions, _view, _tip, _hover, _motion, _drag);
 
-            _station = new CnStationView(_tip, _hover);
+            _station = new CnStationView(_tip, _hover, _drag);
             _main = new CnMainView(_actions, _popups, _view, _tip, _hover, _motion, _drag);
             _altrail = new CnAltRailView(_tip);
 
@@ -158,6 +160,8 @@ namespace ProjectCCloudyNavigator
         public void Update(float dt)
         {
             float step = Mathf.Clamp(dt, 0f, 0.1f);
+
+            EnsureInventorySnapshot(step);
 
             // Backspace — шаг назад: из полноэкранного окна на главный экран навигатора. В поле ввода
             // клавиша остаётся обычным Backspace и ничего не закрывает.
@@ -245,6 +249,11 @@ namespace ProjectCCloudyNavigator
         {
             if (_root == null) return;
 
+            // Легаси-окно P запрашивает снимок инвентаря при каждом открытии: сервер шлёт его только
+            // по операциям, и без запроса багаж/док пусты до первого открытия P. Делаем то же.
+            InventoryClientState.Instance?.RequestRefresh();
+            _inventoryRetry = 0f;
+
             _feed.RefreshOnNextTick();
             _main.RefreshModelsOnNextTick();
             _station.Root.style.opacity = 0f;
@@ -252,6 +261,26 @@ namespace ProjectCCloudyNavigator
             _altrail.Root.style.opacity = 0f;
             _openPending = true;
             _openWait = 0f;
+        }
+
+        /// <summary>
+        /// Снимка инвентаря может не быть, пока его никто не запросил; сеть к моменту открытия могла
+        /// ещё не подняться. Пока снимка нет — повторяем запрос раз в секунду, не каждый кадр.
+        /// </summary>
+        private void EnsureInventorySnapshot(float step)
+        {
+            var state = InventoryClientState.Instance;
+            if (state == null) return;
+            if (state.CurrentSnapshot.HasValue)
+            {
+                _inventoryRetry = 0f;
+                return;
+            }
+
+            _inventoryRetry -= step;
+            if (_inventoryRetry > 0f) return;
+            _inventoryRetry = 1f;
+            state.RequestRefresh();
         }
 
         /// <summary>

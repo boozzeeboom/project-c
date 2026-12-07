@@ -29,6 +29,7 @@ namespace ProjectCCloudyNavigator.Data
         public float y;
         public string text;
         public string attach;   // ключ узла графа («f:1» / «n:mira_01»); пусто — не прикреплена
+        public string scope;    // T-CN-REL-NOTES: ключ экрана (фокус графа), на котором заметка создана
         public bool collapsed;
         public float rot;       // наклон стикера в градусах (rel-graph.js:1364 — 1.5 + шаг)
     }
@@ -107,8 +108,11 @@ namespace ProjectCCloudyNavigator.Data
             return null;
         }
 
-        /// <summary>Новая заметка в точке полотна. Идентификатор и наклон — как в моде (rel-graph.js:1363-1365).</summary>
-        public CnRelNote Add(float x, float y)
+        /// <summary>
+        /// Новая заметка в точке полотна. scope — ключ открытого экрана связей (фокус графа): заметка
+        /// показывается только на нём. Идентификатор и наклон — как в моде (rel-graph.js:1363-1365).
+        /// </summary>
+        public CnRelNote Add(float x, float y, string scope = null)
         {
             EnsureLoaded();
 
@@ -119,6 +123,7 @@ namespace ProjectCCloudyNavigator.Data
                 y = ClampCoord(y),
                 text = DefaultText,
                 attach = null,
+                scope = string.IsNullOrEmpty(scope) ? null : scope,
                 collapsed = false,
                 rot = 1.5f + (_seq % 3) * 0.5f
             };
@@ -214,6 +219,9 @@ namespace ProjectCCloudyNavigator.Data
                     note.x = ClampCoord(note.x);
                     note.y = ClampCoord(note.y);
                     note.attach = string.IsNullOrEmpty(note.attach) ? null : note.attach;
+                    // Старые заметки scope не знали: привязка к узлу и есть их экран. Без привязки
+                    // оставляем общей, чтобы уже созданные стикеры не пропали с карты.
+                    note.scope = string.IsNullOrEmpty(note.scope) ? note.attach : note.scope;
                     note.rot = Mathf.Clamp(float.IsNaN(note.rot) ? 0f : note.rot, -8f, 8f);
                     note.id = string.IsNullOrEmpty(note.id) ? NextId() : note.id;
                     _notes.Add(note);

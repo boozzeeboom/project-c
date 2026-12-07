@@ -11,6 +11,8 @@
 // Ступени компактности (home.js STAGES): если колонке не хватает высоты, ужимается только кольцо слотов
 // (ниша под фигуру), остальные блоки и ширина станции не меняются.
 using System;
+using ProjectC.Equipment;
+using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -73,6 +75,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private readonly CnTip _tip;
         private readonly CnHover _hover;
+        private readonly CnItemDrag _drag;
 
         private readonly VisualElement _rel;
         private readonly Label _relCount;
@@ -126,10 +129,11 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Строка под фигурой: сюда окно кладёт кнопку «ИЗМЕНИТЬ ВНЕШНОСТЬ» на месте снятого 3D-вьюера.</summary>
         public VisualElement NicheActionsHost => _nicheAct;
 
-        public CnStationView(CnTip tip, CnHover hover)
+        public CnStationView(CnTip tip, CnHover hover, CnItemDrag drag = null)
         {
             _tip = tip;
             _hover = hover;
+            _drag = drag;
 
             _root = CnStyle.Box("cn-station");
             CnStyle.Fill(_root, CnStyle.Veil, 0.70f);
@@ -387,6 +391,27 @@ namespace ProjectCCloudyNavigator.UI
                 OnSlotClick?.Invoke(slotIndex);
             });
 
+            // T-CN-EQUIP02: слот принимает предмет багажа своего типа. Надеть — тот же путь, что у кнопки
+            // легаси-окна: EquipmentServer.RequestEquipRpc. Чужой предмет подсвечивается как заблокированный.
+            if (_drag != null)
+            {
+                byte equipSlot = (byte)EquipmentData.IndexToSlot(slotIndex);
+                _drag.SetTarget(slot, new CnDropTarget
+                {
+                    Accepts = payload => payload != null && payload.fromBag && payload.equipSlot != 0,
+                    CanDrop = payload =>
+                    {
+                        if (payload.equipSlot != equipSlot || payload.inventoryItemId <= 0) return false;
+                        // Сервер надевает только в пустой слот: занятый слот подсвечиваем как заблокированный.
+                        var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
+                        if (snapshot == null) return true;
+                        var occupied = snapshot.Value.equip.slotOccupied;
+                        return occupied == null || slotIndex >= occupied.Length || occupied[slotIndex] == 0;
+                    },
+                    Drop = (payload, all) => _drag.EquipToSlot(payload, equipSlot)
+                });
+            }
+
             return slot;
         }
 
@@ -475,8 +500,8 @@ namespace ProjectCCloudyNavigator.UI
 
             // Подсказка только рассказывает, что надето. Действие — клик, и оно ведёт туда, где предметы лежат.
             return card.Foot(index >= FirstModuleSlot
-                ? "клик — модули корабля"
-                : "клик — багаж с фильтром «надеваемое»");
+                ? "клик — модули корабля · перетащите модуль сюда"
+                : "клик — багаж · перетащите предмет сюда");
         }
 
         private void RefreshStats(CnDataFeed feed)

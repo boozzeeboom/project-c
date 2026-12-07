@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Text;
 using ProjectC.Combat;
 using ProjectC.Core;
+using ProjectC.Admin;
 using ProjectC.Equipment;
 using ProjectC.Factions;
 using ProjectC.Items;
@@ -753,13 +754,27 @@ namespace ProjectCCloudyNavigator.Data
                     itemName = string.IsNullOrEmpty(it.itemName) && def != null ? def.itemName : it.itemName,
                     weightKg = def != null ? def.weightKg : 0f,   // Derived: вес из ItemData, у снапшота его нет
                     // Слот экипировки — поле ассета предмета: по нему багаж отличает надеваемое от прочего.
-                    equipSlot = def != null ? (byte)def.equipSlot : (byte)0,
+                    equipSlot = (byte)EffectiveEquipSlot(def),
                     icon = icon,
                     maxStack = def != null ? Mathf.Max(1, def.maxStack) : 1
                 };
             }
 
             bagItems = rows;
+        }
+
+        /// <summary>
+        /// Слот, в который предмет надевается. У ClothingItemData и ModuleItemData базовый ItemData.equipSlot
+        /// пустой (None), а настоящий слот лежит в их собственном поле slot — так их и собирает ArmorKitBuilder,
+        /// и так их проверяет EquipmentServer.TryEquip. Оружие хранит слот в базовом поле.
+        /// </summary>
+        private static EquipSlot EffectiveEquipSlot(ItemData def)
+        {
+            if (def == null) return EquipSlot.None;
+            if (def.equipSlot != EquipSlot.None) return def.equipSlot;
+            if (def is ClothingItemData clothing) return clothing.slot;
+            if (def is ModuleItemData module) return module.slot;
+            return EquipSlot.None;
         }
 
         // ------------------------------------------------------------------ корабли и высота
@@ -957,22 +972,31 @@ namespace ProjectCCloudyNavigator.Data
 
         private void ReadRelations()
         {
+            // T-KNOW: сервер присылает ВСЕ фракции и NPC со значениями, а известные игроку — отдельными
+            // наборами knownFactionIds/knownNpcIds. Легаси-окно персонажа фильтрует по ним; навигатор
+            // обязан делать то же, иначе «связи» показывают всех со всеми знаниями. Показ всего —
+            // переключатель «Открыть все знания и связи» во вкладке «Мир» F12-админ-панели.
+            bool seeAll = AdminSeeAll;
+
             var rep = ReputationClientState.Instance;
             var repSnap = rep != null ? rep.CurrentReputation : null;
             if (repSnap.HasValue)
             {
                 var dto = repSnap.Value;
                 var entries = dto.entries;
+                var knownFactions = rep.KnownFactionIds;
                 if (entries == null || entries.Length == 0)
                 {
                     factions = System.Array.Empty<CnFactionRow>();
                 }
                 else
                 {
-                    var rows = new CnFactionRow[entries.Length];
+                    var rows = new System.Collections.Generic.List<CnFactionRow>(entries.Length);
                     for (int i = 0; i < entries.Length; i++)
                     {
                         var e = entries[i];
+                        if (!seeAll && (knownFactions == null || !knownFactions.Contains(e.faction))) continue;
+
                         var def = FactionDef(e.faction);
                         bool hasTiers = def != null && def.reputationThresholds != null && def.reputationThresholds.Length > 0;
 
@@ -1001,9 +1025,9 @@ namespace ProjectCCloudyNavigator.Data
                             row.tierValues = values;
                         }
 
-                        rows[i] = row;
+                        rows.Add(row);
                     }
-                    factions = rows;
+                    factions = rows.ToArray();
                 }
             }
             else factions = System.Array.Empty<CnFactionRow>();
@@ -1023,18 +1047,27 @@ namespace ProjectCCloudyNavigator.Data
                 return;
             }
 
-            var npcRows = new CnNpcRow[entriesNpc.Length];
+            var knownNpcs = att.KnownNpcIds;
+            var npcRows = new System.Collections.Generic.List<CnNpcRow>(entriesNpc.Length);
             for (int i = 0; i < entriesNpc.Length; i++)
             {
                 var e = entriesNpc[i];
-                npcRows[i] = new CnNpcRow
+                if (!seeAll && (knownNpcs == null || !knownNpcs.Contains(e.npcId))) continue;
+
+                npcRows.Add(new CnNpcRow
                 {
                     npcId = e.npcId,
                     displayName = ResolveNpcName(e.npcId),
                     value = e.value
-                };
+                });
             }
-            npcs = npcRows;
+            npcs = npcRows.ToArray();
+        }
+
+        /// <summary>Админ-переключатель в F12: показывать все связи и знания, а не только известные игроку.</summary>
+        private static bool AdminSeeAll
+        {
+            get { return AdminRuntimeWindow.ShowAllKnowledge; }
         }
 
         // ------------------------------------------------------------------ граф связей

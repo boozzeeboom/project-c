@@ -19,6 +19,7 @@
 //
 // Ни один файл Assets/_Project не правится: используются только публичные члены существующих систем.
 using ProjectC.Core;
+using ProjectC.Equipment;
 using ProjectC.Items.Client;
 using ProjectC.Items.Network;
 using ProjectC.Localization;
@@ -422,6 +423,26 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok(Messages.Dropped(qty, displayName));
         }
 
+        /// <summary>
+        /// Надеть предмет из багажа. Клиентского враппера нет: единственный вход — публичный RPC
+        /// <c>EquipmentServer.RequestEquipRpc</c> (<c>SendTo.Server</c>, <c>InvokePermission.Owner</c>),
+        /// его же зовёт легаси-окно персонажа. Сервер переносит предмет из инвентаря в слот и присылает
+        /// новый снапшот экипировки — окно само ничего не надевает.
+        /// </summary>
+        public CnActionResult EquipItem(int inventoryItemId, byte equipSlot, string displayName)
+        {
+            if (inventoryItemId <= 0 || equipSlot == 0) return CnActionResult.Fail(Messages.NothingToEquip);
+
+            var server = EquipmentServer.Instance;
+            if (server == null) return CnActionResult.Fail(Messages.EquipmentServerUnavailable);
+
+            server.RequestEquipRpc(inventoryItemId, (EquipSlot)equipSlot);
+            // Сервер снимает предмет с инвентаря, но присылает только снапшот экипировки. Просим свежий
+            // снимок багажа следом: RPC одного клиента идут по порядку, поэтому предмет уже снят.
+            InventoryClientState.Instance?.RequestRefresh();
+            return CnActionResult.Ok(Messages.Equipped + ": " + displayName);
+        }
+
         // ------------------------------------------------------------------ курс обмена
 
         /// <summary>
@@ -478,6 +499,8 @@ namespace ProjectCCloudyNavigator.Actions
             public const string AcceptSent = "запрос на принятие отправлен";
             public const string ReceiptIssued = "груз по расписке уже выдан";
             public const string NothingToDrop = "нечего выбрасывать";
+            public const string NothingToEquip = "нечего надеть";
+            public const string Equipped = "надето";
 
             public const string TrackerUnavailable = "трекер квестов недоступен";
             public const string QuestUnavailable = "состояние квестов недоступно";
@@ -488,6 +511,7 @@ namespace ProjectCCloudyNavigator.Actions
             public const string SkillInputUnavailable = "служба ввода навыков недоступна";
             public const string RejectUnavailable = "отказ от квеста пока не реализован (ждёт серверную часть)";
             public const string InventoryUnavailable = "инвентарь недоступен";
+            public const string EquipmentServerUnavailable = "сервер экипировки недоступен";
             public const string PlayerUnavailable = "игрок не найден";
 
             public static string NoPack(int need, int gives)

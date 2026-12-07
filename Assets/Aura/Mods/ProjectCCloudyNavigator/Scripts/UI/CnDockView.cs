@@ -474,6 +474,7 @@ namespace ProjectCCloudyNavigator.UI
                 slotIndex = item.slotIndex,
                 quantity = quantity,
                 maxStack = item.maxStack,
+                equipSlot = item.equipSlot,
                 cargoItemId = null,
                 shipId = shipNetId,
                 displayName = name,

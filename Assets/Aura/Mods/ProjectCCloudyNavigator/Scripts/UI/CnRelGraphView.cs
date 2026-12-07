@@ -25,12 +25,13 @@ namespace ProjectCCloudyNavigator.UI
             _draggedNote = null;
             foreach (var note in _notes.Notes)
             {
+                if (!InScope(note)) continue;
                 var view = BuildNote(note);
                 _noteLayer.Add(view);
                 _noteViews.Add((note, view));
             }
             _noteChoicesDirty = false;
-            _toggleNotes.text = "Стикеры · " + _notes.Count;
+            _toggleNotes.text = "Стикеры · " + VisibleNoteCount();
             LayoutNotes();
         }
 
@@ -39,9 +40,24 @@ namespace ProjectCCloudyNavigator.UI
             var size = CanvasSize();
             float step = _notes.Count % 4 * 18f;
             var at = size * 0.5f + new Vector2(-NoteWidth * 0.5f + step, -NoteHeight * 0.5f + step);
-            _notes.Add(at.x, at.y);
+            _notes.Add(at.x, at.y, _selected);
             RebuildNotes();
             ShowNotes(true);
+        }
+
+        /// <summary>
+        /// Заметка принадлежит экрану, на котором создана (фокус графа). Старые заметки без scope —
+        /// общие: они созданы до привязки и их нельзя терять.
+        /// </summary>
+        private bool InScope(CnRelNote note) =>
+            note != null && (string.IsNullOrEmpty(note.scope) || note.scope == _selected);
+
+        private int VisibleNoteCount()
+        {
+            int count = 0;
+            foreach (var note in _notes.Notes)
+                if (InScope(note)) count++;
+            return count;
         }
 
         private VisualElement BuildNote(CnRelNote note)

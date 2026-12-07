@@ -50,9 +50,9 @@ namespace ProjectC.World.Wind
 
         [Header("Штрихи")]
         [Tooltip("Длина штриха на 1 м/с ветра, метры.")]
-        [Min(0f)] [SerializeField] private float _lengthPerSpeed = 0.18f;
+        [Min(0f)] [SerializeField] private float _lengthPerSpeed = 0.15f;
         [Tooltip("Пределы длины штриха, метры.")]
-        [SerializeField] private Vector2 _lengthRange = new Vector2(1.2f, 8f);
+        [SerializeField] private Vector2 _lengthRange = new Vector2(1f, 6.5f);
         [Tooltip("Толщина штриха, метры.")]
         [Min(0.001f)] [SerializeField] private float _width = 0.16f;
         [Tooltip("Доля коротких «пылинок» среди штрихов.")]
@@ -74,11 +74,25 @@ namespace ProjectC.World.Wind
         [Tooltip("Доля вертикальной составляющей направления ветра в визуале (0 = только горизонт).")]
         [Range(0f, 1f)] [SerializeField] private float _verticalFactor = 0.25f;
         [Tooltip("Насколько быстро визуал летит относительно фактической скорости ветра.")]
-        [Min(0f)] [SerializeField] private float _motionScale = 1f;
+        [Min(0f)] [SerializeField] private float _motionScale = 0.4f;
         [Tooltip("С какой скорости ветра (м/с) штрихи начинают проступать.")]
-        [Min(0f)] [SerializeField] private float _speedFadeIn = 3f;
-        [Tooltip("С какой скорости ветра (м/с) штрихи видны полностью.")]
-        [Min(0f)] [SerializeField] private float _speedFull = 16f;
+        [Min(0f)] [SerializeField] private float _speedFadeIn = 6f;
+        [Tooltip("С какой скорости ветра (м/с) штрихи видны полностью (50 = ураган сцены).")]
+        [Min(0f)] [SerializeField] private float _speedFull = 45f;
+
+        [Header("Город (плотная застройка)")]
+        [Tooltip("Рядом с домами (HouseMarker) штрихов меньше: улица закрыта застройкой.")]
+        [SerializeField] private bool _urbanDampingEnabled = true;
+        [Tooltip("Радиус поиска домов вокруг камеры, метры.")]
+        [Min(1f)] [SerializeField] private float _urbanRadius = 70f;
+        [Tooltip("Во сколько раз вертикальное расстояние до дома считается сильнее. Больше = над крышами город не гасит ветер.")]
+        [Min(0.01f)] [SerializeField] private float _urbanVerticalWeight = 2.5f;
+        [Tooltip("Суммарный вес близких домов, при котором застройка считается плотной (полный демпфинг).")]
+        [Min(0.01f)] [SerializeField] private float _urbanFullWeight = 8f;
+        [Tooltip("Остаток плотности штрихов в плотной застройке (0.25 = четверть).")]
+        [Range(0.05f, 1f)] [SerializeField] private float _urbanMinDensity = 0.25f;
+        [Tooltip("Как часто перемерять близость домов, секунды.")]
+        [Min(0.1f)] [SerializeField] private float _urbanSampleInterval = 0.5f;
 
         [Header("Затухание у камеры")]
         [Tooltip("Ближе этого расстояния штрихи полностью гаснут, метры.")]
@@ -123,7 +137,15 @@ namespace ProjectC.World.Wind
         private Camera _layerCamera;
         private float _nextCameraRetry;
         private int _activeCount;
+        private int _drawCount;
+        private bool _indicesDirty;
         private float _time;
+
+        private HouseMarker[] _houseMarkers = System.Array.Empty<HouseMarker>();
+        private float _nextUrbanSample;
+        private float _nextHouseRefresh;
+        private float _urbanDensity = 1f;
+        private float _urbanTarget = 1f;
 
         /// <summary>Создаёт хостер, если в загруженной сцене его нет.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -157,6 +179,7 @@ namespace ProjectC.World.Wind
             AllocateStreaks();
             SeedStreaks();
             _activeCount = ComputeActiveCount();
+            _drawCount = _activeCount;
             ApplyIndices();
             SetRendering(false);
         }
@@ -204,6 +227,8 @@ namespace ProjectC.World.Wind
             int count = ComputeActiveCount();
             if (count == _activeCount) return;
             _activeCount = count;
+            _drawCount = count;
+            _indicesDirty = true;
             ApplyIndices();
         }
 
@@ -236,6 +261,8 @@ namespace ProjectC.World.Wind
             Vector3 camPos = cam.transform.position;
             Vector3 center = camPos + Vector3.up * _verticalOffset;
 
+            UpdateUrbanDensity(camPos, dt);
+
             float halfDepth = _boxDepth * 0.5f;
             float halfWidth = _boxWidth * 0.5f;
             float halfHeight = _boxHeight * 0.5f;
@@ -249,7 +276,25 @@ namespace ProjectC.World.Wind
 
             float advance = windSpeed * _motionScale;
             float baseLength = Mathf.Clamp(windSpeed * _lengthPerSpeed, _lengthRange.x, _lengthRange.y);
-            float opacity = _opacity * (SettingsManager.ReduceMotion ? 0.55f : 1f) * speedAlpha;
+
+            // Плотность: слабый ветер — редкие штрихи, сильный — полное поле; в городе режем.
+            float windDensity = Mathf.Lerp(0.25f, 1f, speedAlpha);
+            int drawCount = Mathf.Clamp(Mathf.RoundToInt(_activeCount * windDensity * _urbanDensity), 0, _activeCount);
+            if (drawCount != _drawCount)
+            {
+                _drawCount = drawCount;
+                _indicesDirty = true;
+            }
+            if (_drawCount <= 0)
+            {
+                SetRendering(false);
+                return;
+            }
+
+            float opacity = _opacity
+                            * (SettingsManager.ReduceMotion ? 0.55f : 1f)
+                            * speedAlpha
+                            * Mathf.Lerp(0.65f, 1f, _urbanDensity);
 
             _meshRoot.SetPositionAndRotation(center, Quaternion.identity);
 
@@ -289,7 +334,7 @@ namespace ProjectC.World.Wind
                 float distance = view.magnitude;
                 float near = Smooth01((distance - _nearFadeStart) / Mathf.Max(0.01f, _nearFadeEnd - _nearFadeStart));
                 float far = 1f - Smooth01((distance - _farFadeStart) / Mathf.Max(0.01f, _farFadeEnd - _farFadeStart));
-                float alpha = streak.Alpha * opacity * near * far;
+                float alpha = i < _drawCount ? streak.Alpha * opacity * near * far : 0f;
                 var color = new Color32(255, 255, 255, (byte)Mathf.Clamp(alpha * 255f, 0f, 255f));
 
                 Vector3 localOffset = offset;
@@ -309,6 +354,12 @@ namespace ProjectC.World.Wind
 
             _mesh.SetVertices(_verts, 0, v);
             _mesh.SetColors(_colors, 0, v);
+
+            if (_indicesDirty)
+            {
+                ApplyIndices();
+                _indicesDirty = false;
+            }
 
             // Шар по диагонали поля: коробка повёрнута по ветру, поэтому
             // осевой AABB меньше — иначе меш моргает на углах обзора.
@@ -443,7 +494,7 @@ namespace ProjectC.World.Wind
         private void ApplyIndices()
         {
             if (_mesh == null || _tris.Length == 0) return;
-            int count = Mathf.Clamp(_activeCount, 0, _streaks.Length);
+            int count = Mathf.Clamp(_drawCount, 0, _streaks.Length);
             if (count > 0)
                 _mesh.SetTriangles(_tris, 0, count * 6, 0, false);
             else
@@ -465,6 +516,63 @@ namespace ProjectC.World.Wind
             if (levels <= 1) return 1f;
             int level = Mathf.Clamp(SettingsManager.QualityLevel, 0, levels - 1);
             return Mathf.Lerp(0.45f, 1f, level / (float)(levels - 1));
+        }
+
+        // ============================================================
+        // Городская зона
+        // ============================================================
+
+        private void UpdateUrbanDensity(Vector3 camPos, float dt)
+        {
+            if (!_urbanDampingEnabled)
+            {
+                _urbanDensity = 1f;
+                _urbanTarget = 1f;
+                return;
+            }
+
+            if (Time.unscaledTime >= _nextUrbanSample)
+            {
+                _nextUrbanSample = Time.unscaledTime + Mathf.Max(0.1f, _urbanSampleInterval);
+                EnsureHouseMarkers();
+
+                float radius = Mathf.Max(1f, _urbanRadius);
+                float radiusSqr = radius * radius;
+                float vertical = Mathf.Max(0.01f, _urbanVerticalWeight);
+                float fullWeight = Mathf.Max(0.01f, _urbanFullWeight);
+                float weight = 0f;
+
+                for (int i = 0; i < _houseMarkers.Length; i++)
+                {
+                    HouseMarker marker = _houseMarkers[i];
+                    if (marker == null) continue;
+
+                    // Позиции читаются с живых трансформов — Floating Origin безопасен.
+                    Vector3 delta = marker.transform.position - camPos;
+                    delta.y *= vertical;
+                    float sqr = delta.sqrMagnitude;
+                    if (sqr >= radiusSqr) continue;
+
+                    weight += 1f - Mathf.Sqrt(sqr) / radius;
+                    if (weight >= fullWeight) break;
+                }
+
+                float urban = Smooth01(weight / fullWeight);
+                _urbanTarget = Mathf.Lerp(1f, _urbanMinDensity, urban);
+            }
+
+            float blend = 1f - Mathf.Exp(-3f * Mathf.Max(0f, dt));
+            _urbanDensity = Mathf.Lerp(_urbanDensity, _urbanTarget, blend);
+        }
+
+        private void EnsureHouseMarkers()
+        {
+            bool missing = _houseMarkers.Length == 0 || _houseMarkers[0] == null;
+            if (!missing) return;
+            if (Time.unscaledTime < _nextHouseRefresh) return;
+
+            _nextHouseRefresh = Time.unscaledTime + 5f;
+            _houseMarkers = FindObjectsByType<HouseMarker>(FindObjectsInactive.Exclude);
         }
 
         // ============================================================

@@ -74,6 +74,20 @@ namespace ProjectC.Companions
             _stopDistance *= Mathf.Lerp(1f, 0.85f, clamped - 1f);
         }
 
+        /// <summary>
+        /// T-COMP03: бонус «Проворство спутника» от редкости/качества.
+        /// Небольшой прирост скорости и точности следования, без изменения роли.
+        /// </summary>
+        public void ApplyVariationPower(int powerBps)
+        {
+            if (powerBps <= 0) return;
+            float mult = 1f + Mathf.Clamp(powerBps / 10000f, 0f, 0.60f);
+            _maxSpeed *= mult;
+            _acceleration *= mult;
+            _followDistance *= Mathf.Lerp(1f, 0.9f, mult - 1f);
+            _stopDistance *= Mathf.Lerp(1f, 0.9f, mult - 1f);
+        }
+
         protected virtual void ApplyDefinition(CompanionItemData definition)
         {
             if (definition == null) return;

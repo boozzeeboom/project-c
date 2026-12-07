@@ -595,6 +595,12 @@ namespace ProjectC.Stats
                 skWorld.GetStatModBonuses(clientId, out skStr, out skDex, out skInt);
             }
 
+            // T-COMP03: активные компаньоны дают плоские STR/DEX/INT.
+            var companion = ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(clientId);
+            skStr += companion.strength;
+            skDex += companion.dexterity;
+            skInt += companion.intelligence;
+
             effectiveStr = Mathf.Max(1f, (baseStr + eqStr + skStr) * (1f + multStr));
             effectiveDex = Mathf.Max(1f, (baseDex + eqDex + skDex) * (1f + multDex));
             effectiveInt = Mathf.Max(1f, (baseInt + eqInt + skInt) * (1f + multInt));
@@ -917,11 +923,14 @@ namespace ProjectC.Stats
             GetEffectiveStats(clientId, out float effStr, out _, out _);
             int strFlat = Mathf.RoundToInt(effStr);
 
+            int companionHp = ProjectC.Companions.CompanionBonusService
+                .GetPlayerBonuses(clientId).maxHealth;
+
             if (_healthConfig != null)
-                return _healthConfig.ComputeMaxHp(strFlat);
+                return _healthConfig.ComputeMaxHp(strFlat) + Mathf.Max(0, companionHp);
 
             // Fallback defaults (если HealthConfig не загружен)
-            return Mathf.Max(1, Mathf.RoundToInt(100f + strFlat * 10f));
+            return Mathf.Max(1, Mathf.RoundToInt(100f + strFlat * 10f) + Mathf.Max(0, companionHp));
         }
 
         private CharacterSaveData BuildFullSaveData(ulong clientId)

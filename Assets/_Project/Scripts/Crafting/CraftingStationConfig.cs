@@ -31,6 +31,7 @@ namespace ProjectC.Crafting
         Forge = 2,
         Loom = 3,
         Alchemy = 4,  // Phase 2+
+        CompanionBench = 5,
     }
 
     [CreateAssetMenu(menuName = "Project C/Crafting/Station Config", fileName = "CraftingStation_", order = 10)]

@@ -27,6 +27,7 @@
 
 using System;
 using Unity.Netcode;
+using ProjectC.Companions;
 
 namespace ProjectC.Items.Dto
 {
@@ -37,6 +38,8 @@ namespace ProjectC.Items.Dto
         public InventoryItemDto[] items;
         public int   maxSlots;
         public float credits;
+        /// <summary>T-COMP03: уникальные скрафченные компаньоны, чьи instanceId лежат в items.</summary>
+        public CompanionInstanceDto[] companions;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -71,6 +74,18 @@ namespace ProjectC.Items.Dto
             // --- maxSlots, credits ---
             serializer.SerializeValue(ref maxSlots);
             serializer.SerializeValue(ref credits);
+
+            // --- companions (T-COMP03, length-prefixed) ---
+            int companionLen = companions != null ? companions.Length : 0;
+            serializer.SerializeValue(ref companionLen);
+            if (serializer.IsReader)
+                companions = companionLen > 0 ? new CompanionInstanceDto[companionLen] : null;
+            for (int i = 0; i < companionLen; i++)
+            {
+                var c = companions[i];
+                c.NetworkSerialize(serializer);
+                companions[i] = c;
+            }
         }
     }
 }

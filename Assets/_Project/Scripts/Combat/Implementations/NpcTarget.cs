@@ -232,6 +232,22 @@ namespace ProjectC.Combat
             // T-NPC-12: generate items ДО создания pickup (нужно для проверки).
             var lootItems = _lootTable != null ? _lootTable.GenerateLoot() : new System.Collections.Generic.List<Items.ItemData>();
 
+            // T-COMP03: «Шанс добычи» — компаньон убийцы может добавить ещё один ролл.
+            if (_lootTable != null && attackerClientId != 0)
+            {
+                var bonuses = ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(attackerClientId);
+                if (bonuses.lootChanceBps > 0)
+                {
+                    var rng = new System.Random(unchecked((int)(attackerClientId * 397) ^ Time.frameCount));
+                    if (rng.Next(10000) < bonuses.lootChanceBps)
+                    {
+                        var extra = _lootTable.GenerateLoot();
+                        if (extra != null && extra.Count > 0)
+                            lootItems.Add(extra[rng.Next(extra.Count)]);
+                    }
+                }
+            }
+
             // Если нет ни кредитов, ни предметов — не спавним пустой пикап.
             if (credits <= 0 && (lootItems == null || lootItems.Count == 0)) return;
 

@@ -39,6 +39,8 @@ namespace ProjectC.Items.Dto
         public float  newCredits;
         // T-INV-STACK01: сколько штук затронуто (drop/split/pickup). 0 = не применимо.
         public int    quantity;
+        // T-COMP03: instanceId скрафченного компаньона (drop → pickup), 0 = обычный предмет.
+        public int    instanceId;
 
         public bool IsSuccess => code == (byte)InventoryResultCode.Ok;
 
@@ -63,6 +65,7 @@ namespace ProjectC.Items.Dto
             serializer.SerializeValue(ref slotIndex);
             serializer.SerializeValue(ref newCredits);
             serializer.SerializeValue(ref quantity);
+            serializer.SerializeValue(ref instanceId);
         }
     }
 }

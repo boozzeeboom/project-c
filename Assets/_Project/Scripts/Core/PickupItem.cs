@@ -37,6 +37,9 @@ namespace ProjectC.Items
         [Tooltip("Количество штук в дропнутом стеке. Сервер выставляет при дропе; на клиент приходит через PickupItemNetworkState.Quantity.")]
         public int quantity = 1;
 
+        [Tooltip("T-COMP03: instanceId скрафченного компаньона (0 = обычный предмет).")]
+        public int instanceId;
+
         [Header("Settings")]
         public float floatSpeed = 1f;
         public float floatAmplitude = 0.2f;
@@ -300,9 +303,9 @@ namespace ProjectC.Items
                 return;
             }
 
-            // P1-refactor: instanceId=0 (KeyRodInstanceBinding удалён).
-            // TryPickup сам найдёт Active+NONE instance через KeyRodInstanceWorld.
-            int instanceId = 0;
+            // P1-refactor: для Key instanceId=0 (TryPickup найдёт Active+NONE).
+            // T-COMP03: для компаньонов instanceId приходит с сервера.
+            int pickupInstanceId = instanceId;
 
             // Попробовать отправить запрос через новый v2 client state
             var clientState = ProjectC.Items.Client.InventoryClientState.Instance;
@@ -312,7 +315,7 @@ namespace ProjectC.Items
                 int pickupQty = quantity > 0 ? quantity : 1;
                 // T-KEY-05: передаём instanceId (0 для обычных предметов)
                 // T-INV-STACK01: quantity — дропнутый стек подбирается целиком
-                clientState.RequestPickup(itemId, itemData.itemType, instanceId, transform.position, pickupQty,
+                clientState.RequestPickup(itemId, itemData.itemType, pickupInstanceId, transform.position, pickupQty,
                     HandlePickupResult);
             }
             else
@@ -378,6 +381,7 @@ namespace ProjectC.Items
 
             // T-INV-STACK01: количество в дропнутом стеке (сервер → все клиенты).
             quantity = Mathf.Max(1, _netState.Quantity.Value);
+            instanceId = _netState.InstanceId.Value;
 
             if (ItemRegistry.Instance == null && Time.time >= _nextRegistryRetry)
             {

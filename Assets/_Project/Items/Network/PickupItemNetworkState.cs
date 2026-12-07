@@ -27,5 +27,11 @@ namespace ProjectC.Items.Network
             1,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+
+        /// <summary>T-COMP03: instanceId скрафченного компаньона (0 = обычный предмет).</summary>
+        public NetworkVariable<int> InstanceId = new NetworkVariable<int>(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
     }
 }

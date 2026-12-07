@@ -24,6 +24,7 @@ namespace ProjectC.Companions
         private AudioSource _loopSource;
         private AudioSource _oneShotSource;
         private float _nextChirp;
+        private float _pitchOffset = 1f;
 
         public AudioClip IdleClip => _idleLoop;
         public AudioClip MoveClip => _moveLoop;
@@ -74,7 +75,7 @@ namespace ProjectC.Companions
                     _loopSource.Play();
                 }
                 _loopSource.volume = Mathf.Lerp(_volume * 0.55f, _volume, t);
-                _loopSource.pitch = Mathf.Lerp(0.94f, 1.08f, t);
+                _loopSource.pitch = Mathf.Lerp(0.94f, 1.08f, t) * _pitchOffset;
             }
 
             if (Time.time >= _nextChirp)
@@ -89,8 +90,14 @@ namespace ProjectC.Companions
             if (_oneShotSource == null || _chirps == null || _chirps.Length == 0) return;
             var clip = _chirps[Random.Range(0, _chirps.Length)];
             if (clip == null) return;
-            _oneShotSource.pitch = Random.Range(0.92f, 1.12f);
+            _oneShotSource.pitch = Random.Range(0.92f, 1.12f) * _pitchOffset;
             _oneShotSource.PlayOneShot(clip, _volume);
+        }
+
+        /// <summary>T-COMP03: индивидуальный тембр скрафченного компаньона.</summary>
+        public void SetPitchOffset(float mult)
+        {
+            _pitchOffset = Mathf.Clamp(mult, 0.7f, 1.35f);
         }
     }
 }

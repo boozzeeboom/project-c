@@ -97,6 +97,13 @@ namespace ProjectC.Combat
                 if (!_hpInitialized)
                     _hpInitCoroutine = StartCoroutine(InitHpRetryLoop());
             }
+
+            // T-COMP03: серверные эффекты активных компаньонов (регенерация HP).
+            if (GetComponent<ProjectC.Companions.CompanionPlayerEffects>() == null)
+            {
+                var effects = gameObject.AddComponent<ProjectC.Companions.CompanionPlayerEffects>();
+                effects.Initialize(_clientId, this);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -222,6 +229,16 @@ namespace ProjectC.Combat
             _currentHp.Value = Mathf.Clamp(hp, 0, _maxHp.Value);
         }
 
+        /// <summary>T-COMP03: лечение от авторегенерации компаньона (server-only).</summary>
+        public void Heal(int amount)
+        {
+            bool isServer = Unity.Netcode.NetworkManager.Singleton != null
+                         && Unity.Netcode.NetworkManager.Singleton.IsServer;
+            if (!isServer || amount <= 0 || !_hpInitialized) return;
+            if (_currentHp.Value <= 0) return;
+            _currentHp.Value = Mathf.Min(_maxHp.Value, _currentHp.Value + amount);
+        }
+
         public Vector3 GetPosition() => transform.position;
         public int GetCurrentHp() => _currentHp.Value;
         public int GetMaxHp() => _maxHp.Value;
@@ -261,6 +278,8 @@ namespace ProjectC.Combat
             float skillArmorMult = 0f;
             ProjectC.Skills.SkillsWorld.Instance?.GetDefenseSkillBonuses(_clientId, out skillFlatArmor, out skillArmorMult);
             total = Mathf.RoundToInt((total + skillFlatArmor) * (1f + skillArmorMult));
+            // T-COMP03: броня от активных компаньонов.
+            total += ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(_clientId).armor;
             return total;
         }
 

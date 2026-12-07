@@ -248,12 +248,14 @@ namespace ProjectC.Items.Network
                             pickup.itemData = itemData;
                             pickup.itemId = InventoryWorld.Instance.GetOrRegisterItemId(itemData);
                             pickup.quantity = dropQty;   // T-INV-STACK01: дропнутый стек подбирается целиком
+                            pickup.instanceId = result.instanceId; // T-COMP03: сохраняем уникального компаньона
                             var netState = go.GetComponent<ProjectC.Items.Network.PickupItemNetworkState>();
                             if (netState != null)
                             {
                                 netState.ItemId.Value = pickup.itemId;
                                 netState.ItemName.Value = itemData.itemName;
                                 netState.Quantity.Value = dropQty;
+                                netState.InstanceId.Value = result.instanceId;
                             }
                             // T-ITEM-VIS01: создаём визуал сразу, не дожидаясь Start,
                             // чтобы дроп не оставался пустым при любом порядке инициализации.

@@ -473,6 +473,7 @@ private void SubscribeLocale()
                 StationType.Loom => "БРОННАЯ И ПОРТНЯЖНАЯ МАСТЕРСКАЯ",
                 StationType.Alchemy => "ЛАБОРАТОРИЯ ИМПЛАНТОВ И АНТИГРАВА",
                 StationType.Shipyard => "КОРАБЕЛЬНАЯ ВЕРФЬ",
+                StationType.CompanionBench => "СТОЛ СБОРКИ КОМПАНЬОНОВ",
                 _ => "ИНЖЕНЕРНЫЙ ВЕРСТАК И ПЛАВИЛЬНЯ"
             };
         }
@@ -535,6 +536,7 @@ private void SubscribeLocale()
             AddCategoryChip(2, "🛡 Броня");
             AddCategoryChip(3, "⚙ Модули/Гаджеты");
             AddCategoryChip(4, "🧱 Сплавы/Прочее");
+            AddCategoryChip(5, "🤖 Компаньоны");
         }
 
         private void AddCategoryChip(int filterCode, string label)
@@ -575,6 +577,7 @@ private void SubscribeLocale()
                 2 => r.Category == RecipeCategory.Armor || outItem is ClothingItemData,
                 3 => r.Category == RecipeCategory.Module || r.Category == RecipeCategory.Gadget || outItem is ModuleItemData,
                 4 => r.Category == RecipeCategory.Material || r.Category == RecipeCategory.Ship || r.Category == RecipeCategory.Consumable || r.Category == RecipeCategory.Misc,
+                5 => r.Category == RecipeCategory.Companion || outItem is ProjectC.Companions.CompanionItemData,
                 _ => true
             };
         }

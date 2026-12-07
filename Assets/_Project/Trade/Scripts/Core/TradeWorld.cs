@@ -838,6 +838,11 @@ namespace ProjectC.Trade.Core
                 eff.penaltyFactor = staticLimits.penaltyFactor;
             }
 
+            // T-COMP03: компаньон пилота добавляет слоты трюма.
+            ulong pilotId = ResolveShipPilotClientId(shipNetworkObjectId);
+            if (pilotId != 0)
+                eff.maxSlots += ProjectC.Companions.CompanionBonusService.GetShipBonuses(pilotId).cargoCapacity;
+
             int itemSlots = Resolver.GetSlots(itemId);
             float itemWeight = Resolver.GetWeight(itemId);
             float itemVolume = Resolver.GetVolume(itemId);
@@ -880,6 +885,16 @@ namespace ProjectC.Trade.Core
             {
                 ProjectC.Ship.ShipCargoRegistry.Register(sc);
             }
+        }
+
+        /// <summary>T-COMP03: пилот корабля (0, если корабль не найден/без пилота).</summary>
+        private static ulong ResolveShipPilotClientId(ulong shipNetworkObjectId)
+        {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return 0;
+            if (!nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetworkObjectId, out var no) || no == null) return 0;
+            var sc = no.GetComponent<ProjectC.Player.ShipController>();
+            return sc != null ? sc.GetPrimaryPilotClientId() : 0;
         }
 
         /// <summary>

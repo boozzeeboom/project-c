@@ -45,6 +45,11 @@ namespace ProjectC.Items
         private List<int> _medicalIds;
         private List<int> _techIds;
 
+        // T-COMP03: instanceId для Tech-слотов (компаньоны). 0 = обычный тех-предмет.
+        // Параллелен _techIds; остальные типы пока instance-id не используют
+        // (кроме Key, у которого отдельный _keySlots).
+        private List<int> _techInstanceIds;
+
         // T-INV-STACK01: количества, параллельные _xxxIds (1..maxStack).
         private List<int> _resourceQtys;
         private List<int> _equipmentQtys;
@@ -73,6 +78,7 @@ namespace ProjectC.Items
                 _meziyIds = new List<int>();
                 _medicalIds = new List<int>();
                 _techIds = new List<int>();
+                _techInstanceIds = new List<int>();
                 _resourceQtys = new List<int>();
                 _equipmentQtys = new List<int>();
                 _foodQtys = new List<int>();
@@ -94,6 +100,7 @@ namespace ProjectC.Items
                 _meziyIds = null;
                 _medicalIds = null;
                 _techIds = null;
+                _techInstanceIds = null;
                 _resourceQtys = null;
                 _equipmentQtys = null;
                 _foodQtys = null;
@@ -163,6 +170,32 @@ namespace ProjectC.Items
             };
         }
 
+        /// <summary>T-COMP03: параллельный список instanceId для Tech-слотов (компаньоны).</summary>
+        public List<int> GetInstanceIdsForType(ItemType type)
+        {
+            return type == ItemType.Tech ? _techInstanceIds : null;
+        }
+
+        /// <summary>instanceId слота (0 = обычный предмет). Для Key — из _keySlots.</summary>
+        public int GetInstanceIdAt(ItemType type, int index)
+        {
+            if (type == ItemType.Key)
+                return (index >= 0 && index < KeySlotCount) ? GetKeySlotAt(index).instanceId : 0;
+            var list = GetInstanceIdsForType(type);
+            if (list == null || index < 0 || index >= list.Count) return 0;
+            return list[index];
+        }
+
+        public void SetInstanceIdAt(ItemType type, int index, int instanceId)
+        {
+            if (type == ItemType.Key) return; // ключи через AddKeyItem/RemoveKeySlotAt
+            var list = GetInstanceIdsForType(type);
+            if (list == null) return;
+            EnsureInstanceListInSync(type);
+            if (index < 0 || index >= list.Count) return;
+            list[index] = instanceId;
+        }
+
         /// <summary>Количество в стеке по индексу. Для невалидного индекса — 0.</summary>
         public int GetQuantityAt(ItemType type, int index)
         {
@@ -209,7 +242,7 @@ namespace ProjectC.Items
         /// остаток создаёт новые стеки. maxStack &lt;= 1 = non-stackable.
         /// Для ItemType.Key quantity игнорируется (всегда 1 шт., уникальный instanceId).
         /// </summary>
-        public void AddItem(ItemType type, int itemId, int quantity = 1, int maxStack = 1)
+        public void AddItem(ItemType type, int itemId, int quantity = 1, int maxStack = 1, int instanceId = 0)
         {
             if (itemId <= 0) return;
             if (quantity < 1) quantity = 1;
@@ -227,6 +260,7 @@ namespace ProjectC.Items
             var qtys = GetQuantitiesForType(type);
             if (ids == null || qtys == null) return;
             EnsureQuantityListInSync(ids, qtys);
+            EnsureInstanceListInSync(type);
 
             int remaining = quantity;
             if (maxStack > 1)
@@ -250,8 +284,12 @@ namespace ProjectC.Items
                 int chunk = maxStack > 1 ? Math.Min(maxStack, remaining) : 1;
                 ids.Add(itemId);
                 qtys.Add(chunk);
+                if (type == ItemType.Tech) _techInstanceIds.Add(0);
                 remaining -= chunk;
             }
+
+            if (instanceId > 0 && type == ItemType.Tech && ids.Count > 0)
+                _techInstanceIds[ids.Count - 1] = instanceId;
         }
 
         /// <summary>Добавить Key с instanceId. Поддерживает обе параллельные структуры.</summary>
@@ -287,6 +325,7 @@ namespace ProjectC.Items
             if (ids == null || qtys == null) return 0;
             if (index < 0 || index >= ids.Count) return 0;
             EnsureQuantityListInSync(ids, qtys);
+            EnsureInstanceListInSync(type);
 
             int have = qtys[index];
             int removed = Math.Min(have, amount);
@@ -295,6 +334,8 @@ namespace ProjectC.Items
             {
                 ids.RemoveAt(index);
                 qtys.RemoveAt(index);
+                if (type == ItemType.Tech && _techInstanceIds != null && index < _techInstanceIds.Count)
+                    _techInstanceIds.RemoveAt(index);
             }
             else
             {
@@ -325,6 +366,7 @@ namespace ProjectC.Items
             qtys[index] = have - amount;
             ids.Add(itemId);
             qtys.Add(amount);
+            if (type == ItemType.Tech) _techInstanceIds.Add(0);
             return true;
         }
 
@@ -340,6 +382,7 @@ namespace ProjectC.Items
             var qtys = GetQuantitiesForType(type);
             if (ids == null || qtys == null) return false;
             EnsureQuantityListInSync(ids, qtys);
+            EnsureInstanceListInSync(type);
 
             bool changed = false;
             for (int i = 0; i < ids.Count; i++)
@@ -351,6 +394,8 @@ namespace ProjectC.Items
                 for (int j = i + 1; j < ids.Count && qtys[i] < maxStack; )
                 {
                     if (ids[j] != ids[i]) { j++; continue; }
+                    // T-COMP03: уникальные компаньоны не склеиваем.
+                    if (type == ItemType.Tech && GetInstanceIdAt(type, j) > 0) { j++; continue; }
                     int add = Math.Min(maxStack - qtys[i], qtys[j]);
                     qtys[i] += add;
                     qtys[j] -= add;
@@ -359,6 +404,8 @@ namespace ProjectC.Items
                     {
                         ids.RemoveAt(j);
                         qtys.RemoveAt(j);
+                        if (type == ItemType.Tech && _techInstanceIds != null && j < _techInstanceIds.Count)
+                            _techInstanceIds.RemoveAt(j);
                     }
                     else
                     {
@@ -590,6 +637,9 @@ namespace ProjectC.Items
             SerializeIntList(serializer, ref _medicalQtys);
             SerializeIntList(serializer, ref _techQtys);
 
+            // T-COMP03: instanceId Tech-слотов (компаньоны).
+            SerializeIntList(serializer, ref _techInstanceIds);
+
             // T-KEY-02: Key slots (InventorySlot[])
             SerializeSlotList(serializer, ref _keySlots);
 
@@ -610,6 +660,18 @@ namespace ProjectC.Items
             SyncPair(_meziyIds, _meziyQtys);
             SyncPair(_medicalIds, _medicalQtys);
             SyncPair(_techIds, _techQtys);
+            if (_techInstanceIds == null) _techInstanceIds = new List<int>();
+            while (_techInstanceIds.Count < (_techIds?.Count ?? 0)) _techInstanceIds.Add(0);
+            while (_techInstanceIds.Count > (_techIds?.Count ?? 0)) _techInstanceIds.RemoveAt(_techInstanceIds.Count - 1);
+        }
+
+        private void EnsureInstanceListInSync(ItemType type)
+        {
+            if (type != ItemType.Tech) return;
+            if (_techInstanceIds == null) _techInstanceIds = new List<int>();
+            int count = _techIds?.Count ?? 0;
+            while (_techInstanceIds.Count < count) _techInstanceIds.Add(0);
+            while (_techInstanceIds.Count > count) _techInstanceIds.RemoveAt(_techInstanceIds.Count - 1);
         }
 
         private static void SyncPair(List<int> ids, List<int> qtys)

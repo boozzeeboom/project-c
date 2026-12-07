@@ -368,6 +368,8 @@ namespace ProjectC.Crafting
             speedMult *= (1f + intCraftBonus + Mathf.Max(0f, moduleCraftBonus));
             // T-SOC-50: «Поточная работа» ускоряет крафт.
             speedMult *= ProjectC.Skills.SocialSkillService.GetProfile(clientId).CraftSpeedMult;
+            // T-COMP03: компаньоны ускоряют крафт (CraftSpeed).
+            speedMult *= ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(clientId).CraftSpeedMult;
             float duration = Mathf.Max(0.5f, recipe.CraftSeconds / speedMult);
 
             // B4+B3 done above via csComponent; reuse it (no double GetComponent)
@@ -508,21 +510,54 @@ namespace ProjectC.Crafting
                                 if (invItemId < 0) continue;
                                 for (int n = 0; n < output.quantity; n++)
                                 {
-                                    invWorld.AddItemDirect(clientId, invItemId, output.item.itemType);
+                                    long seed = ((long)clientId * 31337L)
+                                                ^ ((long)invItemId * 10007L)
+                                                ^ (long)(Time.realtimeSinceStartup * 1000f)
+                                                ^ ((long)(n + 1) * 7919L)
+                                                ^ System.DateTime.UtcNow.Ticks;
 
-                                    // T-CRAFT-REV01: генерируем случайную редкость, качество и эффекты от INT игрока!
-                                    if (output.item.itemType != ItemType.Key)
+                                    // T-COMP03: компаньон — отдельный инстанс с уникальными статами и внешним видом.
+                                    if (output.item is ProjectC.Companions.CompanionItemData companionItem)
                                     {
-                                        long seed = ((long)clientId * 31337L)
-                                                    ^ ((long)invItemId * 10007L)
-                                                    ^ (long)(Time.realtimeSinceStartup * 1000f)
-                                                    ^ ((long)(n + 1) * 7919L)
-                                                    ^ System.DateTime.UtcNow.Ticks;
+                                        var archetype = ProjectC.Companions.CompanionArchetypeCatalog
+                                            .FindByCompanionItemData(companionItem);
+                                        var instance = ProjectC.Companions.CompanionInstanceWorld.CreateCrafted(
+                                            clientId, archetype, invItemId, seed, effInt);
+                                        if (instance != null)
+                                        {
+                                            var addResult = invWorld.AddItemDirect(clientId, invItemId,
+                                                instance.instanceId, output.item.itemType);
+                                            if (addResult.IsSuccess)
+                                            {
+                                                string summary = instance.bonuses.BuildSummary(
+                                                    includeShip: true, includeCompanionPower: true);
+                                                craftedSummaryMessage = $"🤖 Создан: {instance.displayName} ({summary})";
+                                                craftedColorHex = ProjectC.Companions.CompanionRarityInfo
+                                                    .GetColorHex(instance.rarity);
+                                            }
+                                            else
+                                            {
+                                                Debug.LogWarning($"[CraftingServer] Companion add failed: {addResult.message}");
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Debug.LogWarning($"[CraftingServer] Companion archetype not found for {output.item.itemName}");
+                                        }
+                                    }
+                                    else
+                                    {
+                                        invWorld.AddItemDirect(clientId, invItemId, output.item.itemType);
+
+                                        // T-CRAFT-REV01: генерируем случайную редкость, качество и эффекты от INT игрока!
+                                        if (output.item.itemType != ItemType.Key)
+                                        {
                                         var varResult = CraftingQualityEngine.GenerateCraftedItemResult(output.item, invItemId, effInt, seed);
                                         string statsSummary = CraftingQualityEngine.BuildCraftStatsSummary(varResult);
                                         ProjectC.Quests.QuestWorld.Instance?.RegisterCraftedItemVariation(clientId, invItemId, varResult, statsSummary);
                                         craftedSummaryMessage = $"✨ Создано: {varResult.displayName} ({statsSummary})";
                                         craftedColorHex = varResult.tierColorHex ?? "#52C48A";
+                                        }
                                     }
                                 }
                                 Debug.Log($"[CraftingServer] Collect grant: client={clientId} item={output.item.itemName} qty={output.quantity}");

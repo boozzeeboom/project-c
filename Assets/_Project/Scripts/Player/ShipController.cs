@@ -1505,7 +1505,7 @@ namespace ProjectC.Player
             if (_engineRunning && !_hasNpcPilot && fuelSystem != null && !engineStalled && isIdle && !_frozenByNoPilot)
             {
                 // T-SOC-50: социальные навыки экономии топлива.
-                fuelSystem.ConsumeFuel(fuelSystem.IdleConsumptionRate * dt * GetPilotSocialProfile().FuelConsumptionMult);
+                fuelSystem.ConsumeFuel(fuelSystem.IdleConsumptionRate * dt * GetPilotFuelConsumptionMult());
             }
 
             // 1.8. Атмосферная дозаправка (T-SHIP-FIX01: интент L от пилотов, не клавиатура хоста).
@@ -1604,7 +1604,7 @@ namespace ProjectC.Player
             {
                 float activity = Mathf.Abs(avgThrust) + Mathf.Abs(avgYaw) + Mathf.Abs(avgPitch) + Mathf.Abs(avgVertical) + Mathf.Abs(avgRoll);
                 if (engineStalled || activity < 0.01f) fuelSystem.RegenFuel(dt);
-                else fuelSystem.ConsumeFuelPerSecond(dt, Mathf.Clamp01(activity * 0.25f), GetPilotSocialProfile().FuelConsumptionMult);
+                else fuelSystem.ConsumeFuelPerSecond(dt, Mathf.Clamp01(activity * 0.25f), GetPilotFuelConsumptionMult());
             }
 
             // T-HULL: если корпус сломан — множитель скоростей
@@ -1848,6 +1848,12 @@ namespace ProjectC.Player
             // T-SOC-50: «Пилотаж I–III» и «Память маршрутов» повышают предельную скорость.
             effectiveMaxSpeed *= GetPilotSocialProfile().ShipSpeedMult;
 
+            // T-COMP03: бонус скорости корабля от компаньона пилота.
+            ulong companionPilot = GetPrimaryPilotClientId();
+            if (companionPilot != 0)
+                effectiveMaxSpeed *= ProjectC.Companions.CompanionBonusService
+                    .GetShipBonuses(companionPilot).ShipSpeedMult;
+
             // Штраф к скорости при атмосферной дозаправке
             if (isRefueling && fuelSystem != null)
                 effectiveMaxSpeed *= fuelSystem.speedPenaltyMult;
@@ -2040,6 +2046,24 @@ namespace ProjectC.Player
         public int PilotCount => _pilots.Count;
         public bool HasPilot(ulong clientId) => _pilots.Contains(clientId);
         public bool IsFrozenByNoPilot => _frozenByNoPilot;
+
+        /// <summary>T-COMP03: первый пилот (для бонусов компаньонов). 0 = нет пилота.</summary>
+        public ulong GetPrimaryPilotClientId()
+        {
+            foreach (ulong id in _pilots)
+                if (id != 0) return id;
+            return 0;
+        }
+
+        /// <summary>T-COMP03: расход топлива с учётом «экономии» компаньона пилота.</summary>
+        private float GetPilotFuelConsumptionMult()
+        {
+            float mult = GetPilotSocialProfile().FuelConsumptionMult;
+            ulong pilot = GetPrimaryPilotClientId();
+            if (pilot != 0)
+                mult *= ProjectC.Companions.CompanionBonusService.GetShipBonuses(pilot).FuelConsumptionMult;
+            return Mathf.Max(0.05f, mult);
+        }
 
         // S-HUD-01: Expose данные для ShipHudController (additive, no logic).
         // Никаких переименований, никаких рефакторингов — только геттеры поверх уже существующего состояния.

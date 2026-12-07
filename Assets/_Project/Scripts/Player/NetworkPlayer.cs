@@ -1872,7 +1872,12 @@ namespace ProjectC.Player
                 effDex = Mathf.Max(10f, ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(OwnerClientId, ProjectC.Stats.StatType.Dexterity));
 
             float bonus = Mathf.Clamp((effDex - 10f) * 0.004f, 0f, 0.30f);
-            return 1f + bonus;
+            // T-COMP03: «Скорость бега» активных компаньонов. На сервере — из реестра,
+            // на клиенте — из snapshot DTO (одинаковые правила агрегата).
+            float companionMult = IsServer
+                ? ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(OwnerClientId).MoveSpeedMult
+                : ProjectC.Companions.CompanionClientBonuses.Current.MoveSpeedMult;
+            return (1f + bonus) * companionMult;
         }
 
         /// <summary>

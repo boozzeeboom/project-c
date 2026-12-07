@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a7cab2d56584714f9fc14ec4efd36b0, type: 3}
+  m_Name: CompanionArchetype_Zhuk
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Companions.CompanionArchetype
+  archetypeKey: Comp_Fly_10
+  displayName: "\u0414\u0440\u043E\u043D \xAB\u0416\u0443\u043A\xBB"
+  description: "\u0411\u0440\u043E\u043D\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0439
+    \u0436\u0443\u043A \u0441 \u0447\u0435\u0442\u044B\u0440\u044C\u043C\u044F \u0432\u0438\u043D\u0442\u0430\u043C\u0438
+    \u0432 \u043A\u043E\u043B\u044C\u0446\u0435\u0432\u044B\u0445 \u0433\u043E\u043D\u0434\u043E\u043B\u0430\u0445."
+  kind: 0
+  sortOrder: 9
+  companionItem: {fileID: 11400000, guid: 9ca681a6b359ce74c98a16ecf10a2621, type: 2}
+  hullColor: {r: 0.22, g: 0.3, b: 0.2, a: 1}
+  accentColor: {r: 0.85, g: 0.62, b: 0.12, a: 1}
+  glowColor: {r: 2, g: 1.4, b: 0.2, a: 1}
+  recipeTier: 5
+  craftSeconds: 190
+  requiredIntelligenceTier: 4
+  statWeights:
+  - stat: 6
+    weight: 34
+  - stat: 16
+    weight: 28
+  - stat: 13
+    weight: 20
+  - stat: 11
+    weight: 14
+  - stat: 2
+    weight: 10
+  - stat: 8
+    weight: 6

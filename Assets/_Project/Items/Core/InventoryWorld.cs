@@ -98,6 +98,8 @@ namespace ProjectC.Items
         public void LoadPlayer(ulong clientId)
         {
             if (_repository == null) return;
+            ProjectC.Companions.CompanionInstanceWorld.LoadPlayer(clientId);
+            ProjectC.Companions.CompanionBonusService.Invalidate(clientId);
             var loaded = _repository.Load(clientId);
             // T-IE: clean up invalid itemIds (импортер мог изменить ID при реимпорте).
             int before = loaded.TotalCount;
@@ -572,6 +574,19 @@ namespace ProjectC.Items
             {
                 data.AddKeyItem(itemId, instanceId);
             }
+            else if (instanceId > 0 && _itemDatabase.TryGetValue(itemId, out var instDef)
+                     && instDef is ProjectC.Companions.CompanionItemData)
+            {
+                // T-COMP03: скрафченный компаньон — сохраняем instanceId в Tech-слоте,
+                // чтобы статы/внешний вид пережили drop и повторный pickup.
+                if (!ProjectC.Companions.CompanionInstanceWorld.TryGet(instanceId, out _))
+                {
+                    return Fail(InventoryResultCode.ItemNotFound,
+                        $"Компаньон instanceId={instanceId} не найден", itemId, -1);
+                }
+                ProjectC.Companions.CompanionInstanceWorld.Transfer(instanceId, clientId);
+                data.AddItem(itemType, itemId, quantity, maxStack, instanceId);
+            }
             else
             {
                 // T-INV-STACK01: доливаем в существующий стек (до maxStack).
@@ -581,6 +596,8 @@ namespace ProjectC.Items
             // T-X0: persist + publish event
             SavePlayer(clientId);
             PublishItemAdded(clientId, itemId, itemType, count: quantity);
+            if (instanceId > 0)
+                ProjectC.Companions.CompanionBonusService.Invalidate(clientId);
             return Ok($"Подобран предмет", itemId, -1, quantity);
         }
         // ============================================================
@@ -630,6 +647,9 @@ namespace ProjectC.Items
             // T-KEY-02: для Key-предметов синхронизируем удаление из _keySlots
             // T-KEY-05: перед удалением захватываем instanceId для KeyRodInstanceWorld
             int droppedKeyInstanceId = -1;
+            int droppedCompanionInstanceId = foundType == ItemType.Tech
+                ? data.GetInstanceIdAt(foundType, indexInList)
+                : 0;
             int droppedQuantity = 1;
             if (foundType == ItemType.Key)
             {
@@ -663,7 +683,10 @@ namespace ProjectC.Items
             // T-X0: persist + publish event
             SavePlayer(clientId);
             PublishItemRemoved(clientId, foundItemId, foundType, count: droppedQuantity);
-            return Ok($"Dropped {foundType} ID={foundItemId}", foundItemId, slotIndex, droppedQuantity);
+            if (droppedCompanionInstanceId > 0)
+                ProjectC.Companions.CompanionBonusService.Invalidate(clientId);
+            return Ok($"Dropped {foundType} ID={foundItemId}", foundItemId, slotIndex, droppedQuantity,
+                droppedCompanionInstanceId);
         }
 
         // ============================================================
@@ -851,11 +874,22 @@ namespace ProjectC.Items
             }
             else
             {
+                // T-COMP03: не-Key экземпляры (компаньоны) хранят instanceId в Tech-слоте.
+                if (instanceId > 0 && !(_itemDatabase.TryGetValue(itemId, out var instDef)
+                                         && instDef is ProjectC.Companions.CompanionItemData))
+                {
+                    return Fail(InventoryResultCode.InternalError,
+                        $"instanceId применим только к компаньонам (itemId={itemId})", itemId, -1);
+                }
+                if (instanceId > 0)
+                    ProjectC.Companions.CompanionInstanceWorld.Transfer(instanceId, clientId);
                 // T-INV-STACK01: доливаем в существующий стек (до maxStack).
-                data.AddItem(itemType, itemId, 1, GetMaxStack(itemId));
+                data.AddItem(itemType, itemId, 1, GetMaxStack(itemId), instanceId);
             }
             SavePlayer(clientId);
             PublishItemAdded(clientId, itemId, itemType, count: 1);
+            if (instanceId > 0)
+                ProjectC.Companions.CompanionBonusService.Invalidate(clientId);
             return Ok($"+{_itemDatabase[itemId].itemName}", itemId, -1);
         }
         // ============================================================
@@ -952,6 +986,8 @@ namespace ProjectC.Items
             // T-X0: persist + publish event (один event на count, не на каждый item).
             SavePlayer(clientId);
             PublishItemRemoved(clientId, itemId, itemType, count: removed);
+            if (itemType == ItemType.Tech)
+                ProjectC.Companions.CompanionBonusService.Invalidate(clientId);
             Debug.Log($"[InventoryWorld] Player {clientId} removed {removed}x ID={itemId} ({itemType}). Slots left: {ids.Count}");
             return Ok($"-{removed}x {_itemDatabase[itemId].itemName}", itemId, -1, removed);
         }
@@ -1048,6 +1084,7 @@ namespace ProjectC.Items
         {
             var data = GetOrCreate(clientId);
             var items = new List<InventoryItemDto>();
+            var companionDtos = new List<ProjectC.Companions.CompanionInstanceDto>();
             int slotIndex = 0;
             int typeCount = 0, idsNull = 0;
             foreach (ItemType type in ItemTypes)
@@ -1087,13 +1124,22 @@ namespace ProjectC.Items
                         string name = null;
                         if (_itemDatabase.TryGetValue(id, out var def))
                             name = def.itemName;
-                        int instId = 0;
+                        int instId = data.GetInstanceIdAt(type, stackIndex);
                         var qw = ProjectC.Quests.QuestWorld.Instance;
-                        if (qw != null && qw.TryGetPlayerUpgradedItem(clientId, id, out var upg) && upg != null)
+                        if (instId <= 0 && qw != null &&
+                            qw.TryGetPlayerUpgradedItem(clientId, id, out var upg) && upg != null)
                         {
                             instId = upg.instanceId;
                             if (!string.IsNullOrEmpty(upg.displayName))
                                 name = upg.displayName;
+                        }
+                        // T-COMP03: уникальное имя и DTO скрафченного компаньона.
+                        if (instId > 0 && def is ProjectC.Companions.CompanionItemData &&
+                            ProjectC.Companions.CompanionInstanceWorld.TryGet(instId, out var compInst) && compInst != null)
+                        {
+                            if (!string.IsNullOrEmpty(compInst.displayName))
+                                name = compInst.displayName;
+                            companionDtos.Add(ProjectC.Companions.CompanionInstanceDto.FromInstance(compInst));
                         }
                         items.Add(new InventoryItemDto
                         {
@@ -1114,6 +1160,7 @@ namespace ProjectC.Items
                 items      = items.ToArray(),
                 maxSlots   = _maxSlots,
                 credits    = ProjectC.Trade.Core.TradeWorld.Instance?.Repository?.GetCredits(clientId) ?? 0f,
+                companions = companionDtos.Count > 0 ? companionDtos.ToArray() : null,
             };
         }
         // ===========================================================
@@ -1189,8 +1236,8 @@ namespace ProjectC.Items
         // ===========================================================
         // Result helpers
         // ===========================================================
-        private static InventoryResultDto Ok(string message, int itemId, int slotIndex, int quantity = 1)
-            => new InventoryResultDto { code = (byte)InventoryResultCode.Ok, message = "ok", itemId = itemId, slotIndex = slotIndex, newCredits = -1f, quantity = quantity };
+        private static InventoryResultDto Ok(string message, int itemId, int slotIndex, int quantity = 1, int instanceId = 0)
+            => new InventoryResultDto { code = (byte)InventoryResultCode.Ok, message = "ok", itemId = itemId, slotIndex = slotIndex, newCredits = -1f, quantity = quantity, instanceId = instanceId };
         private static InventoryResultDto Fail(InventoryResultCode code, string debugDetail, int itemId, int slotIndex)
         {
             Debug.Log($"[InventoryWorld] Fail: {code} — {debugDetail}");

@@ -52,6 +52,8 @@ namespace ProjectC.Core
         public List<int> meziyIds = new List<int>();
         public List<int> medicalIds = new List<int>();
         public List<int> techIds = new List<int>();
+        // T-COMP03: instanceId Tech-слотов (скрафченные компаньоны).
+        public List<int> techInstanceIds = new List<int>();
 
         // T-INV-STACK01: количества стеков, параллельные *Ids. Старые сейвы без полей —
         // каждый id читается как 1 шт. (Migration в ConvertToInventoryData).
@@ -158,7 +160,15 @@ namespace ProjectC.Core
                     case ItemType.Antigrav: dto.antigravIds.AddRange(ids); AddQtys(dto.antigravQtys, qtys, ids.Count); break;
                     case ItemType.Meziy: dto.meziyIds.AddRange(ids); AddQtys(dto.meziyQtys, qtys, ids.Count); break;
                     case ItemType.Medical: dto.medicalIds.AddRange(ids); AddQtys(dto.medicalQtys, qtys, ids.Count); break;
-                    case ItemType.Tech: dto.techIds.AddRange(ids); AddQtys(dto.techQtys, qtys, ids.Count); break;
+                    case ItemType.Tech:
+                    {
+                        dto.techIds.AddRange(ids);
+                        AddQtys(dto.techQtys, qtys, ids.Count);
+                        var instIds = inv.GetInstanceIdsForType(ItemType.Tech);
+                        for (int i = 0; i < ids.Count; i++)
+                            dto.techInstanceIds.Add(instIds != null && i < instIds.Count ? instIds[i] : 0);
+                        break;
+                    }
                     case ItemType.Key:
                         dto.keyIds.AddRange(ids);
                         dto.keyInstanceIds.AddRange(inv.GetKeyInstanceIds());
@@ -186,6 +196,16 @@ namespace ProjectC.Core
             if (dto.meziyIds != null) AddStacks(inv, ItemType.Meziy, dto.meziyIds, dto.meziyQtys);
             if (dto.medicalIds != null) AddStacks(inv, ItemType.Medical, dto.medicalIds, dto.medicalQtys);
             if (dto.techIds != null) AddStacks(inv, ItemType.Tech, dto.techIds, dto.techQtys);
+            // T-COMP03: восстановить instanceId Tech-слотов (если сейв старый — нули).
+            if (dto.techIds != null && dto.techInstanceIds != null)
+            {
+                int n = System.Math.Min(dto.techIds.Count, dto.techInstanceIds.Count);
+                for (int i = 0; i < n; i++)
+                {
+                    if (dto.techInstanceIds[i] > 0)
+                        inv.SetInstanceIdAt(ItemType.Tech, i, dto.techInstanceIds[i]);
+                }
+            }
             // T-KEY-07: Key type — параллельные keyIds + keyInstanceIds
             if (dto.keyIds != null && dto.keyInstanceIds != null)
             {

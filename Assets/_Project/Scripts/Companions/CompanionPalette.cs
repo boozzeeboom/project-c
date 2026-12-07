@@ -30,6 +30,39 @@ namespace ProjectC.Companions
             Apply();
         }
 
+        /// <summary>
+        /// T-COMP03: уникальный окрас/масштаб скрафченного компаньона.
+        /// hueShiftDeg — сдвиг оттенка корпуса, accentHueShiftDeg — акцента,
+        /// glowMult — множитель свечения, scale — множитель размера визуала.
+        /// </summary>
+        public void ApplyVariation(int hueShiftDeg, int accentHueShiftDeg, float glowMult, float scale, int paintVariant)
+        {
+            float hue = hueShiftDeg / 360f;
+            _hullColor = ShiftHsv(_hullColor, hue, paintVariant);
+            _accentColor = ShiftHsv(_accentColor, accentHueShiftDeg / 360f, paintVariant + 3);
+            _glowColor = ShiftHsv(_glowColor, hue * 0.6f, paintVariant + 5);
+            _glowIntensity = Mathf.Clamp(_glowIntensity * Mathf.Max(0.2f, glowMult), 0.2f, 8f);
+
+            if (scale > 0.01f && transform.childCount > 0)
+            {
+                Transform visual = transform.GetChild(0);
+                if (visual != null && visual.name.StartsWith("Visual"))
+                    visual.localScale = Vector3.one * scale;
+            }
+            Apply();
+        }
+
+        private static Color ShiftHsv(Color c, float hueShift, int variant)
+        {
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            h = Mathf.Repeat(h + hueShift, 1f);
+            // Лёгкая вариация насыщенности/яркости по «палитре материала».
+            float sv = ((variant % 4) - 1.5f) * 0.035f;
+            s = Mathf.Clamp01(s + sv);
+            v = Mathf.Clamp01(v + sv * 0.6f);
+            return Color.HSVToRGB(h, s, v);
+        }
+
         private void Awake()
         {
             Apply();

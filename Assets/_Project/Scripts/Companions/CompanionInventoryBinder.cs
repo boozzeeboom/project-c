@@ -32,6 +32,7 @@ namespace ProjectC.Companions
         [Header("Debug")]
         [SerializeField] private bool _debugLog;
 
+        // T-COMP03: ключ — instanceId (0 → itemId для legacy-предметов без инстанса).
         private readonly Dictionary<int, CompanionAgent> _active =
             new Dictionary<int, CompanionAgent>();
         private InventoryClientState _state;
@@ -89,27 +90,55 @@ namespace ProjectC.Companions
 
         private void Rebuild(InventorySnapshotDto snapshot)
         {
-            var wanted = new List<KeyValuePair<int, CompanionItemData>>();
+            CompanionClientBonuses.Rebuild(snapshot);
+
+            var candidates = new List<(int key, CompanionItemData def, CompanionInstanceDto dto, int rarity, int quality)>();
+            var companionsById = new Dictionary<int, CompanionInstanceDto>();
+            if (snapshot.companions != null)
+            {
+                for (int i = 0; i < snapshot.companions.Length; i++)
+                {
+                    var dto = snapshot.companions[i];
+                    if (dto.instanceId > 0) companionsById[dto.instanceId] = dto;
+                }
+            }
+
             // T-SOC-50: «Дрессировка» даёт +1 слот компаньона.
             var social = ProjectC.Skills.SocialSkillService.GetLocalProfile();
             int maxActive = _maxActiveCompanions + social.CompanionCapacityBonus;
             if (snapshot.items != null)
             {
-                var seen = new HashSet<int>();
                 for (int i = 0; i < snapshot.items.Length; i++)
                 {
                     InventoryItemDto item = snapshot.items[i];
                     if (item.quantity <= 0) continue;
-                    if (!seen.Add(item.itemId)) continue;
 
                     var definition = ItemIconResolver.GetDefinition(item.itemId, item.itemName)
                                      as CompanionItemData;
                     if (definition == null || definition.companionPrefab == null) continue;
 
-                    wanted.Add(new KeyValuePair<int, CompanionItemData>(item.itemId, definition));
-                    if (wanted.Count >= maxActive) break;
+                    CompanionInstanceDto dto = default;
+                    bool hasDto = item.instanceId > 0 && companionsById.TryGetValue(item.instanceId, out dto);
+                    int key = hasDto ? item.instanceId : -item.itemId - 1; // legacy: стабильный ключ по itemId
+                    candidates.Add((key, definition, hasDto ? dto : default,
+                        hasDto ? dto.rarity : 0, hasDto ? dto.quality : 0));
                 }
             }
+
+            // T-COMP03: сервер активирует компаньонов по редкости → качеству → instanceId.
+            // Клиент обязан выбрать тот же набор, иначе видимый компаньон и его бонусы расходятся.
+            candidates.Sort((a, b) =>
+            {
+                int cmp = b.rarity.CompareTo(a.rarity);
+                if (cmp != 0) return cmp;
+                cmp = b.quality.CompareTo(a.quality);
+                if (cmp != 0) return cmp;
+                return a.key.CompareTo(b.key);
+            });
+
+            var wanted = new List<(int key, CompanionItemData def, CompanionInstanceDto dto)>(candidates.Count);
+            for (int i = 0; i < candidates.Count && wanted.Count < maxActive; i++)
+                wanted.Add((candidates[i].key, candidates[i].def, candidates[i].dto));
 
             var stale = new List<int>();
             foreach (var pair in _active)
@@ -117,7 +146,7 @@ namespace ProjectC.Companions
                 bool stillWanted = false;
                 for (int i = 0; i < wanted.Count; i++)
                 {
-                    if (wanted[i].Key != pair.Key) continue;
+                    if (wanted[i].key != pair.Key) continue;
                     stillWanted = true;
                     break;
                 }
@@ -128,18 +157,19 @@ namespace ProjectC.Companions
 
             for (int i = 0; i < wanted.Count; i++)
             {
-                int itemId = wanted[i].Key;
-                if (_active.ContainsKey(itemId)) continue;
-                Spawn(itemId, wanted[i].Value);
+                var entry = wanted[i];
+                if (_active.ContainsKey(entry.key)) continue;
+                Spawn(entry.key, entry.def, entry.dto);
             }
         }
 
-        private void Spawn(int itemId, CompanionItemData definition)
+        private void Spawn(int key, CompanionItemData definition, CompanionInstanceDto dto)
         {
             Vector3 position = transform.position;
             Quaternion rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
             GameObject instance = Instantiate(definition.companionPrefab, position, rotation);
-            instance.name = $"[Companion] {definition.itemName} ({definition.companionKind})";
+            string displayName = !string.IsNullOrEmpty(dto.displayName) ? dto.displayName : definition.itemName;
+            instance.name = $"[Companion] {displayName} ({definition.companionKind})";
 
             var agent = instance.GetComponent<CompanionAgent>();
             if (agent == null)
@@ -151,17 +181,29 @@ namespace ProjectC.Companions
 
             agent.Initialize(transform, definition);
             agent.ApplyOwnerSkillBoost(ProjectC.Skills.SocialSkillService.GetLocalProfile().CompanionPowerMult);
-            _active[itemId] = agent;
+            if (dto.instanceId > 0)
+            {
+                agent.ApplyVariationPower(dto.companionPowerBps);
+                var palette = instance.GetComponent<CompanionPalette>();
+                if (palette != null)
+                {
+                    palette.ApplyVariation(dto.hueShiftDeg, dto.accentHueShiftDeg,
+                        dto.glowBps / 10000f, dto.scaleBps / 10000f, dto.paintVariant);
+                }
+                var audio = instance.GetComponent<CompanionAudio>();
+                if (audio != null) audio.SetPitchOffset(dto.audioPitchBps / 10000f);
+            }
+            _active[key] = agent;
             if (_debugLog)
-                Debug.Log($"[Companions] Deployed {definition.itemName} (kind={definition.companionKind})", this);
+                Debug.Log($"[Companions] Deployed {displayName} (kind={definition.companionKind})", this);
         }
 
-        private void Despawn(int itemId)
+        private void Despawn(int key)
         {
-            if (!_active.TryGetValue(itemId, out var agent)) return;
-            _active.Remove(itemId);
+            if (!_active.TryGetValue(key, out var agent)) return;
+            _active.Remove(key);
             if (agent != null) Destroy(agent.gameObject);
-            if (_debugLog) Debug.Log($"[Companions] Recalled itemId={itemId}", this);
+            if (_debugLog) Debug.Log($"[Companions] Recalled key={key}", this);
         }
 
         private void DespawnAll()

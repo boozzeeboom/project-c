@@ -317,6 +317,7 @@ namespace ProjectC.Crafting
                 case StationType.Loom: return "Loom";
                 case StationType.Alchemy: return "TechLab";
                 case StationType.Shipyard: return "Shipyard";
+                case StationType.CompanionBench: return "TechLab";
                 default: return "Workbench";
             }
         }

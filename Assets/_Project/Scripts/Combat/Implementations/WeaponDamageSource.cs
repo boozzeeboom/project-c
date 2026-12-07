@@ -158,6 +158,10 @@ namespace ProjectC.Combat
                     }
                 }
             }
+            // T-COMP03: «Урон» от активных компаньонов атакующего (0, если нет инвентаря).
+            if (attackerId != ulong.MaxValue)
+                mult *= ProjectC.Companions.CompanionBonusService.GetPlayerBonuses(attackerId).DamageMult;
+
             return mult;
         }
     }

@@ -65,6 +65,8 @@ namespace ProjectC.Ship.Combat
 
         // === Runtime ===
         private ShipController _shipController;
+        private int _baseMaxHull;
+        private int _companionHullMaxBps;
 
         /// <summary>
         /// Резолв конфига: inspector-поле → Resources.Load → hardcoded fallback.
@@ -103,6 +105,44 @@ namespace ProjectC.Ship.Combat
                 OnHullChanged?.Invoke(_hull.Value, delta, HullState.Operational);
                 if (_debugLog || ResolvedConfig.verboseLogging)
                     Debug.Log($"[ShipHull] RepairFull: {old} → {_hull.Value} (ship={NetworkObjectId})");
+            }
+        }
+
+        /// <summary>T-COMP03: точечный ремонт от бортового ассистента компаньона (server-only).</summary>
+        public void RepairAmount(int amount)
+        {
+            if (!IsServer || amount <= 0) return;
+            if (_hull.Value <= 0 || _hull.Value >= _maxHull.Value) return;
+            int old = _hull.Value;
+            _hull.Value = Mathf.Min(_maxHull.Value, _hull.Value + amount);
+            int delta = _hull.Value - old;
+            if (delta > 0)
+                OnHullChanged?.Invoke(_hull.Value, delta, HullState.Operational);
+        }
+
+        /// <summary>
+        /// T-COMP03: максимальный корпус с бонусом компаньона (bps от базы).
+        /// При повышении разница добавляется к текущему HP, при понижении — зажимается.
+        /// </summary>
+        public void SetCompanionMaxHullBps(int bps)
+        {
+            if (!IsServer) return;
+            if (_baseMaxHull <= 0) _baseMaxHull = _maxHull.Value;
+            if (bps == _companionHullMaxBps && _maxHull.Value > 0) return;
+            _companionHullMaxBps = bps;
+
+            int desired = Mathf.Max(1, Mathf.RoundToInt(_baseMaxHull * (1f + bps / 10000f)));
+            if (desired == _maxHull.Value) return;
+
+            int oldMax = _maxHull.Value;
+            int delta = desired - oldMax;
+            _maxHull.Value = desired;
+            if (_hull.Value > 0)
+            {
+                if (delta > 0)
+                    _hull.Value = Mathf.Min(desired, _hull.Value + delta);
+                else
+                    _hull.Value = Mathf.Clamp(_hull.Value, 1, desired);
             }
         }
 
@@ -154,7 +194,15 @@ namespace ProjectC.Ship.Combat
 
         public int GetArmorDefense()
         {
-            return ResolvedConfig.armorHull;
+            int armor = ResolvedConfig.armorHull;
+            // T-COMP03: броня корабля от компаньона пилота.
+            if (_shipController != null)
+            {
+                ulong pilot = _shipController.GetPrimaryPilotClientId();
+                if (pilot != 0)
+                    armor += ProjectC.Companions.CompanionBonusService.GetShipBonuses(pilot).shipArmor;
+            }
+            return armor;
         }
 
         /// <summary>
@@ -213,6 +261,14 @@ namespace ProjectC.Ship.Combat
                 : ShipFlightClass.Medium);
             _maxHull.Value = maxHp;
             _hull.Value = maxHp;
+            _baseMaxHull = maxHp;
+
+            // T-COMP03: бортовая помощь компаньона (авторемонт/макс. корпус).
+            if (GetComponent<ProjectC.Companions.CompanionShipAssistant>() == null)
+            {
+                var assistant = gameObject.AddComponent<ProjectC.Companions.CompanionShipAssistant>();
+                assistant.Initialize(this, _shipController);
+            }
 
             // Self-register в CombatServer (как NpcTarget)
             if (CombatServer.Instance != null)

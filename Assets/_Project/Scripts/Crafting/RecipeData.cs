@@ -38,6 +38,7 @@ namespace ProjectC.Crafting
         Weapon = 5,
         Armor = 6,
         Gadget = 7,
+        Companion = 8,
     }
 
     /// <summary>Навык для Phase 2 skill gate (MVP: не проверяется).</summary>

@@ -36,3 +36,5 @@ MonoBehaviour:
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 1.15
   _interactRadius: 4.5
+  _openSound: {fileID: 8300000, guid: bead4809661fa7642bae9f50c59eb7a2, type: 3}
+  _workLoopSound: {fileID: 8300000, guid: aa4215ca2a1479d4cb2c072a2a5c3261, type: 3}

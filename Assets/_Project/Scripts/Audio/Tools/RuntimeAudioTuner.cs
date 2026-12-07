@@ -1,6 +1,7 @@
 using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.UI;
+using ProjectC.Crafting;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -83,6 +84,13 @@ namespace ProjectC.Audio.Tools
         private bool _playerAudioCaptured;
         private PlayerVocalAudio _playerAudio;
 
+        // T-CRAFT-AUDIO01: крафт-столы.
+        private float _craftingOpenVolume = 0.65f;
+        private float _craftingLoopVolume = 0.45f;
+        private float _craftingDoneVolume = 0.7f;
+        private bool _craftingCaptured;
+        private CraftingStationAudio _craftingAudio;
+
         // UI.
         private float _uiVolume = 0.5f;
         private float _hoverGain = 0.5f;
@@ -157,6 +165,7 @@ namespace ProjectC.Audio.Tools
                 _stepsCaptured = true;
                 _playerAudioCaptured = true;
                 _shipAltitudeCaptured = true;
+                _craftingCaptured = true;
             }
             RefreshProfileReadout();
             LoadPreset(false);
@@ -223,6 +232,24 @@ namespace ProjectC.Audio.Tools
                             _shipAltitudeGrindVolume = _shipAltitude.GrindVolume;
                         }
                         _shipAltitudeCaptured = true;
+                    }
+                }
+                if (_craftingAudio == null)
+                {
+                    _craftingAudio = CraftingStationAudio.Instance;
+                    if (_craftingAudio != null)
+                    {
+                        if (_craftingCaptured)
+                        {
+                            ApplyCraftingAudio();
+                        }
+                        else
+                        {
+                            _craftingOpenVolume = _craftingAudio.OpenVolume;
+                            _craftingLoopVolume = _craftingAudio.LoopVolume;
+                            _craftingDoneVolume = _craftingAudio.DoneVolume;
+                        }
+                        _craftingCaptured = true;
                     }
                 }
             }
@@ -348,6 +375,13 @@ namespace ProjectC.Audio.Tools
             _farmVolume = _director.FarmVolume;
             _metalCityVolume = _director.MetalCityVolume;
             _metalShipVolume = _director.MetalShipVolume;
+            if (_craftingAudio != null)
+            {
+                _craftingOpenVolume = _craftingAudio.OpenVolume;
+                _craftingLoopVolume = _craftingAudio.LoopVolume;
+                _craftingDoneVolume = _craftingAudio.DoneVolume;
+                _craftingCaptured = true;
+            }
             if (_ui != null)
             {
                 _uiVolume = _ui.UiVolume;
@@ -446,6 +480,14 @@ namespace ProjectC.Audio.Tools
             _playerAudio.DamageVoiceVolume = _playerDamageVolume;
             _playerAudio.SfxVolume = _playerSfxVolume;
             _playerAudio.BreathVolume = _playerBreathVolume;
+        }
+
+        private void ApplyCraftingAudio()
+        {
+            if (_craftingAudio == null) return;
+            _craftingAudio.OpenVolume = _craftingOpenVolume;
+            _craftingAudio.LoopVolume = _craftingLoopVolume;
+            _craftingAudio.DoneVolume = _craftingDoneVolume;
         }
 
         private void OnGUI()
@@ -557,6 +599,31 @@ namespace ProjectC.Audio.Tools
             if (GUILayout.Button("Респавн")) _playerAudio?.Preview(PlayerVocalAudio.PreviewKind.Respawn);
             GUILayout.EndHorizontal();
 
+            Section("КРАФТ-СТОЛЫ");
+            _craftingOpenVolume = Slider("Открытие стола", _craftingOpenVolume, 0f, 1f);
+            _craftingLoopVolume = Slider("Рабочий цикл (петля)", _craftingLoopVolume, 0f, 1f);
+            _craftingDoneVolume = Slider("Завершение / отказ", _craftingDoneVolume, 0f, 1f);
+            GUILayout.Label(_craftingAudio != null
+                ? "CraftingStationAudio: готов, клипы по типу стола"
+                : "CraftingStationAudio: ждём инициализации", _hintStyle);
+            GUILayout.Label("Прослушать: открытие/цикл выбранного типа стола", _hintStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Верстак")) _craftingAudio?.PreviewOpen(StationType.CraftingTable);
+            if (GUILayout.Button("Кузня")) _craftingAudio?.PreviewOpen(StationType.Forge);
+            if (GUILayout.Button("Портной")) _craftingAudio?.PreviewOpen(StationType.Loom);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Тех-лаб")) _craftingAudio?.PreviewOpen(StationType.Alchemy);
+            if (GUILayout.Button("Верфь")) _craftingAudio?.PreviewOpen(StationType.Shipyard);
+            if (GUILayout.Button("Готово")) _craftingAudio?.PreviewComplete();
+            if (GUILayout.Button("Отказ")) _craftingAudio?.PreviewDenied();
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Цикл: верстак")) _craftingAudio?.PreviewWork(StationType.CraftingTable);
+            if (GUILayout.Button("Цикл: кузня")) _craftingAudio?.PreviewWork(StationType.Forge);
+            if (GUILayout.Button("Цикл: тех-лаб")) _craftingAudio?.PreviewWork(StationType.Alchemy);
+            GUILayout.EndHorizontal();
+
             Section("ИНТЕРФЕЙС");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
             _hoverGain = Slider("Hover ×", _hoverGain, 0f, 2f);
@@ -615,6 +682,7 @@ namespace ProjectC.Audio.Tools
                 ApplyUi();
                 ApplyPlayerAudio();
                 ApplyShipAltitude();
+                ApplyCraftingAudio();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
             }
@@ -712,6 +780,9 @@ namespace ProjectC.Audio.Tools
             Set("playerDamageVolume", _playerDamageVolume);
             Set("playerSfxVolume", _playerSfxVolume);
             Set("playerBreathVolume", _playerBreathVolume);
+            Set("craftingOpenVolume", _craftingOpenVolume);
+            Set("craftingLoopVolume", _craftingLoopVolume);
+            Set("craftingDoneVolume", _craftingDoneVolume);
             Set("uiVolume", _uiVolume);
             Set("hoverGain", _hoverGain);
             Set("pressGain", _pressGain);
@@ -768,6 +839,9 @@ namespace ProjectC.Audio.Tools
             _playerDamageVolume = Get("playerDamageVolume", Get("playerVoiceVolume", _playerDamageVolume));
             _playerSfxVolume = Get("playerSfxVolume", _playerSfxVolume);
             _playerBreathVolume = Get("playerBreathVolume", _playerBreathVolume);
+            _craftingOpenVolume = Get("craftingOpenVolume", _craftingOpenVolume);
+            _craftingLoopVolume = Get("craftingLoopVolume", _craftingLoopVolume);
+            _craftingDoneVolume = Get("craftingDoneVolume", _craftingDoneVolume);
             _uiVolume = Get("uiVolume", _uiVolume);
             _hoverGain = Get("hoverGain", _hoverGain);
             _pressGain = Get("pressGain", _pressGain);
@@ -779,6 +853,7 @@ namespace ProjectC.Audio.Tools
             _toggleGain = Get("toggleGain", _toggleGain);
             _errorGain = Get("errorGain", _errorGain);
             _hasPreset = true;
+            _craftingCaptured = true;
 
             if (apply)
             {
@@ -788,6 +863,8 @@ namespace ProjectC.Audio.Tools
                 ApplyPlayerAudio();
                 _shipAltitudeCaptured = true;
                 ApplyShipAltitude();
+                _craftingCaptured = true;
+                ApplyCraftingAudio();
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -834,6 +911,9 @@ namespace ProjectC.Audio.Tools
                 _playerDamageVolume = 0.5f;
                 _playerSfxVolume = 0.45f;
                 _playerBreathVolume = 0.18f;
+                _craftingOpenVolume = 0.65f;
+                _craftingLoopVolume = 0.45f;
+                _craftingDoneVolume = 0.7f;
                 _uiVolume = 0.5f;
                 _hoverGain = 0.5f;
                 _pressGain = 0.7f;
@@ -851,6 +931,8 @@ namespace ProjectC.Audio.Tools
             ApplyPlayerAudio();
             _shipAltitudeCaptured = true;
             ApplyShipAltitude();
+            _craftingCaptured = true;
+            ApplyCraftingAudio();
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -890,6 +972,9 @@ namespace ProjectC.Audio.Tools
             _playerDamageVolume = profile.playerDamageVolume;
             _playerSfxVolume = profile.playerSfxVolume;
             _playerBreathVolume = profile.playerBreathVolume;
+            _craftingOpenVolume = profile.craftingOpenVolume;
+            _craftingLoopVolume = profile.craftingLoopVolume;
+            _craftingDoneVolume = profile.craftingDoneVolume;
             _uiVolume = profile.uiVolume;
             _hoverGain = profile.hoverGain;
             _pressGain = profile.pressGain;
@@ -935,6 +1020,9 @@ namespace ProjectC.Audio.Tools
             profile.playerDamageVolume = _playerDamageVolume;
             profile.playerSfxVolume = _playerSfxVolume;
             profile.playerBreathVolume = _playerBreathVolume;
+            profile.craftingOpenVolume = _craftingOpenVolume;
+            profile.craftingLoopVolume = _craftingLoopVolume;
+            profile.craftingDoneVolume = _craftingDoneVolume;
             profile.uiVolume = _uiVolume;
             profile.hoverGain = _hoverGain;
             profile.pressGain = _pressGain;

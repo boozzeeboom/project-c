@@ -110,6 +110,24 @@
 4. Поскольку на столе есть `NetworkObject`, обязательно выполните:
    `ProjectC → World → Floating Origin → Bake Pilot Catalog (Preview + Apply)` → **«Ребейк (сделать всё автоматически)»**.
 
+### 4.3. Звуки крафт-столов и отладка в F11 (`T-CRAFT-AUDIO01`)
+Звуковые клипы лежат в `Assets/_Project/Resources/Audio/Crafting/` (MP3, импорт PCM / Decompress On Load / preload / mono):
+- `Crafting_Open_<Type>.mp3` — звук открытия стола (F). Типы: `Workbench`, `Forge`, `Loom`, `TechLab`, `Shipyard`.
+- `Crafting_Work_<Type>.mp3` — зацикленный рабочий цикл стола во время `InProgress`.
+- `Crafting_Complete.mp3` — завершение сборки; `Crafting_Denied.mp3` — отказ/нехватка компонентов.
+
+Маппинг `StationType → суффикс`: `CraftingTable → Workbench`, `Forge → Forge`, `Loom → Loom`, `Alchemy → TechLab`, `Shipyard → Shipyard`.
+
+Клипы назначаются в `CraftingStationConfig` (`_openSound`, `_workLoopSound`). Если поля пусты, `CraftingStationAudio` сам подхватывает клип по типу станции из `Resources/Audio/Crafting/`. Переназначение после пересборки конфигов:
+`ProjectC → Crafting → Assign Station Audio (Open + Work Loop)` (`Assets/_Project/Editor/Crafting/AssignCraftingStationAudio.cs`).
+
+`CraftingStationAudio` (авто-синглтон) проигрывает открытие/закрытие окна, петлю во время сборки, звук завершения и отказа; петля останавливается при `Completed`, `Cancelled`, `Interrupted` и после `Collect`.
+
+В F11-тюнере есть секция **«КРАФТ-СТОЛЫ»**:
+- `Открытие стола`, `Рабочий цикл (петля)`, `Завершение / отказ` — громкости применяются сразу;
+- кнопки прослушивания открытия по каждому типу стола, циклов, завершения и отказа;
+- «Сохранить пресет» пишет значения в `AudioMixProfile` (`craftingOpenVolume`, `craftingLoopVolume`, `craftingDoneVolume`) и PlayerPrefs; `AudioMixDefaultsApplier` применяет их в билде.
+
 ---
 
 ## 5. Каталог созданных крафт-столов и рецептов у `NPC/[Mira]` в `WorldScene_0_0`

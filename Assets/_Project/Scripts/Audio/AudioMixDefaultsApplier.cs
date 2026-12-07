@@ -1,5 +1,6 @@
 using ProjectC.Player;
 using ProjectC.Audio.Tools;
+using ProjectC.Crafting;
 using ProjectC.UI;
 using UnityEngine;
 
@@ -23,10 +24,12 @@ namespace ProjectC.Audio
         private FootstepAudioController _steps;
         private PlayerVocalAudio _vocals;
         private ShipAltitudeAudio _altitude;
+        private CraftingStationAudio _crafting;
         private bool _directorApplied;
         private bool _stepsApplied;
         private bool _vocalsApplied;
         private bool _altitudeApplied;
+        private bool _craftingApplied;
         private float _nextScan;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private RuntimeAudioTuner _tuner;
@@ -67,6 +70,7 @@ namespace ProjectC.Audio
             ApplyUi();
             ApplyPlayer();
             ApplyAltitude();
+            ApplyCrafting();
         }
 
         private void ApplyDirector()
@@ -193,6 +197,27 @@ namespace ProjectC.Audio
             _altitude.SfxVolume = _profile.shipAltitudeSfxVolume;
             _altitude.GrindVolume = _profile.shipAltitudeGrindVolume;
             _altitudeApplied = true;
+        }
+
+        private void ApplyCrafting()
+        {
+            if (_crafting == null)
+            {
+                _crafting = FindAnyObjectByType<CraftingStationAudio>();
+                if (_crafting != null) ApplyCraftingValues();
+            }
+            else if (!_craftingApplied)
+            {
+                ApplyCraftingValues();
+            }
+        }
+
+        private void ApplyCraftingValues()
+        {
+            _crafting.OpenVolume = _profile.craftingOpenVolume;
+            _crafting.LoopVolume = _profile.craftingLoopVolume;
+            _crafting.DoneVolume = _profile.craftingDoneVolume;
+            _craftingApplied = true;
         }
 
         private static FootstepAudioController FindLocalFootsteps()

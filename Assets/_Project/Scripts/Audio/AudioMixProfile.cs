@@ -60,6 +60,11 @@ namespace ProjectC.Audio
         public float playerSfxVolume = 0.45f;
         public float playerBreathVolume = 0.18f;
 
+        [Header("Крафт-столы (T-CRAFT-AUDIO01)")]
+        public float craftingOpenVolume = 0.65f;
+        public float craftingLoopVolume = 0.45f;
+        public float craftingDoneVolume = 0.7f;
+
         [Header("Интерфейс")]
         public float uiVolume = 0.5f;
         public float hoverGain = 0.5f;

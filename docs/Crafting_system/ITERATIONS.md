@@ -39,6 +39,8 @@
 - `Assets/_Project/Scripts/Crafting/CraftingServer.cs` — исправлена проверка владельца в `StartCraftRpc` при пустой станции (`OwnerClientId == NoOwner`), добавлен автодобор недостающих ингредиентов из рюкзака игрока при старте сборки и точный поимённый вывод недостающих предметов (`Не хватает ингредиентов: <предмет> (X/Y)`).
 - `Assets/_Project/Scripts/Crafting/UI/CraftingWindow.cs` — добавлена локальная проверка ингредиентов (`InspectRecipeIngredients`) до отправки RPC: без ингредиентов запрос `RequestStartCraft` не отправляется и попап прогресса не всплывает; в карточке чертежа, списке рецептов и футере сразу пишется точный список недостающих предметов; исправлено затирание статусного сообщения в футере ежесекундным `Empty`-snapshot'ом.
 - `Assets/_Project/Scripts/Crafting/CraftingProgressController.cs`, `CraftingWindow.uss` — актуализирован UI HUD-попапа прогресса крафта и встроенного прогрессбара под стиль `CloudyNavigator` (`[`), убрана ложная анимация заполнения прогрессбара (`0→100%`) при отказе/прерывании и подавлен дублирующий попап при открытом окне `CraftingWindow`.
+- `Assets/_Project/Scripts/Crafting/CraftingStationAudio.cs`, `CraftingStationConfig.cs`, `NetworkPlayer.cs`, `CraftingWindow.cs` — звуки взаимодействия со столами: отдельные открытие и рабочий цикл для каждого типа стола, общие завершение/отказ; клипы назначены в 5 конфигов через `ProjectC → Crafting → Assign Station Audio`.
+- `Assets/_Project/Scripts/Audio/AudioMixProfile.cs`, `Tools/RuntimeAudioTuner.cs`, `AudioMixDefaultsApplier.cs` — секция «КРАФТ-СТОЛЫ» в F11 (открытие / петля / завершение-отказ), кнопки прослушивания и сохранение в билд-профиль.
 
 **Статус:** ✅ Компиляция 0 errors, FO каталог синхронизирован (`entries=246`).
 

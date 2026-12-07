@@ -68,6 +68,13 @@ namespace ProjectC.Crafting
                  "Стандартная: 4 метра (как NetworkChestContainer, ResourceNode).")]
         [Min(0.5f)] [SerializeField] private float _interactRadius = 4f;
 
+        [Header("Audio (T-CRAFT-AUDIO01)")]
+        [Tooltip("Звук открытия станции. Если пусто — берётся по типу станции из Resources/Audio/Crafting.")]
+        [SerializeField] private AudioClip _openSound;
+
+        [Tooltip("Зацикленный звук рабочего цикла станции. Если пусто — берётся по типу станции из Resources/Audio/Crafting.")]
+        [SerializeField] private AudioClip _workLoopSound;
+
         // === Публичный API ===
 
         public string DisplayName => _displayName;
@@ -78,6 +85,8 @@ namespace ProjectC.Crafting
         public int MaxConcurrentJobs => _maxConcurrentJobs;
         public float CraftSpeedMultiplier => _craftSpeedMultiplier;
         public float InteractRadius => _interactRadius;
+        public AudioClip OpenSound => _openSound;
+        public AudioClip WorkLoopSound => _workLoopSound;
 
 #if UNITY_EDITOR
         public void ConfigureForEditor(
@@ -96,6 +105,12 @@ namespace ProjectC.Crafting
             _allowedRecipes = allowedRecipes ?? new List<RecipeData>();
             _craftSpeedMultiplier = Mathf.Clamp(craftSpeedMultiplier, 0.1f, 10f);
             _interactRadius = Mathf.Max(0.5f, interactRadius);
+        }
+
+        public void ConfigureAudioForEditor(AudioClip openSound, AudioClip workLoopSound)
+        {
+            _openSound = openSound;
+            _workLoopSound = workLoopSound;
         }
 
         private void OnValidate()

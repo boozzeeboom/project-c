@@ -2347,6 +2347,8 @@ namespace ProjectC.Player
             {
                 wnd.SwitchStation(nearest.NetworkObjectId, nearest.Config);
             }
+            ProjectC.Crafting.CraftingStationAudio.Instance?.NotifyOpened(
+                nearest.NetworkObjectId, nearest.Config, nearest.transform.position);
             ProjectC.Crafting.CraftingClientState.Instance?.RequestSubscribe(nearest.NetworkObjectId);
             return true;
         }

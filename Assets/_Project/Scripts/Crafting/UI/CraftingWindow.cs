@@ -382,6 +382,7 @@ private void SubscribeLocale()
 
         public void Close()
         {
+            ProjectC.Crafting.CraftingStationAudio.Instance?.NotifyClosed();
             if (_root != null)
             {
                 _root.style.display = DisplayStyle.None;

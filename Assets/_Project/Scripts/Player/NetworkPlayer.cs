@@ -20,6 +20,7 @@ using ProjectC.Input;   // T-INP-14: InputBindingsConfig
 using ProjectC.World.Streaming;
 using ProjectC.World.FloatingOrigin.Network;
 using ProjectC.World.Chest;
+using ProjectC.World.Mining;
 using System.Collections.Generic;
 using Unity.Profiling;
 
@@ -1194,6 +1195,11 @@ namespace ProjectC.Player
                 }
                 // COMPOSITE SHIP (Phase 3): Door interaction — приоритет выше ship boarding,
                 // ниже crafting. F на двери открывает/закрывает (Toggle).
+                // T-MINE-GEN01: шахтный лифт — кабина/панель вызова, ниже дверей.
+                else if (!_inShip && TryInteractNearestMiningElevator())
+                {
+                    // Кабина отправлена/вызвана, ворота этажа открыты
+                }
                 else if (!_inShip && TryInteractNearestDoor())
                 {
                     // DoorController.Toggle() вызван
@@ -2033,6 +2039,7 @@ namespace ProjectC.Player
         private static readonly ProfilerMarker s_PerfMetaInteraction = new("NetworkPlayer.Interact.MetaRequirement");
         private static readonly ProfilerMarker s_PerfRepairInteraction = new("NetworkPlayer.Interact.Repair");
         private static readonly ProfilerMarker s_PerfDoorInteraction = new("NetworkPlayer.Interact.Door");
+        private static readonly ProfilerMarker s_PerfElevatorInteraction = new("NetworkPlayer.Interact.Elevator");
         private static readonly ProfilerMarker s_PerfNpcInteraction = new("NetworkPlayer.Interact.Npc");
         private static readonly ProfilerMarker s_PerfNpcTalkRequest = new("NetworkPlayer.Interact.Npc.TalkRequest");
         private static readonly ProfilerMarker s_PerfChunkTracker = new("NetworkPlayer.ChunkTracker");
@@ -2097,6 +2104,10 @@ namespace ProjectC.Player
             var cargoConsole = InteractableManager.FindNearestShipCargoConsole(position, pickupRange);
             if (cargoConsole != null && cargoConsole.isActiveAndEnabled && cargoConsole.Ship != null
                 && cargoConsole.Ship.isActiveAndEnabled)
+                return InteractionHintKind.Use;
+
+            // T-MINE-GEN01: F flow — кабина шахтного лифта и панель вызова.
+            if (MiningElevatorInteractor.HasNearby(position, Mathf.Max(pickupRange, boardDistance)))
                 return InteractionHintKind.Use;
 
             // F flow: door → ship boarding. Door flow has no InteractableManager registration,
@@ -2419,6 +2430,16 @@ namespace ProjectC.Player
             if (ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] F → Door '{nearest.name}' (dist={minDist:F2}m)");
             nearest.Toggle();
             return true;
+        }
+
+        // T-MINE-GEN01: F → ближайшая кабина/панель вызова шахтного лифта.
+        private bool TryInteractNearestMiningElevator()
+        {
+            if (_inShip) return false;
+            using var marker = s_PerfElevatorInteraction.Auto();
+
+            float range = Mathf.Max(pickupRange, boardDistance);
+            return MiningElevatorInteractor.TryInteract(GetEffectivePosition(), range);
         }
 
         // T-Q11b: NPC dialog trigger. Find nearest NpcController, call RequestTalkToNpc.

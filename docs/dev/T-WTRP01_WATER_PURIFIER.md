@@ -26,7 +26,7 @@
 
 | Что | Путь |
 |---|---|
-| Blender-скрипт | `Tools/Blender/WaterPurifier/build_water_purifier.py` |
+| Blender-скрипт | `docs/dev/T-WTRP01/build_water_purifier.py` |
 | Blender-сцена | `Assets/_Project/Art/Models/Stations/WaterPurifier/WaterPurifier_Mega.blend` |
 | FBX | `Assets/_Project/Art/Models/Stations/WaterPurifier/WaterPurifier_Mega.fbx` |
 | Префаб | `Assets/_Project/Prefabs/Stations/WaterPurifier/Purifier_WaterMega_01.prefab` |

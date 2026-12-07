@@ -922,12 +922,13 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             // === ВСЕ ПРОВЕРКИ ПРОЙДЕНЫ ===
             // Cargo уже сохранён до этой точки. Только после этого меняем state
             // и начисляем reward — delivery без груза не может выдать награду.
+            float payout = contract.reward * ProjectC.Skills.SocialSkillService.GetProfile(clientId).ContractRewardMult;
             contract.Complete();
             _runtimeStore.MarkTerminal(contract);
 
             // Начисляем награду. При ошибке записи возвращаем cargo/warehouse
             // к снимку до completion и не переводим контракт в успешный результат.
-            if (Repository == null || !Repository.SetCredits(clientId, creditsBefore + contract.reward))
+            if (Repository == null || !Repository.SetCredits(clientId, creditsBefore + payout))
             {
                 contract.state = ContractState.Active;
                 contract.terminalAtUtcTicks = 0L;
@@ -961,7 +962,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 return ContractOpResult.Fail(ContractResultCode.InternalError, null);
             }
 
-            return ContractOpResult.Ok($"Контракт завершён! Награда: {contract.reward:F0} CR", contract, contract.reward);
+            return ContractOpResult.Ok($"Контракт завершён! Награда: {payout:F0} CR", contract, payout);
         }
 
         private ContractOpResult TryCompleteReceiptCore(
@@ -1023,10 +1024,11 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             contract.receiptCargoShipNetworkObjectId = 0;
             contract.receiptCargoShipClass = ShipClass.Light;
             contract.receiptCargoReturnedToReserve = false;
+            float payout = contract.reward * ProjectC.Skills.SocialSkillService.GetProfile(clientId).ContractRewardMult;
             contract.Complete();
             _runtimeStore.MarkTerminal(contract);
 
-            if (!Repository.SetCredits(clientId, creditsBefore + contract.reward))
+            if (!Repository.SetCredits(clientId, creditsBefore + payout))
             {
                 contract.state = ContractState.Active;
                 contract.terminalAtUtcTicks = 0L;
@@ -1058,7 +1060,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             }
 
             TradeWorld.Instance.NotifyCargoChanged(shipBefore);
-            return ContractOpResult.Ok($"Контракт завершён! Награда: {contract.reward:F0} CR", contract, contract.reward);
+            return ContractOpResult.Ok($"Контракт завершён! Награда: {payout:F0} CR", contract, payout);
         }
 
         private bool TryReturnReceiptCargoToReserve(ContractData contract)

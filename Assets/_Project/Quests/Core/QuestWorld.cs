@@ -234,34 +234,12 @@ namespace ProjectC.Quests
             float sellBonus = Mathf.Clamp(intSteps * 0.01f, 0f, 0.15f);
             float repBonus = Mathf.Clamp(intSteps * 0.02f, 0f, 0.30f);
 
-            var sw = ProjectC.Skills.SkillsWorld.Instance;
-            if (sw != null)
-            {
-                if (sw.HasLearnedSkill(clientId, "social_basic_talk"))
-                {
-                    repBonus += 0.10f;
-                }
-                if (sw.HasLearnedSkill(clientId, "social_barter"))
-                {
-                    buyDiscount += 0.05f;
-                    sellBonus += 0.05f;
-                }
-                if (sw.HasLearnedSkill(clientId, "social_persuasion"))
-                {
-                    buyDiscount += 0.02f;
-                    repBonus += 0.25f;
-                }
-                if (sw.HasLearnedSkill(clientId, "social_leadership"))
-                {
-                    buyDiscount += 0.03f;
-                    sellBonus += 0.03f;
-                    repBonus += 0.20f;
-                }
-            }
-
-            buyPriceFactor = Mathf.Clamp(1f - buyDiscount, 0.70f, 1f);
-            sellPriceBonusFactor = 1f + Mathf.Clamp(sellBonus, 0f, 0.30f);
-            reputationGainMultiplier = 1f + repBonus;
+            // T-SOC-50: социальные навыки суммируются SocialSkillService
+            // (Торг, Оценка товара, Убеждение, Лидерство, Гильдия, Чёрный рынок…).
+            var social = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
+            buyPriceFactor = Mathf.Clamp((1f - buyDiscount) * social.TradeBuyMult, 0.55f, 1f);
+            sellPriceBonusFactor = Mathf.Clamp((1f + sellBonus) * social.TradeSellMult, 1f, 1.40f);
+            reputationGainMultiplier = Mathf.Clamp((1f + repBonus) * social.TradeRepMult, 0.20f, 2.50f);
         }
 
         /// <summary>

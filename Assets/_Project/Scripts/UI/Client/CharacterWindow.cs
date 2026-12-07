@@ -2388,6 +2388,13 @@ private void SubscribeLocale()
                         if (e.floatValue > 0f) parts.Add($"{e.statType}+{e.floatValue:F0}");
                         if (e.multiplier > 0f) parts.Add($"x{e.multiplier:F2}");
                     }
+                    else if (e.type == ProjectC.Skills.SkillEffect.Type.PassiveEffect)
+                    {
+                        // T-SOC-50: человекочитаемое описание социальных эффектов.
+                        string desc = ProjectC.Skills.SocialSkillService.DescribeEffect(e.stringParam, e.floatValue);
+                        if (!string.IsNullOrEmpty(desc)) parts.Add(desc);
+                        else if (!string.IsNullOrEmpty(e.stringParam)) parts.Add($"[{e.stringParam}]");
+                    }
                     else if ((int)e.type >= 3)
                     {
                         if (!string.IsNullOrEmpty(e.stringParam)) parts.Add($"[{e.stringParam}]");

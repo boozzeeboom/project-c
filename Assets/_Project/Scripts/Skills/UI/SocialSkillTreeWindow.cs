@@ -322,16 +322,16 @@ private void LocalizeStaticTexts()
                     return true;
                 if (s.prerequisites != null && s.prerequisites.Length > 0 && learned != null)
                 {
-                    bool allPrereqsLearned = true;
+                    // T-SOC-50: показываем следующий грейд, как только изучен/известен
+                    // хотя бы один его prerequisite (сам узел всё равно заблокирован,
+                    // пока не выполнены ВСЕ требования — см. CanLearn).
                     for (int i = 0; i < s.prerequisites.Length; i++)
                     {
-                        if (s.prerequisites[i] != null && !learned.Contains(s.prerequisites[i].skillId))
-                        {
-                            allPrereqsLearned = false;
-                            break;
-                        }
+                        var prereq = s.prerequisites[i];
+                        if (prereq == null) continue;
+                        if (learned.Contains(prereq.skillId)) return true;
+                        if (knownIds != null && knownIds.Contains(prereq.skillId)) return true;
                     }
-                    if (allPrereqsLearned) return true;
                 }
             }
             return false;
@@ -379,9 +379,28 @@ private void LocalizeStaticTexts()
 
             const float SCALE = 2.5f;
             const float PAD_X = 10f;
-            const float PAD_Y = 10f;
+            const float PAD_Y = 34f;
             const float NODE_W = 140f;
             const float NODE_H = 28f;
+            const float HEADER_TOP = 8f;
+
+            // T-SOC-50: подписи 11 линий над колонками.
+            string[] lineNames =
+            {
+                "Риторика", "Торговля", "Связи", "Учёность", "Картография", "Пилотаж",
+                "Связь", "Крафт", "Добыча", "Спутники", "Выживание"
+            };
+            for (int c = 0; c < lineNames.Length; c++)
+            {
+                var header = new Label(lineNames[c]);
+                header.style.position = Position.Absolute;
+                header.style.left = c * SocialSkillCatalog.TreeColumnStep * SCALE + PAD_X;
+                header.style.top = HEADER_TOP;
+                header.style.fontSize = 12;
+                header.style.unityFontStyleAndWeight = FontStyle.Bold;
+                header.style.color = new Color(0.78f, 0.84f, 0.92f, 1f);
+                _treeContent.Add(header);
+            }
 
             float maxX = 1000f, maxY = 1000f;
             foreach (var s in _filteredSkills)
@@ -499,9 +518,12 @@ private void UpdateDetailPanel(SkillNodeConfig s)
                 if (s.RequiredStrengthTier > 0) parts.Add($"STR {s.RequiredStrengthTier}+");
                 if (s.RequiredDexterityTier > 0) parts.Add($"DEX {s.RequiredDexterityTier}+");
                 if (s.RequiredIntelligenceTier > 0) parts.Add($"INT {s.RequiredIntelligenceTier}+");
-                _detailTier.text = parts.Count > 0
+                string requirements = parts.Count > 0
                     ? Loc.Format("ui.skill.requirements", string.Join(", ", parts))
                     : Loc.Get("ui.skill.requirements_none", "Requirements: none");
+                // T-SOC-50: явный грейд линии.
+                if (s.socialGrade > 0) requirements += $" · Грейд {s.socialGrade}";
+                _detailTier.text = requirements;
             }
             if (_detailPrereqContainer != null) RebuildPrereqList(s, learned);
             if (_detailDepsContainer != null) RebuildDependentsList(s);
@@ -533,12 +555,9 @@ private string FormatEffectsText(SkillNodeConfig s)
                 }
                 else if (!string.IsNullOrEmpty(e.stringParam))
                 {
-                    if (e.stringParam == "dialog_xp_10pct")
-                        parts.Add("+25% XP диалогов/квестов и убеждения");
-                    else if (e.stringParam == "recruit_npc")
-                        parts.Add("Лидерство (+20% репутации, скидка 3%)");
-                    else
-                        parts.Add($"[{e.stringParam}]");
+                    // T-SOC-50: единое описание эффектов из SocialSkillService.
+                    string desc = SocialSkillService.DescribeEffect(e.stringParam, e.floatValue);
+                    parts.Add(desc ?? $"[{e.stringParam}]");
                 }
             }
             return parts.Count > 0 ? string.Join(" ", parts) : Loc.Get("ui.skill.none", "(none)");

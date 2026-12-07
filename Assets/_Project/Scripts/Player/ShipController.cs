@@ -304,11 +304,30 @@ namespace ProjectC.Player
                     // Включение — проверка топлива
                     if (fuelSystem != null)
                     {
-                        float cost = fuelSystem.MaxFuel * fuelSystem.StartEngineConsumption;
+                        // T-SOC-50: «Экономия топлива» снижает стартовый расход.
+                        var social = ProjectC.Skills.SocialSkillService.GetProfile(rpcParams.Receive.SenderClientId);
+                        float cost = fuelSystem.MaxFuel * fuelSystem.StartEngineConsumption * social.FuelConsumptionMult;
                         if (!fuelSystem.ConsumeFuel(cost))
                         {
-                            if (_debugLog) Debug.Log($"[ShipController:{name}] Engine start FAILED: not enough fuel (need {cost:F1}, have {fuelSystem.CurrentFuel:F1})");
-                            return;
+                            // T-SOC-50: «Сигнал бедствия» — аварийная дозаправка 25% бака (кулдаун 120 c).
+                            if (social.EmergencyRefuelReady && Time.time >= _nextEmergencyRefuelTime)
+                            {
+                                _nextEmergencyRefuelTime = Time.time + 120f;
+                                fuelSystem.Refuel(fuelSystem.MaxFuel * 0.25f);
+                                if (fuelSystem.ConsumeFuel(cost))
+                                {
+                                    Debug.Log($"[ShipController:{name}] Emergency refuel (skill) — engine started for client {rpcParams.Receive.SenderClientId}");
+                                }
+                                else
+                                {
+                                    return;
+                                }
+                            }
+                            else
+                            {
+                                if (_debugLog) Debug.Log($"[ShipController:{name}] Engine start FAILED: not enough fuel (need {cost:F1}, have {fuelSystem.CurrentFuel:F1})");
+                                return;
+                            }
                         }
                     }
                     SetEngineRunning(true);
@@ -540,6 +559,17 @@ namespace ProjectC.Player
 
         // Список пилотов (кооп-управление)
         private HashSet<ulong> _pilots = new HashSet<ulong>();
+
+        // T-SOC-50: «Сигнал бедствия» — не чаще одного раза в 2 минуты.
+        private float _nextEmergencyRefuelTime;
+
+        /// <summary>T-SOC-50: социальный профиль первого пилота (скорость, топливо, шторм, высота).</summary>
+        private ProjectC.Skills.SocialSkillProfile GetPilotSocialProfile()
+        {
+            foreach (var pilotId in _pilots)
+                if (pilotId != 0) return ProjectC.Skills.SocialSkillService.GetProfile(pilotId);
+            return ProjectC.Skills.SocialSkillProfile.Default;
+        }
 
         // T-PLAYER-PERSIST (D1, D6): заморозка при отсутствии пилотов
         private bool _frozenByNoPilot = false;
@@ -1474,7 +1504,8 @@ namespace ProjectC.Player
             // T-PLAYER-PERSIST: frozen = топливо не тратится
             if (_engineRunning && !_hasNpcPilot && fuelSystem != null && !engineStalled && isIdle && !_frozenByNoPilot)
             {
-                fuelSystem.ConsumeFuel(fuelSystem.IdleConsumptionRate * dt);
+                // T-SOC-50: социальные навыки экономии топлива.
+                fuelSystem.ConsumeFuel(fuelSystem.IdleConsumptionRate * dt * GetPilotSocialProfile().FuelConsumptionMult);
             }
 
             // 1.8. Атмосферная дозаправка (T-SHIP-FIX01: интент L от пилотов, не клавиатура хоста).
@@ -1573,7 +1604,7 @@ namespace ProjectC.Player
             {
                 float activity = Mathf.Abs(avgThrust) + Mathf.Abs(avgYaw) + Mathf.Abs(avgPitch) + Mathf.Abs(avgVertical) + Mathf.Abs(avgRoll);
                 if (engineStalled || activity < 0.01f) fuelSystem.RegenFuel(dt);
-                else fuelSystem.ConsumeFuelPerSecond(dt, Mathf.Clamp01(activity * 0.25f));
+                else fuelSystem.ConsumeFuelPerSecond(dt, Mathf.Clamp01(activity * 0.25f), GetPilotSocialProfile().FuelConsumptionMult);
             }
 
             // T-HULL: если корпус сломан — множитель скоростей
@@ -1814,6 +1845,9 @@ namespace ProjectC.Player
             // Базовая maxSpeed + модификатор от модулей
             float effectiveMaxSpeed = (maxSpeed + _driveMods.maxSpeedBonus) * (_hullBroken ? _hull.Config.brokenSpeedMultiplier : 1f);
 
+            // T-SOC-50: «Пилотаж I–III» и «Память маршрутов» повышают предельную скорость.
+            effectiveMaxSpeed *= GetPilotSocialProfile().ShipSpeedMult;
+
             // Штраф к скорости при атмосферной дозаправке
             if (isRefueling && fuelSystem != null)
                 effectiveMaxSpeed *= fuelSystem.speedPenaltyMult;
@@ -1877,6 +1911,10 @@ namespace ProjectC.Player
                 }
             }
 
+            // T-SOC-50: «Чтение погоды» и «Штормовой пилот» гасят турбулентность.
+            var socialAltitude = GetPilotSocialProfile();
+            stormSeverity *= 1f - Mathf.Clamp01(socialAltitude.StormResist);
+
             if (_activeCorridor == null)
             {
                 // Шторм работает и вне коридоров высоты.
@@ -1904,7 +1942,8 @@ namespace ProjectC.Player
             float corridorSeverity = 0f;
             if (!eval.lowerUnlimited && eval.status == AltitudeStatus.DangerLower)
             {
-                corridorSeverity = TurbulenceEffect.CalculateSeverity(currentAlt, eval.effectiveMin, 200f);
+                corridorSeverity = TurbulenceEffect.CalculateSeverity(currentAlt, eval.effectiveMin, 200f)
+                    * (1f - socialAltitude.AltitudeTolerance);
             }
 
             ApplyTurbulence(Mathf.Max(corridorSeverity, stormSeverity), dt);
@@ -1912,7 +1951,8 @@ namespace ProjectC.Player
             if (!eval.upperUnlimited && _degradation != null && eval.status == AltitudeStatus.DangerUpper)
             {
                 float criticalAlt = eval.effectiveMax + _activeCorridor.criticalUpperMargin;
-                float severity = SystemDegradationEffect.CalculateSeverity(currentAlt, criticalAlt, 500f);
+                float severity = SystemDegradationEffect.CalculateSeverity(currentAlt, criticalAlt, 500f)
+                    * (1f - socialAltitude.AltitudeTolerance);
                 _currentDegradationModifiers = _degradation.GetModifiers(severity);
                 _degradation.ApplyExtraDrag(severity);
             }

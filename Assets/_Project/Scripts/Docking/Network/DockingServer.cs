@@ -164,6 +164,11 @@ namespace ProjectC.Docking.Network
             var assignment = DockingWorld.Instance.AssignPad(station, ship, ship.ShipFlightClass);
             if (assignment.success)
             {
+                // T-SOC-50: «Приоритет стыковки» — диспетчер даёт больше времени на посадку.
+                float windowMult = ProjectC.Skills.SocialSkillService.GetProfile(clientId).DockWindowMult;
+                if (windowMult > 1f)
+                    assignment.landingWindowSeconds *= windowMult;
+
                 // Q7: НЕ занимаем pad сразу. Регистрируем как pending — клиент
                 // должен подтвердить за 30 сек.
                 DockingWorld.Instance.RegisterPendingAssignment(clientId, shipNetworkObjectId, assignment);

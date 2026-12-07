@@ -11,3 +11,19 @@
 - `Assets/_Project/Scripts/Core/NetworkManagerController.cs` — `CreateSocialSkillTreeWindow()` auto-spawn
 - `Assets/_Project/Scripts/UI/UIManager.cs` — проверка `SocialSkillTreeWindow` в `IsAnyExternalWindowOpen()`
 - `docs/Character/Social-skills/01_IMPLEMENTATION.md` — документация
+
+## Итерация от 2026-12-07 (T-SOC-50)
+
+**Задача:** довести число реально работающих социальных навыков до 50, добавить грейды
+и зависимости, подключить механику к подсистемам (торговля, знания, крафт, добыча,
+пилотаж, связь, стыковка, компаньоны, выживание).
+**Изменения:**
+- `Assets/_Project/Scripts/Skills/Social/*` — эффекты, профиль, сервис, каталог 50 навыков
+- `Assets/_Project/Editor/Skills/SocialSkillAssetBuilder.cs` — генератор/валидатор ассетов
+- `Assets/_Project/Resources/Skills/Skill_Social*.asset` — 45 новых + 5 обновлённых
+- хуки в StatsServer, QuestWorld, TradeWorld, ContractWorld, KnowledgeManager,
+  CraftingServer, ResourceNode, ShipController, ShipFuelSystem, ShipModuleServer,
+  RepairManagerWindow, ShipRadioScanner, DockingServer, CompanionInventoryBinder,
+  CompanionAgent, PlayerTarget, SocialSkillTreeWindow
+- `docs/Character/Social-skills/02_DESIGN_50.md`, `03_IMPLEMENTATION_T-SOC-50.md`
+**Проверка:** `check_compile_errors` — без ошибок; валидатор 50 навыков пройден.

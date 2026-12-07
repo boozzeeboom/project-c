@@ -90,6 +90,9 @@ namespace ProjectC.Companions
         private void Rebuild(InventorySnapshotDto snapshot)
         {
             var wanted = new List<KeyValuePair<int, CompanionItemData>>();
+            // T-SOC-50: «Дрессировка» даёт +1 слот компаньона.
+            var social = ProjectC.Skills.SocialSkillService.GetLocalProfile();
+            int maxActive = _maxActiveCompanions + social.CompanionCapacityBonus;
             if (snapshot.items != null)
             {
                 var seen = new HashSet<int>();
@@ -104,7 +107,7 @@ namespace ProjectC.Companions
                     if (definition == null || definition.companionPrefab == null) continue;
 
                     wanted.Add(new KeyValuePair<int, CompanionItemData>(item.itemId, definition));
-                    if (wanted.Count >= _maxActiveCompanions) break;
+                    if (wanted.Count >= maxActive) break;
                 }
             }
 
@@ -147,6 +150,7 @@ namespace ProjectC.Companions
             }
 
             agent.Initialize(transform, definition);
+            agent.ApplyOwnerSkillBoost(ProjectC.Skills.SocialSkillService.GetLocalProfile().CompanionPowerMult);
             _active[itemId] = agent;
             if (_debugLog)
                 Debug.Log($"[Companions] Deployed {definition.itemName} (kind={definition.companionKind})", this);

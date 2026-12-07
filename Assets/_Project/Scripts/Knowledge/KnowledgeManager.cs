@@ -109,6 +109,15 @@ namespace ProjectC.Knowledge
 
             if (anyChanged)
             {
+                // T-SOC-50: каждое новое знание даёт базовый INT XP, усиленный «Учёностью»,
+                // «Слухами» и «Хранителем знаний» (KnowledgeXpMult).
+                var stats = ProjectC.Stats.StatsServer.Instance;
+                if (stats != null && unlocked > 0)
+                {
+                    float mult = SocialSkillService.GetProfile(clientId).KnowledgeXpMult;
+                    stats.ApplyXpDirect(clientId, ProjectC.Stats.StatType.Intelligence, 2f * unlocked * mult, out _);
+                }
+
                 // V3.1: знания сохраняются сразу
                 QuestWorld.Instance?.SavePlayer(clientId);
 

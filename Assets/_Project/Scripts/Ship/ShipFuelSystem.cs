@@ -188,11 +188,12 @@ namespace ProjectC.Ship
         /// <param name="dt">Время кадра</param>
         /// <param name="thrustFactor">Множитель тяги (0..1, влияет на расход)</param>
         /// <returns>false если топливо закончилось</returns>
-        public bool ConsumeFuelPerSecond(float dt, float thrustFactor = 1f)
+        public bool ConsumeFuelPerSecond(float dt, float thrustFactor = 1f, float efficiencyMult = 1f)
         {
             if (IsEmpty) return false;
 
-            float consumed = fuelConsumptionRate * dt * Mathf.Clamp01(thrustFactor);
+            // T-SOC-50: efficiencyMult < 1 — социальный навык экономии топлива («Экономия топлива», «Память маршрутов»).
+            float consumed = fuelConsumptionRate * dt * Mathf.Clamp01(thrustFactor) * Mathf.Clamp(efficiencyMult, 0.1f, 1f);
             return ConsumeFuel(consumed);
         }
 

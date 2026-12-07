@@ -287,18 +287,13 @@ namespace ProjectC.Stats
 
         private float GetSocialXpMultiplier(ulong clientId)
         {
-            float mult = 1f;
-            var sw = ProjectC.Skills.SkillsWorld.Instance;
-            if (sw != null)
-            {
-                if (sw.HasLearnedSkill(clientId, "social_basic_talk"))
-                    mult += 0.10f;
-                if (sw.HasLearnedSkill(clientId, "social_persuasion") || sw.HasEffectParam(clientId, "dialog_xp_10pct"))
-                    mult += 0.25f;
-                if (sw.HasLearnedSkill(clientId, "social_leadership"))
-                    mult += 0.15f;
-            }
-            return mult;
+            // T-SOC-50: бонусы берём из SocialSkillService (сумма всех соц. навыков).
+            return ProjectC.Skills.SocialSkillService.GetProfile(clientId).DialogXpMult;
+        }
+
+        private float GetQuestXpMultiplier(ulong clientId)
+        {
+            return ProjectC.Skills.SocialSkillService.GetProfile(clientId).QuestXpMult;
         }
 
         private void OnMiningCompleted(MiningCompletedEvent ev)
@@ -340,7 +335,7 @@ namespace ProjectC.Stats
         {
             if (!IsValidPlayerId(ev.PlayerId) || string.IsNullOrEmpty(ev.QuestId)) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.QuestAccepted) : StatType.Intelligence;
-            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestAccepted) : 3f) * GetSocialXpMultiplier(ev.PlayerId);
+            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestAccepted) : 3f) * GetQuestXpMultiplier(ev.PlayerId);
             ApplyXp(ev.PlayerId, stat, xp, $"QuestAccepted:{ev.QuestId}");
         }
 
@@ -348,7 +343,7 @@ namespace ProjectC.Stats
         {
             if (!IsValidPlayerId(ev.PlayerId) || string.IsNullOrEmpty(ev.QuestId)) return;
             var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.QuestCompleted) : StatType.Intelligence;
-            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestCompleted) : 10f) * GetSocialXpMultiplier(ev.PlayerId);
+            float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.QuestCompleted) : 10f) * GetQuestXpMultiplier(ev.PlayerId);
             ApplyXp(ev.PlayerId, stat, xp, $"QuestCompleted:{ev.QuestId}");
         }
 

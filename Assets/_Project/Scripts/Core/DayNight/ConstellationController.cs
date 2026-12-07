@@ -496,7 +496,9 @@ namespace ProjectC.Core
 
             bool learned = !requireStargazerSkill
                            || showConstellationLines
-                           || (_skills != null && _skills.CurrentSkills.Contains(stargazerSkillId));
+                           || (_skills != null && _skills.CurrentSkills.Contains(stargazerSkillId))
+                           // T-SOC-50: любой навык с effect constellation_sight тоже открывает линии.
+                           || ProjectC.Skills.SocialSkillService.GetLocalProfile().HasConstellationSight;
             SetStargazerActive(learned);
         }
 

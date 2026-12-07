@@ -577,7 +577,9 @@ namespace ProjectC.Ship
             }
 
             // --- Списание кредитов (T-SHIP-FIX03: серверная цена, клиентский cost игнорируется) ---
-            int serverRepairCost = Mathf.Max(0, _serverHullRepairCost);
+            // T-SOC-50: «Полевой ремонт» снижает стоимость ремонта корпуса.
+            float repairMult = ProjectC.Skills.SocialSkillService.GetProfile(clientId).RepairCostMult;
+            int serverRepairCost = Mathf.Max(0, Mathf.RoundToInt(_serverHullRepairCost * repairMult));
             if (cost != serverRepairCost)
             {
                 Debug.LogWarning($"[ShipModuleServer] Hull repair cost mismatch: client={cost}, " +

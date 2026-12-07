@@ -60,6 +60,20 @@ namespace ProjectC.Companions
                 Debug.Log($"[Companion] Spawned {name} ({Kind}) owner={owner?.name}", this);
         }
 
+        /// <summary>
+        /// T-SOC-50: «Командование спутником» — спутник быстрее, держится ближе и точнее.
+        /// Вызывается binder'ом после Initialize.
+        /// </summary>
+        public void ApplyOwnerSkillBoost(float powerMult)
+        {
+            if (powerMult <= 1f) return;
+            float clamped = Mathf.Clamp(powerMult, 1f, 2f);
+            _maxSpeed *= clamped;
+            _acceleration *= clamped;
+            _followDistance *= Mathf.Lerp(1f, 0.85f, clamped - 1f);
+            _stopDistance *= Mathf.Lerp(1f, 0.85f, clamped - 1f);
+        }
+
         protected virtual void ApplyDefinition(CompanionItemData definition)
         {
             if (definition == null) return;

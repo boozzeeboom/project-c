@@ -69,12 +69,14 @@ namespace ProjectC.Docking.Client
 
             var modules = ship.ShipModuleManager;
             if (modules == null) ship.TryGetComponent(out modules);
-            if (modules == null) return baseRange;
+            // T-SOC-50: «Картограф», «Этикет связи», «Радист», «Звёздочёт» расширяют радиус.
+            float socialRange = ProjectC.Skills.SocialSkillService.GetLocalProfile().CommRangeMult;
+            if (modules == null) return baseRange * socialRange;
 
             float range = baseRange * Mathf.Max(1f, modules.GetCommRangeMultiplier());
             if (modules.HasSceneWideCommRange())
                 range = Mathf.Max(range, FullSceneCommRange);
-            return range;
+            return range * socialRange;
         }
 
         /// <summary>
@@ -100,6 +102,7 @@ namespace ProjectC.Docking.Client
 
             Vector3 myPos = localShip.transform.position;
             float myCommRange = GetShipCommRange(localShip);
+            var social = ProjectC.Skills.SocialSkillService.GetLocalProfile();
 
             var allNpcs = NpcShipZoneRegistry.All;
             foreach (var kv in allNpcs)
@@ -128,6 +131,8 @@ namespace ProjectC.Docking.Client
                 ResolveCaptainInfo(npcShip, otherShip, out string captainNpcId, out string captainName);
                 string shipName = ResolveShipDisplayName(otherShip, npcShip);
                 float signal01 = effectiveRange > 1f ? Mathf.Clamp01(1f - (dist / effectiveRange)) : 1f;
+                if (social.ScannerDetail > 0)
+                    signal01 = Mathf.Clamp01(signal01 + 0.08f * social.ScannerDetail);
 
                 results.Add(new RadioContactInfo
                 {

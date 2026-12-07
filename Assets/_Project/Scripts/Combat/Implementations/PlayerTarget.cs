@@ -390,6 +390,10 @@ namespace ProjectC.Combat
             if (statsServer != null && statsServer.HealthConfig != null)
                 hpPercent = statsServer.HealthConfig.RespawnHpPercent;
 
+            // T-SOC-50: «Медик» — больше HP после смерти и меньше потери знаний.
+            var socialProfile = ProjectC.Skills.SocialSkillService.GetProfile(_clientId);
+            hpPercent = Mathf.Clamp01(hpPercent + socialProfile.RespawnHpBonus);
+
             if (_debugLog) Debug.Log($"[PlayerTarget] TriggerDeathRespawn: hpPercent={hpPercent:F2}, looking for PlayerRespawnTracker...");
 
             var tracker = GetComponent<ProjectC.Player.PlayerRespawnTracker>();
@@ -418,7 +422,9 @@ namespace ProjectC.Combat
                     ? statsServer.GetEffectiveStat(_clientId, ProjectC.Stats.StatType.Intelligence)
                     : 10f;
                 float intProtection = 1f + Mathf.Max(0f, effInt - 10f) * 0.03f;
-                float lossChance = Mathf.Clamp(0.25f / intProtection, 0.03f, 0.25f);
+                float lossChance = Mathf.Clamp(0.25f / intProtection, 0.03f, 0.25f)
+                    * (1f - socialProfile.KnowledgeLossProtection);
+                lossChance = Mathf.Clamp(lossChance, 0.01f, 0.25f);
                 questWorld.ApplyDeathKnowledgeLoss(_clientId, lossChance, rng);
             }
 

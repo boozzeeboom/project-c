@@ -635,7 +635,15 @@ namespace ProjectC.Trade.Core
                 return TradeResult.Fail(TradeResultCode.InsufficientStock, "stock", Repository.GetCredits(clientId), null, null);
 
             // 3. Проверка и списание кредитов (с учётом buyCommission)
-            float totalCost = item.currentPrice * quantity * (market.config != null ? market.config.buyCommission : 1f);
+            // T-SOC-50: социальные навыки (Торг/Убеждение/Гильдия/Опт) снижают цену покупки.
+            var socialBuy = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
+            float bulkDiscount = quantity >= 10
+                ? socialBuy.BulkBuyDiscount * Mathf.Clamp01((quantity - 10) / 40f)
+                : 0f;
+            float totalCost = item.currentPrice * quantity
+                * (market.config != null ? market.config.buyCommission : 1f)
+                * socialBuy.TradeBuyMult
+                * (1f - bulkDiscount);
             float currentCredits = Repository.GetCredits(clientId);
             if (currentCredits < totalCost)
                 return TradeResult.Fail(TradeResultCode.InsufficientCredits, $"need {totalCost:F0}, have {currentCredits:F0}", currentCredits, null, null);
@@ -726,7 +734,9 @@ namespace ProjectC.Trade.Core
 
             // Комиссия из MarketConfig (дефолт 0.8)
             float commission = market.config != null ? market.config.sellCommission : 0.8f;
-            float revenue = sellPrice * quantity * commission;
+            // T-SOC-50: Оценка товара/Торг/Гильдия/Чёрный рынок повышают цену продажи.
+            var socialSell = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
+            float revenue = sellPrice * quantity * commission * socialSell.TradeSellMult;
             Repository.TryModifyCredits(clientId, revenue, out var newCredits, out _);
 
             if (item != null)

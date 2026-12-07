@@ -396,7 +396,9 @@ namespace ProjectC.ResourceNode
                 : 10f;
             float strSpeedMult = 1f + Mathf.Clamp((effStr - 10f) * 0.008f, 0f, 1.0f);
             float toolSpeedMult = HasMatchingTool(clientId) ? _config.ToolSpeedMultiplier : 1f;
-            _effectiveGatherSeconds = Mathf.Max(0.35f, _config.GatherSeconds / (strSpeedMult * toolSpeedMult));
+            // T-SOC-50: «Быстрая добыча» ускоряет сбор.
+            float skillSpeedMult = ProjectC.Skills.SocialSkillService.GetProfile(clientId).MiningSpeedMult;
+            _effectiveGatherSeconds = Mathf.Max(0.35f, _config.GatherSeconds / (strSpeedMult * toolSpeedMult * skillSpeedMult));
 
             _replicatedState.Value = ResourceNodeState.Occupied;
 
@@ -463,6 +465,19 @@ namespace ProjectC.ResourceNode
             if (totalBonusChance > 0f && UnityEngine.Random.value < totalBonusChance)
             {
                 targetYield += 1;
+            }
+
+            // T-SOC-50: «Старатель I–III» — шанс лишней единицы, «Редкие жилы» — отдельный шанс.
+            var socialMining = ProjectC.Skills.SocialSkillService.GetProfile(gathererId);
+            if (socialMining.MiningYieldChance > 0f && UnityEngine.Random.value < socialMining.MiningYieldChance)
+            {
+                targetYield += 1;
+            }
+            bool rareVein = socialMining.MiningRareChance > 0f && UnityEngine.Random.value < socialMining.MiningRareChance;
+            if (rareVein)
+            {
+                targetYield += 1;
+                Debug.Log($"[ResourceNode] Rare vein: client={gathererId} node={_config.NodeDisplayName} (+1)");
             }
 
             int grantedQty = 0;

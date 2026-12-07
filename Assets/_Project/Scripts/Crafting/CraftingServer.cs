@@ -366,6 +366,8 @@ namespace ProjectC.Crafting
                     clientId, out _, out moduleCraftBonus, out _);
             }
             speedMult *= (1f + intCraftBonus + Mathf.Max(0f, moduleCraftBonus));
+            // T-SOC-50: «Поточная работа» ускоряет крафт.
+            speedMult *= ProjectC.Skills.SocialSkillService.GetProfile(clientId).CraftSpeedMult;
             float duration = Mathf.Max(0.5f, recipe.CraftSeconds / speedMult);
 
             // B4+B3 done above via csComponent; reuse it (no double GetComponent)
@@ -496,6 +498,8 @@ namespace ProjectC.Crafting
                             float effInt = ProjectC.Stats.StatsServer.Instance != null
                                 ? ProjectC.Stats.StatsServer.Instance.GetEffectiveStat(clientId, ProjectC.Stats.StatType.Intelligence)
                                 : 10f;
+                            // T-SOC-50: «Мастерство I–III» добавляет плоский INT к роллу качества.
+                            effInt += ProjectC.Skills.SocialSkillService.GetProfile(clientId).CraftIntBonus;
 
                             foreach (var output in recipe.Outputs)
                             {
@@ -523,6 +527,9 @@ namespace ProjectC.Crafting
                                 }
                                 Debug.Log($"[CraftingServer] Collect grant: client={clientId} item={output.item.itemName} qty={output.quantity}");
                             }
+
+                            // T-SOC-50: «Бережливый мастер» — шанс вернуть один ингредиент.
+                            TryRefundCraftIngredient(clientId, recipe, invWorld);
 
                             if (recipe.CustomIntXpReward > 0f && ProjectC.Stats.StatsServer.Instance != null)
                             {
@@ -673,6 +680,33 @@ namespace ProjectC.Crafting
         // ==========================================================
         // Helpers
         // ==========================================================
+
+        /// <summary>
+        /// T-SOC-50: «Бережливый мастер» — с шансом CraftRefundChance возвращает
+        /// один любой ингредиент рецепта обратно в инвентарь игрока.
+        /// </summary>
+        private static void TryRefundCraftIngredient(ulong clientId, RecipeData recipe, InventoryWorld invWorld)
+        {
+            if (recipe == null || invWorld == null) return;
+            float chance = ProjectC.Skills.SocialSkillService.GetProfile(clientId).CraftRefundChance;
+            if (chance <= 0f || recipe.Ingredients == null || recipe.Ingredients.Length == 0) return;
+            if (UnityEngine.Random.value >= chance) return;
+
+            for (int i = 0; i < recipe.Ingredients.Length; i++)
+            {
+                var ingredient = recipe.Ingredients[i];
+                if (ingredient.item == null || ingredient.quantity <= 0) continue;
+                int itemId = invWorld.GetOrRegisterItemId(ingredient.item);
+                if (itemId < 0) continue;
+                var result = invWorld.AddItemDirect(clientId, itemId, ingredient.item.itemType);
+                if (result.IsSuccess)
+                {
+                    ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(clientId);
+                    Debug.Log($"[CraftingServer] Skill refund: client={clientId} item={ingredient.item.itemName} (+1)");
+                    return;
+                }
+            }
+        }
 
         /// <summary>
         /// Проверяет наличие ингредиентов рецепта на столе (в job.Buffer) и при необходимости

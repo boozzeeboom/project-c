@@ -600,8 +600,9 @@ private void Update()
                 bool needsRepair = cur < max;
                 bool isDocked = sc.IsDocked;
                 _hullBtn.SetEnabled(needsRepair && isDocked);
+                int socialCost = GetSocialHullRepairCost();
                 _hullBtn.text = needsRepair
-                    ? Loc.Format("ui.repair.hull_repair_btn", _hullRepairCost)
+                    ? Loc.Format("ui.repair.hull_repair_btn", socialCost)
                     : Loc.Get("ui.repair.hull_ok_btn");
                 _hullBtn.tooltip = !isDocked ? Loc.Get("ui.repair.dock_required", "Корабль должен быть в доке") : string.Empty;
             }
@@ -615,11 +616,18 @@ private void Update()
             var server = sc.GetComponent<ShipModuleServer>();
             if (server != null)
             {
-                server.RequestRepairHull(_selectedKeyId, _hullRepairCost);
+                server.RequestRepairHull(_selectedKeyId, GetSocialHullRepairCost());
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Get("ui.repair.hull_request");
                 StartCoroutine(DelayedRefresh(0.5f));
             }
+        }
+
+        /// <summary>T-SOC-50: «Полевой ремонт» — та же скидка, что и на сервере.</summary>
+        private int GetSocialHullRepairCost()
+        {
+            float mult = ProjectC.Skills.SocialSkillService.GetLocalProfile().RepairCostMult;
+            return Mathf.Max(0, Mathf.RoundToInt(_hullRepairCost * mult));
         }
 
         // ═══════════════════════════════════════════════════════════

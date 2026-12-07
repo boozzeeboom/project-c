@@ -1,0 +1,4477 @@
+[
+ {
+  "id": "STW_01_WORKER_COTTAGE_A",
+  "name": "Worker Cottage A",
+  "kind": "house",
+  "w": 7.0,
+  "d": 6.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_02_WORKER_COTTAGE_B",
+  "name": "Worker Cottage B",
+  "kind": "house",
+  "w": 7.5,
+  "d": 6.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Shingle",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_03_ROW_HOUSE",
+  "name": "Row House",
+  "kind": "house",
+  "w": 9.0,
+  "d": 5.8,
+  "floors": 1,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Brick",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.75,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_04_STEAM_TOWNHOUSE",
+  "name": "Steam Townhouse",
+  "kind": "house",
+  "w": 9.0,
+  "d": 7.0,
+  "floors": 2,
+  "roof": "mansard",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_05_BOARDING_HOUSE",
+  "name": "Boarding House",
+  "kind": "house",
+  "w": 11.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Concrete_Rose",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_06_FOREMAN_HOUSE",
+  "name": "Foreman's House",
+  "kind": "house",
+  "w": 8.5,
+  "d": 7.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Concrete_Limewash",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_07_CANAL_HOUSE",
+  "name": "Canal House",
+  "kind": "house",
+  "w": 8.0,
+  "d": 6.0,
+  "floors": 2,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Brick",
+  "audio": "waterwheel",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.006",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.006",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.006",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_WATERWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 24.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_08_ATTIC_HOUSE",
+  "name": "Attic House",
+  "kind": "house",
+  "w": 8.0,
+  "d": 6.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Shingle",
+  "wall_mat": "M_PC_Wood_Ochre",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.007",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.007",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.007",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_09_TENEMENT",
+  "name": "Tenement",
+  "kind": "house",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_HOIST",
+    "mode": "slide",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 0.75,
+    "frequency": 0.11,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_10_CARETAKER_LODGE",
+  "name": "Caretaker Lodge",
+  "kind": "house",
+  "w": 6.0,
+  "d": 5.0,
+  "floors": 1,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_11_MACHINE_WORKSHOP",
+  "name": "Machine Workshop",
+  "kind": "workshop",
+  "w": 11.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "gears",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.8499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_GEARS_A",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_12_BOILER_HOUSE",
+  "name": "Boiler House",
+  "kind": "utility",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_TURBINE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 70.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_13_TEXTILE_MILL",
+  "name": "Textile Mill",
+  "kind": "factory",
+  "w": 13.0,
+  "d": 10.0,
+  "floors": 2,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick",
+  "audio": "loom",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.849999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.849999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_GEARS_A.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_0",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_1",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_2",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_14_PRINTING_PRESS",
+  "name": "Printing Press",
+  "kind": "workshop",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "printing",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.8499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_15_BAKERY",
+  "name": "Bakery",
+  "kind": "workshop",
+  "w": 9.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "oven",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.3499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_16_BREWERY",
+  "name": "Brewery",
+  "kind": "workshop",
+  "w": 10.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.349999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_17_CANNERY",
+  "name": "Cannery",
+  "kind": "factory",
+  "w": 12.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "conveyor",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.8499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_GEARS_A.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_0",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_1",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_2",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_18_TANNERY",
+  "name": "Tannery",
+  "kind": "workshop",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Shingle",
+  "wall_mat": "M_PC_Brick",
+  "audio": "waterwheel",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.8499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_WATERWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 24.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_19_POTTERY",
+  "name": "Pottery",
+  "kind": "workshop",
+  "w": 8.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "oven",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.3499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_20_SAWMILL",
+  "name": "Sawmill",
+  "kind": "factory",
+  "w": 12.0,
+  "d": 10.0,
+  "floors": 1,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Shingle",
+  "wall_mat": "M_PC_Wood_Ochre",
+  "audio": "saw",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.849999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.849999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_GEARS_A.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_0.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_1.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CONV_ROLLER_2.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 150.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_21_BLACKSMITH_FORGE",
+  "name": "Blacksmith Forge",
+  "kind": "forge",
+  "w": 8.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "forge",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELLOWS",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 11.0,
+    "frequency": 0.34,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GRINDSTONE",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 95.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_22_FOUNDRY",
+  "name": "Foundry",
+  "kind": "metal",
+  "w": 13.0,
+  "d": 10.0,
+  "floors": 2,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick",
+  "audio": "forge",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.849999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_GEARS_A.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.001",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CRANE",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 55.0,
+    "frequency": 0.045,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_23_RIVET_SHOP",
+  "name": "Rivet Shop",
+  "kind": "metal",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Steel_v2_Hull",
+  "audio": "press",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.002",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_24_ARMORY",
+  "name": "Armory",
+  "kind": "metal",
+  "w": 11.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "forge",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.003",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_25_COPPERSMITH",
+  "name": "Coppersmith",
+  "kind": "metal",
+  "w": 9.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "lathe",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.004",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_26_GEAR_WORKS",
+  "name": "Gear Works",
+  "kind": "metal",
+  "w": 10.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "mansard",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "gears",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL.005",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_27_CHAIN_MAKER",
+  "name": "Chain Maker",
+  "kind": "metal",
+  "w": 9.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "press",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_A",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_GEARS_B",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": -48.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_FLYWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 55.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_28_SCHOOL",
+  "name": "Steam School",
+  "kind": "school",
+  "w": 13.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "school",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELL",
+    "mode": "swing",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 24.0,
+    "frequency": 0.35,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_29_LIBRARY",
+  "name": "Steam Library",
+  "kind": "library",
+  "w": 12.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Concrete_Limewash",
+  "audio": "library",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_ARMILLARY",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 12.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELL.001",
+    "mode": "swing",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 24.0,
+    "frequency": 0.35,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_30_TOWN_HALL_ANNEX",
+  "name": "Town Hall Annex",
+  "kind": "civic",
+  "w": 11.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "mansard",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "clock",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELL.002",
+    "mode": "swing",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 24.0,
+    "frequency": 0.35,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_31_CLINIC",
+  "name": "Clinic",
+  "kind": "civic",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Concrete_Limewash",
+  "audio": "vent",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_32_FIRE_STATION",
+  "name": "Fire Station",
+  "kind": "civic",
+  "w": 12.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "bell",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELL.003",
+    "mode": "swing",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 24.0,
+    "frequency": 0.35,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_HOIST",
+    "mode": "slide",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 0.75,
+    "frequency": 0.11,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_33_POST_OFFICE",
+  "name": "Post Office",
+  "kind": "civic",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "clock",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_34_BATHHOUSE",
+  "name": "Bathhouse",
+  "kind": "utility",
+  "w": 11.0,
+  "d": 9.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Concrete_Rose",
+  "audio": "waterwheel",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_WATERWHEEL",
+    "mode": "spin",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 24.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_35_OBSERVATORY",
+  "name": "Observatory",
+  "kind": "civic",
+  "w": 9.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "dome",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "clock",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_DOME",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 9.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_36_WATER_TOWER",
+  "name": "Water Tower",
+  "kind": "utility",
+  "w": 6.0,
+  "d": 6.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Steel_v2_Hull",
+  "audio": "pump",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM.001",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_TURBINE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 70.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_37_PUMPING_STATION",
+  "name": "Pumping Station",
+  "kind": "utility",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Brick",
+  "audio": "pump",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM.002",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_38_POWER_HOUSE",
+  "name": "Power House",
+  "kind": "utility",
+  "w": 12.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "saw",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "electrical",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_PUMP_ARM.003",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_TURBINE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 70.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_39_GASWORKS",
+  "name": "Gasworks",
+  "kind": "utility",
+  "w": 11.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Brick",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_40_ICE_HOUSE",
+  "name": "Ice House",
+  "kind": "utility",
+  "w": 9.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "vent",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM.001",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_41_TELEGRAPH_STATION",
+  "name": "Telegraph Station",
+  "kind": "civic",
+  "w": 8.0,
+  "d": 7.0,
+  "floors": 2,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Wood_Blue",
+  "audio": "electrical",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_42_WEATHER_STATION",
+  "name": "Weather Station",
+  "kind": "utility",
+  "w": 6.0,
+  "d": 6.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "vent",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -2.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM.002",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_TURBINE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 70.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_43_WASTE_INCINERATOR",
+  "name": "Waste Incinerator",
+  "kind": "utility",
+  "w": 8.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "boiler",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_PUMP_ARM.003",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 10.0,
+    "frequency": 0.3,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_44_GENERAL_STORE",
+  "name": "General Store",
+  "kind": "trade",
+  "w": 9.0,
+  "d": 8.0,
+  "floors": 1,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Wood_Ochre",
+  "audio": "market",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.8499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_45_MARKET_HALL",
+  "name": "Market Hall",
+  "kind": "trade",
+  "w": 13.0,
+  "d": 10.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Copper",
+  "wall_mat": "M_PC_Brick_Yellow",
+  "audio": "market",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.849999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.849999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_BELL",
+    "mode": "swing",
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "speed": 0.0,
+    "amplitude": 24.0,
+    "frequency": 0.35,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_46_PAWNSHOP",
+  "name": "Pawnshop",
+  "kind": "trade",
+  "w": 8.0,
+  "d": 7.0,
+  "floors": 2,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Shingle",
+  "wall_mat": "M_PC_Brick_Red",
+  "audio": "market",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.001",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.3499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_47_WAREHOUSE",
+  "name": "Warehouse",
+  "kind": "warehouse",
+  "w": 14.0,
+  "d": 10.0,
+  "floors": 1,
+  "roof": "flat",
+  "roof_mat": "M_PC_Tiles_Steel",
+  "wall_mat": "M_PC_Brick",
+  "audio": "crane",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.849999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.002",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.849999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.002",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CRANE",
+    "mode": "swing",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 55.0,
+    "frequency": 0.045,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_HOIST",
+    "mode": "slide",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 0.75,
+    "frequency": 0.11,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_48_CUSTOMS_OFFICE",
+  "name": "Customs Office",
+  "kind": "civic",
+  "w": 10.0,
+  "d": 8.0,
+  "floors": 2,
+  "roof": "hip",
+  "roof_mat": "M_PC_Tiles_Slate",
+  "wall_mat": "M_PC_Concrete",
+  "audio": "clock",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.8499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.003",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_MIN.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 6.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_CLOCK_HOUR.001",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "speed": 0.5,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_49_INN_TAVERN",
+  "name": "Inn & Tavern",
+  "kind": "trade",
+  "w": 11.0,
+  "d": 9.0,
+  "floors": 2,
+  "roof": "gable_x",
+  "roof_mat": "M_PC_Tiles_Bordeaux",
+  "wall_mat": "M_PC_Wood_Red",
+  "audio": "market",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     -4.349999904632568,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.003",
+    "axis": "x",
+    "position": [
+     0.0,
+     4.349999904632568,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.004",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_HOIST.001",
+    "mode": "slide",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 0.0,
+    "amplitude": 0.75,
+    "frequency": 0.11,
+    "phase": 0.0
+   }
+  ]
+ },
+ {
+  "id": "STW_50_CAFE",
+  "name": "Cafe",
+  "kind": "trade",
+  "w": 8.0,
+  "d": 7.0,
+  "floors": 1,
+  "roof": "gable_y",
+  "roof_mat": "M_PC_Tiles_Green",
+  "wall_mat": "M_PC_Wood_White",
+  "audio": "oven",
+  "floor_height": 3.2,
+  "base_height": 0.18,
+  "doors": [
+   {
+    "name": "DOORLEAF_FRONT",
+    "object_name": "DOORLEAF_FRONT.005",
+    "axis": "x",
+    "position": [
+     0.0,
+     -3.3499999046325684,
+     1.3550000190734863
+    ],
+    "outward": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "width": 1.2,
+    "height": 2.27
+   },
+   {
+    "name": "DOORLEAF_BACK",
+    "object_name": "DOORLEAF_BACK.004",
+    "axis": "x",
+    "position": [
+     0.0,
+     3.3499999046325684,
+     1.3300000429153442
+    ],
+    "outward": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "width": 1.0999999999999999,
+    "height": 2.2199999999999998
+   }
+  ],
+  "moves": [
+   {
+    "object_name": "MECH_ROOF_FAN.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 110.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   },
+   {
+    "object_name": "MECH_VANE.005",
+    "mode": "spin",
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "speed": 18.0,
+    "amplitude": 0.0,
+    "frequency": 0.0,
+    "phase": 0.0
+   }
+  ]
+ }
+]

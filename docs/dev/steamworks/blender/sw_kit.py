@@ -636,7 +636,15 @@ def add_stairs(b, side="left"):
     z_top = b.z2
     n = 17 if b.d >= 6.5 else 16
     rise = (z_top - z_bottom) / n
-    tread = min(0.26, max(0.20, (b.d - 1.5) / n))
+    inner_y0 = b.y0 + b.t
+    inner_y1 = b.y1 - b.t
+    avail = inner_y1 - inner_y0
+    # Оставляем площадку перед первой ступенью и верхнюю площадку,
+    # иначе лестница упирается в стену и наверху некуда сойти.
+    bottom_approach = 0.95
+    landing_depth = 0.95
+    max_run = max(2.4, avail - bottom_approach - landing_depth)
+    tread = max(0.19, min(0.26, max_run / n))
     run = n * tread
     stair_w = 1.05
     if side == "left":
@@ -644,11 +652,11 @@ def add_stairs(b, side="left"):
     else:
         sx0 = b.x1 - b.t - 0.16 - stair_w
     sx1 = sx0 + stair_w
-    sy0 = b.y0 + b.t + 0.42
+    sy0 = inner_y0 + bottom_approach
     sy1 = sy0 + run
-    if sy1 > b.y1 - b.t - 0.20:
-        sy0 -= (sy1 - (b.y1 - b.t - 0.20))
-        sy1 = sy0 + run
+    if sy1 > inner_y1 - landing_depth + 0.05:
+        sy1 = inner_y1 - landing_depth + 0.05
+        sy0 = sy1 - run
     # solid stepped mass (height grows toward the back)
     for i in range(n):
         top = z_bottom + (i + 1) * rise
@@ -659,8 +667,11 @@ def add_stairs(b, side="left"):
     for xx in (sx0 + 0.04, sx1 - 0.04):
         b.sbetween("STAIR_STRINGER", (xx, sy0, z_bottom + 0.18), (xx, sy1, z_top - 0.18),
                    0.10, 0.24, "M_PC_Wood_Dark")
-    # landing nose
-    b.sbox("STAIR_LANDING", (stair_w + 0.10, 0.65, 0.14), ((sx0 + sx1) * 0.5, sy1 + 0.25, z_top - 0.07), "M_PC_Steel_v2_Dark")
+    # верхняя площадка на всю ширину проёма: с неё сходят в комнату
+    land_y1 = min(inner_y1 - 0.02, sy1 + landing_depth)
+    land_y0 = sy1 - 0.08
+    b.sbox("STAIR_LANDING", (stair_w + 0.20, land_y1 - land_y0, 0.14),
+           ((sx0 + sx1) * 0.5, (land_y0 + land_y1) * 0.5, z_top - 0.07), "M_PC_Steel_v2_Dark")
     # railing on room side
     rail_x = sx1 - 0.04 if side == "left" else sx0 + 0.04
     posts = max(3, n // 4)
@@ -671,16 +682,21 @@ def add_stairs(b, side="left"):
         b.scyl("STAIR_POST", 0.035, 0.95, (rail_x, yy, zz + 0.48), "M_PC_Steel_v2_Dark", verts=8)
     b.sbetween("STAIR_RAIL", (rail_x, sy0, z_bottom + 0.95), (rail_x, sy1, z_top + 0.95),
                0.07, 0.07, "M_PC_Bronze_Brass")
-    # guard rail around the upper opening
+    # ограждение проёма: спереди и вдоль лестницы, но НЕ поверх верхней
+    # площадки — иначе с лестницы некуда выйти
     hx0, hx1 = sx0 - 0.10, sx1 + 0.10
-    hy0, hy1 = sy0 - 0.20, sy1 + 0.35
+    hy0, hy1 = sy0 - 0.20, land_y1 + 0.02
+    guard_end = sy1 - 0.15
     b.sbox("STAIR_GUARD", (hx1 - hx0, 0.08, 0.95), ((hx0 + hx1) * 0.5, hy0, z_top + 0.48), "M_PC_Steel_v2_Dark")
-    b.sbox("STAIR_GUARD_SIDE", (0.08, hy1 - hy0, 0.95), (hx1, (hy0 + hy1) * 0.5, z_top + 0.48), "M_PC_Steel_v2_Dark")
-    b.marker("MARK_STAIR_TOP", (sx1 + 0.35, sy1 - 0.2, z_top + 0.15))
+    b.sbox("STAIR_GUARD_SIDE", (0.08, guard_end - hy0, 0.95), (hx1, (hy0 + guard_end) * 0.5, z_top + 0.48), "M_PC_Steel_v2_Dark")
+    b.marker("MARK_STAIR_TOP", (sx1 + 0.35, land_y0 + 0.3, z_top + 0.15))
     b.stair_info = dict(sx0=sx0, sx1=sx1, sy0=sy0, sy1=sy1, z_top=z_top,
+                        land_y0=land_y0, land_y1=land_y1,
                         hole=(hx0, hx1, hy0, hy1), run=run, rise=rise, tread=tread)
     b.audit_clearances.append(dict(name="stair_path", center=((sx0 + sx1) * 0.5, (sy0 + sy1) * 0.5, z_bottom + 1.55),
                                    size=(stair_w - 0.12, run - 0.30, 2.9)))
+    b.audit_clearances.append(dict(name="stair_entry", center=((sx0 + sx1) * 0.5, sy0 - 0.5, z_bottom + 1.0),
+                                   size=(stair_w + 0.30, 1.0, 2.0)))
 
 
 def roof_gable(b, z0, rh=2.4, ov=0.55, ridge_axis="x", mat=None):
@@ -765,22 +781,26 @@ def roof_mansard(b, z0, h1=1.6, h2=1.2, ov=0.55, mat=None):
     mat = mat or b.roof_mat
     x0, x1 = b.x0 - ov, b.x1 + ov
     y0, y1 = b.y0 - ov, b.y1 + ov
-    inset = min(1.0, b.w * 0.16)
+    ix, iy, ins2 = _mansard_insets(b)
+    lx0, lx1 = x0 + ix, x1 - ix
+    ly0, ly1 = y0 + iy, y1 - iy
+    # Нижний ярус — одна усечённая пирамида: карниз → площадка.
     A = (x0, y0, z0); B = (x1, y0, z0); C = (x1, y1, z0); D = (x0, y1, z0)
-    E = (x0 + inset, 0, z0 + h1); F = (x1 - inset, 0, z0 + h1)
-    b.sprism("ROOF_MANSARD_LOW", [A, B, C, D, E, F],
+    E = (lx0, ly0, z0 + h1); F = (lx1, ly0, z0 + h1)
+    G = (lx1, ly1, z0 + h1); H = (lx0, ly1, z0 + h1)
+    b.sprism("ROOF_MANSARD_LOW", [A, B, C, D, E, F, G, H],
+             [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7),
+              (4, 5, 6, 7)], (0, 0, 0), mat)
+    # Медный воротник по кромке площадки.
+    for p, q in ((E, F), (F, G), (G, H), (H, E)):
+        b.sbetween("MANSARD_LEDGE", (p[0], p[1], p[2] + 0.03), (q[0], q[1], q[2] + 0.03),
+                   0.14, 0.10, "M_LS_Copper")
+    # Верхний ярус — вальма ровно на площадке, без зазора под основанием.
+    cy = (ly0 + ly1) * 0.5
+    E2 = (lx0 + ins2, cy, z0 + h1 + h2); F2 = (lx1 - ins2, cy, z0 + h1 + h2)
+    b.sprism("ROOF_MANSARD_HIGH", [E, F, G, H, E2, F2],
              [(0, 1, 2, 3), (0, 1, 5, 4), (2, 3, 4, 5), (0, 3, 4), (1, 2, 5)], (0, 0, 0), mat)
-    # ledge
-    lx0, lx1 = x0 + inset * 0.6, x1 - inset * 0.6
-    ly0, ly1 = y0 + inset * 0.55, y1 - inset * 0.55
-    b.sbox("MANSARD_LEDGE", (lx1 - lx0, ly1 - ly0, 0.18), ((lx0 + lx1) * 0.5, (ly0 + ly1) * 0.5, z0 + h1 + 0.06), "M_PC_Concrete")
-    A2 = (lx0, ly0, z0 + h1 + 0.15); B2 = (lx1, ly0, z0 + h1 + 0.15)
-    C2 = (lx1, ly1, z0 + h1 + 0.15); D2 = (lx0, ly1, z0 + h1 + 0.15)
-    ins2 = min(0.7, (lx1 - lx0) * 0.18)
-    E2 = (lx0 + ins2, 0, z0 + h1 + h2); F2 = (lx1 - ins2, 0, z0 + h1 + h2)
-    b.sprism("ROOF_MANSARD_HIGH", [A2, B2, C2, D2, E2, F2],
-             [(0, 1, 2, 3), (0, 1, 5, 4), (2, 3, 4, 5), (0, 3, 4), (1, 2, 5)], (0, 0, 0), mat)
-    b.scyl("ROOF_RIDGE_CAP", 0.10, max(0.2, F2[0] - E2[0]), ((E2[0] + F2[0]) * 0.5, 0, z0 + h1 + h2 + 0.03), "M_LS_Copper", axis="X", verts=8)
+    b.scyl("ROOF_RIDGE_CAP", 0.10, max(0.2, F2[0] - E2[0]), ((E2[0] + F2[0]) * 0.5, cy, z0 + h1 + h2 + 0.03), "M_LS_Copper", axis="X", verts=8)
     return z0 + h1 + h2
 
 
@@ -812,50 +832,96 @@ def roof_dome(b, z0, radius=None, drum_h=1.2, mat=None):
     mat = mat or b.roof_mat
     radius = radius or min(b.w, b.d) * 0.34
     cx, cy = 0.0, 0.0
+    ov = 0.45
+    base = z0 + 0.24
+    # плоская кровля под барабаном — иначе углы здания остаются открытыми
+    b.sbox("DOME_ROOF_SLAB", (b.w + ov * 2, b.d + ov * 2, 0.24), (0, 0, z0 + 0.12), "M_PC_Concrete")
     # drum
-    b.scyl("DOME_DRUM", radius * 1.02, drum_h, (cx, cy, z0 + drum_h * 0.5), b.wall_mat, verts=16)
+    b.scyl("DOME_DRUM", radius * 1.02, drum_h, (cx, cy, base + drum_h * 0.5), b.wall_mat, verts=16)
     for i in range(12):
         a = 2 * math.pi * i / 12
         x = cx + math.cos(a) * radius * 0.99
         y = cy + math.sin(a) * radius * 0.99
-        b.sbox("DOME_DRUM_PILASTER", (0.18, 0.18, drum_h), (x, y, z0 + drum_h * 0.5), "M_PC_Concrete")
-    # dome shell (rings)
-    seg, rings = 16, 6
-    verts = []
-    verts.append((cx, cy, z0 + drum_h + radius * 0.78))
-    for r in range(1, rings + 1):
-        phi = (math.pi * 0.5) * (r / rings)
-        rr = radius * math.cos(phi)
-        zz = z0 + drum_h + radius * 0.78 * math.sin(phi) * 0.0 + radius * 0.78 * (1.0 - math.sin(phi) * 0.0)
-        # simple hemispherical profile
-        zz = z0 + drum_h + radius * 0.78 * math.cos(phi) * 0.0 + radius * 0.78 * math.sin(math.pi * 0.5 - phi)
-        for s in range(seg):
-            a = 2 * math.pi * s / seg
-            verts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr, zz))
-    faces = []
-    for s in range(seg):
-        faces.append((0, 1 + s, 1 + (s + 1) % seg))
-    for r in range(rings - 1):
-        base0 = 1 + r * seg
-        base1 = 1 + (r + 1) * seg
-        for s in range(seg):
-            s1 = (s + 1) % seg
-            faces.append((base0 + s, base1 + s, base1 + s1, base0 + s1))
-    b.sprism("DOME_SHELL", verts, faces, (0, 0, 0), mat)
-    # ribs
-    for s in range(8):
-        a = 2 * math.pi * s / 8
-        prev = (cx, cy, z0 + drum_h)
-        for r in range(1, rings + 1):
-            phi = (math.pi * 0.5) * (r / rings)
-            rr = radius * math.cos(phi)
-            zz = z0 + drum_h + radius * 0.78 * math.sin(math.pi * 0.5 - phi)
-            p = (cx + math.cos(a) * rr, cy + math.sin(a) * rr, zz)
-            b.sbetween("DOME_RIB", prev, p, 0.10, 0.10, "M_LS_Copper")
-            prev = p
-    b.ssphere("DOME_FINIAL", 0.20, (cx, cy, z0 + drum_h + radius * 0.80), "M_PC_Bronze_Brass", 10, 6)
-    b.scyl("DOME_SPIKE", 0.035, 1.0, (cx, cy, z0 + drum_h + radius * 0.80 + 0.55), "M_PC_Bronze_Brass", verts=6)
-    return z0 + drum_h + radius * 0.78
+        b.sbox("DOME_DRUM_PILASTER", (0.18, 0.18, drum_h), (x, y, base + drum_h * 0.5), "M_PC_Concrete")
+    b.scyl("DOME_DRUM_CAP", radius * 1.07, 0.14, (cx, cy, base + drum_h + 0.03), "M_LS_Copper", verts=16)
+    b.ssphere("DOME_FINIAL", 0.18, (cx, cy, base + drum_h + radius + 0.16), "M_PC_Bronze_Brass", 10, 6)
+    b.scyl("DOME_SPIKE", 0.035, 0.9, (cx, cy, base + drum_h + radius + 0.65), "M_PC_Bronze_Brass", verts=6)
+    # сам купол — движимая часть MECH_DOME (см. add_standard_mechs)
+    return base + drum_h + radius
+
+
+def roof_frame(b):
+    """Стиль крыши, высота карниза и подъём конька — единый расчёт для всех."""
+    z0 = b.z3 if b.floors >= 2 else b.z1
+    rh = b.spec.get("roof_h", min(2.8, max(1.4, b.d * 0.42)))
+    return b.spec.get("roof", "gable_x"), z0, rh
+
+
+def _mansard_insets(b):
+    """Отступ площадки мансарды от карниза и запас верхнего конька."""
+    ix = min(1.15, b.w * 0.15)
+    iy = min(1.00, b.d * 0.16)
+    lx = b.w * 0.5 + 0.55 - ix
+    ins2 = min(0.75, max(0.25, lx * 0.16))
+    return ix, iy, ins2
+
+
+def roof_surface_z(b, x, y):
+    """Высота кровли в точке (x, y) в координатах здания.
+
+    Нужна, чтобы дымоходы, вентиляторы, флюгеры и краны стояли на скате,
+    а не висели на высоте конька.
+    """
+    style, z0, rh = roof_frame(b)
+    ex = b.w * 0.5 + 0.55
+    ey = b.d * 0.5 + 0.55
+
+    if style == "flat":
+        return z0 + 0.24
+
+    if style == "saw":
+        ov, bays = 0.45, 4
+        r = rh * 0.62
+        bw = (b.w + ov * 2) / bays
+        t = (x + b.w * 0.5 + ov) / bw
+        t = max(0.0, min(bays - 1e-6, t))
+        return z0 + 0.18 + 0.18 + r * (t - math.floor(t))
+
+    if style == "dome":
+        radius = min(b.w, b.d) * 0.34
+        base = z0 + 0.24
+        rr = math.hypot(x, y)
+        if rr <= radius:
+            return base + 1.2 + math.sqrt(max(0.0, radius * radius - rr * rr))
+        return base
+
+    if style == "hip":
+        r = rh * 0.85
+        inset = min(b.w * 0.24, b.d * 0.30)
+        rx = ex - inset
+        ty = abs(y) / ey
+        tx = 0.0 if abs(x) <= rx else (abs(x) - rx) / max(0.01, ex - rx)
+        return z0 + r * (1.0 - min(1.0, max(ty, tx)))
+
+    if style == "mansard":
+        h1, h2 = rh * 0.55, rh * 0.42
+        ix, iy, ins2 = _mansard_insets(b)
+        lx, ly = ex - ix, ey - iy
+        fx = (ex - abs(x)) / max(0.01, ex - lx)
+        fy = (ey - abs(y)) / max(0.01, ey - ly)
+        t = min(1.0, fx, fy)
+        if t < 1.0:
+            return z0 + h1 * (1.0 - t)
+        rx2 = lx - ins2
+        cy = 0.0
+        ty = abs(y - cy) / ly
+        tx = 0.0 if abs(x) <= rx2 else (abs(x) - rx2) / max(0.01, lx - rx2)
+        return z0 + h1 + h2 * (1.0 - min(1.0, max(ty, tx)))
+
+    if style == "gable_y":
+        return z0 + rh * max(0.0, 1.0 - abs(x) / ey)
+
+    return z0 + rh * max(0.0, 1.0 - abs(y) / ey)
 
 
 # ---------------------------------------------------------------------------
@@ -1528,11 +1594,11 @@ def mech_roller(b, loc, axis="Y", radius=0.12, length=0.8, speed=180.0, name="ME
 def mech_dome(b, center, radius=1.6, name="MECH_DOME"):
     center = Vector(center)
     seg, rings = 16, 5
-    verts = [(center.x, center.y, center.z + radius * 0.85)]
+    verts = [(center.x, center.y, center.z + radius)]
     for r in range(1, rings + 1):
         phi = (math.pi * 0.5) * (r / rings)
-        rr = radius * math.cos(phi)
-        zz = center.z + radius * 0.85 * math.sin(math.pi * 0.5 - phi)
+        rr = radius * math.sin(phi)
+        zz = center.z + radius * math.cos(phi)
         for s in range(seg):
             a = 2 * math.pi * s / seg
             verts.append((center.x + math.cos(a) * rr, center.y + math.sin(a) * rr, zz))
@@ -1550,15 +1616,15 @@ def mech_dome(b, center, radius=1.6, name="MECH_DOME"):
     parts = [shell]
     for s in range(8):
         a = 2 * math.pi * s / 8
-        prev = center
+        prev = Vector((center.x, center.y, center.z + radius))
         for r in range(1, rings + 1):
             phi = (math.pi * 0.5) * (r / rings)
-            rr = radius * math.cos(phi) * 1.01
-            zz = center.z + radius * 0.85 * math.sin(math.pi * 0.5 - phi)
+            rr = radius * math.sin(phi) * 1.01
+            zz = center.z + radius * math.cos(phi)
             p = Vector((center.x + math.cos(a) * rr, center.y + math.sin(a) * rr, zz))
             parts.append(box_between(name + "_RIB", prev, p, 0.06, 0.06, "M_LS_Copper", b.mech_coll, pivot=center))
             prev = p
-    parts.append(box(name + "_SLIT", (0.42, 0.08, radius * 0.9), center + Vector((0, -radius * 0.55, radius * 0.45)),
+    parts.append(box(name + "_SLIT", (0.46, 0.10, radius * 0.85), center + Vector((0, -radius * 0.60, radius * 0.42)),
                      "M_PC_Steel_v2_Dark", b.mech_coll, pivot=center))
     return mech_finish(b, parts, name, "spin", "Z", speed=9.0)
 
@@ -1712,9 +1778,7 @@ def add_exterior_details(b):
 
 
 def add_roof(b):
-    z0 = b.z3 if b.floors >= 2 else b.z1
-    style = b.spec.get("roof", "gable_x")
-    rh = b.spec.get("roof_h", min(2.8, max(1.4, b.d * 0.42)))
+    style, z0, rh = roof_frame(b)
     if style == "gable_y":
         top = roof_gable(b, z0, rh, ridge_axis="y")
     elif style == "hip":
@@ -1831,23 +1895,107 @@ def furnish_upper(b):
         prop_shelf(b, rx - 0.55, back_y, z, w=1.5, h=1.8, d=0.40, facing=1)
 
 
+def _prop_zone_hit(obj, zone):
+    a = obj_aabb(obj)
+    if a is None:
+        return False
+    lo, hi = a
+    x0, x1, y0, y1, z0 = zone
+    return not (hi.x < x0 or lo.x > x1 or hi.y < y0 or lo.y > y1 or hi.z < z0)
+
+
+def clear_stair_zones(b, objects):
+    """Убрать мебель из верхнего выхода лестницы и с подхода к первой ступени.
+
+    Без этого лестница упирается в шкаф/стул, и наверху нет прохода.
+    """
+    removed = []
+    info = getattr(b, "stair_info", None)
+    if info is None:
+        return removed
+    # матрицы объектов обновляются только после апдейта вьюпорта — иначе
+    # мебель меряется в локальных координатах и зона не находится
+    bpy.context.view_layer.update()
+    _hx0, hx1, _hy0, hy1 = info["hole"]
+    zones = (
+        # площадка наверху + шаг в комнату
+        (hx1 - 0.05, hx1 + 1.80, info["land_y0"] - 0.25, hy1 + 0.45, info["z_top"] - 0.05),
+        # подход к первой ступени снизу
+        (info["sx0"] - 0.15, info["sx1"] + 0.15, info["sy0"] - 1.00, info["sy0"] + 0.05, b.base + 0.30),
+    )
+    # Собираем предметы в пространственные кластеры (стул = сиденье + ножки +
+    # спинка) и убираем кластер целиком, иначе остаются ножки в воздухе.
+    items = [o for o in objects if o is not None and o.name in bpy.data.objects and o.type == "MESH"]
+    items = [o for o in items if obj_aabb(o) is not None]
+    clusters = []
+    for ob in items:
+        a = obj_aabb(ob)
+        target = None
+        for cl in clusters:
+            if any(aabb_gap(a, obj_aabb(o)) < 0.30 for o in cl):
+                target = cl
+                break
+        if target is None:
+            clusters.append([ob])
+        else:
+            target.append(ob)
+    # транзитивное слияние, чтобы детали одного предмета не разъехались
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(clusters)):
+            for j in range(i + 1, len(clusters)):
+                if any(aabb_gap(obj_aabb(a), obj_aabb(b)) < 0.30
+                       for a in clusters[i] for b in clusters[j]):
+                    clusters[i].extend(clusters.pop(j))
+                    merged = True
+                    break
+            if merged:
+                break
+    for items in clusters:
+        if not any(_prop_zone_hit(o, z) for o in items for z in zones):
+            continue
+        for ob in items:
+            name = ob.name
+            try:
+                b.static_objects.remove(ob)
+            except ValueError:
+                pass
+            bpy.data.objects.remove(ob, do_unlink=True)
+            removed.append(name)
+    return removed
+
+
 def add_standard_mechs(b):
     roof_top = b.roof_top
-    style = b.spec.get("roof", "gable_x")
-    z_wall = b.z3 if b.floors >= 2 else b.z1
-    if style == "flat":
-        equip_z = z_wall + 0.24
-    elif style == "saw":
-        equip_z = z_wall + 0.18
-    else:
-        equip_z = roof_top
-    fx = -b.w * 0.24
-    mech_fan(b, (fx, 0.0, equip_z + 0.55), axis="Z", radius=min(1.05, b.w * 0.10), speed=110.0,
-             name="MECH_ROOF_FAN", duct=True, duct_len=0.75)
-    mx, my = b.w * 0.24, 0.0
-    b.scyl("VANE_MAST", 0.07, 1.5, (mx, my, equip_z + 0.75), "M_PC_Steel_v2_Dark", verts=8)
-    b.sbox("VANE_BASE", (0.28, 0.28, 0.12), (mx, my, equip_z + 0.02), "M_PC_Steel_v2_Dark")
-    mech_vane(b, (mx, my, equip_z + 1.45), axis="Z", name="MECH_VANE")
+    style, z_wall, _rh = roof_frame(b)
+
+    # Вентилятор и флюгер — только там, где есть ровная линия (конёк или
+    # плита). На пилообразной и купольной кровле они стояли бы в воздухе.
+    fan_spot = None
+    vane_spot = None
+    if style in ("gable_x", "hip", "mansard"):
+        fan_spot, vane_spot = (-b.w * 0.24, 0.0), (b.w * 0.24, 0.0)
+    elif style == "gable_y":
+        fan_spot, vane_spot = (0.0, b.d * 0.24), (0.0, -b.d * 0.24)
+    elif style == "flat":
+        fan_spot, vane_spot = (-b.w * 0.24, 0.0), (b.w * 0.24, 0.0)
+
+    equip_z = roof_surface_z(b, 0.0, 0.0)
+    if fan_spot is not None:
+        fx, fy = fan_spot
+        fz = roof_surface_z(b, fx, fy)
+        mech_fan(b, (fx, fy, fz + 0.55), axis="Z", radius=min(1.05, b.w * 0.10), speed=110.0,
+                 name="MECH_ROOF_FAN", duct=True, duct_len=0.75)
+        mx, my = vane_spot
+        mz = roof_surface_z(b, mx, my)
+        b.scyl("VANE_MAST", 0.07, 1.5, (mx, my, mz + 0.75), "M_PC_Steel_v2_Dark", verts=8)
+        b.sbox("VANE_BASE", (0.28, 0.28, 0.12), (mx, my, mz + 0.02), "M_PC_Steel_v2_Dark")
+        mech_vane(b, (mx, my, mz + 1.45), axis="Z", name="MECH_VANE")
+    elif style == "dome":
+        # вращающийся купол обсерватории — движимая часть на барабане
+        radius = min(b.w, b.d) * 0.34
+        mech_dome(b, (0.0, 0.0, z_wall + 0.24 + 1.2), radius=radius, name="MECH_DOME")
 
     kind = b.kind
     if kind in ("workshop", "factory", "metal", "forge"):
@@ -1877,7 +2025,7 @@ def add_standard_mechs(b):
         b.sbox("ARMILLARY_PEDESTAL", (0.42, 0.42, 0.85), (px, py, b.base + 0.42), "M_PC_Bronze_Dark")
         b.scyl("ARMILLARY_ROD", 0.035, 0.78, (px, py, b.base + 1.20), "M_PC_Bronze_Brass", verts=8)
         mech_armillary(b, (px, py, b.base + 0.85), radius=0.58, name="MECH_ARMILLARY")
-    if kind == "school" or b.spec.get("bell", False):
+    if (kind == "school" or b.spec.get("bell", False)) and style not in ("saw", "dome"):
         bz = equip_z + 0.05
         b.sbox("BELL_YOKE_L", (0.16, 0.16, 1.2), (-0.55, 0.0, bz + 0.6), "M_PC_Steel_v2_Dark")
         b.sbox("BELL_YOKE_R", (0.16, 0.16, 1.2), (0.55, 0.0, bz + 0.6), "M_PC_Steel_v2_Dark")
@@ -1906,10 +2054,27 @@ def add_standard_mechs(b):
         mech_waterwheel(b, (b.x1 + 1.5, wy, wz), axis="X", radius=1.8, name="MECH_WATERWHEEL")
         b.sbox("WATER_TROUGH", (b.d * 0.7, 1.0, 0.40), (b.x1 + 1.5, 0, 0.20), "M_PC_Wood_Dark")
     if b.spec.get("crane", False):
-        mx2, my2 = b.x1 - 0.9, b.y1 - 0.9
-        b.scyl("CRANE_MAST", 0.16, 3.2, (mx2, my2, equip_z + 1.6), "M_PC_Steel_v2_Dark", verts=10)
-        b.sbox("CRANE_BASE", (0.8, 0.8, 0.22), (mx2, my2, equip_z + 0.11), "M_PC_Steel_v2_Dark")
-        mech_crane(b, (mx2, my2, equip_z + 3.1), arm_len=3.2, axis="Z", name="MECH_CRANE")
+        mx2 = None
+        if style in ("gable_x", "hip", "mansard"):
+            mx2, my2 = b.w * 0.24, 0.0
+        elif style == "gable_y":
+            mx2, my2 = 0.0, b.d * 0.24
+        elif style == "flat":
+            mx2, my2 = b.w * 0.24, b.d * 0.22
+        if mx2 is not None:
+            cz = roof_surface_z(b, mx2, my2)
+            b.sbox("CRANE_PLATFORM", (1.8, 1.8, 0.18), (mx2, my2, cz + 0.09), "M_PC_Steel_v2_Dark")
+            b.scyl("CRANE_MAST", 0.16, 3.2, (mx2, my2, cz + 0.18 + 1.6), "M_PC_Steel_v2_Dark", verts=10)
+            b.sbox("CRANE_BASE", (0.8, 0.8, 0.22), (mx2, my2, cz + 0.18 + 0.11), "M_PC_Steel_v2_Dark")
+            mech_crane(b, (mx2, my2, cz + 0.18 + 3.1), arm_len=3.2, axis="Z", name="MECH_CRANE")
+        else:
+            # пилообразная/купольная кровля не даёт площадки — кран ставим
+            # во дворе у стены, как погрузочный
+            gx, gy = b.x1 + 0.95, b.y1 - 1.5
+            b.sbox("CRANE_YARD_BASE", (1.7, 1.7, 0.30), (gx, gy, b.base + 0.15), "M_PC_Concrete")
+            b.scyl("CRANE_MAST", 0.16, 3.2, (gx, gy, b.base + 0.30 + 1.6), "M_PC_Steel_v2_Dark", verts=10)
+            b.sbox("CRANE_BASE", (0.8, 0.8, 0.22), (gx, gy, b.base + 0.30 + 0.11), "M_PC_Steel_v2_Dark")
+            mech_crane(b, (gx, gy, b.base + 0.30 + 3.1), arm_len=3.2, axis="Z", name="MECH_CRANE")
     if b.spec.get("hoist", False):
         z_wall = b.z3 if b.floors >= 2 else b.z1
         hz = z_wall - (0.6 if b.floors < 2 else 1.5)
@@ -1926,22 +2091,16 @@ def add_standard_mechs(b):
 def add_chimneys(b):
     if not b.spec.get("chimney", True):
         return
-    style = b.spec.get("roof", "gable_x")
-    z_wall = b.z3 if b.floors >= 2 else b.z1
-    if style == "flat":
-        z_roof = z_wall + 0.24
-    elif style == "saw":
-        z_roof = z_wall + 0.18
-    elif style == "dome":
-        z_roof = getattr(b, "roof_top", z_wall)
-    else:
-        z_roof = getattr(b, "roof_top", z_wall)
+    style, _z0, _rh = roof_frame(b)
+    if style == "dome":
+        return
     if style == "gable_y":
         cx, cy = 0.0, b.d * 0.27
-    elif style in ("flat", "saw", "dome"):
+    elif style in ("flat", "saw"):
         cx, cy = b.w * 0.27, b.d * 0.20
     else:
         cx, cy = b.w * 0.27, 0.0
+    z_roof = roof_surface_z(b, cx, cy)
     add_chimney(b, cx, cy, z_roof, height=b.spec.get("chimney_h", 2.2 if b.kind in ("factory", "utility") else 1.7))
 
 
@@ -1994,6 +2153,18 @@ def audit_building(b):
                 continue
             if aabb_intersect(box, a, 0.01):
                 issues.append("CLEARANCE %s blocked by %s" % (c["name"], name))
+    # roof equipment must stand on the roof skin, not hover at ridge height
+    roof_sit = {"CHIMNEY_BASE": 0.30, "VANE_BASE": 0.30, "MECH_ROOF_FAN_DUCT": 0.35,
+                "CRANE_PLATFORM": 0.35, "BELL_YOKE_L": 0.30, "BELL_YOKE_R": 0.30}
+    for name, (lo, hi) in boxes.items():
+        base = name.split(".")[0]
+        if base not in roof_sit:
+            continue
+        cx = (lo.x + hi.x) * 0.5
+        cy = (lo.y + hi.y) * 0.5
+        surf = roof_surface_z(b, cx, cy)
+        if lo.z > surf + roof_sit[base]:
+            issues.append("FLOATING_ROOF %s bottom=%.2f roof=%.2f" % (name, lo.z, surf))
     return issues
 
 
@@ -2089,8 +2260,11 @@ def build(spec, scene, root_coll):
     add_roof(b)
     add_exterior_details(b)
     add_chimneys(b)
+    before_props = set(b.static_objects)
     furnish_ground(b)
     furnish_upper(b)
+    if b.floors >= 2:
+        clear_stair_zones(b, [o for o in b.static_objects if o not in before_props])
     add_standard_mechs(b)
     finalize_building(b)
     return b

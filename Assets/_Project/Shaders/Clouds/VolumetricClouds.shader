@@ -436,10 +436,10 @@ Shader "Hidden/ProjectC/VolumetricClouds"
             float3 noiseWind = _WindOffset.xyz * _StormNoiseSpeed;
             float3 authoredPos = worldPos - _CloudRebaseOffset.xyz;
 
-            // T-CLOUD61: дальний LOD. При HalfRes + 29 шагах марча на 4–9 км
-            // шаг луча по столбу 150–350 м, поэтому любая структура мельче
-            // ~2 шагов алиасится в горизонтальные «этажи». С 2 км плавно
-            // заменяем объём гладкой массой, к 8 км — полностью.
+            // T-CLOUD61/63: дальний LOD. При HalfRes + 29 шагах марча на 4–9 км
+            // шаг луча по столбу 150–350 м, поэтому структура мельче ~2 шагов
+            // алиасится. С 2 км гасим эрозию и огрубляем кластеры, но силуэт
+            // остаётся шумовым — иначе все ячейки сходятся в одну «бочку».
             float stormFar01 = saturate((length(worldPos - _WorldSpaceCameraPos) - 2000.0) / 6000.0);
 
             for (int i = 0; i < _StormCellCount; i++)
@@ -537,7 +537,10 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 // ── 4. Silhouette: порог по гладкому FBM ──
                 // Узкий переход (soft) делает кромку шумовой, а не радиальной:
                 // облако обретает рваные кучевые края без плоских «полок».
-                float shapeScale = clusterScale * 0.55;
+                // На дистанции огрубляем шум (крупнее кластеры), но форму НЕ
+                // заливаем: иначе остаётся лишь envelope+профиль — гладкая
+                // «бочка/воронка», одинаковая у всех ячеек (T-CLOUD63).
+                float shapeScale = clusterScale * lerp(0.55, 1.50, stormFar01);
                 int shapeOctaves = max(_StormNoiseOctaves, 2);
                 float fbm = StormFbm(clusterPos, shapeScale, shapeOctaves,
                                      1000u + (uint)(i * 211));
@@ -559,11 +562,6 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 // Широкая шапка-наковальня: плотность, а не отдельная плита.
                 float anvilBand = smoothstep(0.55, 0.95, h01);
                 float anvilBoost = 1.0 + anvilBand * anvilAmt * 0.55;
-
-                // ── 6. Дальний LOD (T-CLOUD61) ──
-                // К 8 км силуэт задают только envelope + профиль: при шаге
-                // марча 150–350 м шум мельче ~400 м всё равно не читается.
-                cellShape = lerp(cellShape, 1.0, stormFar01 * 0.9);
 
                 float cellDensity = cellShape * envelope * vProfile * anvilBoost
                                   * intensity * _StormDensityMult;

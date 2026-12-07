@@ -9,7 +9,7 @@ Steampunk + dieselpunk: клёпаная сталь, латунные полос
 - Blender-исходник: `docs/dev/T-DOCKCRANE01/DockCrane_SteamDiesel.blend`.
 - Генератор: `docs/dev/T-DOCKCRANE01/build_dock_crane.py` (Blender 4.5).
 - FBX: `Assets/_Project/Art/Models/Stations/DockCrane/DockCrane_SteamDiesel.fbx`.
-- Габарит: **32.73 × 10.72 × 18.40 м** (рельсы 32 м, вылет стрелы ~14 м, высота ~10.7 м).
+- Габарит: **32.73 × 10.72 × 18.40 м** (рельсы 32 м, вылет стрелы ~13 м, высота ~10.7 м).
 - 10 мешей: статика, рельсовая тележка, поворотная платформа, стрела,
   телескоп, тележка, трос, крюк, верхний ящик причала, переносимый ящик.
 - Импорт: `globalScale=1`, `useFileScale=true`, `bakeAxisConversion=false`,
@@ -27,8 +27,8 @@ Steampunk + dieselpunk: клёпаная сталь, латунные полос
 CarriageRoot  — езда по рельсам X (±6 м)
 └ SlewRoot    — поворот ±128°
   └ BoomRoot  — качание стрелы ±4° вокруг запечённых 20°
-    └ TelescopeRoot — выдвижение 2.6 м
-      └ TrolleyRoot — ход тележки −1.32…+3.2 м
+    └ TelescopeRoot — выдвижение 2.0 м (задний хвост 3.4 м остаётся в корне)
+      └ TrolleyRoot — ход тележки −1.32…+2.9 м
         ├ CableRoot — вертикальный трос, масштаб по длине
         └ HookRoot  — крюк, вертикален, ящик под ним
 ```

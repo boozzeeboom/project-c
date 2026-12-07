@@ -45,13 +45,13 @@ namespace ProjectC.World.DockCrane
         [Min(0f)] [SerializeField] private float _slewAngle = 128f;
 
         [Tooltip("Выдвижение телескопической секции, метры.")]
-        [Min(0f)] [SerializeField] private float _extendTravel = 2.6f;
+        [Min(0f)] [SerializeField] private float _extendTravel = 2.0f;
 
         [Tooltip("Положение тележки у причала относительно маркера, метры (минус — к основанию стрелы).")]
         [SerializeField] private float _trolleyPickOffset = -1.32f;
 
         [Tooltip("Положение тележки у борта относительно маркера, метры (плюс — к концу стрелы).")]
-        [SerializeField] private float _trolleyPlaceOffset = 3.2f;
+        [SerializeField] private float _trolleyPlaceOffset = 2.9f;
 
         [Tooltip("Качание стрелы вокруг запечённого угла, градусы (плюс — вверх).")]
         [SerializeField] private float _luffDelta = 4f;

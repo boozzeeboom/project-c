@@ -855,9 +855,36 @@ def build_telescope():
     c = col("30_BOOM")
     parts = []
     length = 7.0
+    tail = 3.4
 
     def lp(s, x=0.0, h=0.0):
         return BOOM_FWD * s + Vector((x, 0.0, 0.0)) + BOOM_UP * h
+
+    # Rear tail stays inside the boom root at full extension, so the jib never
+    # visually separates from the boom.
+    for sx in (-0.40, 0.40):
+        for hz in (-0.34, 0.34):
+            parts.append(beam("Jib_TailChord_%d_%d" % (int(sx > 0), int(hz > 0)),
+                              lp(-tail, sx * 0.92, hz * 0.92), lp(0.0, sx, hz),
+                              0.11, 0.11, "M_DOCK_Steel_Iron", c))
+    for side in (-1.0, 1.0):
+        for i in range(3):
+            s0 = -tail + i * 1.12
+            s1 = s0 + 1.12
+            parts.append(rod("Jib_TailDiag_%+d_%d" % (int(side), i),
+                             lp(s0, side * 0.34, -0.26),
+                             lp(s1, side * 0.34, 0.26), 0.032,
+                             "M_DOCK_Steel_Deep", c, seg=6))
+    for k, s in enumerate((-tail, -2.25, -1.10)):
+        parts.append(box("Jib_TailRing_%d" % k, tuple(lp(s, 0, 0)),
+                         (0.92, 0.14, 0.82), "M_DOCK_Brass", c,
+                         rot_x=-BOOM_ANGLE))
+    parts.append(box("Jib_TailCap", tuple(lp(-tail - 0.10, 0, 0)),
+                     (0.82, 0.16, 0.72), "M_DOCK_Steel_Deep", c,
+                     rot_x=-BOOM_ANGLE))
+    parts.append(box("Jib_TailStripe", tuple(lp(-tail + 0.45, 0, 0.44)),
+                     (0.62, 0.10, 0.12), "M_DOCK_Safety", c,
+                     rot_x=-BOOM_ANGLE))
 
     # Sleeve collar
     parts.append(box("Jib_Collar", (0, -0.12, 0.0), (1.14, 0.42, 1.02),
@@ -1133,6 +1160,7 @@ def main():
     print("MESH_OBJECTS_LEFT", [o.name for o in bpy.data.objects if o.type == "MESH"])
 
     os.makedirs(OUT_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(BLEND_PATH), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
 
     bpy.ops.object.select_all(action="DESELECT")

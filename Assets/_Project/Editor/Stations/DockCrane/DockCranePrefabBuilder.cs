@@ -455,8 +455,9 @@ namespace ProjectC.EditorTools.Stations
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Bounds bounds = ComputeBounds(root);
+                int rendererCount = root.GetComponentsInChildren<MeshRenderer>(true).Length;
                 Debug.Log($"[DockCrane] Модель: {bounds.size} м, " +
-                          $"рендереров {instance.GetComponentsInChildren<MeshRenderer>(true).Length}, " +
+                          $"рендереров {rendererCount}, " +
                           $"механика {(mechanism.HasBindings ? "OK" : "НЕТ")}, " +
                           $"звук {(audio.HasAllClips ? "OK" : "НЕТ")}.");
                 return prefab;

@@ -32,6 +32,7 @@ using Unity.Netcode;
 using UnityEngine;
 using ProjectC.Core;
 using ProjectC.Stats;
+using ProjectC.Audio;
 using NetworkPlayer = ProjectC.Player.NetworkPlayer;
 
 namespace ProjectC.ResourceNode
@@ -67,6 +68,7 @@ namespace ProjectC.ResourceNode
         {
             public ulong NodeNetId;
             public ulong ClientId;
+            public float LastHitTime;
         }
         private readonly Dictionary<ulong, ActiveGatherJob> _activeGathers = new Dictionary<ulong, ActiveGatherJob>(8);
         private readonly List<ulong> _clientIdsScratch = new List<ulong>(8);
@@ -179,6 +181,7 @@ namespace ProjectC.ResourceNode
                 {
                     node.CancelGather();
                     _activeGathers.Remove(clientId);
+                    BroadcastGatherSfx(node, GatherSfxController.EventDenied);
                     SendGatherResultToClient(clientId, GatherResult.Interrupted("Сбор прерван: вы отошли слишком далеко"));
                     continue;
                 }
@@ -187,6 +190,13 @@ namespace ProjectC.ResourceNode
                 switch (result.Type)
                 {
                     case GatherTickResult.ResultType.InProgress:
+                        // Не даём двум ударам слипнуться, если сбор стартовал прямо перед тиком.
+                        if (now - job.LastHitTime >= 0.35f)
+                        {
+                            BroadcastGatherSfx(node, GatherSfxController.EventHit);
+                            job.LastHitTime = now;
+                            _activeGathers[clientId] = job;
+                        }
                         SendGatherResultToClient(clientId, GatherResult.InProgress(result.Progress, node.DisplayName));
                         break;
                     case GatherTickResult.ResultType.Completed:
@@ -198,6 +208,9 @@ namespace ProjectC.ResourceNode
                         {
                             _depletedNodes.Add(node);
                         }
+                        BroadcastGatherSfx(node, result.IsDepleted
+                            ? GatherSfxController.EventDepleted
+                            : GatherSfxController.EventComplete);
                         SendGatherResultToClient(clientId, GatherResult.Completed(
                             result.ItemName,
                             result.Quantity,
@@ -225,6 +238,7 @@ namespace ProjectC.ResourceNode
                     case GatherTickResult.ResultType.Interrupted:
                         node.CancelGather();
                         _activeGathers.Remove(clientId);
+                        BroadcastGatherSfx(node, GatherSfxController.EventDenied);
                         SendGatherResultToClient(clientId, GatherResult.Interrupted(result.Message));
                         if (_debugMode) Debug.Log("[GatheringServer] Gather INTERRUPTED: client=" + clientId + " reason=" + result.Message);
                         break;
@@ -335,6 +349,7 @@ namespace ProjectC.ResourceNode
             // Дополнительная проверка distance (клиент не врёт о дистанции)
             if (!CheckDistance(clientId, node))
             {
+                BroadcastGatherSfx(node, GatherSfxController.EventDenied);
                 SendGatherResultToClient(clientId, GatherResult.Denied("Слишком далеко от ресурса"));
                 return;
             }
@@ -345,6 +360,7 @@ namespace ProjectC.ResourceNode
                 // node.CanStartGather() уже провалилась (состояние не Idle, или tool check fail)
                 string reason;
                 node.CanStartGather(clientId, out reason);
+                BroadcastGatherSfx(node, GatherSfxController.EventDenied);
                 SendGatherResultToClient(clientId, GatherResult.Denied(reason));
                 return;
             }
@@ -353,7 +369,11 @@ namespace ProjectC.ResourceNode
             {
                 NodeNetId = nodeNetId,
                 ClientId = clientId,
+                LastHitTime = serverTime,
             };
+
+            // Первый удар — сразу по нажатию F, чтобы звук не отставал на пол-тика.
+            BroadcastGatherSfx(node, GatherSfxController.EventHit);
 
             // Сразу шлём первый InProgress(0) — клиент знает, что сбор начался
             SendGatherResultToClient(clientId, GatherResult.InProgress(0f, node.DisplayName));
@@ -380,6 +400,19 @@ namespace ProjectC.ResourceNode
         // ==========================================================
         // Senders (server → client TargetRPC)
         // ==========================================================
+
+        /// <summary>Сервер → все клиенты: короткий 3D-звук у узла (удар/готово/отказ).</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BroadcastGatherSfxRpc(Vector3 position, byte kind, byte eventType)
+        {
+            GatherSfxController.Instance?.PlayNetworked(position, (GatherSfxKind)kind, eventType);
+        }
+
+        private void BroadcastGatherSfx(ResourceNode node, byte eventType)
+        {
+            if (node == null || node.Config == null) return;
+            BroadcastGatherSfxRpc(node.transform.position, (byte)node.Config.SfxKind, eventType);
+        }
 
         private void SendGatherResultToClient(ulong clientId, GatherResult result)
         {

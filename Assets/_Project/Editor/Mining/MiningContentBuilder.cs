@@ -28,6 +28,7 @@ using UnityEngine.SceneManagement;
 using ProjectC.Items;
 using ProjectC.ResourceNode;
 using ProjectC.UI;
+using ProjectC.Audio;
 using MetaReq = ProjectC.MetaRequirement.MetaRequirement;
 
 namespace ProjectC.EditorTools.Mining
@@ -213,7 +214,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult: 1.4f,
                 toolBonusChance: 0.30f,
                 idleEmission: new Color(0.06f, 0.08f, 0.12f, 1f),
-                gatherEmission: new Color(0.45f, 0.85f, 1.35f, 1f));
+                gatherEmission: new Color(0.45f, 0.85f, 1.35f, 1f),
+                sfxKind: GatherSfxKind.OreHeavy);
 
             var cfgCopper = BuildOrUpdateNodeConfig(
                 "ResourceNode_CopperVein.asset",
@@ -231,7 +233,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult: 1.4f,
                 toolBonusChance: 0.30f,
                 idleEmission: new Color(0.12f, 0.06f, 0.03f, 1f),
-                gatherEmission: new Color(1.35f, 0.65f, 0.25f, 1f));
+                gatherEmission: new Color(1.35f, 0.65f, 0.25f, 1f),
+                sfxKind: GatherSfxKind.OreBright);
 
             var cfgTree = BuildOrUpdateNodeConfig(
                 "ResourceNode_Tree.asset",
@@ -249,7 +252,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult: 1.45f,
                 toolBonusChance: 0.30f,
                 idleEmission: new Color(0.05f, 0.09f, 0.04f, 1f),
-                gatherEmission: new Color(0.45f, 1.25f, 0.35f, 1f));
+                gatherEmission: new Color(0.45f, 1.25f, 0.35f, 1f),
+                sfxKind: GatherSfxKind.Wood);
 
             var cfgCrystal = BuildOrUpdateNodeConfig(
                 "ResourceNode_PlantHerb.asset",
@@ -267,7 +271,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult: 1.35f,
                 toolBonusChance: 0.25f,
                 idleEmission: new Color(0.06f, 0.14f, 0.18f, 1f),
-                gatherEmission: new Color(0.30f, 1.40f, 1.60f, 1f));
+                gatherEmission: new Color(0.30f, 1.40f, 1.60f, 1f),
+                sfxKind: GatherSfxKind.Crystal);
 
             var cfgAntigrav = BuildOrUpdateNodeConfig(
                 "ResourceNode_RawAntigrav.asset",
@@ -285,7 +290,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult: 1.4f,
                 toolBonusChance: 0.30f,
                 idleEmission: new Color(0.10f, 0.05f, 0.18f, 1f),
-                gatherEmission: new Color(0.85f, 0.35f, 1.65f, 1f));
+                gatherEmission: new Color(0.85f, 0.35f, 1.65f, 1f),
+                sfxKind: GatherSfxKind.Antigrav);
 
             // 2. Чиним базовый префаб ResourceNode_Default.prefab
             RepairDefaultPrefab(cfgIron);
@@ -354,7 +360,8 @@ namespace ProjectC.EditorTools.Mining
             float toolSpeedMult,
             float toolBonusChance,
             Color idleEmission,
-            Color gatherEmission)
+            Color gatherEmission,
+            GatherSfxKind sfxKind)
         {
             string path = $"{NodesConfigDir}/{fileName}";
             var cfg = AssetDatabase.LoadAssetAtPath<ResourceNodeConfig>(path);
@@ -379,7 +386,8 @@ namespace ProjectC.EditorTools.Mining
                 toolSpeedMult,
                 toolBonusChance,
                 idleEmission,
-                gatherEmission);
+                gatherEmission,
+                sfxKind);
 
             EditorUtility.SetDirty(cfg);
             return cfg;

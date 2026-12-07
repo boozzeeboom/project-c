@@ -28,6 +28,7 @@ MonoBehaviour:
   _gatherRange: 3.5
   _nodeDisplayName: "\u0417\u0430\u043B\u0435\u0436\u044C \u0441\u044B\u0440\u043E\u0433\u043E
     \u0430\u043D\u0442\u0438\u0433\u0440\u0430\u0432\u0438\u044F"
+  _sfxKind: 4
   _animScaleAmplitude: 0.15
   _animPulsePeriod: 0.4
   _animHiddenDuration: 0.3

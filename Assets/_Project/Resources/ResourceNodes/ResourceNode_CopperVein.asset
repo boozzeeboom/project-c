@@ -27,6 +27,7 @@ MonoBehaviour:
   _cooldownSeconds: 40
   _gatherRange: 3.5
   _nodeDisplayName: "\u041C\u0435\u0434\u043D\u0430\u044F \u0436\u0438\u043B\u0430"
+  _sfxKind: 1
   _animScaleAmplitude: 0.15
   _animPulsePeriod: 0.4
   _animHiddenDuration: 0.3

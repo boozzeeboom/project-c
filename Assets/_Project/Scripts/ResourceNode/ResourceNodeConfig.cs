@@ -24,6 +24,7 @@
 
 using UnityEngine;
 using ProjectC.Items;
+using ProjectC.Audio;
 
 namespace ProjectC.ResourceNode
 {
@@ -103,6 +104,11 @@ namespace ProjectC.ResourceNode
         [Tooltip("Имя узла, показываемое в тосте. Если пусто — берётся _resultItem.itemName.")]
         [SerializeField] private string _nodeDisplayName = "";
 
+        [Header("Audio")]
+        [Tooltip("Набор звуков удара для этого узла (материал: руда/дерево/кристалл/антигравий). " +
+                 "Клипы берутся из Resources/Audio/Gather (группировка по именам).")]
+        [SerializeField] private GatherSfxKind _sfxKind = GatherSfxKind.OreHeavy;
+
         [Header("Gather Animation (client, паттерн LockBox)")]
         [Tooltip("Амплитуда пульсации scale во время сбора (0 = без анимации, 0.15 = ±15%).")]
         [SerializeField] [Range(0f, 0.5f)] private float _animScaleAmplitude = 0.15f;
@@ -158,6 +164,7 @@ namespace ProjectC.ResourceNode
         public int MaxHarvests => _maxHarvests;
         public float CooldownSeconds => _cooldownSeconds;
         public float GatherRange => _gatherRange;
+        public GatherSfxKind SfxKind => _sfxKind;
 
         public string NodeDisplayName =>
             !string.IsNullOrEmpty(_nodeDisplayName)
@@ -242,7 +249,8 @@ namespace ProjectC.ResourceNode
             float toolSpeedMult = 1.35f,
             float toolBonusChance = 0.25f,
             Color? idleEmission = null,
-            Color? gatherEmission = null)
+            Color? gatherEmission = null,
+            GatherSfxKind sfxKind = GatherSfxKind.OreHeavy)
         {
             _gatherType = gatherType;
             _resultItem = resultItem;
@@ -258,6 +266,7 @@ namespace ProjectC.ResourceNode
             _cooldownSeconds = Mathf.Max(0f, cooldownSeconds);
             _gatherRange = Mathf.Max(0.5f, gatherRange);
             _nodeDisplayName = displayName ?? "";
+            _sfxKind = sfxKind;
             if (idleEmission.HasValue) _animIdleEmission = idleEmission.Value;
             if (gatherEmission.HasValue) _animGatherEmission = gatherEmission.Value;
             _resultItemId = -1;

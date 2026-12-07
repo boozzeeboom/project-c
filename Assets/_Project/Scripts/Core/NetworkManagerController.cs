@@ -403,6 +403,7 @@ namespace ProjectC.Core
             {
                 if (inst != null && inst.transform.parent == null)
                 {
+                    EnsureGatherSfx(inst.gameObject);
                     Debug.Log("[NMC] GatheringClientState already root, skipping creation");
                     return;
                 }
@@ -413,7 +414,16 @@ namespace ProjectC.Core
             }
             var go = new GameObject("[GatheringClientState]");
             go.AddComponent<ProjectC.ResourceNode.GatheringClientState>();
+            EnsureGatherSfx(go);
             Debug.Log("[NMC] Created [GatheringClientState] as root GameObject");
+        }
+
+        /// <summary>3D-пул звуков добычи живёт на том же DontDestroyOnLoad-корне.</summary>
+        private static void EnsureGatherSfx(GameObject host)
+        {
+            if (host == null || Application.isBatchMode) return;
+            if (host.GetComponent<ProjectC.Audio.GatherSfxController>() == null)
+                host.AddComponent<ProjectC.Audio.GatherSfxController>();
         }
 
         /// <summary>

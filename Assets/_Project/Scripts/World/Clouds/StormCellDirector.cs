@@ -1,11 +1,12 @@
-// StormCellDirector.cs — Phase 2.4 (T-CLOUD39)
-// Manages storm cells for lightning VFX. Drives StormLightningVfx via events.
-// Pushes cell data to VolumetricClouds shader for visual storm cloud rendering.
-// Supports: runtime tweaking, EditorPrefs save/load, per-spawn randomization.
+// StormCellDirector.cs — T-CLOUD60 storm refactor
+// Autonomous storm cells: spawn/lifetime/drift, settlement keep-out, lightning
+// strikes, shader push and turbulence sampling for player ships.
+// Cells live in current runtime world space; Y authored values go through WorldAltitude.
 
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectC.Core;
+using ProjectC.Trade.Network;
 using ProjectC.World.FloatingOrigin;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -13,38 +14,94 @@ using UnityEditor;
 
 namespace ProjectC.World.Clouds
 {
+    /// <summary>
+    /// Один удар молнии. Позиции — уже в текущем runtime-пространстве (после FO rebase).
+    /// </summary>
+    public struct StormStrike
+    {
+        public Vector3 CellCenter;
+        public Vector3 StrikeOrigin;
+        public Vector3 StrikeEnd;
+        public float Radius;
+        public float BottomY;
+        public float TopY;
+        public float Intensity;
+        public int CellIndex;
+    }
+
     public class StormCellDirector : MonoBehaviour
     {
         public static StormCellDirector Instance { get; private set; }
 
         [Header("Cells")]
-        [Range(1, 10)] public int MaxCells = 5;
-        [Tooltip("Радиус влияния ячейки (м).")]
-        [Range(500f, 50000f)] public float CellRadius = 5000f;
+        [Range(1, 8)] public int MaxCells = 4;
+        [Tooltip("Базовый радиус ячейки (м). Визуальный объём тянется до ~1.6 радиуса.")]
+        [Range(500f, 50000f)] public float CellRadius = 1200f;
+        [Tooltip("Разброс радиуса между ячейками (м).")]
+        [Range(0f, 2000f)] public float CellRadiusJitter = 250f;
         [Tooltip("Нижняя граница столба в метрах от нуля исходной сцены.")]
         [Range(100f, 2000f)] public float CellBottomY = 800f;
         [Tooltip("Верхняя граница столба в метрах от нуля исходной сцены.")]
         [Range(2000f, 8000f)] public float CellTopY = 5000f;
 
+        [Header("Spawning")]
+        [Tooltip("Автономно создавать и поддерживать шторма вокруг игрока.")]
+        public bool AutoSpawn = true;
+        [Tooltip("Сколько ячеек создать при старте.")]
+        [Range(0, 5)] public int InitialCells = 2;
+        [Tooltip("Задержка перед первым штормом (сек).")]
+        [Range(0f, 60f)] public float InitialSpawnDelay = 5f;
+        [Range(10f, 180f)] public float SpawnIntervalMin = 25f;
+        [Range(10f, 180f)] public float SpawnIntervalMax = 45f;
+        [Tooltip("Минимальная дистанция спавна от игрока (м).")]
+        [Range(1000f, 30000f)] public float SpawnDistanceMin = 4000f;
+        [Tooltip("Максимальная дистанция спавна от игрока (м).")]
+        [Range(1000f, 30000f)] public float SpawnDistanceMax = 9000f;
+        [Tooltip("Время жизни ячейки (сек).")]
+        [Range(30f, 900f)] public float CellLifetimeMin = 120f;
+        [Range(30f, 900f)] public float CellLifetimeMax = 220f;
+        [Tooltip("Дальше этого расстояния от игрока ячейка удаляется (м).")]
+        [Range(1000f, 60000f)] public float DespawnDistance = 20000f;
+        [Tooltip("Плавное появление ячейки (сек).")]
+        [Range(0f, 60f)] public float FadeInTime = 8f;
+        [Tooltip("Плавное растворение ячейки в конце жизни (сек).")]
+        [Range(0f, 90f)] public float FadeOutTime = 14f;
+
+        [Header("Settlements")]
+        [Tooltip("Не спавнить шторма ближе этого радиуса к зоне рынка (ориентир поселения).")]
+        [Range(0f, 10000f)] public float SettlementClearance = 2200f;
+        [Tooltip("Мягко расталкивать дрейфующую ячейку от поселений.")]
+        public bool AvoidSettlements = true;
+        [Tooltip("Максимальная скорость расталкивания ячейки от поселения (м/с).")]
+        [Range(0f, 30f)] public float SettlementAvoidanceSpeed = 8f;
+
         [Header("Lightning")]
-        [Range(5f, 60f)] public float LightningIntervalMin = 10f;
-        [Range(10f, 120f)] public float LightningIntervalMax = 30f;
+        [Range(2f, 60f)] public float LightningIntervalMin = 8f;
+        [Range(5f, 120f)] public float LightningIntervalMax = 22f;
+        [Tooltip("Яркость вспышки внутри облака (множитель).")]
+        [Range(0.1f, 3f)] public float FlashStrength = 1.15f;
+        [Tooltip("Радиус подсветки облака вспышкой (м).")]
+        [Range(200f, 6000f)] public float FlashRadius = 2200f;
+        [Tooltip("Цвет вспышки внутри шторма.")]
+        public Color FlashColor = new Color(0.62f, 0.72f, 1f, 1f);
+
+        [Header("Turbulence")]
+        [Tooltip("Тряска корабля игрока внутри шторма. NPC-корабли не затрагиваются.")]
+        public bool AffectPlayerShips = true;
+        [Tooltip("Максимальная сила тряски внутри ячейки (0..1).")]
+        [Range(0f, 1f)] public float TurbulenceStrength = 0.7f;
+        [Tooltip("Расширение зоны тряски относительно радиуса ячейки.")]
+        [Range(0.5f, 2f)] public float TurbulenceRadiusScale = 1.05f;
 
         [Header("Wind")]
-        [Tooltip("Множитель скорости ветра для движения ячеек.")]
+        [Tooltip("Множитель скорости ветра для дрейфа ячеек.")]
         [Range(0f, 5f)] public float WindSpeedMultiplier = 1f;
-
-        [Header("Test")]
-        [Tooltip("При старте создать тестовые ячейки вокруг игрока.")]
-        public bool SpawnTestCells = true;
-        [Range(0, 5)] public int TestCellCount = 2;
-        [Range(500f, 5000f)] public float TestSpawnDistance = 1500f;
-        [Tooltip("Задержка перед спавном тестовых ячеек (0 = мгновенно).")]
-        [Range(0f, 60f)] public float TestSpawnDelay = 2f;
+        [Tooltip("Минимальная скорость дрейфа, если ветер слабый (м/с).")]
+        [Range(0f, 40f)] public float MinDriftSpeed = 4f;
 
         [Header("Debug Visuals")]
-        public bool ShowDebugMarkers = true;
-        public bool ShowDebugColumns = true;
+        public bool ShowDebugMarkers = false;
+        public bool ShowDebugColumns = false;
         public bool ShowDebugGizmos = true;
         // T-PERF02: выключено по умолчанию (лог Shader push раз в секунду давал ~13 KB/вызов).
         [SerializeField] private bool _logDebug = false;
@@ -59,15 +116,21 @@ namespace ProjectC.World.Clouds
         [Tooltip("Множитель плотности штормовых облаков.")]
         [Range(0.1f, 10f)] public float StormDensityMultiplier = 2.0f;
         [Tooltip("Цвет ядра шторма (плотная область).")]
-        public Color StormColorDark = new Color(0.08f, 0.06f, 0.12f, 1f);
-        [Tooltip("Цвет края шторма (разреженная область).")]
-        public Color StormColorLight = new Color(0.25f, 0.22f, 0.35f, 1f);
+        public Color StormColorDark = new Color(0.035f, 0.03f, 0.055f, 1f);
+        [Tooltip("Цвет края/верха шторма (разреженная область).")]
+        public Color StormColorLight = new Color(0.32f, 0.31f, 0.44f, 1f);
         [Tooltip("Вертикальный fade (0.01=резкие границы, 0.5=размытые).")]
         [Range(0.01f, 0.5f)] public float StormEdgeSoftness = 0.12f;
-        [Tooltip("Пик плотности по вертикали (0=дно, 0.5=центр, 1=верх). Рандомизируется при спавне.")]
+        [Tooltip("Пик плотности по вертикали (0=дно, 0.5=центр, 1=верх).")]
         [Range(0.1f, 0.9f)] public float StormVerticalPeak = 0.5f;
         [Tooltip("Максимум ячеек передаваемых в шейдер.")]
-        [Range(1, 8)] public int MaxStormCellsInShader = 8;
+        [Range(1, 8)] public int MaxStormCellsInShader = 4;
+        [Tooltip("0=цилиндр, 1=широкая наковальня у вершины.")]
+        [Range(0f, 1f)] public float StormAnvil = 0.45f;
+        [Tooltip("Заворот кластеров по высоте (рад). Даёт вращение массы шторма.")]
+        [Range(0f, 2.5f)] public float StormTwist = 0.8f;
+        [Tooltip("Насколько тёмный низ ячейки (1=не темнить).")]
+        [Range(0.2f, 1f)] public float StormBaseDarkness = 0.55f;
 
         [Header("Storm Noise (Organic Shape)")]
         [Tooltip("Масштаб кластеров (м). 200-800м хорошо для органики.")]
@@ -103,16 +166,28 @@ namespace ProjectC.World.Clouds
         private static readonly int StormClusterContrastId = Shader.PropertyToID("_StormClusterContrast");
         private static readonly int StormVerticalNoiseStrId = Shader.PropertyToID("_StormVerticalNoiseStr");
         private static readonly int StormVerticalWarpId     = Shader.PropertyToID("_StormVerticalWarp");
+        private static readonly int StormAnvilId            = Shader.PropertyToID("_StormAnvil");
+        private static readonly int StormTwistId            = Shader.PropertyToID("_StormTwist");
+        private static readonly int StormBaseDarknessId     = Shader.PropertyToID("_StormBaseDarkness");
+        private static readonly int StormFlashPosId         = Shader.PropertyToID("_StormFlashPos");
+        private static readonly int StormFlashRadiusId      = Shader.PropertyToID("_StormFlashRadius");
+        private static readonly int StormFlashColorId       = Shader.PropertyToID("_StormFlashColor");
 
         private static readonly Vector4[] _stormPosCache    = new Vector4[8];
         private static readonly Vector4[] _stormParamsCache = new Vector4[8];
 
         private readonly List<GameObject> _debugMarkers = new();
 
-        public event System.Action<Vector3, float> OnLightningTriggered;
+        public event System.Action<StormStrike> OnLightningStruck;
 
         private readonly List<StormCell> _cells = new();
+        private float _nextSpawnTime;
+        private float _flashStrength;
+        private Vector3 _flashPosition;
+        private float _flashRadius;
         private float _nextPushLogTime;
+        private Transform _focusTransform;
+        private float _focusRefreshAt;
 
         // T-FO09T: CellBottomY/CellTopY остаются authored-настройками. Все
         // runtime-потребители используют границы в текущем rebased world space.
@@ -132,108 +207,502 @@ namespace ProjectC.World.Clouds
             }
             Instance = this;
 
+            // Шейдер получает не больше MaxStormCellsInShader ячеек; логическое
+            // число ячеек не должно превышать этот лимит, иначе часть штормов
+            // будет влиять на тряску, но не рисоваться.
+            MaxCells = Mathf.Clamp(MaxCells, 1, Mathf.Clamp(MaxStormCellsInShader, 1, 8));
+
 #if UNITY_EDITOR
             LoadFromEditorPrefs();
 #endif
             PushStormCellsToShader();
 
             if (_logDebug)
-                Debug.Log($"[StormCellDirector] Awake. MaxCells={MaxCells}, noiseStr={StormNoiseStrength}, noiseScale={StormNoiseScale}");
+                Debug.Log($"[StormCellDirector] Awake. AutoSpawn={AutoSpawn}, MaxCells={MaxCells}, noiseStr={StormNoiseStrength}, noiseScale={StormNoiseScale}");
         }
 
         private void Start()
         {
-            if (SpawnTestCells && TestCellCount > 0)
-            {
-                if (TestSpawnDelay <= 0f)
-                    SpawnTestCellsAroundPosition(GetPlayerPosition());
-                else
-                    StartCoroutine(SpawnTestCellsDelayed());
-            }
+            if (AutoSpawn && InitialCells > 0)
+                StartCoroutine(InitialSpawnRoutine());
+            else
+                _nextSpawnTime = Time.time + Random.Range(SpawnIntervalMin, SpawnIntervalMax);
         }
 
-        private System.Collections.IEnumerator SpawnTestCellsDelayed()
+        private System.Collections.IEnumerator InitialSpawnRoutine()
         {
-            yield return new WaitForSeconds(TestSpawnDelay);
-            Vector3 playerPos = GetPlayerPosition();
-            if (_logDebug)
-                Debug.Log($"[StormCellDirector] Spawning {TestCellCount} test cells at player: {playerPos}");
-            SpawnTestCellsAroundPosition(playerPos);
+            if (InitialSpawnDelay > 0f)
+                yield return new WaitForSeconds(InitialSpawnDelay);
+
+            int spawned = 0;
+            for (int i = 0; i < InitialCells; i++)
+            {
+                if (TrySpawnCell()) spawned++;
+            }
+
+            if (_logDebug && spawned > 0)
+                Debug.Log($"[StormCellDirector] ⛈ Initial storms spawned: {spawned}.");
+
+            _nextSpawnTime = Time.time + Random.Range(SpawnIntervalMin, SpawnIntervalMax);
         }
 
         private void Update()
         {
+            float dt = Time.deltaTime;
+
+            if (AutoSpawn && Time.time >= _nextSpawnTime)
+            {
+                if (_cells.Count < MaxCells) TrySpawnCell();
+                _nextSpawnTime = Time.time + Random.Range(SpawnIntervalMin, SpawnIntervalMax);
+            }
+
+            UpdateCells(dt);
+            UpdateFlash(dt);
+            SyncDebugMarkers();
             PushStormCellsToShader();
+
+            if (ShowDebugColumns && _cells.Count > 0)
+                DrawDebugColumns();
+
+            GlobalStormEvents.BroadcastStormIntensity(GetAverageIntensity());
+        }
+
+        private void UpdateCells(float dt)
+        {
             if (_cells.Count == 0) return;
 
             Vector3 windDir = Vector3.right;
             float windSpeed = 0f;
             if (WindManager.Instance != null)
             {
-                windDir = WindManager.Instance.CurrentWindDirection.normalized;
+                windDir = WindManager.Instance.CurrentWindDirection;
+                windDir.y = 0f;
+                if (windDir.sqrMagnitude > 0.0001f) windDir.Normalize();
+                else windDir = Vector3.right;
                 windSpeed = WindManager.Instance.CurrentWindSpeed;
             }
 
-            float dt = Time.deltaTime;
-            for (int i = 0; i < _cells.Count; i++)
+            float driftSpeed = Mathf.Max(windSpeed * WindSpeedMultiplier, MinDriftSpeed);
+            bool hasFocus = TryGetFocusPosition(out Vector3 focus);
+
+            for (int i = _cells.Count - 1; i >= 0; i--)
             {
                 var cell = _cells[i];
-                cell.WorldPosition += windDir * windSpeed * WindSpeedMultiplier * dt;
+                cell.Age += dt;
                 cell.TimeSinceLightning += dt;
 
-                if (cell.TimeSinceLightning >= cell.NextLightningTime)
+                if (cell.Age >= cell.Lifetime)
                 {
-                    OnLightningTriggered?.Invoke(cell.WorldPosition, cell.Intensity);
-                    float baseInterval = Random.Range(LightningIntervalMin, LightningIntervalMax);
-                    cell.NextLightningTime = Mathf.Max(5f, baseInterval / Mathf.Max(cell.Intensity, 0.1f));
-                    cell.TimeSinceLightning = 0f;
-                    if (_logDebug)
-                        Debug.Log($"[StormCellDirector] ⚡ Lightning at {cell.WorldPosition} intensity={cell.Intensity:F2} nextIn={cell.NextLightningTime:F1}s");
+                    if (_logDebug) Debug.Log($"[StormCellDirector] Cell {i} dissolved after {cell.Lifetime:F0}s.");
+                    _cells.RemoveAt(i);
+                    continue;
                 }
+
+                cell.WorldPosition += windDir * (driftSpeed * dt);
+
+                if (AvoidSettlements)
+                    ApplySettlementAvoidance(ref cell, dt);
+
+                float fadeIn = FadeInTime > 0.01f ? Mathf.Clamp01(cell.Age / FadeInTime) : 1f;
+                float fadeOut = FadeOutTime > 0.01f
+                    ? Mathf.Clamp01((cell.Lifetime - cell.Age) / FadeOutTime)
+                    : 1f;
+                cell.Intensity = cell.TargetIntensity
+                    * Mathf.SmoothStep(0f, 1f, fadeIn)
+                    * Mathf.SmoothStep(0f, 1f, fadeOut);
+
+                if (hasFocus && HorizontalDistance(cell.WorldPosition, focus) > DespawnDistance)
+                {
+                    if (_logDebug) Debug.Log($"[StormCellDirector] Cell {i} despawned: too far from player.");
+                    _cells.RemoveAt(i);
+                    continue;
+                }
+
+                if (cell.Intensity > 0.12f && cell.TimeSinceLightning >= cell.NextLightningTime)
+                    TriggerLightning(i, ref cell);
+
                 _cells[i] = cell;
             }
 
-            SyncDebugMarkers();
-
-            if (ShowDebugColumns)
-            {
-                var playerPos = GetPlayerPosition();
-                for (int i = 0; i < _cells.Count; i++)
-                {
-                    var c = _cells[i];
-                    float r = c.Radius;
-                    Vector3 center = c.WorldPosition;
-                    Vector3 bot = new Vector3(center.x, RuntimeCellBottomY, center.z);
-                    Vector3 top = new Vector3(center.x, RuntimeCellTopY, center.z);
-
-                    for (float y = RuntimeCellBottomY; y <= RuntimeCellTopY; y += 500f)
-                        DrawDebugRing(new Vector3(center.x, y, center.z), r, Color.magenta);
-
-                    for (int seg = 0; seg < 8; seg++)
-                    {
-                        float a = seg * Mathf.PI * 2f / 8f;
-                        float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
-                        Debug.DrawLine(bot + new Vector3(x, 0, z), top + new Vector3(x, 0, z), Color.magenta, 0f, false);
-                    }
-
-                    Vector3 mid = new Vector3(center.x, (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f, center.z);
-                    Debug.DrawLine(mid + Vector3.left * 300f, mid + Vector3.right * 300f, Color.yellow, 0f, false);
-                    Debug.DrawLine(mid + Vector3.forward * 300f, mid + Vector3.back * 300f, Color.yellow, 0f, false);
-                    Debug.DrawLine(playerPos, mid, new Color(1f, 0.5f, 0f, 0.8f), 0f, false);
-                }
-            }
-
-            GlobalStormEvents.BroadcastStormIntensity(GetAverageIntensity());
         }
 
-        private void OnDestroy()
+        private void UpdateFlash(float dt)
         {
-            if (Instance == this) Instance = null;
-            ClearDebugMarkers();
+            if (_flashStrength <= 0f) return;
+
+            // Быстрый спад + мерцание: вспышка живёт ~0.3 с.
+            _flashStrength = Mathf.MoveTowards(_flashStrength, 0f, dt * 4.5f);
+            float flicker = 0.55f + 0.45f * Mathf.PerlinNoise(Time.time * 26f, 3.7f);
+            float shown = _flashStrength * flicker;
+            Shader.SetGlobalVector(StormFlashPosId, new Vector4(_flashPosition.x, _flashPosition.y, _flashPosition.z, shown));
         }
 
         // ═══════════════════════════════════════════
-        // Debug Markers
+        // Spawn / Lightning
+        // ═══════════════════════════════════════════
+
+        /// <summary>
+        /// Пытается создать шторм вокруг игрока, вне поселений и подальше от других ячеек.
+        /// Возвращает false, если игрок ещё не появился или все попытки попали в keep-out.
+        /// </summary>
+        public bool TrySpawnCell()
+        {
+            if (_cells.Count >= MaxCells) return false;
+            if (!TryGetFocusPosition(out Vector3 focus)) return false;
+
+            float bottom = RuntimeCellBottomY;
+            float top = RuntimeCellTopY;
+            float midY = (bottom + top) * 0.5f;
+
+            for (int attempt = 0; attempt < 18; attempt++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(
+                    Mathf.Min(SpawnDistanceMin, SpawnDistanceMax),
+                    Mathf.Max(SpawnDistanceMin, SpawnDistanceMax));
+
+                Vector3 pos = focus + new Vector3(
+                    Mathf.Cos(angle) * distance,
+                    midY - focus.y + Random.Range(-0.22f, 0.22f) * (top - bottom),
+                    Mathf.Sin(angle) * distance);
+
+                float radius = Mathf.Max(400f, CellRadius + Random.Range(-CellRadiusJitter, CellRadiusJitter));
+
+                if (IsNearSettlement(pos, radius)) continue;
+                if (IsTooCloseToExistingCell(pos, radius)) continue;
+
+                var cell = new StormCell
+                {
+                    WorldPosition = pos,
+                    Radius = radius,
+                    TargetIntensity = Random.Range(0.65f, 1f),
+                    Intensity = 0f,
+                    TimeSinceLightning = 0f,
+                    NextLightningTime = Random.Range(LightningIntervalMin, LightningIntervalMax),
+                    Age = 0f,
+                    Lifetime = Random.Range(CellLifetimeMin, CellLifetimeMax),
+                    Seed = Random.Range(0f, 1000f)
+                };
+
+                _cells.Add(cell);
+
+                if (_logDebug)
+                    Debug.Log($"[StormCellDirector] ⛈ Cell spawned at {pos} r={radius:F0} lifetime={cell.Lifetime:F0}s. Total={_cells.Count}");
+                return true;
+            }
+
+            if (_logDebug) Debug.Log("[StormCellDirector] Cell spawn rejected: settlements / spacing.");
+            return false;
+        }
+
+        private void TriggerLightning(int index, ref StormCell cell)
+        {
+            float bottom = RuntimeCellBottomY;
+            float top = RuntimeCellTopY;
+            float height = Mathf.Max(top - bottom, 1f);
+
+            // Смещение внутри ячейки, чтобы молния не всегда била в центр.
+            Vector2 offset2D = Random.insideUnitCircle * (cell.Radius * 0.38f);
+            Vector3 offset = new Vector3(offset2D.x, 0f, offset2D.y);
+            Vector3 center = cell.WorldPosition + offset;
+
+            float originY = top - height * Random.Range(0.12f, 0.32f);
+            float endY = Mathf.Max(bottom - height * 0.55f, RuntimeCellBottomY - height);
+
+            var strike = new StormStrike
+            {
+                CellCenter = cell.WorldPosition,
+                StrikeOrigin = new Vector3(center.x, originY, center.z),
+                StrikeEnd = new Vector3(center.x, endY, center.z),
+                Radius = cell.Radius,
+                BottomY = bottom,
+                TopY = top,
+                Intensity = cell.Intensity,
+                CellIndex = index
+            };
+
+            _flashPosition = new Vector3(center.x, bottom + height * 0.28f, center.z);
+            _flashRadius = FlashRadius;
+            _flashStrength = FlashStrength * Mathf.Clamp01(cell.Intensity);
+            Shader.SetGlobalFloat(StormFlashRadiusId, _flashRadius);
+            Shader.SetGlobalVector(StormFlashColorId, FlashColor);
+
+            OnLightningStruck?.Invoke(strike);
+
+            float interval = Random.Range(LightningIntervalMin, LightningIntervalMax)
+                             / Mathf.Max(cell.Intensity, 0.2f);
+            cell.NextLightningTime = Mathf.Max(3f, interval);
+            cell.TimeSinceLightning = 0f;
+
+            if (_logDebug)
+                Debug.Log($"[StormCellDirector] ⚡ Lightning cell {index} at {strike.StrikeOrigin} → {strike.StrikeEnd}, nextIn={cell.NextLightningTime:F1}s");
+        }
+
+        private bool IsNearSettlement(Vector3 pos, float radius)
+        {
+            float keep = SettlementClearance + radius * 1.15f;
+            foreach (var pair in MarketZoneRegistry.All)
+            {
+                var zone = pair.Value;
+                if (zone == null) continue;
+                if (HorizontalDistance(pos, zone.transform.position) < keep) return true;
+            }
+            return false;
+        }
+
+        private bool IsTooCloseToExistingCell(Vector3 pos, float radius)
+        {
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                float minSeparation = (radius + _cells[i].Radius) * 0.85f;
+                if (HorizontalDistance(pos, _cells[i].WorldPosition) < minSeparation) return true;
+            }
+            return false;
+        }
+
+        private void ApplySettlementAvoidance(ref StormCell cell, float dt)
+        {
+            foreach (var pair in MarketZoneRegistry.All)
+            {
+                var zone = pair.Value;
+                if (zone == null) continue;
+
+                Vector3 delta = cell.WorldPosition - zone.transform.position;
+                delta.y = 0f;
+                float dist = delta.magnitude;
+                float keep = SettlementClearance + cell.Radius * 1.15f;
+                if (dist >= keep) continue;
+
+                Vector3 away = dist > 0.01f
+                    ? delta / dist
+                    : new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+                float push = Mathf.Min(keep - dist, SettlementAvoidanceSpeed * dt);
+                cell.WorldPosition += away * push;
+            }
+        }
+
+        private static float HorizontalDistance(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        // ═══════════════════════════════════════════
+        // Turbulence
+        // ═══════════════════════════════════════════
+
+        /// <summary>
+        /// Тряска внутри штормового столба: 0 снаружи, до 1 в плотном ядре.
+        /// Вызывается ShipController только для корабля игрока.
+        /// </summary>
+        public float SampleTurbulence01(Vector3 worldPos)
+        {
+            if (!AffectPlayerShips || _cells.Count == 0) return 0f;
+
+            float bottom = RuntimeCellBottomY;
+            float top = RuntimeCellTopY;
+            if (worldPos.y < bottom || worldPos.y > top) return 0f;
+
+            float height01 = Mathf.Clamp01((worldPos.y - bottom) / Mathf.Max(top - bottom, 1f));
+            float vertical = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(height01 / 0.14f))
+                             * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((height01 - 0.72f) / 0.28f)));
+
+            float result = 0f;
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                var cell = _cells[i];
+                if (cell.Intensity <= 0.01f) continue;
+
+                float r = Mathf.Max(cell.Radius, 1f) * Mathf.Max(0.5f, TurbulenceRadiusScale);
+                float d = HorizontalDistance(worldPos, cell.WorldPosition);
+                float horizontal = 1f - Mathf.SmoothStep(r * 0.35f, r * 1.15f, d);
+                if (horizontal <= 0.001f) continue;
+
+                float gust = 0.75f + 0.25f * Mathf.PerlinNoise(
+                    Time.time * 0.85f,
+                    (cell.WorldPosition.x + cell.WorldPosition.z) * 0.0007f + cell.Seed);
+
+                float severity = horizontal * vertical * cell.Intensity * gust;
+                if (severity > result) result = severity;
+            }
+
+            return Mathf.Clamp01(result);
+        }
+
+        // ═══════════════════════════════════════════
+        // Public API
+        // ═══════════════════════════════════════════
+
+        public void AddCell(Vector3 worldPos, float radius, float intensity)
+        {
+            if (_cells.Count >= MaxCells)
+            {
+                Debug.LogWarning("[StormCellDirector] Max cells reached, removing oldest.");
+                _cells.RemoveAt(0);
+            }
+            var cell = new StormCell
+            {
+                WorldPosition = worldPos,
+                Radius = Mathf.Max(radius, 100f),
+                TargetIntensity = Mathf.Clamp01(intensity),
+                Intensity = 0f,
+                TimeSinceLightning = 0f,
+                NextLightningTime = Random.Range(LightningIntervalMin, LightningIntervalMax),
+                Age = 0f,
+                Lifetime = Random.Range(CellLifetimeMin, CellLifetimeMax),
+                Seed = Random.Range(0f, 1000f)
+            };
+            _cells.Add(cell);
+            if (_logDebug)
+                Debug.Log($"[StormCellDirector] Cell added at {worldPos} r={radius} intensity={intensity:F2}. Total={_cells.Count}");
+        }
+
+        /// <summary>
+        /// T-FO07F: сдвиг штормовых ячеек вместе с миром при controlled rebase.
+        /// Возвращает число сдвинутых ячеек.
+        /// </summary>
+        public int ApplyRebaseTranslation(Vector3 translation)
+        {
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                var cell = _cells[i];
+                cell.WorldPosition += translation;
+                _cells[i] = cell;
+            }
+            _flashPosition += translation;
+            if (_cells.Count > 0) PushStormCellsToShader();
+            return _cells.Count;
+        }
+
+        public void RemoveCell(int index)
+        {
+            if (index < 0 || index >= _cells.Count) return;
+            _cells.RemoveAt(index);
+        }
+
+        public IReadOnlyList<StormCell> GetCells() => _cells;
+
+        public float GetAverageIntensity()
+        {
+            if (_cells.Count == 0) return 0f;
+            float sum = 0f;
+            for (int i = 0; i < _cells.Count; i++) sum += _cells[i].Intensity;
+            return sum / _cells.Count;
+        }
+
+        [ContextMenu("Force Regenerate Storm")]
+        public void ForceRegenerateStorm()
+        {
+            PushStormCellsToShader();
+            if (Application.isPlaying && _cells.Count == 0 && AutoSpawn)
+                StartCoroutine(InitialSpawnRoutine());
+            if (_logDebug)
+                Debug.Log($"[StormCellDirector] 🔄 Force regenerate: {_cells.Count} cells.");
+        }
+
+        public int RespawnStormCells()
+        {
+            _cells.Clear();
+            int target = Mathf.Clamp(InitialCells, 0, MaxCells);
+            int spawned = 0;
+            for (int i = 0; i < target; i++)
+                if (TrySpawnCell()) spawned++;
+            PushStormCellsToShader();
+            return spawned;
+        }
+
+        // ═══════════════════════════════════════════
+        // Shader push
+        // ═══════════════════════════════════════════
+
+        private void PushStormCellsToShader()
+        {
+            int count = Mathf.Min(_cells.Count, MaxStormCellsInShader);
+            float bottom = RuntimeCellBottomY;
+            float top = RuntimeCellTopY;
+
+            for (int i = 0; i < 8; i++)
+            {
+                if (i < count)
+                {
+                    var c = _cells[i];
+                    _stormPosCache[i]    = new Vector4(c.WorldPosition.x, c.WorldPosition.y, c.WorldPosition.z, c.Intensity);
+                    _stormParamsCache[i] = new Vector4(c.Radius, bottom, top, 0f);
+                }
+                else
+                {
+                    _stormPosCache[i]    = Vector4.zero;
+                    _stormParamsCache[i] = Vector4.zero;
+                }
+            }
+
+            Shader.SetGlobalVectorArray(StormCellPosId, _stormPosCache);
+            Shader.SetGlobalVectorArray(StormCellParamsId, _stormParamsCache);
+            Shader.SetGlobalInt(StormCellCountId, count);
+
+            Shader.SetGlobalFloat(StormDensityMultId, StormDensityMultiplier);
+            Shader.SetGlobalVector(StormColorDarkId, StormColorDark);
+            Shader.SetGlobalVector(StormColorLightId, StormColorLight);
+            Shader.SetGlobalFloat(StormEdgeSoftnessId, StormEdgeSoftness);
+            Shader.SetGlobalFloat(StormVerticalPeakId, StormVerticalPeak);
+            Shader.SetGlobalFloat(StormNoiseScaleId, StormNoiseScale);
+            Shader.SetGlobalFloat(StormNoiseStrengthId, StormNoiseStrength);
+            Shader.SetGlobalInt(StormNoiseOctavesId, StormNoiseOctaves);
+            Shader.SetGlobalFloat(StormNoiseSpeedId, StormNoiseSpeed);
+            Shader.SetGlobalFloat(StormClusterContrastId, StormClusterContrast);
+            Shader.SetGlobalFloat(StormVerticalNoiseStrId, StormVerticalNoiseStr);
+            Shader.SetGlobalFloat(StormVerticalWarpId, StormVerticalWarp);
+            Shader.SetGlobalFloat(StormAnvilId, StormAnvil);
+            Shader.SetGlobalFloat(StormTwistId, StormTwist);
+            Shader.SetGlobalFloat(StormBaseDarknessId, StormBaseDarkness);
+
+            if (_flashStrength <= 0f)
+                Shader.SetGlobalVector(StormFlashPosId, Vector4.zero);
+            Shader.SetGlobalFloat(StormFlashRadiusId, FlashRadius);
+            Shader.SetGlobalVector(StormFlashColorId, FlashColor);
+
+            if (_logDebug && Time.time > _nextPushLogTime)
+            {
+                _nextPushLogTime = Time.time + 1.0f;
+                Debug.Log($"[StormCellDirector] Shader push: cells={count} densMult={StormDensityMultiplier} anvil={StormAnvil} twist={StormTwist}");
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // Helpers
+        // ═══════════════════════════════════════════
+
+        private bool TryGetFocusPosition(out Vector3 position)
+        {
+            // Кэш на 2 секунды: UpdateCells спрашивает фокус каждый кадр, а
+            // FindGameObjectWithTag по всей сцене на сервере — лишняя работа.
+            if (Time.time >= _focusRefreshAt || _focusTransform == null)
+            {
+                _focusRefreshAt = Time.time + 2f;
+                _focusTransform = null;
+
+                var player = GameObject.FindGameObjectWithTag("Player");
+                if (player != null)
+                    _focusTransform = player.transform;
+                else
+                {
+                    var camera = Camera.main;
+                    if (camera != null) _focusTransform = camera.transform;
+                }
+            }
+
+            if (_focusTransform != null)
+            {
+                position = _focusTransform.position;
+                return true;
+            }
+            position = Vector3.zero;
+            return false;
+        }
+
+        // ═══════════════════════════════════════════
+        // Debug markers
         // ═══════════════════════════════════════════
 
         private void SyncDebugMarkers()
@@ -278,53 +747,32 @@ namespace ProjectC.World.Clouds
             _debugMarkers.Clear();
         }
 
-        // ═══════════════════════════════════════════
-        // Public API
-        // ═══════════════════════════════════════════
-
-        public void AddCell(Vector3 worldPos, float radius, float intensity)
+        private void DrawDebugColumns()
         {
-            if (_cells.Count >= MaxCells)
-            {
-                Debug.LogWarning("[StormCellDirector] Max cells reached, removing oldest.");
-                _cells.RemoveAt(0);
-            }
-            var cell = new StormCell
-            {
-                WorldPosition = worldPos,
-                Radius = radius,
-                Intensity = Mathf.Clamp01(intensity),
-                TimeSinceLightning = 0f,
-                NextLightningTime = Random.Range(LightningIntervalMin, LightningIntervalMax)
-            };
-            _cells.Add(cell);
-            if (_logDebug)
-                Debug.Log($"[StormCellDirector] Cell added at {worldPos} r={radius} intensity={intensity:F2}. Total={_cells.Count}");
-        }
-
-        /// <summary>
-        /// T-FO07F: сдвиг штормовых ячеек вместе с миром при controlled rebase.
-        /// Ячейки — чистые данные в мировых координатах (дрейф от ветра + push
-        /// в шейдер); без сдвига шторма остаются в старых координатах на десятки
-        /// километров, пока ветер их не унесёт. После сдвига сразу re-push в шейдер.
-        /// Возвращает число сдвинутых ячеек.
-        /// </summary>
-        public int ApplyRebaseTranslation(Vector3 translation)
-        {
+            TryGetFocusPosition(out Vector3 playerPos);
             for (int i = 0; i < _cells.Count; i++)
             {
-                var cell = _cells[i];
-                cell.WorldPosition += translation;
-                _cells[i] = cell;
-            }
-            if (_cells.Count > 0) PushStormCellsToShader();
-            return _cells.Count;
-        }
+                var c = _cells[i];
+                float r = c.Radius;
+                Vector3 center = c.WorldPosition;
+                Vector3 bot = new Vector3(center.x, RuntimeCellBottomY, center.z);
+                Vector3 top = new Vector3(center.x, RuntimeCellTopY, center.z);
 
-        public void RemoveCell(int index)
-        {
-            if (index < 0 || index >= _cells.Count) return;
-            _cells.RemoveAt(index);
+                for (float y = RuntimeCellBottomY; y <= RuntimeCellTopY; y += 500f)
+                    DrawDebugRing(new Vector3(center.x, y, center.z), r, Color.magenta);
+
+                for (int seg = 0; seg < 8; seg++)
+                {
+                    float a = seg * Mathf.PI * 2f / 8f;
+                    float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r;
+                    Debug.DrawLine(bot + new Vector3(x, 0, z), top + new Vector3(x, 0, z), Color.magenta, 0f, false);
+                }
+
+                Vector3 mid = new Vector3(center.x, (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f, center.z);
+                Debug.DrawLine(mid + Vector3.left * 300f, mid + Vector3.right * 300f, Color.yellow, 0f, false);
+                Debug.DrawLine(mid + Vector3.forward * 300f, mid + Vector3.back * 300f, Color.yellow, 0f, false);
+                Debug.DrawLine(playerPos, mid, new Color(1f, 0.5f, 0f, 0.8f), 0f, false);
+            }
         }
 
         private static void DrawDebugRing(Vector3 center, float radius, Color color)
@@ -340,85 +788,14 @@ namespace ProjectC.World.Clouds
             }
         }
 
-        public IReadOnlyList<StormCell> GetCells() => _cells;
-
-        public float GetAverageIntensity()
+        private void OnDestroy()
         {
-            if (_cells.Count == 0) return 0f;
-            float sum = 0f;
-            for (int i = 0; i < _cells.Count; i++) sum += _cells[i].Intensity;
-            return sum / _cells.Count;
+            if (Instance == this) Instance = null;
+            ClearDebugMarkers();
         }
 
         // ═══════════════════════════════════════════
-        // Helpers
-        // ═══════════════════════════════════════════
-
-        private static Vector3 GetPlayerPosition()
-        {
-            var player = GameObject.FindGameObjectWithTag("Player");
-            return player != null ? player.transform.position : Vector3.zero;
-        }
-
-        [ContextMenu("Force Regenerate Storm")]
-        public void ForceRegenerateStorm()
-        {
-            PushStormCellsToShader();
-            if (Application.isPlaying && _cells.Count == 0 && SpawnTestCells && TestCellCount > 0)
-                SpawnTestCellsAroundPosition(GetPlayerPosition());
-            if (_logDebug)
-                Debug.Log($"[StormCellDirector] 🔄 Force regenerate: {_cells.Count} cells. " +
-                    $"noiseScale={StormNoiseScale} contrast={StormClusterContrast} strength={StormNoiseStrength}");
-        }
-
-        private void PushStormCellsToShader()
-        {
-            int count = Mathf.Min(_cells.Count, MaxStormCellsInShader);
-
-            for (int i = 0; i < 8; i++)
-            {
-                if (i < count)
-                {
-                    var c = _cells[i];
-                    _stormPosCache[i]    = new Vector4(c.WorldPosition.x, c.WorldPosition.y, c.WorldPosition.z, c.Intensity);
-                    _stormParamsCache[i] = new Vector4(c.Radius, RuntimeCellBottomY, RuntimeCellTopY, 0f);
-                }
-                else
-                {
-                    _stormPosCache[i]    = Vector4.zero;
-                    _stormParamsCache[i] = Vector4.zero;
-                }
-            }
-
-            Shader.SetGlobalVectorArray(StormCellPosId, _stormPosCache);
-            Shader.SetGlobalVectorArray(StormCellParamsId, _stormParamsCache);
-            Shader.SetGlobalInt(StormCellCountId, count);
-
-            Shader.SetGlobalFloat(StormDensityMultId, StormDensityMultiplier);
-            Shader.SetGlobalVector(StormColorDarkId, StormColorDark);
-            Shader.SetGlobalVector(StormColorLightId, StormColorLight);
-            Shader.SetGlobalFloat(StormEdgeSoftnessId, StormEdgeSoftness);
-            Shader.SetGlobalFloat(StormVerticalPeakId, StormVerticalPeak);
-            Shader.SetGlobalFloat(StormNoiseScaleId, StormNoiseScale);
-            Shader.SetGlobalFloat(StormNoiseStrengthId, StormNoiseStrength);
-            Shader.SetGlobalInt(StormNoiseOctavesId, StormNoiseOctaves);
-            Shader.SetGlobalFloat(StormNoiseSpeedId, StormNoiseSpeed);
-            Shader.SetGlobalFloat(StormClusterContrastId, StormClusterContrast);
-            Shader.SetGlobalFloat(StormVerticalNoiseStrId, StormVerticalNoiseStr);
-            Shader.SetGlobalFloat(StormVerticalWarpId, StormVerticalWarp);
-
-            if (_logDebug && Time.time > _nextPushLogTime)
-            {
-                _nextPushLogTime = Time.time + 1.0f;
-                Debug.Log($"[StormCellDirector] Shader push: cells={count} " +
-                    $"densMult={StormDensityMultiplier} noiseScale={StormNoiseScale} " +
-                    $"contrast={StormClusterContrast} octaves={StormNoiseOctaves} " +
-                    $"vNoise={StormVerticalNoiseStr} vWarp={StormVerticalWarp}");
-            }
-        }
-
-        // ═══════════════════════════════════════════
-        // EditorPrefs Save/Load
+        // EditorPrefs Save/Load (форма и цвет)
         // ═══════════════════════════════════════════
 
 #if UNITY_EDITOR
@@ -437,12 +814,12 @@ namespace ProjectC.World.Clouds
             EditorPrefs.SetFloat(PrefsKeyPrefix + "StormClusterContrast", StormClusterContrast);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "StormVerticalNoiseStr", StormVerticalNoiseStr);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "StormVerticalWarp", StormVerticalWarp);
+            EditorPrefs.SetFloat(PrefsKeyPrefix + "StormAnvil", StormAnvil);
+            EditorPrefs.SetFloat(PrefsKeyPrefix + "StormTwist", StormTwist);
+            EditorPrefs.SetFloat(PrefsKeyPrefix + "StormBaseDarkness", StormBaseDarkness);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellRadius", CellRadius);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellBottomY", CellBottomY);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellTopY", CellTopY);
-            EditorPrefs.SetInt(PrefsKeyPrefix + "TestCellCount", TestCellCount);
-            EditorPrefs.SetFloat(PrefsKeyPrefix + "TestSpawnDistance", TestSpawnDistance);
-            EditorPrefs.SetFloat(PrefsKeyPrefix + "TestSpawnDelay", TestSpawnDelay);
 
             var dark = StormColorDark; var light = StormColorLight;
             EditorPrefs.SetFloat(PrefsKeyPrefix + "StormColorDark.r", dark.r);
@@ -468,54 +845,28 @@ namespace ProjectC.World.Clouds
             StormNoiseOctaves     = EditorPrefs.GetInt(PrefsKeyPrefix + "StormNoiseOctaves");
             StormNoiseSpeed       = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormNoiseSpeed");
             StormClusterContrast  = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormClusterContrast");
-            StormVerticalNoiseStr = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormVerticalNoiseStr", 0.5f);
-            StormVerticalWarp     = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormVerticalWarp", 1.5f);
-            CellRadius            = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellRadius");
-            CellBottomY           = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellBottomY");
-            CellTopY              = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellTopY");
-            TestCellCount         = EditorPrefs.GetInt(PrefsKeyPrefix + "TestCellCount");
-            TestSpawnDistance     = EditorPrefs.GetFloat(PrefsKeyPrefix + "TestSpawnDistance");
-            TestSpawnDelay        = EditorPrefs.GetFloat(PrefsKeyPrefix + "TestSpawnDelay");
+            StormVerticalNoiseStr = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormVerticalNoiseStr", StormVerticalNoiseStr);
+            StormVerticalWarp     = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormVerticalWarp", StormVerticalWarp);
+            StormAnvil            = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormAnvil", StormAnvil);
+            StormTwist            = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormTwist", StormTwist);
+            StormBaseDarkness     = EditorPrefs.GetFloat(PrefsKeyPrefix + "StormBaseDarkness", StormBaseDarkness);
+            CellRadius            = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellRadius", CellRadius);
+            CellBottomY           = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellBottomY", CellBottomY);
+            CellTopY              = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellTopY", CellTopY);
 
             StormColorDark = new Color(
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.r", 0.08f),
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.g", 0.06f),
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.b", 0.12f), 1f);
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.r", StormColorDark.r),
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.g", StormColorDark.g),
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.b", StormColorDark.b), 1f);
             StormColorLight = new Color(
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.r", 0.25f),
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.g", 0.22f),
-                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.b", 0.35f), 1f);
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.r", StormColorLight.r),
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.g", StormColorLight.g),
+                EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.b", StormColorLight.b), 1f);
 
             Debug.Log("[StormCellDirector] 📂 Loaded saved defaults.");
             return true;
         }
 #endif
-
-        // ═══════════════════════════════════════════
-        // Test Spawn
-        // ═══════════════════════════════════════════
-
-        private void SpawnTestCellsAroundPosition(Vector3 center)
-        {
-            StormVerticalPeak = Random.Range(0.3f, 0.7f);
-
-            for (int i = 0; i < TestCellCount; i++)
-            {
-                float angle = (360f / TestCellCount) * i + Random.Range(-30f, 30f);
-                float dist = TestSpawnDistance + Random.Range(-300f, 300f);
-                float midY = (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f;
-                Vector3 pos = center + new Vector3(
-                    Mathf.Cos(angle * Mathf.Deg2Rad) * dist,
-                    midY - center.y + Random.Range(-200f, 200f),
-                    Mathf.Sin(angle * Mathf.Deg2Rad) * dist
-                );
-                AddCell(pos, CellRadius, Random.Range(0.5f, 1f));
-            }
-
-            if (_logDebug)
-                Debug.Log($"[StormCellDirector] ⛈ Spawned {TestCellCount} test cells. " +
-                    $"Columns {RuntimeCellBottomY}→{RuntimeCellTopY}m, radius={CellRadius}m, verticalPeak={StormVerticalPeak:F2}.");
-        }
 
 #if UNITY_EDITOR
         // T-PERF13: сотни сфер, колец и Labels рисуем только для выбранного директора.
@@ -550,7 +901,7 @@ namespace ProjectC.World.Clouds
                 Gizmos.DrawLine(mid + Vector3.left * 200f, mid + Vector3.right * 200f);
                 Gizmos.DrawLine(mid + Vector3.forward * 200f, mid + Vector3.back * 200f);
                 UnityEditor.Handles.Label(mid + Vector3.up * 50f,
-                    $"CELL[{i}] R={r:F0} I={c.Intensity:F1} ⚡{c.NextLightningTime - c.TimeSinceLightning:F1}s");
+                    $"CELL[{i}] R={r:F0} I={c.Intensity:F2} ⚡{c.NextLightningTime - c.TimeSinceLightning:F1}s");
             }
         }
 
@@ -574,8 +925,12 @@ namespace ProjectC.World.Clouds
             public Vector3 WorldPosition;
             public float Radius;
             public float Intensity;
+            public float TargetIntensity;
             public float TimeSinceLightning;
             public float NextLightningTime;
+            public float Age;
+            public float Lifetime;
+            public float Seed;
         }
     }
 }

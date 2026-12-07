@@ -12,6 +12,7 @@ using Unity.Profiling;
 using ProjectC.Core;
 using ProjectC.World.FloatingOrigin;
 using ProjectC.World.FloatingOrigin.Network;
+using ProjectC.World.Clouds;
 
 namespace ProjectC.Player
 {
@@ -1860,8 +1861,30 @@ namespace ProjectC.Player
         private void ValidateAndApplyAltitudeEffects(float dt)
         {
             _currentDegradationModifiers = DegradationModifiers.Identity;
-            if (_activeCorridor == null || _rb == null || _rb.isKinematic || IsDocked ||
-                _frozenByNoPilot || _pilots.Count == 0)
+
+            bool canApplyTurbulence = _rb != null && !_rb.isKinematic && !IsDocked &&
+                                      !_frozenByNoPilot && _pilots.Count > 0;
+
+            // T-CLOUD60: штормовые ячейки трясут только корабль игрока.
+            // NPC-корабли (включая автопилот) пока не затрагиваем.
+            float stormSeverity = 0f;
+            if (canApplyTurbulence && !_hasNpcPilot && StormCellDirector.Instance != null)
+            {
+                var storm = StormCellDirector.Instance;
+                if (storm.AffectPlayerShips)
+                {
+                    stormSeverity = storm.SampleTurbulence01(transform.position) * storm.TurbulenceStrength;
+                }
+            }
+
+            if (_activeCorridor == null)
+            {
+                // Шторм работает и вне коридоров высоты.
+                ApplyTurbulence(stormSeverity, dt);
+                return;
+            }
+
+            if (!canApplyTurbulence)
             {
                 _turbulence?.Reset();
                 return;
@@ -1878,15 +1901,13 @@ namespace ProjectC.Player
             _altitudeUpperLimitOverridden = eval.upperLimitOverridden;
             _altitudeSeverity = (byte)Mathf.Clamp(Mathf.RoundToInt(eval.severity01 * 255f), 0, 255);
 
-            if (!eval.lowerUnlimited && _turbulence != null && eval.status == AltitudeStatus.DangerLower)
+            float corridorSeverity = 0f;
+            if (!eval.lowerUnlimited && eval.status == AltitudeStatus.DangerLower)
             {
-                float severity = TurbulenceEffect.CalculateSeverity(currentAlt, eval.effectiveMin, 200f);
-                _turbulence.Update(severity, dt);
+                corridorSeverity = TurbulenceEffect.CalculateSeverity(currentAlt, eval.effectiveMin, 200f);
             }
-            else
-            {
-                _turbulence?.Reset();
-            }
+
+            ApplyTurbulence(Mathf.Max(corridorSeverity, stormSeverity), dt);
 
             if (!eval.upperUnlimited && _degradation != null && eval.status == AltitudeStatus.DangerUpper)
             {
@@ -1895,6 +1916,13 @@ namespace ProjectC.Player
                 _currentDegradationModifiers = _degradation.GetModifiers(severity);
                 _degradation.ApplyExtraDrag(severity);
             }
+        }
+
+        private void ApplyTurbulence(float severity, float dt)
+        {
+            if (_turbulence == null) return;
+            if (severity > 0.001f) _turbulence.Update(severity, dt);
+            else _turbulence.Reset();
         }
 
         public float CurrentSpeed => _rb != null ? _rb.linearVelocity.magnitude : 0f;

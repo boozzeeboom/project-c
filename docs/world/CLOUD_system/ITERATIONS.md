@@ -95,3 +95,25 @@
 **Семантика:** 1200 в сцене — authored-фрейм; рантайм −1300 после авторебейса — норма (мир + игрок уехали на тот же T, дельта ~1300 константа). Рантайм-высоту руками не крутить.
 
 **Детали:** `docs/world/CLOUD_system/3.0/VEIL_FO_EXTRACTION_T-FO09P.md`
+
+## 2026-12-07 (T-CLOUD60: рефакторинг StormDirector)
+
+**Задача:** Шторма в Bootstrap не появлялись, молнии не рисовались, визуал не
+проработан, влияния на игрока не было.
+
+**Коммит:** `T-CLOUD60` — procedure lightning, autonomous storms, settlement
+keep-out, storm turbulence и storm shading.
+
+**Изменения:**
+- `StormCellDirector`: автоспавн 1–3 живых ячеек вокруг игрока (4–9 км),
+  lifetime + fade in/out, дрейф по ветру, despawn, keep-out и расталкивание от
+  `MarketZoneRegistry`, событие `OnLightningStruck`, `SampleTurbulence01`.
+- `StormLightningVfx`: процедурные болты (core + glow + ветки) и point-light
+  вспышка; legacy `LightningBolt.vfx` выключается в `Awake`.
+- `ShipController`: штормовая тряска складывается с коридорной через `max`,
+  только для корабля игрока (`!_hasNpcPilot`); NPC не затрагиваются.
+- `VolumetricClouds.shader`: наковальня, twist, тёмное основание, светлая
+  вершина/края, `stormHeight01` для shading, вспышка `_StormFlash*`.
+- `Resources/Clouds/StormLightning.shader` + runtime-материалы core/glow.
+
+**Детали:** `docs/world/CLOUD_system/3.5/STORM_REFACTOR_T-CLOUD60.md`

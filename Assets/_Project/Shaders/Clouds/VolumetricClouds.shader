@@ -125,6 +125,12 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         float _StormClusterContrast;
         float _StormVerticalNoiseStr;   // vertical noise modulation strength (0–1)
         float _StormVerticalWarp;       // extra Y-axis warp multiplier (0–3)
+        float _StormAnvil;              // 0 = cylinder, 1 = wide anvil cap (T-CLOUD60)
+        float _StormTwist;              // horizontal twist over height, radians (T-CLOUD60)
+        float _StormBaseDarkness;       // 1 = no darkening at the base (T-CLOUD60)
+        float4 _StormFlashPos;          // xyz strike position, w = flash strength
+        float _StormFlashRadius;
+        float4 _StormFlashColor;
 
         float4 _CloudTargetSize;
         float4 _CloudLowResSize;
@@ -419,11 +425,13 @@ Shader "Hidden/ProjectC/VolumetricClouds"
         // produces natural organic clusters WITHOUT repeating grid artifacts.
         // No pre-baked texture involved → no frac(), no periodic hash, no tiling.
         // ---------------------------------------------------------------------------
-        float StormDensity(float3 worldPos, out float3 stormColor)
+        float StormDensity(float3 worldPos, out float3 stormColor, out float stormHeight01)
         {
             float totalDensity = 0;
             float3 blendedColor = 0;
             float colorWeight = 0;
+            float heightWeight = 0;
+            stormHeight01 = 0.5;
 
             float3 noiseWind = _WindOffset.xyz * _StormNoiseSpeed;
             float3 authoredPos = worldPos - _CloudRebaseOffset.xyz;
@@ -442,9 +450,11 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float hRange = max(topY - bottomY, 1.0);
                 float h01 = saturate((worldPos.y - bottomY) / hRange);
 
-                // ── 1. Distance envelope — softer clip to reduce visible shell ──
+                // ── 1. Distance envelope — anvil flare widens the top (T-CLOUD60) ──
+                float sideFlare = 1.0 + _StormAnvil * h01 * h01 * 1.1;
+                float radiusAtH = radius * sideFlare;
                 float distXZ = length(worldPos.xz - cellPos.xz);
-                float envelope = 1.0 - smoothstep(radius * 0.6, radius * 1.6, distXZ);
+                float envelope = 1.0 - smoothstep(radiusAtH * 0.55, radiusAtH * 1.5, distXZ);
                 if (envelope < 0.001) continue;
 
                 // ── 2. Vertical profile — soft edges + noise-modulated anvil ──
@@ -486,8 +496,17 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float3 warpOff = StormWarp3D(authoredPos + noiseWind, warpScale, warpStrength);
                 // Extra vertical warp to break horizontal bands (0=off, 3=max)
                 warpOff.y *= _StormVerticalWarp;
-                float3 clusterPos = authoredPos + warpOff + noiseWind;
-                clusterPos += seedOff * 0.1;
+
+                // T-CLOUD60: twist the mass around the cell axis by height.
+                float twist = _StormTwist * (h01 - 0.35);
+                float twistCos = cos(twist);
+                float twistSin = sin(twist);
+                float3 rel = authoredPos + seedOff * 0.1 - cellPos;
+                float3 relTwisted = float3(
+                    rel.x * twistCos - rel.z * twistSin,
+                    rel.y,
+                    rel.x * twistSin + rel.z * twistCos);
+                float3 clusterPos = cellPos + relTwisted + warpOff + noiseWind;
 
                 // ── 4. Procedural abs(Perlin) FBM — THE organic shape ──
                 float bigClusters = StormBillowFbm(clusterPos, clusterScale, 1000u + (uint)(i * 211));
@@ -495,7 +514,14 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float contrast = _StormClusterContrast;
                 float shape = smoothstep(0.25 - contrast * 0.8,
                                          0.25 + contrast * 0.8, bigClusters);
-                if (shape < 0.01) continue;
+
+                // Wide, ragged anvil cap near the top (T-CLOUD60).
+                float anvilBand = smoothstep(0.68, 0.84, h01) * (1.0 - smoothstep(0.9, 1.0, h01));
+                float anvil = anvilBand * _StormAnvil * (0.35 + 0.65 * bigClusters);
+                // vProfile fades toward the top; lift the anvil band so the cap is visible.
+                float vProfileAnvil = saturate(vProfile + anvil * vEdgeBot * saturate(vMod) * 0.9);
+                float cellShape = saturate(shape + anvil);
+                if (cellShape < 0.01) continue;
 
                 // ── 5. Fine cauliflower ──
                 float fineScale = clusterScale * 0.22;
@@ -504,20 +530,28 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                 float inner = 0.55 + 0.45 * smoothstep(0.25, 0.75, fine);
 
                 // ── Combine (NO vEnvelope — vProfile handles full vertical shape) ──
-                float cellDensity = shape * inner * envelope * vProfile
+                float cellDensity = cellShape * inner * envelope * vProfileAnvil
                                   * intensity * _StormDensityMult;
 
                 if (cellDensity > 0.002)
                 {
                     totalDensity += cellDensity;
-                    float3 cellColor = lerp(_StormColorLight.rgb, _StormColorDark.rgb,
-                        saturate(cellDensity * 2.0));
+
+                    // T-CLOUD60: lit tops, dark heavy base, lighter thin edges.
+                    float topLit = smoothstep(0.35, 0.95, h01);
+                    float rim = 1.0 - saturate(cellDensity * 1.4);
+                    float3 cellColor = lerp(_StormColorDark.rgb, _StormColorLight.rgb,
+                        saturate(topLit * 0.9 + rim * 0.25));
+                    cellColor *= lerp(_StormBaseDarkness, 1.0, smoothstep(0.0, 0.55, h01));
+
                     blendedColor += cellColor * cellDensity;
                     colorWeight += cellDensity;
+                    heightWeight += h01 * cellDensity;
                 }
             }
 
             stormColor = colorWeight > 0.001 ? blendedColor / colorWeight : _StormColorDark.rgb;
+            stormHeight01 = colorWeight > 0.001 ? heightWeight / colorWeight : 0.5;
             return totalDensity;
         }
 
@@ -590,13 +624,13 @@ Shader "Hidden/ProjectC/VolumetricClouds"
 
             // Phase 2.4: Storm cell density injection (uses ORIGINAL position — no displacement)
             float3 stormColor;
-            float stormD = StormDensity(stormPos, stormColor);
+            float stormHeight01;
+            float stormD = StormDensity(stormPos, stormColor, stormHeight01);
             if (stormD > 0.001)
             {
                 totalDensity += stormD;
                 float stormWeight = stormD / max(totalDensity, 0.001);
-                float stormHeight = saturate((stormPos.y - _CloudBottomY) / max(_CloudTopY - _CloudBottomY, 1e-4));
-                layerStyle = lerp(layerStyle, float4(stormColor, stormHeight), stormWeight);
+                layerStyle = lerp(layerStyle, float4(stormColor, stormHeight01), stormWeight);
             }
 
             return totalDensity;
@@ -800,6 +834,16 @@ Shader "Hidden/ProjectC/VolumetricClouds"
                             float crease = CloudCreaseV4(density, layerStyle.a);
                             float3 lightingV4 = (albedo * sunTint * beer * powder * crease * shadowFactor + ambient + rim) * _CloudColorIntensity;
                             lighting = lerp(lighting, lightingV4, _CloudLightingV4Strength);
+                        }
+
+                        // T-CLOUD60: lightning flash lights the storm from inside.
+                        if (_StormFlashPos.w > 0.001)
+                        {
+                            float3 flashDelta = samplePos - _StormFlashPos.xyz;
+                            float flashDist2 = dot(flashDelta, flashDelta);
+                            float flashRadius2 = max(_StormFlashRadius * _StormFlashRadius, 1.0);
+                            float flashAtten = 1.0 / (1.0 + flashDist2 / flashRadius2);
+                            lighting += _StormFlashColor.rgb * (_StormFlashPos.w * flashAtten * 6.0);
                         }
 
                         // T-CLOUD55: мягкий rolloff держит яркость ниже клиппинга,

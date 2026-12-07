@@ -36,32 +36,17 @@ namespace ProjectC.World.Clouds
             GUI.backgroundColor = Color.white;
 
             GUI.backgroundColor = new Color(0.5f, 0.9f, 0.5f);
-            if (GUILayout.Button("⛈ Respawn Test Cells", GUILayout.Height(28)))
+            if (GUILayout.Button("⛈ Respawn Storms", GUILayout.Height(28)))
             {
                 if (Application.isPlaying)
                 {
-                    var cells = director.GetCells();
-                    int count = cells.Count;
-                    for (int i = count - 1; i >= 0; i--)
-                        director.RemoveCell(i);
-
-                    var method = typeof(StormCellDirector).GetMethod(
-                        "SpawnTestCellsAroundPosition",
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                    var playerPos = typeof(StormCellDirector).GetMethod(
-                        "GetPlayerPosition",
-                        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-                    if (method != null && playerPos != null)
-                    {
-                        Vector3 pos = (Vector3)playerPos.Invoke(null, null);
-                        method.Invoke(director, new object[] { pos });
-                        director.ForceRegenerateStorm();
-                    }
+                    int spawned = director.RespawnStormCells();
+                    Debug.Log($"[StormCellDirector] Respawned {spawned} storm cells.");
                 }
                 else
                 {
                     EditorUtility.DisplayDialog("Not in Play Mode",
-                        "Respawn Test Cells works only in Play Mode.", "OK");
+                        "Respawn Storms works only in Play Mode.", "OK");
                 }
             }
             GUI.backgroundColor = Color.white;
@@ -116,11 +101,14 @@ namespace ProjectC.World.Clouds
                 "3. Stop Play Mode → defaults persist in EditorPrefs\n" +
                 "4. Next Play Mode: values auto-restored\n" +
                 "5. (Optional) 'Apply to Scene' — writes to scene file\n\n" +
+                "Spawning: AutoSpawn keeps up to MaxCells alive around the player,\n" +
+                "outside SettlementClearance from market zones.\n\n" +
                 "Form tips:\n" +
                 "• Octaves=1: most organic, less layering\n" +
                 "• NoiseScale 200–600: tighter clusters\n" +
                 "• Contrast 0.15–0.3: softer edges\n" +
-                "• VerticalPeak randomizes on each Respawn",
+                "• Anvil 0.3–0.6: широкая вершина грозового облака\n" +
+                "• Twist 0.5–1.2: заворот массы по высоте",
                 MessageType.Info);
 
             // Auto-regenerate on inspector change during play mode

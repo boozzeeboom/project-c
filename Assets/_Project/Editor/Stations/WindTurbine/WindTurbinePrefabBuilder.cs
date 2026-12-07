@@ -144,6 +144,9 @@ namespace ProjectC.EditorTools.Stations
                 SetFloat(ceramic, "_Smoothness", 0.30f);
                 EditorUtility.SetDirty(ceramic);
             }
+
+            CreateLightningMaterial("M_WIND_Lightning_Core", new Color(4.0f, 5.2f, 8.0f, 1f), 1.2f, problems);
+            CreateLightningMaterial("M_WIND_Lightning_Glow", new Color(0.45f, 0.75f, 2.0f, 1f), 0.9f, problems);
         }
 
         private static void CreateSteelVariant(string assetName, string basePath, Color steelColor,
@@ -174,6 +177,29 @@ namespace ProjectC.EditorTools.Stations
 
             var material = new Material(baseMaterial) { name = assetName };
             AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static Material CreateLightningMaterial(string assetName, Color tint, float intensity,
+            List<string> problems)
+        {
+            string path = MaterialDir + "/" + assetName + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("ProjectC/StormLightning");
+                if (shader == null)
+                {
+                    problems.Add("Не найден шейдер ProjectC/StormLightning");
+                    return null;
+                }
+                material = new Material(shader) { name = assetName };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            SetColor(material, "_Tint", tint);
+            SetFloat(material, "_Intensity", intensity);
+            SetFloat(material, "_Softness", 0.35f);
+            EditorUtility.SetDirty(material);
             return material;
         }
 
@@ -383,6 +409,12 @@ namespace ProjectC.EditorTools.Stations
                     sources.rotor, sources.generator, sources.electrical,
                     sources.gear, sources.groan, sources.relay);
 
+                var lightning = root.AddComponent<WindTurbineLightningVfx>();
+                lightning.Bind(
+                    AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/M_WIND_Lightning_Core.mat"),
+                    AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/M_WIND_Lightning_Glow.mat"));
+                lightning.ApplyDefaultAnchors();
+
                 AddStaticColliders(root);
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -532,6 +564,10 @@ namespace ProjectC.EditorTools.Stations
                 if (!audio.HasAllClips) problems.Add("Не все звуковые клипы назначены");
                 if (!audio.HasAllSources) problems.Add("Не все AudioSource назначены");
             }
+
+            var lightning = prefab.GetComponent<WindTurbineLightningVfx>();
+            if (lightning == null) problems.Add("Нет WindTurbineLightningVfx");
+            else if (lightning.AnchorCount == 0) problems.Add("У VFX разрядов нет точек");
 
             var boxColliders = prefab.GetComponents<BoxCollider>();
             if (boxColliders.Length < 10) problems.Add("Коллайдеров меньше 10, сейчас " + boxColliders.Length);

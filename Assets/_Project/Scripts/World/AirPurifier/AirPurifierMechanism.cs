@@ -81,6 +81,9 @@ namespace ProjectC.World.AirPurifier
         /// <summary>Индекс заслонки, только что дошедшей до закрытого положения.</summary>
         public event Action<int> DamperClosed;
 
+        /// <summary>Включение/выключение механизма (поток VFX и звук могут слушать).</summary>
+        public event Action<bool> RunningChanged;
+
         public int RotorCount => _rotors.Count;
         public int DamperCount => _dampers.Count;
         public IReadOnlyList<RotorUnit> Rotors => _rotors;
@@ -89,7 +92,12 @@ namespace ProjectC.World.AirPurifier
         public bool Running
         {
             get => _running;
-            set => _running = value;
+            set
+            {
+                if (_running == value) return;
+                _running = value;
+                RunningChanged?.Invoke(value);
+            }
         }
 
         public float SpeedMultiplier

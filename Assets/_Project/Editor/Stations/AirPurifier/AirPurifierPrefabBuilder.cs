@@ -2,9 +2,10 @@
 // Меню: ProjectC/Stations/Air Purifier/...
 //  1. Импортирует FBX (1:1, без анимации/камер/света), создаёт процедурные
 //     варианты M_PC_Steel (зелёный/синий), собирает префаб с отдельными
-//     роторами и заслонками, вешает механику и ближний звук.
+//     роторами и заслонками, вешает механику, ближний звук и лёгкий VFX
+//     потока (зелёный газ снизу -> чистый воздух над выхлопными стояками).
 //  2. Пересобирает варианты материалов.
-//  3. Проверяет собранный префаб (материалы, пивоты, клипы, коллайдеры).
+//  3. Проверяет собранный префаб (материалы, пивоты, клипы, коллайдеры, VFX).
 
 #if UNITY_EDITOR
 using System;
@@ -24,6 +25,20 @@ namespace ProjectC.EditorTools.Stations
         private const string PrefabPath = PrefabDir + "/Purifier_AirMega_01.prefab";
         private const string MaterialDir = "Assets/_Project/Materials/AirPurifier";
         private const string MixerPath = "Assets/_Project/Resources/Audio/ProjectMixer.mixer";
+
+        private const string VfxShaderPath = "Assets/_Project/Shaders/Stations/AirPurifier/AirPurifierPuff.shader";
+        private const string VfxShaderName = "ProjectC/VFX/AirPurifierPuff";
+        private const string VfxTextureDir = "Assets/_Project/Textures/VFX/AirPurifier";
+        private const string VfxTexturePath = VfxTextureDir + "/T_AIRP_PuffSoft.png";
+        private const string VfxMaterialName = "M_AIRP_VFX_AirPuff";
+
+        // Устья трёх выхлопных стояков (Blender Z=15.8 => Unity Y, Blender +Y => Unity -Z).
+        private static readonly Vector3[] StackMouths =
+        {
+            new Vector3(-4.55f, 16.35f, -2.10f),
+            new Vector3(0f, 16.35f, -2.10f),
+            new Vector3(4.55f, 16.35f, -2.10f),
+        };
 
         private const string BaseSteel = "Assets/_Project/Materials/Steel/M_PC_Steel_v2.mat";
         private const string BaseSteelDark = "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Dark.mat";
@@ -58,6 +73,8 @@ namespace ProjectC.EditorTools.Stations
 
             var problems = new List<string>();
             CreateMaterialVariants(problems);
+            EnsureVfxTexture(problems);
+            CreateVfxMaterial(problems);
             ConfigureAudioImports(problems);
             ConfigureModelImporter(problems);
 
@@ -83,6 +100,8 @@ namespace ProjectC.EditorTools.Stations
         {
             var problems = new List<string>();
             CreateMaterialVariants(problems);
+            EnsureVfxTexture(problems);
+            CreateVfxMaterial(problems);
             AssetDatabase.SaveAssets();
             foreach (string problem in problems)
                 Debug.LogWarning("[AirPurifier] " + problem);
@@ -303,10 +322,17 @@ namespace ProjectC.EditorTools.Stations
                            audioSources.intake, audioSources.filter, audioSources.turbine,
                            audioSources.damper, audioSources.vent);
 
+                var vfxMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    MaterialDir + "/" + VfxMaterialName + ".mat");
+                if (vfxMaterial == null)
+                    problems.Add("Не найден материал VFX: " + VfxMaterialName);
+                else
+                    BuildVfx(root, mechanism, vfxMaterial);
+
                 AddBox(root, "Collider_Body", new Vector3(0f, 5.6f, 0f), new Vector3(13.4f, 11.2f, 10.0f));
                 AddBox(root, "Collider_TopDeck", new Vector3(0f, 9.9f, 0f), new Vector3(15.2f, 1.4f, 12.0f));
                 AddBox(root, "Collider_Turbines", new Vector3(0f, 12.4f, 0.6f), new Vector3(14.0f, 5.6f, 5.0f));
-                AddBox(root, "Collider_Catwalk", new Vector3(0f, 4.3f, -5.9f), new Vector3(15.2f, 0.4f, 1.3f));
+                AddBox(root, "Collider_Catwalk", new Vector3(0f, 4.3f, 5.9f), new Vector3(15.2f, 0.4f, 1.3f));
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
@@ -452,8 +478,8 @@ namespace ProjectC.EditorTools.Stations
                 CreateSource(audioRoot.transform, "Loop_Intake", new Vector3(0f, 1.6f, 0f), true, 4f, 46f, sfx),
                 CreateSource(audioRoot.transform, "Loop_Filters", new Vector3(0f, 6.2f, 0f), true, 3f, 40f, sfx),
                 CreateSource(audioRoot.transform, "Loop_Turbines", new Vector3(0f, 12.4f, 0.6f), true, 5f, 58f, sfx),
-                CreateSource(audioRoot.transform, "OneShot_Damper", new Vector3(0f, 2.3f, -5.6f), false, 2f, 32f, sfx),
-                CreateSource(audioRoot.transform, "OneShot_Vent", new Vector3(0f, 15.6f, 2.0f), false, 4f, 48f, sfx));
+                CreateSource(audioRoot.transform, "OneShot_Damper", new Vector3(0f, 2.3f, 5.6f), false, 2f, 32f, sfx),
+                CreateSource(audioRoot.transform, "OneShot_Vent", new Vector3(0f, 15.9f, -2.1f), false, 4f, 48f, sfx));
         }
 
         private static AudioSource CreateSource(Transform parent, string name, Vector3 localPosition, bool loop,
@@ -558,6 +584,40 @@ namespace ProjectC.EditorTools.Stations
             var boxColliders = prefab.GetComponents<BoxCollider>();
             if (boxColliders.Length < 3) problems.Add("Коллайдеров меньше 3");
 
+            var flowVfx = prefab.GetComponent<AirPurifierFlowVfx>();
+            if (flowVfx == null)
+            {
+                problems.Add("Нет AirPurifierFlowVfx");
+            }
+            else if (!flowVfx.HasAllSystems)
+            {
+                problems.Add("VFX: назначено систем " + flowVfx.SystemCount + "/4");
+            }
+
+            var particleSystems = prefab.GetComponentsInChildren<ParticleSystem>(true);
+            int particleBudget = 0;
+            foreach (var system in particleSystems)
+            {
+                particleBudget += system.main.maxParticles;
+                var systemRenderer = system.GetComponent<ParticleSystemRenderer>();
+                if (systemRenderer == null || systemRenderer.sharedMaterial == null)
+                {
+                    problems.Add(system.name + ": нет материала частиц");
+                    continue;
+                }
+
+                Material particleMaterial = systemRenderer.sharedMaterial;
+                if (!particleMaterial.name.StartsWith("M_AIRP_", StringComparison.Ordinal))
+                    problems.Add(system.name + ": материал вне палитры " + particleMaterial.name);
+
+                Debug.Log($"[AirPurifier] VFX {system.name}: local={system.transform.localPosition}, " +
+                          $"max={system.main.maxParticles}, material={particleMaterial.name}");
+            }
+
+            if (particleSystems.Length != 4)
+                problems.Add("VFX-систем должно быть 4, сейчас " + particleSystems.Length);
+            Debug.Log($"[AirPurifier] VFX: {particleSystems.Length} систем, бюджет {particleBudget} частиц.");
+
             var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
             int tris = 0;
             foreach (var renderer in renderers)
@@ -583,6 +643,279 @@ namespace ProjectC.EditorTools.Stations
                 Debug.Log($"[AirPurifier] Границы модели: {ComputeBounds(model.gameObject)}");
             Debug.Log($"[AirPurifier] Проверка: {renderers.Length} рендереров, ~{tris} трис, " +
                       $"коллайдеров {boxColliders.Length}.");
+        }
+
+        // ============================================================
+        // VFX: зелёный газ на всасывании и чистый воздух на выхлопе
+        // ============================================================
+
+        private static void EnsureVfxTexture(List<string> problems)
+        {
+            EnsureFolder(VfxTextureDir);
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(VfxTexturePath) != null) return;
+
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x + 0.5f) / size * 2f - 1f;
+                    float v = (y + 0.5f) / size * 2f - 1f;
+                    float radius = Mathf.Sqrt(u * u + v * v);
+                    float alpha = Mathf.Clamp01(1f - radius);
+                    alpha = Mathf.Pow(alpha, 1.45f);
+                    float noise = Mathf.PerlinNoise(x * 0.085f + 4.3f, y * 0.085f + 9.1f);
+                    alpha *= Mathf.Lerp(0.55f, 1f, noise);
+                    alpha = Mathf.SmoothStep(0f, 1f, alpha);
+                    pixels[y * size + x] = new Color32(255, 255, 255,
+                        (byte)Mathf.Clamp(Mathf.RoundToInt(alpha * 255f), 0, 255));
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            File.WriteAllBytes(Path.GetFullPath(VfxTexturePath), texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(VfxTexturePath, ImportAssetOptions.ForceUpdate);
+
+            var importer = AssetImporter.GetAtPath(VfxTexturePath) as TextureImporter;
+            if (importer == null)
+            {
+                problems.Add("Не импортировалась текстура VFX: " + VfxTexturePath);
+                return;
+            }
+
+            importer.textureType = TextureImporterType.Default;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = 128;
+            importer.SaveAndReimport();
+        }
+
+        private static void CreateVfxMaterial(List<string> problems)
+        {
+            var shader = ResolveVfxShader(problems);
+            if (shader == null) return;
+
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(VfxTexturePath);
+            if (texture == null)
+            {
+                problems.Add("Нет текстуры VFX: " + VfxTexturePath);
+                return;
+            }
+
+            string path = MaterialDir + "/" + VfxMaterialName + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader) { name = VfxMaterialName };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            material.SetTexture("_MainTex", texture);
+            material.SetColor("_Color", Color.white);
+            material.SetFloat("_Intensity", 1f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+        }
+
+        private static Shader ResolveVfxShader(List<string> problems)
+        {
+            var shader = Shader.Find(VfxShaderName);
+            if (shader == null)
+            {
+                AssetDatabase.ImportAsset(VfxShaderPath, ImportAssetOptions.ForceUpdate);
+                shader = Shader.Find(VfxShaderName);
+            }
+
+            if (shader == null)
+            {
+                shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (shader != null)
+                    Debug.LogWarning("[AirPurifier] " + VfxShaderPath +
+                                     " не найден, VFX на URP Particles/Unlit.");
+            }
+
+            if (shader == null) problems.Add("Не найден шейдер VFX: " + VfxShaderName);
+            return shader;
+        }
+
+        private static void BuildVfx(GameObject root, AirPurifierMechanism mechanism, Material material)
+        {
+            var vfxRoot = new GameObject("VFX");
+            vfxRoot.transform.SetParent(root.transform, false);
+
+            var intake = BuildIntakeVfx(vfxRoot.transform, material);
+            var cleanAir = new ParticleSystem[StackMouths.Length];
+            for (int i = 0; i < StackMouths.Length; i++)
+                cleanAir[i] = BuildStackVfx(vfxRoot.transform, i, material);
+
+            var flow = root.AddComponent<AirPurifierFlowVfx>();
+            flow.Bind(mechanism, intake, cleanAir);
+        }
+
+        /// <summary>
+        /// Зелёный газ рождается на оболочке вокруг приёмного яруса и радиальной
+        /// скоростью втягивается к центру корпуса, т.е. в сетки и заслонки.
+        /// </summary>
+        private static ParticleSystem BuildIntakeVfx(Transform parent, Material material)
+        {
+            var system = CreateVfxSystem(parent, "VFX_IntakeGas", new Vector3(0f, 2.3f, 0f), material);
+
+            var main = system.main;
+            main.duration = 6f;
+            main.loop = true;
+            main.prewarm = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.15f, 1.85f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(1.9f, 3.6f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.42f, 0.86f, 0.30f, 0.32f),
+                new Color(0.64f, 0.94f, 0.26f, 0.20f));
+            main.gravityModifier = 0f;
+            main.maxParticles = 90;
+            main.cullingMode = ParticleSystemCullingMode.Automatic;
+
+            var emission = system.emission;
+            emission.enabled = true;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(32f, 40f);
+
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.BoxShell;
+            shape.scale = new Vector3(22f, 3.2f, 18f);
+            shape.position = Vector3.zero;
+            shape.rotation = Vector3.zero;
+            shape.randomPositionAmount = 0.4f;
+
+            var velocity = system.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.Local;
+            velocity.radial = new ParticleSystem.MinMaxCurve(-5.4f, -3.6f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0.1f, 0.3f);
+
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0.62f));
+
+            var color = system.colorOverLifetime;
+            color.enabled = true;
+            color.color = new ParticleSystem.MinMaxGradient(AlphaGradient(
+                new GradientAlphaKey(0f, 0f),
+                new GradientAlphaKey(0.9f, 0.2f),
+                new GradientAlphaKey(0.55f, 0.7f),
+                new GradientAlphaKey(0f, 1f)));
+
+            var rotation = system.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
+
+            return system;
+        }
+
+        /// <summary>Бледное облако чистого воздуха поднимается из устья стояка.</summary>
+        private static ParticleSystem BuildStackVfx(Transform parent, int index, Material material)
+        {
+            var system = CreateVfxSystem(parent, "VFX_CleanAir_0" + (index + 1),
+                                         StackMouths[index], material);
+
+            var main = system.main;
+            main.duration = 6f;
+            main.loop = true;
+            main.prewarm = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.8f, 4.0f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.0f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.1f, 2.1f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(0.76f, 0.95f, 1f, 0.24f),
+                new Color(0.9f, 1f, 1f, 0.15f));
+            main.gravityModifier = 0f;
+            main.maxParticles = 28;
+            main.cullingMode = ParticleSystemCullingMode.Automatic;
+
+            var emission = system.emission;
+            emission.enabled = true;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(4.5f, 6.5f);
+
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 10f;
+            shape.radius = 0.85f;
+            shape.radiusThickness = 0.35f;
+            shape.rotation = new Vector3(-90f, 0f, 0f); // конус Shuriken смотрит в +Z => вверх
+
+            var velocity = system.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.Local;
+            velocity.y = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
+
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 1.9f));
+
+            var color = system.colorOverLifetime;
+            color.enabled = true;
+            color.color = new ParticleSystem.MinMaxGradient(AlphaGradient(
+                new GradientAlphaKey(0f, 0f),
+                new GradientAlphaKey(0.85f, 0.15f),
+                new GradientAlphaKey(0.4f, 0.6f),
+                new GradientAlphaKey(0f, 1f)));
+
+            var rotation = system.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.3f, 0.3f);
+
+            return system;
+        }
+
+        private static ParticleSystem CreateVfxSystem(Transform parent, string name, Vector3 localPosition,
+                                                      Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.alignment = ParticleSystemRenderSpace.View;
+            renderer.sortMode = ParticleSystemSortMode.Distance;
+            return system;
+        }
+
+        private static Gradient AlphaGradient(params GradientAlphaKey[] alphaKeys)
+        {
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                alphaKeys);
+            return gradient;
         }
 
         // ============================================================

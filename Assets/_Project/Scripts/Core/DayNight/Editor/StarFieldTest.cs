@@ -4,8 +4,8 @@ using UnityEditor;
 namespace ProjectC.Core.Editor
 {
     /// <summary>
-    /// Editor-only script to test star field creation in Edit Mode.
-    /// Attach to ConstellationController and click button to initialize stars.
+    /// Editor-only legacy helper. Купол теперь строится в play mode и следует за камерой,
+    /// поэтому кнопка просто пересобирает его через публичный API.
     /// </summary>
     [ExecuteInEditMode]
     public class StarFieldTest : MonoBehaviour
@@ -16,28 +16,9 @@ namespace ProjectC.Core.Editor
             var cc = GetComponent<ProjectC.Core.ConstellationController>();
             if (cc != null)
             {
-                Debug.Log("[StarFieldTest] Initializing star field...");
-                
-                // Destroy existing sky dome if any
-                var existing = transform.Find("SkyDome_Stars");
-                if (existing != null)
-                {
-                    Debug.Log("[StarFieldTest] Destroying existing SkyDome_Stars");
-                    DestroyImmediate(existing.gameObject);
-                }
-                
-                // Call BuildSkyDome manually
-                var method = cc.GetType().GetMethod("BuildSkyDome", 
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                if (method != null)
-                {
-                    method.Invoke(cc, null);
-                    Debug.Log("[StarFieldTest] BuildSkyDome called successfully!");
-                }
-                else
-                {
-                    Debug.LogError("[StarFieldTest] BuildSkyDome method not found!");
-                }
+                Debug.Log("[StarFieldTest] Rebuilding star field...");
+                cc.RebuildSkyDome();
+                Debug.Log("[StarFieldTest] RebuildSkyDome called successfully!");
             }
             else
             {

@@ -13,22 +13,10 @@ MonoBehaviour:
   m_Name: PRIMUM_HLOD
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.PrimumHlodManifest
   format: 1
-  bakeHash: 5253f70a811b4faa418c1df23c05db12bbdc4e39
+  bakeHash: a13afe865cf4ba92b9cc5bad5b24c3f8d707596c
   bakeSettings: small=0.25;weld=0.001;raySpacing=0.75;maxRaysPerDir=250000;visMinTris=20000;rayDirs=41;lampPass=glass_non_occluding;windowsLit=55%;atlas=8x4@512x256ss2;rows=0/8/20/45;mips=6;nightScale=4;format=DXT5
   l1Material: {fileID: 2100000, guid: 21aebf99652118a44bcb77f665ef81b1, type: 2}
   blocks:
-  - name: PRIMUM_BASE_S0_CITY_P1_00H
-    mesh: {fileID: 4300000, guid: fa0abb1ad8b3ad94c801b31308900c9a, type: 2}
-    pivot: {x: 39593.082, y: 2490.6338, z: 39833.812}
-    size: {x: 1466.1953, y: 35.149414, z: 1059.2969}
-    layer: 8
-    sourceRenderers: 6
-    sourceTriangles: 18466
-    smallRemovedTriangles: 0
-    hiddenRemovedTriangles: 0
-    triangles: 18466
-    vertices: 32204
-    hash: f407d0e93e088d8568f72f32ebe0ff515d2ecea3
   - name: PRIMUM_ADMIN_S0_ADM_P1_01H
     mesh: {fileID: 4300000, guid: 424af6f581dbc0b4b8fbb039af785254, type: 2}
     pivot: {x: 39346.055, y: 2523.1133, z: 40021.062}
@@ -293,12 +281,36 @@ MonoBehaviour:
     triangles: 8481
     vertices: 18539
     hash: e41a2c105cb08030d08438322d511be4541fc210
+  - name: HOUSE_SIGNS
+    mesh: {fileID: 4300000, guid: 38f9a9acb9c4a014786a2fa76ce986c4, type: 2}
+    pivot: {x: 39526.777, y: 2502.9792, z: 40000.996}
+    size: {x: 102.42969, y: 2.065918, z: 388.3203}
+    layer: 0
+    sourceRenderers: 534
+    sourceTriangles: 6606
+    smallRemovedTriangles: 6590
+    hiddenRemovedTriangles: 0
+    triangles: 16
+    vertices: 32
+    hash: fbbb95762ab5b97503c488d5c9e94a06657828bd
+  - name: PRIMUM_STW_FILL
+    mesh: {fileID: 4300000, guid: 166cfc214cb3e5a43819269cba690e3f, type: 2}
+    pivot: {x: 39365, y: 2496.9272, z: 39812.5}
+    size: {x: 430, y: 32.06543, z: 965}
+    layer: 8
+    sourceRenderers: 651
+    sourceTriangles: 243152
+    smallRemovedTriangles: 32788
+    hiddenRemovedTriangles: 186594
+    triangles: 23770
+    vertices: 56198
+    hash: 2afe9807ffb1914c62a7458d8441b878ac304328
   impostorValid: 1
   impostorMesh: {fileID: 4300000, guid: 047caaefbf4dfc64799f1d7060d700ba, type: 2}
   impostorMaterial: {fileID: 2100000, guid: 739bfcb7bc3ece446b1132c41b574f5e, type: 2}
-  cityCenter: {x: 39593.082, y: 2509.6155, z: 39833.812}
-  citySize: {x: 1466.1953, y: 73.11279, z: 1059.2969}
-  impostorHash: 2d0fb2088f0d3442611fd3eec11524b7739ec349
+  cityCenter: {x: 39636.625, y: 2513.3228, z: 39827.03}
+  citySize: {x: 973.25, y: 65.69824, z: 994.0625}
+  impostorHash: 43cfc01b3271930d48cefb2bd29719a2844186ec
   l1Distance: 3000
   l2Distance: 12000
   hysteresis: 0.1

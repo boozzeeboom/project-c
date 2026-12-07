@@ -34,16 +34,16 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cutoff: 0.5
-    - _HalfW: 919.13715
+    - _HalfW: 662.336
     - _LightsFogKeep: 0.6
-    - _Metallic: 0.002
+    - _Metallic: 0.01
     - _NightOverride: -1
     - _NightScale: 4
-    - _Smoothness: 0.248
+    - _Smoothness: 0.251
     m_Colors:
     - _Grid: {r: 8, g: 4, b: 0, a: 0}
     - _RowElev: {r: 0, g: 8, b: 20, a: 45}
-    - _RowHalfH: {r: 40.75004, g: 164.95871, b: 354.80188, a: 691.9668}
+    - _RowHalfH: {r: 36.82007, g: 130.59584, b: 266.70697, a: 506.81866}
     - _Tint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -166,6 +166,16 @@ namespace ProjectCMainMenu
             _velocity.x = new ParticleSystem.MinMaxCurve(-vx, vx);
             _velocity.y = new ParticleSystem.MinMaxCurve(-vy, vy);
             _velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
+            // Shuriken requires every curve of the module in the same mode, otherwise it
+            // spams "Particle Velocity curves must all be in the same mode" every frame.
+            _velocity.speedModifier = new ParticleSystem.MinMaxCurve(1f, 1f);
+            _velocity.radial = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalX = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalY = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalOffsetX = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalOffsetY = new ParticleSystem.MinMaxCurve(0f, 0f);
+            _velocity.orbitalOffsetZ = new ParticleSystem.MinMaxCurve(0f, 0f);
         }
 
         /// <summary>The atmosphere camera only sees its own layer, so the dust must live on it.</summary>

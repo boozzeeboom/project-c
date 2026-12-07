@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e61b2dffac08844285676ca8bd21b96, type: 3}
+  m_Name: SnowSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.Snow.SnowSettings
+  enabled: 1
+  autoBootstrap: 1
+  freezePointC: 0
+  fullCoverageSpanC: 10
+  maxCoverage: 0.9
+  accumulationSeconds: 90
+  meltSeconds: 45
+  calendarInfluence: 0.25
+  flatThreshold: 0.88
+  steepThreshold: 0.45
+  edgeSoftness: 0.12
+  driftStrength: 0.7
+  driftScale: 0.08
+  windInfluence: 0.35
+  sparkleStrength: 0.15
+  blendStrength: 0.92
+  maxDistance: 900
+  snowColor: {r: 0.91, g: 0.94, b: 0.98, a: 1}
+  shadowTint: {r: 0.72, g: 0.8, b: 0.93, a: 1}
+  updateHz: 10
+  debugOverrideCoverage: 0
+  debugCoverage: 0

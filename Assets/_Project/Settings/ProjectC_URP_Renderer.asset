@@ -179,11 +179,12 @@ MonoBehaviour:
     probeSamplingDebugTexture: {fileID: 0}
     probeVolumeBlendStatesCS: {fileID: 0}
   m_RendererFeatures:
+  - {fileID: 1082414219551913766}
   - {fileID: -597003445878171204}
   - {fileID: -4923340904266724764}
   - {fileID: -435488297958218500}
   - {fileID: 2492254779164655342}
-  m_RendererFeatureMap: bc59bf6e8704b7f7640a085588c7acbbeefee06184449622
+  m_RendererFeatureMap: 26373970ff81050fbc59bf6e8704b7f7640a085588c7acbbeefee06184449622
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -212,6 +213,21 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 1
   m_TileOnlyMode: 0
+--- !u!114 &1082414219551913766
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ea3c7bdabddd5744bb7e18576d8bc69, type: 3}
+  m_Name: Snow Overlay
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Rendering.SnowOverlayRenderFeature
+  m_Active: 1
+  OverrideMaterial: {fileID: 0}
+  _snowShader: {fileID: 4800000, guid: d44b1272f87b4b54eb23b22895c6bde4, type: 3}
 --- !u!114 &2492254779164655342
 MonoBehaviour:
   m_ObjectHideFlags: 1

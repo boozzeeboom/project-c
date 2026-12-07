@@ -28,11 +28,44 @@ namespace ProjectC.EditorTools.MiningParts
     {
         private const string ModelDir = "Assets/_Project/Art/Models/MiningParts";
         private const string PrefabDir = "Assets/_Project/Prefabs/Mining_parts";
+        private const string GeneratedDir = "Assets/_Project/Generated/MiningParts";
         private const int StructureLayer = 8; // PRIMUM
         private const int DoorLayer = 10;     // PRIMUM_DOORS
 
         private const float ShaftFloorHeight = 4f;
         private const int ShaftDefaultFloors = 3;
+        private const int ShaftMinFloors = 2;
+        private const int ShaftMaxFloors = 6;
+        private const int ShaftVariantCount = ShaftMaxFloors - ShaftMinFloors; // 2F..6F без 3F (он же PM_MINE_SHAFT)
+
+        /// <summary>Имя префаба шахты на N этажей; 3 этажа — исторический PM_MINE_SHAFT.</summary>
+        public static string ShaftPrefabName(int floors)
+        {
+            return floors == ShaftDefaultFloors ? "PM_MINE_SHAFT" : "PM_MINE_SHAFT_" + floors + "F";
+        }
+
+        /// <summary>
+        /// Вернуть имя префаба шахты на N этажей, собрав его при необходимости.
+        /// Нужно генератору сайтов, чтобы не зависеть от ручного запуска сборщика.
+        /// </summary>
+        public static string EnsureShaftVariant(int floors)
+        {
+            floors = Mathf.Clamp(floors, ShaftMinFloors, ShaftMaxFloors);
+            string name = ShaftPrefabName(floors);
+            string path = PrefabDir + "/" + name + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)
+                return name;
+
+            var problems = new List<string>();
+            if (BuildShaftVariant(floors, name, problems))
+            {
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
+
+            Report(problems, "Достроена шахта " + name);
+            return name;
+        }
 
         // ---------------------------------------------------------------- spec
 
@@ -144,6 +177,31 @@ namespace ProjectC.EditorTools.MiningParts
             "Wheel_FL", "Wheel_FR", "Wheel_BL", "Wheel_BR",
         };
 
+        /// <summary>
+        /// Эталонные габариты префаба (renderers, локальное пространство корня).
+        /// Ловят регрессии вида «модель уехала на +9 м» или «ось перевернулась»:
+        /// проверяются и размер, и центр AABB.
+        /// </summary>
+        private static readonly Dictionary<string, Bounds> ExpectedBounds =
+            new Dictionary<string, Bounds>(StringComparer.Ordinal)
+            {
+                { "PM_MINE_HOUSE_CNT_1F",     new Bounds(new Vector3(0f, 1.53f, 0.34f), new Vector3(6.30f, 3.06f, 3.68f)) },
+                { "PM_MINE_TUNNEL_SEGMENT_4M", new Bounds(new Vector3(2f, 1.46f, 0f), new Vector3(4.24f, 2.92f, 4.00f)) },
+                { "PM_MINE_TUNNEL_ENTRANCE",   new Bounds(new Vector3(-0.5f, 2.04f, 0f), new Vector3(2.40f, 4.07f, 5.40f)) },
+                { "PM_MINE_TUNNEL_END",        new Bounds(new Vector3(-0.42f, 1.71f, 0f), new Vector3(1.40f, 3.58f, 4.30f)) },
+                { "PM_MINE_RAIL_STRAIGHT_4M",  new Bounds(new Vector3(2f, 0.15f, 0f), new Vector3(4.24f, 0.29f, 1.90f)) },
+                { "PM_MINE_RAIL_BUMPER",       new Bounds(new Vector3(0.15f, 0.49f, 0f), new Vector3(0.56f, 0.97f, 1.60f)) },
+                { "PM_MINE_CART",              new Bounds(new Vector3(0f, 0.96f, 0f), new Vector3(1.70f, 1.34f, 1.44f)) },
+                { "PM_MINE_SHAFT_SEGMENT_4M",  new Bounds(new Vector3(0f, 2f, -0.01f), new Vector3(3.21f, 4.00f, 3.21f)) },
+                { "PM_MINE_SHAFT_BASE",        new Bounds(new Vector3(0f, -0.18f, 0f), new Vector3(4.40f, 0.85f, 4.40f)) },
+                { "PM_MINE_SHAFT_HEAD",        new Bounds(new Vector3(0f, 1.01f, 0f), new Vector3(3.95f, 2.01f, 3.95f)) },
+                { "PM_MINE_ELEVATOR_LANDING",  new Bounds(new Vector3(0f, 0.80f, 2.39f), new Vector3(3.63f, 3.08f, 1.68f)) },
+                { "PM_MINE_ELEVATOR_CAR",      new Bounds(new Vector3(0f, 1.29f, 0.18f), new Vector3(2.42f, 2.59f, 2.81f)) },
+                { "PM_MINE_PROP_BARREL",       new Bounds(new Vector3(0f, 0.50f, 0f), new Vector3(0.72f, 1.00f, 0.71f)) },
+                { "PM_MINE_PROP_CHEST",        new Bounds(new Vector3(0f, 0.39f, -0.01f), new Vector3(1.30f, 0.79f, 0.69f)) },
+                { "PM_MINE_PROP_CRATE",        new Bounds(new Vector3(0f, 0.47f, 0f), new Vector3(0.90f, 0.90f, 0.94f)) },
+            };
+
         // ---------------------------------------------------------------- menu
 
         [MenuItem("ProjectC/World/Mining Parts/1. Import FBX + Build Prefabs", false, 430)]
@@ -188,13 +246,18 @@ namespace ProjectC.EditorTools.MiningParts
                     built++;
             }
 
-            if (BuildShaft(problems)) built++;
+            if (BuildShaftVariant(ShaftDefaultFloors, "PM_MINE_SHAFT", problems)) built++;
+            for (int floors = ShaftMinFloors; floors <= ShaftMaxFloors; floors++)
+            {
+                if (floors == ShaftDefaultFloors) continue; // 3F уже собран как PM_MINE_SHAFT
+                if (BuildShaftVariant(floors, ShaftPrefabName(floors), problems)) built++;
+            }
             if (BuildRailRun(problems)) built++;
             if (BuildTunnelRun(problems)) built++;
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Report(problems, $"Собрано префабов: {built}/{Parts.Length + 3}. Папка: {PrefabDir}");
+            Report(problems, $"Собрано префабов: {built}/{Parts.Length + 3 + ShaftVariantCount}. Папка: {PrefabDir}");
         }
 
         [MenuItem("ProjectC/World/Mining Parts/2. Validate Prefabs", false, 431)]
@@ -215,6 +278,11 @@ namespace ProjectC.EditorTools.MiningParts
             }
 
             ValidateComposed("PM_MINE_SHAFT", problems);
+            for (int floors = ShaftMinFloors; floors <= ShaftMaxFloors; floors++)
+            {
+                if (floors == ShaftDefaultFloors) continue;
+                ValidateComposed(ShaftPrefabName(floors), problems);
+            }
             ValidateComposed("PM_MINE_RAIL_RUN_12M", problems);
             ValidateComposed("PM_MINE_TUNNEL_RUN_12M", problems);
 
@@ -290,7 +358,6 @@ namespace ProjectC.EditorTools.MiningParts
 
                 SetLayer(instance, StructureLayer);
                 AssignMaterials(instance, problems);
-                AddMeshColliders(instance);
 
                 foreach (var doorSpec in part.Doors)
                     BuildDoor(root.transform, instance.transform, doorSpec, problems);
@@ -303,6 +370,10 @@ namespace ProjectC.EditorTools.MiningParts
                     BuildSheave(root, instance, problems);
                 if (part.CallPanel)
                     BuildCallPanel(root);
+
+                // Коллайдеры собираются последними: к этому моменту подвижные узлы
+                // (створки, крышка, колёса, шкив) уже вынесены на свои пивоты.
+                BuildColliders(root, part.Name, problems);
 
                 string prefabPath = PrefabDir + "/" + part.Name + ".prefab";
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
@@ -584,16 +655,146 @@ namespace ProjectC.EditorTools.MiningParts
             };
         }
 
-        private static void AddMeshColliders(GameObject instance)
+        // --- Коллайдеры ------------------------------------------------------
+
+        /// <summary>
+        /// Один статический MeshCollider на всю неподвижную геометрию префаба
+        /// (вместо коллайдера на каждом меше) + отдельные коллайдеры на подвижные
+        /// узлы, которые крутятся/сдвигаются на своих пивотах.
+        ///
+        /// Зачем: CharacterController не любит десятки соседних non-convex мешей
+        /// (лишние sweep-тесты на стыках), а шахта из 9-12 мешей на этаж давала
+        /// до 60 коллайдеров на один префаб.
+        /// </summary>
+        private static void BuildColliders(GameObject root, string partName, List<string> problems)
         {
-            foreach (var mf in instance.GetComponentsInChildren<MeshFilter>(true))
+            EnsureFolder(GeneratedDir);
+
+            var allPivots = new List<Transform>();
+            var movingPivots = new List<Transform>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == root.transform) continue;
+                if (!t.name.StartsWith("Pivot_", StringComparison.Ordinal)) continue;
+                allPivots.Add(t);
+                if (IsDecorativePivot(t.name)) continue;
+                movingPivots.Add(t);
+            }
+
+            // 1) Статика: всё, что не лежит под подвижным пивотом.
+            var staticFilters = new List<MeshFilter>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;
-                if (mf.GetComponent<Collider>() != null) continue;
-                var mc = mf.gameObject.AddComponent<MeshCollider>();
-                mc.sharedMesh = mf.sharedMesh;
-                mc.convex = false;
+                if (IsUnderAny(mf.transform, allPivots)) continue;
+                staticFilters.Add(mf);
             }
+
+            if (staticFilters.Count == 0)
+            {
+                problems.Add(partName + ": нет статических мешей для коллайдера");
+            }
+            else
+            {
+                var go = new GameObject("StaticCollider");
+                go.layer = StructureLayer;
+                go.transform.SetParent(root.transform, false);
+                var mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = CombineToAsset(root.transform, staticFilters,
+                    partName + "_StaticCollider", problems);
+                mc.convex = false;
+                mc.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation
+                                    | MeshColliderCookingOptions.EnableMeshCleaning
+                                    | MeshColliderCookingOptions.WeldColocatedVertices
+                                    | MeshColliderCookingOptions.UseFastMidphase;
+            }
+
+            // 2) Подвижные узлы: один коллайдер на пивот, чтобы он ехал/вращался вместе с ним.
+            foreach (var pivot in movingPivots)
+            {
+                var filters = new List<MeshFilter>();
+                foreach (var mf in pivot.GetComponentsInChildren<MeshFilter>(true))
+                    if (mf.sharedMesh != null) filters.Add(mf);
+                if (filters.Count == 0) continue;
+
+                var mc = pivot.gameObject.AddComponent<MeshCollider>();
+                // Меш считаем В ПРОСТРАНСТВЕ ПИВОТА: иначе Transform пивота
+                // применится к нему повторно и коллайдер уедет от створки.
+                Mesh mesh = CombineToAsset(pivot, filters,
+                    partName + "_" + pivot.name + "_Collider", problems);
+                mc.sharedMesh = mesh;
+                // Створки/крышка — тонкие панели: выпуклая оболочка дешевле и стабильнее.
+                mc.convex = mesh != null && mesh.vertexCount <= 255;
+            }
+        }
+
+        private static bool IsUnderAny(Transform t, List<Transform> roots)
+        {
+            for (Transform cur = t; cur != null; cur = cur.parent)
+                if (roots.Contains(cur)) return true;
+            return false;
+        }
+
+        /// <summary>Колёса и шкив — декор: собственный коллайдер им не нужен.</summary>
+        private static bool IsDecorativePivot(string pivotName)
+        {
+            return pivotName.StartsWith("Pivot_HeadSheave", StringComparison.Ordinal)
+                   || pivotName.StartsWith("Pivot_Wheel_", StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Склеить меши в локальное пространство корня и сохранить как Mesh-ассет
+        /// (ассет переживает перезапуск редактора, в отличие от рантайм-меша).
+        /// </summary>
+        private static Mesh CombineToAsset(Transform root, List<MeshFilter> filters,
+            string assetName, List<string> problems)
+        {
+            var vertices = new List<Vector3>(1024);
+            var triangles = new List<int>(2048);
+            Matrix4x4 toRoot = root.worldToLocalMatrix;
+
+            foreach (var mf in filters)
+            {
+                Mesh mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+
+                Vector3[] verts = mesh.vertices;
+                Matrix4x4 matrix = toRoot * mf.transform.localToWorldMatrix;
+                int offset = vertices.Count;
+                for (int i = 0; i < verts.Length; i++)
+                    vertices.Add(matrix.MultiplyPoint3x4(verts[i]));
+
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    int[] indices = mesh.GetTriangles(sub);
+                    for (int i = 0; i < indices.Length; i++)
+                        triangles.Add(offset + indices[i]);
+                }
+            }
+
+            if (triangles.Count == 0)
+            {
+                problems.Add(assetName + ": не удалось собрать треугольники");
+                return null;
+            }
+
+            string path = GeneratedDir + "/" + assetName + ".asset";
+            Mesh asset = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (asset == null)
+            {
+                asset = new Mesh { name = assetName };
+                AssetDatabase.CreateAsset(asset, path);
+            }
+
+            asset.Clear();
+            asset.indexFormat = vertices.Count > 65000
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            asset.SetVertices(vertices);
+            asset.SetTriangles(triangles, 0, true);
+            asset.RecalculateBounds();
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         private static void SetLayer(GameObject go, int layer)
@@ -627,13 +828,18 @@ namespace ProjectC.EditorTools.MiningParts
             return go;
         }
 
-        private static bool BuildShaft(List<string> problems)
+        /// <summary>
+        /// Собрать шахту процедурного лифта на заданное число этажей.
+        /// Этажи идут шагом 4 м, площадка каждого этажа — своя (пивот на полу этажа).
+        /// </summary>
+        private static bool BuildShaftVariant(int floors, string prefabName, List<string> problems)
         {
-            var root = new GameObject("PM_MINE_SHAFT");
+            floors = Mathf.Clamp(floors, ShaftMinFloors, ShaftMaxFloors);
+            var root = new GameObject(prefabName);
             root.layer = StructureLayer;
             try
             {
-                var landings = new Transform[ShaftDefaultFloors];
+                var landings = new Transform[floors];
 
                 InstantiatePart("PM_MINE_SHAFT_BASE", root.transform, Vector3.zero, "Base", problems);
 
@@ -646,7 +852,7 @@ namespace ProjectC.EditorTools.MiningParts
                     Vector3.zero, "Car", problems);
                 var carComponent = car != null ? car.GetComponent<MiningElevatorCar>() : null;
 
-                for (int i = 0; i < ShaftDefaultFloors; i++)
+                for (int i = 0; i < floors; i++)
                 {
                     float y = i * ShaftFloorHeight;
                     InstantiatePart("PM_MINE_SHAFT_SEGMENT_4M", floorsRoot,
@@ -670,12 +876,12 @@ namespace ProjectC.EditorTools.MiningParts
                 }
 
                 var head = InstantiatePart("PM_MINE_SHAFT_HEAD", root.transform,
-                    new Vector3(0f, ShaftDefaultFloors * ShaftFloorHeight, 0f), "Head", problems);
+                    new Vector3(0f, floors * ShaftFloorHeight, 0f), "Head", problems);
 
                 var shaft = root.AddComponent<MiningElevatorShaft>();
                 var so = new SerializedObject(shaft);
                 so.FindProperty("floorHeight").floatValue = ShaftFloorHeight;
-                so.FindProperty("floorCount").intValue = ShaftDefaultFloors;
+                so.FindProperty("floorCount").intValue = floors;
                 so.FindProperty("startFloor").intValue = 0;
                 so.FindProperty("car").objectReferenceValue = carComponent;
                 so.FindProperty("floorRoot").objectReferenceValue = floorsRoot;
@@ -699,7 +905,7 @@ namespace ProjectC.EditorTools.MiningParts
                     EditorUtility.SetDirty(carComponent);
                 }
 
-                string path = PrefabDir + "/PM_MINE_SHAFT.prefab";
+                string path = PrefabDir + "/" + prefabName + ".prefab";
                 if (PrefabUtility.SaveAsPrefabAsset(root, path) == null)
                 {
                     problems.Add("Не сохранился префаб: " + path);
@@ -711,7 +917,7 @@ namespace ProjectC.EditorTools.MiningParts
             }
             catch (Exception ex)
             {
-                problems.Add("Ошибка сборки PM_MINE_SHAFT: " + ex.Message);
+                problems.Add("Ошибка сборки " + prefabName + ": " + ex.Message);
                 return false;
             }
             finally
@@ -846,7 +1052,6 @@ namespace ProjectC.EditorTools.MiningParts
         {
             int renderers = 0;
             int missing = 0;
-            int colliders = 0;
 
             foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
             {
@@ -855,8 +1060,35 @@ namespace ProjectC.EditorTools.MiningParts
                     if (m == null) missing++;
             }
 
-            foreach (var c in prefab.GetComponentsInChildren<MeshCollider>(true))
-                colliders++;
+            var meshColliders = prefab.GetComponentsInChildren<MeshCollider>(true);
+            int colliders = meshColliders.Length;
+            int emptyColliders = 0;
+            int colliderTriangles = 0;
+            foreach (var mc in meshColliders)
+            {
+                if (mc.sharedMesh == null)
+                {
+                    emptyColliders++;
+                    continue;
+                }
+
+                colliderTriangles += mc.sharedMesh.triangles.Length / 3;
+            }
+
+            var staticCollider = prefab.transform.Find("StaticCollider");
+            bool hasStatic = staticCollider != null && staticCollider.GetComponent<MeshCollider>() != null;
+
+            // Подвижные узлы: пивоты створок/крышки/колёс должны иметь собственный коллайдер.
+            int movingPivots = 0;
+            int missingMoving = 0;
+            foreach (var t in prefab.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("Pivot_", StringComparison.Ordinal)) continue;
+                if (IsDecorativePivot(t.name)) continue;
+                if (t.GetComponentsInChildren<MeshFilter>(true).Length == 0) continue;
+                movingPivots++;
+                if (t.GetComponent<MeshCollider>() == null) missingMoving++;
+            }
 
             var doors = prefab.GetComponentsInChildren<DoorController>(true);
             var arrow = prefab.GetComponentInChildren<MiningCartMover>(true);
@@ -866,7 +1098,10 @@ namespace ProjectC.EditorTools.MiningParts
 
             if (renderers == 0) problems.Add(spec.Name + ": нет рендереров");
             if (missing > 0) problems.Add(spec.Name + ": пустых слотов материалов " + missing);
-            if (colliders == 0) problems.Add(spec.Name + ": нет MeshCollider");
+            if (!hasStatic) problems.Add(spec.Name + ": нет StaticCollider (общий статический меш-коллайдер)");
+            if (emptyColliders > 0) problems.Add(spec.Name + ": пустых MeshCollider " + emptyColliders);
+            if (missingMoving > 0)
+                problems.Add(spec.Name + ": без коллайдера подвижных пивотов " + missingMoving + "/" + movingPivots);
             if (doors.Length != spec.Doors.Length)
                 problems.Add(spec.Name + ": дверей " + doors.Length + ", ожидалось " + spec.Doors.Length);
             if (spec.Cart && arrow == null) problems.Add(spec.Name + ": нет MiningCartMover");
@@ -883,14 +1118,35 @@ namespace ProjectC.EditorTools.MiningParts
                 foreach (var w in warnings) problems.Add("[warn] " + spec.Name + "/" + door.name + ": " + w);
             }
 
-            if (renderers > 0 && missing == 0 && colliders > 0)
+            Bounds bounds = ComputeBounds(prefab);
+            if (ExpectedBounds.TryGetValue(spec.Name, out Bounds expected))
+                CheckBounds(spec.Name, bounds, expected, problems);
+
+            if (renderers > 0 && missing == 0 && hasStatic)
             {
-                Bounds b = ComputeBounds(prefab);
                 problems.Add("[ok] " + spec.Name + " (renderers " + renderers +
-                             ", colliders " + colliders + ", bounds " +
-                             b.size.x.ToString("F2") + "x" + b.size.y.ToString("F2") + "x" +
-                             b.size.z.ToString("F2") + ")");
+                             ", colliders " + colliders + " (" + colliderTriangles + " tris)" +
+                             ", bounds " + bounds.size.x.ToString("F2") + "x" +
+                             bounds.size.y.ToString("F2") + "x" + bounds.size.z.ToString("F2") + ")");
             }
+        }
+
+        private static void CheckBounds(string name, Bounds actual, Bounds expected, List<string> problems)
+        {
+            Vector3 dc = actual.center - expected.center;
+            Vector3 ds = actual.size - expected.size;
+            bool badCenter = Mathf.Abs(dc.x) > 0.15f || Mathf.Abs(dc.y) > 0.25f || Mathf.Abs(dc.z) > 0.15f;
+            bool badSize = Mathf.Abs(ds.x) > 0.2f || Mathf.Abs(ds.y) > 0.2f || Mathf.Abs(ds.z) > 0.2f;
+            if (!badCenter && !badSize) return;
+
+            problems.Add(name + ": AABB не совпадает с эталоном — центр " + Fmt(actual.center) +
+                         " (ожидался " + Fmt(expected.center) + "), размер " + Fmt(actual.size) +
+                         " (ожидался " + Fmt(expected.size) + "). Проверьте пивот/оси модели.");
+        }
+
+        private static string Fmt(Vector3 v)
+        {
+            return "(" + v.x.ToString("F2") + "," + v.y.ToString("F2") + "," + v.z.ToString("F2") + ")";
         }
 
         private static void ValidateComposed(string name, List<string> problems)
@@ -910,7 +1166,7 @@ namespace ProjectC.EditorTools.MiningParts
                     nestedPrefabs++;
             }
 
-            if (name == "PM_MINE_SHAFT")
+            if (name.StartsWith("PM_MINE_SHAFT", StringComparison.Ordinal))
             {
                 var shaft = prefab.GetComponent<MiningElevatorShaft>();
                 var car = prefab.GetComponentInChildren<MiningElevatorCar>(true);
@@ -918,13 +1174,16 @@ namespace ProjectC.EditorTools.MiningParts
                 foreach (var t in prefab.GetComponentsInChildren<Transform>(true))
                     if (t.name.StartsWith("Landing_")) landings++;
                 int doors = prefab.GetComponentsInChildren<DoorController>(true).Length;
+                int expectedFloors = shaft != null ? shaft.FloorCount : 0;
 
                 if (shaft == null) problems.Add(name + ": нет MiningElevatorShaft");
                 if (car == null) problems.Add(name + ": нет MiningElevatorCar");
-                if (landings < ShaftDefaultFloors) problems.Add(name + ": площадок " + landings);
-                if (doors < ShaftDefaultFloors) problems.Add(name + ": ворот " + doors);
+                if (landings != expectedFloors)
+                    problems.Add(name + ": площадок " + landings + ", этажей " + expectedFloors);
+                if (doors != expectedFloors)
+                    problems.Add(name + ": ворот " + doors + ", этажей " + expectedFloors);
                 problems.Add("[ok] " + name + " (nested " + nestedPrefabs + ", landings " +
-                             landings + ", doors " + doors + ")");
+                             landings + ", doors " + doors + ", floors " + expectedFloors + ")");
             }
             else
             {

@@ -37,6 +37,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private readonly CnMotion _motion;
+        private readonly CnItemDrag _drag;
 
         private CnQuestsPanel _quests;
         private CnSkillsPanel _skills;
@@ -53,13 +54,14 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Отчёт о результате действия — ставит главное окно после своей постройки.</summary>
         public Action<CnActionResult> OnResult { get; set; }
 
-        public CnPopups(CnActions actions, CnViewState view, CnTip tip, CnHover hover, CnMotion motion)
+        public CnPopups(CnActions actions, CnViewState view, CnTip tip, CnHover hover, CnMotion motion, CnItemDrag drag)
         {
             _actions = actions;
             _view = view != null ? view : new CnViewState();
             _tip = tip;
             _hover = hover;
             _motion = motion;
+            _drag = drag;
             _popup = new CnPopup(tip, motion, OpenCourses);
         }
 
@@ -117,7 +119,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Окно корабля: index — корабль, который надо показать первым, tab — сразу нужная вкладка.</summary>
         public void OpenShip(int index, int tab = CnViewState.TabOverview)
         {
-            _ship ??= new CnShipPanel(_actions, _view, Report, focus => OpenBag(focus), _tip, _hover, _motion);
+            _ship ??= new CnShipPanel(_actions, _view, Report, focus => OpenBag(focus), _tip, _hover, _motion, _drag);
             _view.selectedShip = index < 0 ? 0 : index;
             _section = Section.Ship;
             _ship.Open();
@@ -131,7 +133,7 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public void OpenBag(int focusShip, int filter = CnViewState.FilterAll)
         {
-            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover);
+            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover, _drag);
             _view.bagFocus = focusShip;
             _view.bagFilter = filter;
             _section = Section.Bag;
@@ -177,6 +179,17 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         public void Close() => _popup.Close();
+
+        /// <summary>ПКМ в пустом месте и Backspace: закрыть полноэкранное окно и вернуться на главный экран навигатора.</summary>
+        public bool BackToMain()
+        {
+            if (!_popup.IsOpen) return false;
+            _popup.Close();
+            return true;
+        }
+
+        /// <summary>Результат drag&drop: та же строка «СЕЙЧАС» и сигнал попапа, что у кнопок панелей.</summary>
+        public void ReportResult(CnActionResult result) => Report(result);
 
         public void Dispose()
         {

@@ -4554,6 +4554,123 @@
 
 .cn-tile__icon.is-empty { opacity: 0; }
 
+/* ======================= drag&drop предметов (T-CN-DRAG01) ======================= */
+
+.cn-item-drag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cn-item-ghost {
+    width: 236px;
+    height: 42px;
+    padding: 0 10px 0 8px;
+    border-width: 1px;
+    border-color: var(--cn-ice);
+    border-radius: 9px 2px 9px 2px;
+    background-color: var(--cn-depth);
+    opacity: 0.97;
+}
+
+.cn-item-ghost.is-ground {
+    border-color: var(--cn-brass);
+    background-color: #2a2418;
+}
+
+.cn-item-ghost.is-blocked {
+    border-color: #c25b45;
+}
+
+.cn-item-ghost__icon {
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
+    border-width: 1px;
+    border-color: rgba(126, 159, 200, 0.28);
+    border-radius: 5px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-item-ghost__icon.is-empty {
+    background-color: rgba(126, 159, 200, 0.10);
+}
+
+.cn-item-ghost__name {
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--cn-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cn-item-ghost__qty {
+    flex-shrink: 0;
+    margin-left: 8px;
+    font-size: 11.5px;
+    color: var(--cn-brass);
+    -unity-font-style: bold;
+}
+
+.cn-drag-source {
+    opacity: 0.62;
+}
+
+.cn-drop {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-left-width: 1px;
+    border-left-color: rgba(185, 145, 90, 0.38);
+}
+
+.cn-drop.is-hot {
+    border-left-width: 2px;
+    border-left-color: var(--cn-brass);
+}
+
+.cn-drop__inner {
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 8px 12px 8px;
+}
+
+.cn-drop__t {
+    font-size: 13px;
+    letter-spacing: 2.4px;
+    color: var(--cn-brass);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.cn-drop__h {
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--cn-muted);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.cn-pop__backhint {
+    flex-shrink: 0;
+    margin-right: 10px;
+    font-size: 9.5px;
+    letter-spacing: 0.8px;
+    color: var(--cn-faint);
+    white-space: nowrap;
+}
+
+.cn-pop__win.is-compact .cn-pop__backhint {
+    display: none;
+}
+
 .cn-sh__cico {
     width: 20px;
     height: 20px;

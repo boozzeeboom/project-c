@@ -361,6 +361,7 @@ namespace ProjectCCloudyNavigator.UI
             if (n.learned && _ports.Count > 0)
             {
                 var grip = CnStyle.Label("≡", "cn-skill-grip");
+                grip.AddToClassList("cn-hit");
                 grip.AddManipulator(new CnPortDrag(_root, _ports, n.displayName, port =>
                 {
                     if (_actions == null || port.userData is not CnSkillSlotRow slot || slot.skillId == n.skillId) return;

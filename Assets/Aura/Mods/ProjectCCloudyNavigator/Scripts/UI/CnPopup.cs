@@ -16,6 +16,14 @@ namespace ProjectCCloudyNavigator.UI
     /// <summary>Полноразмерный попап: затемнение, окно, шапка, тело. Содержимое даёт вызывающий.</summary>
     public sealed class CnPopup
     {
+        // Элементы, на которых ПКМ не считается «пустым местом». Товарные строки, плитки и груз
+        // помечаются классом cn-hit при регистрации drag&drop; кнопки и бирки — своими фабриками.
+        private static readonly string[] HitClasses =
+        {
+            "cn-hit", "cn-clickable", "cn-tag", "cn-control",
+            "cn-bgp__row", "cn-sh__crow", "cn-shp__crow", "cn-shp__item", "cn-shp__mrow", "cn-tile"
+        };
+
         private readonly VisualElement _root;
         private readonly VisualElement _win;
         private readonly VisualElement _body;
@@ -48,6 +56,7 @@ namespace ProjectCCloudyNavigator.UI
             _root = CnStyle.Box("cn-pop");
             _root.style.display = DisplayStyle.None;
             _root.pickingMode = PickingMode.Position;
+            _root.RegisterCallback<PointerDownEvent>(OnBackPointerDown, TrickleDown.TrickleDown);
 
             var scrim = CnStyle.Deco("cn-pop__scrim");
             scrim.pickingMode = PickingMode.Position;
@@ -82,6 +91,7 @@ namespace ProjectCCloudyNavigator.UI
 
             _courses = CnStyle.Control("Роза течений", "cn-course-trigger", openCourses);
             head.Add(_courses);
+            head.Add(CnStyle.Label("ПКМ / Backspace — назад", "cn-pop__backhint"));
             _close = CnStyle.Control("На станцию", "cn-pop__x", Close);
             head.Add(_close);
             _win.Add(head);
@@ -161,6 +171,40 @@ namespace ProjectCCloudyNavigator.UI
             if (_signalTime <= 0f) return;
             _signalTime -= delta;
             if (_signalTime <= 0f) _signal.RemoveFromClassList("is-live");
+        }
+
+        /// <summary>
+        /// ПКМ в пустом месте полноэкранного окна — назад на главный экран навигатора. ПКМ по предмету,
+        /// кнопке, бирке, строке заданий или полю ввода оставляет окно открытым.
+        /// </summary>
+        private void OnBackPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button != 1 || !IsOpen) return;
+            if (!IsEmptySpot(evt.target as VisualElement)) return;
+            evt.StopPropagation();
+            Close();
+        }
+
+        private bool IsEmptySpot(VisualElement target)
+        {
+            if (target == null) return false;
+
+            for (var ve = target; ve != null; ve = ve.parent)
+            {
+                if (ve == _root) return true;
+
+                // Поля ввода и полосы прокрутки не пустое место: ПКМ там ничего не должен закрывать.
+                if (ve is TextField || ve is Toggle || ve is Slider || ve is SliderInt || ve is DropdownField ||
+                    ve is Scroller)
+                    return false;
+
+                if (ve.ClassListContains("cn-pop__scrim")) return true;
+
+                for (int i = 0; i < HitClasses.Length; i++)
+                    if (ve.ClassListContains(HitClasses[i])) return false;
+            }
+
+            return false;
         }
     }
 }

@@ -30,6 +30,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private readonly CnMotion _motion;
+        private readonly CnItemDrag _drag;
 
         /// <summary>Вкладку сменили вручную: следующая пересборка идёт через CnMotion.Swap.</summary>
         private bool _swapPending;
@@ -42,9 +43,10 @@ namespace ProjectCCloudyNavigator.UI
 
         private string _signature = string.Empty;
         private string _listSignature = string.Empty;
+        private ulong _lastCargoShipId;
 
         public CnShipPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, Action<int> onOpenBag,
-            CnTip tip, CnHover hover, CnMotion motion)
+            CnTip tip, CnHover hover, CnMotion motion, CnItemDrag drag)
         {
             _actions = actions;
             _view = view;
@@ -53,6 +55,7 @@ namespace ProjectCCloudyNavigator.UI
             _tip = tip;
             _hover = hover;
             _motion = motion;
+            _drag = drag;
 
             _root = CnStyle.Box("cn-shp");
 
@@ -69,6 +72,21 @@ namespace ProjectCCloudyNavigator.UI
             _body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _content = CnStyle.Box("cn-shp__content");
             _body.Add(_content);
+
+            // Приём drag&drop вкладки ГРУЗ: тянуть строку груза можно в любую точку содержимого,
+            // но только пока открыта эта вкладка и только для корабля, который сейчас показан.
+            _drag?.SetTarget(_content, new CnDropTarget
+            {
+                Accepts = payload => !payload.fromBag && _view.shipTab == CnViewState.TabCargo &&
+                                     payload.shipId == _lastCargoShipId,
+                CanDrop = payload => _lastCargoShipId != 0 &&
+                                     CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&
+                                     _actions.PacksForRetrieve(payload.cargoItemId, payload.quantity) > 0,
+                Drop = (payload, all) => payload.shipId == 0
+                    ? CnActionResult.Fail("нет корабля")
+                    : _actions.RetrieveFromShip(payload.shipId, payload.cargoItemId, payload.displayName,
+                        payload.quantity, all ? 0 : 1)
+            });
             main.Add(_body);
 
             _root.Add(main);
@@ -201,6 +219,7 @@ namespace ProjectCCloudyNavigator.UI
                 bool selected = i == index;
 
                 var item = CnStyle.Box("cn-shp__item");
+                item.AddToClassList("cn-hit");
                 if (i == 0) item.AddToClassList("is-first");
                 if (selected) item.AddToClassList("is-sel");
                 CnStyle.Fill(item, CnStyle.VeilSoft, selected ? 0.9f : 0.45f);
@@ -268,6 +287,7 @@ namespace ProjectCCloudyNavigator.UI
 
             if (index < 0)
             {
+                _lastCargoShipId = 0;
                 _content.Add(CnStyle.Label("нечего показать", "cn-shp__empty"));
                 _content.Add(CnStyle.Label("кораблей нет либо консоль трюма принадлежит чужому кораблю", "cn-shp__note"));
                 return;
@@ -363,6 +383,7 @@ namespace ProjectCCloudyNavigator.UI
                 var m = modules[i];
 
                 var row = CnStyle.Row("cn-shp__mrow");
+                row.AddToClassList("cn-hit");
                 if (i == 0) row.AddToClassList("is-first");
                 if (!m.isOccupied) row.AddToClassList("is-empty");
 
@@ -398,7 +419,11 @@ namespace ProjectCCloudyNavigator.UI
 
         private void BuildCargo(CnShipRow ship)
         {
+            _lastCargoShipId = ship.shipNetworkObjectId;
             var cargo = ship.cargoDetail ?? new CnCargoRow[0];
+            var recv = CnStyle.Label("ПРИЁМ / ЛИЧНЫЙ БАГАЖ — отпустите строку здесь", "cn-receiving-port");
+            recv.AddToClassList("cn-hit");
+            _content.Add(recv);
             if (cargo.Length == 0)
             {
                 _content.Add(CnStyle.Label("трюм пуст", "cn-shp__empty"));
@@ -441,7 +466,7 @@ namespace ProjectCCloudyNavigator.UI
                 if (c.dangerous) card.Row("свойство", "опасный ⚠");
                 if (c.fragile) card.Row("свойство", "хрупкий ❄");
                 card.Row("в багаж", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
-                card.Foot(available ? "клик — одна упаковка в багаж" :
+                card.Foot(available ? "потяните строку в приём · Shift — все упаковки · клик — одна" :
                     (!allowed ? _actions.Zone.label : string.IsNullOrEmpty(rate) ? "курс обмена не задан" : "нет полной упаковки"),
                     available ? (byte)0 : (byte)1);
                 _tip?.Hover(row, () => card);
@@ -450,18 +475,23 @@ namespace ProjectCCloudyNavigator.UI
                 row.RegisterCallback<PointerEnterEvent>(_ => _hover?.SetItem(hoverName));
                 row.RegisterCallback<PointerLeaveEvent>(_ => _hover?.Clear());
 
-                if (available)
+                string itemId = c.itemId;
+                string name = c.displayName;
+                int quantity = c.quantity;
+                ulong shipId = ship.shipNetworkObjectId;
+                var payload = new CnDragPayload
                 {
-                    string itemId = c.itemId;
-                    string name = c.displayName;
-                    int quantity = c.quantity;
-                    ulong shipId = ship.shipNetworkObjectId;
-                    row.RegisterCallback<ClickEvent>(evt =>
-                    {
-                        evt.StopPropagation();
-                        _onResult?.Invoke(_actions.RetrieveFromShip(shipId, itemId, name, quantity, 1));
-                    });
-                }
+                    fromBag = false,
+                    cargoItemId = itemId,
+                    shipId = shipId,
+                    quantity = quantity,
+                    maxStack = 1,
+                    displayName = name,
+                    icon = c.icon
+                };
+                _drag?.Attach(row, payload, tap: () => _onResult?.Invoke(
+                    _actions.RetrieveFromShip(shipId, itemId, name, quantity, 1)),
+                    quickDrop: all => _drag.QuickDrop(payload, all));
 
                 _content.Add(row);
             }

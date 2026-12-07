@@ -12,6 +12,8 @@ using ProjectCCloudyNavigator.Data;
 using ProjectCCloudyNavigator.UI;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace ProjectCCloudyNavigator
@@ -31,6 +33,7 @@ namespace ProjectCCloudyNavigator
         private readonly CnAltRailView _altrail;
         private readonly CnPopups _popups;
         private readonly CnMotion _motion;
+        private readonly CnItemDrag _drag;
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private CnFigure _figure;
@@ -67,14 +70,18 @@ namespace ProjectCCloudyNavigator
             // Один слой на всё окно — как в моде, где motion общий для панелей, попапов и дока.
             _motion = new CnMotion();
 
-            _popups = new CnPopups(_actions, _view, _tip, _hover, _motion);
+            // Drag&drop предметов: один слой на всё окно, источники и зоны приёма регистрируются панелями.
+            _drag = new CnItemDrag(_actions, _tip);
+
+            _popups = new CnPopups(_actions, _view, _tip, _hover, _motion, _drag);
 
             _station = new CnStationView(_tip, _hover);
-            _main = new CnMainView(_actions, _popups, _view, _tip, _hover, _motion);
+            _main = new CnMainView(_actions, _popups, _view, _tip, _hover, _motion, _drag);
             _altrail = new CnAltRailView(_tip);
 
             // Результат действия из попапа показывается строкой «СЕЙЧАС» главного окна — один канал отчёта.
             _popups.OnResult = _main.Report;
+            _drag.Report = _popups.ReportResult;
 
             // Слот навыка на станции открывает боевой граф, бирка — социальный.
             _station.OnOpenSkills = social => _popups.OpenSkills(social);
@@ -111,6 +118,7 @@ namespace ProjectCCloudyNavigator
             _root.Add(_main.Root);
             _root.Add(_altrail.Root);
             _popups.Mount(_root);      // попапы выше колонок, но ниже слоя движения
+            _drag.Mount(_root);         // призрак предмета выше попапа, но ниже подсказки
             _tip.Mount(_root);          // подсказка выше панелей (ui.js: .tip z-index 80), мышь не ловит
             _root.Add(_motion.Layer);   // слой движения — последним, поверх панелей
 
@@ -150,6 +158,14 @@ namespace ProjectCCloudyNavigator
         public void Update(float dt)
         {
             float step = Mathf.Clamp(dt, 0f, 0.1f);
+
+            // Backspace — шаг назад: из полноэкранного окна на главный экран навигатора. В поле ввода
+            // клавиша остаётся обычным Backspace и ничего не закрывает.
+            if (_popups.IsOpen && Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame &&
+                !IsTextInputFocused())
+            {
+                _popups.BackToMain();
+            }
 
             // Показ: блоки проявляются по живой раскладке, поэтому ждём первого кадра с раскладкой
             // (но не дольше 0.2 с — иначе блок так и остался бы прозрачным).
@@ -246,6 +262,7 @@ namespace ProjectCCloudyNavigator
             if (_root == null) return;
 
             _openPending = false;
+            _drag.Cancel();
 
             // Пока идёт гашение, корень ещё видим: он больше не должен перехватывать клики — иначе
             // полсекунды после закрытия окно съедает нажатия по окну, которое под ним.
@@ -261,6 +278,24 @@ namespace ProjectCCloudyNavigator
         }
 
         private void OnGeometryChanged(GeometryChangedEvent evt) => ApplyLayout(evt.newRect.width);
+
+        /// <summary>
+        /// Фокус в текстовом поле: Backspace должен править текст, а не закрывать окно.
+        /// Проверяем и UI Toolkit, и легаси uGUI/TMP — окно живёт в одной панели с ними.
+        /// </summary>
+        private bool IsTextInputFocused()
+        {
+            var focused = _root?.panel?.focusController?.focusedElement as VisualElement;
+            for (var ve = focused; ve != null; ve = ve.parent)
+            {
+                if (ve is TextField || ve.ClassListContains("unity-text-field")) return true;
+            }
+
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            if (selected.TryGetComponent(out UnityEngine.UI.InputField _)) return true;
+            return selected.GetComponent("TMP_InputField") != null;
+        }
 
         /// <summary>
         /// main.js applyHover(): единственное место, где субъект наведения превращается в подсветку видов.
@@ -358,6 +393,7 @@ namespace ProjectCCloudyNavigator
 
         public void Dispose()
         {
+            _drag.Dispose();
             _motion.Reset();
             CnHaloFx.Reset();
             _popups.Dispose();

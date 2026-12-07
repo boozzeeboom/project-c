@@ -90,6 +90,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             var button = new Button(clicked) { text = text, enableRichText = false };
             button.AddToClassList("cn-control");
+            button.AddToClassList("cn-hit");
             foreach (string className in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 button.AddToClassList(className);
             return button;
@@ -324,6 +325,7 @@ namespace ProjectCCloudyNavigator.UI
         public static VisualElement Tag(string verb, string value = null, string modifier = null, float tilt = 0f)
         {
             var tag = Box("cn-tag");
+            tag.AddToClassList("cn-hit");
             if (!string.IsNullOrEmpty(modifier)) tag.AddToClassList(modifier);
 
             var plate = Deco("cn-tag__plate");

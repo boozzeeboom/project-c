@@ -59,6 +59,7 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             var view = CnStyle.Box("cn-relg__note");
+            view.AddToClassList("cn-hit");
             view.Add(CnStyle.Deco("cn-relg__note-hair"));
             var handle = CnStyle.Label("ЗАМЕТКА   ·   ПЕРЕТАЩИТЬ", "cn-relg__note-k");
             handle.pickingMode = PickingMode.Position;
@@ -71,6 +72,7 @@ namespace ProjectCCloudyNavigator.UI
             view.Add(textField);
 
             var jack = CnStyle.Label("≡  СВЯЗАТЬ С УЗЛОМ", "cn-note-jack");
+            jack.AddToClassList("cn-hit");
             jack.AddManipulator(new CnPortDrag(_canvas, _attachPorts, "Связать заметку", port =>
             {
                 if (port.userData is not string key || !_byKey.TryGetValue(key, out var node) || node.kind >= 2) return;

@@ -20,7 +20,9 @@
 // Ни один файл Assets/_Project не правится: используются только публичные члены существующих систем.
 using ProjectC.Core;
 using ProjectC.Items.Client;
+using ProjectC.Items.Network;
 using ProjectC.Localization;
+using ProjectC.Player;
 using ProjectC.Quests.Client;
 using ProjectC.Quests.UI;
 using ProjectC.Skills;
@@ -392,6 +394,34 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok(Messages.Retrieved(take, (take / rate.warehouseQty) * rate.inventoryQty, displayName));
         }
 
+        /// <summary>
+        /// Выбросить предмет личного багажа на землю. Путь тот же, что у кнопки «БРОСИТЬ» легаси-окна:
+        /// InventoryClientState.RequestDrop → InventoryServer.RequestDropRpc. Точка дропа — GetDropPoint()
+        /// игрока (на корабле это верх корпуса, а не корень корабля — T-ITEM-VIS01).
+        /// </summary>
+        public CnActionResult DropToGround(int slotIndex, int quantity, string displayName)
+        {
+            if (slotIndex < 0) return CnActionResult.Fail(Messages.NothingToDrop);
+
+            var state = InventoryClientState.Instance;
+            if (state == null) return CnActionResult.Fail(Messages.InventoryUnavailable);
+            if (InventoryServer.Instance == null) return CnActionResult.Fail(Messages.InventoryUnavailable);
+
+            var nm = NetworkManager.Singleton;
+            var playerObject = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            var player = playerObject != null ? playerObject.GetComponent<NetworkPlayer>() : null;
+            if (player == null) player = UnityEngine.Object.FindAnyObjectByType<NetworkPlayer>();
+            if (player == null) return CnActionResult.Fail(Messages.PlayerUnavailable);
+
+            int qty = Mathf.Max(1, quantity);
+            Vector3 playerPos = player.transform.position;
+            Vector3 dropPos = player.GetDropPoint();
+            Vector3 rangeCheckPos = player.IsInShip ? dropPos : playerPos;
+
+            state.RequestDrop(slotIndex, qty, dropPos, rangeCheckPos);
+            return CnActionResult.Ok(Messages.Dropped(qty, displayName));
+        }
+
         // ------------------------------------------------------------------ курс обмена
 
         /// <summary>
@@ -447,6 +477,7 @@ namespace ProjectCCloudyNavigator.Actions
             public const string Untracked = "слежение снято";
             public const string AcceptSent = "запрос на принятие отправлен";
             public const string ReceiptIssued = "груз по расписке уже выдан";
+            public const string NothingToDrop = "нечего выбрасывать";
 
             public const string TrackerUnavailable = "трекер квестов недоступен";
             public const string QuestUnavailable = "состояние квестов недоступно";
@@ -456,6 +487,8 @@ namespace ProjectCCloudyNavigator.Actions
             public const string SkillsServerUnavailable = "сервер навыков недоступен";
             public const string SkillInputUnavailable = "служба ввода навыков недоступна";
             public const string RejectUnavailable = "отказ от квеста пока не реализован (ждёт серверную часть)";
+            public const string InventoryUnavailable = "инвентарь недоступен";
+            public const string PlayerUnavailable = "игрок не найден";
 
             public static string NoPack(int need, int gives)
             {
@@ -470,6 +503,11 @@ namespace ProjectCCloudyNavigator.Actions
             public static string Retrieved(int boxes, int items, string displayName)
             {
                 return "распаковано " + boxes + " ящ. " + displayName + " → " + items + " шт. в багаж";
+            }
+
+            public static string Dropped(int quantity, string displayName)
+            {
+                return "выброшено на землю: " + quantity + " × " + displayName;
             }
         }
     }

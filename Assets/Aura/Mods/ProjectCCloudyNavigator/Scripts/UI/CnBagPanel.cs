@@ -28,6 +28,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Action<CnActionResult> _onResult;
         private readonly CnTip _tip;
         private readonly CnHover _hover;
+        private readonly CnItemDrag _drag;
 
         private readonly VisualElement _root;
         private readonly VisualElement _focus;
@@ -38,9 +39,12 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _rows;
         private readonly Label _footer;
         private readonly Label _port;
-        private readonly VisualElement[] _ports;
 
         private string _signature = string.Empty;
+        // T-CN-DRAG01: последние данные для зон приёма (фокус-бирки и полоса «ПРИЁМ»).
+        private CnShipRow[] _lastShips;
+        private ulong _lastDestinationShipId;
+        private ulong _lastCargoShipId;
 
         private struct Entry
         {
@@ -64,13 +68,15 @@ namespace ProjectCCloudyNavigator.UI
             public bool allowed;
         }
 
-        public CnBagPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, CnTip tip, CnHover hover)
+        public CnBagPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, CnTip tip, CnHover hover,
+            CnItemDrag drag)
         {
             _actions = actions;
             _view = view;
             _onResult = onResult;
             _tip = tip;
             _hover = hover;
+            _drag = drag;
 
             _root = CnStyle.Box("cn-bgp");
 
@@ -93,7 +99,8 @@ namespace ProjectCCloudyNavigator.UI
 
             _port = CnStyle.Label(string.Empty, "cn-receiving-port");
             _port.enableRichText = false;
-            _ports = new VisualElement[] { _port };
+            _port.AddToClassList("cn-hit");
+            _drag?.SetTarget(_port, PortTarget());
             _root.Add(_port);
 
             _scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -159,6 +166,7 @@ namespace ProjectCCloudyNavigator.UI
             _focus.Clear();
 
             var ships = feed.ships ?? new CnShipRow[0];
+            _lastShips = ships;
             if (_view.bagFocus >= ships.Length) _view.bagFocus = ships.Length - 1;
             if (_view.bagFocus < -1) _view.bagFocus = -1;
 
@@ -175,9 +183,11 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement FocusTag(string label, bool active, int index)
         {
             var tag = CnStyle.Box("cn-bgp__ftag");
+            tag.AddToClassList("cn-hit");
             if (_focus.childCount == 0) tag.AddToClassList("is-first");
             if (active) tag.AddToClassList("is-on");
             tag.Add(CnStyle.Label(label, "cn-bgp__ftag-t"));
+            _drag?.SetTarget(tag, FocusTarget(index));
             tag.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
@@ -194,6 +204,87 @@ namespace ProjectCCloudyNavigator.UI
             return index < 26 ? ((char)('A' + index)).ToString() : (index + 1).ToString();
         }
 
+        // ------------------------------------------------------------------ зоны приёма drag&drop
+
+        /// <summary>
+        /// Бирка контейнера — тоже зона приёма: тянуть предмет на «У ИГРОКА» или на корабль понятнее,
+        /// чем целиться в тонкую полосу «ПРИЁМ». Для неё и для полосы действуют те же правила обменника.
+        /// </summary>
+        private CnDropTarget FocusTarget(int index)
+        {
+            if (index < 0)
+            {
+                return new CnDropTarget
+                {
+                    Accepts = payload => !payload.fromBag,
+                    CanDrop = payload => payload.shipId != 0 &&
+                                         CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&
+                                         _actions.PacksForRetrieve(payload.cargoItemId, payload.quantity) > 0,
+                    Drop = (payload, all) => payload.shipId == 0
+                        ? CnActionResult.Fail("нет корабля")
+                        : _actions.RetrieveFromShip(payload.shipId, payload.cargoItemId, payload.displayName,
+                            payload.quantity, all ? 0 : 1)
+                };
+            }
+
+            return new CnDropTarget
+            {
+                Accepts = payload => payload.fromBag,
+                CanDrop = payload =>
+                {
+                    var ships = _lastShips;
+                    if (ships == null || index < 0 || index >= ships.Length) return false;
+                    ulong shipId = ships[index].shipNetworkObjectId;
+                    return shipId != 0 && CnViewState.ZoneAllows(_actions.Zone, shipId) &&
+                           _actions.PacksForStore(payload.inventoryItemId, payload.quantity) > 0;
+                },
+                Drop = (payload, all) =>
+                {
+                    var ships = _lastShips;
+                    if (ships == null || index < 0 || index >= ships.Length)
+                        return CnActionResult.Fail("нет корабля");
+                    return _actions.StoreToShip(ships[index].shipNetworkObjectId, payload.inventoryItemId,
+                        payload.displayName, payload.quantity, all ? 0 : 1);
+                }
+            };
+        }
+
+        /// <summary>Полоса «ПРИЁМ»: приёмник зависит от того, что сейчас открыто — багаж или трюм.</summary>
+        private CnDropTarget PortTarget()
+        {
+            return new CnDropTarget
+            {
+                Accepts = payload => _view.bagFocus < 0 ? payload.fromBag : !payload.fromBag,
+                CanDrop = payload =>
+                {
+                    if (_view.bagFocus < 0)
+                    {
+                        ulong shipId = _lastDestinationShipId;
+                        return shipId != 0 && CnViewState.ZoneAllows(_actions.Zone, shipId) &&
+                               _actions.PacksForStore(payload.inventoryItemId, payload.quantity) > 0;
+                    }
+
+                    return _lastCargoShipId != 0 && payload.shipId == _lastCargoShipId &&
+                           CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&
+                           _actions.PacksForRetrieve(payload.cargoItemId, payload.quantity) > 0;
+                },
+                Drop = (payload, all) =>
+                {
+                    if (_view.bagFocus < 0)
+                    {
+                        if (_lastDestinationShipId == 0) return CnActionResult.Fail("нет корабля");
+                        return _actions.StoreToShip(_lastDestinationShipId, payload.inventoryItemId,
+                            payload.displayName, payload.quantity, all ? 0 : 1);
+                    }
+
+                    if (_lastCargoShipId == 0 || payload.shipId != _lastCargoShipId)
+                        return CnActionResult.Fail("это груз другого корабля");
+                    return _actions.RetrieveFromShip(payload.shipId, payload.cargoItemId,
+                        payload.displayName, payload.quantity, all ? 0 : 1);
+                }
+            };
+        }
+
         private void BuildSorts()
         {
             _sorts.Clear();
@@ -203,6 +294,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 int sort = i;
                 var tag = CnStyle.Box("cn-bgp__stab");
+                tag.AddToClassList("cn-hit");
                 if (_view.bagSort == sort) tag.AddToClassList("is-on");
                 tag.Add(CnStyle.Label(SortNames[i], "cn-bgp__stab-t"));
                 tag.RegisterCallback<ClickEvent>(evt =>
@@ -262,6 +354,7 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement FilterTag(string label, int filter)
         {
             var tag = CnStyle.Box("cn-bgp__stab");
+            tag.AddToClassList("cn-hit");
             if (_view.bagFilter == filter) tag.AddToClassList("is-on");
             tag.Add(CnStyle.Label(label, "cn-bgp__stab-t"));
             tag.RegisterCallback<ClickEvent>(evt =>
@@ -297,8 +390,10 @@ namespace ProjectCCloudyNavigator.UI
             int destination = _view.bagFocus < 0 ? CnViewState.TargetShip(feed, _view, zone) : _view.bagFocus;
             bool hasShip = destination >= 0 && destination < (feed.ships?.Length ?? 0);
             bool reachable = hasShip && CnViewState.ZoneAllows(zone, feed.ships[destination].shipNetworkObjectId);
+            _lastDestinationShipId = _view.bagFocus < 0 && hasShip ? feed.ships[destination].shipNetworkObjectId : 0;
+            _lastCargoShipId = _view.bagFocus >= 0 && hasShip ? feed.ships[destination].shipNetworkObjectId : 0;
             string receiver = _view.bagFocus >= 0 ? "Личный багаж" : hasShip ? "Трюм · " + feed.ships[destination].displayName : "Нет корабля";
-            _port.text = reachable ? "ПРИЁМ   /   " + receiver + "     ·     Перетащите сюда одну упаковку"
+            _port.text = reachable ? "ПРИЁМ   /   " + receiver + "     ·     Потяните строку сюда · Shift — все упаковки"
                 : "ПРИЁМ ЗАКРЫТ   /   " + (!hasShip ? "Нет корабля для обмена" : !zone.allowed ? zone.label : "Нужна консоль этого корабля");
             _port.EnableInClassList("is-offline", !reachable);
 
@@ -419,6 +514,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             var empty = CnStyle.Label("ничего не найдено · сбросить", "cn-bgp__empty");
             empty.AddToClassList("cn-clickable");
+            empty.AddToClassList("cn-hit");
             empty.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
@@ -460,7 +556,22 @@ namespace ProjectCCloudyNavigator.UI
             void Transfer() => _onResult?.Invoke(entry.fromShip
                 ? _actions.RetrieveFromShip(entry.shipId, entry.cargoItemId, entry.name, entry.quantity, 1)
                 : _actions.StoreToShip(entry.shipId, entry.inventoryItemId, entry.name, entry.quantity, 1));
-            if (available) grip.AddManipulator(new CnPortDrag(_root, _ports, entry.name, _ => Transfer()));
+
+            // T-CN-DRAG01: тянется вся строка, а не только ручка ≡. Для багажа Alt+ЛКМ сразу выбрасывает
+            // на землю; у груза трюма такого пути нет — сначала распаковка в багаж.
+            var payload = new CnDragPayload
+            {
+                fromBag = !entry.fromShip,
+                inventoryItemId = entry.inventoryItemId,
+                slotIndex = entry.slotIndex,
+                quantity = entry.quantity,
+                maxStack = entry.maxStack,
+                cargoItemId = entry.cargoItemId,
+                shipId = entry.shipId,
+                displayName = entry.name,
+                icon = entry.icon
+            };
+            _drag?.Attach(row, payload, quickDrop: all => _drag.QuickDrop(payload, all));
 
             // T-INV-ICON01: иконка предмета/груза в строке багажа.
             var icon = CnStyle.Deco("cn-bgp__icon");
@@ -495,6 +606,7 @@ namespace ProjectCCloudyNavigator.UI
                 row.RegisterCallback<MouseDownEvent>(evt =>
                 {
                     if (evt.button != 0) return;
+                    if (evt.altKey) return;   // Alt+ЛКМ — быстрый сброс на землю, не деление
                     if (!evt.shiftKey && !evt.ctrlKey && !evt.commandKey) return;
                     evt.StopPropagation();
                     int amount = evt.shiftKey ? Mathf.Max(1, splitEntry.quantity / 2) : 1;
@@ -513,9 +625,12 @@ namespace ProjectCCloudyNavigator.UI
             if (entry.dangerous) card.Row("свойство", "опасный ⚠");
             if (entry.fragile) card.Row("свойство", "хрупкий ❄");
             card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
+            if (!entry.fromShip) card.Row("на землю", "Alt+ЛКМ — 1 шт. · Alt+Shift — весь стак");
             if (canSplit) card.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
             card.Foot(available
-                ? "потяните за ≡ в зону приёма или нажмите действие справа"
+                ? (entry.fromShip
+                    ? "потяните строку в багаж · Shift — все упаковки · клик — одна"
+                    : "потяните строку в приём · Shift — все упаковки · Alt+ЛКМ — на землю")
                 : (!entry.allowed ? _actions.Zone.label : entry.packs <= 0 ? "нет полной упаковки по курсу" : "нет корабля для переноса"),
                 available ? (byte)0 : (byte)1);
             _tip?.Hover(row, () => card);

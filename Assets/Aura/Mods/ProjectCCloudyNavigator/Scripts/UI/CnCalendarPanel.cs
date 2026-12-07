@@ -381,6 +381,7 @@ namespace ProjectCCloudyNavigator.UI
                 int absolute = _yearStart + firstDayOfYear + d - 2;
 
                 var cell = CnStyle.Box("cn-calp__d");
+                cell.AddToClassList("cn-hit");
                 cell.style.width = CellSize;
                 cell.style.height = CellSize;
                 cell.style.marginLeft = slot % 7 == 0 ? 0f : CellGap;
@@ -605,6 +606,7 @@ namespace ProjectCCloudyNavigator.UI
             var row = CnStyle.Row("cn-calp__ev");
 
             var grip = CnStyle.Label(_moveNote == note ? "×" : "≡", "cn-drag-grip");
+            grip.AddToClassList("cn-hit");
             grip.AddManipulator(new CnPortDrag(_root, _dayGrid, note.text, port => MoveNote(note, (int)port.userData), () =>
             {
                 _moveNote = _moveNote == note ? null : note;
@@ -614,6 +616,7 @@ namespace ProjectCCloudyNavigator.UI
             row.Add(grip);
 
             var body = CnStyle.Box("cn-calp__ev-b");
+            body.AddToClassList("cn-hit");
             body.Add(CnStyle.Label(string.IsNullOrEmpty(note.text) ? "Заметка" : note.text, "cn-calp__ev-t"));
             body.Add(CnStyle.Label(_moveNote == note ? "Выберите день · × отменить" : Hm(note.time) + " · " + CnNotesStore.TypeLabel(note.type), "cn-calp__ev-s"));
             row.Add(body);
@@ -628,6 +631,7 @@ namespace ProjectCCloudyNavigator.UI
             _tip?.Hover(body, () => CnTipCard.Make("ЗАМЕТКА", note.text).Foot("клик — изменить"));
 
             var delete = CnStyle.Box("cn-calp__ev-x");
+            delete.AddToClassList("cn-hit");
             delete.Add(CnStyle.Label("УДАЛИТЬ", "cn-calp__ev-x-t"));
             delete.RegisterCallback<ClickEvent>(evt =>
             {
@@ -716,6 +720,7 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement Chip(string text, Action onClick)
         {
             var chip = CnStyle.Box("cn-calp__btn");
+            chip.AddToClassList("cn-hit");
             chip.Add(CnStyle.Label(text, "cn-calp__btn-t"));
 
             var handler = onClick;

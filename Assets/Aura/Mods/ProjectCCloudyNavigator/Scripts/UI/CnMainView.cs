@@ -89,7 +89,7 @@ namespace ProjectCCloudyNavigator.UI
         public float HeaderHeight => _header.layout.height;
 
         public CnMainView(CnActions actions, CnPopups popups, CnViewState view, CnTip tip, CnHover hover,
-            CnMotion motion)
+            CnMotion motion, CnItemDrag drag)
         {
             _actions = actions;
             _popups = popups;
@@ -133,7 +133,8 @@ namespace ProjectCCloudyNavigator.UI
             _root.Add(_lines.Root);
 
             // ---- док: шапки корабля и багажа открывают свои окна, плитки переносят предметы
-            _dock = new CnDockView(actions, view, Show, index => _popups?.OpenShip(index), () => _popups?.OpenBag(-1), tip, hover);
+            _dock = new CnDockView(actions, view, Show, index => _popups?.OpenShip(index), () => _popups?.OpenBag(-1),
+                tip, hover, drag);
             _root.Add(_dock.Root);
         }
 

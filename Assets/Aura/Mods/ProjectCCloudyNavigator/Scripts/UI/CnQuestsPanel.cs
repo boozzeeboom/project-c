@@ -311,11 +311,13 @@ namespace ProjectCCloudyNavigator.UI
 
             var row = CnStyle.Row("cn-qrow");
             row.AddToClassList("cn-qrow--quest");
+            row.AddToClassList("cn-hit");
             if (id == _selected) row.AddToClassList("is-selected");
 
             if (!q.isTracked)
             {
                 var grip = CnStyle.Label("≡", "cn-drag-grip");
+                grip.AddToClassList("cn-hit");
                 grip.AddManipulator(new CnPortDrag(_root, _trackingPorts, q.displayName, _ =>
                 {
                     if (_feed?.trackedQuestId == q.questId) return;
@@ -371,6 +373,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             var row = CnStyle.Row("cn-qrow");
             row.AddToClassList("cn-qrow--contract");
+            row.AddToClassList("cn-hit");
             if (id == _selected) row.AddToClassList("is-selected");
 
             row.Add(CnStyle.Label(active ? "◆" : "○", "cn-qrow__g"));

@@ -62,6 +62,7 @@ namespace ProjectCCloudyNavigator.UI
             for (int i = 0; i < SlotCount; i++)
             {
                 var tile = CnStyle.Box("cn-skl");
+                tile.AddToClassList("cn-hit");
                 if (i % GridColumns == GridColumns - 1) tile.AddToClassList("cn-skl--row-end");
                 if (i >= GridColumns * (GridRows - 1)) tile.AddToClassList("cn-skl--row-last");
                 CnStyle.Fill(tile, CnStyle.Veil, 0.4f);

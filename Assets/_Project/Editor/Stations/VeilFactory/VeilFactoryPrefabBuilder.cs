@@ -20,11 +20,13 @@ using UnityEngine.Rendering;
 
 namespace ProjectC.EditorTools.Stations
 {
-    public static class VeilFactoryPrefabBuilder
+    public static partial class VeilFactoryPrefabBuilder
     {
         private const string FbxPath = "Assets/_Project/Art/Models/Stations/VeilFactory/VeilFactory_Mega.fbx";
         private const string PrefabDir = "Assets/_Project/Prefabs/Stations/VeilFactory";
-        private const string PrefabPath = PrefabDir + "/VeilFactory_Mega_01.prefab";
+        // T-VEIL01: все префабы заводов лежат в отдельном подкаталоге Factories.
+        private const string FactoriesDir = PrefabDir + "/Factories";
+        private const string PrefabPath = FactoriesDir + "/VeilFactory_Mega_01.prefab";
         private const string MaterialDir = "Assets/_Project/Materials/VeilFactory";
         private const string MixerPath = "Assets/_Project/Resources/Audio/ProjectMixer.mixer";
 
@@ -72,7 +74,7 @@ namespace ProjectC.EditorTools.Stations
                 return;
             }
 
-            EnsureFolder(PrefabDir);
+            EnsureFolder(FactoriesDir);
             EnsureFolder(MaterialDir);
             EnsureFolder("Assets/_Project/Resources/Audio/Machines/VeilFactory");
 
@@ -317,7 +319,8 @@ namespace ProjectC.EditorTools.Stations
             return shader;
         }
 
-        private static void BuildSmoke(GameObject root, Material material, List<string> problems)
+        private static void BuildSmoke(GameObject root, Material material, List<string> problems,
+            Vector3 localCenter)
         {
             var smokeRoot = new GameObject("Smoke");
             smokeRoot.transform.SetParent(root.transform, false);
@@ -347,7 +350,7 @@ namespace ProjectC.EditorTools.Stations
             }
 
             var lod = smokeRoot.AddComponent<VeilFactorySmokeLod>();
-            lod.Bind(systems.ToArray(), new Vector3(0f, 44f, 0f));
+            lod.Bind(systems.ToArray(), localCenter);
             Debug.Log("[VeilFactory] Дым: " + systems.Count + " систем, LOD 190/165 м.");
         }
 
@@ -402,6 +405,8 @@ namespace ProjectC.EditorTools.Stations
             velocity.y = new ParticleSystem.MinMaxCurve(0.30f, 0.75f);
             velocity.x = new ParticleSystem.MinMaxCurve(0.06f, 0.28f);
             velocity.z = new ParticleSystem.MinMaxCurve(-0.12f, 0.12f);
+            // T-VEIL01: у модуля должен быть один режим кривых, иначе ошибка в консоли.
+            StationVfxCurveUtil.UnifyVelocityCurveModes(system);
 
             var noise = system.noise;
             noise.enabled = true;
@@ -584,7 +589,7 @@ namespace ProjectC.EditorTools.Stations
 
                 BuildAudio(root.transform, problems);
                 if (smokeMaterial != null)
-                    BuildSmoke(root, smokeMaterial, problems);
+                    BuildSmoke(root, smokeMaterial, problems, new Vector3(0f, 44f, 0f));
 
                 AddColliders(root);
 
@@ -868,12 +873,8 @@ namespace ProjectC.EditorTools.Stations
                 problems.Add("Коллайдеров меньше 50, сейчас " + boxColliders.Length);
 
             var renderers = prefab.GetComponentsInChildren<MeshRenderer>(true);
-            int tris = 0;
             foreach (var renderer in renderers)
             {
-                var filter = renderer.GetComponent<MeshFilter>();
-                if (filter != null && filter.sharedMesh != null)
-                    tris += filter.sharedMesh.triangles.Length / 3;
                 foreach (var material in renderer.sharedMaterials)
                 {
                     if (material == null)
@@ -891,7 +892,7 @@ namespace ProjectC.EditorTools.Stations
             var model = prefab.transform.Find("Model");
             if (model != null)
                 Debug.Log($"[VeilFactory] Границы модели: {ComputeBounds(model.gameObject)}");
-            Debug.Log($"[VeilFactory] Проверка: {renderers.Length} рендереров, ~{tris} трис, " +
+            Debug.Log($"[VeilFactory] Проверка: {renderers.Length} рендереров, " +
                       $"коллайдеров {boxColliders.Length}, дымовых систем " +
                       $"{(smoke != null ? smoke.SystemCount : 0)}.");
         }

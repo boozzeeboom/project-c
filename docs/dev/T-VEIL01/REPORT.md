@@ -30,7 +30,7 @@ LOD (190 м / возврат 165 м), поэтому вблизи дым чит�
 | Blender-генератор | `docs/dev/T-VEIL01/build_veil_factory.py` |
 | Blender-сцена | `Assets/_Project/Art/Models/Stations/VeilFactory/VeilFactory_Mega.blend` |
 | FBX | `Assets/_Project/Art/Models/Stations/VeilFactory/VeilFactory_Mega.fbx` |
-| Префаб | `Assets/_Project/Prefabs/Stations/VeilFactory/VeilFactory_Mega_01.prefab` |
+| Префаб | `Assets/_Project/Prefabs/Stations/VeilFactory/Factories/VeilFactory_Mega_01.prefab` |
 | Материалы | `Assets/_Project/Materials/VeilFactory/M_VEIL_Steel_Soot.mat`, `M_VEIL_Steel_Teal.mat`, `M_VEIL_Smoke.mat` |
 | Шейдер дыма | `Assets/_Project/Shaders/Stations/VeilFactory/VeilSmokePuff.shader` |
 | Текстура дыма | `Assets/_Project/Textures/VFX/VeilFactory/T_VEIL_SmokeSoft.png` |
@@ -46,6 +46,42 @@ LOD (190 м / возврат 165 м), поэтому вблизи дым чит�
 3. Import FBX & Build Prefab
 4. Validate Prefab
 5. Build All (Audio + Prefab)
+6. Import Variants & Build Prefabs
+7. Validate Variant Prefabs
+
+**Все префабы заводов лежат в `Prefabs/Stations/VeilFactory/Factories/`.**
+Надписи и буквы на моделях не делаются ни в одном варианте.
+
+## Стилевые варианты B / C / D (T-VEIL01, продолжение)
+
+Три отдельные модели поверх того же пайплайна (`build_veil_variants.py`
+импортирует `build_veil_factory.py`). Звук и дым переиспользуются: те же
+14 WAV, тот же дымовой шейдер/материал и те же LOD-правила.
+
+| Вариант | Образ | Габарит, м | Трис | Роторов | Коллайдеров | Дым | Акцентный металл |
+|---|---|---:|---:|---:|---:|---:|---|
+| A `VeilFactory_Mega_01` | базовый многоярусный | 60 × 44 × 66.3 | 46 802 | 7 | 74 | 10 | `M_VEIL_Steel_Soot/Teal` |
+| B `VeilFactory_B_01` | «трубный собор»: узкий высотный зал, лес труб, 4 трубы на крыше | 36 × 34 × 82.5 | ~30 900 | 7 | 101 | 9 | `M_VEIL_Steel_Copper` |
+| C `VeilFactory_C_01` | «широкая рафинерия»: низкий длинный корпус, 2 градирни, ряд из 6 труб | 64 × 52 × 54.5 | ~36 800 | 8 | 91 | 11 | `M_VEIL_Steel_Cold` |
+| D `VeilFactory_D_01` | «двойной шпиль»: два шпиля 86/82 м, мосты, турбины на перекладине | 38 × 44 × 95.2 | ~25 700 | 7 | 97 | 7 | `M_VEIL_Steel_Pale` |
+
+Роторы (отдельные меши, происхождение — центр вращения):
+
+- общие для всех: 3 турбины (`Turbine_Rotor_A/B/C`, 14/−12/16 rpm);
+- B: градирня 45, два торцевых вентилятора 95/−88 (ось X), трубный 70;
+- C: две градирни 45/−42, два торцевых 95/−88, трубный 70;
+- D: два вентилятора на шпилях 26/−28, два торцевых 95/−88.
+
+Механизм сам определяет ось по самой тонкой оси `localBounds`, поэтому
+повёрнутые в Blender роторы работают без ручной настройки.
+
+Коллайдеры не хардкодятся в C#: генератор пишет
+`VeilFactory_<вариант>_Colliders.csv` (координаты Blender), а сборщик
+переводит их в Unity (`-x, z, -y`, размеры `sx, sz, sy`). Внутри залов
+остаётся проходимое пространство с перекрытиями и лестницами.
+
+Все варианты без надписей: блок «VEIL» с фасада базового завода удалён,
+у B/C/D буквенной геометрии нет вообще.
 
 ## Ярусы
 

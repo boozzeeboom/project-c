@@ -670,32 +670,7 @@ def build_hall_shell():
         box("RoofLamp_%d" % i, (-6.0 + i * 4.0, -8.3, 55.9), (0.22, 0.22, 0.16),
             "M_VEIL_Glow", c)
 
-    # big VEIL sign on the front
-    sign_y = -9.72
-    sign_z = 50.0
-    for name, x, w, h in (
-        ("V", -5.4, 2.6, 3.8), ("E", -1.7, 2.4, 3.8),
-        ("I", 1.9, 0.8, 3.8), ("L", 5.0, 2.2, 3.8),
-    ):
-        if name == "V":
-            for sign in (-1, 1):
-                slab_between("SignV", (x - 1.05 * sign, sign_y, sign_z + 1.6),
-                             (x + 0.55 * sign, sign_y, sign_z - 1.9),
-                             0.38, 0.28, "M_VEIL_Glow", c)
-        elif name == "E":
-            box("SignE_V", (x - 0.95, sign_y, sign_z), (0.38, 0.28, h),
-                "M_VEIL_Glow", c)
-            for z in (sign_z - 1.7, sign_z, sign_z + 1.7):
-                box("SignE_H_%.1f" % z, (x, sign_y, z), (w, 0.28, 0.38),
-                    "M_VEIL_Glow", c)
-        elif name == "I":
-            box("SignI", (x, sign_y, sign_z), (w, 0.28, h), "M_VEIL_Glow", c)
-        else:
-            box("SignL_V", (x - 0.85, sign_y, sign_z), (0.38, 0.28, h),
-                "M_VEIL_Glow", c)
-            box("SignL_H", (x, sign_y, sign_z - 1.7), (w, 0.28, 0.38),
-                "M_VEIL_Glow", c)
-
+    # T-VEIL01: без надписей/букв на фасаде (по требованию заказчика).
     # entrance canopy, steps, hazard doors
     box("EntranceCanopy", (0, -10.4, 8.0), (7.0, 2.4, 0.30),
         "M_VEIL_Deck", c)
@@ -1200,4 +1175,5 @@ def main():
     print("SAVED", FBX_PATH, os.path.getsize(FBX_PATH))
 
 
-main()
+if __name__ == "__main__":
+    main()

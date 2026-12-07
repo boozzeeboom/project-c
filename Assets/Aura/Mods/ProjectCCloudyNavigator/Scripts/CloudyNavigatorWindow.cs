@@ -209,7 +209,7 @@ namespace ProjectCCloudyNavigator
         public CnMotion Motion => _motion;
 
         /// <summary>
-        /// Просьба спрятать окно. Ставит хост: легаси-окна (внешность, P) живут в своих PanelSettings с меньшим
+        /// Просьба спрятать окно. Ставит хост: легаси-окно персонажа (P) живёт в своих PanelSettings с меньшим
         /// sortingOrder, поэтому перед их показом наша панель должна уйти, иначе она их перекроет.
         /// </summary>
         public Action OnRequestHide;
@@ -220,17 +220,10 @@ namespace ProjectCCloudyNavigator
         /// </summary>
         private static readonly Color WorldBackdrop = new Color(0.35f, 0.35f, 0.35f);
 
-        /// <summary>Клик по фигуре: открыть окно внешности игры и уступить ему экран.</summary>
+        /// <summary>Клик по фигуре: открыть окно внешности навигатора (своя вёрстка, те же данные игры).</summary>
         private void OnCharacterClicked()
         {
-            // Порядок обязателен. UIManager.ClosePanel при закрытии последней панели запирает курсор
-            // (UIManager.cs:349-352: Cursor.lockState = Locked, visible = false). Если показать окно внешности
-            // ДО закрытия, курсор после закрытия останется запертым и в легаси-окне нечем выбрать.
-            // Поэтому сначала уходим, затем показываем: SetOpen(true) выставляет CursorLockMode.None последним.
-            OnRequestHide?.Invoke();
-
-            var result = _actions.OpenCustomisation();
-            if (!result.ok) _main.Report(result);
+            _popups.OpenCustomisation();
         }
 
         /// <summary>

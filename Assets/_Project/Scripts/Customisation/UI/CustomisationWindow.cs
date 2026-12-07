@@ -112,6 +112,53 @@ private void SubscribeLocale()
         public void Show() => SetOpen(true);
         public void Hide() => SetOpen(false);
 
+        // === T-CN-CUST: публичный API для окна внешности Cloudy Navigator ===
+        // Хаб не дублирует ни файл сохранения, ни применение: он читает и меняет тот же рабочий сейв,
+        // а запись/Applier остаются здесь. Легаси-окно из P работает по-прежнему через свой UI.
+
+        /// <summary>Текущий рабочий сейв; при первом обращении читается с диска.</summary>
+        public CustomisationSave CurrentSave
+        {
+            get
+            {
+                EnsureWorking();
+                return _working;
+            }
+        }
+
+        /// <summary>Сейв изменился (хаб или собственные слайдеры легаси-окна).</summary>
+        public event Action<CustomisationSave> Changed;
+
+        public void SetBodyType(CharacterBodyType bodyType) => OnBodyTypeClicked(bodyType);
+
+        public void SetProportions(float height, float width)
+        {
+            EnsureWorking();
+            _working.heightScale = Mathf.Clamp(height, 0.7f, 1.3f);
+            _working.widthScale = Mathf.Clamp(width, 0.7f, 1.3f);
+            if (_heightSlider != null) _heightSlider.SetValueWithoutNotify(_working.heightScale);
+            if (_widthSlider != null) _widthSlider.SetValueWithoutNotify(_working.widthScale);
+            if (_heightValueLabel != null) _heightValueLabel.text = _working.heightScale.ToString("F2");
+            if (_widthValueLabel != null) _widthValueLabel.text = _working.widthScale.ToString("F2");
+            SaveWorking();
+        }
+
+        public void SetSkinColor(float r, float g, float b)
+        {
+            EnsureWorking();
+            _working.skinColorR = Mathf.Clamp01(r);
+            _working.skinColorG = Mathf.Clamp01(g);
+            _working.skinColorB = Mathf.Clamp01(b);
+            if (_skinRSlider != null) _skinRSlider.SetValueWithoutNotify(_working.skinColorR);
+            if (_skinGSlider != null) _skinGSlider.SetValueWithoutNotify(_working.skinColorG);
+            if (_skinBSlider != null) _skinBSlider.SetValueWithoutNotify(_working.skinColorB);
+            UpdateSkinPreviewAndLabel();
+            SaveWorking();
+        }
+
+        public void ResetProportionsToDefaults() => OnResetProportionsClicked();
+        public void ResetSkinToDefaults() => OnResetSkinClicked();
+
         public bool IsOpen() => _rootContainer != null && _rootContainer.style.display.value == DisplayStyle.Flex;
 
         private void Update()
@@ -309,6 +356,11 @@ private void SubscribeLocale()
             }
         }
 
+        private void EnsureWorking()
+        {
+            if (_working == null) LoadWorkingFromSave();
+        }
+
         private void SaveWorking()
         {
             var nm = NetworkManager.Singleton;
@@ -325,6 +377,7 @@ private void SubscribeLocale()
                 // Применяем через ClientState → applier подхватит.
                 var snap = SnapshotFromSave(_working);
                 CustomisationClientState.Instance?.ApplyCustomisationSnapshot(snap);
+                Changed?.Invoke(_working);
             }
             catch (System.Exception ex)
             {
@@ -411,7 +464,7 @@ private void SubscribeLocale()
 
         private void OnHeightSliderChanged(float newValue)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.heightScale = Mathf.Clamp(newValue, 0.7f, 1.3f);
             if (_heightValueLabel != null) _heightValueLabel.text = _working.heightScale.ToString("F2");
             SaveWorking();
@@ -419,7 +472,7 @@ private void SubscribeLocale()
 
         private void OnWidthSliderChanged(float newValue)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.widthScale = Mathf.Clamp(newValue, 0.7f, 1.3f);
             if (_widthValueLabel != null) _widthValueLabel.text = _working.widthScale.ToString("F2");
             SaveWorking();
@@ -427,7 +480,7 @@ private void SubscribeLocale()
 
         private void OnResetProportionsClicked()
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.heightScale = 1.0f;
             _working.widthScale = 1.0f;
             // Обновить UI без триггера callback → пересобрать value, потом tick SaveWorking.
@@ -444,7 +497,7 @@ private void SubscribeLocale()
 
         private void OnSkinRSliderChanged(float newValue)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.skinColorR = Mathf.Clamp01(newValue);
             UpdateSkinPreviewAndLabel();
             SaveWorking();
@@ -452,7 +505,7 @@ private void SubscribeLocale()
 
         private void OnSkinGSliderChanged(float newValue)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.skinColorG = Mathf.Clamp01(newValue);
             UpdateSkinPreviewAndLabel();
             SaveWorking();
@@ -460,7 +513,7 @@ private void SubscribeLocale()
 
         private void OnSkinBSliderChanged(float newValue)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             _working.skinColorB = Mathf.Clamp01(newValue);
             UpdateSkinPreviewAndLabel();
             SaveWorking();
@@ -476,7 +529,7 @@ private void SubscribeLocale()
 
         private void OnResetSkinClicked()
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             // Default skin — светлый (1.0, 0.8, 0.6) для visibility против тёмно-серого (50%) URP Lit.
             _working.skinColorR = 1.0f;
             _working.skinColorG = 0.8f;
@@ -494,7 +547,7 @@ private void SubscribeLocale()
 
         private void OnBodyTypeClicked(CharacterBodyType bodyType)
         {
-            if (_working == null) _working = new CustomisationSave();
+            EnsureWorking();
             if (_working.bodyType == bodyType)
             {
                 // Повторный клик — просто no-op.

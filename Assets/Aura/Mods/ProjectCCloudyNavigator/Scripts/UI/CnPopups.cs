@@ -28,7 +28,8 @@ namespace ProjectCCloudyNavigator.UI
             Social = 5,
             Calendar = 6,
             Rel = 7,
-            Courses = 8
+            Courses = 8,
+            Customisation = 9
         }
 
         private readonly CnPopup _popup;
@@ -46,6 +47,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnShipPanel _ship;
         private CnBagPanel _bag;
         private CnCurrentRose _rose;
+        private CnCustomisationPanel _customisation;
 
         private Section _section = Section.None;
 
@@ -160,6 +162,18 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection, 1);
         }
 
+        /// <summary>
+        /// Внешность персонажа из общего хаба. Своя вёрстка навигатора, но данные и сохранение — те же,
+        /// что у легаси-окна из P (CustomisationWindow.CurrentSave / SetBodyType / SetProportions / SetSkinColor).
+        /// </summary>
+        public void OpenCustomisation()
+        {
+            _customisation ??= new CnCustomisationPanel(_tip);
+            _section = Section.Customisation;
+            _customisation.Open();
+            _popup.Show("Внешность", "Пол · пропорции · цвет кожи", _customisation.Build(), ResetSection, 0);
+        }
+
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
@@ -176,6 +190,7 @@ namespace ProjectCCloudyNavigator.UI
             else if (_section == Section.Rel) { _rel.Refresh(feed); _rel.TickTrace(dt, _motion.Reduced); }
             else if (_section == Section.Ship) _ship.Refresh(feed);
             else if (_section == Section.Bag) _bag.Refresh(feed);
+            else if (_section == Section.Customisation) _customisation.Refresh();
         }
 
         public void Close() => _popup.Close();

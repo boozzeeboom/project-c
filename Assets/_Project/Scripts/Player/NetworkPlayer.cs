@@ -21,6 +21,7 @@ using ProjectC.World.Streaming;
 using ProjectC.World.FloatingOrigin.Network;
 using ProjectC.World.Chest;
 using ProjectC.World.Mining;
+using ProjectC.Companions;
 using System.Collections.Generic;
 using Unity.Profiling;
 
@@ -618,6 +619,10 @@ namespace ProjectC.Player
                 // T-G07 / T-MINE-REV01: подписка на события сбора ТОЛЬКО для локального владельца (IsOwner),
                 // чтобы чужие NetworkPlayer в сцене не проигрывали локальную анимацию добычи.
                 TrySubscribeToGatherClientState();
+
+                // T-COMP01: компаньоны живут на клиенте-владельце и включаются/выключаются
+                // по серверному snapshot'у инвентаря (предмет-компаньон в слоте).
+                InitializeCompanionBinder();
             }
             else
             {
@@ -3044,6 +3049,16 @@ namespace ProjectC.Player
         {
             if (Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveRecipeKnowledge: {dto.knownRecipeIds?.Length ?? 0} recipes known");
             ProjectC.Crafting.RecipeKnowledgeClientState.Instance?.OnRecipeKnowledgeReceived(dto);
+        }
+
+        // ==========================================================
+        // T-COMP01: companion binder (owner-only)
+        // ==========================================================
+
+        private void InitializeCompanionBinder()
+        {
+            if (GetComponent<CompanionInventoryBinder>() == null)
+                gameObject.AddComponent<CompanionInventoryBinder>();
         }
 
         // ==========================================================

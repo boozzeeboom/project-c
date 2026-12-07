@@ -3,6 +3,11 @@
 **Date:** 2026-05-30  
 **Status:** ✅ MAIN IMPLEMENTATION COMPLETE — Some post-processing details need tuning
 
+> **2026-12-07 — T-MOON01:** Луна переделана: положение привязано к календарю,
+> терминатор считается от направления на солнце, дистанция — доля `camera.farClipPlane`.
+> Пункты «Moon position/orbit incorrect» и «Moon material phase orientation» ниже
+> больше не актуальны. Актуальная документация: `MOON_SYSTEM.md`.
+
 ---
 
 ## 1. ПЛАН (What Was Planned)

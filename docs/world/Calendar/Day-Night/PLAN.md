@@ -274,6 +274,12 @@ SetConstellationLineWidth(float width)
 
 ## 13. Moon System — IMPLEMENTED
 
+> **2026-12-07 — T-MOON01:** раздел переработан. Луна больше не использует
+> отдельный орбитальный таймер и UV-маску фазы: положение = направление на солнце,
+> повёрнутое на угол фазы из `TotalGameDays`; терминатор считается в шейдере
+> по `_SunDirection`. Дистанция = `0.85 * camera.farClipPlane`, чтобы сфера
+> не уходила за дальнюю плоскость. Подробности и API: `MOON_SYSTEM.md`.
+
 **Status:** ✅ IMPLEMENTED
 
 ### Files

@@ -7,8 +7,8 @@ Shader "Project C/Moon/MoonLunarPhase"
         _CraterScale ("Crater Scale", Float) = 8.0
         _CraterContrast ("Crater Contrast", Float) = 0.3
         _MoonPhase ("Moon Phase (0-1)", Range(0, 1)) = 0.5
-        _PhaseRotation ("Phase Rotation (degrees)", Float) = 90
         _LitFraction ("Lit Fraction", Range(0, 1)) = 0.5
+        _SunDirection ("Sun Direction (world, observer to sun)", Vector) = (0, 1, 0, 0)
         _RimPower ("Rim Power", Float) = 3.0
         _RimIntensity ("Rim Intensity", Float) = 0.2
     }
@@ -23,7 +23,6 @@ Shader "Project C/Moon/MoonLunarPhase"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_fog
 
             #include "UnityCG.cginc"
 
@@ -40,7 +39,6 @@ Shader "Project C/Moon/MoonLunarPhase"
                 float3 worldNormal : TEXCOORD0;
                 float3 viewDir : TEXCOORD1;
                 float2 uv : TEXCOORD2;
-                UNITY_FOG_COORDS(3)
             };
 
             fixed4 _MoonColor;
@@ -48,8 +46,8 @@ Shader "Project C/Moon/MoonLunarPhase"
             float _CraterScale;
             float _CraterContrast;
             float _MoonPhase;
-            float _PhaseRotation;
             float _LitFraction;
+            float4 _SunDirection;
             float _RimPower;
             float _RimIntensity;
 
@@ -86,41 +84,33 @@ Shader "Project C/Moon/MoonLunarPhase"
                 o.worldNormal = UnityObjectToWorldNormal(v.normal);
                 o.viewDir = normalize(_WorldSpaceCameraPos - mul(unity_ObjectToWorld, v.vertex).xyz);
                 o.uv = v.uv;
-                UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
 
             fixed4 frag(v2f i) : SV_Target
             {
-                float phaseAngle = _MoonPhase * 6.28318 + _PhaseRotation * 0.0174533;
-                float2 moonUV = i.uv - 0.5;
+                // Терминатор считается от реального направления на солнце:
+                // фаза на диске всегда совпадает с положением луны на небе.
+                float3 n = normalize(i.worldNormal);
+                float3 v = normalize(i.viewDir);
+                float3 lightDir = normalize(_SunDirection.xyz);
 
-                float phaseShift = cos(phaseAngle);
-                float litEdge = -cos(phaseAngle * 2.0) * 0.5 + 0.5;
-                litEdge = clamp(litEdge, 0.0, 1.0);
+                float ndl = dot(n, lightDir);
+                float litMask = smoothstep(-0.06, 0.06, ndl);
 
-                float xNorm = moonUV.x + phaseShift * 0.5;
-                float litMask = step(xNorm, litEdge * 2.0 - 1.0);
+                float craterNoiseValue = craterNoise(i.uv * _CraterScale);
+                float litCrater = lerp(1.0, 0.72 + craterNoiseValue * _CraterContrast, 0.85);
+                float3 litColor = _MoonColor.rgb * litCrater;
+                float3 shadowColor = _ShadowColor.rgb * (0.85 + craterNoiseValue * 0.15);
 
-                float n = craterNoise(i.uv * _CraterScale);
-                float craterMask = lerp(1.0, 0.7 + n * _CraterContrast, litMask);
+                float rim = pow(saturate(1.0 - dot(v, n)), _RimPower) * _RimIntensity;
+                rim *= litMask;
 
-                float rim = 1.0 - max(0.0, dot(i.viewDir, i.worldNormal));
-                rim = pow(rim, _RimPower) * _RimIntensity;
+                float3 moonCol = lerp(shadowColor, litColor, litMask);
+                moonCol += unity_AmbientSky.rgb * 0.06 * litMask;
+                moonCol += rim * _MoonColor.rgb * (0.35 + 0.65 * _LitFraction);
 
-                fixed3 moonCol = lerp(_ShadowColor.rgb, _MoonColor.rgb * craterMask, litMask);
-
-                fixed3 ambient = unity_AmbientSky.rgb * 0.1;
-                moonCol += ambient * litMask;
-
-                moonCol += rim * _MoonColor.rgb;
-
-                fixed4 col;
-                col.rgb = moonCol;
-                col.a = 1.0;
-
-                UNITY_APPLY_FOG(i.fogCoord, col);
-                return col;
+                return fixed4(moonCol, 1.0);
             }
             ENDCG
         }

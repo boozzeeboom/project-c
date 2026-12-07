@@ -886,8 +886,7 @@ namespace ProjectC.Core
             if (profile?.moonController != null && profile.enableMoon)
             {
                 // Moon intensity based on phase
-                float moonIntensity = _currentPhase.phaseName.Contains("Night") ? _currentPhase.moonIntensityMultiplier : 0f;
-                profile.moonController.alwaysVisible = _currentPhase.moonVisible;
+                profile.moonController.SetPhaseMoonState(_currentPhase.moonVisible, _currentPhase.moonIntensityMultiplier);
             }
         }
 

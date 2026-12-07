@@ -134,3 +134,25 @@ keep-out, storm turbulence и storm shading.
 - наковальня растянута по высоте `0.68…0.84` → `0.55…0.95`.
 
 **Детали:** `docs/world/CLOUD_system/3.5/STORM_FAR_LOD_T-CLOUD61.md`
+
+## 2026-12-07 (T-CLOUD62: форма шторма из гладкого FBM + индивидуальность ячеек)
+
+**Задача:** «этажность» видна в самой форме (не артефакт марча), соседние
+шторма выглядят копиями.
+
+**Коммит:** `T-CLOUD62` — гладкий FBM вместо abs(Perlin), изотропный варп,
+per-cell seed и высота столба.
+
+**Изменения:**
+- `VolumetricClouds.shader`: `StormBillow/StormBillowFbm` (abs(Perlin)) заменены
+  на `StormFbm` (signed Perlin → 0..1); силуэт — узкий порог по FBM; эрозия
+  только у кромки; `StormWarp3D` даёт изотропный варп (было `wy * 0.35`);
+  per-cell `yaw / пик / наковальня / масштаб / twist` из `_StormCellParams.w`;
+  наковальня — расширение envelope вместо растяжения шума.
+- `StormCellDirector`: поле `CellHeightJitter`, `StormCell.BottomY/TopY`,
+  `Seed` → `_StormCellParams.w`; визуал, молнии, тряска, маркеры и гизмо —
+  от высоты конкретной ячейки.
+- Проверка: CPU-порт `StormDensity` отрисован в PNG — полок в поле нет;
+  силуэты ячеек с разными seed различаются на ~36% сэмплов.
+
+**Детали:** `docs/world/CLOUD_system/3.5/STORM_FBM_T-CLOUD62.md`

@@ -43,6 +43,8 @@ namespace ProjectC.World.Clouds
         [Range(100f, 2000f)] public float CellBottomY = 800f;
         [Tooltip("Верхняя граница столба в метрах от нуля исходной сцены.")]
         [Range(2000f, 8000f)] public float CellTopY = 5000f;
+        [Tooltip("Разброс высоты столба между ячейками (доля высоты). Делает шторма непохожими.")]
+        [Range(0f, 0.6f)] public float CellHeightJitter = 0.25f;
 
         [Header("Spawning")]
         [Tooltip("Автономно создавать и поддерживать шторма вокруг игрока.")]
@@ -137,7 +139,7 @@ namespace ProjectC.World.Clouds
         [Range(50f, 5000f)] public float StormNoiseScale = 800f;
         [Tooltip("Сила warp-деформации (0=ровный круг, 1=рваные края).")]
         [Range(0f, 1f)] public float StormNoiseStrength = 0.6f;
-        [Tooltip("Октавы шума. 1 = самые органичные, 2-3 = детальнее но слоистость.")]
+        [Tooltip("Октавы шума формы. Шейдер берёт минимум 2; 3 = мельче детали.")]
         [Range(1, 3)] public int StormNoiseOctaves = 2;
         [Tooltip("Скорость эволюции шума от ветра.")]
         [Range(0f, 0.5f)] public float StormNoiseSpeed = 0.05f;
@@ -147,7 +149,7 @@ namespace ProjectC.World.Clouds
         [Header("Storm Anti-Banding")]
         [Tooltip("Вертикальный шум против слоистости (0=плоский профиль, 1=макс).")]
         [Range(0f, 1f)] public float StormVerticalNoiseStr = 0.5f;
-        [Tooltip("Вертикальный warp (0=плоско, 3=сильно). Ломает горизонтальные полосы.")]
+        [Tooltip("Добавка вертикального warp поверх изотропного (0=изотропно, 3=сильнее по Y).")]
         [Range(0f, 3f)] public float StormVerticalWarp = 1.5f;
 
         // Shader property IDs
@@ -368,6 +370,15 @@ namespace ProjectC.World.Clouds
 
                 float radius = Mathf.Max(400f, CellRadius + Random.Range(-CellRadiusJitter, CellRadiusJitter));
 
+                // T-CLOUD62: у каждой ячейки своя высота столба — иначе все
+                // шторма получают одинаковый вертикальный профиль и выглядят
+                // копиями (визуал и тряска считаются от cell.BottomY/TopY).
+                float height = Mathf.Max(top - bottom, 1f);
+                float cellBottom = Mathf.Max(
+                    bottom + Random.Range(-1f, 1f) * height * CellHeightJitter * 0.35f, 100f);
+                float cellTop = Mathf.Max(cellBottom + height * 0.55f,
+                    top + Random.Range(-1f, 1f) * height * CellHeightJitter * 0.5f);
+
                 if (IsNearSettlement(pos, radius)) continue;
                 if (IsTooCloseToExistingCell(pos, radius)) continue;
 
@@ -375,6 +386,8 @@ namespace ProjectC.World.Clouds
                 {
                     WorldPosition = pos,
                     Radius = radius,
+                    BottomY = cellBottom,
+                    TopY = cellTop,
                     TargetIntensity = Random.Range(0.65f, 1f),
                     Intensity = 0f,
                     TimeSinceLightning = 0f,
@@ -397,8 +410,8 @@ namespace ProjectC.World.Clouds
 
         private void TriggerLightning(int index, ref StormCell cell)
         {
-            float bottom = RuntimeCellBottomY;
-            float top = RuntimeCellTopY;
+            float bottom = cell.BottomY;
+            float top = cell.TopY;
             float height = Mathf.Max(top - bottom, 1f);
 
             // Смещение внутри ячейки, чтобы молния не всегда била в центр.
@@ -407,7 +420,7 @@ namespace ProjectC.World.Clouds
             Vector3 center = cell.WorldPosition + offset;
 
             float originY = top - height * Random.Range(0.12f, 0.32f);
-            float endY = Mathf.Max(bottom - height * 0.55f, RuntimeCellBottomY - height);
+            float endY = bottom - height * 0.55f;
 
             var strike = new StormStrike
             {
@@ -500,19 +513,18 @@ namespace ProjectC.World.Clouds
         {
             if (!AffectPlayerShips || _cells.Count == 0) return 0f;
 
-            float bottom = RuntimeCellBottomY;
-            float top = RuntimeCellTopY;
-            if (worldPos.y < bottom || worldPos.y > top) return 0f;
-
-            float height01 = Mathf.Clamp01((worldPos.y - bottom) / Mathf.Max(top - bottom, 1f));
-            float vertical = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(height01 / 0.14f))
-                             * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((height01 - 0.72f) / 0.28f)));
-
             float result = 0f;
             for (int i = 0; i < _cells.Count; i++)
             {
                 var cell = _cells[i];
                 if (cell.Intensity <= 0.01f) continue;
+                if (worldPos.y < cell.BottomY || worldPos.y > cell.TopY) continue;
+
+                // T-CLOUD62: вертикальный профиль тряски повторяет высоту ячейки.
+                float height01 = Mathf.Clamp01((worldPos.y - cell.BottomY)
+                                               / Mathf.Max(cell.TopY - cell.BottomY, 1f));
+                float vertical = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(height01 / 0.14f))
+                                 * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((height01 - 0.72f) / 0.28f)));
 
                 float r = Mathf.Max(cell.Radius, 1f) * Mathf.Max(0.5f, TurbulenceRadiusScale);
                 float d = HorizontalDistance(worldPos, cell.WorldPosition);
@@ -545,6 +557,8 @@ namespace ProjectC.World.Clouds
             {
                 WorldPosition = worldPos,
                 Radius = Mathf.Max(radius, 100f),
+                BottomY = RuntimeCellBottomY,
+                TopY = RuntimeCellTopY,
                 TargetIntensity = Mathf.Clamp01(intensity),
                 Intensity = 0f,
                 TimeSinceLightning = 0f,
@@ -619,8 +633,6 @@ namespace ProjectC.World.Clouds
         private void PushStormCellsToShader()
         {
             int count = Mathf.Min(_cells.Count, MaxStormCellsInShader);
-            float bottom = RuntimeCellBottomY;
-            float top = RuntimeCellTopY;
 
             for (int i = 0; i < 8; i++)
             {
@@ -628,7 +640,9 @@ namespace ProjectC.World.Clouds
                 {
                     var c = _cells[i];
                     _stormPosCache[i]    = new Vector4(c.WorldPosition.x, c.WorldPosition.y, c.WorldPosition.z, c.Intensity);
-                    _stormParamsCache[i] = new Vector4(c.Radius, bottom, top, 0f);
+                    // T-CLOUD62: w = per-cell seed — шейдер по нему разводит
+                    // форму, профиль, наковальню и twist соседних штормов.
+                    _stormParamsCache[i] = new Vector4(c.Radius, c.BottomY, c.TopY, c.Seed);
                 }
                 else
                 {
@@ -710,7 +724,6 @@ namespace ProjectC.World.Clouds
             if (!ShowDebugMarkers) { ClearDebugMarkers(); return; }
             float baseW = MarkerWidth;
             float baseH = MarkerHeight > 0f ? MarkerHeight : (RuntimeCellTopY - RuntimeCellBottomY);
-            float midY = (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f;
 
             while (_debugMarkers.Count < _cells.Count)
             {
@@ -735,9 +748,11 @@ namespace ProjectC.World.Clouds
             for (int i = 0; i < _cells.Count; i++)
             {
                 Vector3 pos = _cells[i].WorldPosition;
+                float cellH = MarkerHeight > 0f ? MarkerHeight : (_cells[i].TopY - _cells[i].BottomY);
+                float cellMidY = (_cells[i].BottomY + _cells[i].TopY) * 0.5f;
                 var t = _debugMarkers[i].transform;
-                t.position = new Vector3(pos.x, midY, pos.z);
-                t.localScale = new Vector3(baseW, baseH, baseW);
+                t.position = new Vector3(pos.x, cellMidY, pos.z);
+                t.localScale = new Vector3(baseW, cellH, baseW);
             }
         }
 
@@ -755,10 +770,10 @@ namespace ProjectC.World.Clouds
                 var c = _cells[i];
                 float r = c.Radius;
                 Vector3 center = c.WorldPosition;
-                Vector3 bot = new Vector3(center.x, RuntimeCellBottomY, center.z);
-                Vector3 top = new Vector3(center.x, RuntimeCellTopY, center.z);
+                Vector3 bot = new Vector3(center.x, c.BottomY, center.z);
+                Vector3 top = new Vector3(center.x, c.TopY, center.z);
 
-                for (float y = RuntimeCellBottomY; y <= RuntimeCellTopY; y += 500f)
+                for (float y = c.BottomY; y <= c.TopY; y += 500f)
                     DrawDebugRing(new Vector3(center.x, y, center.z), r, Color.magenta);
 
                 for (int seg = 0; seg < 8; seg++)
@@ -768,7 +783,7 @@ namespace ProjectC.World.Clouds
                     Debug.DrawLine(bot + new Vector3(x, 0, z), top + new Vector3(x, 0, z), Color.magenta, 0f, false);
                 }
 
-                Vector3 mid = new Vector3(center.x, (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f, center.z);
+                Vector3 mid = new Vector3(center.x, (c.BottomY + c.TopY) * 0.5f, center.z);
                 Debug.DrawLine(mid + Vector3.left * 300f, mid + Vector3.right * 300f, Color.yellow, 0f, false);
                 Debug.DrawLine(mid + Vector3.forward * 300f, mid + Vector3.back * 300f, Color.yellow, 0f, false);
                 Debug.DrawLine(playerPos, mid, new Color(1f, 0.5f, 0f, 0.8f), 0f, false);
@@ -820,6 +835,7 @@ namespace ProjectC.World.Clouds
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellRadius", CellRadius);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellBottomY", CellBottomY);
             EditorPrefs.SetFloat(PrefsKeyPrefix + "CellTopY", CellTopY);
+            EditorPrefs.SetFloat(PrefsKeyPrefix + "CellHeightJitter", CellHeightJitter);
 
             var dark = StormColorDark; var light = StormColorLight;
             EditorPrefs.SetFloat(PrefsKeyPrefix + "StormColorDark.r", dark.r);
@@ -853,6 +869,7 @@ namespace ProjectC.World.Clouds
             CellRadius            = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellRadius", CellRadius);
             CellBottomY           = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellBottomY", CellBottomY);
             CellTopY              = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellTopY", CellTopY);
+            CellHeightJitter      = EditorPrefs.GetFloat(PrefsKeyPrefix + "CellHeightJitter", CellHeightJitter);
 
             StormColorDark = new Color(
                 EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorDark.r", StormColorDark.r),
@@ -878,16 +895,16 @@ namespace ProjectC.World.Clouds
                 var c = _cells[i];
                 float r = c.Radius;
                 Vector3 center = c.WorldPosition;
-                Vector3 bot = new Vector3(center.x, RuntimeCellBottomY, center.z);
-                Vector3 top = new Vector3(center.x, RuntimeCellTopY, center.z);
-                Vector3 mid = new Vector3(center.x, (RuntimeCellBottomY + RuntimeCellTopY) * 0.5f, center.z);
+                Vector3 bot = new Vector3(center.x, c.BottomY, center.z);
+                Vector3 top = new Vector3(center.x, c.TopY, center.z);
+                Vector3 mid = new Vector3(center.x, (c.BottomY + c.TopY) * 0.5f, center.z);
 
                 Gizmos.color = new Color(1f, 0.15f, 0.7f, 0.06f);
-                for (float y = RuntimeCellBottomY + 200f; y < RuntimeCellTopY; y += 400f)
+                for (float y = c.BottomY + 200f; y < c.TopY; y += 400f)
                     Gizmos.DrawSphere(new Vector3(center.x, y, center.z), r * 0.4f);
 
                 Gizmos.color = new Color(1f, 0.3f, 0.9f, 0.3f);
-                for (float y = RuntimeCellBottomY; y <= RuntimeCellTopY; y += 500f)
+                for (float y = c.BottomY; y <= c.TopY; y += 500f)
                     DrawGizmoRing(new Vector3(center.x, y, center.z), r);
 
                 for (int seg = 0; seg < 4; seg++)
@@ -924,6 +941,9 @@ namespace ProjectC.World.Clouds
         {
             public Vector3 WorldPosition;
             public float Radius;
+            // T-CLOUD62: у каждой ячейки своя высота столба (визуал + тряска).
+            public float BottomY;
+            public float TopY;
             public float Intensity;
             public float TargetIntensity;
             public float TimeSinceLightning;

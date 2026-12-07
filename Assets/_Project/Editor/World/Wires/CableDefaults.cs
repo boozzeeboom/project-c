@@ -10,6 +10,9 @@ namespace ProjectC.EditorTools.Wires
         public const string ProfileFolder = "Assets/_Project/Data/World/Wires";
         public const string MaterialFolder = "Assets/_Project/Materials/Wires";
         public const string ShaderName = "ProjectC/CableRibbon";
+        public const string SparkShaderName = "ProjectC/StormLightning";
+        public const string SparkCoreMaterialPath = MaterialFolder + "/M_WireSpark_Core.mat";
+        public const string SparkGlowMaterialPath = MaterialFolder + "/M_WireSpark_Glow.mat";
 
         public static CableProfile[] EnsureProfiles()
         {
@@ -45,6 +48,59 @@ namespace ProjectC.EditorTools.Wires
 
             EditorUtility.SetDirty(network);
             CableGeometryBuilder.MarkDirty(network, 0.1f);
+            CableGeometryBuilder.EnsureSparkEffects(network);
+        }
+
+        /// <summary>
+        /// Общие материалы разрядов по проводам (тот же шейдер, что у грозы и ветряка).
+        /// Создаются один раз и переиспользуются всеми сетями.
+        /// </summary>
+        public static void EnsureSparkMaterials(out Material core, out Material glow)
+        {
+            core = null;
+            glow = null;
+
+            Shader shader = Shader.Find(SparkShaderName);
+            if (shader == null)
+            {
+                Debug.LogError($"[Wires] Не найден шейдер «{SparkShaderName}» " +
+                               "(Assets/_Project/Resources/Clouds/StormLightning.shader).");
+                return;
+            }
+
+            EnsureFolder(MaterialFolder);
+            core = EnsureSparkMaterial(SparkCoreMaterialPath, shader,
+                new Color(3.4f, 4.4f, 6.2f, 1f), 1.1f, 0.25f);
+            glow = EnsureSparkMaterial(SparkGlowMaterialPath, shader,
+                new Color(0.35f, 0.7f, 1.9f, 1f), 0.7f, 0.4f);
+        }
+
+        private static Material EnsureSparkMaterial(string path, Shader shader,
+            Color tint, float intensity, float softness)
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool isNew = material == null;
+
+            if (isNew)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
+
+            if (isNew)
+            {
+                material.SetColor("_Tint", tint);
+                material.SetFloat("_Intensity", intensity);
+                material.SetFloat("_Softness", softness);
+            }
+
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+            return material;
         }
 
         private static CableProfile EnsureKind(CableKind kind, Shader shader)
@@ -101,6 +157,7 @@ namespace ProjectC.EditorTools.Wires
                     profile.Tint = new Color(0.62f, 0.50f, 0.33f);
                     profile.TintVariation = 0.20f;
                     profile.AnchorOffset = 0.02f;
+                    profile.Sparks = false;
                     break;
 
                 case CableKind.Cable:
@@ -115,6 +172,7 @@ namespace ProjectC.EditorTools.Wires
                     profile.Tint = new Color(0.14f, 0.14f, 0.15f);
                     profile.TintVariation = 0.25f;
                     profile.AnchorOffset = 0.03f;
+                    profile.Sparks = true;
                     break;
 
                 case CableKind.Wire:
@@ -129,6 +187,7 @@ namespace ProjectC.EditorTools.Wires
                     profile.Tint = new Color(0.55f, 0.55f, 0.58f);
                     profile.TintVariation = 0.20f;
                     profile.AnchorOffset = 0.02f;
+                    profile.Sparks = true;
                     break;
             }
         }

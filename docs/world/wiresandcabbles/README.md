@@ -31,11 +31,13 @@ CableNetwork (MonoBehaviour, данные)
  ├─ Anchor[i]: position, normal        — локальные координаты сети
  ├─ Run[i]: from, to, kind, sag, thickness, bundle, seed
  ├─ Profiles[3]: Rope / Cable / Wire   — ссылки на CableProfile
+ ├─ CableWireSparks                    — разряды по проводам + тихий треск
  └─ дети: WIRE_CHUNK_x_y               — MeshFilter + MeshRenderer, один меш на чанк
 
 CableProfile (ScriptableObject) — сечение, провис, тесселяция, пучок, оттенок, материал
 CableGeometryBuilder (Editor)   — пролёты → ленты → чанк-меши в ассеты
 CableRibbon.shader              — лента: разворот к камере, мин. ширина, качание
+CableWireSparks.cs              — короткие молнии вдоль пролётов и звук искр (рантайм)
 Cable Studio (EditorWindow)     — кисть / точки / правка / связи + автосвязь
 ```
 
@@ -58,6 +60,26 @@ Cable Studio (EditorWindow)     — кисть / точки / правка / с�
 | `Thickness` | толщина в метрах; `≤0` = из профиля |
 | `Bundle` | число параллельных тросов в пролёте; `0` = из профиля |
 | `Seed` | детерминированный разброс провиса/оттенка/фазы качания |
+
+`CableProfile.Sparks` — по пролётам этого профиля бьют разряды и слышен треск.
+По умолчанию включено у `Cable` и `Wire`, у `Rope` выключено.
+
+## Искры и разряды
+
+`CableWireSparks` добавляется к корню сети **автоматически**: `[RequireComponent]` на
+`CableNetwork`, пересборка в Cable Studio/инспекторе и фолбэк в `Awake` для старых сцен.
+Общие материалы `M_WireSpark_Core` / `M_WireSpark_Glow` (шейдер `ProjectC/StormLightning`)
+создаёт `CableDefaults.EnsureSparkMaterials`.
+
+- Раз в 2.5–7 с на случайном пролёте со `Sparks` вспыхивает серия из 1–2 разрядов.
+- Разряд — ломаная (midpoint displacement) длиной 1.5–4.5 м вдоль кривой провиса;
+  за время жизни окно проползает вдоль провода, давая ощущение «бежит по проводу».
+- Ядро и свечение — два `LineRenderer` в пуле (2 шт.) с additive-материалами; без света,
+  без VFX Graph, без аллокаций в `Update`. Звук — один пространственный `AudioSource`,
+  процедурный клип треска (5 щелчков + шипение), громкость по умолчанию 0.15.
+- Всё в локальном пространстве сети — Floating Origin двигает корень вместе с искрами.
+- Бюджет: 0 работы в кадре, пока нет серии; в серии — 2 ломаные по 17 точек.
+- Отключается галочками `Sparks` в профиле и `_sparksEnabled` / `_soundEnabled` в компоненте.
 
 ### Геометрия
 

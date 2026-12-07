@@ -40,6 +40,7 @@ namespace ProjectC.World.Wires
     /// Геометрия чисто визуальная: ни коллайдеров, ни Rigidbody. T-WIRE01.
     /// </summary>
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(CableWireSparks))]
     [AddComponentMenu("ProjectC/Wires/Cable Network")]
     public sealed class CableNetwork : MonoBehaviour
     {
@@ -227,6 +228,14 @@ namespace ProjectC.World.Wires
         // ============================================================
         // Утилиты
         // ============================================================
+
+        private void Awake()
+        {
+            // Эффекты искр добавляются сами: для сетей, созданных до их появления,
+            // и для сборок, где компонент не успели сохранить в сцену.
+            if (!TryGetComponent(out CableWireSparks _))
+                gameObject.AddComponent<CableWireSparks>();
+        }
 
         public Vector3 AnchorWorldPosition(int index) => transform.TransformPoint(_anchors[index].Position);
 

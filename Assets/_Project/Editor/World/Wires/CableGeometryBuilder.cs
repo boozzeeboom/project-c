@@ -239,8 +239,28 @@ namespace ProjectC.EditorTools.Wires
             }
 
             ApplyChunks(network, chunks, ref stats);
+            EnsureSparkEffects(network);
             StatsByInstance[network] = stats;
             return stats;
+        }
+
+        /// <summary>
+        /// Искры по проводам — часть сети, а не отдельный ручной шаг: компонент
+        /// и общие материалы создаются при любой пересборке и при смене профилей.
+        /// </summary>
+        public static void EnsureSparkEffects(CableNetwork network)
+        {
+            if (network == null || Application.isPlaying) return;
+            if (!IsEditableInPrefabContext(network)) return;
+
+            CableWireSparks sparks = network.GetComponent<CableWireSparks>();
+            if (sparks == null)
+                sparks = Undo.AddComponent<CableWireSparks>(network.gameObject);
+            if (sparks == null) return;
+
+            CableDefaults.EnsureSparkMaterials(out Material core, out Material glow);
+            sparks.Bind(core, glow);
+            EditorUtility.SetDirty(sparks);
         }
 
         // ============================================================

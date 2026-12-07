@@ -24,3 +24,4 @@ MonoBehaviour:
   Tint: {r: 0.14, g: 0.14, b: 0.15, a: 1}
   TintVariation: 0.25
   AnchorOffset: 0.03
+  Sparks: 1

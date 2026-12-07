@@ -11,8 +11,11 @@ namespace ProjectC.EditorTools.Wires
         public static void CreateDefaults()
         {
             CableProfile[] profiles = CableDefaults.EnsureProfiles();
-            if (profiles != null)
-                Debug.Log($"[Wires] Профили готовы: {CableDefaults.ProfileFolder}");
+            if (profiles == null) return;
+
+            CableDefaults.EnsureSparkMaterials(out Material core, out Material glow);
+            string sparks = core != null && glow != null ? "материалы искр готовы" : "материалы искр не созданы";
+            Debug.Log($"[Wires] Профили готовы: {CableDefaults.ProfileFolder}; {sparks}.");
         }
 
         [MenuItem("ProjectC/Wires/2. Создать сеть кабелей под выделенным", false, 941)]

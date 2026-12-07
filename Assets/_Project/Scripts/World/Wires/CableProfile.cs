@@ -38,5 +38,10 @@ namespace ProjectC.World.Wires
         [Range(0f, 0.6f)] public float TintVariation = 0.15f;
         [Tooltip("Отступ точки крепления от поверхности, метры.")]
         [Min(0f)] public float AnchorOffset = 0.03f;
+
+        [Header("Электрика")]
+        [Tooltip("По пролётам этого профиля бьют короткие разряды и слышен тихий треск. " +
+                 "Для верёвок и такелажа выключено.")]
+        public bool Sparks;
     }
 }

@@ -1,5 +1,25 @@
 # 99 — Changelog
 
+## 2026-12-07 — T-COMP02
+
+Полный ростер компаньонов: 20 mid-poly моделей из Blender.
+
+- Blender-генератор `docs/companions/blender/*` (10 летающих + 10 наземных,
+  1 744–5 788 трис на модель), FBX в `Assets/_Project/Art/Companions/Models/`.
+- Именованные пивоты для анимаций: `Rotor_AZ`, `Wheel_AX`, `Leg_AX`,
+  `Wing_AY`, `Tendril_AX`, `Antenna_AX`, `Jaw_AX`, `Tail_AY`, `Turret_AZ`,
+  `Core_AX`, `Orbit_AZ`, `BobRoot`, `Thruster_*`/`Vent_*`.
+- `CompanionVisualMotion` переписан: авто-обнаружение пивотов по именам,
+  оси из суффиксов, поддержка старых v1-префабов сохранена.
+- Добавлены `CompanionPalette` (палитра через MPB), `CompanionAudio`
+  (idle/move-петля + чирики), `CompanionVfx` (thrust/dust + свечение).
+- Editor: `CompanionRosterDefs`, `CompanionAudioBuilder` (60 WAV),
+  `CompanionRosterBuilder` (префабы/предметы/пикапы/реестр),
+  `CompanionRosterSelfTest` (валидация + edit-mode прогон 20/20 PASS),
+  `CompanionRosterAutoRunner` (поэтапная сборка без блокировки редактора).
+- `ItemRegistry`: id `2200–2219`.
+- Документация: `04_ROSTER.md`, `05_BLENDER_PIPELINE.md`, `06_AUDIO_VFX.md`.
+
 ## 2026-12-07 — T-COMP01
 
 Первый вертикальный срез системы компаньонов.

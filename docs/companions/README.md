@@ -59,5 +59,27 @@
 - [`01_DESIGN.md`](01_DESIGN.md) — правила жизненного цикла и архетипы;
 - [`02_RUNTIME.md`](02_RUNTIME.md) — классы, движение, поверхность, ограничения;
 - [`03_CONTENT_AND_TEST.md`](03_CONTENT_AND_TEST.md) — ассеты, меню и ручной тест;
+- [`04_ROSTER.md`](04_ROSTER.md) — 20 компаньонов T-COMP02 (id `2200–2219`);
+- [`05_BLENDER_PIPELINE.md`](05_BLENDER_PIPELINE.md) — модели, пивоты, FBX/импорт;
+- [`06_AUDIO_VFX.md`](06_AUDIO_VFX.md) — процедурные звуки и VFX;
 - [`99_CHANGELOG.md`](99_CHANGELOG.md) — изменения.
+
+## 3. Ростер T-COMP02 (20 компаньонов)
+
+Помимо двух прототипов (`2166`, `2167`) собран полноценный ростер:
+10 летающих и 10 наземных mid-poly моделей из Blender, с внутренними
+анимациями, процедурными звуками и VFX.
+
+Меню:
+
+- `ProjectC → Companions → Roster → 0. Generate Audio` — 60 WAV;
+- `ProjectC → Companions → Roster → 1. Build 20 Companions` — префабы,
+  предметы, пикапы, реестр;
+- `ProjectC → Companions → Roster → 2. Validate Roster` — проверка ссылок;
+- `ProjectC → Companions → Roster → 3. Run Roster Self-Test` — edit-mode
+  прогон движения всех 20 без Play Mode.
+
+Выдача для теста — админ-панель, id `2200–2219`; полный список с именами,
+скоростями, анимациями и звуками — в [`04_ROSTER.md`](04_ROSTER.md).
+
 

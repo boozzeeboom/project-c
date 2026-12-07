@@ -1,0 +1,616 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using ProjectC.Ship;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectC.EditorTools.FarmParts
+{
+    /// <summary>
+    /// T-FARMPARTS01: импорт FBX набора Farm_parts и сборка префабов.
+    ///
+    /// Канон импорта (как у T-VEIL01/T-WTRP01):
+    ///   axis_forward=-Z, axis_up=Y, FBX_SCALE_NONE, global_scale=1,
+    ///   useFileUnits/useFileScale, bakeAxisConversion=false.
+    /// В Unity приходит поворот X≈270° и масштаб ×100 — это норма, компенсируется useFileScale.
+    ///
+    /// Префабы: Assets/_Project/Prefabs/Farm_parts.
+    /// Материалы: процедурные M_PC_* проекта; варианты M_FRMPT_* — в Materials/FarmParts.
+    /// Двери: DoorController (HingedSingle / SlidingDouble / SlidingSingle), слои 8/10.
+    ///
+    /// Меню: ProjectC/World/Farm Parts/1. Import FBX + Build Prefabs
+    ///       ProjectC/World/Farm Parts/2. Validate Prefabs
+    /// </summary>
+    public static class FarmPartsPrefabBuilder
+    {
+        private const string ModelDir = "Assets/_Project/Art/Models/FarmParts";
+        private const string PrefabDir = "Assets/_Project/Prefabs/Farm_parts";
+        private const string MaterialDir = "Assets/_Project/Materials/FarmParts";
+        private const int StructureLayer = 8; // PRIMUM
+        private const int DoorLayer = 10;     // PRIMUM_DOORS
+
+        private const string BaseSteel = "Assets/_Project/Materials/Steel/M_PC_Steel_v2.mat";
+
+        // ---------------------------------------------------------------- spec
+
+        private sealed class DoorSpec
+        {
+            public string ZoneName;
+            public DoorController.DoorType Type;
+            public string PrefixA;
+            public string PrefixB;
+            public Vector3 ZoneCenter;
+            public Vector3 ZoneSize;
+            public float OpenAngle = 95f;
+            public DoorController.HingeSide HingeSide = DoorController.HingeSide.Right;
+            public DoorController.SlideSide SlideSide = DoorController.SlideSide.Right;
+            public float OpenDuration = 0.9f;
+        }
+
+        private sealed class PartSpec
+        {
+            public readonly string Name;
+            public readonly DoorSpec[] Doors;
+
+            public PartSpec(string name, params DoorSpec[] doors)
+            {
+                Name = name;
+                Doors = doors ?? Array.Empty<DoorSpec>();
+            }
+        }
+
+        private static DoorSpec Hinge(string zone, string prefix, Vector3 center, Vector3 size,
+            float angle = 95f, DoorController.HingeSide side = DoorController.HingeSide.Right)
+        {
+            return new DoorSpec
+            {
+                ZoneName = zone,
+                Type = DoorController.DoorType.HingedSingle,
+                PrefixA = prefix,
+                ZoneCenter = center,
+                ZoneSize = size,
+                OpenAngle = angle,
+                HingeSide = side,
+                OpenDuration = 0.9f,
+            };
+        }
+
+        private static DoorSpec SlideDouble(string zone, string left, string right,
+            Vector3 center, Vector3 size, float duration)
+        {
+            return new DoorSpec
+            {
+                ZoneName = zone,
+                Type = DoorController.DoorType.SlidingDouble,
+                PrefixA = left,
+                PrefixB = right,
+                ZoneCenter = center,
+                ZoneSize = size,
+                OpenDuration = duration,
+            };
+        }
+
+        private static DoorSpec SlideSingle(string zone, string prefix, Vector3 center, Vector3 size,
+            float duration, DoorController.SlideSide side)
+        {
+            return new DoorSpec
+            {
+                ZoneName = zone,
+                Type = DoorController.DoorType.SlidingSingle,
+                PrefixA = prefix,
+                ZoneCenter = center,
+                ZoneSize = size,
+                OpenDuration = duration,
+                SlideSide = side,
+            };
+        }
+
+        private static readonly PartSpec[] Parts =
+        {
+            new PartSpec("PM_FRM_PT_HOUSE_CNT_1F",
+                Hinge("DoorZone", "DoorLeaf",
+                    new Vector3(2.525f, 1.31f, 1.54f), new Vector3(1.16f, 2.20f, 0.36f))),
+
+            new PartSpec("PM_FRM_PT_HOUSE_CNT_2F",
+                Hinge("DoorZone_Lower", "DoorLower",
+                    new Vector3(2.50f, 1.31f, 1.54f), new Vector3(1.16f, 2.20f, 0.36f)),
+                Hinge("DoorZone_Upper", "DoorUpper",
+                    new Vector3(-1.40f, 4.51f, 1.54f), new Vector3(1.16f, 2.20f, 0.36f))),
+
+            new PartSpec("PM_FRM_PT_PLATFORM"),
+            new PartSpec("PM_FRM_PT_PLATFORM_SUPPORT"),
+            new PartSpec("PM_FRM_PT_PLATFORM_RECT_12X8"),
+            new PartSpec("PM_FRM_PT_PLATFORM_RECT_18X12"),
+            new PartSpec("PM_FRM_PT_PLATFORM_RECT_24X16"),
+            new PartSpec("PM_FRM_PT_DOCKING_PAD"),
+
+            new PartSpec("PM_FRM_PT_WAREHOUSE_2F",
+                SlideDouble("DoorZone_Hangar", "HangarLeaf_R", "HangarLeaf_L",
+                    new Vector3(0f, 2.86f, 6.08f), new Vector3(8.26f, 5.36f, 0.60f), 1.40f),
+                Hinge("DoorZone_Personnel", "PersonDoor",
+                    new Vector3(-7.00f, 1.31f, 6.04f), new Vector3(1.12f, 2.22f, 0.36f))),
+
+            new PartSpec("PM_FRM_PT_PRODUCTION",
+                SlideSingle("DoorZone_Main", "ProdDoor",
+                    new Vector3(0f, 2.56f, 6.62f), new Vector3(6.22f, 4.76f, 0.60f),
+                    1.60f, DoorController.SlideSide.Right),
+                Hinge("DoorZone_Personnel", "ProdPersonDoor",
+                    new Vector3(-6.00f, 1.31f, 6.53f), new Vector3(1.12f, 2.22f, 0.36f))),
+
+            new PartSpec("PM_FRM_PT_BRIDGE_6M"),
+            new PartSpec("PM_FRM_PT_BRIDGE_12M"),
+            new PartSpec("PM_FRM_PT_STAIRS_35"),
+            new PartSpec("PM_FRM_PROP_CRATE_L"),
+            new PartSpec("PM_FRM_PROP_CRATE_S"),
+            new PartSpec("PM_FRM_PROP_BARREL"),
+            new PartSpec("PM_FRM_PROP_CONTAINER_S"),
+            new PartSpec("PM_FRM_PROP_PALLET"),
+        };
+
+        // ---------------------------------------------------------------- menu
+
+        [MenuItem("ProjectC/World/Farm Parts/1. Import FBX + Build Prefabs", false, 420)]
+        public static void ImportAndBuild()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogError("[FarmParts] Остановите Play Mode перед импортом и сборкой префабов.");
+                return;
+            }
+
+            var problems = new List<string>();
+            EnsureFolder(PrefabDir);
+            EnsureFolder(MaterialDir);
+            CreateMaterialVariants(problems);
+            ConfigureImporters(problems);
+            AssetDatabase.Refresh();
+
+            int built = 0;
+            foreach (var part in Parts)
+            {
+                if (BuildPrefab(part, problems))
+                    built++;
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Report(problems, $"Собрано префабов: {built}/{Parts.Length}. Папка: {PrefabDir}");
+        }
+
+        [MenuItem("ProjectC/World/Farm Parts/2. Validate Prefabs", false, 421)]
+        public static void ValidateAll()
+        {
+            var problems = new List<string>();
+            foreach (var part in Parts)
+            {
+                string path = PrefabDir + "/" + part.Name + ".prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null)
+                {
+                    problems.Add("Нет префаба: " + path);
+                    continue;
+                }
+
+                ValidatePrefab(prefab, part, problems);
+            }
+
+            Report(problems, "Проверка префабов Farm_parts завершена.");
+        }
+
+        // ---------------------------------------------------------------- import
+
+        private static void ConfigureImporters(List<string> problems)
+        {
+            foreach (var part in Parts)
+            {
+                string fbxPath = ModelDir + "/" + part.Name + ".fbx";
+                var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                if (importer == null)
+                {
+                    problems.Add("Нет ModelImporter: " + fbxPath);
+                    continue;
+                }
+
+                importer.globalScale = 1f;
+                importer.useFileUnits = true;
+                importer.useFileScale = true;
+                importer.bakeAxisConversion = false;
+                importer.importCameras = false;
+                importer.importLights = false;
+                importer.importAnimation = false;
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.importVisibility = false;
+                importer.importBlendShapes = false;
+                importer.meshCompression = ModelImporterMeshCompression.Off;
+                importer.isReadable = false;
+                importer.weldVertices = true;
+                importer.generateSecondaryUV = false;
+                importer.addCollider = false;
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+                importer.SaveAndReimport();
+
+                importer.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName,
+                                                ModelImporterMaterialSearch.Everywhere);
+                importer.SaveAndReimport();
+            }
+        }
+
+        // ---------------------------------------------------------------- materials
+
+        private static void CreateMaterialVariants(List<string> problems)
+        {
+            var baseSteel = AssetDatabase.LoadAssetAtPath<Material>(BaseSteel);
+            if (baseSteel == null)
+            {
+                problems.Add("Не найден базовый материал: " + BaseSteel);
+                return;
+            }
+
+            CreateVariant("M_FRMPT_Steel_Teal", baseSteel,
+                new Color(0.10f, 0.30f, 0.31f), new Color(0.24f, 0.45f, 0.43f),
+                0.58f, 0.66f, problems);
+            CreateVariant("M_FRMPT_Steel_Ochre", baseSteel,
+                new Color(0.56f, 0.38f, 0.10f), new Color(0.72f, 0.55f, 0.22f),
+                0.52f, 0.64f, problems);
+        }
+
+        private static void CreateVariant(string name, Material baseMat, Color steel, Color worn,
+            float rust, float threshold, List<string> problems)
+        {
+            string path = MaterialDir + "/" + name + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(baseMat);
+                mat.name = name;
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            SetColor(mat, "_Steel_Color", steel);
+            SetColor(mat, "_Worn_Color", worn);
+            SetFloat(mat, "_Rust_Amount", rust);
+            SetFloat(mat, "_Rust_Threshold", threshold);
+            EditorUtility.SetDirty(mat);
+            problems.Add("[ok] материал " + path);
+        }
+
+        private static void SetColor(Material m, string prop, Color c)
+        {
+            if (m.HasProperty(prop)) m.SetColor(prop, c);
+        }
+
+        private static void SetFloat(Material m, string prop, float v)
+        {
+            if (m.HasProperty(prop)) m.SetFloat(prop, v);
+        }
+
+        // ---------------------------------------------------------------- prefab
+
+        private static bool BuildPrefab(PartSpec part, List<string> problems)
+        {
+            string fbxPath = ModelDir + "/" + part.Name + ".fbx";
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (model == null)
+            {
+                problems.Add("Не загрузилась модель: " + fbxPath);
+                return false;
+            }
+
+            var root = new GameObject(part.Name);
+            root.layer = StructureLayer;
+            try
+            {
+                var instance = UnityEngine.Object.Instantiate(model);
+                instance.name = "Model";
+                instance.layer = StructureLayer;
+                instance.transform.SetParent(root.transform, false);
+
+                foreach (var c in instance.GetComponentsInChildren<Collider>(true))
+                    UnityEngine.Object.DestroyImmediate(c);
+                foreach (var rb in instance.GetComponentsInChildren<Rigidbody>(true))
+                    UnityEngine.Object.DestroyImmediate(rb);
+                foreach (var an in instance.GetComponentsInChildren<Animator>(true))
+                    UnityEngine.Object.DestroyImmediate(an);
+
+                SetLayer(instance, StructureLayer);
+                AssignMaterials(instance, problems);
+                AddMeshColliders(instance);
+
+                foreach (var doorSpec in part.Doors)
+                    BuildDoor(root.transform, instance.transform, doorSpec, problems);
+
+                string prefabPath = PrefabDir + "/" + part.Name + ".prefab";
+                var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+                if (saved == null)
+                {
+                    problems.Add("Не сохранился префаб: " + prefabPath);
+                    return false;
+                }
+
+                problems.Add("[ok] " + prefabPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                problems.Add("Ошибка сборки " + part.Name + ": " + ex.Message);
+                return false;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void BuildDoor(Transform root, Transform model, DoorSpec spec, List<string> problems)
+        {
+            var zone = new GameObject(spec.ZoneName);
+            zone.layer = DoorLayer;
+            zone.transform.SetParent(root, false);
+            zone.transform.localPosition = spec.ZoneCenter;
+            zone.transform.localRotation = Quaternion.identity;
+
+            var collider = zone.AddComponent<BoxCollider>();
+            collider.isTrigger = true;
+            collider.center = Vector3.zero;
+            collider.size = spec.ZoneSize;
+
+            var door = zone.AddComponent<DoorController>();
+            var so = new SerializedObject(door);
+
+            switch (spec.Type)
+            {
+                case DoorController.DoorType.HingedSingle:
+                {
+                    var leaves = FindLeaves(model, spec.PrefixA);
+                    if (leaves.Count == 0)
+                    {
+                        problems.Add(spec.ZoneName + ": не найдена створка " + spec.PrefixA);
+                        break;
+                    }
+
+                    var pivot = CreatePivot(root, leaves, "Pivot_" + spec.ZoneName);
+                    SetLayer(pivot.gameObject, DoorLayer);
+
+                    so.FindProperty("doorType").enumValueIndex = (int)DoorController.DoorType.HingedSingle;
+                    so.FindProperty("hingePivot").objectReferenceValue = pivot;
+                    so.FindProperty("hingePanel").objectReferenceValue = leaves[0];
+                    so.FindProperty("hingeSide").enumValueIndex = (int)spec.HingeSide;
+                    so.FindProperty("openAngle").floatValue = spec.OpenAngle;
+                    break;
+                }
+
+                case DoorController.DoorType.SlidingDouble:
+                {
+                    var left = FindLeaves(model, spec.PrefixA);
+                    var right = FindLeaves(model, spec.PrefixB);
+                    if (left.Count == 0 || right.Count == 0)
+                    {
+                        problems.Add(spec.ZoneName + ": не найдены створки " + spec.PrefixA + "/" + spec.PrefixB);
+                        break;
+                    }
+
+                    var leftPivot = CreatePivot(root, left, "Pivot_" + spec.PrefixA);
+                    var rightPivot = CreatePivot(root, right, "Pivot_" + spec.PrefixB);
+                    SetLayer(leftPivot.gameObject, DoorLayer);
+                    SetLayer(rightPivot.gameObject, DoorLayer);
+
+                    so.FindProperty("doorType").enumValueIndex = (int)DoorController.DoorType.SlidingDouble;
+                    so.FindProperty("leftPanel").objectReferenceValue = leftPivot;
+                    so.FindProperty("rightPanel").objectReferenceValue = rightPivot;
+                    so.FindProperty("doubleAxis").enumValueIndex =
+                        (int)DoorController.DoubleSlideAxis.X_Horizontal;
+                    so.FindProperty("doubleDistanceMode").enumValueIndex =
+                        (int)DoorController.OpenDistanceMode.AutoBySize;
+                    break;
+                }
+
+                case DoorController.DoorType.SlidingSingle:
+                {
+                    var leaves = FindLeaves(model, spec.PrefixA);
+                    if (leaves.Count == 0)
+                    {
+                        problems.Add(spec.ZoneName + ": не найдена створка " + spec.PrefixA);
+                        break;
+                    }
+
+                    var pivot = CreatePivot(root, leaves, "Pivot_" + spec.PrefixA);
+                    SetLayer(pivot.gameObject, DoorLayer);
+
+                    so.FindProperty("doorType").enumValueIndex = (int)DoorController.DoorType.SlidingSingle;
+                    so.FindProperty("doorModel").objectReferenceValue = pivot;
+                    so.FindProperty("slideSide").enumValueIndex = (int)spec.SlideSide;
+                    so.FindProperty("distanceMode").enumValueIndex =
+                        (int)DoorController.OpenDistanceMode.AutoBySize;
+                    break;
+                }
+            }
+
+            so.FindProperty("openDuration").floatValue = spec.OpenDuration;
+            so.FindProperty("autoCloseDelay").floatValue = 0f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(door);
+        }
+
+        private static List<Transform> FindLeaves(Transform model, string prefix)
+        {
+            var result = new List<Transform>();
+            if (string.IsNullOrEmpty(prefix)) return result;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == prefix || t.name.StartsWith(prefix + "_", StringComparison.Ordinal))
+                    result.Add(t);
+            }
+            return result;
+        }
+
+        private static Transform CreatePivot(Transform root, List<Transform> leaves, string name)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(root, false);
+            pivot.position = leaves[0].position;
+            pivot.rotation = Quaternion.identity;
+            pivot.localScale = Vector3.one;
+
+            foreach (var leaf in leaves)
+                leaf.SetParent(pivot, true);
+
+            return pivot;
+        }
+
+        private static void AssignMaterials(GameObject instance, List<string> problems)
+        {
+            var map = BuildMaterialMap();
+            foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var current = mats[i];
+                    if (current == null)
+                    {
+                        problems.Add(renderer.name + ": пустой слот материала " + i);
+                        continue;
+                    }
+
+                    if (map.TryGetValue(current.name, out string path))
+                    {
+                        var target = AssetDatabase.LoadAssetAtPath<Material>(path);
+                        if (target == null)
+                        {
+                            problems.Add("Нет целевого материала: " + path);
+                            continue;
+                        }
+
+                        if (mats[i] != target)
+                        {
+                            mats[i] = target;
+                            changed = true;
+                        }
+                    }
+                    else
+                    {
+                        problems.Add(renderer.name + ": нет маппинга для материала " + current.name);
+                    }
+                }
+
+                if (changed) renderer.sharedMaterials = mats;
+            }
+        }
+
+        private static Dictionary<string, string> BuildMaterialMap()
+        {
+            return new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                { "M_PC_Steel_v2", "Assets/_Project/Materials/Steel/M_PC_Steel_v2.mat" },
+                { "M_PC_Steel_v2_Dark", "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Dark.mat" },
+                { "M_PC_Steel_v2_Safety", "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Safety.mat" },
+                { "M_PC_IronRust", "Assets/_Project/Materials/Iron/M_PC_IronRust.mat" },
+                { "M_PC_Plate", "Assets/_Project/Materials/Plate/M_PC_Plate.mat" },
+                { "M_PC_Wood_Dark", "Assets/_Project/Materials/Wood/M_PC_Wood_Dark.mat" },
+                { "M_PC_Wood_Ochre", "Assets/_Project/Materials/Wood/M_PC_Wood_Ochre.mat" },
+                { "M_PC_Lantern", "Assets/_Project/Materials/Lantern/M_PC_Lantern.mat" },
+                { "M_PC_Lantern_Green", "Assets/_Project/Materials/Lantern/M_PC_Lantern_Green.mat" },
+                { "M_PC_Glass_Green", "Assets/_Project/Materials/Glass/EMPTY_COLOR/M_PC_Glass_Green.mat" },
+                { "M_PC_Plastic_Rubber", "Assets/_Project/Materials/Plastic/M_PC_Plastic_Rubber.mat" },
+                { "M_PC_Concrete", "Assets/_Project/Materials/Concrete/M_PC_Concrete.mat" },
+                { "M_FRMPT_Steel_Teal", MaterialDir + "/M_FRMPT_Steel_Teal.mat" },
+                { "M_FRMPT_Steel_Ochre", MaterialDir + "/M_FRMPT_Steel_Ochre.mat" },
+            };
+        }
+
+        private static void AddMeshColliders(GameObject instance)
+        {
+            foreach (var mf in instance.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                if (mf.GetComponent<Collider>() != null) continue;
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                mc.convex = false;
+            }
+        }
+
+        private static void SetLayer(GameObject go, int layer)
+        {
+            go.layer = layer;
+            foreach (Transform child in go.transform)
+                SetLayer(child.gameObject, layer);
+        }
+
+        // ---------------------------------------------------------------- validate
+
+        private static void ValidatePrefab(GameObject prefab, PartSpec spec, List<string> problems)
+        {
+            int renderers = 0;
+            int missing = 0;
+            int colliders = 0;
+
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                renderers++;
+                foreach (var m in r.sharedMaterials)
+                    if (m == null) missing++;
+            }
+
+            foreach (var c in prefab.GetComponentsInChildren<MeshCollider>(true))
+                colliders++;
+
+            if (renderers == 0) problems.Add(spec.Name + ": нет рендереров");
+            if (missing > 0) problems.Add(spec.Name + ": пустых слотов материалов " + missing);
+            if (colliders == 0) problems.Add(spec.Name + ": нет MeshCollider");
+
+            var doors = prefab.GetComponentsInChildren<DoorController>(true);
+            if (doors.Length != spec.Doors.Length)
+            {
+                problems.Add(spec.Name + ": дверей " + doors.Length + ", ожидалось " + spec.Doors.Length);
+            }
+
+            foreach (var door in doors)
+            {
+                var errors = new List<string>();
+                var warnings = new List<string>();
+                door.GetSetupIssues(errors, warnings);
+                foreach (var e in errors) problems.Add(spec.Name + "/" + door.name + ": " + e);
+                foreach (var w in warnings) problems.Add("[warn] " + spec.Name + "/" + door.name + ": " + w);
+            }
+
+            if (doors.Length == spec.Doors.Length && missing == 0 && colliders > 0)
+                problems.Add("[ok] " + spec.Name + " (renderers " + renderers + ", colliders " + colliders + ")");
+        }
+
+        // ---------------------------------------------------------------- util
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            string name = Path.GetFileName(path);
+            if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
+        }
+
+        private static void Report(List<string> problems, string headline)
+        {
+            var errors = new List<string>();
+            var oks = new List<string>();
+            foreach (var p in problems)
+            {
+                if (p.StartsWith("[ok]")) oks.Add(p);
+                else if (p.StartsWith("[warn]")) oks.Add(p);
+                else errors.Add(p);
+            }
+
+            Debug.Log("[FarmParts] " + headline + "\n" +
+                      string.Join("\n", oks) +
+                      (errors.Count > 0 ? "\n--- проблемы ---\n" + string.Join("\n", errors) : ""));
+            if (errors.Count > 0)
+                Debug.LogError("[FarmParts] проблем: " + errors.Count);
+        }
+    }
+}
+#endif

@@ -24,5 +24,11 @@ namespace ProjectC.World.Snow
         public static readonly int NoiseReady = Shader.PropertyToID("_ProjectCSnowNoiseReady");
         public static readonly int Temperature = Shader.PropertyToID("_ProjectCSnowTemperature");
         public static readonly int SourceTexture = Shader.PropertyToID("_ProjectCSnowSource");
+        public static readonly int OcclusionTexture = Shader.PropertyToID("_ProjectCSnowOcclusionTex");
+        public static readonly int OcclusionRect = Shader.PropertyToID("_ProjectCSnowOcclusionRect");
+        public static readonly int OcclusionHeights = Shader.PropertyToID("_ProjectCSnowOcclusionHeights");
+        public static readonly int OcclusionReady = Shader.PropertyToID("_ProjectCSnowOcclusionReady");
+        public static readonly int OcclusionBias = Shader.PropertyToID("_ProjectCSnowOcclusionBias");
+        public static readonly int OcclusionStrength = Shader.PropertyToID("_ProjectCSnowOcclusionStrength");
     }
 }

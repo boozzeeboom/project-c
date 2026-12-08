@@ -21,6 +21,9 @@ Shader "Hidden/ProjectC/SnowOverlay"
         TEXTURE2D(_ProjectCSnowNoiseTex);
         SAMPLER(sampler_ProjectCSnowNoiseTex);
 
+        TEXTURE2D(_ProjectCSnowOcclusionTex);
+        SAMPLER(sampler_ProjectCSnowOcclusionTex);
+
         half4 _ProjectCSnowColor;
         half4 _ProjectCSnowShadowTint;
 
@@ -37,6 +40,11 @@ Shader "Hidden/ProjectC/SnowOverlay"
         float _ProjectCSnowMaxDistance;
         float _ProjectCSnowNoiseReady;
         float _ProjectCSnowTemperature;
+        float _ProjectCSnowOcclusionReady;
+        float _ProjectCSnowOcclusionBias;
+        float _ProjectCSnowOcclusionStrength;
+        float4 _ProjectCSnowOcclusionRect;
+        float4 _ProjectCSnowOcclusionHeights;
         float4 _ProjectCSnowWind;
         float4 _ProjectCSnowNoiseOrigin;
 
@@ -123,6 +131,26 @@ Shader "Hidden/ProjectC/SnowOverlay"
             snowMask *= patchMask;
             snowMask *= smoothstep(0.001, 0.02, _ProjectCSnowCoverage);
             snowMask *= distanceFade;
+
+            if (_ProjectCSnowOcclusionReady > 0.5 && _ProjectCSnowOcclusionStrength > 0.001)
+            {
+                float2 occUV = (worldPos.xz - _ProjectCSnowOcclusionRect.xy) /
+                               max(1.0, _ProjectCSnowOcclusionRect.z);
+
+                if (all(occUV > 0.0) && all(occUV < 1.0))
+                {
+                    float encodedHeight = SAMPLE_TEXTURE2D(_ProjectCSnowOcclusionTex,
+                                                           sampler_ProjectCSnowOcclusionTex, occUV).r;
+                    float occluderY = _ProjectCSnowOcclusionHeights.x +
+                                      encodedHeight * _ProjectCSnowOcclusionHeights.y;
+                    float covered = occluderY - worldPos.y;
+                    float blocked = smoothstep(_ProjectCSnowOcclusionBias,
+                                               _ProjectCSnowOcclusionBias + 0.75, covered);
+                    float edge = min(min(occUV.x, 1.0 - occUV.x), min(occUV.y, 1.0 - occUV.y));
+                    blocked *= smoothstep(0.0, 0.03, edge);
+                    snowMask *= 1.0 - blocked * _ProjectCSnowOcclusionStrength;
+                }
+            }
 
             if (snowMask <= 0.0001)
                 return baseColor;

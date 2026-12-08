@@ -35,6 +35,31 @@ namespace ProjectC.World.Snow
         [Tooltip("Влияние календарного месяца: зима удерживает снег дольше, лето — меньше. 0 = только температура.")]
         [Range(0f, 1f)] public float calendarInfluence = 0.25f;
 
+        [Header("Перекрытия (крыши, навесы)")]
+        [Tooltip("Не давать снегу ложиться под крышами и навесами. Высотная карта строится по коллайдерам.")]
+        public bool occlusionEnabled = true;
+
+        [Tooltip("Разрешение карты перекрытий. 128 при окне 640 м — примерно 5 м на ячейку.")]
+        [Range(32, 256)] public int occlusionResolution = 128;
+
+        [Tooltip("Размер окна карты перекрытий вокруг камеры, метры.")]
+        [Range(100f, 2000f)] public float occlusionWindowMeters = 640f;
+
+        [Tooltip("Перестроение карты при смещении камеры на столько метров.")]
+        [Range(10f, 400f)] public float occlusionMoveThresholdMeters = 80f;
+
+        [Tooltip("Бюджет raycast-проб на кадр, мс. Карта строится постепенно, без пика в одном кадре.")]
+        [Range(0.1f, 8f)] public float occlusionRayBudgetMs = 1f;
+
+        [Tooltip("Порог высоты перекрытия над поверхностью, метры.")]
+        [Range(0.2f, 5f)] public float occlusionBias = 1f;
+
+        [Tooltip("Сила окклюзии: 1 — под перекрытием снега нет, 0 — окклюзия не влияет.")]
+        [Range(0f, 1f)] public float occlusionStrength = 1f;
+
+        [Tooltip("Считать рельеф террейна перекрытием (пещеры, террасы).")]
+        public bool occlusionIncludeTerrain = true;
+
         [Header("Поверхность")]
         [Tooltip("Порог нормали Y, с которого снег ложится при нулевом покрытии (1 = строго горизонтально).")]
         [Range(0.2f, 1f)] public float flatThreshold = 0.88f;

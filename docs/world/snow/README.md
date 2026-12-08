@@ -1,4 +1,4 @@
-# T-SNOW01 — процедурный снег и накопление на поверхностях
+# T-SNOW01/02 — процедурный снег, накопление и перекрытия
 
 > Статус: реализовано, compile-check пройден, визуальная проверка — за пользователем (Play Mode не запускается агентом).
 > Сцена: `Assets/_Project/Scenes/BootstrapScene.unity` → рантайм грузит `WorldScene_0_0`; новых сцен не добавлялось.
@@ -10,6 +10,7 @@
 - температура ниже `0 °C` — снег накапливается; чем ниже, тем больше покрытие;
 - температура `>= 0 °C` — цель покрытия `0`, снег тает;
 - календарь даёт сезонный коэффициент удержания (зимой снег держится дольше, летом тает охотнее);
+- снег **не ложится под крышами, навесами и в помещениях**: карта перекрытий строится по коллайдерам (`T-SNOW02`);
 - при нулевом покрытии Renderer Feature **не ставит проход вообще** — цена в тёплое время нулевая;
 - систему можно выключить на трёх уровнях: ассет настроек, Renderer Feature, рантайм-флаг.
 
@@ -22,7 +23,7 @@
 | Подход | Примеры | Плюсы | Минусы |
 |---|---|---|---|
 | Слой снега в материале / Shader Graph | [ZLZ Surface Accumulation](https://zlz-studio.github.io/env/shader/snow-accumulation/), [orels Snow Coverage](https://shaders.orels.sh/docs/special/snow-coverage), [PowerLit](https://github.com/redcool/PowerLit) | Лучший контакт с поверхностью, нормали, edge noise, при желании тесселяция и настоящие сугробы | Нужно вставить узел/функцию во все материалы; в проекте 24+ Shader Graph-материала и кастомный террейн; высокая стоимость внедрения |
-| Screen-space по depth + normals | [The Knights of U](https://theknightsofu.com/make-it-snow-fast-screen-space-snow-shader/), [Real Snow](https://assetstore-fallback.unity.com/packages/vfx/shaders/fullscreen-camera-effects/real-snow-screen-space-snow-blizzard-snow-cover-frost-on-the-len-405834) | Один проход, не трогает материалы, работает на всей сцене сразу; дёшево; легко выключить | Нет геометрических сугробов; не знает про крыши/интерьеры; только видимые пиксели |
+| Screen-space по depth + normals | [The Knights of U](https://theknightsofu.com/make-it-snow-fast-screen-space-snow-shader/), [Real Snow](https://assetstore-fallback.unity.com/packages/vfx/shaders/fullscreen-camera-effects/real-snow-screen-space-snow-blizzard-snow-cover-frost-on-the-len-405834) | Один проход, не трогает материалы, работает на всей сцене сразу; дёшево; легко выключить | Нет геометрических сугробов; сам по себе не знает про крыши/интерьеры; только видимые пиксели |
 | Deferred G-buffer | [Kronnect Global Snow URP](https://kronnect.com/docs/global-snow-urp/introduction/) | Лучшее качество/цена в deferred, occlusion по top-down depth, footprints | Требует **Deferred**; проект сейчас **Forward+** (`m_RenderingMode: 2`), переход — отдельная большая задача |
 | Top-down depth / snow shell | Kronnect, Real Snow | Учёт крыш, навесов, мостов; настоящая «экспозиция небу» | Дополнительный проход по сцене сверху; сложнее и дороже для MMO-мира |
 
@@ -42,7 +43,9 @@ SnowAccumulationController  (10 Гц: цель, сглаживание, сезо
 SnowOverlayRenderFeature  (URP Render Graph, AfterRenderingOpaques)
         │  один fullscreen-проход
         ▼
-SnowOverlay.shader  (depth + normals + noise → цвет)
+SnowOverlay.shader  (depth + normals + noise + occlusion → цвет)
+        ▲
+SnowOcclusionMap  (редкие raycast-пробы сверху → RFloat-высоты + Rect)
 ```
 
 ### Файлы
@@ -52,6 +55,7 @@ SnowOverlay.shader  (depth + normals + noise → цвет)
 | `Assets/_Project/Scripts/World/Snow/SnowSettings.cs` | Ассет настроек: пороги, скорости, цвета, выключатели |
 | `Assets/_Project/Scripts/World/Snow/SnowShaderIds.cs` | Единые `Shader.PropertyToID` |
 | `Assets/_Project/Scripts/World/Snow/SnowAccumulationController.cs` | Рантайм-контроллер, авто-бутстрап, данные календаря/температуры/ветра/FO |
+| `Assets/_Project/Scripts/World/Snow/SnowOcclusionMap.cs` | Высотная карта перекрытий по коллайдерам, постепенное построение по бюджету мс |
 | `Assets/_Project/Scripts/Rendering/SnowOverlayRenderFeature.cs` | URP Renderer Feature и Render Graph-проход |
 | `Assets/_Project/Shaders/Snow/SnowOverlay.shader` | `Hidden/ProjectC/SnowOverlay` |
 | `Assets/_Project/Editor/Snow/SnowSystemInstaller.cs` | Установка/починка фичи, меню, проверка шейдера |
@@ -112,6 +116,44 @@ result    = Lerp(base, snowColor, mask * blendStrength)
 
 Это дёшево и не ломает ночь/закат: снег темнеет вместе со сценой, а не светится сам.
 
+### 4.5 Перекрытия: крыши, навесы, интерьеры (T-SNOW02)
+
+Проверка «есть ли что-то над поверхностью» сделана **без второго рендера**: по коллайдерам
+строится маленькая высотная карта.
+
+1. Вокруг камеры берётся окно `occlusionWindowMeters` (по умолчанию 640 м).
+2. По сетке `occlusionResolution` (по умолчанию 128 → ~5 м на ячейку) сверху вниз бьются
+   `Physics.Raycast` (старт `camera.y + 800`, длина 1600 м, триггеры игнорируются).
+3. В `R16`-текстуру пишется нормализованная высота первой (верхней) поверхности:
+   `(y - minY) / 1600`, где `minY = camera.y - 800`; лучи, не попавшие ни во что,
+   пишут 0 («нет перекрытия», высота ниже любой поверхности). Точность ≈ 2.4 см.
+4. Шейдер сэмплит карту по мировым XZ и сравнивает высоту перекрытия с `worldPos.y`:
+
+```
+covered = occluderY - worldPos.y
+blocked = smoothstep(occlusionBias, occlusionBias + 0.75, covered)
+snowMask *= 1 - blocked * occlusionStrength * edgeFade
+```
+
+Так пол под крышей, улица под мостом/аркой, интерьер дома и место под навесом получают
+`blocked ≈ 1`, а сама крыша (её верх) и открытая земля — `blocked ≈ 0`.
+
+Стоимость:
+
+- **в шейдере** — 1 сэмпл `RFloat`-текстуры на пиксель и несколько арифметических операций;
+- **на CPU** — только при снеге и только когда камера сместилась на `occlusionMoveThresholdMeters`
+  (80 м по умолчанию). 16 384 луча размазаны по бюджету `occlusionRayBudgetMs` (1 мс/кадр),
+  без однокадрового пика; в тёплую погоду карта не строится вообще;
+- карта живёт в `R16` 128² — 32 КБ, без RenderTexture и без второго прохода по сцене;
+  R16 с линейной фильтрацией поддерживается на всех target'ах (в отличие от R32F).
+
+Дома PRIMUM уже имеют отдельные коллайдеры (`Assets/_Project/Prefabs/City/Colliders/*`), поэтому
+дополнительная разметка не нужна. Если у какого-то объекта нет коллайдера, снег под ним
+считаться перекрытым не будет — это осознанный компромисс дешёвого варианта.
+
+Floating Origin: при смене `CumulativeRebaseFrame` карта инвалидируется и строится заново,
+иначе старые высоты/окно не соответствовали бы сдвинутому миру.
+
 ## 5. Производительность
 
 | Параметр | Значение |
@@ -121,6 +163,8 @@ result    = Lerp(base, snowColor, mask * blendStrength)
 | Сэмплы на пиксель | color, depth, normals, 2× noise |
 | Дополнительный препасс | **нет**: DepthNormals уже нужен Edge Detection |
 | CPU | 10 Гц обновление глобалов, 1 тайл-текстура 256² при старте |
+| Окклюзия (CPU) | Только при снеге; 16k raycast'ов раз в ~80 м пути, по 1 мс/кадр |
+| Окклюзия (GPU) | +1 сэмпл `RFloat`-текстуры на пиксель; +0 проходов |
 | Fillrate | ограничен разрешением экрана; на 1080p ≈ 2.07 млн пикселей |
 
 Если в будущем Edge Detection отключат, снег начнёт сам запрашивать DepthNormals — тогда это станет дополнительным препассом. Это отражено в коде (`ConfigureInput(Normal | Depth)`).
@@ -146,6 +190,8 @@ noiseUV     = (worldPos.xz - noiseOrigin.xz) * driftScale
 | Галочка «Snow Overlay» (`isActive`) | `ProjectC_URP_Renderer.asset` | Проход не ставится |
 | `SnowAccumulationController.SetRuntimeEnabled(false)` | код / консоль / отладка | Мгновенно скрывает снег без перезапуска |
 | `debugOverrideCoverage` + `debugCoverage` | `SnowSettings` | Ручное покрытие для проверки визуала без температуры |
+| `occlusionEnabled` | `SnowSettings` | Полностью убрать проверку перекрытий (0 raycast'ов, 0 сэмплов) |
+| `occlusionStrength = 0` | `SnowSettings` | Оставить карту, но не гасить снег |
 
 Editor-меню:
 
@@ -160,6 +206,7 @@ Editor-меню:
 SnowAccumulationController.SetCoverageOverride(0.8f); // принудительно 80%
 SnowAccumulationController.ClearCoverageOverride();    // вернуть температуру
 SnowAccumulationController.SetRuntimeEnabled(false);   // выключить
+SnowAccumulationController.SetOcclusionEnabled(false); // игнорировать крыши/интерьеры
 ```
 
 ## 8. Ручная проверка (Play Mode запускает пользователь)
@@ -169,22 +216,24 @@ SnowAccumulationController.SetRuntimeEnabled(false);   // выключить
 3. Быстрый визуал без ожидания зимы: в `SnowSettings` включить `debugOverrideCoverage` и выставить `debugCoverage = 0.8`.
 4. Проверить зависимость от температуры: выключить override, в `ServerWeatherController` / админке выставить температуру `+10 °C` → снега нет; `-10 °C` → снег накапливается за ~90 с.
 5. Проверить крыши/склоны: при `coverage` около 0.3 снег только на горизонтальных поверхностях, при 0.9 — на крышах и пологих склонах.
-6. F8/F9: рисунок снега не должен «прыгать» вместе с миром.
-7. Профилировать: Frame Debugger → один проход `SnowOverlay`; в тёплую погоду его нет.
+6. Перекрытия: зайти в дом — на полу снега нет; выйти на улицу — снег снова есть. Проверить место под мостом/аркой/навесом.
+7. F8/F9: рисунок снега не должен «прыгать» вместе с миром; карта перекрытий перестроится сама.
+8. Профилировать: Frame Debugger → один проход `SnowOverlay`; в тёплую погоду его нет.
 
 ## 9. Ограничения v1 и следующий шаг
 
 Осознанно не делалось в этой итерации:
 
 - **Нет геометрических сугробов** (силуэт не меняется). Это экранный слой: пятна, рельефная подсветка и край. Настоящие сугробы — тесселяция/vertex displacement или snow shell на выбранных мешах; это phase 2 и отдельная цена.
-- **Нет окклюзии крышами**: снег может появиться на полу под навесом/в интерьере, если пол виден. Правильное решение — top-down depth capture (как у Kronnect) или stencil/layer-маска исключений; это дополнительный проход по сцене.
+- **Окклюзия по коллайдерам, а не по картинке**: перекрытие без коллайдера (декоративный навес, тент, ветка) снег не остановит; коллайдер без видимой геометрии, наоборот, остановит. Для домов PRIMUM это покрыто.
+- **Окно 640 м**: за его пределами перекрытия не учитываются (снег рисуется как на открытой поверхности); край окна плавно затухает, чтобы не было видимой границы.
 - **Нет per-object exclusion / coverage mask**: нельзя точечно запретить снег на конкретном объекте.
 - **Прозрачные объекты не покрываются** — проход стоит до transparents; это обычно желаемое поведение (стёкла, вода).
 - **Постоянный снег террейна остаётся**: кастомный `Terrain.shadergraph` уже рисует снег выше `_Snow_Low`; новый слой дополняет его температурным снегом, а не заменяет высотную снеговую линию.
 
 Phase 2 (если понадобится):
 
-1. Top-down depth buffer 256–512 px вокруг игрока → маска экспозиции небу (убирает снег под крышами).
+1. Top-down depth capture для точной окклюзии по геометрии (без требования коллайдеров) — альтернатива текущей карте по коллайдерам.
 2. Тесселяция/vertex displacement для террейна и крупных крыш — настоящие сугробы.
 3. `SnowExclusion`-компонент + stencil-маска для интерьеров и техники.
 4. Маска покрытия (текстура/вершинный канал) для художников.
@@ -212,6 +261,14 @@ Phase 2 (если понадобится):
 | `accumulationSeconds` | 90 | скорость накопления |
 | `meltSeconds` | 45 | базовое таяние |
 | `calendarInfluence` | 0.25 | сила сезонной поправки |
+| `occlusionEnabled` | true | проверять перекрытия |
+| `occlusionResolution` | 128 | сетка карты перекрытий (RFloat) |
+| `occlusionWindowMeters` | 640 | окно карты вокруг камеры |
+| `occlusionMoveThresholdMeters` | 80 | перестроение после смещения камеры |
+| `occlusionRayBudgetMs` | 1 | бюджет raycast-проб на кадр |
+| `occlusionBias` | 1.0 | порог «что-то есть над поверхностью», м |
+| `occlusionStrength` | 1.0 | сила гашения снега под перекрытием |
+| `occlusionIncludeTerrain` | true | террейн тоже считается перекрытием (пещеры/террасы) |
 | `flatThreshold` | 0.88 | порог при малом покрытии |
 | `steepThreshold` | 0.45 | порог при полном покрытии |
 | `edgeSoftness` | 0.12 | мягкость края |

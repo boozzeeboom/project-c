@@ -19,11 +19,14 @@ namespace ProjectC.World.Snow
         public static bool IsActive { get; private set; }
 
         private static bool _runtimeEnabled = true;
+        private static bool _runtimeOcclusionEnabled = true;
         private static bool _hasCoverageOverride;
         private static float _coverageOverride;
 
         private SnowSettings _settings;
         private ServerWeatherController _weather;
+        private readonly SnowOcclusionMap _occlusion = new SnowOcclusionMap();
+        private Camera _camera;
         private Texture2D _noiseTexture;
         private bool _subscribed;
         private bool _hasTemperature;
@@ -36,7 +39,12 @@ namespace ProjectC.World.Snow
         private int _lastRebaseFrame = int.MinValue;
         private float _nextWeatherFind;
         private float _nextPush;
+        private float _nextCameraFind;
         private Vector3 _noiseOrigin;
+        private Vector4 _lastOcclusionRect;
+        private bool _occlusionWasReady;
+        private Vector3 _lastCameraPosition;
+        private bool _hasCameraPosition;
 
         public float CurrentCoverage => _coverage;
         public float CurrentTargetCoverage => _targetCoverage;
@@ -90,6 +98,7 @@ namespace ProjectC.World.Snow
             }
 
             UpdateNoiseOrigin(force: true);
+            _occlusion.Dispose();
             BindWeather();
             if (_hasTemperature)
                 TickCoverage(0f, forceInitialize: true);
@@ -134,6 +143,8 @@ namespace ProjectC.World.Snow
                 _noiseTexture = null;
             }
 
+            _occlusion.Dispose();
+
             if (_settings != null && (_settings.hideFlags & HideFlags.DontSave) != 0)
             {
                 Destroy(_settings);
@@ -162,6 +173,7 @@ namespace ProjectC.World.Snow
             }
 
             UpdateNoiseOrigin();
+            TickOcclusion();
             TickCoverage(Time.deltaTime);
 
             if (Time.unscaledTime >= _nextPush)
@@ -297,6 +309,44 @@ namespace ProjectC.World.Snow
 
             _lastRebaseFrame = frame;
             _noiseOrigin = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
+            _occlusion.Invalidate();
+        }
+
+        private void TickOcclusion()
+        {
+            if (_settings == null || !_settings.occlusionEnabled || !_runtimeOcclusionEnabled)
+                return;
+
+            // Летом карту не строим: raycast'ы нужны только когда снег вообще есть.
+            if (_coverage < 0.003f && !_settings.debugOverrideCoverage)
+                return;
+
+            if (_camera == null && Time.unscaledTime >= _nextCameraFind)
+            {
+                _nextCameraFind = Time.unscaledTime + 1f;
+                _camera = Camera.main;
+            }
+
+            if (_camera == null)
+                return;
+
+            Vector3 cameraPosition = _camera.transform.position;
+            float cameraSpeed = 0f;
+            if (_hasCameraPosition && Time.deltaTime > 0.0001f)
+                cameraSpeed = (cameraPosition - _lastCameraPosition).magnitude / Time.deltaTime;
+            _lastCameraPosition = cameraPosition;
+            _hasCameraPosition = true;
+
+            _occlusion.Tick(cameraPosition, _settings, cameraSpeed);
+
+            Vector4 rect = _occlusion.Rect;
+            bool ready = _occlusion.HasData;
+            if (ready != _occlusionWasReady || rect != _lastOcclusionRect)
+            {
+                _occlusionWasReady = ready;
+                _lastOcclusionRect = rect;
+                PushGlobals();
+            }
         }
 
         private void PushGlobals()
@@ -320,6 +370,18 @@ namespace ProjectC.World.Snow
             Shader.SetGlobalFloat(SnowShaderIds.Temperature, _temperature);
             Shader.SetGlobalVector(SnowShaderIds.NoiseOrigin,
                 new Vector4(_noiseOrigin.x, _noiseOrigin.y, _noiseOrigin.z, 0f));
+
+            bool occlusionEnabled = _settings.occlusionEnabled && _runtimeOcclusionEnabled && _occlusion.HasData;
+            if (_occlusion.Texture != null)
+                Shader.SetGlobalTexture(SnowShaderIds.OcclusionTexture, _occlusion.Texture);
+            Shader.SetGlobalVector(SnowShaderIds.OcclusionRect, _occlusion.Rect);
+            Vector2 heights = _occlusion.HeightRange;
+            Shader.SetGlobalVector(SnowShaderIds.OcclusionHeights,
+                new Vector4(heights.x, heights.y, 0f, 0f));
+            Shader.SetGlobalFloat(SnowShaderIds.OcclusionReady, occlusionEnabled ? 1f : 0f);
+            Shader.SetGlobalFloat(SnowShaderIds.OcclusionBias, _settings.occlusionBias);
+            Shader.SetGlobalFloat(SnowShaderIds.OcclusionStrength,
+                occlusionEnabled ? _settings.occlusionStrength : 0f);
 
             Vector3 windDirection = Vector3.right;
             float windSpeed = 0f;
@@ -350,6 +412,21 @@ namespace ProjectC.World.Snow
             {
                 Shader.SetGlobalFloat(SnowShaderIds.Enabled, 0f);
                 Shader.SetGlobalFloat(SnowShaderIds.Coverage, 0f);
+            }
+        }
+
+        /// <summary>Рантайм-выключатель проверки перекрытий (крыши/интерьеры), без правки ассета.</summary>
+        public static void SetOcclusionEnabled(bool enabled)
+        {
+            _runtimeOcclusionEnabled = enabled;
+            if (!enabled)
+            {
+                Shader.SetGlobalFloat(SnowShaderIds.OcclusionReady, 0f);
+                Shader.SetGlobalFloat(SnowShaderIds.OcclusionStrength, 0f);
+            }
+            else if (Instance != null)
+            {
+                Instance.PushGlobals();
             }
         }
 

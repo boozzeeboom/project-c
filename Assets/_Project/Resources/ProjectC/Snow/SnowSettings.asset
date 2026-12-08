@@ -20,6 +20,14 @@ MonoBehaviour:
   accumulationSeconds: 90
   meltSeconds: 45
   calendarInfluence: 0.25
+  occlusionEnabled: 1
+  occlusionResolution: 128
+  occlusionWindowMeters: 640
+  occlusionMoveThresholdMeters: 80
+  occlusionRayBudgetMs: 1
+  occlusionBias: 1
+  occlusionStrength: 1
+  occlusionIncludeTerrain: 1
   flatThreshold: 0.88
   steepThreshold: 0.45
   edgeSoftness: 0.12

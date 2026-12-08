@@ -147,6 +147,11 @@ namespace ProjectC.Quests
                     QuestWorld.Instance.Shutdown();
                 }
 
+                // T-RECIPE-PERSIST: кэш знаний рецептов чистим ТОЛЬКО после flush'а сейва —
+                // иначе CraftingServer.OnNetworkDespawn (который идёт раньше) обнулял
+                // _knownRecipes, и персист писал в файл пустой knownRecipes.
+                ProjectC.Crafting.CraftingWorld.ClearKnowledgeCache();
+
                 // T-Q28: destroy runtime fallback DialogTree ScriptableObject instances.
                 DestroyFallbackTrees();
             }
@@ -1420,6 +1425,9 @@ namespace ProjectC.Quests
                     SendQuestSnapshotToClient(clientId);
                     if (ProjectC.Crafting.CraftingServer.Instance != null)
                         ProjectC.Crafting.CraftingServer.Instance.SendRecipeKnowledgeToClient(clientId);
+                    // T-KNOWLEDGE-FIX: knownNpcIds/knownFactions доезжают до клиента только когда
+                    // PlayerObject уже есть; ранний вызов из OnClientConnectedForSnapshot терялся.
+                    BroadcastBothChange(clientId);
                     _initialQuestSnapshotPending.Remove(clientId);
                     yield break;
                 }

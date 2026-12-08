@@ -67,8 +67,18 @@ namespace ProjectC.Crafting
             _idsByRecipe.Clear();
             _stations.Clear();
             _jobs.Clear();
-            _knownRecipes.Clear();
+            // T-RECIPE-PERSIST: НЕ очищаем _knownRecipes. QuestServer.OnNetworkDespawn (flush сейва)
+            // может отработать ПОСЛЕ CraftingServer.OnNetworkDespawn и тогда записал бы
+            // пустой knownRecipes в quest_state_<id>.json. Кэш чистится явно —
+            // ClearKnowledgeCache(), уже после flush.
             IsInitialized = false;
+        }
+
+        /// <summary>T-RECIPE-PERSIST: очистка кэша знаний рецептов.
+        /// Вызывать только ПОСЛЕ сохранения (QuestServer.OnNetworkDespawn → QuestWorld.Shutdown).</summary>
+        public static void ClearKnowledgeCache()
+        {
+            _knownRecipes.Clear();
         }
 
         // ==========================================================

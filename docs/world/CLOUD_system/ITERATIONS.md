@@ -188,3 +188,22 @@ per-cell seed и высота столба.
 
 **Детали:** `docs/world/CLOUD_system/3.5/STORM_FBM_T-CLOUD62.md`, раздел 8.
 
+## 2026-12-07 (T-CLOUD65: шторм появляется ростом геометрии)
+
+**Задача:** шторм появлялся «тыком» — пусто и сразу готовое облако.
+
+**Причина:** непрозрачность ~ `exp(-density * path * 0.014)`. На столбе 4 км
+90 % непрозрачности достигается уже при `intensity ≈ 0.027`, то есть весь фейд
+по плотности занимает ~0.3 с из 8.
+
+**Изменения (`StormCellDirector`):**
+- `StormCell.TargetRadius/TargetBottomY/TargetTopY/Growth01`; `ApplyGrowth()`
+  растит рендерящиеся радиус и высоту столба от `SpawnStartScale` до полного;
+- новые поля `SpawnStartScale` (0.07), `SpawnGrowTime` (16 с),
+  `InitialSpawnStagger` (7 с); `FadeInTime` — резерв;
+- плотность идёт вместе с ростом, молнии — только с `Growth01 > 0.6`,
+  тряска — от текущего радиуса, затухание — обратное сжатие;
+- `ApplyRebaseTranslation` двигает и целевые высоты.
+
+**Детали:** `docs/world/CLOUD_system/3.5/STORM_SPAWN_T-CLOUD65.md`
+

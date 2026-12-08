@@ -53,6 +53,12 @@ namespace ProjectC.World.Clouds
         [Range(0, 5)] public int InitialCells = 2;
         [Tooltip("Задержка перед первым штормом (сек).")]
         [Range(0f, 60f)] public float InitialSpawnDelay = 5f;
+        [Tooltip("Разброс задержки между первыми штормами (сек), чтобы они не рождались одновременно.")]
+        [Range(0f, 30f)] public float InitialSpawnStagger = 7f;
+        [Tooltip("Доля размера ячейки в момент рождения (0.05 = маленький клуб, растёт до полного).")]
+        [Range(0.01f, 0.5f)] public float SpawnStartScale = 0.07f;
+        [Tooltip("Сколько секунд шторм растёт из клуба в полный размер.")]
+        [Range(1f, 60f)] public float SpawnGrowTime = 16f;
         [Range(10f, 180f)] public float SpawnIntervalMin = 25f;
         [Range(10f, 180f)] public float SpawnIntervalMax = 45f;
         [Tooltip("Минимальная дистанция спавна от игрока (м).")]
@@ -64,7 +70,7 @@ namespace ProjectC.World.Clouds
         [Range(30f, 900f)] public float CellLifetimeMax = 220f;
         [Tooltip("Дальше этого расстояния от игрока ячейка удаляется (м).")]
         [Range(1000f, 60000f)] public float DespawnDistance = 20000f;
-        [Tooltip("Плавное появление ячейки (сек).")]
+        [Tooltip("Резервный темп появления, если SpawnGrowTime = 0 (сек).")]
         [Range(0f, 60f)] public float FadeInTime = 8f;
         [Tooltip("Плавное растворение ячейки в конце жизни (сек).")]
         [Range(0f, 90f)] public float FadeOutTime = 14f;
@@ -239,6 +245,9 @@ namespace ProjectC.World.Clouds
             int spawned = 0;
             for (int i = 0; i < InitialCells; i++)
             {
+                // T-CLOUD65: шторма рождаются по одному, а не пачкой друг на друге.
+                if (i > 0 && InitialSpawnStagger > 0f)
+                    yield return new WaitForSeconds(Random.Range(0.4f, 1f) * InitialSpawnStagger);
                 if (TrySpawnCell()) spawned++;
             }
 
@@ -305,13 +314,25 @@ namespace ProjectC.World.Clouds
                 if (AvoidSettlements)
                     ApplySettlementAvoidance(ref cell, dt);
 
-                float fadeIn = FadeInTime > 0.01f ? Mathf.Clamp01(cell.Age / FadeInTime) : 1f;
                 float fadeOut = FadeOutTime > 0.01f
                     ? Mathf.Clamp01((cell.Lifetime - cell.Age) / FadeOutTime)
                     : 1f;
-                cell.Intensity = cell.TargetIntensity
-                    * Mathf.SmoothStep(0f, 1f, fadeIn)
-                    * Mathf.SmoothStep(0f, 1f, fadeOut);
+                // T-CLOUD65: видимость шторма задаёт РАЗМЕР, а не плотность.
+                // Прозрачность в шейдере ~ exp(-density·path·absorption), поэтому
+                // уже при intensity ≈ 0.03 столб непрозрачен и любой фейд по
+                // интенсивности виден доли секунды («тык и появился»).
+                // Рост геометрии от SpawnStartScale до полного размера читается
+                // как формирование облака; на закате жизни — обратное сжатие.
+                // У каждой ячейки свой темп роста (±20%) — шторма не растут синхронно.
+                float growSpeed = 0.8f + 0.4f * Mathf.Repeat(cell.Seed * 0.137f, 1f);
+                float growTime = SpawnGrowTime > 0.1f ? SpawnGrowTime : FadeInTime;
+                float growIn = Mathf.SmoothStep(0f, 1f,
+                    Mathf.Clamp01(cell.Age / Mathf.Max(0.01f, growTime / growSpeed)));
+                float growOut = Mathf.SmoothStep(0f, 1f, fadeOut);
+                ApplyGrowth(ref cell, Mathf.Min(growIn, growOut));
+                // Плотность набирается вместе с размером: пока шторм маленький,
+                // он ещё полупрозрачный, а не плотный тёмный комок.
+                cell.Intensity = cell.TargetIntensity * growIn * Mathf.SmoothStep(0f, 1f, fadeOut);
 
                 if (hasFocus && HorizontalDistance(cell.WorldPosition, focus) > DespawnDistance)
                 {
@@ -321,7 +342,11 @@ namespace ProjectC.World.Clouds
                 }
 
                 if (cell.Intensity > 0.12f && cell.TimeSinceLightning >= cell.NextLightningTime)
-                    TriggerLightning(i, ref cell);
+                {
+                    // T-CLOUD65: молнии не бьют из ещё не сформировавшегося шторма.
+                    if (cell.Growth01 > 0.6f) TriggerLightning(i, ref cell);
+                    else cell.NextLightningTime = cell.TimeSinceLightning + 1f;
+                }
 
                 _cells[i] = cell;
             }
@@ -342,6 +367,24 @@ namespace ProjectC.World.Clouds
         // ═══════════════════════════════════════════
         // Spawn / Lightning
         // ═══════════════════════════════════════════
+
+        // T-CLOUD65: геометрия растёт/сжимается от целевых размеров ячейки.
+        // Радиус и высота столба — единственное, что реально читается на
+        // дистанции: плотность уходит в насыщение почти сразу.
+        private void ApplyGrowth(ref StormCell cell, float growth01)
+        {
+            float g = Mathf.Clamp01(growth01);
+            cell.Growth01 = g;
+
+            float size = Mathf.Lerp(SpawnStartScale, 1f, g);
+            cell.Radius = Mathf.Max(60f, cell.TargetRadius * size);
+
+            // Столб растёт вверх от основания: сначала небольшой клуб
+            // у нижней границы, затем башня до полной высоты.
+            float fullHeight = Mathf.Max(cell.TargetTopY - cell.TargetBottomY, 1f);
+            cell.BottomY = cell.TargetBottomY;
+            cell.TopY = cell.TargetBottomY + Mathf.Max(120f, fullHeight * size);
+        }
 
         /// <summary>
         /// Пытается создать шторм вокруг игрока, вне поселений и подальше от других ячеек.
@@ -385,9 +428,14 @@ namespace ProjectC.World.Clouds
                 var cell = new StormCell
                 {
                     WorldPosition = pos,
-                    Radius = radius,
+                    // T-CLOUD65: рендерятся текущие (растущие) размеры,
+                    // целевые лежат отдельно и включаются через ApplyGrowth.
+                    TargetRadius = radius,
+                    TargetBottomY = cellBottom,
+                    TargetTopY = cellTop,
+                    Radius = radius * SpawnStartScale,
                     BottomY = cellBottom,
-                    TopY = cellTop,
+                    TopY = cellBottom + (cellTop - cellBottom) * SpawnStartScale,
                     TargetIntensity = Random.Range(0.65f, 1f),
                     Intensity = 0f,
                     TimeSinceLightning = 0f,
@@ -467,7 +515,9 @@ namespace ProjectC.World.Clouds
         {
             for (int i = 0; i < _cells.Count; i++)
             {
-                float minSeparation = (radius + _cells[i].Radius) * 0.85f;
+                // T-CLOUD65: во время роста Radius маленький — сравниваем цели.
+                float otherRadius = Mathf.Max(_cells[i].TargetRadius, _cells[i].Radius);
+                float minSeparation = (radius + otherRadius) * 0.85f;
                 if (HorizontalDistance(pos, _cells[i].WorldPosition) < minSeparation) return true;
             }
             return false;
@@ -556,9 +606,12 @@ namespace ProjectC.World.Clouds
             var cell = new StormCell
             {
                 WorldPosition = worldPos,
-                Radius = Mathf.Max(radius, 100f),
+                TargetRadius = Mathf.Max(radius, 100f),
+                TargetBottomY = RuntimeCellBottomY,
+                TargetTopY = RuntimeCellTopY,
+                Radius = Mathf.Max(radius, 100f) * SpawnStartScale,
                 BottomY = RuntimeCellBottomY,
-                TopY = RuntimeCellTopY,
+                TopY = RuntimeCellBottomY + (RuntimeCellTopY - RuntimeCellBottomY) * SpawnStartScale,
                 TargetIntensity = Mathf.Clamp01(intensity),
                 Intensity = 0f,
                 TimeSinceLightning = 0f,
@@ -582,6 +635,12 @@ namespace ProjectC.World.Clouds
             {
                 var cell = _cells[i];
                 cell.WorldPosition += translation;
+                // T-CLOUD65: цели высоты тоже едут с миром, иначе после rebase
+                // ApplyGrowth вернёт столб на старую высоту.
+                cell.TargetBottomY += translation.y;
+                cell.TargetTopY += translation.y;
+                cell.BottomY += translation.y;
+                cell.TopY += translation.y;
                 _cells[i] = cell;
             }
             _flashPosition += translation;
@@ -944,6 +1003,11 @@ namespace ProjectC.World.Clouds
             // T-CLOUD62: у каждой ячейки своя высота столба (визуал + тряска).
             public float BottomY;
             public float TopY;
+            // T-CLOUD65: целевые размеры и текущая фаза роста (0..1).
+            public float TargetRadius;
+            public float TargetBottomY;
+            public float TargetTopY;
+            public float Growth01;
             public float Intensity;
             public float TargetIntensity;
             public float TimeSinceLightning;

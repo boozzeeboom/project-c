@@ -555,10 +555,12 @@ namespace ProjectC.EditorTools.FarmParts
 
         // Детали лестницы в этом доме собраны только из этих материалов (стена —
         // M_PC_Steel_v2_Dark / Steel_Teal / Steel_Ochre / Glass_Green / Concrete).
+        // IronRust (колонны и кронштейны крылечка) не входит: это НЕПОДВИЖНЫЙ каркас,
+        // выровненный по навесу 3.45 (стойки стоят через 1.2 м по фасаду), и его
+        // разворот уносил опору площадки 2-го этажа за торец дома.
         private static readonly string[] StairMaterials =
         {
             "M_PC_Plate",
-            "M_PC_IronRust",
             "M_PC_Steel_v2",
             "M_PC_Steel_v2_Safety",
         };

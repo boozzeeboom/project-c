@@ -87,21 +87,19 @@ namespace ProjectC.Editor.FarmGenerator
         private const float AnnexHalfX = 6f;
         private const float AnnexHalfZ = 4f;
 
-        private const float HouseWidth = 9f;
-        private const float HouseDepth = 3f;
-        private const float WarehouseDepth = 12f;
-        private const float ProductionDepth = 13f;
-
         private const float DeckInset = 1.0f;
         private const float BuildingGap = 1.5f;
-        private const float RowCorridor = 8.0f;
         private const float DoorApron = 3.0f;
-        private const float IndustrialInset = 2.0f;
+        private const float RowGap = 0.0f;
         private const float PadDrop = 3.5f;
         private const float PadStairRun = 4.2f;
         private const float PadStairLanding = 1.2f;
         private const float PadDepth = 12f;
-        private const float SupportHeight = 12f;
+        // Пром-двор: две площадки 24x16 встык (настил площадки 16.21 м, шов перекрыт на 0.11 м).
+        private const float IndustrialYardDepth = 16.1f;
+        // Уровень настила и толщина простого бокс-коллайдера пола.
+        private const float DeckTop = 0f;
+        private const float DeckColliderThickness = 0.6f;
         private const int StructureLayer = 8;
 
         private static readonly Dictionary<string, Bounds> BoundsCache = new Dictionary<string, Bounds>();
@@ -193,10 +191,23 @@ namespace ProjectC.Editor.FarmGenerator
             public int Index;
             public int Houses;
             public int Industrial;
+            // Направление на двор (+1/-1 по Z) для пром-пары «двор + склад»; 0 у остальных площадок.
+            public float ShedSide;
             public Transform Root;
             public readonly List<Rect> Occupied = new List<Rect>();
             public readonly List<Rect> Reserved = new List<Rect>();
+            // Корпуса домов: нужны отдельно от Occupied, чтобы проход перед дверями
+            // мог пересекаться с проходом соседнего ряда (общий коридор).
+            public readonly List<Rect> HouseBodies = new List<Rect>();
             public readonly List<PadSpec> Pads = new List<PadSpec>();
+            public readonly List<HouseSlot> HouseSlots = new List<HouseSlot>();
+        }
+
+        private sealed class HouseSlot
+        {
+            public string PrefabName;
+            public Vector3 LocalPos;
+            public float Yaw;
         }
 
         private sealed class BridgeSpec
@@ -212,6 +223,8 @@ namespace ProjectC.Editor.FarmGenerator
             public PlatformSpec Owner;
             public Vector3 LocalCenter;
             public string PadId;
+            public float Yaw;
+            public float Side;
         }
 
         private sealed class FarmPlan
@@ -437,17 +450,29 @@ namespace ProjectC.Editor.FarmGenerator
             for (int i = 0; i < roles.Count; i++)
             {
                 float gap = rng.Next(2) == 0 ? 6f : 12f;
-                var p = new PlatformSpec
+                var center = new Vector3(prev.Center.x + prevHalfX + gap + RectHalfX, 0f, 0f);
+                PlatformSpec chainDeck;
+                if (roles[i] == "Industrial")
                 {
-                    Role = roles[i],
-                    PrefabName = "PM_FRM_PT_PLATFORM_RECT_24X16",
-                    Center = new Vector3(prev.Center.x + prevHalfX + gap + RectHalfX, 0f, 0f),
-                    Yaw = rng.Next(2) == 0 ? 0f : 180f,
-                    HalfX = RectHalfX,
-                    HalfZ = RectHalfZ,
-                    Index = i + 1
-                };
-                plan.Platforms.Add(p);
+                    // Пром-здание 15.8x20.7 м вместе с порогом ворот не влезает на 24x16:
+                    // ставим его на отдельную площадку, а ворота выводим на свободный двор.
+                    chainDeck = AddIndustrialYard(plan, center, rng);
+                }
+                else
+                {
+                    chainDeck = new PlatformSpec
+                    {
+                        Role = "Residential",
+                        PrefabName = "PM_FRM_PT_PLATFORM_RECT_24X16",
+                        Center = center,
+                        Yaw = rng.Next(2) == 0 ? 0f : 180f,
+                        HalfX = RectHalfX,
+                        HalfZ = RectHalfZ,
+                        Index = plan.Platforms.Count
+                    };
+                    plan.Platforms.Add(chainDeck);
+                }
+
                 plan.Bridges.Add(new BridgeSpec
                 {
                     Length = gap,
@@ -455,7 +480,7 @@ namespace ProjectC.Editor.FarmGenerator
                     LocalYaw = 0f,
                     Name = "Bridge_" + (plan.Bridges.Count + 1).ToString("00")
                 });
-                prev = p;
+                prev = chainDeck;
                 prevHalfX = RectHalfX;
             }
 
@@ -481,7 +506,7 @@ namespace ProjectC.Editor.FarmGenerator
             foreach (var p in plan.Platforms.Where(x => x.Role == "Residential"))
             {
                 int want = Mathf.Min(4, plan.HousesRequested - plan.HousesPlaced);
-                p.Houses = PlantHouses(p, want);
+                p.Houses = PlantHouses(p, want, rng);
                 plan.HousesPlaced += p.Houses;
             }
 
@@ -491,58 +516,184 @@ namespace ProjectC.Editor.FarmGenerator
                 plan.IndustrialPlaced++;
             }
 
-            AddPad(hub, plan, "Pad_Hub");
-            foreach (var p in plan.Platforms.Where(x => x.Role == "Industrial"))
-                if (plan.PadsPlaced < plan.PadsRequested) AddPad(p, plan, "Pad_" + p.Index.ToString("00"));
-            if (plan.PadsPlaced < plan.PadsRequested) AddPad(annex, plan, "Pad_Annex");
+            AddPad(hub, plan, "Pad_Hub", 1f);
+            foreach (var yard in plan.Platforms.Where(x => x.Role == "IndustrialYard"))
+                if (plan.PadsPlaced < plan.PadsRequested) AddPad(yard, plan, "Pad_" + yard.Index.ToString("00"), -yard.ShedSide);
+            if (plan.PadsPlaced < plan.PadsRequested) AddPad(annex, plan, "Pad_Annex", 1f);
 
             return plan;
         }
 
-        private static int PlantHouses(PlatformSpec p, int want)
+        /// <summary>
+        /// Пром-единица = две площадки 24x16: двор (в линии мостов, открытый) и настил под склад.
+        /// Склад ставится на второй, ворота ангара смотрят на двор, поэтому выход ведёт на настил,
+        /// к мостам и паду, а не в обрыв. Возвращает площадку, которая продолжает цепочку мостов.
+        /// </summary>
+        private static PlatformSpec AddIndustrialYard(FarmPlan plan, Vector3 center, System.Random rng)
         {
+            float sign = rng.Next(2) == 0 ? 1f : -1f;
+
+            var yard = new PlatformSpec
+            {
+                Role = "IndustrialYard",
+                PrefabName = "PM_FRM_PT_PLATFORM_RECT_24X16",
+                Center = center,
+                Yaw = 0f,
+                HalfX = RectHalfX,
+                HalfZ = RectHalfZ,
+                Index = plan.Platforms.Count,
+                ShedSide = sign
+            };
+            plan.Platforms.Add(yard);
+
+            var shed = new PlatformSpec
+            {
+                Role = "Industrial",
+                PrefabName = "PM_FRM_PT_PLATFORM_RECT_24X16",
+                Center = new Vector3(center.x, 0f, center.z + sign * IndustrialYardDepth),
+                Yaw = 0f,
+                HalfX = RectHalfX,
+                HalfZ = RectHalfZ,
+                Index = plan.Platforms.Count,
+                ShedSide = sign
+            };
+            plan.Platforms.Add(shed);
+
+            // Полоса перед воротами на дворе — проход, пропсы туда не ставим.
+            float edge = sign * RectHalfZ;
+            yard.Reserved.Add(Rect.MinMaxRect(-5.5f, Mathf.Min(edge, edge - sign * 5f), 5.5f, Mathf.Max(edge, edge - sign * 5f)));
+
+            return yard;
+        }
+
+        /// <summary>
+        /// Габарит дома в плоскости настила для нужного поворота (в осях площадки).
+        /// Пивот дома стоит не в центре корпуса, поэтому прямоугольник считается от пивота.
+        /// </summary>
+        private static Rect HouseFootprint(string prefabName, float yaw)
+        {
+            var b = MeasurePrefab(prefabName);
+            if (Mathf.Abs(Mathf.DeltaAngle(yaw, 180f)) < 1f)
+                return Rect.MinMaxRect(-b.max.x, -b.max.z, -b.min.x, -b.min.z);
+            return Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
+        }
+
+        /// <summary>
+        /// Раскладка домов по ИЗМЕРЕННЫМ габаритам подпрефаба (1F 9.34x3.90, 2F 10.61x5.11),
+        /// а не по константам 9x3. Ряды идут от краёв настила внутрь, дверями к общему
+        /// проходу, поэтому порог дома всегда стоит на настиле, а не свисает с кромки.
+        /// </summary>
+        private static int PlantHouses(PlatformSpec p, int want, System.Random rng)
+        {
+            p.HouseSlots.Clear();
             if (want <= 0) return 0;
+
+            float xLo = -p.HalfX + DeckInset;
+            float xHi = p.HalfX - DeckInset;
+            float zLo = -p.HalfZ + DeckInset;
+            float zHi = p.HalfZ - DeckInset;
+            float zDeckLo = -p.HalfZ + 0.2f;
+            float zDeckHi = p.HalfZ - 0.2f;
+
             int placed = 0;
-            float cursorFront = p.HalfZ - DeckInset;
+            bool facePlus = true;
             while (placed < want)
             {
-                float centerZ = cursorFront - HouseDepth * 0.5f;
-                if (centerZ - HouseDepth * 0.5f < -p.HalfZ + DeckInset) break;
-                float x = -p.HalfX + DeckInset;
-                while (placed < want && x + HouseWidth <= p.HalfX - DeckInset + 0.001f)
+                // 1) набираем дома вдоль ряда, пока они влезают по X
+                var parts = new List<string>();
+                var widths = new List<float>();
+                float x = xLo;
+                while (placed + parts.Count < want)
                 {
-                    var body = Rect.MinMaxRect(x, centerZ - HouseDepth * 0.5f, x + HouseWidth, centerZ + HouseDepth * 0.5f);
-                    var apron = Rect.MinMaxRect(body.xMin - 0.4f, body.yMax, body.xMax + 0.4f, body.yMax + DoorApron);
-                    if (IsFree(p, body) && IsFree(p, apron) && RectInDeck(p, apron))
+                    string part = rng.NextDouble() < 0.3 ? "PM_FRM_PT_HOUSE_CNT_2F" : "PM_FRM_PT_HOUSE_CNT_1F";
+                    float w = HouseFootprint(part, facePlus ? 0f : 180f).width;
+                    if (x + w > xHi + 0.001f)
+                    {
+                        // 2F шире 1F — если не влез, пробуем одноэтажный, а не бросаем ряд
+                        if (part == "PM_FRM_PT_HOUSE_CNT_2F") part = "PM_FRM_PT_HOUSE_CNT_1F";
+                        w = HouseFootprint(part, facePlus ? 0f : 180f).width;
+                        if (x + w > xHi + 0.001f) break;
+                    }
+                    parts.Add(part);
+                    widths.Add(w);
+                    x += w + BuildingGap;
+                }
+                if (parts.Count == 0) break;
+
+                float rowDepth = 0f;
+                foreach (var part in parts)
+                    rowDepth = Mathf.Max(rowDepth, HouseFootprint(part, facePlus ? 0f : 180f).height);
+
+                // 2) полоса ряда от свободного края + проход перед дверями
+                float bandLo, bandHi, apronLo, apronHi;
+                if (facePlus)
+                {
+                    bandLo = zLo;
+                    bandHi = zLo + rowDepth;
+                    if (bandHi > zHi + 0.001f) break;
+                    apronLo = bandHi;
+                    apronHi = bandHi + DoorApron;
+                    if (apronHi > zDeckHi) break; // проход ушёл бы с настила
+                }
+                else
+                {
+                    bandHi = zHi;
+                    bandLo = zHi - rowDepth;
+                    if (bandLo < zLo - 0.001f) break;
+                    apronHi = bandLo;
+                    apronLo = bandLo - DoorApron;
+                    if (apronLo < zDeckLo) break;
+                }
+
+                // 3) ставим дома ряда; край с дверью прижимаем к проходу
+                int before = placed;
+                float cursorX = xLo;
+                for (int i = 0; i < parts.Count && placed < want; i++)
+                {
+                    float yaw = facePlus ? 0f : 180f;
+                    var fp = HouseFootprint(parts[i], yaw);
+                    float pivotZ = facePlus ? bandHi - fp.yMax : bandLo - fp.yMin;
+                    var body = Rect.MinMaxRect(cursorX + fp.xMin, pivotZ + fp.yMin,
+                        cursorX + fp.xMax, pivotZ + fp.yMax);
+                    var apron = Rect.MinMaxRect(body.xMin - 0.4f, apronLo, body.xMax + 0.4f, apronHi);
+                    if (IsFree(p, body) && IsApronFree(p, apron))
                     {
                         p.Occupied.Add(body);
                         p.Occupied.Add(apron);
+                        p.HouseBodies.Add(body);
+                        p.HouseSlots.Add(new HouseSlot
+                        {
+                            PrefabName = parts[i],
+                            LocalPos = new Vector3(cursorX - fp.xMin, 0f, pivotZ),
+                            Yaw = yaw
+                        });
                         placed++;
                     }
-                    x += HouseWidth + BuildingGap;
+                    cursorX += widths[i] + BuildingGap;
                 }
-                cursorFront = centerZ - HouseDepth * 0.5f - RowCorridor;
+                if (placed == before) break;
+
+                // 4) следующий ряд начинается за проходом текущего
+                if (facePlus) zLo = apronHi + RowGap;
+                else zHi = apronLo - RowGap;
+                facePlus = !facePlus;
             }
             return placed;
         }
 
-        private static void AddPad(PlatformSpec p, FarmPlan plan, string id)
+        private static void AddPad(PlatformSpec p, FarmPlan plan, string id, float side)
         {
             if (plan.PadsPlaced >= plan.PadsRequested) return;
-            if (p.Role == "Industrial") ReserveIndustrialDoor(p);
+            float z = side * (p.HalfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f);
             p.Pads.Add(new PadSpec
             {
                 Owner = p,
                 PadId = id,
-                LocalCenter = new Vector3(0f, -PadDrop, p.HalfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f)
+                LocalCenter = new Vector3(0f, -PadDrop, z),
+                Yaw = side > 0f ? 0f : 180f,
+                Side = side
             });
             plan.PadsPlaced++;
-        }
-
-        private static void ReserveIndustrialDoor(PlatformSpec p)
-        {
-            var zone = Rect.MinMaxRect(-3f, p.HalfZ - 4f, 3f, p.HalfZ + 1f);
-            p.Reserved.Add(zone);
         }
 
         private static bool IsFree(PlatformSpec p, Rect r)
@@ -552,10 +703,18 @@ namespace ProjectC.Editor.FarmGenerator
             return true;
         }
 
+        /// <summary>Проход перед дверями не должен налезать только на корпус дома, с другим проходом можно.</summary>
+        private static bool IsApronFree(PlatformSpec p, Rect r)
+        {
+            foreach (var o in p.Reserved) if (o.Overlaps(r)) return false;
+            foreach (var o in p.HouseBodies) if (o.Overlaps(r)) return false;
+            return true;
+        }
+
         private static bool RectInDeck(PlatformSpec p, Rect r)
         {
             return r.xMin >= -p.HalfX + 0.2f && r.xMax <= p.HalfX - 0.2f &&
-                   r.yMin >= -p.HalfZ + 0.2f && r.yMax <= p.HalfZ + 2.0f;
+                   r.yMin >= -p.HalfZ + 0.2f && r.yMax <= p.HalfZ - 0.2f;
         }
 
         private static void BuildStationRoot(GameObject root, FarmGenerationSettings s, DockStationDefinition dockDef)
@@ -602,21 +761,51 @@ namespace ProjectC.Editor.FarmGenerator
                 p.Root = holder.transform;
 
                 Spawn(LoadPart(p.PrefabName), holder.transform, "Visual", Vector3.zero, 0f);
+                AddDeckCollider(p, holder);
                 BuildSupports(p, report);
                 BuildBuildings(p, s, report);
             }
         }
 
+        /// <summary>
+        /// Простой бокс-коллайдер настила: сплошной пол площадки независимо от меш-коллайдеров
+        /// подпрефаба. Круглому хабу не добавляем — бокс вылез бы углами за диск.
+        /// </summary>
+        private static void AddDeckCollider(PlatformSpec p, GameObject holder)
+        {
+            if (p.Round) return;
+            var b = MeasurePrefab(p.PrefabName);
+            var box = holder.AddComponent<BoxCollider>();
+            box.center = new Vector3((b.min.x + b.max.x) * 0.5f, DeckTop - DeckColliderThickness * 0.5f,
+                (b.min.z + b.max.z) * 0.5f);
+            box.size = new Vector3(b.size.x - 0.1f, DeckColliderThickness, b.size.z - 0.1f);
+        }
+
         private static void BuildSupports(PlatformSpec p, GenerationReport report)
         {
             var g = NewGroup("Supports", p.Root);
+
+            // Верх опоры цепляем к низу настила, а не к константе 12: реальная высота
+            // подпрефаба — 12.26 м, низ настила круглого хаба — -1.07, прямоугольных — -1.02.
+            // Раньше опора стояла на +0.26 и вылезала сквозь пол площадки/пада.
+            var supportBounds = MeasurePrefab("PM_FRM_PT_PLATFORM_SUPPORT");
+            var deckBounds = MeasurePrefab(p.PrefabName);
+            float supportTop = supportBounds.max.y;
+            float supportPivotY = deckBounds.min.y - supportTop;
+            float supportHalfX = supportBounds.extents.x;
+            float supportHalfZ = supportBounds.extents.z;
+            float supportHalfDiag = new Vector2(supportHalfX, supportHalfZ).magnitude;
+
             var offsets = new List<Vector3>();
             if (p.Round)
             {
-                for (int i = 0; i < 4; i++)
+                // Квадратная опора 6.4x6.4 при радиусе 5.5 уходила углом на радиус 10.03
+                // при диске R=9, т.е. торчала за край площадки.
+                float radius = Mathf.Min(4.2f, Mathf.Max(1.5f, p.HalfX - 0.25f - supportHalfDiag));
+                for (int i = 0; i < 3; i++)
                 {
-                    float a = Mathf.PI * 0.25f + i * Mathf.PI * 0.5f;
-                    offsets.Add(new Vector3(Mathf.Cos(a) * 5.5f, 0f, Mathf.Sin(a) * 5.5f));
+                    float a = Mathf.PI * 0.5f + i * Mathf.PI * 2f / 3f;
+                    offsets.Add(new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
                 }
             }
             else if (p.Role == "Annex")
@@ -625,33 +814,41 @@ namespace ProjectC.Editor.FarmGenerator
             }
             else
             {
-                offsets.Add(new Vector3(-p.HalfX + 4f, 0f, -p.HalfZ + 4f));
-                offsets.Add(new Vector3(p.HalfX - 4f, 0f, -p.HalfZ + 4f));
-                offsets.Add(new Vector3(-p.HalfX + 4f, 0f, p.HalfZ - 4f));
-                offsets.Add(new Vector3(p.HalfX - 4f, 0f, p.HalfZ - 4f));
+                float x = Mathf.Max(0f, p.HalfX - 0.25f - supportHalfX);
+                float z = Mathf.Max(0f, p.HalfZ - 0.25f - supportHalfZ);
+                offsets.Add(new Vector3(-x, 0f, -z));
+                offsets.Add(new Vector3(x, 0f, -z));
+                offsets.Add(new Vector3(-x, 0f, z));
+                offsets.Add(new Vector3(x, 0f, z));
             }
 
             int n = 0;
             foreach (var off in offsets)
             {
                 Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "Support_" + (n + 1).ToString("00"),
-                    new Vector3(off.x, -SupportHeight, off.z), 0f);
+                    new Vector3(off.x, supportPivotY, off.z), 0f);
                 n++;
                 report.supports++;
             }
 
+            if (p.Pads.Count == 0) return;
+
+            var padBounds = MeasurePrefab("PM_FRM_PT_DOCKING_PAD");
+            float padPivotY = padBounds.min.y - supportTop;
+            float padHalfX = Mathf.Max(0f, padBounds.extents.x - 1.5f - supportHalfX);
+            float padHalfZ = Mathf.Max(0f, padBounds.extents.z - 1.5f - supportHalfZ);
+
             foreach (var pad in p.Pads)
             {
-                float baseY = pad.LocalCenter.y - SupportHeight;
                 var padOffsets = new[]
                 {
-                    new Vector3(-5f, 0f, -2.5f), new Vector3(5f, 0f, -2.5f),
-                    new Vector3(-5f, 0f, 2.5f), new Vector3(5f, 0f, 2.5f)
+                    new Vector3(-padHalfX, 0f, -padHalfZ), new Vector3(padHalfX, 0f, -padHalfZ),
+                    new Vector3(-padHalfX, 0f, padHalfZ), new Vector3(padHalfX, 0f, padHalfZ)
                 };
                 foreach (var off in padOffsets)
                 {
                     Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "PadSupport_" + (n + 1).ToString("00"),
-                        new Vector3(pad.LocalCenter.x + off.x, baseY, pad.LocalCenter.z + off.z), 0f);
+                        new Vector3(pad.LocalCenter.x + off.x, pad.LocalCenter.y + padPivotY, pad.LocalCenter.z + off.z), 0f);
                     n++;
                     report.supports++;
                 }
@@ -667,48 +864,39 @@ namespace ProjectC.Editor.FarmGenerator
             {
                 bool warehouse = rng.Next(2) == 0;
                 string part = warehouse ? "PM_FRM_PT_WAREHOUSE_2F" : "PM_FRM_PT_PRODUCTION";
-                float depth = warehouse ? WarehouseDepth : ProductionDepth;
-                float z = p.HalfZ - IndustrialInset - depth * 0.5f;
+                var b = MeasurePrefab(part);
+                var deck = MeasurePrefab(p.PrefabName);
+                float front = b.max.z;   // выступ порога ворот от пивота (9.41 / 9.21)
+                float back = -b.min.z;   // задняя стена от пивота (6.41 / 6.93)
+
+                // Ворота смотрят на двор (ShedSide указывает, где двор), а не в обрыв:
+                // весь корпус вместе с порогом обязан стоять на настиле своей площадки.
+                float doorSide = -p.ShedSide;
+                float yaw = doorSide < 0f ? 180f : 0f;
+                float z = doorSide < 0f
+                    ? deck.min.z + 0.15f + front
+                    : deck.max.z - 0.15f - front;
+
+                if (doorSide < 0f && z + back > deck.max.z - 0.15f) z = deck.max.z - 0.15f - back;
+                if (doorSide > 0f && z - back < deck.min.z + 0.15f) z = deck.min.z + 0.15f + back;
+
                 Spawn(LoadPart(part), g, warehouse ? "Warehouse_01" : "Production_01",
-                    new Vector3(0f, 0f, z), 0f);
+                    new Vector3(0f, 0f, z), yaw);
                 report.industrial++;
+
+                // на площадке под зданием пропсов нет — их место на дворе
+                p.Reserved.Add(Rect.MinMaxRect(-p.HalfX, -p.HalfZ, p.HalfX, p.HalfZ));
                 return;
             }
 
             if (p.Role != "Residential") return;
 
-            int i = 0;
-            float cursorFront = p.HalfZ - DeckInset;
-            while (i < p.Houses)
+            for (int i = 0; i < p.HouseSlots.Count; i++)
             {
-                float centerZ = cursorFront - HouseDepth * 0.5f;
-                if (centerZ - HouseDepth * 0.5f < -p.HalfZ + DeckInset) break;
-                float x = -p.HalfX + DeckInset;
-                while (i < p.Houses && x + HouseWidth <= p.HalfX - DeckInset + 0.001f)
-                {
-                    var body = Rect.MinMaxRect(x, centerZ - HouseDepth * 0.5f, x + HouseWidth, centerZ + HouseDepth * 0.5f);
-                    if (HasBody(p, body))
-                    {
-                        bool two = rng.NextDouble() < 0.3;
-                        Spawn(LoadPart(two ? "PM_FRM_PT_HOUSE_CNT_2F" : "PM_FRM_PT_HOUSE_CNT_1F"),
-                            g, "House_" + (i + 1).ToString("00"),
-                            new Vector3(x + HouseWidth * 0.5f, 0f, centerZ), 0f);
-                        i++;
-                        report.houses++;
-                    }
-                    x += HouseWidth + BuildingGap;
-                }
-                cursorFront = centerZ - HouseDepth * 0.5f - RowCorridor;
+                var slot = p.HouseSlots[i];
+                Spawn(LoadPart(slot.PrefabName), g, "House_" + (i + 1).ToString("00"), slot.LocalPos, slot.Yaw);
+                report.houses++;
             }
-        }
-
-        private static bool HasBody(PlatformSpec p, Rect r)
-        {
-            foreach (var o in p.Occupied)
-                if (Mathf.Abs(o.center.x - r.center.x) < 0.01f && Mathf.Abs(o.center.y - r.center.y) < 0.01f &&
-                    Mathf.Abs(o.width - r.width) < 0.01f && Mathf.Abs(o.height - r.height) < 0.01f)
-                    return true;
-            return false;
         }
 
         private static void BuildBridges(Transform root, FarmPlan plan, GenerationReport report)
@@ -733,7 +921,7 @@ namespace ProjectC.Editor.FarmGenerator
                     var padRoot = new GameObject(pad.PadId);
                     padRoot.transform.SetParent(g, false);
                     padRoot.transform.localPosition = pad.LocalCenter;
-                    padRoot.transform.localRotation = Quaternion.identity;
+                    padRoot.transform.localRotation = Quaternion.Euler(0f, pad.Yaw, 0f);
 
                     var col = padRoot.AddComponent<BoxCollider>();
                     col.isTrigger = true;
@@ -947,6 +1135,36 @@ namespace ProjectC.Editor.FarmGenerator
             return b;
         }
 
+        private static string DeckPrefabFor(string holderName)
+        {
+            if (holderName.Contains("Hub")) return "PM_FRM_PT_PLATFORM";
+            if (holderName.Contains("Annex")) return "PM_FRM_PT_PLATFORM_RECT_12X8";
+            return "PM_FRM_PT_PLATFORM_RECT_24X16";
+        }
+
+        /// <summary>Габариты объекта в локальной системе указанного трансформа (для аудита).</summary>
+        private static Bounds LocalRendererBounds(Transform target, Transform space)
+        {
+            var toLocal = space.worldToLocalMatrix;
+            bool has = false;
+            var result = new Bounds(Vector3.zero, Vector3.zero);
+            foreach (var r in target.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null) continue;
+                var wb = r.bounds;
+                var c = wb.center;
+                var e = wb.extents;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z);
+                    var lp = toLocal.MultiplyPoint3x4(corner);
+                    if (!has) { result = new Bounds(lp, Vector3.zero); has = true; }
+                    else result.Encapsulate(lp);
+                }
+            }
+            return result;
+        }
+
         private static GenerationReport SavePrefab(GameObject root, FarmGenerationSettings s, GenerationReport report)
         {
             EnsureFolder(s.outputFolder);
@@ -1010,6 +1228,23 @@ namespace ProjectC.Editor.FarmGenerator
             var doors = prefab.GetComponentsInChildren<DoorController>(true).Length;
             report.notes.Add("Дверей DoorController: " + doors);
             report.notes.Add("Падов: " + pads.Length);
+
+            // Явный бокс-коллайдер настила — чтобы ферма была самодостаточной,
+            // а не держалась только на меш-коллайдерах вложенных подпрефабов.
+            var platformsRoot = prefab.transform.Find("Platforms");
+            if (platformsRoot != null)
+            {
+                int boxes = 0;
+                foreach (Transform holder in platformsRoot)
+                {
+                    if (!holder.name.StartsWith("Platform_")) continue;
+                    if (holder.name.Contains("Hub")) continue; // круглому хабу бокс не годится
+                    var box = holder.GetComponent<BoxCollider>();
+                    if (box == null) report.problems.Add(holder.name + ": нет бокс-коллайдера настила");
+                    else boxes++;
+                }
+                report.notes.Add("Бокс-коллайдеров настила: " + boxes);
+            }
         }
 
         [MenuItem("ProjectC/World/Farm Generator/Audit Selected Prefab", false, 433)]
@@ -1042,8 +1277,6 @@ namespace ProjectC.Editor.FarmGenerator
                 if (!holder.name.StartsWith("Platform_")) continue;
                 platforms++;
 
-                float halfX = holder.name.Contains("Hub") ? RoundHubRadius
-                    : holder.name.Contains("Annex") ? AnnexHalfX : RectHalfX;
                 float halfZ = holder.name.Contains("Hub") ? RoundHubRadius
                     : holder.name.Contains("Annex") ? AnnexHalfZ : RectHalfZ;
 
@@ -1054,21 +1287,44 @@ namespace ProjectC.Editor.FarmGenerator
                 int supCount = sup != null ? sup.childCount : 0;
                 supports += supCount;
                 if (supCount == 0) outLines.Add("  ! " + holder.name + ": нет опор");
+                else
+                {
+                    // Низ настила у каждой площадки свой (−1.02 / −1.07), а опоры падов
+                    // крепятся к низу самого пада (−3.5 − 0.88 = −4.38), не к настилу.
+                    var deckB = MeasurePrefab(DeckPrefabFor(holder.name));
+                    var padB = MeasurePrefab("PM_FRM_PT_DOCKING_PAD");
+                    float deckBottom = deckB.min.y;
+                    float padBottom = -PadDrop + padB.min.y;
+                    foreach (Transform s in sup)
+                    {
+                        bool padSupport = s.name.StartsWith("PadSupport_");
+                        float target = padSupport ? padBottom : deckBottom;
+                        var sb = LocalRendererBounds(s, holder);
+                        if (sb.max.y > target + 0.05f || sb.max.y < target - 0.25f)
+                            outLines.Add($"  ! {holder.name}/{s.name}: опора не примыкает к низу " +
+                                         $"{(padSupport ? "пада" : "настила")} " +
+                                         $"(верх {sb.max.y:0.00}, низ {target:0.00})");
+                    }
+                }
 
                 var buildings = holder.Find("Buildings");
                 if (buildings != null)
                 {
+                    // Габариты настила — измеренные, а не константы 24x16:
+                    // реальный настил 24.3x16.21, иначе проверка врёт на 0.1 м.
+                    var deckBounds = MeasurePrefab(DeckPrefabFor(holder.name));
                     foreach (Transform b in buildings)
                     {
-                        float w, d;
-                        if (b.name.StartsWith("House_")) { w = HouseWidth; d = HouseDepth; houses++; }
-                        else if (b.name.StartsWith("Warehouse_")) { w = 20f; d = WarehouseDepth; industrial++; }
-                        else if (b.name.StartsWith("Production_")) { w = 18f; d = ProductionDepth; industrial++; }
+                        if (b.name.StartsWith("House_")) houses++;
+                        else if (b.name.StartsWith("Warehouse_") || b.name.StartsWith("Production_")) industrial++;
                         else { outLines.Add("  ! " + holder.name + ": неизвестное здание " + b.name); continue; }
 
-                        var lp = b.localPosition;
-                        if (Mathf.Abs(lp.x) + w * 0.5f > halfX + 0.1f || Mathf.Abs(lp.z) + d * 0.5f > halfZ + 0.1f)
-                            outLines.Add($"  ! {holder.name}/{b.name}: выходит за площадку ({lp.x:0.0},{lp.z:0.0})");
+                        var lb = LocalRendererBounds(b, holder);
+                        if (lb.min.x < deckBounds.min.x - 0.1f || lb.max.x > deckBounds.max.x + 0.1f ||
+                            lb.min.z < deckBounds.min.z - 0.1f || lb.max.z > deckBounds.max.z + 0.1f)
+                            outLines.Add($"  ! {holder.name}/{b.name}: корпус/порог ворот выходит за настил " +
+                                         $"x[{lb.min.x:0.0};{lb.max.x:0.0}] z[{lb.min.z:0.0};{lb.max.z:0.0}] " +
+                                         $"при настиле {deckBounds.size.x:0.#}x{deckBounds.size.z:0.#}");
                     }
                 }
 
@@ -1080,8 +1336,8 @@ namespace ProjectC.Editor.FarmGenerator
                         pads++;
                         float expectedZ = halfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f;
                         var lp = pad.localPosition;
-                        if (Mathf.Abs(lp.z - expectedZ) > 0.15f || Mathf.Abs(lp.y + PadDrop) > 0.15f)
-                            outLines.Add($"  ! {pad.name}: неверная привязка к площадке ({lp.z:0.00} вместо {expectedZ:0.00})");
+                        if (Mathf.Abs(Mathf.Abs(lp.z) - expectedZ) > 0.15f || Mathf.Abs(lp.y + PadDrop) > 0.15f)
+                            outLines.Add($"  ! {pad.name}: неверная привязка к площадке ({lp.z:0.00} вместо ±{expectedZ:0.00})");
 
                         if (pad.GetComponent<DockingPadTriggerBox>() == null)
                             outLines.Add("  ! " + pad.name + ": нет DockingPadTriggerBox");

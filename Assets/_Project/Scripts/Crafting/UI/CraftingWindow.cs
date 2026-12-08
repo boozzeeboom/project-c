@@ -33,6 +33,7 @@ namespace ProjectC.Crafting.UI
         private VisualElement _panel;
         private Label _stationNameLabel;
         private Label _stationSubtitleLabel;
+        private Label _stationDescriptionLabel;
         private Label _stationKnowledgeBadge;
         private Label _stationIntBadge;
         private Label _intForecastLabel;
@@ -313,6 +314,7 @@ private void SubscribeLocale()
             _panel = _root.Q<VisualElement>("crafting-panel");
             _stationNameLabel = _root.Q<Label>("station-name");
             _stationSubtitleLabel = _root.Q<Label>("station-subtitle");
+            _stationDescriptionLabel = _root.Q<Label>("station-desc");
             _stationKnowledgeBadge = _root.Q<Label>("station-knowledge-badge");
             _stationIntBadge = _root.Q<Label>("station-int-badge");
             _intForecastLabel = _root.Q<Label>("int-forecast-label");
@@ -458,10 +460,16 @@ private void SubscribeLocale()
             {
                 string stType = _currentConfig != null ? GetStationTypeTitle(_currentConfig.StationType) : "ВЕРСТАК";
                 float mult = _currentConfig != null ? _currentConfig.CraftSpeedMultiplier : 1f;
-                string desc = _currentConfig != null && !string.IsNullOrEmpty(_currentConfig.Description)
-                    ? $" • {_currentConfig.Description}"
-                    : "";
-                _stationSubtitleLabel.text = $"{stType} (СКОРОСТЬ ×{mult:0.##}){desc}";
+                // T-CRAFT-UI01: тип станции и скорость — отдельной строкой,
+                // длинное описание станции живёт в своей строке (station-desc) и не наезжает на прогноз.
+                _stationSubtitleLabel.text = $"{stType} (СКОРОСТЬ ×{mult:0.##})";
+            }
+            if (_stationDescriptionLabel != null)
+            {
+                string desc = _currentConfig != null ? _currentConfig.Description : null;
+                _stationDescriptionLabel.text = string.IsNullOrEmpty(desc) ? "" : desc;
+                _stationDescriptionLabel.style.display = string.IsNullOrEmpty(desc)
+                    ? DisplayStyle.None : DisplayStyle.Flex;
             }
         }
 
@@ -690,14 +698,17 @@ private void SubscribeLocale()
 
             var timeLbl = new Label($"{adjSec:0.#}с") { pickingMode = PickingMode.Ignore };
             timeLbl.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
-            timeLbl.style.fontSize = 11;
-            timeLbl.style.marginLeft = 6;
+            timeLbl.style.fontSize = 12;
+            timeLbl.style.flexShrink = 0f;
+            timeLbl.style.whiteSpace = WhiteSpace.NoWrap;
+            timeLbl.style.marginLeft = 8;
 
             topLine.Add(nameLbl);
             topLine.Add(timeLbl);
 
             var subLine = new Label { pickingMode = PickingMode.Ignore };
-            subLine.style.fontSize = 10;
+            subLine.style.fontSize = 11;
+            subLine.style.whiteSpace = WhiteSpace.Normal;
             subLine.style.marginTop = 2;
 
             if (!isKnown)

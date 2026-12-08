@@ -2781,7 +2781,13 @@ namespace ProjectC.Quests
         {
             if (Repository == null) return false;
             var data = Repository.Load(clientId);
-            if (data == null) return false;
+            if (data == null)
+            {
+                // T-RECIPE-PERSIST: новый игрок (нет сейва) — не оставляем знание рецептов
+                // от предыдущей сессии того же clientId в статическом реестре.
+                Crafting.CraftingWorld.LoadRecipeKnowledge(clientId, null);
+                return false;
+            }
 
             // Wipe existing state for this client first (avoid stale data from prior in-memory session)
             _questsByPlayer.Remove(clientId);
@@ -3014,6 +3020,14 @@ namespace ProjectC.Quests
                 foreach (var clientId in _questsByPlayer.Keys)
                 {
                     SavePlayer(clientId);
+                }
+
+                // T-RECIPE-PERSIST: игрок без квестов, но со знанием рецептов, тоже должен сохраниться.
+                var knowledgePlayers = Crafting.CraftingWorld.GetPlayersWithKnownRecipes();
+                for (int i = 0; i < knowledgePlayers.Count; i++)
+                {
+                    if (!_questsByPlayer.ContainsKey(knowledgePlayers[i]))
+                        SavePlayer(knowledgePlayers[i]);
                 }
             }
             _questById.Clear();

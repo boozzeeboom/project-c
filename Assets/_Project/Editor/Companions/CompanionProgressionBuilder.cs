@@ -32,7 +32,9 @@ namespace ProjectC.EditorTools.Companions
         private const int CompendiumItemId = 2220;
         private const int BlueprintItemIdBase = 2221;
 
-        private const string SteelIngotPath = "Assets/_Project/Resources/Equipment/Blacksmith/Forge_Material_Steel_Ingot.asset";
+        // T-RECIPE-AUDIT: листовая сталь вместо слитка — слиток требует кузнечной цепочки
+        // (железный слиток + оцинковка), а оцинкованный лист уже введён в игре.
+        private const string SteelSheetPath = "Assets/_Project/Resources/Items/Item_Resources_Galvanized_Sheet_Steel.asset";
         private const string AntigravPath = "Assets/_Project/Resources/Items/Item_Antigrav_Antigrav.asset";
         private const string PurifiedAntigravPath = "Assets/_Project/Resources/Items/Item_Antigrav_Purified_Antigrav_AG-1.asset";
         private const string AntigravChipsPath = "Assets/_Project/Resources/Items/Item_Antigrav_Antigrav_Chips.asset";
@@ -292,7 +294,7 @@ namespace ProjectC.EditorTools.Companions
 
         private static RecipeIngredient[] BuildIngredients(int tier)
         {
-            var steel = Load<ItemData>(SteelIngotPath);
+            var steel = Load<ItemData>(SteelSheetPath);
             var antigrav = Load<ItemData>(AntigravPath);
             var purified = Load<ItemData>(PurifiedAntigravPath);
             var chips = Load<ItemData>(AntigravChipsPath);

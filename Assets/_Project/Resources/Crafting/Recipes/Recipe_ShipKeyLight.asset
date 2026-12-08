@@ -22,7 +22,7 @@ MonoBehaviour:
     \u043A\u043E\u0440\u0430\u0431\u043B\u044F."
   _category: 2
   _ingredients:
-  - item: {fileID: 11400000, guid: 141ce43e22c9a9d4d90e07d84f364be9, type: 2}
+  - item: {fileID: 11400000, guid: 7234a95bf60a4cb49bc1569125a11614, type: 2}
     quantity: 1
   - item: {fileID: 11400000, guid: 726a25d75eb621648a033a3a064f1a38, type: 2}
     quantity: 1

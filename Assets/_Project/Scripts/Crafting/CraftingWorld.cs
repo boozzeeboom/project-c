@@ -8,6 +8,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using ProjectC.Core;
+using Unity.Netcode;
 
 namespace ProjectC.Crafting
 {
@@ -45,7 +46,9 @@ namespace ProjectC.Crafting
             _idsByRecipe.Clear();
             _stations.Clear();
             _jobs.Clear();
-            _knownRecipes.Clear();
+            // T-RECIPE-PERSIST: НЕ очищаем _knownRecipes. LoadPlayer может отработать раньше
+            // инициализации CraftingWorld (порядок спавна сетевых объектов и коннекта хоста
+            // не гарантирован) — раньше это стирало только что загруженные знания рецептов.
             IsInitialized = true;
 
             // T-CRAFT-REV01: авто-регистрация всех рецептов из Resources/Crafting/Recipes,
@@ -195,13 +198,30 @@ namespace ProjectC.Crafting
         {
             if (string.IsNullOrEmpty(recipeId)) return false;
             var set = GetKnownRecipeSet(clientId);
-            if (set.Add(recipeId))
+            if (!set.Add(recipeId)) return false;
+            if (Debug.isDebugBuild)
+                Debug.Log($"[CraftingWorld] Recipe knowledge unlocked: player={clientId} recipeId={recipeId}");
+            // T-RECIPE-PERSIST: сохраняем сразу, из любого источника (NPC, квест, предмет, крафт).
+            PersistRecipeKnowledge(clientId);
+            return true;
+        }
+
+        /// <summary>
+        /// T-RECIPE-PERSIST: записать знание рецептов на диск немедленно.
+        /// No-op на клиенте и до инициализации QuestWorld (тогда сохранение сделает его первый SavePlayer).
+        /// </summary>
+        private static void PersistRecipeKnowledge(ulong clientId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm != null && !nm.IsServer) return;
+            try
             {
-                if (Debug.isDebugBuild)
-                    Debug.Log($"[CraftingWorld] Recipe knowledge unlocked: player={clientId} recipeId={recipeId}");
-                return true;
+                ProjectC.Quests.QuestWorld.Instance?.SavePlayer(clientId);
             }
-            return false;
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[CraftingWorld] Persist recipe knowledge failed for {clientId}: {ex.Message}");
+            }
         }
 
         /// <summary>Открыть знания всех зарегистрированных рецептов для игрока (для тест-NPC / отладки).</summary>
@@ -214,6 +234,7 @@ namespace ProjectC.Crafting
                 if (!string.IsNullOrEmpty(kv.Key) && set.Add(kv.Key))
                     added++;
             }
+            if (added > 0) PersistRecipeKnowledge(clientId);
             return added;
         }
 
@@ -223,6 +244,7 @@ namespace ProjectC.Crafting
             var set = GetKnownRecipeSet(clientId);
             int count = set.Count;
             set.Clear();
+            if (count > 0) PersistRecipeKnowledge(clientId);
             return count;
         }
 
@@ -268,6 +290,16 @@ namespace ProjectC.Crafting
         public static HashSet<string> GetKnownRecipeIds(ulong clientId)
             => GetKnownRecipeSet(clientId);
 
+        /// <summary>T-RECIPE-PERSIST: игроки, у которых есть знание рецептов (для flush при shutdown).</summary>
+        public static List<ulong> GetPlayersWithKnownRecipes()
+        {
+            var players = new List<ulong>();
+            foreach (var kv in _knownRecipes)
+                if (kv.Value != null && kv.Value.Count > 0)
+                    players.Add(kv.Key);
+            return players;
+        }
+
         /// <summary>
         /// Apply death recipe loss: удаляет recipeId из known set если Random < lossChance.
         /// Возвращает количество потерянных рецептов.
@@ -287,7 +319,10 @@ namespace ProjectC.Crafting
                 set.Remove(id);
 
             if (toRemove.Count > 0)
+            {
                 Debug.Log($"[CraftingWorld] Death recipe loss: player={clientId} lost={toRemove.Count} remaining={set.Count}");
+                PersistRecipeKnowledge(clientId);
+            }
             return toRemove.Count;
         }
 

@@ -24,7 +24,7 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: 66d116b9e862ae840be473d5ecd7b6cc, type: 2}
     quantity: 2
   _outputs:
-  - item: {fileID: 11400000, guid: ee18a4c20d7871047b17490cc7c08be3, type: 2}
+  - item: {fileID: 11400000, guid: 66d116b9e862ae840be473d5ecd7b6cc, type: 2}
     quantity: 1
   _craftSeconds: 6
   _recipeId: recipe_copper_ingot

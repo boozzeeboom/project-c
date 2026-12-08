@@ -18,7 +18,7 @@ namespace ProjectC.Editor.StwFill
         /// <summary>Кольцевые улицы + радиальные, в центре площадь.</summary>
         RingDistrict = 2,
 
-        /// <summary>Сетка + одна извилистая авеню, прорезающая район по диагонали.</summary>
+        /// <summary>Сетка + центральный бульвар: кварталы сдвигаются, но не вырезаются.</summary>
         Mixed = 3
     }
 

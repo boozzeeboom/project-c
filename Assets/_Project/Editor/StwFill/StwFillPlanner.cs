@@ -364,8 +364,7 @@ namespace ProjectC.Editor.StwFill
         /// <summary>Полоса кварталов вдоль улицы: side=-1/+1 — сторона, куда смотрит ряд.</summary>
         private static void PlaceBand(StwFillSettings s, StwRng rng, List<Vector2> spine, float streetWidth,
                                       Vector2 across, int side, float depth, Vector2 areaCenter, Vector2 areaSize,
-                                      PlanObbIndex quarterIndex, StwCityPlan plan,
-                                      List<StwRoadPlan> avoidRoads = null)
+                                      PlanObbIndex quarterIndex, StwCityPlan plan)
         {
             // Цепочка идёт по собственной линии полосы: на изгибе шаг по осевой улицы
             // сжимал/растягивал кварталы и они наползали друг на друга.
@@ -409,7 +408,6 @@ namespace ProjectC.Editor.StwFill
                         Theme = PickTheme(s, rng)
                     };
 
-                    if (HitsRoads(quarter, avoidRoads)) continue;
                     if (!AddQuarter(quarter, areaCenter, areaSize, quarterIndex, plan.Quarters)) continue;
                     placed = quarter;
                     placedWidth = candidateWidth;
@@ -602,106 +600,90 @@ namespace ProjectC.Editor.StwFill
         {
             var gridQuarters = new List<StwQuarterPlan>();
             var gridRoads = new List<StwRoadPlan>();
-            var gridIndex = new PlanObbIndex();
-
-            LayoutGrid(s, rng, areaCenter, areaSize, gridQuarters, gridRoads, gridIndex, plan.Warnings);
+            LayoutGrid(s, rng, areaCenter, areaSize, gridQuarters, gridRoads, new PlanObbIndex(), plan.Warnings);
 
             Vector2 axisX = StwPlanMath.AxisX(s.gridYaw);
             Vector2 axisZ = StwPlanMath.AxisZ(s.gridYaw);
-            float halfU = Mathf.Abs(axisX.x) * areaSize.x * 0.5f + Mathf.Abs(axisX.y) * areaSize.y * 0.5f;
-            float halfV = Mathf.Abs(axisZ.x) * areaSize.x * 0.5f + Mathf.Abs(axisZ.y) * areaSize.y * 0.5f;
 
-            bool longIsU = halfU >= halfV;
-            Vector2 along = longIsU ? axisX : axisZ;
-            Vector2 across = longIsU ? axisZ : axisX;
-            float lengthHalf = (longIsU ? halfU : halfV) - s.perimeterStreetWidth;
-            float widthHalf = (longIsU ? halfV : halfU) - s.perimeterStreetWidth;
+            // Mixed: вся сетка кварталов сохраняется; центральную улицу расширяем до бульвара,
+            // а прилегающие кварталы сдвигаем наружу. Так 36 секторов остаются застроенными,
+            // в отличие от вырезания широкого коридора (оставалось 12).
+            StwRoadPlan avenue = FindCentralStreet(gridRoads, areaCenter, axisX, "street_u_");
+            Vector2 across = axisX;
+            bool adjustWidth = true;
 
-            if (lengthHalf < 20f || widthHalf < 24f)
+            if (avenue == null)
             {
-                for (int i = 0; i < gridQuarters.Count; i++) plan.Quarters.Add(gridQuarters[i]);
-                plan.Roads.AddRange(gridRoads);
-                plan.Warnings.Add("Для смешанного стиля область мала — построена обычная сетка.");
-                return;
+                avenue = FindCentralStreet(gridRoads, areaCenter, axisZ, "street_v_");
+                across = axisZ;
+                adjustWidth = false;
             }
 
-            float avenueWidth = rng.Range(s.streetWidthMax, s.streetWidthMax + 2f);
-            float wavelength = rng.Range(150f, 240f);
-            float amplitude = Mathf.Clamp(s.windingAmplitude, 0f,
-                Mathf.Max(0f, Mathf.Min(widthHalf * 0.3f, wavelength * 0.055f)));
-            float phase = rng.Range(0f, Mathf.PI * 2f);
-            float avenueOffset = rng.Range(-0.15f, 0.15f) * widthHalf;
-
-            List<Vector2> avenue = BuildSpine(areaCenter, along, across, lengthHalf, avenueOffset,
-                                              amplitude, wavelength, phase, widthHalf);
-            float corridorHalf = s.AverageBlockDepth + avenueWidth * 0.5f + s.setback + 1.5f;
-
-            for (int i = 0; i < gridQuarters.Count; i++)
+            if (avenue != null)
             {
-                if (QuarterTouchesCorridor(gridQuarters[i], avenue, corridorHalf)) continue;
-                plan.Quarters.Add(gridQuarters[i]);
-                quarterIndex.Add(PlanObb.Create(gridQuarters[i].Center, gridQuarters[i].YawDeg, gridQuarters[i].Size, 0.02f));
-            }
+                float oldWidth = avenue.Width;
+                float targetWidth = Mathf.Clamp(s.streetWidthMax + 5f, 10f, 16f);
+                float extra = Mathf.Max(0f, (targetWidth - oldWidth) * 0.5f);
+                float minBlock = adjustWidth ? s.blockWidthMin : s.blockDepthMin;
+                extra = Mathf.Min(extra, minBlock * 0.3f);
 
-            plan.Roads.AddRange(gridRoads);
-
-            var avenueRoad = new StwRoadPlan { Name = "avenue", Width = avenueWidth, Closed = false };
-            avenueRoad.Points.AddRange(avenue);
-            plan.Roads.Add(avenueRoad);
-
-            float depthLeft = rng.Range(s.blockDepthMin, Mathf.Max(s.blockDepthMin, s.AverageBlockDepth));
-            float depthRight = rng.Range(s.blockDepthMin, Mathf.Max(s.blockDepthMin, s.AverageBlockDepth));
-            PlaceBand(s, rng, avenue, avenueWidth, across, -1, depthLeft, areaCenter, areaSize, quarterIndex, plan, gridRoads);
-            PlaceBand(s, rng, avenue, avenueWidth, across, +1, depthRight, areaCenter, areaSize, quarterIndex, plan, gridRoads);
-        }
-
-        /// <summary>Не ставить квартал на поперечную улицу (актуально для Mixed: авеню пересекает сетку).</summary>
-        private static bool HitsRoads(StwQuarterPlan quarter, List<StwRoadPlan> roads)
-        {
-            if (roads == null || roads.Count == 0) return false;
-
-            PlanObb obb = PlanObb.Create(quarter.Center, quarter.YawDeg, quarter.Size, 0.3f);
-
-            for (int r = 0; r < roads.Count; r++)
-            {
-                StwRoadPlan road = roads[r];
-                float total = StwPlanMath.PolylineLength(road.Points, road.Closed);
-                if (total < 1f) continue;
-
-                float half = road.Width * 0.5f + 0.4f;
-                int samples = Mathf.Clamp(Mathf.CeilToInt(total / 3f), 2, 240);
-
-                for (int i = 0; i <= samples; i++)
+                if (extra > 0.05f)
                 {
-                    StwPlanMath.SamplePolyline(road.Points, road.Closed, total * i / samples,
-                                               out Vector2 point, out _);
-                    Vector2 local = point - obb.Center;
+                    float streetCoord = Vector2.Dot(avenue.Points[0] - areaCenter, across);
+                    float oldHalf = oldWidth * 0.5f;
 
-                    if (Mathf.Abs(Vector2.Dot(local, obb.AxisX)) <= obb.HalfX + half &&
-                        Mathf.Abs(Vector2.Dot(local, obb.AxisZ)) <= obb.HalfZ + half)
-                        return true;
+                    for (int i = 0; i < gridQuarters.Count; i++)
+                    {
+                        StwQuarterPlan quarter = gridQuarters[i];
+                        float coord = Vector2.Dot(quarter.Center - areaCenter, across);
+                        float half = (adjustWidth ? quarter.Size.x : quarter.Size.y) * 0.5f;
+                        float sign = coord < streetCoord ? -1f : 1f;
+                        float inner = coord - sign * half;
+                        float edge = streetCoord + sign * oldHalf;
+
+                        // Сдвигаем только кварталы, чья кромка стоит на этой улице.
+                        if (Mathf.Abs(inner - edge) > 0.6f) continue;
+
+                        quarter.Center += across * (sign * extra * 0.5f);
+                        quarter.Size = adjustWidth
+                            ? new Vector2(quarter.Size.x - extra, quarter.Size.y)
+                            : new Vector2(quarter.Size.x, quarter.Size.y - extra);
+                    }
+
+                    avenue.Width = oldWidth + 2f * extra;
+                    avenue.Name = "avenue";
                 }
             }
 
-            return false;
-        }
-
-        private static bool QuarterTouchesCorridor(StwQuarterPlan quarter, List<Vector2> corridor, float halfWidth)
-        {
-            PlanObb obb = PlanObb.Create(quarter.Center, quarter.YawDeg, quarter.Size, halfWidth);
-            float total = StwPlanMath.PolylineLength(corridor, false);
-            int samples = Mathf.Clamp(Mathf.CeilToInt(total / 2f), 2, 600);
-
-            for (int i = 0; i <= samples; i++)
+            for (int i = 0; i < gridQuarters.Count; i++)
             {
-                StwPlanMath.SamplePolyline(corridor, false, total * i / samples, out Vector2 p, out _);
-                Vector2 local = p - obb.Center;
-                if (Mathf.Abs(Vector2.Dot(local, obb.AxisX)) <= obb.HalfX &&
-                    Mathf.Abs(Vector2.Dot(local, obb.AxisZ)) <= obb.HalfZ)
-                    return true;
+                StwQuarterPlan quarter = gridQuarters[i];
+                plan.Quarters.Add(quarter);
+                quarterIndex.Add(PlanObb.Create(quarter.Center, quarter.YawDeg, quarter.Size, 0.02f));
             }
 
-            return false;
+            plan.Roads.AddRange(gridRoads);
+        }
+
+        private static StwRoadPlan FindCentralStreet(List<StwRoadPlan> roads, Vector2 areaCenter,
+                                                     Vector2 across, string prefix)
+        {
+            StwRoadPlan best = null;
+            float bestDistance = float.MaxValue;
+
+            for (int i = 0; i < roads.Count; i++)
+            {
+                StwRoadPlan road = roads[i];
+                if (road == null || !road.Name.StartsWith(prefix, System.StringComparison.Ordinal)) continue;
+
+                float distance = Mathf.Abs(Vector2.Dot(road.Points[0] - areaCenter, across));
+                if (distance >= bestDistance) continue;
+
+                bestDistance = distance;
+                best = road;
+            }
+
+            return best;
         }
 
         // ============================================================

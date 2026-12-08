@@ -60,6 +60,15 @@ namespace ProjectC.Crafting.UI
         private Button _closeBtn;
         private ListView _recipeList;
 
+        // T-CRAFT-UI02: адаптивный размер панели, появление с анимацией, камера сборки со скроллом
+        private ScrollView _ingredientsScroll;
+        private Label _ingredientsTitle;
+        private Label _bufferTitle;
+        private Button _detailsBtn;
+        private bool _detailsOpen;
+        private IVisualElementScheduledItem _panelFade;
+        private int _lastBufferChipCount = -1;
+
         // state
         private ulong _currentStationNetId;
         private CraftingStationConfig _currentConfig;
@@ -340,6 +349,10 @@ private void SubscribeLocale()
             _collectBtn = _root.Q<Button>("collect-btn");
             _closeBtn = _root.Q<Button>("close-btn");
             _recipeList = _root.Q<ListView>("recipe-list");
+            _ingredientsScroll = _root.Q<ScrollView>("ingredients-scroll");
+            _ingredientsTitle = _root.Q<Label>("ingredients-title");
+            _bufferTitle = _root.Q<Label>("buffer-title");
+            _detailsBtn = _root.Q<Button>("recipe-details-btn");
 
             if (_closeBtn != null) _closeBtn.clicked += OnCloseClicked;
             if (_startBtn != null) _startBtn.clicked += OnStartClicked;
@@ -350,8 +363,17 @@ private void SubscribeLocale()
             if (_clearBufferBtn != null) _clearBufferBtn.clicked += OnCancelClicked;
             if (_progressBar != null) _progressBar.style.display = DisplayStyle.None;
 
+            if (_detailsBtn != null) _detailsBtn.clicked += OnDetailsClicked;
+            if (_recipeStatsPreviewLabel != null)
+                _recipeStatsPreviewLabel.style.display = _detailsOpen ? DisplayStyle.Flex : DisplayStyle.None;
+
             BuildCategoryChips();
             LocalizeStaticTexts();
+
+            // T-CRAFT-UI02: панель подстраивается под размер экрана
+            if (_doc != null && _doc.rootVisualElement != null)
+                _doc.rootVisualElement.RegisterCallback<GeometryChangedEvent>(OnHostGeometryChanged);
+            ApplyAdaptivePanelSize();
 
             // Initial hidden
             if (_root != null) _root.style.display = DisplayStyle.None;
@@ -376,6 +398,8 @@ private void SubscribeLocale()
                 _root.style.display = DisplayStyle.Flex;
                 _root.pickingMode = PickingMode.Position;
             }
+            ApplyAdaptivePanelSize();
+            PlayPanelIn();
             // Cursor unlock
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
@@ -387,9 +411,10 @@ private void SubscribeLocale()
             ProjectC.Crafting.CraftingStationAudio.Instance?.NotifyClosed();
             if (_root != null)
             {
-                _root.style.display = DisplayStyle.None;
                 _root.pickingMode = PickingMode.Ignore;
             }
+            // T-CRAFT-UI02: плавное закрытие — панель гаснет и только потом скрывается
+            PlayPanelOut();
             var nm = Unity.Netcode.NetworkManager.Singleton;
             if (nm != null && nm.IsListening)
             {
@@ -433,6 +458,9 @@ private void SubscribeLocale()
             if (_ingredientsContainer != null) _ingredientsContainer.Clear();
             if (_bufferGrid != null) _bufferGrid.Clear();
             if (_recipeList != null) _recipeList.Clear();
+            if (_ingredientsTitle != null) _ingredientsTitle.text = "ТРЕБУЕМЫЕ КОМПОНЕНТЫ";
+            if (_bufferTitle != null) _bufferTitle.text = "🧺 КАМЕРА СБОРКИ";
+            _lastBufferChipCount = -1;
 
             BuildRecipeList();
 
@@ -993,6 +1021,10 @@ private void SubscribeLocale()
             if (_recipeStatsPreviewLabel != null)
             {
                 _recipeStatsPreviewLabel.text = BuildOutputItemStatsPreview(outItem, forecast);
+                // T-CRAFT-UI02: статы изделия — под кнопкой ⓘ, чтобы карточка не съедала высоту
+                _recipeStatsPreviewLabel.style.display =
+                    _detailsOpen && !string.IsNullOrEmpty(_recipeStatsPreviewLabel.text)
+                        ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             if (_recipeUnlockHintLabel != null)
@@ -1034,59 +1066,79 @@ private void SubscribeLocale()
             if (_fillAllBtn != null)
                 _fillAllBtn.SetEnabled(isKnown && canPullAnyFromBag);
 
+            // T-CRAFT-UI02: чек-лист компонентов — статус, полоса заполнения, счётчики и +1/+N
+            int totalIngredients = 0;
+            int readyIngredients = 0;
             foreach (var ing in recipe.Ingredients)
             {
                 if (ing.item == null) continue;
+                totalIngredients++;
+
                 var row = new VisualElement();
                 row.AddToClassList("crafting-ingredient-row");
 
                 int inBuf = GetBufferCount(ing.item);
                 int inBag = GetBagCount(ing.item);
                 int needed = Mathf.Max(0, ing.quantity - inBuf);
+                bool onTable = inBuf >= ing.quantity;
+                bool canLoad = !onTable && inBuf + inBag >= ing.quantity;
+                if (onTable) readyIngredients++;
+
+                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.AddToClassList("crafting-ingredient-fill");
+                if (onTable) fill.AddToClassList("crafting-ingredient-fill-done");
+                fill.style.width = Length.Percent(ing.quantity > 0
+                    ? Mathf.Clamp01((float)inBuf / ing.quantity) * 100f
+                    : 0f);
+                row.Add(fill);
+
+                var stateLbl = new Label(onTable ? "✓" : (canLoad ? "◐" : "✕")) { pickingMode = PickingMode.Ignore };
+                stateLbl.AddToClassList("crafting-ingredient-state");
+                stateLbl.AddToClassList(onTable
+                    ? "crafting-ingredient-state-ok"
+                    : (canLoad ? "crafting-ingredient-state-part" : "crafting-ingredient-state-bad"));
+                row.Add(stateLbl);
 
                 var nameLbl = new Label { text = ing.item.itemName ?? ing.item.name, pickingMode = PickingMode.Ignore };
                 nameLbl.AddToClassList("crafting-ingredient-name");
+                row.Add(nameLbl);
 
-                var qtyLbl = new Label
-                {
-                    text = $"На столе: {inBuf}/{ing.quantity}  (В рюкзаке: {inBag})",
-                    pickingMode = PickingMode.Ignore
-                };
+                var qtyLbl = new Label { text = $"{inBuf}/{ing.quantity}", pickingMode = PickingMode.Ignore };
                 qtyLbl.AddToClassList("crafting-ingredient-qty");
-                if (inBuf >= ing.quantity)
-                    qtyLbl.style.color = new StyleColor(new Color(0.47f, 0.82f, 0.58f));
-                else if (inBuf + inBag >= ing.quantity)
-                    qtyLbl.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
-                else
-                    qtyLbl.style.color = new StyleColor(new Color(0.88f, 0.50f, 0.45f));
+                qtyLbl.style.color = onTable
+                    ? new StyleColor(new Color(0.47f, 0.82f, 0.58f))
+                    : (canLoad ? new StyleColor(new Color(0.90f, 0.74f, 0.49f)) : new StyleColor(new Color(0.88f, 0.50f, 0.45f)));
+                row.Add(qtyLbl);
+
+                var bagLbl = new Label { text = $"🎒{inBag}", pickingMode = PickingMode.Ignore };
+                bagLbl.AddToClassList("crafting-ingredient-sub");
+                row.Add(bagLbl);
 
                 var capturedItem = ing.item;
                 int capturedNeed = needed;
 
                 var plusBtn = new Button(() => OnAddIngredientClicked(capturedItem, 1)) { text = "+1" };
-                plusBtn.AddToClassList("crafting-btn");
-                plusBtn.AddToClassList("crafting-btn-secondary");
-                plusBtn.style.minWidth = 44;
-                plusBtn.style.height = 24;
-                plusBtn.style.fontSize = 11;
+                plusBtn.AddToClassList("crafting-step-btn");
                 plusBtn.SetEnabled(inBag >= 1 && needed > 0);
+                row.Add(plusBtn);
 
                 var allBtn = new Button(() => OnAddIngredientClicked(capturedItem, Mathf.Min(inBag, Mathf.Max(1, capturedNeed))))
                 {
-                    text = needed > 0 ? $"+{needed}" : "✓"
+                    text = needed > 0 ? $"▸{needed}" : "✓"
                 };
-                allBtn.AddToClassList("crafting-btn");
-                allBtn.AddToClassList("crafting-btn-secondary");
-                allBtn.style.minWidth = 52;
-                allBtn.style.height = 24;
-                allBtn.style.fontSize = 11;
+                allBtn.AddToClassList("crafting-step-btn");
+                allBtn.AddToClassList("crafting-step-btn-strong");
                 allBtn.SetEnabled(inBag > 0 && needed > 0);
-
-                row.Add(nameLbl);
-                row.Add(qtyLbl);
-                row.Add(plusBtn);
                 row.Add(allBtn);
+
                 _ingredientsContainer.Add(row);
+            }
+
+            if (_ingredientsTitle != null)
+            {
+                _ingredientsTitle.text = totalIngredients > 0
+                    ? $"ТРЕБУЕМЫЕ КОМПОНЕНТЫ — {readyIngredients}/{totalIngredients} на столе"
+                    : "ТРЕБУЕМЫЕ КОМПОНЕНТЫ";
             }
         }
 
@@ -1159,7 +1211,7 @@ private void SubscribeLocale()
         {
             if (_bufferGrid == null) return;
             _bufferGrid.Clear();
-            bool hasAny = false;
+            int chipCount = 0;
             if (snap.buffer != null)
             {
                 for (int i = 0; i < snap.buffer.Length; i++)
@@ -1167,41 +1219,67 @@ private void SubscribeLocale()
                     var b = snap.buffer[i];
                     // T3: используем CraftingClientState (InventoryWorld через него)
                     var item = CraftingClientState.Instance?.GetItem(b.itemId);
-                    var row = new VisualElement();
-                    row.AddToClassList("crafting-buffer-row");
-                    var lbl = new Label { text = $"{item?.itemName ?? "?"} × {b.quantity}", pickingMode = PickingMode.Ignore };
-                    lbl.style.color = new StyleColor(new Color(0.85f, 0.96f, 0.88f));
-                    lbl.style.fontSize = 12;
-                    row.Add(lbl);
-                    _bufferGrid.Add(row);
-                    hasAny = true;
+                    AddBufferChip(item?.itemName ?? "?", b.quantity, false, chipCount);
+                    chipCount++;
                 }
             }
-            if (!hasAny && snap.committed != null && snap.committed.Length > 0)
+            if (chipCount == 0 && snap.committed != null && snap.committed.Length > 0)
             {
                 for (int i = 0; i < snap.committed.Length; i++)
                 {
                     var c = snap.committed[i];
                     var item = CraftingClientState.Instance?.GetItem(c.itemId);
-                    var row = new VisualElement();
-                    row.AddToClassList("crafting-buffer-row");
-                    var lbl = new Label { text = $"⚙ {item?.itemName ?? "?"} × {c.quantity} (в работе)", pickingMode = PickingMode.Ignore };
-                    lbl.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
-                    lbl.style.fontSize = 12;
-                    row.Add(lbl);
-                    _bufferGrid.Add(row);
-                    hasAny = true;
+                    AddBufferChip(item?.itemName ?? "?", c.quantity, true, chipCount);
+                    chipCount++;
                 }
             }
-            if (!hasAny)
+            if (chipCount == 0)
             {
-                var emptyLbl = new Label("Камера сборки пуста — добавьте компоненты выбранного чертежа") { pickingMode = PickingMode.Ignore };
-                emptyLbl.style.color = new StyleColor(new Color(0.56f, 0.64f, 0.75f));
-                emptyLbl.style.fontSize = 11;
+                var emptyLbl = new Label("Пусто — загрузите компоненты выбранного чертежа") { pickingMode = PickingMode.Ignore };
+                emptyLbl.AddToClassList("crafting-buffer-empty");
                 _bufferGrid.Add(emptyLbl);
             }
+            // T-CRAFT-UI02: счётчик загруженного в шапке камеры — видно, сколько всего лежит на столе
+            if (_bufferTitle != null)
+                _bufferTitle.text = chipCount > 0 ? $"🧺 КАМЕРА СБОРКИ — {chipCount}" : "🧺 КАМЕРА СБОРКИ";
+            _lastBufferChipCount = chipCount;
             if (_clearBufferBtn != null)
                 _clearBufferBtn.SetEnabled(snap.buffer != null && snap.buffer.Length > 0 && (CraftingJobState)snap.jobState == CraftingJobState.Buffered);
+        }
+
+        /// <summary>T-CRAFT-UI02: компактная фишка содержимого камеры; новые появляются плавно.</summary>
+        private void AddBufferChip(string itemName, int qty, bool committed, int index)
+        {
+            bool isNew = _lastBufferChipCount >= 0 && index >= _lastBufferChipCount;
+
+            var chip = new VisualElement { pickingMode = PickingMode.Ignore };
+            chip.AddToClassList("crafting-buffer-chip");
+            if (committed) chip.AddToClassList("crafting-buffer-chip-committed");
+
+            var nameLbl = new Label(itemName) { pickingMode = PickingMode.Ignore };
+            nameLbl.AddToClassList("crafting-buffer-chip-label");
+            chip.Add(nameLbl);
+
+            var qtyLbl = new Label($"×{qty}") { pickingMode = PickingMode.Ignore };
+            qtyLbl.AddToClassList("crafting-buffer-chip-qty");
+            chip.Add(qtyLbl);
+
+            if (isNew)
+            {
+                chip.style.opacity = 0f;
+                chip.style.translate = new StyleTranslate(new Translate(0f, 6f, 0f));
+            }
+
+            _bufferGrid.Add(chip);
+
+            if (isNew)
+            {
+                chip.schedule.Execute(() =>
+                {
+                    chip.style.opacity = 1f;
+                    chip.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                }).StartingIn(16);
+            }
         }
 
         // ==========================================================
@@ -1248,10 +1326,10 @@ private void SubscribeLocale()
                     _progressBar.style.display = DisplayStyle.None;
                 }
             }
-            // T-C07: прячем кнопки +1 в ингредиентах при InProgress (сервер блокирует добавление)
-            if (_ingredientsContainer != null)
+            // T-C07: прячем чек-лист компонентов при InProgress (сервер блокирует добавление)
+            if (_ingredientsScroll != null)
             {
-                _ingredientsContainer.style.display = (state == CraftingJobState.InProgress)
+                _ingredientsScroll.style.display = (state == CraftingJobState.InProgress)
                     ? DisplayStyle.None : DisplayStyle.Flex;
             }
             // Message при Completed
@@ -1383,6 +1461,112 @@ private void SubscribeLocale()
                     _collectBtn.style.display = DisplayStyle.Flex;
                     break;
             }
+        }
+
+        // ==========================================================
+        // T-CRAFT-UI02: адаптивный размер и плавное появление окна
+        // ==========================================================
+        private void OnHostGeometryChanged(GeometryChangedEvent evt) => ApplyAdaptivePanelSize();
+
+        /// <summary>Панель занимает почти весь экран, но не больше 1280x880 и не меньше 900x584.</summary>
+        private void ApplyAdaptivePanelSize()
+        {
+            if (_panel == null || _doc == null) return;
+            var host = _doc.rootVisualElement;
+            if (host == null) return;
+            float w = host.resolvedStyle.width;
+            float h = host.resolvedStyle.height;
+            if (float.IsNaN(w) || float.IsNaN(h) || w < 200f || h < 200f) return;
+            _panel.style.width = Mathf.Clamp(w - 56f, 900f, 1280f);
+            _panel.style.height = Mathf.Clamp(h - 48f, 584f, 880f);
+        }
+
+        private void PlayPanelIn()
+        {
+            if (_panel == null) return;
+            // Если панель ещё не в иерархии UI Toolkit, анимация не запустится — не оставляем окно прозрачным
+            if (_panel.panel == null)
+            {
+                if (_root != null) _root.style.opacity = 1f;
+                _panel.style.opacity = 1f;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                _panel.style.scale = new StyleScale(new Scale(Vector2.one));
+                return;
+            }
+            _panelFade?.Pause();
+            _panel.style.display = DisplayStyle.Flex;
+            if (_root != null) _root.style.opacity = 0f;
+            _panel.style.translate = new StyleTranslate(new Translate(0f, 18f, 0f));
+            _panel.style.scale = new StyleScale(new Scale(new Vector2(0.975f, 0.975f)));
+
+            float t = 0f;
+            const float duration = 0.20f;
+            _panelFade = _panel.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k); // ease-out cubic
+                if (_root != null) _root.style.opacity = e;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, Mathf.Lerp(18f, 0f, e), 0f));
+                _panel.style.scale = new StyleScale(new Scale(new Vector2(Mathf.Lerp(0.975f, 1f, e), Mathf.Lerp(0.975f, 1f, e))));
+                if (k >= 1f)
+                {
+                    _panelFade?.Pause();
+                    if (_root != null) _root.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                    _panel.style.scale = new StyleScale(new Scale(Vector2.one));
+                }
+            }).Every(16);
+        }
+
+        private void PlayPanelOut()
+        {
+            if (_root == null) return;
+            if (_panel == null || _root.resolvedStyle.display == DisplayStyle.None)
+            {
+                HidePanelImmediate();
+                return;
+            }
+            _panelFade?.Pause();
+            float startOpacity = _root.resolvedStyle.opacity;
+            if (float.IsNaN(startOpacity) || startOpacity <= 0.01f) startOpacity = 1f;
+
+            float t = 0f;
+            const float duration = 0.13f;
+            _panelFade = _panel.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = k * k; // ease-in
+                _root.style.opacity = Mathf.Lerp(startOpacity, 0f, e);
+                _panel.style.translate = new StyleTranslate(new Translate(0f, Mathf.Lerp(0f, 10f, e), 0f));
+                if (k >= 1f)
+                {
+                    _panelFade?.Pause();
+                    HidePanelImmediate();
+                }
+            }).Every(16);
+        }
+
+        private void HidePanelImmediate()
+        {
+            if (_root != null) _root.style.opacity = 1f;
+            if (_panel != null)
+            {
+                _panel.style.opacity = 1f;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                _panel.style.scale = new StyleScale(new Scale(Vector2.one));
+            }
+            if (_root != null) _root.style.display = DisplayStyle.None;
+        }
+
+        private void OnDetailsClicked()
+        {
+            _detailsOpen = !_detailsOpen;
+            if (_detailsBtn != null)
+                _detailsBtn.EnableInClassList("crafting-icon-btn-active", _detailsOpen);
+            if (_recipeStatsPreviewLabel != null)
+                _recipeStatsPreviewLabel.style.display = _detailsOpen ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void OnCloseClicked()

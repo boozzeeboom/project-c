@@ -4,8 +4,7 @@
     <ui:VisualElement name="crafting-panel" class="crafting-panel" picking-mode="Position">
       <ui:VisualElement name="top-brass-cap" class="crafting-brass-cap" picking-mode="Ignore" />
 
-      <!-- HEADER: три независимые строки — заголовок, мета-строка (тип/скорость + бейджи), описание станции.
-           Ничего из этого не делит строку с переносимым текстом, поэтому наездов быть не может. -->
+      <!-- HEADER: три независимые строки — заголовок, мета-строка (тип/скорость + бейджи), описание станции. -->
       <ui:VisualElement name="header" class="crafting-header">
         <ui:VisualElement name="header-top-row" class="crafting-header-top">
           <ui:Label name="station-name" text="Станция" class="crafting-title" />
@@ -29,7 +28,7 @@
 
       <ui:VisualElement name="body" class="crafting-body">
 
-        <!-- LEFT: Recipe list -->
+        <!-- LEFT: список чертежей -->
         <ui:VisualElement name="left-pane" class="crafting-left-pane">
           <ui:VisualElement name="left-header-row" class="crafting-row-between">
             <ui:Label text="ЧЕРТЕЖИ И ЗНАНИЯ" class="crafting-section-title" />
@@ -40,7 +39,7 @@
           <ui:ListView name="recipe-list" class="crafting-recipe-list" style="display: none;" />
         </ui:VisualElement>
 
-        <!-- CENTER: Recipe detail + ingredient buffer -->
+        <!-- CENTER: чертёж → компоненты → камера сборки -->
         <ui:VisualElement name="center-pane" class="crafting-center-pane">
           <ui:VisualElement name="recipe-header-card" class="crafting-recipe-card">
             <ui:VisualElement name="recipe-header-top" class="crafting-recipe-header-top">
@@ -49,15 +48,16 @@
                 <ui:Label name="recipe-title" text="Выберите чертёж" class="crafting-recipe-title" />
                 <ui:Label name="recipe-meta-line" text="" class="crafting-recipe-meta" />
               </ui:VisualElement>
+              <ui:Button name="recipe-details-btn" text="ⓘ" tooltip="Статы изделия и раскладка сборки" class="crafting-icon-btn" />
             </ui:VisualElement>
             <ui:Label name="recipe-description" text="" class="crafting-recipe-desc" />
-            <ui:Label name="recipe-stats-preview" text="" class="crafting-recipe-stats" />
+            <ui:Label name="recipe-stats-preview" text="" class="crafting-recipe-stats" style="display: none;" />
             <ui:Label name="recipe-unlock-hint" text="" class="crafting-recipe-unlock-hint" />
           </ui:VisualElement>
 
           <ui:VisualElement name="ingredients-header-row" class="crafting-row-between">
-            <ui:Label text="ТРЕБУЕМЫЕ КОМПОНЕНТЫ" class="crafting-section-title" />
-            <ui:Button name="fill-all-btn" text="⚡ Загрузить всё по рецепту" class="crafting-mini-action-btn" />
+            <ui:Label name="ingredients-title" text="ТРЕБУЕМЫЕ КОМПОНЕНТЫ" class="crafting-section-title" />
+            <ui:Button name="fill-all-btn" text="⚡ Загрузить всё" class="crafting-mini-action-btn" />
           </ui:VisualElement>
           <ui:ScrollView name="ingredients-scroll" class="crafting-ingredients-scroll">
             <ui:VisualElement name="ingredients-container" class="crafting-ingredients" />
@@ -65,10 +65,12 @@
 
           <ui:VisualElement name="buffer-section" class="crafting-buffer-section">
             <ui:VisualElement name="buffer-header-row" class="crafting-row-between">
-              <ui:Label text="КАМЕРА СБОРКИ (НА СТОЛЕ)" class="crafting-section-title" />
+              <ui:Label name="buffer-title" text="🧺 КАМЕРА СБОРКИ" class="crafting-section-title" />
               <ui:Button name="clear-buffer-btn" text="↩ Вернуть в рюкзак" class="crafting-mini-action-btn crafting-mini-action-warn" />
             </ui:VisualElement>
-            <ui:VisualElement name="buffer-grid" class="crafting-buffer-grid" />
+            <ui:ScrollView name="buffer-scroll" class="crafting-buffer-scroll">
+              <ui:VisualElement name="buffer-grid" class="crafting-buffer-grid" />
+            </ui:ScrollView>
           </ui:VisualElement>
 
           <ui:VisualElement name="crafted-result-banner" class="crafting-result-banner" style="display: none;">
@@ -80,7 +82,7 @@
 
       </ui:VisualElement>
 
-      <!-- BOTTOM: buttons + message -->
+      <!-- BOTTOM: сообщение + кнопки -->
       <ui:VisualElement name="footer" class="crafting-footer">
         <ui:Label name="message-label" text="" class="crafting-message" />
         <ui:VisualElement name="button-row" class="crafting-button-row">

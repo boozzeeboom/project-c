@@ -1,7 +1,14 @@
-/* CraftingWindow.uss - Cloudy Navigator style (T-CRAFT-REV01)
-   T-CRAFT-UI01: жёсткая раскладка — фиксированные блоки не сжимаются (flex-shrink: 0),
-   тянутся только скроллы (flex-grow + min-height: 0). Так тексты не «вылезают» друг на друга
-   ни на одном крафт-столе и ни при каком размере окна. */
+/* CraftingWindow.uss — окно крафт-стола в стиле Cloudy Navigator (T-CRAFT-UI02)
+   ---------------------------------------------------------------------------
+   Принципы раскладки (не ломать):
+   - панель масштабируется из C# по размеру экрана (ApplyAdaptivePanelSize);
+     здесь только fallback 1000x680;
+   - фиксированные блоки: flex-shrink: 0; тянутся только 2 скролла:
+     components (grow 1) и buffer (фиксированная высота + свой скролл);
+   - никаких процентных max-width/max-height на .crafting-panel (схлопывает панель);
+   - «жидкость»: translate/scale/background/border transitions, короткие (0.12-0.20s). */
+
+/* === ROOT / PANEL =============================================== */
 
 .crafting-root {
     position: absolute;
@@ -11,19 +18,19 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(8, 13, 21, 0.76);
+    background-color: rgba(6, 11, 19, 0.82);
 }
 
 .crafting-panel {
-    width: 960px;
-    height: 640px;
-    background-color: rgb(12, 20, 32);
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: rgb(70, 89, 112);
-    padding: 0;
+    width: 1000px;
+    height: 680px;
     flex-direction: column;
     flex-shrink: 0;
+    background-color: rgb(12, 20, 32);
+    border-width: 1px;
+    border-color: rgb(58, 78, 102);
+    border-radius: 12px;
+    padding: 0;
     overflow: hidden;
 }
 
@@ -38,11 +45,11 @@
 .crafting-header {
     flex-direction: column;
     flex-shrink: 0;
-    background-color: rgb(20, 32, 49);
     padding-top: 10px;
     padding-bottom: 8px;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 18px;
+    padding-right: 14px;
+    background-color: rgb(20, 32, 49);
     border-bottom-width: 1px;
     border-bottom-color: rgb(46, 63, 84);
 }
@@ -56,13 +63,13 @@
 
 .crafting-title {
     color: rgb(237, 243, 251);
-    font-size: 19px;
+    font-size: 18px;
     -unity-font-style: bold;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    flex-shrink: 1;
     flex-grow: 1;
+    flex-shrink: 1;
     margin-right: 12px;
 }
 
@@ -71,7 +78,7 @@
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    margin-top: 3px;
+    margin-top: 2px;
 }
 
 .crafting-subtitle {
@@ -96,9 +103,9 @@
 .crafting-badge {
     padding-top: 3px;
     padding-bottom: 3px;
-    padding-left: 8px;
-    padding-right: 8px;
-    border-radius: 4px;
+    padding-left: 9px;
+    padding-right: 9px;
+    border-radius: 10px;
     border-width: 1px;
     font-size: 10px;
     -unity-font-style: bold;
@@ -109,59 +116,62 @@
 
 .crafting-badge-knowledge {
     background-color: rgba(185, 145, 90, 0.14);
-    border-color: rgb(185, 145, 90);
+    border-color: rgba(185, 145, 90, 0.75);
     color: rgb(230, 189, 126);
 }
 
 .crafting-badge-int {
-    background-color: rgba(47, 124, 80, 0.22);
-    border-color: rgb(84, 163, 115);
-    color: rgb(120, 184, 145);
+    background-color: rgba(47, 124, 80, 0.20);
+    border-color: rgba(84, 163, 115, 0.75);
+    color: rgb(126, 190, 150);
 }
 
 .crafting-station-desc {
     color: rgb(127, 147, 173);
     font-size: 11px;
     white-space: normal;
+    overflow: hidden;
     flex-shrink: 0;
-    margin-top: 5px;
+    max-height: 30px;
+    margin-top: 4px;
 }
 
 .crafting-close-btn {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     flex-shrink: 0;
-    background-color: rgb(28, 42, 62);
+    padding: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    border-radius: 14px;
+    background-color: rgba(28, 42, 62, 0.9);
     color: rgb(178, 194, 216);
     border-width: 1px;
     border-color: rgb(70, 89, 112);
-    border-radius: 4px;
-    font-size: 15px;
-    -unity-font-style: bold;
-    padding: 0;
 }
 
 .crafting-close-btn:hover {
     background-color: rgb(122, 36, 32);
     border-color: rgb(194, 91, 69);
     color: rgb(255, 220, 210);
+    scale: 1.06 1.06;
 }
 
 /* === FORECAST =================================================== */
 
 .crafting-forecast-bar {
     flex-shrink: 0;
-    background-color: rgb(16, 26, 40);
-    border-bottom-width: 1px;
-    border-bottom-color: rgb(38, 55, 78);
     padding-top: 6px;
     padding-bottom: 6px;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: rgb(15, 24, 38);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(38, 55, 78);
 }
 
 .crafting-forecast-text {
-    color: rgb(178, 194, 216);
+    color: rgb(163, 181, 205);
     font-size: 11px;
     white-space: normal;
     flex-shrink: 0;
@@ -178,8 +188,8 @@
 }
 
 .crafting-left-pane {
-    width: 312px;
-    min-width: 240px;
+    width: 316px;
+    min-width: 280px;
     flex-shrink: 0;
     flex-direction: column;
     margin-right: 12px;
@@ -203,59 +213,69 @@
 
 .crafting-section-title {
     color: rgb(143, 164, 191);
-    font-size: 11px;
+    font-size: 10px;
     letter-spacing: 1px;
     -unity-font-style: bold;
     white-space: nowrap;
-    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
     margin-right: 8px;
 }
+
+/* === LEFT: категории и список чертежей ========================== */
 
 .crafting-category-chips {
     flex-direction: row;
     flex-wrap: wrap;
     flex-shrink: 0;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 
 .crafting-chip-btn {
     height: 22px;
     flex-shrink: 0;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: 9px;
+    padding-right: 9px;
     margin-right: 4px;
     margin-bottom: 4px;
-    background-color: rgb(20, 32, 49);
+    background-color: rgba(20, 32, 49, 0.85);
     border-width: 1px;
-    border-color: rgb(54, 72, 95);
-    border-radius: 3px;
+    border-color: rgba(54, 72, 95, 0.9);
+    border-radius: 11px;
     color: rgb(178, 194, 216);
-    font-size: 11px;
+    font-size: 10px;
     white-space: nowrap;
 }
 
 .crafting-chip-btn:hover {
     background-color: rgb(38, 55, 78);
+    border-color: rgb(96, 120, 150);
     color: rgb(237, 243, 251);
+    scale: 1.04 1.04;
+}
+
+.crafting-chip-btn:active {
+    scale: 0.96 0.96;
 }
 
 .crafting-chip-btn-active {
     background-color: rgba(185, 145, 90, 0.22);
     border-color: rgb(230, 189, 126);
-    color: rgb(230, 189, 126);
+    color: rgb(240, 208, 158);
     -unity-font-style: bold;
 }
 
-/* Список рецептов — единственный «дышащий» блок левой колонки */
 .crafting-recipe-scroll {
     flex-grow: 1;
     flex-shrink: 1;
-    min-height: 80px;
-    background-color: rgb(16, 25, 38);
-    border-radius: 4px;
+    min-height: 96px;
+    padding: 5px;
+    background-color: rgb(15, 24, 38);
     border-width: 1px;
     border-color: rgb(46, 63, 84);
-    padding: 6px;
+    border-radius: 8px;
 }
 
 .crafting-recipe-list {
@@ -269,62 +289,67 @@
     padding-top: 7px;
     padding-bottom: 7px;
     padding-left: 10px;
-    padding-right: 8px;
-    margin-bottom: 5px;
+    padding-right: 9px;
+    margin-bottom: 4px;
     background-color: rgb(22, 34, 51);
     border-width: 1px;
-    border-color: rgb(46, 63, 84);
+    border-color: rgb(44, 61, 82);
     border-left-width: 3px;
     border-left-color: rgb(84, 163, 115);
-    border-radius: 4px;
+    border-radius: 7px;
 }
 
 .crafting-recipe-row:hover {
     background-color: rgb(30, 46, 68);
-    border-color: rgb(110, 134, 164);
+    border-color: rgb(104, 128, 158);
+    translate: 3px 0;
+}
+
+.crafting-recipe-row:active {
+    scale: 0.995 0.995;
 }
 
 .crafting-recipe-row-selected {
-    background-color: rgb(34, 52, 76);
+    background-color: rgb(35, 54, 78);
     border-color: rgb(230, 189, 126);
     border-left-color: rgb(230, 189, 126);
+    border-left-width: 4px;
 }
 
 .crafting-recipe-row-locked {
-    background-color: rgba(18, 26, 38, 0.7);
-    border-left-color: rgb(194, 91, 69);
+    background-color: rgba(18, 26, 38, 0.65);
+    border-left-color: rgba(194, 91, 69, 0.85);
 }
 
-/* === CENTER PANE ================================================ */
+/* === CENTER: карточка чертежа =================================== */
 
 .crafting-recipe-card {
     flex-shrink: 0;
+    padding: 10px;
+    margin-bottom: 8px;
     background-color: rgb(20, 32, 49);
     border-width: 1px;
     border-color: rgb(54, 72, 95);
     border-top-width: 2px;
     border-top-color: rgb(185, 145, 90);
-    border-radius: 5px;
-    padding: 12px;
-    margin-bottom: 10px;
+    border-radius: 8px;
 }
 
 .crafting-recipe-header-top {
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    margin-bottom: 6px;
 }
 
 .crafting-recipe-icon {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    margin-right: 10px;
     background-color: rgb(12, 20, 32);
     border-width: 1px;
     border-color: rgb(70, 89, 112);
-    border-radius: 4px;
-    margin-right: 12px;
-    flex-shrink: 0;
+    border-radius: 7px;
     -unity-background-scale-mode: scale-and-crop;
 }
 
@@ -337,53 +362,99 @@
 
 .crafting-recipe-title {
     color: rgb(237, 243, 251);
-    font-size: 17px;
+    font-size: 15px;
     -unity-font-style: bold;
-    white-space: normal;
-    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .crafting-recipe-meta {
     color: rgb(230, 189, 126);
-    font-size: 11px;
-    white-space: normal;
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+.crafting-icon-btn {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    padding: 0;
+    margin-left: 8px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    background-color: rgba(28, 42, 62, 0.85);
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
+    border-radius: 12px;
+    color: rgb(160, 182, 208);
+}
+
+.crafting-icon-btn:hover {
+    background-color: rgb(38, 55, 78);
+    color: rgb(237, 243, 251);
+    scale: 1.08 1.08;
+}
+
+.crafting-icon-btn-active {
+    background-color: rgba(185, 145, 90, 0.28);
+    border-color: rgb(230, 189, 126);
+    color: rgb(240, 208, 158);
 }
 
 .crafting-recipe-desc {
     color: rgb(178, 194, 216);
-    font-size: 12px;
+    font-size: 11px;
     white-space: normal;
+    overflow: hidden;
     flex-shrink: 0;
-    margin-bottom: 6px;
+    max-height: 30px;
+    margin-top: 6px;
 }
 
 .crafting-recipe-stats {
-    color: rgb(120, 184, 145);
-    font-size: 12px;
+    color: rgb(126, 190, 150);
+    font-size: 11px;
     white-space: normal;
+    overflow: hidden;
     flex-shrink: 0;
-    margin-bottom: 4px;
+    max-height: 46px;
+    margin-top: 6px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 8px;
+    padding-right: 8px;
+    background-color: rgba(47, 124, 80, 0.10);
+    border-left-width: 2px;
+    border-left-color: rgba(84, 163, 115, 0.8);
+    border-radius: 4px;
 }
 
 .crafting-recipe-unlock-hint {
     color: rgb(201, 138, 75);
-    font-size: 11px;
+    font-size: 10px;
     white-space: normal;
+    overflow: hidden;
     flex-shrink: 0;
+    max-height: 28px;
+    margin-top: 6px;
 }
 
-/* Компоненты — второй «дышащий» блок: сначала тянется, потом сжимается до min-height */
+/* === CENTER: компоненты ========================================= */
+
 .crafting-ingredients-scroll {
     flex-grow: 1;
     flex-shrink: 1;
-    min-height: 72px;
-    max-height: 220px;
-    background-color: rgb(16, 25, 38);
+    min-height: 96px;
+    padding: 4px;
+    margin-bottom: 8px;
+    background-color: rgb(15, 24, 38);
     border-width: 1px;
     border-color: rgb(46, 63, 84);
-    border-radius: 4px;
-    padding: 6px;
-    margin-bottom: 8px;
+    border-radius: 8px;
 }
 
 .crafting-ingredients {
@@ -394,15 +465,64 @@
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    padding-top: 5px;
-    padding-bottom: 5px;
+    min-height: 32px;
     padding-left: 8px;
-    padding-right: 8px;
+    padding-right: 6px;
+    margin-bottom: 4px;
     background-color: rgb(22, 34, 51);
     border-width: 1px;
-    border-color: rgb(46, 63, 84);
-    border-radius: 4px;
-    margin-bottom: 4px;
+    border-color: rgb(44, 61, 82);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.crafting-ingredient-row:hover {
+    background-color: rgb(30, 46, 68);
+    border-color: rgb(104, 128, 158);
+}
+
+/* Полоса «сколько уже на столе» — рисуется под содержимым строки */
+.crafting-ingredient-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    background-color: rgba(84, 163, 115, 0.14);
+}
+
+.crafting-ingredient-fill-done {
+    background-color: rgba(84, 163, 115, 0.26);
+}
+
+.crafting-ingredient-state {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    border-radius: 9px;
+    border-width: 1px;
+    font-size: 9px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.crafting-ingredient-state-ok {
+    background-color: rgba(47, 124, 80, 0.45);
+    border-color: rgb(84, 163, 115);
+    color: rgb(150, 224, 180);
+}
+
+.crafting-ingredient-state-part {
+    background-color: rgba(185, 145, 90, 0.28);
+    border-color: rgb(185, 145, 90);
+    color: rgb(240, 208, 158);
+}
+
+.crafting-ingredient-state-bad {
+    background-color: rgba(194, 91, 69, 0.25);
+    border-color: rgb(194, 91, 69);
+    color: rgb(230, 148, 128);
 }
 
 .crafting-ingredient-name {
@@ -410,49 +530,70 @@
     flex-shrink: 1;
     min-width: 0;
     color: rgb(237, 243, 251);
-    font-size: 13px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin-right: 10px;
+    margin-right: 8px;
 }
 
 .crafting-ingredient-qty {
     flex-shrink: 0;
-    color: rgb(178, 194, 216);
-    font-size: 12px;
-    white-space: nowrap;
-    margin-right: 10px;
-}
-
-.crafting-mini-action-btn {
-    height: 22px;
-    flex-shrink: 0;
-    padding-left: 10px;
-    padding-right: 10px;
-    background-color: rgba(47, 124, 80, 0.25);
-    border-width: 1px;
-    border-color: rgb(84, 163, 115);
-    border-radius: 3px;
-    color: rgb(150, 220, 175);
     font-size: 11px;
     -unity-font-style: bold;
     white-space: nowrap;
+    margin-right: 6px;
 }
 
-.crafting-mini-action-btn:hover {
-    background-color: rgba(47, 124, 80, 0.45);
+.crafting-ingredient-sub {
+    flex-shrink: 0;
+    color: rgb(127, 147, 173);
+    font-size: 9px;
+    white-space: nowrap;
+    margin-right: 8px;
 }
 
-.crafting-mini-action-warn {
-    background-color: rgba(194, 91, 69, 0.20);
-    border-color: rgb(194, 91, 69);
-    color: rgb(224, 138, 114);
+.crafting-step-btn {
+    width: 28px;
+    height: 21px;
+    min-width: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    margin-left: 4px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    border-radius: 5px;
+    background-color: rgba(28, 42, 62, 0.9);
+    color: rgb(178, 194, 216);
+    border-width: 1px;
+    border-color: rgb(70, 89, 112);
 }
 
-.crafting-mini-action-warn:hover {
-    background-color: rgba(194, 91, 69, 0.40);
+.crafting-step-btn:hover {
+    background-color: rgb(38, 55, 78);
+    border-color: rgb(120, 148, 180);
+    color: rgb(237, 243, 251);
+    scale: 1.06 1.06;
 }
+
+.crafting-step-btn:active {
+    scale: 0.94 0.94;
+}
+
+.crafting-step-btn-strong {
+    width: 34px;
+    min-width: 34px;
+    background-color: rgba(47, 124, 80, 0.28);
+    border-color: rgba(84, 163, 115, 0.85);
+    color: rgb(150, 220, 175);
+}
+
+.crafting-step-btn-strong:hover {
+    background-color: rgba(47, 124, 80, 0.5);
+    border-color: rgb(120, 184, 145);
+}
+
+/* === CENTER: камера сборки ====================================== */
 
 .crafting-buffer-section {
     flex-shrink: 0;
@@ -460,79 +601,129 @@
     margin-bottom: 6px;
 }
 
+.crafting-buffer-scroll {
+    height: 84px;
+    flex-shrink: 0;
+    padding: 5px;
+    background-color: rgb(15, 24, 38);
+    border-width: 1px;
+    border-color: rgb(46, 63, 84);
+    border-radius: 8px;
+}
+
 .crafting-buffer-grid {
     flex-direction: row;
     flex-wrap: wrap;
-    flex-shrink: 0;
-    min-height: 30px;
-    background-color: rgb(16, 25, 38);
-    border-width: 1px;
-    border-color: rgb(46, 63, 84);
-    border-radius: 4px;
-    padding: 6px;
 }
 
-.crafting-buffer-row {
+.crafting-buffer-chip {
     flex-direction: row;
     align-items: center;
+    height: 23px;
     flex-shrink: 0;
-    padding-top: 3px;
-    padding-bottom: 3px;
-    padding-left: 8px;
-    padding-right: 8px;
-    background-color: rgba(47, 124, 80, 0.24);
+    padding-left: 9px;
+    padding-right: 9px;
+    margin-right: 5px;
+    margin-bottom: 5px;
+    background-color: rgba(47, 124, 80, 0.22);
     border-width: 1px;
-    border-color: rgb(84, 163, 115);
-    border-radius: 3px;
-    margin-right: 6px;
-    margin-bottom: 2px;
+    border-color: rgba(84, 163, 115, 0.8);
+    border-radius: 12px;
 }
+
+.crafting-buffer-chip:hover {
+    background-color: rgba(47, 124, 80, 0.4);
+    border-color: rgb(120, 184, 145);
+}
+
+.crafting-buffer-chip-label {
+    color: rgb(190, 232, 205);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.crafting-buffer-chip-qty {
+    color: rgb(126, 190, 150);
+    font-size: 10px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    margin-left: 5px;
+}
+
+.crafting-buffer-chip-committed {
+    background-color: rgba(185, 145, 90, 0.18);
+    border-color: rgba(185, 145, 90, 0.85);
+}
+
+.crafting-buffer-chip-committed:hover {
+    background-color: rgba(185, 145, 90, 0.32);
+    border-color: rgb(230, 189, 126);
+}
+
+.crafting-buffer-chip-committed .crafting-buffer-chip-label {
+    color: rgb(240, 208, 158);
+}
+
+.crafting-buffer-chip-committed .crafting-buffer-chip-qty {
+    color: rgb(230, 189, 126);
+}
+
+.crafting-buffer-empty {
+    color: rgb(127, 147, 173);
+    font-size: 10px;
+    white-space: normal;
+    padding: 4px;
+}
+
+/* === CENTER: результат и прогресс =============================== */
 
 .crafting-result-banner {
     flex-shrink: 0;
+    padding: 8px;
+    margin-bottom: 6px;
     background-color: rgba(185, 145, 90, 0.16);
     border-width: 1px;
     border-color: rgb(230, 189, 126);
-    border-radius: 4px;
-    padding: 8px;
-    margin-bottom: 6px;
+    border-radius: 7px;
 }
 
 .crafting-result-text {
     color: rgb(230, 189, 126);
-    font-size: 12px;
+    font-size: 11px;
     -unity-font-style: bold;
     white-space: normal;
 }
 
 .crafting-progress {
-    height: 22px;
+    height: 24px;
     flex-shrink: 0;
-    margin-top: 4px;
-    margin-bottom: 2px;
+    margin-top: 2px;
 }
 
 .crafting-progress .unity-progress-bar__container {
-    min-height: 22px;
-    height: 22px;
+    min-height: 24px;
+    height: 24px;
 }
 
 .crafting-progress .unity-progress-bar__background {
-    background-color: rgb(16, 25, 38);
+    background-color: rgb(15, 24, 38);
     border-width: 1px;
     border-color: rgb(70, 89, 112);
-    border-radius: 4px;
+    border-radius: 12px;
 }
 
 .crafting-progress .unity-progress-bar__progress {
     background-color: rgb(185, 145, 90);
-    border-radius: 2px;
+    border-radius: 10px;
     margin: 2px;
+    transition-property: width;
+    transition-duration: 0.20s;
+    transition-timing-function: ease-out;
 }
 
 .crafting-progress .unity-progress-bar__title {
     color: rgb(237, 243, 251);
-    font-size: 11px;
+    font-size: 10px;
     -unity-font-style: bold;
 }
 
@@ -543,10 +734,10 @@
     align-items: center;
     justify-content: space-between;
     flex-shrink: 0;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    padding-left: 18px;
+    padding-right: 14px;
     background-color: rgb(20, 32, 49);
     border-top-width: 1px;
     border-top-color: rgb(46, 63, 84);
@@ -554,11 +745,13 @@
 
 .crafting-message {
     color: rgb(230, 189, 126);
-    font-size: 12px;
+    font-size: 11px;
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
     white-space: normal;
+    overflow: hidden;
+    max-height: 30px;
     -unity-text-align: middle-left;
     margin-right: 12px;
 }
@@ -571,20 +764,24 @@
 
 .crafting-btn {
     height: 34px;
-    min-width: 130px;
+    min-width: 132px;
     flex-shrink: 0;
     margin-left: 8px;
     padding-left: 14px;
     padding-right: 14px;
-    border-radius: 4px;
-    font-size: 13px;
+    border-radius: 7px;
+    font-size: 12px;
     -unity-font-style: bold;
     white-space: nowrap;
 }
 
+.crafting-btn:active {
+    scale: 0.97 0.97;
+}
+
 .crafting-btn-primary {
     background-color: rgb(141, 122, 78);
-    color: rgb(237, 243, 251);
+    color: rgb(245, 240, 230);
     border-width: 1px;
     border-color: rgb(230, 189, 126);
 }
@@ -601,7 +798,7 @@
 
 .crafting-btn-collect {
     background-color: rgb(47, 124, 80);
-    color: rgb(237, 243, 251);
+    color: rgb(240, 250, 244);
     border-width: 1px;
     border-color: rgb(120, 184, 145);
 }
@@ -627,7 +824,73 @@
     color: rgb(90, 105, 125);
 }
 
-/* === T-CARGO-UI-SCROLL: тонкие скролбары === */
+/* === MINI ACTION (в шапках секций) ============================== */
+
+.crafting-mini-action-btn {
+    height: 22px;
+    flex-shrink: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    border-radius: 11px;
+    background-color: rgba(47, 124, 80, 0.25);
+    border-width: 1px;
+    border-color: rgba(84, 163, 115, 0.85);
+    color: rgb(150, 220, 175);
+}
+
+.crafting-mini-action-btn:hover {
+    background-color: rgba(47, 124, 80, 0.45);
+    scale: 1.03 1.03;
+}
+
+.crafting-mini-action-btn:active {
+    scale: 0.97 0.97;
+}
+
+.crafting-mini-action-warn {
+    background-color: rgba(194, 91, 69, 0.20);
+    border-color: rgba(194, 91, 69, 0.85);
+    color: rgb(224, 138, 114);
+}
+
+.crafting-mini-action-warn:hover {
+    background-color: rgba(194, 91, 69, 0.4);
+    border-color: rgb(214, 118, 96);
+}
+
+/* === ПЛАВНОСТЬ: общие transitions =============================== */
+
+.crafting-close-btn,
+.crafting-chip-btn,
+.crafting-btn,
+.crafting-mini-action-btn,
+.crafting-icon-btn,
+.crafting-step-btn,
+.crafting-recipe-row,
+.crafting-ingredient-row,
+.crafting-buffer-chip,
+.crafting-buffer-chip-label,
+.crafting-buffer-chip-qty {
+    transition-property: background-color, border-color, scale, translate, opacity;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out;
+}
+
+.crafting-buffer-chip {
+    transition-duration: 0.18s;
+}
+
+.crafting-ingredient-fill {
+    transition-property: width, background-color;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
+}
+
+/* === T-CARGO-UI-SCROLL: тонкие скролбары ======================== */
+
 .unity-scroll-view .unity-scroller {
     width: 6px !important;
     max-width: 6px !important;
@@ -635,14 +898,17 @@
     padding: 0 !important;
     margin: 0 !important;
 }
+
 .unity-scroll-view .unity-scroller--vertical {
     width: 6px !important;
     max-width: 6px !important;
 }
+
 .unity-scroll-view .unity-scroller--horizontal {
     height: 6px !important;
     max-height: 6px !important;
 }
+
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
     display: none !important;
@@ -653,25 +919,31 @@
     padding: 0 !important;
     margin: 0 !important;
 }
+
 .unity-scroll-view .unity-scroller__slider {
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
+
 .unity-scroll-view .unity-slider__input {
     background-color: transparent !important;
 }
+
 .unity-scroll-view .unity-base-slider__drag-container {
     background-color: transparent !important;
 }
+
 .unity-scroll-view .unity-base-slider__tracker {
     background-color: transparent !important;
 }
+
 .unity-scroll-view .unity-base-slider__dragger-border {
     display: none !important;
     width: 0 !important;
     height: 0 !important;
 }
+
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
     border-radius: 3px !important;
@@ -681,6 +953,7 @@
     min-height: 24px !important;
     border-width: 0 !important;
 }
+
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
 }

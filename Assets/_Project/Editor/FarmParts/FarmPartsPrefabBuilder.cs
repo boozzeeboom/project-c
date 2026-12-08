@@ -555,12 +555,13 @@ namespace ProjectC.EditorTools.FarmParts
 
         // Детали лестницы в этом доме собраны только из этих материалов (стена —
         // M_PC_Steel_v2_Dark / Steel_Teal / Steel_Ochre / Glass_Green / Concrete).
-        // IronRust (колонны и кронштейны крылечка) не входит: это НЕПОДВИЖНЫЙ каркас,
-        // выровненный по навесу 3.45 (стойки стоят через 1.2 м по фасаду), и его
-        // разворот уносил опору площадки 2-го этажа за торец дома.
+        // IronRust — это косоуры лестницы (две длинные наклонные полосы extX≈3.8, extY≈3.2)
+        // и лапки поручня, поэтому он разворачивается вместе с лестницей. Но в том же
+        // меше лежат детали каркаса крылечка — они вырезаются по месту, см. IsFixedPorchPart.
         private static readonly string[] StairMaterials =
         {
             "M_PC_Plate",
+            "M_PC_IronRust",
             "M_PC_Steel_v2",
             "M_PC_Steel_v2_Safety",
         };
@@ -576,6 +577,22 @@ namespace ProjectC.EditorTools.FarmParts
 
         // Плоскость разворота: верх лестницы встаёт к наружному краю площадки (x = -2.225).
         private const float StairMirrorX = -4.0985f;
+
+        /// <summary>
+        /// Детали каркаса крылечка, которые лежат в боксе лестницы, но разворачиваться
+        /// не должны (замеры по FBX, оси префаба):
+        ///  • балка площадки 2F у двери: x -2.26..-2.14, y 2.65..3.45, z 1.50..2.65
+        ///    (её двойник на x -0.52 стоит за боксом и остаётся на месте);
+        ///  • торцевой кронштейн навеса: x -5.10..-5.00, y 3.15..3.45, z 1.34..2.46
+        ///    (точно такой же кронштейн есть с другого конца фасада, x 3.40..3.50).
+        /// Косоуры (extX≈3.8), лапки поручня и поручень разворачиваются вместе с лестницей.
+        /// </summary>
+        private static bool IsFixedPorchPart(Vector3 c)
+        {
+            if (c.x > -2.29f && c.x < -2.11f && c.y > 2.60f && c.y < 3.50f) return true;
+            if (c.x > -5.14f && c.x < -4.96f && c.y > 3.05f && c.y < 3.55f) return true;
+            return false;
+        }
 
         private static bool IsStairPart(MeshFilter mf)
         {
@@ -611,6 +628,10 @@ namespace ProjectC.EditorTools.FarmParts
 
                 Matrix4x4 toRoot = root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
                 Matrix4x4 fromRoot = toRoot.inverse;
+
+                // Каркас крылечка лежит только в IronRust — у поручня/ступеней в тех же
+                // местах есть свои детали (напр. перекладина поручня на y 3.45), их трогать нельзя.
+                bool hasFixedPorchParts = mf.GetComponent<MeshRenderer>().sharedMaterials[0].name == "M_PC_IronRust";
 
                 Vector3[] srcVerts = src.vertices;
                 Vector3[] srcNorms = src.normals;
@@ -680,7 +701,8 @@ namespace ProjectC.EditorTools.FarmParts
                         bool inBox = ctr.x >= StairRegionMin.x && ctr.x <= StairRegionMax.x
                                   && ctr.y >= StairRegionMin.y && ctr.y <= StairRegionMax.y
                                   && ctr.z >= StairRegionMin.z && ctr.z <= StairRegionMax.z
-                                  && !(ctr.y > LandingYMin && ctr.x > LandingXMin);
+                                  && !(ctr.y > LandingYMin && ctr.x > LandingXMin)
+                                  && !(hasFixedPorchParts && IsFixedPorchPart(ctr));
                         if (!inBox)
                         {
                             outIdx.Add(i0);

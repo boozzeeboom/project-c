@@ -125,7 +125,9 @@ namespace ProjectC.EditorTools.Companions
                 visual.name = "Visual_" + e.ShortName;
                 visual.transform.SetParent(root.transform, false);
                 visual.transform.localPosition = Vector3.zero;
-                visual.transform.localRotation = Quaternion.identity;
+                // FBX из Blender приходит с корневой осевой поправкой (270° X).
+                // Identity её затирал — модель ложилась набок и ехала боком.
+                visual.transform.localRotation = model.transform.localRotation;
                 ReplaceMaterials(visual);
 
                 root.AddComponent<CompanionVisualMotion>();
@@ -520,7 +522,7 @@ namespace ProjectC.EditorTools.Companions
             visual.transform.SetParent(root.transform, false);
             visual.transform.localPosition = new Vector3(0f,
                 e.Kind == CompanionKind.Flying ? 0.45f : 0.05f, 0f);
-            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localRotation = model.transform.localRotation;
             ReplaceMaterials(visual);
 
             string path = CompanionRosterDefs.PrefabRoot + "/Pickup_Companion_" + e.ShortName + ".prefab";
@@ -528,6 +530,66 @@ namespace ProjectC.EditorTools.Companions
             Object.DestroyImmediate(root);
             EditorSceneManager.CloseScene(temp, true);
             if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+        }
+
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// Восстанавливает осевую поправку FBX (270° X) у корня Visual_* в готовых
+        /// префабах, собранных старой версией сборщика (модели лежали на боку).
+        /// </summary>
+        [MenuItem("ProjectC/Companions/Roster/4. Repair Visual Orientation", false, 604)]
+        public static void RepairVisualOrientation()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.LogError("[CompanionRoster] Остановите Play Mode.");
+                return;
+            }
+
+            int repaired = 0;
+            foreach (var e in CompanionRosterDefs.All)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(e.ModelPath);
+                if (model == null) continue;
+
+                repaired += RepairPrefabVisual(
+                    CompanionRosterDefs.PrefabRoot + "/Companion_" + e.ShortName + ".prefab", model);
+                repaired += RepairPrefabVisual(
+                    CompanionRosterDefs.PrefabRoot + "/Pickup_Companion_" + e.ShortName + ".prefab", model);
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CompanionRoster] Осевая поправка восстановлена в {repaired} префабах.");
+        }
+
+        private static int RepairPrefabVisual(string path, GameObject model)
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return 0;
+
+            GameObject contents = PrefabUtility.LoadPrefabContents(path);
+            int repaired = 0;
+            try
+            {
+                var transforms = contents.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < transforms.Length; i++)
+                {
+                    var t = transforms[i];
+                    if (PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject) != model) continue;
+                    if (Quaternion.Angle(t.localRotation, model.transform.localRotation) < 0.5f) continue;
+
+                    t.localRotation = model.transform.localRotation;
+                    t.localEulerAngles = model.transform.localEulerAngles;
+                    repaired++;
+                }
+
+                if (repaired > 0) PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(contents);
+            }
+            return repaired;
         }
 
         // ------------------------------------------------------------------

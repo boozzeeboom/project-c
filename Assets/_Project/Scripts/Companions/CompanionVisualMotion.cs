@@ -72,6 +72,7 @@ namespace ProjectC.Companions
         private CompanionAgent _agent;
         private MaterialPropertyBlock _mpb;
         private Vector3 _bobBase;
+        private Vector3 _bobLocalUp = Vector3.up;
         private bool _bobBaseCaptured;
         private float _autoBobAmplitude = 0.025f;
         private float _autoBobSpeed = 1.6f;
@@ -87,12 +88,25 @@ namespace ProjectC.Companions
             _mpb = new MaterialPropertyBlock();
             if (_bobRoot != null)
             {
-                _bobBase = _bobRoot.localPosition;
-                _bobBaseCaptured = true;
+                CaptureBobBase(_bobRoot);
             }
 
             if (_eyeRenderer != null) _eyes.Add(_eyeRenderer);
             if (_autoDiscover) DiscoverParts();
+        }
+
+        /// <summary>
+        /// Запоминает базу боба и локальное направление «вверх» её родителя:
+        /// корень FBX из Blender повёрнут на 270° по X, поэтому локальный up
+        /// пивота — это не Vector3.up.
+        /// </summary>
+        private void CaptureBobBase(Transform bob)
+        {
+            _bobBase = bob.localPosition;
+            _bobLocalUp = bob.parent != null
+                ? bob.parent.InverseTransformDirection(Vector3.up).normalized
+                : Vector3.up;
+            _bobBaseCaptured = true;
         }
 
         private void DiscoverParts()
@@ -116,8 +130,7 @@ namespace ProjectC.Companions
                     if (_bobRoot == null)
                     {
                         _bobRoot = t;
-                        _bobBase = t.localPosition;
-                        _bobBaseCaptured = true;
+                        CaptureBobBase(t);
                     }
                     continue;
                 }
@@ -305,7 +318,7 @@ namespace ProjectC.Companions
                 float amplitude = flying ? (_autoDiscover ? _autoBobAmplitude : _bobAmplitude) : 0f;
                 float bobSpeed = _autoDiscover ? _autoBobSpeed : _bobSpeed;
                 _bobRoot.localPosition = _bobBase +
-                    Vector3.up * (Mathf.Sin(Time.time * bobSpeed) * amplitude);
+                    _bobLocalUp * (Mathf.Sin(Time.time * bobSpeed) * amplitude);
             }
 
             if (_eyes.Count > 0)

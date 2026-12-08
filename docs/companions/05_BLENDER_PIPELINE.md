@@ -56,6 +56,14 @@ Unity (`CompanionRosterBuilder.ConfigureModel`):
 `materialImportMode = ImportStandard`, `materialLocation = InPrefab`,
 нормали Import, тангенты CalculateMikk.
 
+**Осевая поправка (важно):** при `bakeAxisConversion = 0` Unity кладёт
+конверсию Z-up → Y-up на корень FBX — `localRotation = 270°` по X. Сборщик
+обязан переносить этот поворот на корень `Visual_*` как есть: если затереть
+его в `identity`, модель ложится набок и едет боком. То же правило — для
+визуалов, которые инстанцируются из `visualPrefab` вне сборщика (пикапы).
+Проверка — `ProjectC → Companions → Roster → 2. Validate Roster`, починка
+готовых префабов — `… → 4. Repair Visual Orientation`.
+
 ## Как пересобрать
 
 1. Открыть/поднять Blender-ноду Aura, загрузить файлы из `docs/companions/blender/`.

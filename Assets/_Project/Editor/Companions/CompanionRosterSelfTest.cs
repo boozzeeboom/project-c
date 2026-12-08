@@ -47,6 +47,11 @@ namespace ProjectC.EditorTools.Companions
                 { Fail(sb, e, "ожидался GroundCompanionAgent"); failed++; }
 
                 if (item.visualPrefab == null) { Fail(sb, e, "нет visualPrefab"); failed++; }
+                else
+                {
+                    string orientation = CheckVisualOrientation(item.companionPrefab, item.visualPrefab);
+                    if (orientation != null) { Fail(sb, e, orientation); failed++; }
+                }
                 if (item.companionPrefab.GetComponent<CompanionVisualMotion>() == null)
                 { Fail(sb, e, "нет CompanionVisualMotion"); failed++; }
                 if (item.companionPrefab.GetComponent<CompanionPalette>() == null)
@@ -66,6 +71,11 @@ namespace ProjectC.EditorTools.Companions
                 var pickup = AssetDatabase.LoadAssetAtPath<GameObject>(pickupPath);
                 if (pickup == null || pickup.GetComponent<PickupItem>() == null)
                 { Fail(sb, e, "нет pickup-префаба"); failed++; }
+                else if (item.visualPrefab != null)
+                {
+                    string pickupOrientation = CheckVisualOrientation(pickup, item.visualPrefab);
+                    if (pickupOrientation != null) { Fail(sb, e, "pickup: " + pickupOrientation); failed++; }
+                }
 
                 bool registered = false;
                 if (entries != null)
@@ -242,6 +252,30 @@ namespace ProjectC.EditorTools.Companions
         private static void Fail(StringBuilder sb, CompanionRosterEntry e, string message)
         {
             sb.AppendLine($"{e.ShortName}: {message}");
+        }
+
+        /// <summary>
+        /// T-COMP02: визуал обязан сохранять корневую осевую поправку FBX
+        /// (у Blender-моделей это 270° X). Без неё модель ложится набок.
+        /// </summary>
+        private static string CheckVisualOrientation(GameObject prefab, GameObject model)
+        {
+            Transform visual = FindVisualRoot(prefab.transform, model);
+            if (visual == null) return "не найден корень Visual";
+            if (Quaternion.Angle(visual.localRotation, model.transform.localRotation) > 0.5f)
+                return "осевая поправка визуала потеряна";
+            return null;
+        }
+
+        private static Transform FindVisualRoot(Transform root, GameObject model)
+        {
+            var transforms = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                if (PrefabUtility.GetCorrespondingObjectFromSource(transforms[i].gameObject) == model)
+                    return transforms[i];
+            }
+            return null;
         }
     }
 }

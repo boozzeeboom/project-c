@@ -150,10 +150,11 @@ namespace ProjectC.Items
                     var visualGo = Instantiate(itemData.visualPrefab, transform);
                     _visualInstance = visualGo;
                     visualGo.name = $"Visual_{itemData.itemName}";
-                    // localPosition/Rotation = identity: префаб уже позиционирован, дизайнер
+                    // localPosition = identity: префаб уже позиционирован, дизайнер
                     // мог настроить transform внутри visualPrefab через Inspector.
                     visualGo.transform.localPosition = Vector3.zero;
-                    visualGo.transform.localRotation = Quaternion.identity;
+                    // T-COMP02: поворот НЕ обнулять — у Blender-FBX в корне лежит
+                    // осевая поправка (270° X); без неё модель лежит на боку.
                     // T-ITEM-VIS01: старые scene-pickup'ы масштабировали корень под примитив
                     // (например, тонкий стержень ключа). Компенсируем это, чтобы новый меш
                     // не сплющивало родительским scale.

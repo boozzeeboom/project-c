@@ -205,9 +205,60 @@ namespace ProjectC.Editor.FarmGenerator
             public readonly List<Rect> HouseBodies = new List<Rect>();
             // Проёмы в ограждении настила (XZ, локально площадки): под мостики, лестницы
             // падов и стык двор–склад. Без них персонаж упирается в перила кит-площадки.
-            public readonly List<Rect> Openings = new List<Rect>();
+            public readonly List<Opening> Openings = new List<Opening>();
             public readonly List<PadSpec> Pads = new List<PadSpec>();
             public readonly List<HouseSlot> HouseSlots = new List<HouseSlot>();
+        }
+
+        /// <summary>
+        /// Проём в ограждении настила. Площадка может быть повёрнута (у хаба yaw -45),
+        /// а мостик всегда приходит в осях секции, поэтому проём — не Rect, а повёрнутый
+        /// прямоугольник в плоскости XZ настила: центр + полуразмеры + угол прямоугольника.
+        /// </summary>
+        private struct Opening
+        {
+            public Vector2 Center;
+            public Vector2 Half;
+            public float Yaw;
+            // Ось X прямоугольника направлена вглубь настила (проход поперёк кромки).
+            // У проёма под мостик это так, у проёма под лестницу пада — нет (там вглубь идёт Y).
+            public bool DepthIsX;
+
+            public Opening(Vector2 center, Vector2 half, float yaw, bool depthIsX = true)
+            {
+                Center = center;
+                Half = half;
+                Yaw = yaw;
+                DepthIsX = depthIsX;
+            }
+
+            /// <summary>Точка в осях площадки → оси прямоугольника проёма.</summary>
+            private Vector2 ToFrame(Vector3 deckPoint)
+            {
+                var d = new Vector2(deckPoint.x, deckPoint.z) - Center;
+                return RotateXZ(d, -Yaw);
+            }
+
+            public bool ContainsPoint(Vector3 deckPoint)
+            {
+                var d = ToFrame(deckPoint);
+                return Mathf.Abs(d.x) <= Half.x && Mathf.Abs(d.y) <= Half.y;
+            }
+
+            /// <summary>
+            /// Пересекается ли проекция треугольника с проёмом. Режем по пересечению, а не по
+            /// «вершина внутри»: перекладина, проходящая сквозь проём концами наружу, при
+            /// проверке вершин остаётся и перекрывает проход.
+            /// </summary>
+            public bool IntersectsTriangle(Vector3 a, Vector3 b, Vector3 c)
+            {
+                return TriangleRectOverlap(ToFrame(a), ToFrame(b), ToFrame(c), Half);
+            }
+
+            public string Key()
+            {
+                return $"{Center.x:0.00}/{Center.y:0.00}/{Half.x:0.00}/{Half.y:0.00}/{Yaw:0.0}";
+            }
         }
 
         private sealed class HouseSlot
@@ -715,24 +766,61 @@ namespace ProjectC.Editor.FarmGenerator
             plan.PadsPlaced++;
         }
 
-        /// <summary>Проём в ограждении на стороне ±X — под мостик.</summary>
+        /// <summary>
+        /// Проём под мостик на стороне ±X. Мостик строится в осях секции и приходит к кромке
+        /// настила в точке (sign*HalfX, 0), а площадка может быть повёрнута — у хаба yaw -45.
+        /// Поэтому центр проёма переводим из осей секции в оси площадки: иначе прорезь уходит
+        /// вбок на угол поворота, а вход с моста остаётся за перилами (перекрыт).
+        /// </summary>
         private static void OpenBridgeSide(PlatformSpec p, float sign)
         {
-            float inner = p.HalfX - 1.6f;
-            float outer = p.HalfX + 1.6f;
-            p.Openings.Add(sign > 0f
-                ? Rect.MinMaxRect(inner, -1.8f, outer, 1.8f)
-                : Rect.MinMaxRect(-outer, -1.8f, -inner, 1.8f));
+            var center = RotateXZ(new Vector2(sign * p.HalfX, 0f), p.Yaw);
+            p.Openings.Add(new Opening(center, new Vector2(1.6f, 1.8f), p.Yaw, true));
         }
 
-        /// <summary>Проём в ограждении на стороне ±Z — под лестницу пада или стык двор–склад.</summary>
+        /// <summary>
+        /// Проём на стороне ±Z — под лестницу пада или стык двор–склад. Пад и второй настил
+        /// пром-пары ставятся в осях самой площадки, поэтому поворот проёма не нужен.
+        /// </summary>
         private static void OpenSideZ(PlatformSpec p, float sign, float halfWidth)
         {
-            float inner = p.HalfZ - 1.6f;
-            float outer = p.HalfZ + 1.6f;
-            p.Openings.Add(sign > 0f
-                ? Rect.MinMaxRect(-halfWidth, inner, halfWidth, outer)
-                : Rect.MinMaxRect(-halfWidth, -outer, halfWidth, -inner));
+            p.Openings.Add(new Opening(new Vector2(0f, sign * p.HalfZ),
+                new Vector2(halfWidth, 1.6f), 0f, false));
+        }
+
+        /// <summary>Поворот вектора в плоскости настила (x, z) на угол в градусах.</summary>
+        private static Vector2 RotateXZ(Vector2 v, float deg)
+        {
+            if (Mathf.Abs(deg) < 0.01f) return v;
+            float t = deg * Mathf.Deg2Rad;
+            float cs = Mathf.Cos(t), sn = Mathf.Sin(t);
+            return new Vector2(v.x * cs - v.y * sn, v.x * sn + v.y * cs);
+        }
+
+        /// <summary>Пересечение треугольника и прямоугольника с центром в нуле (SAT в плоскости).</summary>
+        private static bool TriangleRectOverlap(Vector2 a, Vector2 b, Vector2 c, Vector2 half)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 axis;
+                if (i == 0) axis = Vector2.right;
+                else if (i == 1) axis = Vector2.up;
+                else
+                {
+                    Vector2 e = i == 2 ? b - a : i == 3 ? c - b : a - c;
+                    if (e.sqrMagnitude < 1e-10f) continue;
+                    axis = new Vector2(-e.y, e.x).normalized;
+                }
+
+                float p0 = Vector2.Dot(a, axis);
+                float p1 = Vector2.Dot(b, axis);
+                float p2 = Vector2.Dot(c, axis);
+                float lo = Mathf.Min(p0, Mathf.Min(p1, p2));
+                float hi = Mathf.Max(p0, Mathf.Max(p1, p2));
+                float r = half.x * Mathf.Abs(axis.x) + half.y * Mathf.Abs(axis.y);
+                if (hi < -r || lo > r) return false;
+            }
+            return true;
         }
 
         private static bool IsFree(PlatformSpec p, Rect r)
@@ -801,6 +889,7 @@ namespace ProjectC.Editor.FarmGenerator
 
                 Spawn(LoadPart(p.PrefabName), holder.transform, "Visual", Vector3.zero, 0f);
                 CutRailings(holder.transform, p.PrefabName, p.Openings);
+                VerifyPassages(p, report);
                 AddDeckCollider(p, holder);
                 BuildSupports(p, report);
                 BuildBuildings(p, s, report);
@@ -1090,6 +1179,34 @@ namespace ProjectC.Editor.FarmGenerator
             report.notes.Add("Менеджер маркета и ремонтный менеджер на хабе");
         }
 
+        /// <summary>
+        /// Полоса вдоль каждого проёма — проход: от кромки настила внутрь на PassageInset.
+        /// Резервируется ПОСЛЕ домов (дома решают свои ряды), чтобы пропсы не вставали
+        /// в дверях мостов и лестниц: раньше ящик на кромке хаба перекрывал вход с моста.
+        /// Прямоугольник проёма может быть повёрнут, поэтому в Reserved идёт его AABB —
+        /// для пропсов это только строже (больше свободного места).
+        /// </summary>
+        private static void ReservePassages(PlatformSpec p)
+        {
+            foreach (var o in p.Openings)
+            {
+                var passage = o.DepthIsX
+                    ? new Vector2(PassageInset, o.Half.y + 0.5f)
+                    : new Vector2(o.Half.x + 0.5f, PassageInset);
+                var min = new Vector2(float.MaxValue, float.MaxValue);
+                var max = new Vector2(float.MinValue, float.MinValue);
+                for (int i = 0; i < 4; i++)
+                {
+                    var f = new Vector2((i & 1) == 0 ? -passage.x : passage.x,
+                        (i & 2) == 0 ? -passage.y : passage.y);
+                    var d = o.Center + RotateXZ(f, o.Yaw);
+                    min = Vector2.Min(min, d);
+                    max = Vector2.Max(max, d);
+                }
+                p.Reserved.Add(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
+            }
+        }
+
         private static void BuildProps(FarmPlan plan, FarmGenerationSettings s, GenerationReport report)
         {
             var propsRoot = NewGroup("Props", plan.Platforms[0].Root.parent);
@@ -1102,6 +1219,7 @@ namespace ProjectC.Editor.FarmGenerator
 
             foreach (var p in plan.Platforms)
             {
+                ReservePassages(p);
                 int want = s.propsPerPlatform;
                 int placed = 0;
                 int attempts = 0;
@@ -1205,8 +1323,16 @@ namespace ProjectC.Editor.FarmGenerator
             return result;
         }
 
+        // Глубина свободного от пропсов прохода от кромки настила внутрь.
+        private const float PassageInset = 3.0f;
+
         // Выше этой отметки срезаем геометрию в проёме: настил и его отделка ниже (0.02–0.19).
         private const float OpeningCutYMin = 0.25f;
+        // Выше этой отметки геометрия проходу уже не мешает — по ней проверяем проёмы.
+        private const float PassageProbeYMax = 2.0f;
+        // Версия правил прорезки входит в ключ кэша: без неё после правки правил
+        // переиспользовался бы старый меш и проём оставался бы закрытым.
+        private const string CutMeshVersion = "cut2";
 
         private static readonly string[] DeckParts =
         {
@@ -1250,18 +1376,17 @@ namespace ProjectC.Editor.FarmGenerator
         /// Ключ кэша — префаб + набор проёмов + объект, так что повторная генерация
         /// переиспользует уже нарезанные меши.
         /// </summary>
-        private static void CutRailings(Transform visual, string prefabName, List<Rect> openings)
+        private static void CutRailings(Transform visual, string prefabName, List<Opening> openings)
         {
             if (openings.Count == 0) return;
-            string key = prefabName + "|" + string.Join("_", openings
-                .Select(o => $"{o.xMin:0.0}/{o.yMin:0.0}/{o.xMax:0.0}/{o.yMax:0.0}").OrderBy(s => s));
+            string key = CutMeshVersion + "|" + prefabName + "|" + string.Join("_", openings
+                .Select(o => o.Key()).OrderBy(s => s));
 
             foreach (var mf in visual.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = mf.sharedMesh;
                 if (mesh == null) continue;
                 var toDeck = visual.worldToLocalMatrix * mf.transform.localToWorldMatrix;
-                if (!MeshCaughtByOpenings(mesh, toDeck, openings)) continue;
 
                 var cut = LoadOrBuildCutMesh(key, mf.name, mesh, toDeck, openings);
                 if (cut == null) continue;
@@ -1271,24 +1396,54 @@ namespace ProjectC.Editor.FarmGenerator
             }
         }
 
-        private static bool MeshCaughtByOpenings(Mesh mesh, Matrix4x4 toDeck, List<Rect> openings)
+        /// <summary>
+        /// Проверка условия «проход не перекрыт»: после прорезки смотрим фактическую геометрию
+        /// настила в полосе проёма (уже проёма на 0.3 м по бокам) на высоте тела персонажа.
+        /// Если что-то осталось — это ошибка сборки: без свободного проёма игрок не пройдёт,
+        /// поэтому блокировщик уходит в problems отчёта, а не остаётся незамеченным.
+        /// </summary>
+        private static void VerifyPassages(PlatformSpec p, GenerationReport report)
         {
-            var verts = mesh.vertices;
-            for (int i = 0; i < verts.Length; i++)
+            if (p.Root == null || p.Openings.Count == 0) return;
+            var visual = p.Root.Find("Visual");
+            if (visual == null) return;
+
+            foreach (var o in p.Openings)
             {
-                var v = toDeck.MultiplyPoint3x4(verts[i]);
-                if (v.y < OpeningCutYMin) continue;
-                for (int o = 0; o < openings.Count; o++)
+                var probe = new Opening(o.Center,
+                    new Vector2(Mathf.Max(0.4f, o.Half.x - 0.3f), Mathf.Max(0.4f, o.Half.y - 0.3f)),
+                    o.Yaw, o.DepthIsX);
+                string blocker = FindPassageBlocker(visual, probe);
+                if (blocker != null)
+                    report.problems.Add("Проход перекрыт: " + p.Root.name + " / " + blocker);
+            }
+        }
+
+        private static string FindPassageBlocker(Transform visual, Opening probe)
+        {
+            foreach (var mf in visual.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                var verts = mesh.vertices;
+                if (verts.Length == 0) continue;
+                var toDeck = visual.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                var tris = mesh.triangles;
+                for (int t = 0; t + 2 < tris.Length; t += 3)
                 {
-                    var r = openings[o];
-                    if (v.x >= r.xMin && v.x <= r.xMax && v.z >= r.yMin && v.z <= r.yMax) return true;
+                    var a = toDeck.MultiplyPoint3x4(verts[tris[t]]);
+                    var b = toDeck.MultiplyPoint3x4(verts[tris[t + 1]]);
+                    var c = toDeck.MultiplyPoint3x4(verts[tris[t + 2]]);
+                    if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) < OpeningCutYMin) continue;
+                    if (Mathf.Min(a.y, Mathf.Min(b.y, c.y)) > PassageProbeYMax) continue;
+                    if (probe.IntersectsTriangle(a, b, c)) return mf.name;
                 }
             }
-            return false;
+            return null;
         }
 
         private static Mesh LoadOrBuildCutMesh(string key, string objName, Mesh source,
-            Matrix4x4 toDeck, List<Rect> openings)
+            Matrix4x4 toDeck, List<Opening> openings)
         {
             string folder = GeneratedPrefabFolder + "/Meshes";
             string assetName = SafeKey(key + "|" + objName);
@@ -1306,20 +1461,12 @@ namespace ProjectC.Editor.FarmGenerator
             return AssetDatabase.LoadAssetAtPath<Mesh>(path);
         }
 
-        private static Mesh BuildCutMesh(Mesh source, Matrix4x4 toDeck, List<Rect> openings)
+        private static Mesh BuildCutMesh(Mesh source, Matrix4x4 toDeck, List<Opening> openings)
         {
             var verts = source.vertices;
-            var inside = new bool[verts.Length];
-            for (int i = 0; i < verts.Length; i++)
-            {
-                var v = toDeck.MultiplyPoint3x4(verts[i]);
-                if (v.y < OpeningCutYMin) continue;
-                for (int o = 0; o < openings.Count; o++)
-                {
-                    var r = openings[o];
-                    if (v.x >= r.xMin && v.x <= r.xMax && v.z >= r.yMin && v.z <= r.yMax) { inside[i] = true; break; }
-                }
-            }
+            if (verts.Length == 0) return null; // без Read/Write резать нечем
+            var deck = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++) deck[i] = toDeck.MultiplyPoint3x4(verts[i]);
 
             var mesh = new Mesh();
             mesh.name = source.name + "_open";
@@ -1339,7 +1486,7 @@ namespace ProjectC.Editor.FarmGenerator
                 for (int t = 0; t + 2 < tris.Length; t += 3)
                 {
                     int a = tris[t], b = tris[t + 1], c = tris[t + 2];
-                    if (inside[a] || inside[b] || inside[c]) { removed++; continue; }
+                    if (CaughtByOpenings(deck[a], deck[b], deck[c], openings)) { removed++; continue; }
                     keep.Add(a);
                     keep.Add(b);
                     keep.Add(c);
@@ -1357,13 +1504,41 @@ namespace ProjectC.Editor.FarmGenerator
             return mesh;
         }
 
+        /// <summary>
+        /// Треугольник попадает в проём: только то, что поднимается выше настила, и только
+        /// если проекция пересекает проём. Пол и его отделку (ниже OpeningCutYMin) не трогаем.
+        /// </summary>
+        private static bool CaughtByOpenings(Vector3 a, Vector3 b, Vector3 c, List<Opening> openings)
+        {
+            if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) < OpeningCutYMin) return false;
+            for (int o = 0; o < openings.Count; o++)
+                if (openings[o].IntersectsTriangle(a, b, c)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Имя ассета нарезанного меша. Оно обязано быть уникальным для пары «набор проёмов +
+        /// объект»: раньше '-' превращался в '_' (проёмы +Z и -Z давали одно имя), а длинный ключ
+        /// обрезался на 120 символах. В обоих случаях второй настил подхватывал ЧУЖОЙ нарезанный
+        /// меш (или подхватывал его все материалы сразу) и нужный проём оставался закрыт.
+        /// Поэтому хеш считается по исходному ключу, включая знаки, и не обрезается.
+        /// </summary>
         private static string SafeKey(string key)
         {
             var sb = new System.Text.StringBuilder(key.Length);
             foreach (char ch in key) sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
             string s = sb.ToString();
             while (s.Contains("__")) s = s.Replace("__", "_");
-            return s.Length > 120 ? s.Substring(0, 120) : s;
+
+            const int Keep = 72;
+            string prefix = s.Length > Keep ? s.Substring(0, Keep) : s;
+            uint hash = 2166136261u;
+            for (int i = 0; i < key.Length; i++)
+            {
+                hash ^= key[i];
+                hash *= 16777619u;
+            }
+            return prefix + "_" + hash.ToString("x8");
         }
 
         private static GenerationReport SavePrefab(GameObject root, FarmGenerationSettings s, GenerationReport report)

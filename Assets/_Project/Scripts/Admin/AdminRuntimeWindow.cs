@@ -27,6 +27,7 @@ namespace ProjectC.Admin
         private VisualElement _tabBar;
         private ScrollView _content;
         private Label _statusLabel;
+        private readonly Dictionary<string, Button> _tabButtons = new Dictionary<string, Button>();
         private string _currentTab = "fly";
         private float _slowTimer;
         private float _routeTimer;
@@ -51,6 +52,21 @@ namespace ProjectC.Admin
             { "tests", "Тесты" }, { "logs", "Логи" }, { "saves", "Сейвы" }
         };
 
+        // T-ADM-12: единая палитра окна (инлайн-стили, UXML/USS у панели нет).
+        private static readonly Color PanelBg = new Color(0.055f, 0.062f, 0.085f, 0.97f);
+        private static readonly Color PanelBorder = new Color(0.22f, 0.62f, 0.86f, 0.9f);
+        private static readonly Color TextMain = new Color(0.93f, 0.95f, 0.98f, 1f);
+        private static readonly Color TextDim = new Color(0.60f, 0.67f, 0.76f, 1f);
+        private static readonly Color Accent = new Color(0.30f, 0.82f, 1f, 1f);
+        private static readonly Color AccentDim = new Color(0.13f, 0.32f, 0.44f, 1f);
+        private static readonly Color ButtonBg = new Color(0.14f, 0.17f, 0.23f, 1f);
+        private static readonly Color ButtonHover = new Color(0.21f, 0.27f, 0.36f, 1f);
+        private static readonly Color FieldBg = new Color(0.085f, 0.095f, 0.13f, 1f);
+        private static readonly Color FieldBorder = new Color(0.30f, 0.40f, 0.52f, 1f);
+        private static readonly Color Divider = new Color(0.20f, 0.24f, 0.31f, 1f);
+        private static readonly Color DangerBorder = new Color(0.78f, 0.30f, 0.32f, 0.9f);
+        private static readonly Color DangerText = new Color(1f, 0.55f, 0.55f, 1f);
+
         public static AdminRuntimeWindow EnsureExists()
         {
             if (Instance != null) return Instance;
@@ -73,6 +89,32 @@ namespace ProjectC.Admin
         {
             ShowAllKnowledge = value;
             if (Debug.isDebugBuild) Debug.Log($"[AdminRuntimeWindow] ShowAllKnowledge={value}");
+        }
+
+        /// <summary>
+        /// T-ADM-12: true, пока клавиатурный фокус стоит в текстовом поле админ-панели.
+        /// Gameplay-код читает Input System напрямую, поэтому UI Toolkit сам по себе
+        /// не мешает P/M/T/F/K открывать окна и срабатывать действиям во время набора.
+        /// Состояние вычисляется лениво из FocusController — не зависит от порядка Update
+        /// и не залипает при смене вкладки, когда поле уничтожается.
+        /// </summary>
+        public static bool IsTypingText
+        {
+            get
+            {
+                var inst = Instance;
+                if (inst == null || !inst.IsVisible || inst._root == null) return false;
+                var panel = inst._root.panel;
+                if (panel == null) return false;
+                var focused = panel.focusController?.focusedElement as VisualElement;
+                if (focused == null) return false;
+                for (var e = focused; e != null; e = e.parent)
+                {
+                    if (e is TextField || e is DropdownField) return true;
+                    if (e == inst._root) break;
+                }
+                return false;
+            }
         }
 
         private void Awake()
@@ -154,67 +196,129 @@ namespace ProjectC.Admin
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
             _root.style.flexDirection = FlexDirection.Row;
             _root.style.justifyContent = Justify.FlexEnd;
+            _root.style.paddingLeft = 12; _root.style.paddingRight = 12;
+            _root.style.paddingTop = 12; _root.style.paddingBottom = 12;
             _root.pickingMode = PickingMode.Ignore;
             _doc.rootVisualElement.Add(_root);
 
             var panel = new VisualElement();
-            panel.style.width = 460;
+            panel.style.width = 640;
+            panel.style.alignSelf = Align.Stretch;
+            panel.style.flexShrink = 0;
             // T-ADM-10: цвет наследуется вниз — иначе Label'ы без явного цвета
             // берут тёмный текст из темы рантайма и не читаются на нашем фоне.
-            panel.style.color = new Color(0.95f, 0.95f, 0.95f, 1f);
-            panel.style.backgroundColor = new Color(0.05f, 0.05f, 0.08f, 0.94f);
-            panel.style.borderLeftWidth = 2;
-            panel.style.borderLeftColor = new Color(0.2f, 0.8f, 1f, 1f);
-            panel.style.paddingLeft = 6; panel.style.paddingRight = 6;
-            panel.style.paddingTop = 6; panel.style.paddingBottom = 6;
+            panel.style.color = TextMain;
+            panel.style.backgroundColor = PanelBg;
+            SetBorder(panel, PanelBorder, 1);
+            SetRadius(panel, 12);
+            panel.style.paddingLeft = 10; panel.style.paddingRight = 10;
+            panel.style.paddingTop = 8; panel.style.paddingBottom = 10;
             panel.pickingMode = PickingMode.Position;
             _root.Add(panel);
 
-            var header = new Label("⚙ Админ-панель (F12)");
-            header.style.fontSize = 15;
-            header.style.color = Color.cyan;
-            header.style.marginBottom = 4;
+            // T-ADM-12: шапка окна с кнопкой закрытия (вместо кнопки внизу).
+            var header = new VisualElement();
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
+            header.style.flexShrink = 0;
+            header.style.paddingBottom = 6;
+            header.style.borderBottomWidth = 1;
+            header.style.borderBottomColor = Divider;
             panel.Add(header);
+
+            var headerTitle = new Label("⚙  АДМИН-ПАНЕЛЬ");
+            headerTitle.style.fontSize = 15;
+            headerTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            headerTitle.style.color = Accent;
+            headerTitle.style.flexGrow = 1;
+            header.Add(headerTitle);
+
+            var headerHint = new Label("F12");
+            headerHint.style.fontSize = 11;
+            headerHint.style.color = TextDim;
+            headerHint.style.marginRight = 8;
+            header.Add(headerHint);
+
+            var close = new Button(() => SetVisible(false)) { text = "✕" };
+            close.style.width = 26; close.style.height = 22;
+            close.style.fontSize = 13;
+            close.style.color = TextDim;
+            close.style.backgroundColor = Color.clear;
+            SetBorder(close, Color.clear, 0);
+            close.style.unityFontStyleAndWeight = FontStyle.Bold;
+            close.RegisterCallback<PointerEnterEvent>(_ => close.style.color = DangerText);
+            close.RegisterCallback<PointerLeaveEvent>(_ => close.style.color = TextDim);
+            header.Add(close);
 
             _tabBar = new VisualElement();
             _tabBar.style.flexDirection = FlexDirection.Row;
             _tabBar.style.flexWrap = Wrap.Wrap;
+            _tabBar.style.flexShrink = 0;
+            _tabBar.style.marginTop = 8;
             _tabBar.style.marginBottom = 6;
             panel.Add(_tabBar);
+            _tabButtons.Clear();
             foreach (var tab in Tabs)
             {
                 var id = tab;
                 var b = new Button(() => SwitchTab(id)) { text = TabTitles[tab] };
-                b.style.flexGrow = 1;
                 b.style.fontSize = 12;
-                b.style.paddingTop = 2; b.style.paddingBottom = 2;
-                b.style.marginRight = 2; b.style.marginBottom = 2;
+                b.style.paddingLeft = 9; b.style.paddingRight = 9;
+                b.style.paddingTop = 4; b.style.paddingBottom = 4;
+                b.style.marginRight = 4; b.style.marginBottom = 4;
+                b.style.flexGrow = 0;
+                b.style.flexShrink = 0;
+                b.style.unityFontStyleAndWeight = FontStyle.Normal;
+                SetBorder(b, Divider, 1);
+                SetRadius(b, 6);
+                b.RegisterCallback<PointerEnterEvent>(_ =>
+                {
+                    if (_currentTab != id) b.style.backgroundColor = ButtonHover;
+                });
+                b.RegisterCallback<PointerLeaveEvent>(_ => RefreshTabStyle(id));
                 _tabBar.Add(b);
+                _tabButtons[id] = b;
             }
+            RefreshTabStyles();
 
             _content = new ScrollView();
             _content.style.flexGrow = 1;
+            _content.style.minHeight = 0;
             _content.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             // Не даём контенту уезжать под вертикальный скроллбар.
             _content.contentContainer.style.paddingRight = 10;
             panel.Add(_content);
+            StyleScrollbar(_content);
+
+            // T-ADM-12: футер со статусом — фиксированной высоты, чтобы не съедал контент.
+            var footer = new VisualElement();
+            footer.style.flexShrink = 0;
+            footer.style.marginTop = 6;
+            footer.style.paddingTop = 6;
+            footer.style.borderTopWidth = 1;
+            footer.style.borderTopColor = Divider;
+            panel.Add(footer);
 
             _statusLabel = new Label("");
-            _statusLabel.style.fontSize = 12;
-            _statusLabel.style.color = new Color(0.7f, 0.9f, 0.7f);
-            _statusLabel.style.marginTop = 6;
+            _statusLabel.style.fontSize = 11;
+            _statusLabel.style.color = new Color(0.65f, 0.85f, 0.72f);
+            _statusLabel.style.maxHeight = 34;
+            _statusLabel.style.overflow = Overflow.Hidden;
             _statusLabel.style.whiteSpace = WhiteSpace.Normal;
-            panel.Add(_statusLabel);
+            footer.Add(_statusLabel);
 
-            var close = new Button(() => SetVisible(false)) { text = "Закрыть (F12)" };
-            close.style.marginTop = 4;
-            panel.Add(close);
+            var footerHint = new Label("F12 — закрыть · панель не ставит игру на паузу");
+            footerHint.style.fontSize = 10;
+            footerHint.style.color = TextDim;
+            footerHint.style.marginTop = 3;
+            footer.Add(footerHint);
         }
 
         private void SwitchTab(string id)
         {
             _currentTab = id;
             _routeTimer = 0f;
+            RefreshTabStyles();
             // T-ADM-08: строки кораблей широкие — на «Маршруте» разрешаем
             // горизонтальный скролл, на остальных вкладках как было (скрыт).
             _content.horizontalScrollerVisibility = id == "route"
@@ -242,14 +346,92 @@ namespace ProjectC.Admin
 
         private AdminFacade Facade() => AdminFacade.EnsureExists();
 
-        private Button AddButton(string label, System.Action onClick)
+        private void RefreshTabStyles()
+        {
+            foreach (var id in _tabButtons.Keys) RefreshTabStyle(id);
+        }
+
+        private void RefreshTabStyle(string id)
+        {
+            if (!_tabButtons.TryGetValue(id, out var b) || b == null) return;
+            bool active = id == _currentTab;
+            b.style.backgroundColor = active ? AccentDim : ButtonBg;
+            b.style.color = active ? Color.white : TextDim;
+            b.style.unityFontStyleAndWeight = active ? FontStyle.Bold : FontStyle.Normal;
+            SetBorder(b, active ? Accent : Divider, 1);
+        }
+
+        private static void SetBorder(VisualElement e, Color color, float width)
+        {
+            e.style.borderTopWidth = width;
+            e.style.borderRightWidth = width;
+            e.style.borderBottomWidth = width;
+            e.style.borderLeftWidth = width;
+            e.style.borderTopColor = color;
+            e.style.borderRightColor = color;
+            e.style.borderBottomColor = color;
+            e.style.borderLeftColor = color;
+        }
+
+        private static void SetRadius(VisualElement e, float radius)
+        {
+            e.style.borderTopLeftRadius = radius;
+            e.style.borderTopRightRadius = radius;
+            e.style.borderBottomLeftRadius = radius;
+            e.style.borderBottomRightRadius = radius;
+        }
+
+        /// <summary>Единый стиль кнопки. primary — акцентная, danger — красная (wipe).</summary>
+        private static Button StyleButton(Button b, bool primary = false, bool danger = false)
+        {
+            Color normal = danger ? new Color(0.17f, 0.10f, 0.12f, 1f)
+                        : primary ? AccentDim : ButtonBg;
+            Color hover = danger ? new Color(0.25f, 0.13f, 0.16f, 1f)
+                        : primary ? new Color(0.18f, 0.42f, 0.56f, 1f) : ButtonHover;
+
+            b.style.backgroundColor = normal;
+            b.style.color = primary || danger ? Color.white : TextMain;
+            b.style.fontSize = 13;
+            b.style.whiteSpace = WhiteSpace.Normal;
+            b.style.paddingLeft = 8; b.style.paddingRight = 8;
+            b.style.paddingTop = 4; b.style.paddingBottom = 4;
+            b.style.marginBottom = 2;
+            b.style.flexGrow = 0;
+            b.style.unityFontStyleAndWeight = primary ? FontStyle.Bold : FontStyle.Normal;
+            SetBorder(b, danger ? DangerBorder : primary ? Accent : Divider, 1);
+            SetRadius(b, 5);
+            b.RegisterCallback<PointerEnterEvent>(_ => b.style.backgroundColor = hover);
+            b.RegisterCallback<PointerLeaveEvent>(_ => b.style.backgroundColor = normal);
+            return b;
+        }
+
+        private void AddSection(string title)
+        {
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.marginTop = 10;
+            row.style.marginBottom = 5;
+            var bar = new VisualElement();
+            bar.style.width = 3;
+            bar.style.height = 15;
+            bar.style.backgroundColor = Accent;
+            bar.style.marginRight = 6;
+            SetRadius(bar, 2);
+            row.Add(bar);
+            var l = new Label(title);
+            l.style.fontSize = 14;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.color = Accent;
+            row.Add(l);
+            _content.Add(row);
+        }
+
+        private Button AddButton(string label, System.Action onClick, bool primary = false)
         {
             var b = new Button(() => { onClick?.Invoke(); RefreshStatus(); }) { text = label };
-            b.style.fontSize = 14;
-            b.style.color = Color.white;
-            b.style.whiteSpace = WhiteSpace.Normal;
-            b.style.paddingTop = 3; b.style.paddingBottom = 3;
-            b.style.marginBottom = 2;
+            StyleButton(b, primary);
+            b.style.width = Length.Percent(100);
             _content.Add(b);
             return b;
         }
@@ -258,7 +440,7 @@ namespace ProjectC.Admin
         {
             var l = new Label(text);
             l.style.fontSize = fontSize;
-            l.style.color = new Color(0.92f, 0.92f, 0.92f);
+            l.style.color = TextMain;
             l.style.whiteSpace = WhiteSpace.Normal;
             l.style.marginBottom = 2;
             _content.Add(l);
@@ -268,9 +450,12 @@ namespace ProjectC.Admin
         private Toggle AddToggle(string label, bool value, System.Action<bool> onChange)
         {
             var t = new Toggle(label) { value = value };
-            t.style.fontSize = 14;
+            t.style.fontSize = 13;
+            t.style.color = TextMain;
             t.RegisterValueChangedCallback(e => { onChange?.Invoke(e.newValue); RefreshStatus(); });
-            t.style.marginBottom = 3;
+            t.style.marginBottom = 4;
+            var labelEl = t.Q<Label>(className: "unity-toggle__label");
+            if (labelEl != null) labelEl.style.color = TextMain;
             _content.Add(t);
             return t;
         }
@@ -279,18 +464,108 @@ namespace ProjectC.Admin
         {
             var row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
-            row.style.marginBottom = 3;
+            row.style.alignItems = Align.Center;
+            row.style.marginBottom = 5;
             var l = new Label(label);
-            l.style.width = 90;
+            l.style.width = 86;
+            l.style.flexShrink = 0;
+            l.style.fontSize = 13;
+            l.style.color = TextDim;
             row.Add(l);
             var f = new TextField { value = value };
             f.style.flexGrow = 1;
+            f.style.flexBasis = 0;
             f.style.minWidth = 0;
-            f.style.fontSize = 14;
+            StyleInputField(f);
             f.RegisterValueChangedCallback(e => onChange?.Invoke(e.newValue));
             row.Add(f);
             _content.Add(row);
             return f;
+        }
+
+        /// <summary>
+        /// T-ADM-12: тема Unity даёт светлый фон поля, а панель наследует белый цвет —
+        /// текст ввода был белым по белому. Красим сам инпут явно (inline важнее темы).
+        /// </summary>
+        private static void StyleInputField(VisualElement field)
+        {
+            field.style.fontSize = 13;
+            field.style.color = TextMain;
+            field.style.height = 28;
+            field.style.flexShrink = 0;
+
+            // В рантайм-теме поле ввода — это .unity-text-field__input / #unity-text-input
+            // (у дропдауна — .unity-base-popup-field__input). Берём все совпадения:
+            // внешнему задаём padding, всем — фон/рамку/цвет, иначе белый текст
+            // остаётся на светлом фоне темы.
+            var inputs = new List<VisualElement>(4);
+            void TryAdd(VisualElement el)
+            {
+                if (el != null && el != field && !inputs.Contains(el)) inputs.Add(el);
+            }
+            TryAdd(field.Q("unity-text-input"));
+            TryAdd(field.Q(className: "unity-text-field__input"));
+            TryAdd(field.Q(className: "unity-text-input"));
+            TryAdd(field.Q(className: "unity-base-popup-field__input"));
+            TryAdd(field.Q(className: "unity-base-field__input"));
+
+            if (inputs.Count == 0)
+            {
+                field.style.backgroundColor = FieldBg;
+                SetBorder(field, FieldBorder, 1);
+                SetRadius(field, 5);
+                field.style.paddingLeft = 8;
+                field.style.paddingRight = 8;
+                return;
+            }
+
+            for (int i = 0; i < inputs.Count; i++)
+            {
+                var input = inputs[i];
+                input.style.backgroundColor = FieldBg;
+                input.style.color = TextMain;
+                input.style.justifyContent = Justify.Center;
+                SetBorder(input, FieldBorder, 1);
+                SetRadius(input, 5);
+                if (i == 0)
+                {
+                    input.style.paddingLeft = 8;
+                    input.style.paddingRight = 8;
+                }
+                var text = input.Q<TextElement>();
+                if (text != null)
+                {
+                    text.style.color = TextMain;
+                    text.style.unityTextAlign = TextAnchor.MiddleLeft;
+                }
+            }
+
+            var outer = inputs[0];
+            field.RegisterCallback<FocusInEvent>(_ => SetBorder(outer, Accent, 1));
+            field.RegisterCallback<FocusOutEvent>(_ => SetBorder(outer, FieldBorder, 1));
+        }
+
+        private static void StyleScrollbar(ScrollView scroll)
+        {
+            var vertical = scroll.Q<Scroller>(className: "unity-scroller--vertical");
+            if (vertical == null) return;
+            vertical.style.width = 8;
+            vertical.style.backgroundColor = Color.clear;
+            var low = vertical.Q(className: "unity-scroller__low-button");
+            var high = vertical.Q(className: "unity-scroller__high-button");
+            if (low != null) low.style.display = DisplayStyle.None;
+            if (high != null) high.style.display = DisplayStyle.None;
+            var border = vertical.Q(className: "unity-base-slider__dragger-border");
+            if (border != null) border.style.display = DisplayStyle.None;
+            var dragger = vertical.Q(className: "unity-base-slider__dragger");
+            if (dragger != null)
+            {
+                dragger.style.width = 5;
+                dragger.style.minWidth = 5;
+                dragger.style.minHeight = 24;
+                dragger.style.backgroundColor = new Color(0.35f, 0.62f, 0.85f, 0.55f);
+                SetRadius(dragger, 3);
+            }
         }
 
         private void RefreshStatus()
@@ -323,6 +598,7 @@ namespace ProjectC.Admin
             {
                 float mult = m;
                 var b = new Button(() => Facade().SetSpeedMult(mult)) { text = "x" + mult };
+                StyleButton(b);
                 b.style.flexGrow = 1;
                 b.style.fontSize = 13;
                 row.Add(b);
@@ -341,8 +617,10 @@ namespace ProjectC.Admin
                 var nav = new VisualElement();
                 nav.style.flexDirection = FlexDirection.Row;
                 var prev = new Button(() => PeakStep(-1)) { text = "◀" };
+                StyleButton(prev);
                 prev.style.flexGrow = 1; prev.style.fontSize = 14;
                 var next = new Button(() => PeakStep(1)) { text = "▶" };
+                StyleButton(next);
                 next.style.flexGrow = 1; next.style.fontSize = 14;
                 nav.Add(prev); nav.Add(next);
                 _content.Add(nav);
@@ -426,23 +704,31 @@ namespace ProjectC.Admin
 
         private void BuildGrantTab()
         {
-            AddLabel("💰 Деньги", 14);
+            AddSection("💰 Деньги");
             _grantCreditsLabel = AddLabel("Кредитов: " + Facade().GetLocalCreditsText(), 13);
             AddTextRow("Сумма:", _creditAmount, v => _creditAmount = v);
 
             var presets = new VisualElement();
             presets.style.flexDirection = FlexDirection.Row;
-            presets.Add(CreateContentButton("10 000", () => ApplyCredits(10000f)));
-            presets.Add(CreateContentButton("100 000", () => ApplyCredits(100000f)));
-            presets.Add(CreateContentButton("1 000 000", () => ApplyCredits(1000000f)));
-            presets.Add(CreateContentButton("0", () => ApplyCredits(0f)));
+            presets.style.marginBottom = 4;
+            string[] presetLabels = { "10 000", "100 000", "1 000 000", "0" };
+            float[] presetValues = { 10000f, 100000f, 1000000f, 0f };
+            for (int i = 0; i < presetLabels.Length; i++)
+            {
+                float amount = presetValues[i];
+                var preset = CreateContentButton(presetLabels[i], () => ApplyCredits(amount));
+                preset.style.flexGrow = 1;
+                preset.style.flexBasis = 0;
+                preset.style.minWidth = 0;
+                presets.Add(preset);
+            }
             _content.Add(presets);
 
             AddButton("УСТАНОВИТЬ СУММУ", () =>
             {
                 if (float.TryParse(_creditAmount, out float amount)) ApplyCredits(amount);
                 else SetGrantReport("Не число: " + _creditAmount);
-            });
+            }, true);
             _infiniteToggle = AddToggle("♾ Бесконечные деньги", Facade().InfiniteCreditsEnabled, v =>
             {
                 SetGrantReport(Facade().SetInfiniteCredits(v));
@@ -451,7 +737,7 @@ namespace ProjectC.Admin
             AddLabel("Бесконечный режим: сервер раз в секунду возвращает баланс к 999 999 999 CR — покупки не блокируются. " +
                      "Сейв кредитов и торговые операции не меняются. Установка суммы выключает режим.", 11);
 
-            AddLabel("📦 Предметы", 14);
+            AddSection("📦 Предметы");
             AddTextRow("Поиск:", _grantSearch, v =>
             {
                 _grantSearch = v;
@@ -464,8 +750,15 @@ namespace ProjectC.Admin
             foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
                 choices.Add(AdminItemCatalog.TypeLabel(type));
             var typeDrop = new DropdownField("Тип", choices, Mathf.Max(0, _grantTypeFilter + 1));
-            typeDrop.style.fontSize = 13;
-            typeDrop.style.marginBottom = 3;
+            StyleInputField(typeDrop);
+            typeDrop.style.marginBottom = 5;
+            var typeLabel = typeDrop.Q<Label>(className: "unity-base-field__label");
+            if (typeLabel != null)
+            {
+                typeLabel.style.color = TextDim;
+                typeLabel.style.fontSize = 13;
+                typeLabel.style.minWidth = 86;
+            }
             typeDrop.RegisterValueChangedCallback(e =>
             {
                 _grantTypeFilter = Mathf.Max(-1, choices.IndexOf(e.newValue) - 1);
@@ -483,11 +776,11 @@ namespace ProjectC.Admin
         private Button CreateContentButton(string label, System.Action onClick)
         {
             var b = new Button(() => { onClick?.Invoke(); RefreshStatus(); }) { text = label };
+            StyleButton(b);
             b.style.fontSize = 13;
-            b.style.color = Color.white;
-            b.style.whiteSpace = WhiteSpace.Normal;
-            b.style.paddingTop = 2; b.style.paddingBottom = 2;
-            b.style.marginRight = 2; b.style.marginBottom = 2;
+            b.style.paddingTop = 3; b.style.paddingBottom = 3;
+            b.style.marginRight = 4; b.style.marginBottom = 2;
+            b.style.flexShrink = 0;
             return b;
         }
 
@@ -561,13 +854,14 @@ namespace ProjectC.Admin
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
                 row.style.marginBottom = 3;
-                row.style.borderBottomWidth = 1;
-                row.style.borderBottomColor = new Color(0.22f, 0.22f, 0.28f, 1f);
-                row.style.paddingLeft = 4;
-                row.style.paddingRight = 4;
-                row.style.paddingTop = 3;
-                row.style.paddingBottom = 3;
-                row.style.backgroundColor = new Color(0.11f, 0.11f, 0.17f, 0.9f);
+                row.style.paddingLeft = 6;
+                row.style.paddingRight = 5;
+                row.style.paddingTop = 4;
+                row.style.paddingBottom = 4;
+                row.style.backgroundColor = i % 2 == 0
+                    ? new Color(0.10f, 0.11f, 0.16f, 1f)
+                    : new Color(0.13f, 0.15f, 0.21f, 1f);
+                SetRadius(row, 5);
 
                 string idPart = entry.Id > 0 ? $"#{entry.Id}" : "#—";
                 string pricePart = entry.BasePrice > 0 ? $" · {entry.BasePrice} CR" : "";
@@ -582,6 +876,7 @@ namespace ProjectC.Admin
                 nameLbl.style.minWidth = 0;
                 nameLbl.style.whiteSpace = WhiteSpace.Normal;
                 nameLbl.style.overflow = Overflow.Hidden;
+                nameLbl.style.textOverflow = TextOverflow.Ellipsis;
                 textCol.Add(nameLbl);
 
                 var metaLbl = new Label($"{entry.TypeLabel}{pricePart}");
@@ -594,11 +889,12 @@ namespace ProjectC.Admin
                 row.Add(textCol);
 
                 var give = new Button(() => GiveItem(entry)) { text = "Дать" };
-                give.style.width = 58;
-                give.style.height = 28;
+                StyleButton(give, true);
+                give.style.width = 62;
+                give.style.height = 26;
                 give.style.fontSize = 12;
-                give.style.color = Color.white;
-                give.style.marginLeft = 6;
+                give.style.marginLeft = 8;
+                give.style.marginBottom = 0;
                 give.style.flexShrink = 0;
                 row.Add(give);
                 _grantList.Add(row);
@@ -743,6 +1039,7 @@ namespace ProjectC.Admin
                     RefreshStatus();
                 })
                 { text = "📌" };
+                StyleButton(pin);
                 pin.style.width = 44;
                 pin.style.fontSize = 16;
                 pin.tooltip = $"Телепорт к {c.gameObject.name}";
@@ -1069,6 +1366,8 @@ namespace ProjectC.Admin
         private void AddWipeButton(string scope, System.Func<string> action)
         {
             var b = new Button(null) { text = $"Wipe: {scope}" };
+            StyleButton(b, danger: true);
+            b.style.width = Length.Percent(100);
             b.style.marginBottom = 3;
             b.clicked += () =>
             {

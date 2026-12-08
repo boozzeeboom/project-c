@@ -155,6 +155,10 @@ namespace ProjectC.Skills
             // диалогов, рынка, ремонта, персонажа, меню и прочих окон.
             if (ProjectC.UI.UIManager.IsGameplayInputBlocked()) return;
 
+            // T-ADM-12: пока идёт набор в текстовом поле F12-панели, буквы/цифры
+            // принадлежат полю, а не боевым навыкам и циклированию цели.
+            if (ProjectC.Admin.AdminRuntimeWindow.IsTypingText) return;
+
             // T-HP01-fix: defence-in-depth — не обрабатываем ввод если игрок мёртв.
             // Основной блок — SetInputEnabled(false) отключает весь компонент,
             // но эта проверка страхует от edge-cases (например, ручное включение).

@@ -1145,6 +1145,16 @@ namespace ProjectC.Player
             }
             
 
+            // T-ADM-12: набор текста в F12-панели не должен прокликивать игровые хоткеи.
+            // UI Toolkit забирает символы в поле, но Input System читается напрямую,
+            // поэтому без гейта P/M/T/F/K открывали окна и запускали действия.
+            // Ставим гейт после не-вводных обновлений (hint/chunk tracker), но до действий.
+            if (ProjectC.Admin.AdminRuntimeWindow.IsTypingText)
+            {
+                ClearCoordinateInput();
+                return;
+            }
+
             // F — подбор предметов (высший приоритет на F, перед ModeSwitch)
             bool pickedUpThisFrame = false;
             if (!_inShip

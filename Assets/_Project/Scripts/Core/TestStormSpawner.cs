@@ -30,6 +30,10 @@ public class TestStormSpawner : MonoBehaviour
     {
         if (_keyboard == null) return;
 
+        // T-ADM-12: набор текста в F12-панели не должен спавнить/убирать шторма
+        // (T/Y/U — те же клавиши, что и в игровых хоткеях).
+        if (ProjectC.Admin.AdminRuntimeWindow.IsTypingText) return;
+
         if (_keyboard.tKey.wasPressedThisFrame)
         {
             var generator = FindAnyObjectByType<StormCloudGenerator>();

@@ -97,6 +97,10 @@ namespace ProjectC.Editor.FarmGenerator
         private const float PadDepth = 12f;
         // Пром-двор: две площадки 24x16 встык (настил площадки 16.21 м, шов перекрыт на 0.11 м).
         private const float IndustrialYardDepth = 16.1f;
+        // Ширина проёма в заборе на стыке двора и настила склада (полуширина).
+        private const float IndustrialJointHalfWidth = 9.5f;
+        // Полуширина проёма под лестницу пада (сама лестница 2.4 м).
+        private const float PadStairHalfWidth = 1.5f;
         // Уровень настила и толщина простого бокс-коллайдера пола.
         private const float DeckTop = 0f;
         private const float DeckColliderThickness = 0.6f;
@@ -199,6 +203,9 @@ namespace ProjectC.Editor.FarmGenerator
             // Корпуса домов: нужны отдельно от Occupied, чтобы проход перед дверями
             // мог пересекаться с проходом соседнего ряда (общий коридор).
             public readonly List<Rect> HouseBodies = new List<Rect>();
+            // Проёмы в ограждении настила (XZ, локально площадки): под мостики, лестницы
+            // падов и стык двор–склад. Без них персонаж упирается в перила кит-площадки.
+            public readonly List<Rect> Openings = new List<Rect>();
             public readonly List<PadSpec> Pads = new List<PadSpec>();
             public readonly List<HouseSlot> HouseSlots = new List<HouseSlot>();
         }
@@ -294,6 +301,7 @@ namespace ProjectC.Editor.FarmGenerator
         {
             var report = new GenerationReport();
             if (!ValidateSettings(s, report)) return report;
+            EnsureDeckMeshesReadable(report);
 
             var plan = Plan(s);
             report.platforms = plan.Platforms.Count;
@@ -480,6 +488,8 @@ namespace ProjectC.Editor.FarmGenerator
                     LocalYaw = 0f,
                     Name = "Bridge_" + (plan.Bridges.Count + 1).ToString("00")
                 });
+                OpenBridgeSide(prev, 1f);
+                OpenBridgeSide(chainDeck, -1f);
                 prev = chainDeck;
                 prevHalfX = RectHalfX;
             }
@@ -502,6 +512,8 @@ namespace ProjectC.Editor.FarmGenerator
                 LocalYaw = 0f,
                 Name = "Bridge_Annex"
             });
+            OpenBridgeSide(prev, 1f);
+            OpenBridgeSide(annex, -1f);
 
             foreach (var p in plan.Platforms.Where(x => x.Role == "Residential"))
             {
@@ -562,6 +574,11 @@ namespace ProjectC.Editor.FarmGenerator
             // Полоса перед воротами на дворе — проход, пропсы туда не ставим.
             float edge = sign * RectHalfZ;
             yard.Reserved.Add(Rect.MinMaxRect(-5.5f, Mathf.Min(edge, edge - sign * 5f), 5.5f, Mathf.Max(edge, edge - sign * 5f)));
+
+            // Стык двор–склад: воротная стена обоих настилов должна быть прорезана,
+            // иначе персонаж из ангара упирается в забор, а не выходит на двор.
+            OpenSideZ(yard, sign, IndustrialJointHalfWidth);
+            OpenSideZ(shed, -sign, IndustrialJointHalfWidth);
 
             return yard;
         }
@@ -693,7 +710,29 @@ namespace ProjectC.Editor.FarmGenerator
                 Yaw = side > 0f ? 0f : 180f,
                 Side = side
             });
+            // Лестница пада поднимается к самому краю настила — прорезаем перила под неё.
+            OpenSideZ(p, side, PadStairHalfWidth);
             plan.PadsPlaced++;
+        }
+
+        /// <summary>Проём в ограждении на стороне ±X — под мостик.</summary>
+        private static void OpenBridgeSide(PlatformSpec p, float sign)
+        {
+            float inner = p.HalfX - 1.6f;
+            float outer = p.HalfX + 1.6f;
+            p.Openings.Add(sign > 0f
+                ? Rect.MinMaxRect(inner, -1.8f, outer, 1.8f)
+                : Rect.MinMaxRect(-outer, -1.8f, -inner, 1.8f));
+        }
+
+        /// <summary>Проём в ограждении на стороне ±Z — под лестницу пада или стык двор–склад.</summary>
+        private static void OpenSideZ(PlatformSpec p, float sign, float halfWidth)
+        {
+            float inner = p.HalfZ - 1.6f;
+            float outer = p.HalfZ + 1.6f;
+            p.Openings.Add(sign > 0f
+                ? Rect.MinMaxRect(-halfWidth, inner, halfWidth, outer)
+                : Rect.MinMaxRect(-halfWidth, -outer, halfWidth, -inner));
         }
 
         private static bool IsFree(PlatformSpec p, Rect r)
@@ -761,6 +800,7 @@ namespace ProjectC.Editor.FarmGenerator
                 p.Root = holder.transform;
 
                 Spawn(LoadPart(p.PrefabName), holder.transform, "Visual", Vector3.zero, 0f);
+                CutRailings(holder.transform, p.PrefabName, p.Openings);
                 AddDeckCollider(p, holder);
                 BuildSupports(p, report);
                 BuildBuildings(p, s, report);
@@ -1163,6 +1203,167 @@ namespace ProjectC.Editor.FarmGenerator
                 }
             }
             return result;
+        }
+
+        // Выше этой отметки срезаем геометрию в проёме: настил и его отделка ниже (0.02–0.19).
+        private const float OpeningCutYMin = 0.25f;
+
+        private static readonly string[] DeckParts =
+        {
+            "PM_FRM_PT_PLATFORM",
+            "PM_FRM_PT_PLATFORM_RECT_24X16",
+            "PM_FRM_PT_PLATFORM_RECT_12X8"
+        };
+
+        /// <summary>
+        /// Прорезка проёмов читает вершины мешей настила, а кит Farm_parts импортируется без
+        /// Read/Write — тогда CutRailings молча ничего не делает. Включаем доступ к вершинам
+        /// только у моделей площадок и сообщаем об этом в отчёте.
+        /// </summary>
+        private static void EnsureDeckMeshesReadable(GenerationReport report)
+        {
+            var touched = new HashSet<string>();
+            foreach (var part in DeckParts)
+            {
+                var prefab = LoadPart(part);
+                if (prefab == null) continue;
+                foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    var mesh = mf.sharedMesh;
+                    if (mesh == null || mesh.isReadable) continue;
+                    string path = AssetDatabase.GetAssetPath(mesh);
+                    if (string.IsNullOrEmpty(path) || !touched.Add(path)) continue;
+                    var mi = AssetImporter.GetAtPath(path) as ModelImporter;
+                    if (mi == null) continue;
+                    mi.isReadable = true;
+                    mi.SaveAndReimport();
+                    report.notes.Add("Read/Write включён у модели настила: " + path);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Прорезает проёмы в ограждении настила. Кит-площадка собрана как единый меш на
+        /// материал (Body_Steel_v2_Safety — перила, Body_Steel_v2_Dark — стойки и забор),
+        /// поэтому убрать «секцию» нельзя: вырезаем треугольники внутри прямоугольника
+        /// проёма выше настила и сохраняем результат мешем-ассетом.
+        /// Ключ кэша — префаб + набор проёмов + объект, так что повторная генерация
+        /// переиспользует уже нарезанные меши.
+        /// </summary>
+        private static void CutRailings(Transform visual, string prefabName, List<Rect> openings)
+        {
+            if (openings.Count == 0) return;
+            string key = prefabName + "|" + string.Join("_", openings
+                .Select(o => $"{o.xMin:0.0}/{o.yMin:0.0}/{o.xMax:0.0}/{o.yMax:0.0}").OrderBy(s => s));
+
+            foreach (var mf in visual.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                var toDeck = visual.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                if (!MeshCaughtByOpenings(mesh, toDeck, openings)) continue;
+
+                var cut = LoadOrBuildCutMesh(key, mf.name, mesh, toDeck, openings);
+                if (cut == null) continue;
+                mf.sharedMesh = cut;
+                var mc = mf.GetComponent<MeshCollider>();
+                if (mc != null) mc.sharedMesh = cut;
+            }
+        }
+
+        private static bool MeshCaughtByOpenings(Mesh mesh, Matrix4x4 toDeck, List<Rect> openings)
+        {
+            var verts = mesh.vertices;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var v = toDeck.MultiplyPoint3x4(verts[i]);
+                if (v.y < OpeningCutYMin) continue;
+                for (int o = 0; o < openings.Count; o++)
+                {
+                    var r = openings[o];
+                    if (v.x >= r.xMin && v.x <= r.xMax && v.z >= r.yMin && v.z <= r.yMax) return true;
+                }
+            }
+            return false;
+        }
+
+        private static Mesh LoadOrBuildCutMesh(string key, string objName, Mesh source,
+            Matrix4x4 toDeck, List<Rect> openings)
+        {
+            string folder = GeneratedPrefabFolder + "/Meshes";
+            string assetName = SafeKey(key + "|" + objName);
+            string path = folder + "/" + assetName + ".asset";
+            var cached = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (cached != null) return cached;
+
+            var cut = BuildCutMesh(source, toDeck, openings);
+            if (cut == null) return null;
+
+            EnsureFolder(folder);
+            cut.name = assetName;
+            AssetDatabase.CreateAsset(cut, path);
+            AssetDatabase.SaveAssets();
+            return AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        }
+
+        private static Mesh BuildCutMesh(Mesh source, Matrix4x4 toDeck, List<Rect> openings)
+        {
+            var verts = source.vertices;
+            var inside = new bool[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var v = toDeck.MultiplyPoint3x4(verts[i]);
+                if (v.y < OpeningCutYMin) continue;
+                for (int o = 0; o < openings.Count; o++)
+                {
+                    var r = openings[o];
+                    if (v.x >= r.xMin && v.x <= r.xMax && v.z >= r.yMin && v.z <= r.yMax) { inside[i] = true; break; }
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.name = source.name + "_open";
+            mesh.indexFormat = source.indexFormat;
+            mesh.vertices = verts;
+            if (source.normals != null && source.normals.Length == verts.Length) mesh.normals = source.normals;
+            if (source.tangents != null && source.tangents.Length == verts.Length) mesh.tangents = source.tangents;
+            if (source.uv != null && source.uv.Length == verts.Length) mesh.uv = source.uv;
+            if (source.colors != null && source.colors.Length == verts.Length) mesh.colors = source.colors;
+            mesh.subMeshCount = source.subMeshCount;
+
+            int removed = 0;
+            for (int s = 0; s < source.subMeshCount; s++)
+            {
+                var tris = source.GetTriangles(s);
+                var keep = new List<int>(tris.Length);
+                for (int t = 0; t + 2 < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    if (inside[a] || inside[b] || inside[c]) { removed++; continue; }
+                    keep.Add(a);
+                    keep.Add(b);
+                    keep.Add(c);
+                }
+                mesh.SetTriangles(keep, s, false);
+            }
+
+            if (removed == 0)
+            {
+                UnityEngine.Object.DestroyImmediate(mesh);
+                return null;
+            }
+
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static string SafeKey(string key)
+        {
+            var sb = new System.Text.StringBuilder(key.Length);
+            foreach (char ch in key) sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
+            string s = sb.ToString();
+            while (s.Contains("__")) s = s.Replace("__", "_");
+            return s.Length > 120 ? s.Substring(0, 120) : s;
         }
 
         private static GenerationReport SavePrefab(GameObject root, FarmGenerationSettings s, GenerationReport report)

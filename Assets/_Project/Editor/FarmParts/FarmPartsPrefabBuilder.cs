@@ -224,7 +224,9 @@ namespace ProjectC.EditorTools.FarmParts
                 importer.importVisibility = false;
                 importer.importBlendShapes = false;
                 importer.meshCompression = ModelImporterMeshCompression.Off;
-                importer.isReadable = false;
+                // Настилы (площадки) режет генератор ферм, прорезая проёмы в перилах под мостики,
+                // лестницы падов и стык двор–склад, — им нужен доступ к вершинам (Read/Write).
+                importer.isReadable = part.Name.StartsWith("PM_FRM_PT_PLATFORM");
                 importer.weldVertices = true;
                 importer.generateSecondaryUV = false;
                 importer.addCollider = false;

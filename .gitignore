@@ -239,3 +239,7 @@ Assets/Editor/_Editor_Temp/*
 /Assets/_Project/Settings/MotionBricks/
 /Assets/_Project/Scenes/MotionBricksTransitionPreview.unity*
 /tmp_tmb04_*.bat
+
+# Farm generator: нарезанные проёмы в перилах настила — производные от генерации
+# (как и сами FARM_GEN_*.prefab, они уходят в Lore, а не в git).
+/Assets/_Project/Prefabs/City/Farms/Generated/Meshes/

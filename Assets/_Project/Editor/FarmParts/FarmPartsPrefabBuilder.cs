@@ -226,7 +226,10 @@ namespace ProjectC.EditorTools.FarmParts
                 importer.meshCompression = ModelImporterMeshCompression.Off;
                 // Настилы (площадки) режет генератор ферм, прорезая проёмы в перилах под мостики,
                 // лестницы падов и стык двор–склад, — им нужен доступ к вершинам (Read/Write).
-                importer.isReadable = part.Name.StartsWith("PM_FRM_PT_PLATFORM");
+                // Дом 2F читаемый рад наружной лестницы: при сборке префаба её треугольники
+                // разворачиваются к двери 2-го этажа (FlipHouseStair), а для чтения меша
+                // из FBX нужен Read/Write.
+                importer.isReadable = part.Name.StartsWith("PM_FRM_PT_PLATFORM") || part.Name == StairFlipPart;
                 importer.weldVertices = true;
                 importer.generateSecondaryUV = false;
                 importer.addCollider = false;
@@ -319,6 +322,7 @@ namespace ProjectC.EditorTools.FarmParts
 
                 SetLayer(instance, StructureLayer);
                 AssignMaterials(instance, problems);
+                FlipHouseStair(instance, root.transform, part.Name, problems);
                 AddMeshColliders(instance);
 
                 foreach (var doorSpec in part.Doors)
@@ -534,6 +538,219 @@ namespace ProjectC.EditorTools.FarmParts
                 mc.sharedMesh = mf.sharedMesh;
                 mc.convex = false;
             }
+        }
+
+        // ---------------------------------------------------------------- 2F stair flip
+
+        /// <summary>
+        /// Кит собирает дом 2F с наружной лестницей «задом наперёд»: её верх уходит к торцу
+        /// дома (x ≈ -5.97), а дверь 2-го этажа с площадкой стоит в другом конце фасада
+        /// (площадка x -2.23..-0.44), поэтому подъём заканчивается тупиком, и на 2-й этаж
+        /// попасть нельзя. При сборке префаба лестница разворачивается на 180° (отражение
+        /// по X в осях префаба) — верх встаёт к площадке двери, низ уходит к торцу дома.
+        /// </summary>
+        private const string StairFlipPart = "PM_FRM_PT_HOUSE_CNT_2F";
+
+        private const string StairMeshDir = PrefabDir + "/Generated/Meshes";
+
+        // Детали лестницы в этом доме собраны только из этих материалов (стена —
+        // M_PC_Steel_v2_Dark / Steel_Teal / Steel_Ochre / Glass_Green / Concrete).
+        private static readonly string[] StairMaterials =
+        {
+            "M_PC_Plate",
+            "M_PC_IronRust",
+            "M_PC_Steel_v2",
+            "M_PC_Steel_v2_Safety",
+        };
+
+        // Бокс наружной лестницы в осях префаба (замер: x -5.97..-2.13, y 0.17..4.52, z 1.34..2.65).
+        private static readonly Vector3 StairRegionMin = new Vector3(-6.30f, -0.60f, 1.30f);
+        private static readonly Vector3 StairRegionMax = new Vector3(-1.95f, 4.65f, 2.90f);
+
+        // Площадка перед дверью 2-го этажа (x -2.23..-0.44, y 3.41..3.61) пересекается с
+        // лестницей по X и Z — её треугольники в разворот не попадают.
+        private const float LandingYMin = 3.30f;
+        private const float LandingXMin = -2.35f;
+
+        // Плоскость разворота: верх лестницы встаёт к наружному краю площадки (x = -2.225).
+        private const float StairMirrorX = -4.0985f;
+
+        private static bool IsStairPart(MeshFilter mf)
+        {
+            // Лестница — часть корпуса (Body_*), а не створки дверей (DoorUpper_* / DoorLower_*).
+            if (!mf.name.StartsWith("Body_", StringComparison.Ordinal)) return false;
+
+            var r = mf.GetComponent<MeshRenderer>();
+            if (r == null || r.sharedMaterials.Length == 0 || r.sharedMaterials[0] == null) return false;
+
+            foreach (string m in StairMaterials)
+                if (r.sharedMaterials[0].name == m) return true;
+
+            return false;
+        }
+
+        private static void FlipHouseStair(GameObject instance, Transform root, string partName, List<string> problems)
+        {
+            if (partName != StairFlipPart) return;
+
+            int flippedFilters = 0;
+            int flippedTris = 0;
+            foreach (var mf in instance.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!IsStairPart(mf)) continue;
+
+                var src = mf.sharedMesh;
+                if (src == null) continue;
+                if (src.vertexCount == 0 || src.subMeshCount == 0)
+                {
+                    problems.Add(partName + "/" + mf.name + ": меш не читается (нужен Read/Write в импорте FBX)");
+                    continue;
+                }
+
+                Matrix4x4 toRoot = root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                Matrix4x4 fromRoot = toRoot.inverse;
+
+                Vector3[] srcVerts = src.vertices;
+                Vector3[] srcNorms = src.normals;
+                Vector4[] srcTang = src.tangents;
+                Vector2[] srcUv = src.uv;
+                Vector2[] srcUv2 = src.uv2;
+                Color[] srcCol = src.colors;
+
+                var verts = new List<Vector3>(srcVerts);
+                var normals = srcNorms.Length == srcVerts.Length ? new List<Vector3>(srcNorms) : null;
+                var tangents = srcTang.Length == srcVerts.Length ? new List<Vector4>(srcTang) : null;
+                var uvs = srcUv.Length == srcVerts.Length ? new List<Vector2>(srcUv) : null;
+                var uv2s = srcUv2.Length == srcVerts.Length ? new List<Vector2>(srcUv2) : null;
+                var colors = srcCol.Length == srcVerts.Length ? new List<Color>(srcCol) : null;
+
+                var mirrorOf = new Dictionary<int, int>();
+
+                int Mirror(int i)
+                {
+                    if (mirrorOf.TryGetValue(i, out int known)) return known;
+
+                    Vector3 p = toRoot.MultiplyPoint3x4(srcVerts[i]);
+                    p.x = 2f * StairMirrorX - p.x;
+                    int index = verts.Count;
+                    verts.Add(fromRoot.MultiplyPoint3x4(p));
+
+                    if (normals != null)
+                    {
+                        Vector3 n = toRoot.MultiplyVector(srcNorms[i]);
+                        n.x = -n.x;
+                        normals.Add(fromRoot.MultiplyVector(n).normalized);
+                    }
+
+                    if (tangents != null)
+                    {
+                        Vector4 t = srcTang[i];
+                        Vector3 dir = toRoot.MultiplyVector(new Vector3(t.x, t.y, t.z));
+                        dir.x = -dir.x;
+                        dir = fromRoot.MultiplyVector(dir).normalized;
+                        tangents.Add(new Vector4(dir.x, dir.y, dir.z, -t.w));
+                    }
+
+                    if (uvs != null) uvs.Add(srcUv[i]);
+                    if (uv2s != null) uv2s.Add(srcUv2[i]);
+                    if (colors != null) colors.Add(srcCol[i]);
+
+                    mirrorOf[i] = index;
+                    return index;
+                }
+
+                var newTris = new List<int>[src.subMeshCount];
+                int flipped = 0;
+                for (int sm = 0; sm < src.subMeshCount; sm++)
+                {
+                    int[] idx = src.GetTriangles(sm);
+                    var outIdx = new List<int>(idx.Length);
+                    for (int t = 0; t + 2 < idx.Length; t += 3)
+                    {
+                        int i0 = idx[t];
+                        int i1 = idx[t + 1];
+                        int i2 = idx[t + 2];
+
+                        Vector3 ctr = (toRoot.MultiplyPoint3x4(srcVerts[i0]) +
+                                       toRoot.MultiplyPoint3x4(srcVerts[i1]) +
+                                       toRoot.MultiplyPoint3x4(srcVerts[i2])) / 3f;
+
+                        bool inBox = ctr.x >= StairRegionMin.x && ctr.x <= StairRegionMax.x
+                                  && ctr.y >= StairRegionMin.y && ctr.y <= StairRegionMax.y
+                                  && ctr.z >= StairRegionMin.z && ctr.z <= StairRegionMax.z
+                                  && !(ctr.y > LandingYMin && ctr.x > LandingXMin);
+                        if (!inBox)
+                        {
+                            outIdx.Add(i0);
+                            outIdx.Add(i1);
+                            outIdx.Add(i2);
+                            continue;
+                        }
+
+                        outIdx.Add(Mirror(i2));
+                        outIdx.Add(Mirror(i1));
+                        outIdx.Add(Mirror(i0));
+                        flipped++;
+                    }
+
+                    newTris[sm] = outIdx;
+                }
+
+                if (flipped == 0) continue;
+
+                EnsureFolder(StairMeshDir);
+                string label = partName + "_StairFlip_" + Sanitize(mf.name);
+                string path = StairMeshDir + "/" + label + ".asset";
+
+                var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                bool created = mesh == null;
+                if (created)
+                {
+                    mesh = new Mesh { name = label };
+                }
+                else
+                {
+                    mesh.Clear();
+                }
+
+                mesh.indexFormat = verts.Count > 65000
+                    ? UnityEngine.Rendering.IndexFormat.UInt32
+                    : UnityEngine.Rendering.IndexFormat.UInt16;
+                mesh.SetVertices(verts);
+                if (normals != null) mesh.SetNormals(normals);
+                if (tangents != null) mesh.SetTangents(tangents);
+                if (uvs != null) mesh.SetUVs(0, uvs);
+                if (uv2s != null) mesh.SetUVs(1, uv2s);
+                if (colors != null) mesh.SetColors(colors);
+                mesh.subMeshCount = newTris.Length;
+                for (int sm = 0; sm < newTris.Length; sm++)
+                    mesh.SetTriangles(newTris[sm], sm, false);
+                mesh.RecalculateBounds();
+
+                if (created) AssetDatabase.CreateAsset(mesh, path);
+                else EditorUtility.SetDirty(mesh);
+
+                mf.sharedMesh = mesh;
+                flippedFilters++;
+                flippedTris += flipped;
+            }
+
+            if (flippedFilters == 0)
+            {
+                problems.Add(partName + ": наружная лестница 2F не найдена в ожидаемом боксе — разворот не применён");
+                return;
+            }
+
+            problems.Add("[ok] " + partName + ": лестница 2F развёрнута к двери (мешей " + flippedFilters +
+                         ", треугольников " + flippedTris + ")");
+        }
+
+        private static string Sanitize(string name)
+        {
+            var sb = new System.Text.StringBuilder(name.Length);
+            foreach (char ch in name)
+                sb.Append(char.IsLetterOrDigit(ch) ? ch : '_');
+            return sb.ToString();
         }
 
         private static void SetLayer(GameObject go, int layer)

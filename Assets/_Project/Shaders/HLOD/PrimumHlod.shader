@@ -112,6 +112,13 @@ Shader "ProjectC/PrimumHlod"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
+            // T-STEAM52: LOD1 префабов живёт внутри shadowDistance (400 м) — принимаем тени как URP Lit.
+            // Для HLOD 3-12 км каскадный шэдоу-координат за пределами дистанции теней даёт 1.0.
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct HlodVaryings
@@ -122,6 +129,7 @@ Shader "ProjectC/PrimumHlod"
                 float3 positionWS : TEXCOORD2;
                 half2 surface : TEXCOORD3;
                 half4 color : COLOR;
+                float4 shadowCoord : TEXCOORD4;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -137,6 +145,7 @@ Shader "ProjectC/PrimumHlod"
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 o.surface = input.surface.xy;
                 o.color = input.color;
+                o.shadowCoord = TransformWorldToShadowCoord(positionWS);
                 return o;
             }
 
@@ -152,7 +161,7 @@ Shader "ProjectC/PrimumHlod"
                 inputData.positionCS = input.positionCS;
                 inputData.normalWS = normalize(input.normalWS);
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                inputData.shadowCoord = float4(0, 0, 0, 0);
+                inputData.shadowCoord = input.shadowCoord;
                 inputData.fogCoord = input.fogFactor;
                 inputData.bakedGI = SampleSH(inputData.normalWS);
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);

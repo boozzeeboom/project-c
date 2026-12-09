@@ -614,6 +614,10 @@ namespace ProjectC.PeacefulShip.Stations
         [Range(0f, 1f)] [SerializeField] private float lidarClearWeight = 0.7f;
         [Tooltip("Вес инерции курса (0..1): держит сторону обхода, анти-флип.")]
         [Range(0f, 1f)] [SerializeField] private float lidarKeepWeight = 0.5f;
+        // T-NS-DEPART7: команда лидара не прыгает через весь веер за один скан (0.2 с) —
+        // при двух просветах лучший сектор флипал, и нос каждый скан целился в новую сторону.
+        [Tooltip("T-NS-DEPART7: макс. доворот команды обхода за один скан лидара (град); 0 = мгновенный курс, как раньше.")]
+        [Range(0f, 90f)] [SerializeField] private float wallCourseMaxTurnPerScanDeg = 12f;
         [Tooltip("Бок вплотную (м): немедленный вход в обход (зацеп кромки).")]
         [Min(10f)] [SerializeField] private float lidarSideTrigger = 80f;
         // T-NS-WF12: слепота вниз — горизонтальные лучи идут по касательной над
@@ -1068,6 +1072,7 @@ namespace ProjectC.PeacefulShip.Stations
             _trafficTurn = 0f;
             _trafficSampleDue = false;
             _trafficCommitUntil = 0f; // T-NS-DEPART6: смена режима снимает коммит трафика
+            _cityBlockIdx = -1; _cityBlockClearSince = 0f; // T-NS-DEPART7: и коммит объезда бокса
             _trafficIntent = Vector3.zero;
             _nextAvoidanceCheckAt = 0f;
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
@@ -1416,8 +1421,10 @@ namespace ProjectC.PeacefulShip.Stations
                 return;
             }
             // T-NS-NAV11: advance по точкам плана (комм-зона/пад/watchdog — по станции).
+            // T-NS-DEPART7: fly-by — 3D-сфера точки на ProfileY недостижима при вертикальном
+            // отставании (кап вертикали 2 м/с): пересечение по XZ с |dy| в допуске тоже advance.
             if (_navIdx < _navPlan.Count
-                && Vector3.Distance(position, _navPlan[_navIdx]) < navWpTol) {
+                && FlyByWaypointReached(position, _navPlan[_navIdx])) {
                 _navIdx++;
                 _wpApproachProbeNextAt = 0f;
                 _wpApproachBlocked = false;
@@ -2291,14 +2298,15 @@ namespace ProjectC.PeacefulShip.Stations
                     _nextSeparationAt = Time.time + wallProbeIntervalSec;
                     _separationVelocity = ShipSeparationVelocity(rb);
                 }
-                // T-NS-DEPART6: нос — по вектору расхождения (раньше был заморожен: корабль ехал бортом),
-                // скорость — с slew, чтобы нос и вектор не расходились скачком.
-                if (_separationVelocity.x * _separationVelocity.x + _separationVelocity.z * _separationVelocity.z > 0.01f) {
-                    float sepYaw = Mathf.Atan2(_separationVelocity.x, _separationVelocity.z) * Mathf.Rad2Deg;
+                // T-NS-DEPART6+7: нос и скорость — по вектору расхождения после slew
+                // (раньше нос был заморожен: корабль ехал бортом; цель носа — фактическая скорость).
+                Vector3 sepVelocity = SlewHorizontalVelocity(rb, _separationVelocity);
+                if (sepVelocity.x * sepVelocity.x + sepVelocity.z * sepVelocity.z > 0.01f) {
+                    float sepYaw = Mathf.Atan2(sepVelocity.x, sepVelocity.z) * Mathf.Rad2Deg;
                     float sepNext = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, sepYaw, MaxYawRate * Time.fixedDeltaTime);
                     rb.MoveRotation(Quaternion.AngleAxis(sepNext, Vector3.up));
                 }
-                rb.linearVelocity = SlewHorizontalVelocity(rb, _separationVelocity);
+                rb.linearVelocity = sepVelocity;
                 rb.angularVelocity = Vector3.zero;
                 return;
             }
@@ -2668,6 +2676,19 @@ namespace ProjectC.PeacefulShip.Stations
         private Vector3 _wallCityGoal;
         private Vector3 _cityGateOffset;
 
+        /// <summary>T-NS-DEPART7: доворот направления курса не больше `maxDeg` от предыдущего
+        /// (0 = без лимита, мгновенный курс лидара). Направления — горизонтальные, FO-безопасно.</summary>
+        static Vector3 LimitCourseTurn(Vector3 from, Vector3 to, float maxDeg) {
+            if (maxDeg <= 0f) return to;
+            Vector3 f = new Vector3(from.x, 0f, from.z);
+            Vector3 t = new Vector3(to.x, 0f, to.z);
+            if (f.sqrMagnitude < 0.001f || t.sqrMagnitude < 0.001f) return to;
+            f.Normalize(); t.Normalize();
+            float ang = Vector3.SignedAngle(f, t, Vector3.up);
+            if (Mathf.Abs(ang) <= maxDeg) return t;
+            return Quaternion.AngleAxis(Mathf.Sign(ang) * maxDeg, Vector3.up) * f;
+        }
+
         void TickWallFollow(Rigidbody rb) {
             if (CruiseTargetPos == Vector3.zero) { ResumeWallFollow(rb); return; }
             // T-NS-NAV11: в обходе цель — точка плана (станция, если план пройден).
@@ -2675,7 +2696,8 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 toTarget = wgoal - rb.position;
             float dist = toTarget.magnitude;
             // Вблизи цели выходим — дальше Berthing (fallback как в TickCruise).
-            if (dist < 50f) { ResumeWallFollow(rb); return; }
+            // T-NS-DEPART7: для точки плана — тот же fly-by, что в Cruising (иначе круг под точкой на ProfileY).
+            if (dist < 50f || (_wallReturnMode == NavMode.Cruising && FlyByWaypointReached(rb.position, wgoal))) { ResumeWallFollow(rb); return; }
 
             // Предохранитель времени → divert на другую станцию.
             if (Time.time - _wallStartedAt > wallTimeoutSec) {
@@ -2795,7 +2817,9 @@ namespace ProjectC.PeacefulShip.Stations
                 float look = Mathf.Min(WallLookAhead(), dist);
                 LidarScan(rb.position, fwd, look, _wallMoveDir,
                     out Vector3 best, out float centerW, out float courseClear, out float downW, out float flatW);
-                _wallMoveDir = best;
+                // T-NS-DEPART7: команду лидара не прыгаем через весь веер за один скан —
+                // доворот ограничен, иначе нос каждый скан (0.2 с) целится в новую сторону.
+                _wallMoveDir = LimitCourseTurn(_wallMoveDir, best, wallCourseMaxTurnPerScanDeg);
                 _downClear = downW;
                 _wallCourseClear = courseClear;
                 // Выход: dwell + LOS + нос свободен по лидару (согласие).
@@ -2909,6 +2933,11 @@ namespace ProjectC.PeacefulShip.Stations
         [Range(1, 3)] [SerializeField] private int navMaxBypass = 2;
         [Tooltip("Допуск прибытия в точку обхода (м).")]
         [Min(10f)] [SerializeField] private float navWpTol = 80f;
+        // T-NS-DEPART7: точки плана лежат на ProfileY, вертикаль в круизе капится 2 м/с —
+        // 3D-сфера navWpTol недостижима при большом вертикальном отставании: корабль пересекает
+        // точку по XZ и уходит в разворот-круг. Fly-by захват: XZ внутри navWpTol и |dy| не больше этого.
+        [Tooltip("T-NS-DEPART7: fly-by захват промежуточной точки плана по XZ при вертикальном отставании до этого (м).")]
+        [Min(0f)] [SerializeField] private float navWpVerticalTol = 320f;
         // T-NS-DOCK01: финишный guard вынесен в поле (было navBypassDist*2 захардкожено).
         // Близко к цели — там разберутся Berthing/коридор, обход не вставляем.
         [Tooltip("Финишный guard (м): хит ближе к цели — обход не вставляем, ведёт Berthing.")]
@@ -2979,6 +3008,15 @@ namespace ProjectC.PeacefulShip.Stations
 
         /// <summary>Активная цель: точка плана или станция (план пуст/пройден).</summary>
         Vector3 NavGoal() => (_navIdx < _navPlan.Count) ? _navPlan[_navIdx] : CruiseTargetPos;
+
+        /// <summary>T-NS-DEPART7: достигли ли промежуточную точку плана. XZ внутри `navWpTol`
+        /// и вертикальное отставание в `navWpVerticalTol` (точки на ProfileY при капе вертикали
+        /// 2 м/с 3D-сферу часто не берут — корабль уходил в круг-разворот над точкой).</summary>
+        bool FlyByWaypointReached(Vector3 pos, Vector3 wp) {
+            float dx = wp.x - pos.x, dz = wp.z - pos.z;
+            if (dx * dx + dz * dz >= navWpTol * navWpTol) return false;
+            return Mathf.Abs(wp.y - pos.y) <= navWpVerticalTol;
+        }
 
         /// <summary>
         /// T-NS-NAV11: план leg'а — пока прямая забита, вставляем точки обхода
@@ -3534,12 +3572,30 @@ namespace ProjectC.PeacefulShip.Stations
         // контакты сняты слоем/матрицей; боксы кварталов — дешёвая аппроксимация застройки,
         // уже запечённая HLOD-манифестом VisibilityDirector. FO: центры считаются живьём
         // от корня мира в каждом вызове, мировых позиций в кэше нет.
+        // T-NS-DEPART7: коммит объезда HLOD-бокса. Раньше дефлект считался каждый тик без памяти:
+        // сегмент пересёк бокс → 70° вбок, бокс пройден → прямой курс, курс снова через бокс →
+        // дефлект (сторона могла смениться) — «змейка» у невидимых расширенных границ боксов.
+        [Tooltip("T-NS-DEPART7: окно (с) чистого сегмента к цели, после которого коммит объезда бокса отпускается.")]
+        [Min(0f)] [SerializeField] private float cityBlockClearWindowSec = 1.2f;
+        private int _cityBlockIdx = -1;
+        private Vector3 _cityBlockSide;
+        private float _cityBlockClearSince;
+
+        private Vector3 CityBlockDeflect(Vector3 dir, Vector3 side, Vector3 desired)
+        {
+            Vector3 horiz = dir * 0.35f + side * 0.95f;
+            float hl = horiz.magnitude;
+            if (hl < 0.001f) return desired;
+            float hSpeed = Mathf.Sqrt(desired.x * desired.x + desired.z * desired.z);
+            return new Vector3(horiz.x / hl * hSpeed, desired.y, horiz.z / hl * hSpeed);
+        }
+
         private Vector3 AvoidCityBlocks(Vector3 pos, Vector3 desired)
         {
             var vd = ProjectC.World.VisibilityDirector.Instance;
-            if (vd == null) return desired;
+            if (vd == null) { _cityBlockIdx = -1; _cityBlockClearSince = 0f; return desired; }
             int blocks = vd.HlodBlockCount;
-            if (blocks == 0) return desired;
+            if (blocks == 0) { _cityBlockIdx = -1; _cityBlockClearSince = 0f; return desired; }
 
             float hSpeed = Mathf.Sqrt(desired.x * desired.x + desired.z * desired.z);
             if (hSpeed < 1f) return desired;
@@ -3547,21 +3603,46 @@ namespace ProjectC.PeacefulShip.Stations
             float look = Mathf.Clamp(hSpeed * 1.5f, 120f, 450f);
             float margin = TerrainHalfWidth() + 40f;
             Vector3 end = pos + dir * look;
+            Vector3 marginVec = new Vector3(margin * 2f, margin * 2f, margin * 2f);
+
+            // T-NS-DEPART7: коммит — тот же бокс и та же сторона, пока сегмент к цели не чист
+            // непрерывно окно. Фликер на углу бокса окно не сбрасывает сторону.
+            if (_cityBlockIdx >= 0)
+            {
+                if (_cityBlockIdx < blocks && vd.TryGetHlodBlockBounds(_cityBlockIdx, out Bounds committed))
+                {
+                    committed = new Bounds(committed.center, committed.size + marginVec);
+                    if (SegmentIntersectsBounds(pos, end, committed))
+                    {
+                        _cityBlockClearSince = 0f;
+                        return CityBlockDeflect(dir, _cityBlockSide, desired);
+                    }
+                }
+                if (_cityBlockClearSince <= 0f) _cityBlockClearSince = Time.time;
+                if (Time.time - _cityBlockClearSince < cityBlockClearWindowSec)
+                    return CityBlockDeflect(dir, _cityBlockSide, desired);
+                _cityBlockIdx = -1;
+                _cityBlockClearSince = 0f;
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                    "city-block-clear", "");
+            }
 
             for (int i = 0; i < blocks; i++)
             {
                 if (!vd.TryGetHlodBlockBounds(i, out Bounds b)) continue;
-                b = new Bounds(b.center, b.size + new Vector3(margin * 2f, margin * 2f, margin * 2f));
+                b = new Bounds(b.center, b.size + marginVec);
                 if (!SegmentIntersectsBounds(pos, end, b)) continue;
 
-                // Отклонение в сторону от центра блока (противоположную курсу).
+                // Отклонение в сторону от центра блока (противоположную курсу) — и коммит стороны.
                 Vector3 toCenter = b.center - pos; toCenter.y = 0f;
                 Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
                 if (Vector3.Dot(perp, toCenter) > 0f) perp = -perp;
-                Vector3 horiz = dir * 0.35f + perp * 0.95f;
-                float hl = horiz.magnitude;
-                if (hl < 0.001f) return desired;
-                return new Vector3(horiz.x / hl * hSpeed, desired.y, horiz.z / hl * hSpeed);
+                _cityBlockIdx = i;
+                _cityBlockSide = perp;
+                _cityBlockClearSince = 0f;
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                    "city-block", $"idx={i}");
+                return CityBlockDeflect(dir, perp, desired);
             }
             return desired;
         }
@@ -3602,12 +3683,15 @@ namespace ProjectC.PeacefulShip.Stations
 
         void FlyTrafficCourse(Rigidbody rb, Vector3 preferred) {
             Vector3 motion = TrafficCourse(rb.position, preferred, true);
-            if (motion.x * motion.x + motion.z * motion.z > 0.01f) {
-                float yaw = Mathf.Atan2(motion.x, motion.z) * Mathf.Rad2Deg;
+            // T-NS-DEPART7: нос — по фактической скорости после slew, а не по команде до него:
+            // иначе при флипающей команде нос мечет сильнее тела.
+            Vector3 velocity = SlewHorizontalVelocity(rb, motion);
+            if (velocity.x * velocity.x + velocity.z * velocity.z > 0.01f) {
+                float yaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
                 float next = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, yaw, MaxYawRate * Time.fixedDeltaTime);
                 rb.MoveRotation(Quaternion.AngleAxis(next, Vector3.up));
             }
-            rb.linearVelocity = SlewHorizontalVelocity(rb, motion);
+            rb.linearVelocity = velocity;
             rb.angularVelocity = Vector3.zero;
         }
 

@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-09 — T-NS-DEPART7: соло-слои выхода на маршрут ✅ COMPILE-CLEAN
+
+Дизайн-нота `docs/dev/T-NS-DEPART7_SOLO_SNAKE.md`, подробно — дока 20 §9.
+Коммит объезда HLOD-бокса + стороны (`cityBlockClearWindowSec=1.2`, лог
+`city-block`), fly-by точек плана (`navWpVerticalTol=320`), лимит доворота
+команды лидара (`wallCourseMaxTurnPerScanDeg=12`), нос по скорости после
+slew, обновлён `NavCodeTag`.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
 ## 2026-12-09 — T-NS-DEPART6: коридор вылета, коммит и приоритет трафика ✅ COMPILE-CLEAN
 
 Дизайн-нота `docs/dev/T-NS-DEPART6_DEPARTURE_ENSEMBLE.md`, подробно —

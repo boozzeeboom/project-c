@@ -213,6 +213,7 @@ namespace ProjectC.PeacefulShip.EditorTools
                 DrawProp("trafficLookAheadSec");
                 DrawProp("trafficCommitSec"); // T-NS-DEPART6
                 DrawProp("trafficVelocitySlew"); // T-NS-DEPART6
+                DrawProp("cityBlockClearWindowSec"); // T-NS-DEPART7
                 DrawProp("avoidSeparateTime");
                 DrawProp("avoidStopTime");
                 DrawProp("avoidBackOffSpeed");
@@ -250,6 +251,7 @@ namespace ProjectC.PeacefulShip.EditorTools
                 DrawProp("lidarStepDeg");
                 DrawProp("lidarClearWeight");
                 DrawProp("lidarKeepWeight");
+                DrawProp("wallCourseMaxTurnPerScanDeg"); // T-NS-DEPART7
                 DrawProp("lidarSideTrigger");
                 DrawProp("lidarCenterFraction");
                 DrawProp("lidarDownPitchDeg");
@@ -313,6 +315,7 @@ namespace ProjectC.PeacefulShip.EditorTools
                 DrawProp("navBypassDist");
                 DrawProp("navMaxBypass");
                 DrawProp("navWpTol");
+                DrawProp("navWpVerticalTol"); // T-NS-DEPART7
                 DrawProp("navFinishGuardDist");
                 DrawProp("useRouteGraph");
                 DrawProp("routeGraphMaxWp");

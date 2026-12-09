@@ -36,6 +36,12 @@ namespace ProjectC.Core.ShipPosition
 
         /// <summary>Save all data (ships + players) overwriting the file.</summary>
         void SaveAll(ShipPositionListWrapper wrapper);
+
+        /// <summary>
+        /// Save all data and wait until the file is written (used before shutdown,
+        /// where a background write could be lost with the process).
+        /// </summary>
+        void SaveAllBlocking(ShipPositionListWrapper wrapper);
     }
 
     /// <summary>
@@ -151,20 +157,57 @@ namespace ProjectC.Core.ShipPosition
 
         public void SaveAll(ShipPositionListWrapper wrapper)
         {
-            var path = FilePath;
+            if (!TrySerialize(wrapper, out string path, out string json, out int shipCount, out int playerCount, out int paromCount))
+                return;
+
+            // T-PERF41: сериализация идёт синхронно на главном потоке, а запись на диск
+            // выполняется в фоновом пуле под тем же _ioLock, чтобы не блокировать кадр на I/O.
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                lock (_ioLock)
+                    WriteFile(path, json, shipCount, playerCount, paromCount);
+            });
+        }
+
+        public void SaveAllBlocking(ShipPositionListWrapper wrapper)
+        {
+            if (!TrySerialize(wrapper, out string path, out string json, out int shipCount, out int playerCount, out int paromCount))
+                return;
 
             lock (_ioLock)
+                WriteFile(path, json, shipCount, playerCount, paromCount);
+        }
+
+        private bool TrySerialize(ShipPositionListWrapper wrapper, out string path, out string json,
+            out int shipCount, out int playerCount, out int paromCount)
+        {
+            path = FilePath;
+            shipCount = wrapper?.ships?.Count ?? 0;
+            playerCount = wrapper?.players?.Count ?? 0;
+            paromCount = wrapper?.paroms?.Count ?? 0;
+            try
             {
-                try
-                {
-                    var json = JsonUtility.ToJson(wrapper, prettyPrint: false);
-                    File.WriteAllText(path, json);
-                    LogSaveOnce($"[JsonShipPositionRepository] Saved {wrapper.ships?.Count ?? 0} ships + {wrapper.players?.Count ?? 0} players + {wrapper.paroms?.Count ?? 0} paroms to {path}");
-                }
-                catch (Exception ex)
-                {
-                    Debug.LogError($"[JsonShipPositionRepository] SaveAll failed: {ex.Message}");
-                }
+                json = JsonUtility.ToJson(wrapper, prettyPrint: false);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                json = null;
+                Debug.LogError($"[JsonShipPositionRepository] SaveAll serialize failed: {ex.Message}");
+                return false;
+            }
+        }
+
+        private void WriteFile(string path, string json, int shipCount, int playerCount, int paromCount)
+        {
+            try
+            {
+                File.WriteAllText(path, json);
+                LogSaveOnce($"[JsonShipPositionRepository] Saved {shipCount} ships + {playerCount} players + {paromCount} paroms to {path}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[JsonShipPositionRepository] SaveAll failed: {ex.Message}");
             }
         }
     }

@@ -196,18 +196,83 @@ namespace ProjectC.Audio
                 });
             }
 
-            GameObject admin = GameObject.Find(AdminRootName);
-            if (admin != null)
+            Transform adminTransform = FindAdminTransform(_worldRoot);
+            if (adminTransform != null)
             {
                 sites.Add(new Site
                 {
-                    local = _worldRoot.InverseTransformPoint(admin.transform.position),
+                    local = _worldRoot.InverseTransformPoint(adminTransform.position),
                     role = Role.Admin,
                     salt = StableHash(AdminRootName),
                 });
             }
 
             _sites = sites.ToArray();
+        }
+
+        private static Transform _cachedAdminTransform;
+
+        private static Transform FindAdminTransform(Transform worldRoot)
+        {
+            // T-PERF41: GameObject.Find(AdminRootName) обходил все 150k активных объектов сцены (36.7 мс на f75).
+            // Админ-корень лежит глубоко (PRIMUM_STW_FILL/STREETS/<аллея>/<коллайдер>/...),
+            // поэтому ищем ограниченным обходом: сначала сам STREETS (мелко), затем его поддерево,
+            // и только потом — весь мир с бюджетом, минуя генеративный жилой район.
+            if (_cachedAdminTransform != null) return _cachedAdminTransform;
+            if (worldRoot == null) return null;
+
+            Transform direct = worldRoot.Find(AdminRootName);
+            if (direct != null) return _cachedAdminTransform = direct;
+
+            Transform streets = FindChildBreadthFirst(worldRoot, "STREETS", 4, 800);
+            if (streets != null)
+            {
+                Transform found = FindChildBreadthFirst(streets, AdminRootName, 4, 20000);
+                if (found != null) return _cachedAdminTransform = found;
+            }
+
+            Transform deep = FindChildBreadthFirst(worldRoot, AdminRootName, 8, 120000);
+            return deep != null ? (_cachedAdminTransform = deep) : null;
+        }
+
+        private static Transform FindChildBreadthFirst(Transform root, string name, int maxDepth, int budget)
+        {
+            if (root == null) return null;
+            var level = new System.Collections.Generic.List<Transform>(64) { root };
+            var next = new System.Collections.Generic.List<Transform>(64);
+            for (int depth = 0; depth <= maxDepth && level.Count > 0; depth++)
+            {
+                for (int i = 0; i < level.Count; i++)
+                {
+                    Transform t = level[i];
+                    if (t != null && t.name == name) return t;
+                }
+
+                next.Clear();
+                for (int i = 0; i < level.Count; i++)
+                {
+                    Transform t = level[i];
+                    if (t == null) continue;
+                    int count = t.childCount;
+                    for (int c = 0; c < count; c++)
+                    {
+                        if (--budget <= 0) return null;
+                        Transform child = t.GetChild(c);
+                        if (child == null) continue;
+                        string childName = child.name;
+                        // Генеративный жилой район (105k узлов) и пул ламп не содержат админ-корень.
+                        if (childName.StartsWith("Primum_тороговая", System.StringComparison.Ordinal) ||
+                            childName == "PRIMUM_LIGHTS")
+                            continue;
+                        next.Add(child);
+                    }
+                }
+
+                var swap = level;
+                level = next;
+                next = swap;
+            }
+            return null;
         }
 
         private void AllocateEmitters()

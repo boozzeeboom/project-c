@@ -29,20 +29,35 @@ namespace ProjectC.UI
         private static int _fallbackFrame = -1;
         private static Transform _fallbackCamera;
 
+        private const float MaxActiveDistanceSqr = 75f * 75f;
+        private Transform _transform;
+        private bool _isNear = true;
+
         private void LateUpdate()
         {
             var cameraTransform = ActiveCamera != null ? ActiveCamera : ResolveFallback();
             if (cameraTransform == null)
                 return;
 
+            if (_transform == null) _transform = transform;
+
+            // T-PERF41: не вращать каждый кадр далёкие неймплейты (> 75 м), чтобы 143 билборда
+            // не будили TransformChangeSystem / UpdateAllRenderers по всей карте.
+            if ((((int)EntityId.ToULong(GetEntityId()) + Time.frameCount) & 7) == 0)
+            {
+                _isNear = (_transform.position - cameraTransform.position).sqrMagnitude <= MaxActiveDistanceSqr;
+            }
+            if (!_isNear)
+                return;
+
             if (keepVertical)
             {
                 Quaternion facing = cameraTransform.rotation;
-                if (transform.rotation != facing) transform.rotation = facing;
+                if (_transform.rotation != facing) _transform.rotation = facing;
             }
             else
             {
-                transform.LookAt(cameraTransform);
+                _transform.LookAt(cameraTransform);
             }
         }
 

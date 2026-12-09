@@ -2345,7 +2345,8 @@ namespace ProjectC.PeacefulShip.Stations
         /// Триггеры уже отсечены QueryTriggerInteraction.Ignore. Террейн и non-convex
         /// меши бьются лучом без ограничений (в отличие от Collider.ClosestPoint).
         /// </summary>
-        private static RaycastHit[] _wallHitBuffer = new RaycastHit[16];
+        private const int MaxWallHitBufferSize = 256;
+        private static RaycastHit[] _wallHitBuffer = new RaycastHit[MaxWallHitBufferSize];
         private static readonly Collider[] _startOverlapBuffer = new Collider[16];
 
         float TerrainHalfWidth() {
@@ -2368,7 +2369,7 @@ namespace ProjectC.PeacefulShip.Stations
                 count = halfWidth > 0f
                     ? Physics.CapsuleCastNonAlloc(left, right, wallProbeRadius, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
                     : Physics.RaycastNonAlloc(origin, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
-                if (count < _wallHitBuffer.Length) break;
+                if (count < _wallHitBuffer.Length || _wallHitBuffer.Length >= MaxWallHitBufferSize) break;
                 using (WallHitBufferGrowMarker.Auto())
                     System.Array.Resize(ref _wallHitBuffer, _wallHitBuffer.Length * 2);
             }
@@ -2383,6 +2384,9 @@ namespace ProjectC.PeacefulShip.Stations
         /// <summary>Тот же фильтр стен, но по коллайдеру (для Overlap-проверок).</summary>
         bool IsWallCollider(Collider c) {
             if (c == null) return false;
+            // T-PERF41: у статических стен/домов/рельефа нет Rigidbody, а у каждого корабля он есть.
+            // Быстрый выход без подъёма GetComponentInParent<ShipController>() по сотням домов STW.
+            if (c.attachedRigidbody == null) return true;
             return c.GetComponentInParent<ShipController>() == null;
         }
 

@@ -80,6 +80,8 @@ namespace ProjectC.Ship.Cargo
 
         // Cached
         private Transform _cachedTransform;
+        private ShipRootReference _cachedRootRef;
+        private bool _rootRefSearched;
         private static readonly Color OverflowColor = new Color(1f, 0.15f, 0.15f, 1f);
 
         // ===========================================================
@@ -177,7 +179,12 @@ namespace ProjectC.Ship.Cargo
 
         private void ResolveShipNetId()
         {
-            var rootRef = GetComponentInParent<ShipRootReference>();
+            if (!_rootRefSearched)
+            {
+                _rootRefSearched = true;
+                _cachedRootRef = GetComponentInParent<ShipRootReference>();
+            }
+            var rootRef = _cachedRootRef;
             if (rootRef == null)
             {
                 _hasShipRef = false;

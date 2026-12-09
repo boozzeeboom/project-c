@@ -63,13 +63,18 @@ namespace ProjectC.Core.ShipPosition
         {
             if (!IsServerSafe()) return;
 
-            var allPlayers = FindObjectsByType<NetworkPlayer>();
-            var collected = new List<PlayerPositionSaveData>(allPlayers.Length);
+            // T-PERF41: берем подключённых игроков через ConnectedClientsList вместо
+            // FindObjectsByType<NetworkPlayer>() по 150k объектам сцены каждые 5 с.
+            var nm = NetworkManager.Singleton;
+            var clients = nm != null ? nm.ConnectedClientsList : null;
+            int clientCount = clients != null ? clients.Count : 0;
+            var collected = new List<PlayerPositionSaveData>(Mathf.Max(1, clientCount));
 
-            foreach (var np in allPlayers)
+            for (int i = 0; i < clientCount; i++)
             {
-                if (!np.IsSpawned) continue;
-                if (np.GetComponent<NetworkPlayerSpawner>() != null) continue; // scene-placed ghost
+                var playerObj = clients[i]?.PlayerObject;
+                if (playerObj == null || !playerObj.TryGetComponent(out NetworkPlayer np) || !np.IsSpawned) continue;
+                if (np.TryGetComponent<NetworkPlayerSpawner>(out _)) continue; // scene-placed ghost
 
                 bool inShip = np.IsInShip;
                 string shipId = "";

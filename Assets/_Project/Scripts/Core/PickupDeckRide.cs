@@ -76,6 +76,8 @@ namespace ProjectC.Core
         private Vector3 _worldBasePosition;   // база для бобаинга когда не на палубе
         private Vector3 _lastBob;              // прошлый применённый bob (чтобы база его не впитывала)
         private int _missFrames;
+        private float _nextDiscoveryTime;
+        private const float DiscoveryInterval = 0.2f;
         private bool _warnedMaskEmpty;
 
         /// <summary>Текущий transform палубы или null. Используется PickupItem/NpcLootPickup для выбора
@@ -155,6 +157,7 @@ namespace ProjectC.Core
         private void Awake()
         {
             _worldBasePosition = transform.position;
+            _nextDiscoveryTime = Time.unscaledTime + ((int)EntityId.ToULong(GetEntityId()) & 15) * (DiscoveryInterval / 16f);
         }
 
         private void OnDisable()
@@ -182,6 +185,14 @@ namespace ProjectC.Core
                     _warnedMaskEmpty = true;
                 }
                 return;
+            }
+
+            // T-PERF41: свободным пикапам (не лежащим на палубе) не нужен SphereCast каждый кадр —
+            // проверяем появление палубы на 5 Гц (как T-PERF17 у NpcBrain), а на палубе ведём каждый кадр.
+            if (_platform == null)
+            {
+                if (Time.unscaledTime < _nextDiscoveryTime) return;
+                _nextDiscoveryTime = Time.unscaledTime + DiscoveryInterval;
             }
 
             // Probe вниз (та же логика, что NetworkPlayer.DetectGroundPlatform).

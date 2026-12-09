@@ -150,6 +150,19 @@ namespace ProjectC.AI
         private const float AnimSpeedDeadZone = 0.12f;
         private const float AnimSpeedSmoothing = 12f;   // 1/с: 63% за ~80 мс
         private float _animSpeed;
+        private float _lastSentAnimSpeed = -1f;
+        private bool _lastSentIsAttacking;
+        private bool _groundedSent;
+        private Vector3 _lastProxySentDest = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+
+        private static readonly int s_SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int s_IsAttackingHash = Animator.StringToHash("IsAttacking");
+        private static readonly int s_IsGroundedHash = Animator.StringToHash("IsGrounded");
+        private static readonly int s_AttackHash = Animator.StringToHash("Attack");
+        private static readonly int s_DeathHash = Animator.StringToHash("Death");
+        private static readonly int s_SurrenderHash = Animator.StringToHash("Surrender");
+        private static readonly int s_SkillHash = Animator.StringToHash("Skill");
+        private static readonly int s_SkillSpeedHash = Animator.StringToHash("SkillSpeed");
 
         [Header("Social Brain (T-NPC-S01)")]
         [Tooltip("Включает NpcSocialBrain — patrol, flee, grudge, social triggers. " +
@@ -219,7 +232,9 @@ namespace ProjectC.AI
             if (Coordinates.State.RecordBaseline(binding)) _spawnPoint = transform.position;
             if (_ridePlatform != null) { _rideLastPos = _ridePlatform.position; _rideLastRot = _ridePlatform.rotation; }
             if (_proxyAgent != null) _proxyLastPos = _proxyAgent.transform.position; // Native sandbox point, not world-offset data.
-            _rideMissFrames = 0; _nextTickTime = Time.unscaledTime;
+            // T-PERF41: фазовый разброс тиков, чтобы 132 NPC не тикали залпом в один кадр (f117: 6.56 мс).
+            float period = 1f / Mathf.Max(1, tickRate);
+            _rideMissFrames = 0; _nextTickTime = Time.unscaledTime + (((int)EntityId.ToULong(GetEntityId()) & 31) * (period / 32f));
             // No SetDestination/Warp, state/aggro reset, surrender, parent change or native re-enable here.
         }
 
@@ -698,6 +713,8 @@ namespace ProjectC.AI
                 _agent.stoppingDistance = attackRange * _stoppingDistanceRatio;
                 _agent.autoBraking = true;
             }
+            float initPeriod = 1f / Mathf.Max(1, tickRate);
+            _nextTickTime = Time.unscaledTime + (((int)EntityId.ToULong(GetEntityId()) & 31) * (initPeriod / 32f));
             EnterIdle();
         }
 
@@ -1133,7 +1150,12 @@ namespace ProjectC.AI
                     : _deckNav.WorldToDeckLocal(_aggroTarget.GetPosition());
                 _proxyAgent.isStopped = false;
                 _proxyAgent.speed = (_agent != null ? _agent.speed : 3.5f) * DeckNavUnitsPerMeter();
-                _proxyAgent.SetDestination(_deckNav.DeckLocalToNav(tgtLocal));
+                Vector3 navDest = _deckNav.DeckLocalToNav(tgtLocal);
+                if (!_proxyAgent.hasPath || (navDest - _lastProxySentDest).sqrMagnitude > 0.0025f)
+                {
+                    _lastProxySentDest = navDest;
+                    _proxyAgent.SetDestination(navDest);
+                }
             }
             else if (_hasDeckActivityTarget)
             {
@@ -1147,7 +1169,12 @@ namespace ProjectC.AI
                 float unitsPerMeter = DeckNavUnitsPerMeter();
                 _proxyAgent.speed = worldSpeed * unitsPerMeter;
                 _proxyAgent.stoppingDistance = 0.05f * unitsPerMeter;
-                _proxyAgent.SetDestination(_deckNav.DeckLocalToNav(tgtLocal));
+                Vector3 navDest = _deckNav.DeckLocalToNav(tgtLocal);
+                if (!_proxyAgent.hasPath || (navDest - _lastProxySentDest).sqrMagnitude > 0.0025f)
+                {
+                    _lastProxySentDest = navDest;
+                    _proxyAgent.SetDestination(navDest);
+                }
             }
             else
             {
@@ -1256,7 +1283,12 @@ namespace ProjectC.AI
                         _aggroTarget = null;
                 }
 
-                if (_aggroTarget == null)
+                // T-PERF41: мирные (Passive без _isAggrod) и нейтральные NPC не ищут врагов по proximity
+                // (раньше каждый из ~100 мирных NPC 10 раз в секунду крутил FindNearestHostileTarget
+                // с O(N) обходом AllBrains и GetComponent<NpcTarget>(), а затем игнорировал результат в HandleIdle).
+                bool canSearchProximityAggro = _behaviorType == BehaviorType.Aggressive ||
+                                               (_behaviorType == BehaviorType.Passive && _isAggrod);
+                if (_aggroTarget == null && canSearchProximityAggro)
                     _aggroTarget = FindNearestHostileTarget(aggroRange);
             }
 
@@ -1397,7 +1429,7 @@ namespace ProjectC.AI
             ulong defaultSourceId = 0; // NpcDefaultDamageSource
             CombatServer.Instance.ResolveAttack(attackerId, targetId, defaultSourceId);
             _lastAttackTime = Time.unscaledTime;
-            if (_animator != null) _animator.SetTrigger("Attack");
+            if (_animator != null) _animator.SetTrigger(s_AttackHash);
         }
 
         /// <summary>
@@ -1650,16 +1682,18 @@ namespace ProjectC.AI
                 if (overrideController != null)
                 {
                     overrideController["Skill"] = clip;
-                    _animator.SetFloat("SkillSpeed", speed);
-                    _animator.SetTrigger("Skill");
-                    _animator.SetBool("IsAttacking", true);
+                    _animator.SetFloat(s_SkillSpeedHash, speed);
+                    _animator.SetTrigger(s_SkillHash);
+                    _animator.SetBool(s_IsAttackingHash, true);
+                    _lastSentIsAttacking = true;
                     return;
                 }
             }
 
             // Fallback
-            _animator.SetTrigger("Attack");
-            _animator.SetBool("IsAttacking", true);
+            _animator.SetTrigger(s_AttackHash);
+            _animator.SetBool(s_IsAttackingHash, true);
+            _lastSentIsAttacking = true;
         }
 
         // === Dead ===
@@ -1668,7 +1702,7 @@ namespace ProjectC.AI
         {
             _state = BrainState.Dead;
             if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = true;
-            if (_animator != null) _animator.SetTrigger("Death");
+            if (_animator != null) _animator.SetTrigger(s_DeathHash);
 
             // T-NPC-S00 fix: уведомить группу о смерти (OnMemberKilled → DeathScream + leader re-election).
             _socialBrain?.DispatchVocalCue(NpcVocalCue.DeathScream);
@@ -1688,7 +1722,7 @@ namespace ProjectC.AI
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
-            if (_animator != null) _animator.SetTrigger("Surrender");
+            if (_animator != null) _animator.SetTrigger(s_SurrenderHash);
         }
 
         private void HandleSurrendered()
@@ -1759,15 +1793,19 @@ namespace ProjectC.AI
             // 2. Ищем NPC враждебных фракций (T-NPC-S19).
             if (_socialBrain != null && _socialBrain.faction != null)
             {
-                foreach (var npc in NpcSocialBrain.AllBrains)
-
+                var allBrains = NpcSocialBrain.AllBrains;
+                for (int i = 0; i < allBrains.Count; i++)
                 {
+                    var npc = allBrains[i];
                     if (npc == null || npc == _socialBrain || npc.IsDead || npc._brain == null || npc.faction == null) continue;
                     if (!_socialBrain.faction.IsHostileTowards(npc.faction)) continue;
-                    var nt = npc.GetComponent<NpcTarget>();
-                    if (nt == null || !nt.IsAlive()) continue;
+                    // T-PERF41: сначала дешёвая проверка квадрата дистанции, затем закэшированный _target мозга.
                     float d = (npc.transform.position - myPos).sqrMagnitude;
-                    if (d <= bestDistSq) { bestDistSq = d; best = nt; }
+                    if (d > bestDistSq) continue;
+                    var nt = npc._brain._target != null ? npc._brain._target : npc.GetComponent<NpcTarget>();
+                    if (nt == null || !nt.IsAlive()) continue;
+                    bestDistSq = d;
+                    best = nt;
                 }
             }
 
@@ -1807,9 +1845,23 @@ namespace ProjectC.AI
             // 28.11: rootMax=0 мм, rotMax=0), но поза «тряслась» (кость 3.9–5.6 мм/кадр).
             if (speed < AnimSpeedDeadZone) speed = 0f;
             _animSpeed = Mathf.Lerp(_animSpeed, speed, 1f - Mathf.Exp(-AnimSpeedSmoothing * Time.deltaTime));
-            _animator.SetFloat("Speed", _animSpeed);
-            _animator.SetBool("IsAttacking", _state == BrainState.Attack);
-            _animator.SetBool("IsGrounded", true);
+            if (_animSpeed < 0.001f) _animSpeed = 0f;
+            if (Mathf.Abs(_animSpeed - _lastSentAnimSpeed) > 0.001f)
+            {
+                _lastSentAnimSpeed = _animSpeed;
+                _animator.SetFloat(s_SpeedHash, _animSpeed);
+            }
+            bool isAttacking = _state == BrainState.Attack;
+            if (isAttacking != _lastSentIsAttacking)
+            {
+                _lastSentIsAttacking = isAttacking;
+                _animator.SetBool(s_IsAttackingHash, isAttacking);
+            }
+            if (!_groundedSent)
+            {
+                _groundedSent = true;
+                _animator.SetBool(s_IsGroundedHash, true);
+            }
         }
     }
 }

@@ -62,6 +62,7 @@ namespace ProjectC.Core.ShipPosition
         // PERF: кэш ShipController'ов вместо FindObjectsByType каждый save-тик.
         private readonly List<ShipController> _cachedShips = new List<ShipController>();
         private int _cachedShipsFrame;
+        private int _cachedShipsSceneCount = -1;
         private const int SHIP_CACHE_TTL_FRAMES = 300; // 5s при 60fps — совпадает с saveIntervalSec
         private bool _shipCacheDirty = true;
 
@@ -72,6 +73,9 @@ namespace ProjectC.Core.ShipPosition
         private int _cachedParomsFrame;
         private bool _paromCacheDirty = true;
         private readonly Dictionary<ulong, string> _sceneNameByHandle = new Dictionary<ulong, string>();
+        private readonly List<ShipPositionSaveData> _reusableShipData = new List<ShipPositionSaveData>(32);
+        private readonly List<ParomRouteSaveData> _reusableParomData = new List<ParomRouteSaveData>(8);
+        private readonly ShipPositionListWrapper _reusableWrapper = new ShipPositionListWrapper();
 
         // === Lifecycle ===
 
@@ -119,13 +123,21 @@ namespace ProjectC.Core.ShipPosition
         /// </summary>
         private List<ParomRoute> GetCachedParoms()
         {
-            if (!_paromCacheDirty && _cachedParomsFrame > 0 && Time.frameCount - _cachedParomsFrame < SHIP_CACHE_TTL_FRAMES)
-                return _cachedParoms;
-
+            // T-PERF41: используем статический реестр ParomRoute.Active вместо FindObjectsByType<ParomRoute>()
+            // по 150k объектам сцены на каждом тике сохранения (f438: 29.47 мс).
             _cachedParoms.Clear();
-            var all = FindObjectsByType<ParomRoute>();
-            for (int i = 0; i < all.Length; i++)
-                if (all[i] != null) _cachedParoms.Add(all[i]);
+            var active = ParomRoute.Active;
+            if (active != null && active.Count > 0)
+            {
+                for (int i = 0; i < active.Count; i++)
+                    if (active[i] != null) _cachedParoms.Add(active[i]);
+            }
+            else if (_paromCacheDirty || _cachedParomsFrame == 0)
+            {
+                var all = FindObjectsByType<ParomRoute>(FindObjectsSortMode.None);
+                for (int i = 0; i < all.Length; i++)
+                    if (all[i] != null) _cachedParoms.Add(all[i]);
+            }
             _cachedParomsFrame = Time.frameCount;
             _paromCacheDirty = false;
             return _cachedParoms;
@@ -153,15 +165,27 @@ namespace ProjectC.Core.ShipPosition
         /// </summary>
         private List<ShipController> GetCachedShips()
         {
-            if (!_shipCacheDirty && _cachedShipsFrame > 0 && Time.frameCount - _cachedShipsFrame < SHIP_CACHE_TTL_FRAMES)
+            int sceneCount = SceneManager.sceneCount;
+            // T-PERF41: SHIP_CACHE_TTL_FRAMES=300 истекал ровно к каждому saveIntervalSec=5f,
+            // заставляя каждое сохранение сканировать всю сцену FindObjectsByType<ShipController>().
+            // Сброс кэша идёт через InvalidateShipCache() или при смене набора сцен.
+            if (!_shipCacheDirty && _cachedShipsFrame > 0 && _cachedShipsSceneCount == sceneCount && _cachedShips.Count > 0)
+            {
+                for (int i = _cachedShips.Count - 1; i >= 0; i--)
+                {
+                    var s = _cachedShips[i];
+                    if (s == null || !s.IsSpawned) _cachedShips.RemoveAt(i);
+                }
                 return _cachedShips;
+            }
 
             _cachedShips.Clear();
-            var allShips = FindObjectsByType<ShipController>();
+            var allShips = FindObjectsByType<ShipController>(FindObjectsSortMode.None);
             foreach (var ship in allShips)
                 if (ship != null && ship.IsSpawned)
                     _cachedShips.Add(ship);
             _cachedShipsFrame = Time.frameCount;
+            _cachedShipsSceneCount = sceneCount;
             _shipCacheDirty = false;
             return _cachedShips;
         }
@@ -638,27 +662,31 @@ namespace ProjectC.Core.ShipPosition
         }
     
 
-        private void SaveCurrentState()
+        private void SaveCurrentState(bool blocking = false)
         {
             var allShips = GetCachedShips();
-            var allData = new List<ShipPositionSaveData>(allShips.Count);
+            var allData = _reusableShipData;
+            allData.Clear();
 
             foreach (var ship in allShips)
             {
                 if (!ship.IsSpawned) continue;
+                Transform tr = ship.transform;
+                Vector3 pos = tr.position;
+                Quaternion rot = tr.rotation;
 
                 var data = new ShipPositionSaveData
                 {
                     shipId = ship.ShipPersistentId,
                     sceneName = SceneNameCached(ship.gameObject.scene),
                     isNpc = false,
-                    px = ship.transform.position.x,
-                    py = ship.transform.position.y,
-                    pz = ship.transform.position.z,
-                    rx = ship.transform.rotation.x,
-                    ry = ship.transform.rotation.y,
-                    rz = ship.transform.rotation.z,
-                    rw = ship.transform.rotation.w,
+                    px = pos.x,
+                    py = pos.y,
+                    pz = pos.z,
+                    rx = rot.x,
+                    ry = rot.y,
+                    rz = rot.z,
+                    rw = rot.w,
                     isDocked = ship.IsDocked,
                     isEngineRunning = ship.IsEngineRunning,
                     savedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
@@ -703,7 +731,8 @@ namespace ProjectC.Core.ShipPosition
             }
 
             // T-PAROM-20: снапшот веток тем же тиком (s/dir/station/dwelling).
-            var paromData = new List<ParomRouteSaveData>();
+            var paromData = _reusableParomData;
+            paromData.Clear();
             var routes = GetCachedParoms();
             foreach (var route in routes)
             {
@@ -722,13 +751,19 @@ namespace ProjectC.Core.ShipPosition
                 });
             }
 
-            var wrapper = new ShipPositionListWrapper { ships = allData, players = playerData, paroms = paromData };
+            var wrapper = _reusableWrapper;
+            wrapper.ships = allData;
+            wrapper.players = playerData;
+            wrapper.paroms = paromData;
             // T-FO-PERSIST01: зафиксировать фрейм сейва (суммарный сдвиг мира).
             // Свежий старт вычтет его обратно (ApplyRebaseCorrection).
             var rebaseOffset = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
             wrapper.rbx = rebaseOffset.x; wrapper.rby = rebaseOffset.y; wrapper.rbz = rebaseOffset.z;
             wrapper.rbFrame = GlobalMotionControlledRebaseSlice.CumulativeRebaseFrame;
-            _repo.SaveAll(wrapper);
+            // T-PERF41: периодический сейв пишет файл в фоне; сейв перед выходом обязан
+            // дождаться записи, иначе последний снапшот теряется вместе с процессом.
+            if (blocking) _repo.SaveAllBlocking(wrapper);
+            else _repo.SaveAll(wrapper);
 
             // T-PERF06/7: строка на каждый тик сейва дублировала отчёт репозитория и стоила
             // ещё один Debug.Log раз в 5 с (в редакторе — стек + консоль). Сводка теперь одна:
@@ -750,7 +785,7 @@ namespace ProjectC.Core.ShipPosition
                 return false;
             }
 
-            SaveCurrentState();
+            SaveCurrentState(blocking: true);
             _nextSaveTime = Time.time + saveIntervalSec;
             Debug.Log("[ShipPositionServer] SaveNow: current server state persisted before shutdown");
             return true;

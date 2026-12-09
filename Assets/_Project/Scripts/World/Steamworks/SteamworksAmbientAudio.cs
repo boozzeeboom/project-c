@@ -39,9 +39,15 @@ namespace ProjectC.World.Steamworks
         private static float _globalVolume = 1f;
 
         private float _masterVolume = 1f;
+        private Transform _transform;
+        private float _nearRadiusSqr;
+        private float _farRadiusSqr;
 
         /// <summary>Петля сейчас играет (дом в радиусе слышимости).</summary>
         internal bool IsAudible { get; private set; }
+        internal int DirectorLiveIndex { get; set; } = -1;
+        internal int DirectorAudibleIndex { get; set; } = -1;
+        internal Transform CachedTransform => _transform != null ? _transform : (_transform = transform);
 
         /// <summary>Радиус включения: чуть дальше слышимого хвоста петли.</summary>
         private float NearRadius => Mathf.Max(2f, _maxDistance) + 8f;
@@ -58,10 +64,12 @@ namespace ProjectC.World.Steamworks
             get => _globalVolume;
             set
             {
-                _globalVolume = Mathf.Clamp01(value);
+                float clamped = Mathf.Clamp01(value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
                 foreach (var audio in Live)
                 {
-                    if (audio != null) audio.ApplyVolume();
+                    if (audio != null && audio.IsAudible) audio.ApplyVolume();
                 }
             }
         }
@@ -93,10 +101,20 @@ namespace ProjectC.World.Steamworks
 
         private void Awake()
         {
+            _transform = transform;
+            CacheRadii();
             _loopSource = CreateSource("Loop", _loop, true, _loopVolume);
             _accentSource = CreateSource("Accents", null, false, _accentVolume);
             SetAudible(false);
             ApplyVolume();
+        }
+
+        private void CacheRadii()
+        {
+            float near = NearRadius;
+            float far = FarRadius;
+            _nearRadiusSqr = near * near;
+            _farRadiusSqr = far * far;
         }
 
         private void Start()
@@ -110,6 +128,14 @@ namespace ProjectC.World.Steamworks
         {
             bool want = IsAudible ? distance <= FarRadius : distance <= NearRadius;
             if (want != IsAudible) SetAudible(want);
+        }
+
+        internal bool UpdateAudibilitySqr(float distanceSqr)
+        {
+            if (_nearRadiusSqr <= 0f) CacheRadii();
+            bool want = IsAudible ? distanceSqr <= _farRadiusSqr : distanceSqr <= _nearRadiusSqr;
+            if (want != IsAudible) SetAudible(want);
+            return IsAudible;
         }
 
         /// <summary>Вызов директора: редкие акценты, только пока дом слышно.</summary>
@@ -190,6 +216,7 @@ namespace ProjectC.World.Steamworks
             _maxDistance = Mathf.Max(_minDistance + 1f, maxDistance);
             _loopVolume = Mathf.Clamp01(loopVolume);
             _accentVolume = Mathf.Clamp01(accentVolume);
+            CacheRadii();
         }
     }
 }

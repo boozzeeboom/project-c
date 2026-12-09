@@ -169,10 +169,13 @@ namespace ProjectC.Audio
         private static readonly ProfilerMarker ScanStageMarker = new("Audio.Mixer.RouteStage");
 
         private float _nextScan;
-        private readonly Dictionary<Transform, AudioChannel> _owners = new();
-        private readonly List<Transform> _path = new();
+        private readonly Dictionary<Transform, AudioChannel> _owners = new(512);
+        private readonly HashSet<ulong> _routedSources = new(512);
+        private readonly List<Transform> _path = new(16);
         private AudioSource[] _remainingSources;
         private int _remainingIndex;
+        private int _lastSceneCount = -1;
+        private bool _initialFullScanDone;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
@@ -190,25 +193,41 @@ namespace ProjectC.Audio
                 if (Time.unscaledTime < _nextScan) return;
                 _nextScan = Time.unscaledTime + ScanInterval;
                 if (!AudioMixRouting.Ready) return;
+                int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCount;
+                if (sceneCount != _lastSceneCount)
+                {
+                    _lastSceneCount = sceneCount;
+                    _initialFullScanDone = false;
+                    _owners.Clear();
+                    _routedSources.Clear();
+                }
                 using (ScanStageMarker.Auto())
-                    _remainingSources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include);
+                {
+                    // T-PERF41: первый проход на новом наборе сцен охватывает и неактивные источники,
+                    // последующие — только активные (Exclude), без пересборки 4 500 источников каждые 2.5 с (836 КБ GC).
+                    var inactiveMode = _initialFullScanDone ? FindObjectsInactive.Exclude : FindObjectsInactive.Include;
+                    _remainingSources = Object.FindObjectsByType<AudioSource>(inactiveMode, FindObjectsSortMode.None);
+                    _initialFullScanDone = true;
+                }
                 _remainingIndex = 0;
                 return;
             }
 
             using var marker = ScanStageMarker.Auto();
-            int end = Mathf.Min(_remainingIndex + 32, _remainingSources.Length);
+            int end = Mathf.Min(_remainingIndex + 64, _remainingSources.Length);
             for (; _remainingIndex < end; _remainingIndex++)
             {
                 AudioSource source = _remainingSources[_remainingIndex];
                 if (source == null) continue;
+                ulong id = EntityId.ToULong(source.GetEntityId());
+                if (source.outputAudioMixerGroup != null && _routedSources.Contains(id)) continue;
                 AudioChannel channel = OwnerChannel(source.transform);
                 if (channel != AudioChannel.Master) AudioMixRouting.Apply(source, channel);
                 else if (source.outputAudioMixerGroup == null) AudioMixRouting.Apply(source, AudioChannel.Sfx);
+                _routedSources.Add(id);
             }
             if (end != _remainingSources.Length) return;
             _remainingSources = null;
-            _owners.Clear();
         }
 
         private AudioChannel OwnerChannel(Transform leaf)

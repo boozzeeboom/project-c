@@ -46,6 +46,8 @@ namespace ProjectC.World
         // по уже открытым. Кэш маркеров живёт 5 с, состав открытых — в HashSet.
         private readonly HashSet<string> _discoveredIds = new HashSet<string>();
         private HouseMarker[] _markerCache;
+        private Vector3[] _markerPositions;
+        private int _markerSceneCount = -1;
         private int _markerCacheFrame = -1;
         private const int MarkerCacheTtlFrames = 600;
         private bool _loaded;
@@ -53,6 +55,7 @@ namespace ProjectC.World
         private bool _dirty;
         private float _lastSaveTime;
         private float _lastCheckTime;
+        private NetworkPlayer _cachedLocalPlayer;
         private const float CheckInterval = 0.5f;
 
         public IReadOnlyList<HouseDiscoveryEntry> Discovered => _discovered;
@@ -62,14 +65,27 @@ namespace ProjectC.World
         /// Маркеры домов с кэшем: полный поиск на каждый CheckDiscovery — 2.9 КБ/вызов.
         /// T-PERF40: без сортировки (FindObjectsSortMode.None); дубли houseId сохраняются,
         /// иначе подход к дому с повторяющимся id перестал бы открывать его.
+        /// T-PERF41: кэшируем мировые позиции в плоский массив Vector3[] (со сдвигом в ApplyRebaseTranslation)
+        /// и пересобираем только при смене набора сцен, без чтения m.MapPosition у 2 431 домов каждые 0.5 с.
         /// </summary>
         private HouseMarker[] GetMarkers()
         {
-            if (_markerCache != null && _markerCacheFrame > 0 &&
-                Time.frameCount - _markerCacheFrame < MarkerCacheTtlFrames)
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCount;
+            if (_markerCache != null && _markerPositions != null &&
+                _markerSceneCount == sceneCount &&
+                (_markerCache.Length == 0 || _markerCache[0] != null))
+            {
                 return _markerCache;
+            }
 
             _markerCache = FindObjectsByType<HouseMarker>(FindObjectsSortMode.None);
+            _markerPositions = new Vector3[_markerCache.Length];
+            for (int i = 0; i < _markerCache.Length; i++)
+            {
+                var m = _markerCache[i];
+                _markerPositions[i] = m != null ? m.MapPosition : new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            }
+            _markerSceneCount = sceneCount;
             _markerCacheFrame = Time.frameCount;
             return _markerCache;
         }
@@ -157,16 +173,21 @@ namespace ProjectC.World
             var nm = NetworkManager.Singleton;
             if (nm == null || !nm.IsListening) return;
 
-            NetworkPlayer localPlayer = null;
-            var players = nm.SpawnManager?.PlayerObjects;
-            if (players != null)
+            NetworkPlayer localPlayer = _cachedLocalPlayer;
+            if (localPlayer == null || !localPlayer.IsSpawned || !localPlayer.IsOwner)
             {
-                foreach (var no in players)
+                localPlayer = null;
+                var players = nm.SpawnManager?.PlayerObjects;
+                if (players != null)
                 {
-                    if (no == null) continue;
-                    var np = no.GetComponent<NetworkPlayer>();
-                    if (np != null && np.IsOwner) { localPlayer = np; break; }
+                    for (int i = 0; i < players.Count; i++)
+                    {
+                        var no = players[i];
+                        if (no == null) continue;
+                        if (no.TryGetComponent(out NetworkPlayer np) && np.IsOwner) { localPlayer = np; break; }
+                    }
                 }
+                _cachedLocalPlayer = localPlayer;
             }
             if (localPlayer == null) return;
 
@@ -178,20 +199,28 @@ namespace ProjectC.World
             
 
             float radiusSqr = _discoveryRadius * _discoveryRadius;
-            foreach (var m in markers)
+            var positions = _markerPositions;
+            if (positions == null) return;
+            int count = markers.Length;
+            for (int i = 0; i < count; i++)
             {
-                if (m == null) continue;
-                if (_discoveredIds.Contains(m.houseId)) continue;
-
-                if ((pos - m.MapPosition).sqrMagnitude <= radiusSqr)
+                Vector3 mp = positions[i];
+                float dx = pos.x - mp.x;
+                float dy = pos.y - mp.y;
+                float dz = pos.z - mp.z;
+                if (dx * dx + dy * dy + dz * dz <= radiusSqr)
                 {
+                    var m = markers[i];
+                    if (m == null) continue;
+                    if (_discoveredIds.Contains(m.houseId)) continue;
+
                     var entry = new HouseDiscoveryEntry
                     {
                         houseId = m.houseId,
                         number = m.number,
                         chunkId = m.chunkId,
                         city = m.city,
-                        worldPos = m.MapPosition,
+                        worldPos = mp,
                         utcSeconds = ChartTrackRecorder.NowUtcSeconds(),
                     };
                     _discovered.Add(entry);
@@ -228,6 +257,11 @@ namespace ProjectC.World
 
         public int ApplyRebaseTranslation(Vector3 translation)
         {
+            if (_markerPositions != null)
+            {
+                for (int i = 0; i < _markerPositions.Length; i++)
+                    _markerPositions[i] += translation;
+            }
             for (int i = 0; i < _discovered.Count; i++)
             {
                 var e = _discovered[i];

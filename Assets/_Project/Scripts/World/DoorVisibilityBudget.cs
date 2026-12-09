@@ -51,6 +51,7 @@ namespace ProjectC.World
         private class DoorGroup
         {
             public Transform root;
+            public Vector3 position;
             public readonly List<Renderer> renderers = new List<Renderer>();
             public readonly List<ShadowCastingMode> baseModes = new List<ShadowCastingMode>();
             public bool shadowsOn = true;
@@ -72,6 +73,9 @@ namespace ProjectC.World
         private bool _cameraSnapshotValid;
         private float _cameraTravelSinceSweep;
         private int _ticksSinceFullSweep;
+        private Transform _worldAnchor;
+        private Vector3 _worldAnchorPos;
+        private bool _worldAnchorValid;
 
         private int _doorMask;
         private float _cameraTimer;
@@ -83,6 +87,9 @@ namespace ProjectC.World
         private void Awake()
         {
             _doorMask = 1 << DoorLayer;
+            // T-PERF41: сдвиг фазы на пол-интервала относительно CityShadowBudget,
+            // чтобы оба бюджета теней никогда не стреляли в один и тот же кадр.
+            _shadowTimer = shadowUpdateInterval * 0.5f;
         }
 
         private void OnEnable()
@@ -161,6 +168,8 @@ namespace ProjectC.World
             _needRebuild = false;
             _rebuildTimer = 0f;
             _groups.Clear();
+            _worldAnchor = null;
+            _worldAnchorValid = false;
 
             var renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
             var map = new Dictionary<Transform, DoorGroup>();
@@ -176,7 +185,14 @@ namespace ProjectC.World
                 DoorGroup group;
                 if (!map.TryGetValue(root, out group))
                 {
-                    group = new DoorGroup { root = root, shadowsOn = true };
+                    Vector3 pos = root.position;
+                    if (!_worldAnchorValid)
+                    {
+                        _worldAnchor = root;
+                        _worldAnchorPos = pos;
+                        _worldAnchorValid = true;
+                    }
+                    group = new DoorGroup { root = root, position = pos, shadowsOn = true };
                     map[root] = group;
                     _groups.Add(group);
                 }
@@ -296,6 +312,21 @@ namespace ProjectC.World
 
         private void UpdateShadows()
         {
+            // T-PERF41: сдвиг кэша позиций дверей при Floating Origin rebase по дельте якоря.
+            if (_worldAnchorValid && _worldAnchor != null)
+            {
+                Vector3 curAnchor = _worldAnchor.position;
+                Vector3 worldDelta = curAnchor - _worldAnchorPos;
+                if (worldDelta.sqrMagnitude > 0.01f)
+                {
+                    for (int i = 0; i < _groups.Count; i++)
+                        _groups[i].position += worldDelta;
+                    for (int c = 0; c < _lastCameraPositions.Count; c++)
+                        _lastCameraPositions[c] += worldDelta;
+                    _worldAnchorPos = curAnchor;
+                }
+            }
+
             _cameraPositions.Clear();
             for (int c = 0; c < _cameras.Count; c++)
             {
@@ -304,29 +335,15 @@ namespace ProjectC.World
             }
             if (_cameraPositions.Count == 0) return;
 
-            // T-PERF24: сколько камеры прошли с последнего полного перемера. Вердикт группы может
-            // перевернуться только если дистанция перешла свой порог; поэтому дальние и
-            // давно выключенные группы не перемеряются каждый тик.
-            _ticksSinceFullSweep++;
-            bool fullSweep = _ticksSinceFullSweep >= FullSweepTicks || !_cameraSnapshotValid ||
-                             _lastCameraPositions.Count != _cameraPositions.Count;
-            float moved;
-            if (fullSweep)
+            bool resetSnapshot = !_cameraSnapshotValid || _lastCameraPositions.Count != _cameraPositions.Count;
+            float frameDelta = 0f;
+            if (!resetSnapshot)
             {
-                _ticksSinceFullSweep = 0;
-                _cameraTravelSinceSweep = 0f;
-                moved = float.PositiveInfinity;
-            }
-            else
-            {
-                float maxDelta = 0f;
                 for (int c = 0; c < _cameraPositions.Count; c++)
                 {
                     float delta = (_cameraPositions[c] - _lastCameraPositions[c]).magnitude;
-                    if (delta > maxDelta) maxDelta = delta;
+                    if (delta > frameDelta) frameDelta = delta;
                 }
-                _cameraTravelSinceSweep += maxDelta;
-                moved = _cameraTravelSinceSweep;
             }
 
             float shadowOnDistanceSqr = shadowOnDistance * shadowOnDistance;
@@ -334,22 +351,19 @@ namespace ProjectC.World
             for (int g = _groups.Count - 1; g >= 0; g--)
             {
                 DoorGroup group = _groups[g];
-                if (group.root == null || group.renderers.Count == 0)
-                {
-                    _groups.RemoveAt(g);
-                    _needRebuild = true;
-                    continue;
-                }
-
                 // Δ-граница: тени снимаются только при дистанции ≤ off, включаются только при < on.
-                if (!float.IsPositiveInfinity(moved) && group.measured &&
-                    group.nearestDistance - moved > (group.shadowsOn ? shadowOffDistance : shadowOnDistance))
-                    continue;
+                if (!resetSnapshot && group.measured)
+                {
+                    float updatedMinDist = group.nearestDistance - frameDelta;
+                    group.nearestDistance = updatedMinDist;
+                    if (updatedMinDist > (group.shadowsOn ? shadowOffDistance : shadowOnDistance))
+                        continue;
+                }
 
                 // Union по камерам: Renderer.enabled/shadowCastingMode глобальны, поэтому
                 // тени нужны, пока дверь близка хотя бы к одной геймплейной камере.
                 float nearestSqr = float.MaxValue;
-                Vector3 doorPos = group.root.position;
+                Vector3 doorPos = group.position;
                 for (int c = 0; c < _cameraPositions.Count; c++)
                 {
                     float d = (doorPos - _cameraPositions[c]).sqrMagnitude;
@@ -362,6 +376,13 @@ namespace ProjectC.World
                 group.measured = true;
                 group.nearestDistance = Mathf.Sqrt(nearestSqr);
                 if (want == group.shadowsOn) continue;
+
+                if (group.root == null || group.renderers.Count == 0)
+                {
+                    _groups.RemoveAt(g);
+                    _needRebuild = true;
+                    continue;
+                }
 
                 group.shadowsOn = want;
                 for (int r = 0; r < group.renderers.Count; r++)

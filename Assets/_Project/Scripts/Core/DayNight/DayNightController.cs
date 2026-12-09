@@ -376,6 +376,8 @@ namespace ProjectC.Core
         void Update()
         {
             using var _ = ProjectCPerfCounters.DayNightUpdate.Auto();
+            bool wantGui = showDebugOverlay && profile != null && profile.showDebugInfo;
+            if (useGUILayout != wantGui) useGUILayout = wantGui;
             // Poll as backup (in case event didn't fire)
             if (ServerWeatherController.Instance != null)
             {

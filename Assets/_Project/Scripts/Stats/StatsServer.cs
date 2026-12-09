@@ -709,25 +709,8 @@ namespace ProjectC.Stats
                 maxHp                     = maxHp,
             };
 
-            // T-P06: ReceiveStatsSnapshotTargetRpc добавлен в NetworkPlayer (owner→server).
-            // Сигнатура: ReceiveStatsSnapshotTargetRpc(StatsSnapshotDto snapshot, RpcParams rpcParams).
-            // При reflection-вызове NGO RPC нужно передать ОБА параметра (default RpcParams через Activator.CreateInstance).
-            // Вызываем через reflection — работает в обоих направлениях:
-            //   T-P05 (RPC не существовал) → fall-back на Debug.Log
-            //   T-P06+ → reflection находит метод и вызывает его с (snap, default RpcParams)
-            var mi = typeof(NetworkPlayer).GetMethod("ReceiveStatsSnapshotTargetRpc");
-            if (mi != null)
-            {
-                // default RpcParams — это struct, Activator.CreateInstance работает для value-types
-                var defaultRpcParams = System.Activator.CreateInstance(typeof(RpcParams));
-                mi.Invoke(netPlayer, new object[] { snap, defaultRpcParams });
-            }
-            else if (_debugConfig != null && _debugConfig.DebugLogging)
-            {
-                Debug.Log($"[StatsServer] snapshot built for client {clientId} but RPC not found: " +
-                          $"STR={snap.strength:F1}/T{snap.strengthTier} DEX={snap.dexterity:F1}/T{snap.dexterityTier} " +
-                          $"INT={snap.intelligence:F1}/T{snap.intelligenceTier}");
-            }
+            // T-PERF41: прямой вызов RPC без рефлексии, Activator.CreateInstance и боксинга object[].
+            netPlayer.ReceiveStatsSnapshotTargetRpc(snap);
         }
 
         // === FixedUpdate distance tracker (walk XP, per 1m) ===
@@ -770,8 +753,7 @@ namespace ProjectC.Stats
                 var clientId = connectedIds[i];
                 var player = NetworkManager.Singleton.ConnectedClients[clientId]?.PlayerObject;
                 if (player == null) continue;
-                var netPlayer = player.GetComponent<NetworkPlayer>();
-                if (netPlayer == null) continue;
+                if (!player.TryGetComponent(out NetworkPlayer netPlayer)) continue;
 
                 // Skip if в корабле (pilot distance обрабатывается через ShipPilotTickEvent)
                 if (netPlayer.IsInShip)
@@ -915,7 +897,8 @@ namespace ProjectC.Stats
                 float earnedUnits = (buffer - overshoot) / threshold;
                 float xp = (_expConfig != null ? _expConfig.GetBaseXp(XpSource.Walk) : 1f) * earnedUnits;
                 var stat = _sourceMapConfig != null ? _sourceMapConfig.GetStatFor(XpSource.Walk) : StatType.Dexterity;
-                ApplyXp(clientId, stat, xp, $"Walk +{buffer:F2}m");
+                string reason = (_debugConfig != null && _debugConfig.DebugLogging) ? $"Walk +{buffer:F2}m" : null;
+                ApplyXp(clientId, stat, xp, reason);
                 _walkDistanceBuffer[clientId] = overshoot;
             }
             else

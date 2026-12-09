@@ -46,12 +46,26 @@ namespace ProjectC.Trade.Network
         /// <summary>MarketConfig, привязанный к этой зоне. Определяет locationId и набор товаров.</summary>
         public MarketConfig Config => _marketConfig;
 
+        private MarketConfig _cachedLocationConfig;
+        private string _cachedLocationId = "";
+
         /// <summary>
         /// LocationId — derived из MarketConfig (нормализованный).
         /// Если MarketConfig не назначен — empty string (зона невалидна).
         /// </summary>
-        public string LocationId =>
-            _marketConfig != null ? MarketConfigCollector.NormalizeLocationId(_marketConfig.locationId) : "";
+        public string LocationId
+        {
+            get
+            {
+                if (_marketConfig == null) return "";
+                if (!ReferenceEquals(_cachedLocationConfig, _marketConfig))
+                {
+                    _cachedLocationConfig = _marketConfig;
+                    _cachedLocationId = MarketConfigCollector.NormalizeLocationId(_marketConfig.locationId);
+                }
+                return _cachedLocationId;
+            }
+        }
 
         /// <summary>
         /// DisplayName — из MarketConfig, fallback на locationId.
@@ -183,7 +197,7 @@ namespace ProjectC.Trade.Network
             if (localPlayer == null)
             {
                 // DIAG: раз в ~5 сек (20 poll'ов при 0.25с) логируем что localPlayer == null
-                if (_diagTickCounter % 20 == 0)
+                if (_debugLog && _diagTickCounter % 20 == 0)
                 {
                     var allPlayers = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Include);
                     int total = allPlayers.Length;
@@ -194,7 +208,7 @@ namespace ProjectC.Trade.Network
                         if (allPlayers[i].IsSpawned) spawned++;
                         if (allPlayers[i].IsOwner) owners++;
                     }
-                    if (_debugLog) Debug.Log($"[MarketZone:{LocationId}] DIAG PollLocalPlayerZone: FindLocalPlayer=null (total NetworkPlayers in scene={total}, IsSpawned={spawned}, IsOwner={owners})");
+                    Debug.Log($"[MarketZone:{LocationId}] DIAG PollLocalPlayerZone: FindLocalPlayer=null (total NetworkPlayers in scene={total}, IsSpawned={spawned}, IsOwner={owners})");
                 }
                 return;
             }

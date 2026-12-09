@@ -93,6 +93,10 @@ namespace ProjectC.World
         private bool _cameraSnapshotValid;
         private float _cameraTravelSinceSweep;
         private int _ticksSinceFullSweep;
+        private Transform _worldAnchor;
+        private Vector3 _worldAnchorPos;
+        private bool _worldAnchorValid;
+        private int _sweepCursor;
 
         private float _cameraTimer;
         private float _updateTimer;
@@ -150,6 +154,9 @@ namespace ProjectC.World
             _rebuildTimer = 0f;
             _entries.Clear();
             _shipRenderers.Clear();
+            _worldAnchor = null;
+            _worldAnchorValid = false;
+            _sweepCursor = 0;
 
             var renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
             if (renderers.Length == 0)
@@ -167,6 +174,12 @@ namespace ProjectC.World
                 if (r.gameObject.layer == skippedLayer) continue;
                 if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
                 if (_shipRenderers.Contains(r)) continue;
+                if (!_worldAnchorValid)
+                {
+                    _worldAnchor = r.transform;
+                    _worldAnchorPos = _worldAnchor.position;
+                    _worldAnchorValid = true;
+                }
                 _entries.Add(new Entry { renderer = r, baseMode = r.shadowCastingMode, center = r.bounds.center });
             }
 
@@ -266,6 +279,22 @@ namespace ProjectC.World
 
         private void UpdateShadows()
         {
+            // T-PERF41: если мир сдвинулся (Floating Origin rebase), сдвигаем кэш центров и
+            // прошлые позиции камер на ту же дельту — центры остаются точными без полного перемера.
+            if (_worldAnchorValid && _worldAnchor != null)
+            {
+                Vector3 curAnchor = _worldAnchor.position;
+                Vector3 worldDelta = curAnchor - _worldAnchorPos;
+                if (worldDelta.sqrMagnitude > 0.01f)
+                {
+                    for (int i = 0; i < _entries.Count; i++)
+                        _entries[i].center += worldDelta;
+                    for (int c = 0; c < _lastCameraPositions.Count; c++)
+                        _lastCameraPositions[c] += worldDelta;
+                    _worldAnchorPos = curAnchor;
+                }
+            }
+
             _cameraPositions.Clear();
             for (int c = 0; c < _cameras.Count; c++)
             {
@@ -274,57 +303,51 @@ namespace ProjectC.World
             }
             if (_cameraPositions.Count == 0) return;
 
-            // T-PERF24: сколько камеры прошли с последнего ПОЛНОГО перемера. Сдвиг камеры на величину m
-            // меняет дистанцию до записи не больше чем на m, поэтому запись можно не перемерять,
-            // пока её дистанция гарантированно не перешла свой порог гистерезиса.
-            _ticksSinceFullSweep++;
-            bool fullSweep = _ticksSinceFullSweep >= FullSweepTicks || !_cameraSnapshotValid ||
-                             _lastCameraPositions.Count != _cameraPositions.Count;
-            float moved;
-            if (fullSweep)
+            bool resetSnapshot = !_cameraSnapshotValid || _lastCameraPositions.Count != _cameraPositions.Count;
+            float frameDelta = 0f;
+            if (!resetSnapshot)
             {
-                _ticksSinceFullSweep = 0;
-                _cameraTravelSinceSweep = 0f;
-                moved = float.PositiveInfinity;
-            }
-            else
-            {
-                float maxDelta = 0f;
                 for (int c = 0; c < _cameraPositions.Count; c++)
                 {
                     float delta = (_cameraPositions[c] - _lastCameraPositions[c]).magnitude;
-                    if (delta > maxDelta) maxDelta = delta;
+                    if (delta > frameDelta) frameDelta = delta;
                 }
-                // Сдвиг мира Floating Origin двигает и камеры, и геометрию — дистанции не меняются,
-                // но перемер при этом всё равно безопасен (moved просто окажется большим).
-                _cameraTravelSinceSweep += maxDelta;
-                moved = _cameraTravelSinceSweep;
             }
+
+            // T-PERF41: вместо единовременного перемера всех 53k записей раз в 4 тика (пик 4.2 мс),
+            // обновляем фоновым срезом по 4 096 записей за тик + точная Δ-граница по frameDelta.
+            int count = _entries.Count;
+            int sliceCount = resetSnapshot ? count : Mathf.Min(4096, count);
+            int sliceStart = _sweepCursor;
+            int sliceEnd = sliceStart + sliceCount;
+            _sweepCursor = count > 0 ? (sliceStart + sliceCount) % count : 0;
 
             float shadowOnDistanceSqr = shadowOnDistance * shadowOnDistance;
             float shadowOffDistanceSqr = shadowOffDistance * shadowOffDistance;
-            for (int i = 0; i < _entries.Count; i++)
+            int camCount = _cameraPositions.Count;
+            Vector3 cam0 = _cameraPositions[0];
+
+            for (int i = 0; i < count; i++)
             {
                 var e = _entries[i];
-                var r = e.renderer;
-                if (r == null)
-                {
-                    _needRebuild = true;
-                    continue;
-                }
+                bool inSlice = resetSnapshot || (sliceEnd <= count
+                    ? (i >= sliceStart && i < sliceEnd)
+                    : (i >= sliceStart || i < (sliceEnd - count)));
 
-                // Δ-граница: включённые тени снимаются только при дистанции ≤ off, выключенные
-                // включаются только при дистанции < on. Если даже максимальное приближение
-                // (dist − moved) остаётся выше нужного порога — вердикт не изменится.
-                if (!float.IsPositiveInfinity(moved) && e.measured &&
-                    e.nearestDistance - moved > (e.shadowsOn ? shadowOffDistance : shadowOnDistance))
-                    continue;
+                if (!inSlice && e.measured)
+                {
+                    float updatedMinDist = e.nearestDistance - frameDelta;
+                    e.nearestDistance = updatedMinDist;
+                    if (updatedMinDist > (e.shadowsOn ? shadowOffDistance : shadowOnDistance))
+                        continue;
+                }
 
                 // Union по камерам: shadowCastingMode глобален, поэтому тени нужны, пока
                 // геометрия близка хотя бы к одной геймплейной камере.
-                float nearestSqr = float.MaxValue;
                 Vector3 p = e.center;
-                for (int c = 0; c < _cameraPositions.Count; c++)
+                float dx = p.x - cam0.x, dy = p.y - cam0.y, dz = p.z - cam0.z;
+                float nearestSqr = dx * dx + dy * dy + dz * dz;
+                for (int c = 1; c < camCount; c++)
                 {
                     float d = (p - _cameraPositions[c]).sqrMagnitude;
                     if (d < nearestSqr) nearestSqr = d;
@@ -336,6 +359,13 @@ namespace ProjectC.World
                 e.measured = true;
                 e.nearestDistance = Mathf.Sqrt(nearestSqr);
                 if (want == e.shadowsOn) continue;
+
+                var r = e.renderer;
+                if (r == null)
+                {
+                    _needRebuild = true;
+                    continue;
+                }
 
                 e.shadowsOn = want;
                 r.shadowCastingMode = want ? e.baseMode : ShadowCastingMode.Off;

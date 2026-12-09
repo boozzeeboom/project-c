@@ -64,6 +64,9 @@ namespace ProjectC.World.CommTowers
         private float _nextSteam;
         private float _nextCreak;
         private float _nextRadio;
+        private float _nextAudibleCheck;
+        private bool _audible;
+        private bool _loopsPlaying;
         private bool _started;
 
         public bool HasAllClips => _humLoop != null && _relayClack != null &&
@@ -99,9 +102,8 @@ namespace ProjectC.World.CommTowers
         private void Start()
         {
             _started = true;
-            StartLoop(_humSource, _humVolume);
-            StartLoop(_dieselSource, _dieselVolume);
-            StartLoop(_servoSource, _servoVolume);
+            _nextAudibleCheck = Time.time + ((int)EntityId.ToULong(GetEntityId()) & 15) * 0.03f;
+            SetLoopsActive(false);
 
             _nextRelay = Time.time + Random.Range(_relayInterval.x, _relayInterval.y);
             _nextHorn = Time.time + Random.Range(_hornInterval.x, _hornInterval.y);
@@ -112,7 +114,14 @@ namespace ProjectC.World.CommTowers
 
         private void Update()
         {
-            if (!_started || !IsAudible()) return;
+            if (!_started) return;
+            if (Time.time >= _nextAudibleCheck)
+            {
+                _nextAudibleCheck = Time.time + 0.5f;
+                _audible = CheckAudible();
+                if (_audible != _loopsPlaying) SetLoopsActive(_audible);
+            }
+            if (!_audible) return;
 
             if (Time.time >= _nextRelay)
             {
@@ -147,12 +156,33 @@ namespace ProjectC.World.CommTowers
             }
         }
 
-        private bool IsAudible()
+        private bool CheckAudible()
         {
+            float limit = _loopsPlaying ? _accentDistance + 40f : _accentDistance;
+            if (ProjectC.World.Steamworks.SteamworksListenerProbe.TryGetPosition(out Vector3 listenerPos))
+            {
+                return (listenerPos - transform.position).sqrMagnitude <= limit * limit;
+            }
             if (_camera == null || !_camera.isActiveAndEnabled) _camera = Camera.main;
             if (_camera == null) return true;
             float sqr = (_camera.transform.position - transform.position).sqrMagnitude;
-            return sqr <= _accentDistance * _accentDistance;
+            return sqr <= limit * limit;
+        }
+
+        private void SetLoopsActive(bool active)
+        {
+            _loopsPlaying = active;
+            SetLoopSourceActive(_humSource, _humVolume, active);
+            SetLoopSourceActive(_dieselSource, _dieselVolume, active);
+            SetLoopSourceActive(_servoSource, _servoVolume, active);
+        }
+
+        private void SetLoopSourceActive(AudioSource source, float volume, bool active)
+        {
+            if (source == null) return;
+            source.enabled = active;
+            if (active) StartLoop(source, volume);
+            else source.Stop();
         }
 
         private void PlayOneShot(AudioSource source, float volume, float pitchMin, float pitchMax)

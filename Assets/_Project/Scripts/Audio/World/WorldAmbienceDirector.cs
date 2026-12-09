@@ -162,6 +162,8 @@ namespace ProjectC.Audio
         private Coroutine _buildRoutine;
         private float _nextBuildAttempt;
         private float _nextZoneTick;
+        private AudioListener _lastCleanedTargetListener;
+        private int _lastCleanedSceneCount = -1;
 
         private void Awake()
         {
@@ -924,6 +926,15 @@ namespace ProjectC.Audio
                         if (nextChild < 0)
                         {
                             string objectName = node.name;
+                            // T-PERF41: не спускаться в генеративный жилой район STW (105k узлов),
+                            // пул городских ламп и контейнеры коллайдеров COL — там нет ферм,
+                            // а чтение node.name на 128k узлах давало 7.27 МБ GC и 193 кадра скана.
+                            if (objectName == "COL" ||
+                                objectName == "PRIMUM_LIGHTS" ||
+                                objectName.StartsWith("Primum_тороговая", System.StringComparison.Ordinal))
+                            {
+                                continue;
+                            }
                             for (int index = 0; index < _farmSites.Length; index++)
                                 if (anchors[index] == null && objectName == _farmSites[index].ZoneName)
                                     anchors[index] = node;
@@ -1432,15 +1443,24 @@ namespace ProjectC.Audio
                 return;
             }
 
-            AudioListener target = playerCamera.GetComponent<AudioListener>();
-            if (target == null) target = playerCamera.gameObject.AddComponent<AudioListener>();
+            if (!playerCamera.TryGetComponent(out AudioListener target))
+                target = playerCamera.gameObject.AddComponent<AudioListener>();
             if (!target.enabled) target.enabled = true;
 
-            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
-            for (int i = 0; i < listeners.Length; i++)
+            // T-PERF41: FindObjectsByType(FindObjectsInactive.Include) по 150k объектам сцены
+            // каждую секунду давал пики 10.8–13.6 мс (f58, f391). Выключать нужно только
+            // АКТИВНЫЕ лишние слушатели (Exclude) и только при смене target или набора сцен.
+            int sceneCount = SceneManager.sceneCount;
+            if (_lastCleanedTargetListener != target || _lastCleanedSceneCount != sceneCount)
             {
-                if (listeners[i] != null && listeners[i] != target && listeners[i].enabled)
-                    listeners[i].enabled = false;
+                AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                for (int i = 0; i < listeners.Length; i++)
+                {
+                    if (listeners[i] != null && listeners[i] != target && listeners[i].enabled)
+                        listeners[i].enabled = false;
+                }
+                _lastCleanedTargetListener = target;
+                _lastCleanedSceneCount = sceneCount;
             }
 
             _listener = target;
@@ -1448,7 +1468,7 @@ namespace ProjectC.Audio
 
         private static void EnableAnyListener()
         {
-            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include);
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < listeners.Length; i++)
             {
                 if (listeners[i] == null) continue;

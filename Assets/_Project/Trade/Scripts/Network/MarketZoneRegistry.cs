@@ -23,7 +23,9 @@ namespace ProjectC.Trade.Network
         private static readonly HashSet<UnityEngine.Object> _serverSessionOwners = new HashSet<UnityEngine.Object>();
         private static MarketZone _localPlayerZone;
 
-        public static IReadOnlyDictionary<string, MarketZone> All => _zones;
+        // T-PERF41: возвращаем конкретный Dictionary<string, MarketZone> вместо интерфейса
+        // IReadOnlyDictionary, чтобы foreach не боксовал энумератор (71.5 КБ в StormCellDirector.Update).
+        public static Dictionary<string, MarketZone> All => _zones;
 
         /// <summary>
         /// Зона, в которой сейчас локальный игрок (null если не в зоне).

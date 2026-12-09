@@ -148,6 +148,7 @@ namespace ProjectC.World.Parom
         private float _lastLateral;
         private int _lastPps;
         private bool _warnedInvalid;
+        private string _cachedRouteId;
 
         // T-PAROM-25: клиентская интерполяция s (NetworkVariable меняется тиками сети,
         // между тиками кабинка стояла → ступенька 0.15–0.3 м на 9 м/с, её наследовали
@@ -173,7 +174,7 @@ namespace ProjectC.World.Parom
         /// иначе сцена/имя (детерминировано, без работы в инспекторе).
         /// </summary>
         public string RouteId => string.IsNullOrEmpty(_routeId)
-            ? $"{gameObject.scene.name}/{gameObject.name}"
+            ? (_cachedRouteId ??= $"{gameObject.scene.name}/{gameObject.name}")
             : _routeId;
 
         /// <summary>T-PAROM-20: снапшот симуляции сервера для сейва (s/dir/station/dwelling/остаток стоянки).</summary>
@@ -316,7 +317,8 @@ namespace ProjectC.World.Parom
 
         private void Update()
         {
-            RebuildStationList();
+            if (_stations.Count < 2)
+                RebuildStationList();
             if (_stations.Count < 2)
             {
                 if (!_warnedInvalid)
@@ -330,7 +332,8 @@ namespace ProjectC.World.Parom
             _warnedInvalid = false;
             SetVisualsActive(true);
 
-            RebuildLengthCache();
+            if (_cumLen.Count != _stations.Count || AnchorsMoved())
+                RebuildLengthCache();
 
             bool simulate = IsSpawned ? IsServer : _previewWhenOffline;
             float s;
@@ -740,8 +743,24 @@ namespace ProjectC.World.Parom
             if (moved && rotated) _trolley.SetPositionAndRotation(worldPos, worldRot);
             else if (moved) _trolley.position = worldPos;
             else if (rotated) _trolley.rotation = worldRot;
-            if (_syncPhysicsOnMove && (moved || rotated))
+            // T-PERF41: глобальный Physics.SyncTransforms() в Update стоил 0.453 мс/кадр (до 1.86 мс)
+            // даже когда игрок в километрах от парома. Синхронизируем физику только когда рядом (< 60 м)
+            // есть камера игрока (или когда на пароме может ехать персонаж).
+            if (_syncPhysicsOnMove && (moved || rotated) && IsObserverNearTrolley(worldPos))
                 ProjectC.Core.PhysicsSyncCoordinator.Request();
+        }
+
+        private static bool IsObserverNearTrolley(Vector3 trolleyPos)
+        {
+            const float SyncRadiusSqr = 60f * 60f;
+            Transform cam = ProjectC.UI.Billboard.ActiveCamera;
+            if (cam != null)
+                return (cam.position - trolleyPos).sqrMagnitude <= SyncRadiusSqr;
+            var nm = NetworkManager.Singleton;
+            var localPlayer = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (localPlayer != null)
+                return (localPlayer.transform.position - trolleyPos).sqrMagnitude <= SyncRadiusSqr;
+            return false;
         }
 
         private void SetVisualsActive(bool active)

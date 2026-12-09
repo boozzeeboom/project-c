@@ -690,8 +690,11 @@ namespace ProjectC.UI
             if (Time.unscaledTime < _nextUiToolkitScan) return;
             _nextUiToolkitScan = Time.unscaledTime + 2f;
 
+            // T-PERF41: FindObjectsInactive.Include по 150k объектам сцены каждые 2 с
+            // давал пики 11.8–14.4 мс (f319, f364). У неактивных UIDocument rootVisualElement == null,
+            // поэтому достаточно сканировать только активные документы (Exclude).
             UnityEngine.UIElements.UIDocument[] documents =
-                FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include);
+                FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             _uiDocuments.Clear();
             for (int i = 0; i < documents.Length; i++)
             {

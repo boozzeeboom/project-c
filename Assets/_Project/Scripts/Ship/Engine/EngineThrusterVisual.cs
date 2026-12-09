@@ -227,6 +227,16 @@ namespace ProjectC.Ship.Engine
             if (_shipController == null || !_shipController.enabled)
                 return;
 
+            // T-PERF41: если двигатель заглушен и визуал уже лёг в базовую позу —
+            // выходим сразу без SmoothDamp на 40 моторах каждый кадр.
+            if (!_shipController.IsEngineRunning && _posesSettled)
+                return;
+
+            // Если корабль очень далеко от активной камеры (> 220 м), не крутим мелкие лопасти каждый кадр.
+            Transform cam = ProjectC.UI.Billboard.ActiveCamera;
+            if (cam != null && (cam.position - _shipController.transform.position).sqrMagnitude > 220f * 220f)
+                return;
+
             // Источник thrust/yaw: пилот за штурвалом → клавиатурный ввод,
             // нет пилота (NPC-автопилот) → вывод из Rigidbody.
             // T-SHIP-FIX12: двигатель заглушен — нулевые входы (угол/обороты плавно гаснут,

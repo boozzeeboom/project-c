@@ -2139,6 +2139,10 @@ private void SubscribeLocale()
 
             private void HandleStatsSnapshot(ProjectC.Stats.Dto.StatsSnapshotDto snap)
             {
+                // T-PERF41: когда окно скрыто, не мутировать style.width / text / CSS-классы на каждый
+                // метр ходьбы игрока (убирает 156 КБ GC и 0.20 мс/кадр в CharacterPanelSettings.ValidateLayout).
+                // При открытии окна Show() -> SwitchTab("character") обновит актуальные статы из CurrentStats.
+                if (!IsVisible()) return;
                 if (_debugLogging) Debug.Log($"[CharacterWindow] HandleStatsSnapshot: STR={snap.strength:F2} DEX={snap.dexterity:F2} INT={snap.intelligence:F2} | refs: strBar={_statStrBarFill!=null} dexBar={_statDexBarFill!=null} intBar={_statIntBarFill!=null} strVal={_statStrValue!=null}");
                 RefreshStatsDisplay(snap);
             }
@@ -2217,10 +2221,6 @@ private void SubscribeLocale()
             private void ApplyTierClass(VisualElement row, int tier)
             {
                 if (row == null) return;
-                row.RemoveFromClassList("stat-row-tier-low");
-                row.RemoveFromClassList("stat-row-tier-mid");
-                row.RemoveFromClassList("stat-row-tier-high");
-                row.RemoveFromClassList("stat-row-tier-master");
                 string cls = tier switch
                 {
                     <= 2 => "stat-row-tier-low",
@@ -2228,6 +2228,11 @@ private void SubscribeLocale()
                     <= 9 => "stat-row-tier-high",
                     _    => "stat-row-tier-master",
                 };
+                if (row.ClassListContains(cls)) return;
+                row.RemoveFromClassList("stat-row-tier-low");
+                row.RemoveFromClassList("stat-row-tier-mid");
+                row.RemoveFromClassList("stat-row-tier-high");
+                row.RemoveFromClassList("stat-row-tier-master");
                 row.AddToClassList(cls);
             }
 

@@ -320,11 +320,19 @@ namespace ProjectC.Ship
         }
 
         /// <summary>Коллайдер зоны взаимодействия (кэш; EnsureCollider гарантирует его наличие).</summary>
+        private bool _interactionColliderResolved;
         public Collider InteractionCollider
         {
             get
             {
-                if (_interactionCollider == null) _interactionCollider = GetComponent<Collider>();
+                // T-PERF41: у 2 245 дверей района STW коллайдер лежит в COL дома, а не на самом DoorController.
+                // Повторный GetComponent<Collider>() при _interactionCollider == null строил
+                // GetComponentNullErrorMessage (206.7 КБ и 4 325 аллокаций в NetworkPlayer.InteractionHint).
+                if (!_interactionColliderResolved)
+                {
+                    _interactionColliderResolved = true;
+                    TryGetComponent(out _interactionCollider);
+                }
                 return _interactionCollider;
             }
         }

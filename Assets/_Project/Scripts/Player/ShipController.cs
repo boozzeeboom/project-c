@@ -1119,6 +1119,8 @@ namespace ProjectC.Player
         // Throttle для UpdateTelemetryState (5 Hz = 200ms interval)
         private float _lastTelemetryUpdate = -10f;
         private const float TELEMETRY_UPDATE_INTERVAL = 0.2f;
+        private ShipFlightClass _cachedFlightClass = (ShipFlightClass)(-1);
+        private string _cachedFlightClassName = string.Empty;
 
 
         /// <summary>Server-only: обновление telemetry state. Throttled до 5 Hz чтобы
@@ -1193,12 +1195,18 @@ namespace ProjectC.Player
                     if (s != null && s.isOccupied) installedModulesCount++;
             }
 
+            if (_cachedFlightClass != shipFlightClass || string.IsNullOrEmpty(_cachedFlightClassName))
+            {
+                _cachedFlightClass = shipFlightClass;
+                _cachedFlightClassName = shipFlightClass.ToString();
+            }
+
             _telemetryState.Value = new ShipTelemetryState
             {
                 shipNetworkObjectId   = NetworkObjectId,
                 keyInstanceId         = keyInstanceId,
                 displayName           = ShipDisplayName,
-                className             = shipFlightClass.ToString(),
+                className             = _cachedFlightClassName,
                 position              = transform.position,
                 rotationEuler         = transform.rotation.eulerAngles,
                 fuelNormalized        = fuelNormalized,

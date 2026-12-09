@@ -38,10 +38,16 @@ namespace ProjectC.World.Steamworks
 
         private Quaternion _baseRotation;
         private Vector3 _basePosition;
+        private Vector3 _normAxis = Vector3.up;
+        private Transform _transform;
         private bool _cached;
 
         /// <summary>Близко к игроку — директор анимирует; далеко — часть стоит в базовой позе.</summary>
         internal bool IsNear { get; private set; }
+        internal bool IsVeryNear { get; set; }
+        internal int LiveIndex { get; set; } = -1;
+        internal int NearIndex { get; set; } = -1;
+        internal Transform CachedTransform => _transform != null ? _transform : (_transform = transform);
 
         private void Awake()
         {
@@ -80,6 +86,7 @@ namespace ProjectC.World.Steamworks
         {
             _mode = mode;
             _axis = localAxis.sqrMagnitude > 0.0001f ? localAxis.normalized : Vector3.up;
+            _normAxis = _axis;
             _speed = speed;
             _amplitude = amplitude;
             _frequency = frequency;
@@ -88,33 +95,34 @@ namespace ProjectC.World.Steamworks
 
         private void CacheBasePose()
         {
-            _baseRotation = transform.localRotation;
-            _basePosition = transform.localPosition;
+            _transform = transform;
+            _baseRotation = _transform.localRotation;
+            _basePosition = _transform.localPosition;
+            _normAxis = _axis.sqrMagnitude > 0.0001f ? _axis.normalized : Vector3.up;
             _cached = true;
         }
 
         private void Apply(float time)
         {
             if (!_cached) CacheBasePose();
-            Vector3 axis = _axis.sqrMagnitude > 0.0001f ? _axis.normalized : Vector3.up;
 
             switch (_mode)
             {
                 case MotionMode.Spin:
-                    transform.localRotation = _baseRotation * Quaternion.AngleAxis(_speed * time, axis);
+                    _transform.localRotation = _baseRotation * Quaternion.AngleAxis(_speed * time, _normAxis);
                     break;
 
                 case MotionMode.Swing:
                 {
                     float angle = _amplitude * Mathf.Sin(2f * Mathf.PI * _frequency * time + _phase);
-                    transform.localRotation = _baseRotation * Quaternion.AngleAxis(angle, axis);
+                    _transform.localRotation = _baseRotation * Quaternion.AngleAxis(angle, _normAxis);
                     break;
                 }
 
                 case MotionMode.Slide:
                 {
                     float offset = _amplitude * Mathf.Sin(2f * Mathf.PI * _frequency * time + _phase);
-                    transform.localPosition = _basePosition + axis * offset;
+                    _transform.localPosition = _basePosition + _normAxis * offset;
                     break;
                 }
             }

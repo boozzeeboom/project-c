@@ -152,6 +152,7 @@ namespace ProjectC.Audio.Tools
 
         private void Awake()
         {
+            useGUILayout = _visible;
             _masterListener = SettingsManager.MasterVolume;
             float x = PlayerPrefs.GetFloat(Prefix + "winX", _windowRect.x);
             float y = PlayerPrefs.GetFloat(Prefix + "winY", _windowRect.y);
@@ -319,6 +320,7 @@ namespace ProjectC.Audio.Tools
         {
             if (visible == _visible) return;
             _visible = visible;
+            useGUILayout = _visible;
 
             if (visible)
             {
@@ -493,7 +495,11 @@ namespace ProjectC.Audio.Tools
 
         private void OnGUI()
         {
-            if (!_visible) return;
+            if (!_visible)
+            {
+                if (useGUILayout) useGUILayout = false;
+                return;
+            }
 
             EnsureStyles();
             _windowRect.height = Mathf.Min(720f, Mathf.Max(240f, Screen.height - 72f));

@@ -142,6 +142,9 @@ namespace ProjectC.World.Wind
         private float _time;
 
         private HouseMarker[] _houseMarkers = System.Array.Empty<HouseMarker>();
+        private Vector3[] _housePositions = System.Array.Empty<Vector3>();
+        private Vector3 _houseAnchorRefPos;
+        private bool _houseAnchorValid;
         private float _nextUrbanSample;
         private float _nextHouseRefresh;
         private float _urbanDensity = 1f;
@@ -535,6 +538,7 @@ namespace ProjectC.World.Wind
             {
                 _nextUrbanSample = Time.unscaledTime + Mathf.Max(0.1f, _urbanSampleInterval);
                 EnsureHouseMarkers();
+                SyncHousePositionsIfRebased();
 
                 float radius = Mathf.Max(1f, _urbanRadius);
                 float radiusSqr = radius * radius;
@@ -542,13 +546,10 @@ namespace ProjectC.World.Wind
                 float fullWeight = Mathf.Max(0.01f, _urbanFullWeight);
                 float weight = 0f;
 
-                for (int i = 0; i < _houseMarkers.Length; i++)
+                int count = _housePositions.Length;
+                for (int i = 0; i < count; i++)
                 {
-                    HouseMarker marker = _houseMarkers[i];
-                    if (marker == null) continue;
-
-                    // Позиции читаются с живых трансформов — Floating Origin безопасен.
-                    Vector3 delta = marker.transform.position - camPos;
+                    Vector3 delta = _housePositions[i] - camPos;
                     delta.y *= vertical;
                     float sqr = delta.sqrMagnitude;
                     if (sqr >= radiusSqr) continue;
@@ -573,6 +574,35 @@ namespace ProjectC.World.Wind
 
             _nextHouseRefresh = Time.unscaledTime + 5f;
             _houseMarkers = FindObjectsByType<HouseMarker>(FindObjectsInactive.Exclude);
+            _housePositions = new Vector3[_houseMarkers.Length];
+            _houseAnchorValid = false;
+            for (int i = 0; i < _houseMarkers.Length; i++)
+            {
+                var m = _houseMarkers[i];
+                if (m != null)
+                {
+                    Vector3 p = m.transform.position;
+                    _housePositions[i] = p;
+                    if (!_houseAnchorValid)
+                    {
+                        _houseAnchorRefPos = p;
+                        _houseAnchorValid = true;
+                    }
+                }
+            }
+        }
+
+        private void SyncHousePositionsIfRebased()
+        {
+            if (!_houseAnchorValid || _houseMarkers.Length == 0 || _houseMarkers[0] == null) return;
+            Vector3 currentAnchor = _houseMarkers[0].transform.position;
+            Vector3 delta = currentAnchor - _houseAnchorRefPos;
+            if (delta.sqrMagnitude > 0.01f)
+            {
+                for (int i = 0; i < _housePositions.Length; i++)
+                    _housePositions[i] += delta;
+                _houseAnchorRefPos = currentAnchor;
+            }
         }
 
         // ============================================================

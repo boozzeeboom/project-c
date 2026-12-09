@@ -62,6 +62,7 @@ namespace ProjectC.Core
 
         // Round-robin индекс
         private int _nextZoneIndex;
+        private int _lastDetectRenderFrame = -1;
 
         // T-PERF20: раздельная атрибуция двух частей FixedUpdate без Deep Profile.
         private static readonly ProfilerMarker s_PerfDetect = new("Wind.Spline.Detect");
@@ -303,6 +304,13 @@ namespace ProjectC.Core
             using (s_PerfApply.Auto())
                 ApplyAllCachedForces(zones);
 
+            // T-PERF41: при нескольких подшагах FixedUpdate за один рендер-кадр (4.4×)
+            // детекцию зоны выполняем не более одного раза за рендер-кадр.
+            int renderFrame = Time.frameCount;
+            if (_lastDetectRenderFrame == renderFrame)
+                return;
+            _lastDetectRenderFrame = renderFrame;
+
             // Round-robin + per-zone throttling: детекция раз в _splineDetectionStep
             int processed = 0;
             int attempts = 0;
@@ -397,10 +405,24 @@ namespace ProjectC.Core
                 ref NearestSample sample = ref state.samples[i];
                 if (!sample.valid || !math.all(sample.position == localPos))
                 {
-                    using (s_PerfNearest.Auto())
-                        sample.distance = state.GetNearestPoint(localPos, out sample.nearest, out sample.splineT);
-                    sample.position = localPos;
-                    sample.valid = true;
+                    // T-PERF41: строгая Δ-граница по неравенству треугольника.
+                    // Если с прошлого замера корабль сдвинулся на moved и sample.distance - moved > radius,
+                    // он математически гарантированно вне коридора radius — вызывать дорогой
+                    // SplineUtility.GetNearestPoint (1.16 мс/кадр, пик 8.03 мс) не нужно.
+                    float moved = sample.valid ? math.distance(sample.position, localPos) : float.PositiveInfinity;
+                    if (sample.valid && sample.distance - moved > radius)
+                    {
+                        sample.distance -= moved;
+                        sample.position = localPos;
+                        continue;
+                    }
+                    if (!sample.valid || moved >= 0.25f)
+                    {
+                        using (s_PerfNearest.Auto())
+                            sample.distance = state.GetNearestPoint(localPos, out sample.nearest, out sample.splineT);
+                        sample.position = localPos;
+                        sample.valid = true;
+                    }
                 }
                 float distance = sample.distance;
                 float3 nearestLocal = sample.nearest;

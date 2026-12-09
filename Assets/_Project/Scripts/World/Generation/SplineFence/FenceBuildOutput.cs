@@ -93,7 +93,12 @@ namespace ProjectC.World.Generation
         private static readonly BarFenceStyle Bar = new();
         private static readonly MasonryFenceStyle Masonry = new();
 
-        public static FenceBuildOutput Build(FencePath path, FenceTypeDefinition type)
+        /// <summary>
+        /// Собирает геометрию. openings — проёмы конкретного забора; их понимает только Masonry,
+        /// остальным стилям они не мешают, но дают предупреждение.
+        /// </summary>
+        public static FenceBuildOutput Build(FencePath path, FenceTypeDefinition type,
+                                             IReadOnlyList<FenceOpening> openings = null)
         {
             var output = new FenceBuildOutput();
 
@@ -113,10 +118,14 @@ namespace ProjectC.World.Generation
             {
                 case FenceStyle.Bar:
                     Bar.Build(path, type, output);
+
+                    if (HasEnabled(openings))
+                        output.warnings.Add("Арочные проёмы поддерживает только кирпичный забор (Masonry) — "
+                                            + "на прутковом заборе они пропущены.");
                     break;
 
                 case FenceStyle.Masonry:
-                    Masonry.Build(path, type, output);
+                    Masonry.Build(path, type, openings, output);
                     break;
 
                 default:
@@ -126,6 +135,16 @@ namespace ProjectC.World.Generation
 
             output.warnings.AddRange(path.warnings);
             return output;
+        }
+
+        private static bool HasEnabled(IReadOnlyList<FenceOpening> openings)
+        {
+            if (openings == null) return false;
+
+            for (int i = 0; i < openings.Count; i++)
+                if (openings[i] != null && openings[i].enabled) return true;
+
+            return false;
         }
     }
 }

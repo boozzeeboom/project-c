@@ -30,6 +30,7 @@ namespace ProjectC.EditorTools
         private SerializedProperty fenceId;
         private SerializedProperty heightOverride;
         private SerializedProperty sectionStepOverride;
+        private SerializedProperty openings;
 
         private static bool AutoRebuild
         {
@@ -46,6 +47,7 @@ namespace ProjectC.EditorTools
             fenceId = serializedObject.FindProperty(nameof(SplineFence.fenceId));
             heightOverride = serializedObject.FindProperty(nameof(SplineFence.heightOverride));
             sectionStepOverride = serializedObject.FindProperty(nameof(SplineFence.sectionStepOverride));
+            openings = serializedObject.FindProperty(nameof(SplineFence.openings));
         }
 
         public override void OnInspectorGUI()
@@ -56,6 +58,7 @@ namespace ProjectC.EditorTools
 
             DrawHeader(fence);
             DrawSize(fence);
+            DrawOpenings(fence);
             DrawIdentity(fence);
             DrawActions();
             DrawState(fence);
@@ -122,6 +125,69 @@ namespace ProjectC.EditorTools
                 EditorStyles.miniLabel);
         }
 
+        private void DrawOpenings(SplineFence fence)
+        {
+            if (openings == null) return;
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("Арочные проёмы", EditorStyles.boldLabel);
+
+            if (fence.type != null && fence.type.style != FenceStyle.Masonry)
+                EditorGUILayout.HelpBox("Проёмы строит только кирпичный забор (Masonry).", MessageType.Warning);
+
+            int remove = -1;
+
+            for (int i = 0; i < openings.arraySize; i++)
+            {
+                SerializedProperty item = openings.GetArrayElementAtIndex(i);
+                if (item == null) continue;
+
+                SerializedProperty enabled = item.FindPropertyRelative(nameof(FenceOpening.enabled));
+                SerializedProperty run = item.FindPropertyRelative(nameof(FenceOpening.runIndex));
+                SerializedProperty panel = item.FindPropertyRelative(nameof(FenceOpening.panelIndex));
+
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    enabled.boolValue = EditorGUILayout.ToggleLeft(
+                        $"Прогон {run.intValue} · панель {panel.intValue}", enabled.boolValue, EditorStyles.boldLabel);
+
+                    if (GUILayout.Button("✕", GUILayout.Width(24f))) remove = i;
+                }
+
+                EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.springHeight)),
+                    new GUIContent("Пята арки, м", "Высота прохода у пилонов."));
+                EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.archRise)),
+                    new GUIContent("Подъём арки, м", "Насколько замок выше пят."));
+                EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.pierHeight)),
+                    new GUIContent("Верх пилонов, м", "Ниже короны арки не опускается."));
+
+                EditorGUILayout.LabelField($"сектор: BC_wall_{run.intValue}_{panel.intValue:000}", EditorStyles.miniLabel);
+                EditorGUILayout.EndVertical();
+            }
+
+            if (remove >= 0)
+                openings.DeleteArrayElementAtIndex(remove);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Проём в выделенной секции", GUILayout.Height(22f)))
+                    SplineFenceTool.AddOpeningsFromSelection();
+
+                using (new EditorGUI.DisabledScope(openings.arraySize == 0))
+                {
+                    if (GUILayout.Button("Очистить", GUILayout.Width(84f), GUILayout.Height(22f)))
+                        openings.ClearArray();
+                }
+            }
+
+            EditorGUILayout.LabelField("Секцию выбирают по коллайдеру BC_wall_<прогон>_<панель> в сцене.",
+                EditorStyles.miniLabel);
+            EditorGUILayout.LabelField("Инструменты → ProjectC → World → Spline Fence → 4 / 4b.",
+                EditorStyles.miniLabel);
+        }
+
         private void DrawIdentity(SplineFence fence)
         {
             EditorGUILayout.Space(2f);
@@ -168,12 +234,16 @@ namespace ProjectC.EditorTools
         {
             int sections = fence.GetComponentsInChildren<MeshFilter>(true).Length;
             int boxes = fence.GetComponentsInChildren<BoxCollider>(true).Length;
+            int openingCount = 0;
+
+            for (int i = 0; i < fence.openings.Count; i++)
+                if (fence.openings[i] != null && fence.openings[i].enabled) openingCount++;
 
             EditorGUILayout.Space(2f);
             EditorGUILayout.LabelField(
                 sections == 0
                     ? "в сцене: сгенерированного нет"
-                    : $"в сцене: секций {sections}, бокс-коллайдеров {boxes}",
+                    : $"в сцене: секций {sections}, бокс-коллайдеров {boxes}, проёмов {openingCount}",
                 EditorStyles.miniLabel);
 
             Vector3 scale = fence.transform.lossyScale;

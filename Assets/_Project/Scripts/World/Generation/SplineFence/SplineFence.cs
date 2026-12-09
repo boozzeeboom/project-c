@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Splines;
 
@@ -37,6 +38,12 @@ namespace ProjectC.World.Generation
 
         [Tooltip("Имя группы сгенерированного. Пусто — берётся имя объекта.")]
         public string fenceId = "";
+
+        [Header("Арочные проёмы (только Masonry)")]
+        [Tooltip("Панель между столбами заменяется кирпичным арочным порталом. " +
+                 "Поставить проём проще всего по коллайдеру BC_wall_<run>_<panel> в сцене " +
+                 "(Tools → ProjectC → World → Spline Fence → 4).")]
+        public List<FenceOpening> openings = new();
 
         public string EffectiveId
         {
@@ -121,6 +128,8 @@ namespace ProjectC.World.Generation
         /// </summary>
         private void OnValidate()
         {
+            if (openings == null) openings = new List<FenceOpening>();
+
             if (heightOverride > 0f)
                 heightOverride = Mathf.Clamp(heightOverride, FenceTypeDefinition.MinHeight, FenceTypeDefinition.MaxHeight);
 
@@ -129,6 +138,21 @@ namespace ProjectC.World.Generation
                     FenceTypeDefinition.MinSectionStep, FenceTypeDefinition.MaxSectionStep);
 
             colliderLayer = Mathf.Clamp(colliderLayer, 0, 31);
+
+            // Пята ниже земли или корона ниже пят — молчаливый мусор в геометрии.
+            for (int i = 0; i < openings.Count; i++)
+            {
+                FenceOpening opening = openings[i];
+                if (opening == null) continue;
+
+                opening.runIndex = Mathf.Max(0, opening.runIndex);
+                opening.panelIndex = Mathf.Max(0, opening.panelIndex);
+                opening.springHeight = Mathf.Clamp(opening.springHeight, 0.35f, 8f);
+                opening.archRise = Mathf.Clamp(opening.archRise, 0.05f, 4f);
+                opening.pierHeight = Mathf.Clamp(opening.pierHeight,
+                    opening.springHeight + opening.archRise, 12f);
+                opening.centerDistance = Mathf.Max(0f, opening.centerDistance);
+            }
         }
     }
 }

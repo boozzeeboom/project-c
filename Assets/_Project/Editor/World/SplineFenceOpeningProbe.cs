@@ -1,0 +1,211 @@
+using System.Collections.Generic;
+using System.Text;
+using ProjectC.World.Generation;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Splines;
+
+namespace ProjectC.EditorTools
+{
+    /// <summary>
+    /// Self-check арочного проёма: синтетический кирпичный забор в памяти, без сцены и Play Mode.
+    /// Проверяет имена коллайдеров, габарит портала, отсутствие NaN, выключение, дубликаты и
+    /// перепривязку проёма после «съехавших» индексов.
+    ///
+    /// Меню: Tools → ProjectC → World → Spline Fence → 0b. Self-check арочного проёма (лог)
+    /// </summary>
+    public static class SplineFenceOpeningProbe
+    {
+        private const string BrickTypePath = "Assets/_Project/Data/World/Fences/FT_Fence_Brick_Block.asset";
+        private const string BarTypePath = "Assets/_Project/Data/World/Fences/FT_Fence_Bar_Steel.asset";
+
+        [MenuItem("Tools/ProjectC/World/Spline Fence/0b. Self-check арочного проёма (лог)", false, 860)]
+        public static void RunMenu() => Debug.Log(RunAll());
+
+        public static string RunAll()
+        {
+            var sb = new StringBuilder();
+            int pass = 0, fail = 0;
+
+            void Check(string name, bool ok, string detail)
+            {
+                if (ok) pass++;
+                else fail++;
+                sb.AppendLine($"{(ok ? "PASS" : "FAIL")}  {name}  —  {detail}");
+            }
+
+            FenceTypeDefinition type = AssetDatabase.LoadAssetAtPath<FenceTypeDefinition>(BrickTypePath);
+            if (type == null)
+            {
+                Debug.LogError($"[FenceProbe] Нет ассета типа {BrickTypePath}");
+                return "FAIL: нет типа кирпичного забора";
+            }
+
+            var spline = SplineFactory.CreateLinear(new[] { new float3(0, 0, 0), new float3(10, 0, 0) });
+            FencePath path = FencePath.Build(spline, type.ToPathSettings());
+
+            if (path.runs.Count == 0)
+                return "FAIL: прямой синтетический сплайн не дал прогона";
+
+            List<MasonryFenceStyle.MasonryPanel> panels = MasonryFenceStyle.Layout(path.runs[0], type, null);
+            if (panels.Count < 3)
+                return $"FAIL: панелей {panels.Count}, для проверки нужно минимум 3";
+
+            sb.AppendLine($"[FenceProbe] прямая 10 м: прогонов {path.runs.Count}, панелей {panels.Count}, " +
+                          $"span {panels[1].span:F2} м, тип «{type.name}»");
+
+            // ---------- T1: проём в средней панели ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    bool hasL = names.Contains("BC_wall_0_001_L");
+                    bool hasR = names.Contains("BC_wall_0_001_R");
+                    bool hasTop = names.Contains("BC_wall_0_001_TOP");
+                    bool noPlain = !names.Contains("BC_wall_0_001");
+
+                    Check("T1 коллайдеры портала", hasL && hasR && hasTop && noPlain,
+                        $"_L={hasL}, _R={hasR}, _TOP={hasTop}, сплошного BC_wall_0_001 нет={noPlain}");
+
+                    float maxY = 0f, minY = float.MaxValue;
+                    float maxX = float.MinValue, minX = float.MaxValue;
+                    int triangles = 0;
+                    bool nan = false;
+
+                    for (int s = 0; s < output.sections.Count; s++)
+                    {
+                        Mesh mesh = output.sections[s].mesh;
+                        if (mesh == null) continue;
+
+                        maxY = Mathf.Max(maxY, mesh.bounds.max.y);
+                        minY = Mathf.Min(minY, mesh.bounds.min.y);
+                        maxX = Mathf.Max(maxX, mesh.bounds.max.x);
+                        minX = Mathf.Min(minX, mesh.bounds.min.x);
+
+                        for (int m = 0; m < mesh.subMeshCount; m++)
+                            triangles += (int)(mesh.GetIndexCount(m) / 3);
+
+                        Vector3[] verts = mesh.vertices;
+                        for (int v = 0; v < verts.Length; v++)
+                        {
+                            if (float.IsNaN(verts[v].x) || float.IsNaN(verts[v].y) || float.IsNaN(verts[v].z))
+                            {
+                                nan = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    Check("T1 габарит портала",
+                        maxY > 2.45f && maxY < 2.75f && Mathf.Abs(minY) < 0.01f,
+                        $"bounds y {minY:F3}…{maxY:F3} м (ожидали 0…~2,62), x {minX:F3}…{maxX:F3} м");
+
+                    Check("T1 меш", triangles > 200 && !nan, $"треугольников {triangles}, NaN={nan}");
+
+                    bool passWarn = output.warnings.Exists(w => w.Contains("световой проход") || w.Contains("панель не найдена"));
+                    Check("T1 без предупреждений о проёме", !passWarn,
+                        output.warnings.Count == 0 ? "предупреждений нет" : string.Join(" | ", output.warnings));
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T2: выключенный проём ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                opening.enabled = false;
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    Check("T2 выключенный проём = обычная панель",
+                        names.Contains("BC_wall_0_001") && !names.Contains("BC_wall_0_001_L"),
+                        $"BC_wall_0_001={names.Contains("BC_wall_0_001")}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T3: два проёма в одной панели ----------
+            {
+                FenceOpening first = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceOpening second = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { first, second });
+
+                try
+                {
+                    bool duplicateWarn = output.warnings.Exists(w => w.Contains("уже занята"));
+                    Check("T3 дубликат панели", duplicateWarn,
+                        duplicateWarn ? "предупреждение есть" : "предупреждения нет");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T4: индексы съехали, проём едет по якорю ----------
+            {
+                FenceOpening moved = FenceOpening.CreateDefault(0, 99, panels[2], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { moved });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    bool reboundWarn = output.warnings.Exists(w => w.Contains("перепривязан"));
+                    bool landed = names.Contains("BC_wall_0_002_L");
+
+                    Check("T4 перепривязка по якорю", reboundWarn && landed,
+                        $"предупреждение={reboundWarn}, портал в панели 2={landed}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T5: на прутковом заборе проёмов нет ----------
+            {
+                FenceTypeDefinition bar = AssetDatabase.LoadAssetAtPath<FenceTypeDefinition>(BarTypePath);
+                if (bar == null)
+                {
+                    Check("T5 Bar предупреждает", false, $"нет ассета {BarTypePath}");
+                }
+                else
+                {
+                    FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                    FenceBuildOutput output = FenceStyleBuilder.Build(path, bar, new[] { opening });
+
+                    try
+                    {
+                        bool warned = output.warnings.Exists(w => w.Contains("только кирпичный"));
+                        Check("T5 Bar предупреждает", warned,
+                            warned ? "предупреждение есть" : "предупреждения нет");
+                    }
+                    finally
+                    {
+                        output.ReleaseMeshes();
+                    }
+                }
+            }
+
+            sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
+            return sb.ToString();
+        }
+    }
+}

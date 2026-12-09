@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using System.Text.RegularExpressions;
 using ProjectC.World.Generation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -109,7 +110,25 @@ namespace ProjectC.EditorTools
             Debug.Log(report.ToString());
         }
 
-        [MenuItem("Tools/ProjectC/World/Spline Fence/5. Снести сгенерированное", false, 885)]
+        [MenuItem("Tools/ProjectC/World/Spline Fence/4. Арочный проём в выделенной секции", false, 884)]
+        public static void AddOpeningForSelectedSection()
+        {
+            int added = AddOpeningsFromSelection();
+
+            if (added == 0)
+                Debug.LogWarning("[Fence] Проём не поставлен: выделите в сцене коллайдер секции " +
+                                 "BC_wall_<прогон>_<панель> (или его дочерний объект).");
+        }
+
+        [MenuItem("Tools/ProjectC/World/Spline Fence/4b. Убрать проём из выделенной секции", false, 885)]
+        public static void RemoveOpeningForSelectedSection()
+        {
+            if (!RemoveOpeningsFromSelection())
+                Debug.LogWarning("[Fence] Убирать нечего: выделите коллайдер секции BC_wall_<прогон>_<панель> " +
+                                 "с уже поставленным проёмом.");
+        }
+
+        [MenuItem("Tools/ProjectC/World/Spline Fence/5. Снести сгенерированное", false, 886)]
         public static void RemoveSelected()
         {
             int count = 0;
@@ -182,7 +201,7 @@ namespace ProjectC.EditorTools
             try
             {
                 path = fence.BuildPath(type);
-                output = FenceStyleBuilder.Build(path, type);
+                output = FenceStyleBuilder.Build(path, type, fence.openings);
             }
             finally
             {
@@ -586,6 +605,203 @@ namespace ProjectC.EditorTools
                     AssetDatabase.CreateFolder(current, parts[i]);
                 current = next;
             }
+        }
+
+        // ============================================================
+        // Арочные проёмы: сектор выбирается по коллайдеру BC_wall_<run>_<panel>
+        // ============================================================
+
+        private static readonly Regex SectionNamePattern = new(
+            @"^BC_(?:wall|opening)_(\d+)_(\d{1,4})(?:_([A-Z]+))?$", RegexOptions.Compiled);
+
+        /// <summary>
+        /// Читает секцию из выделенного объекта: имя BC_wall_&lt;run&gt;_&lt;panel&gt;[_L|_R|_TOP]
+        /// и владельца из ближайшего маркера FenceSection.
+        /// </summary>
+        public static bool TryReadSection(GameObject go, out SplineFence fence, out int run, out int panel)
+        {
+            fence = null;
+            run = -1;
+            panel = -1;
+
+            if (go == null) return false;
+
+            FenceSection marker = go.GetComponentInParent<FenceSection>(true);
+            if (marker == null || marker.owner == null) return false;
+
+            Transform t = go.transform;
+
+            while (t != null)
+            {
+                Match match = SectionNamePattern.Match(t.name);
+                if (match.Success)
+                {
+                    run = int.Parse(match.Groups[1].Value);
+                    panel = int.Parse(match.Groups[2].Value);
+                    fence = marker.owner;
+                    return true;
+                }
+
+                // Имя секции лежит на самом коллайдере; выше — уже корень группы, разбор кончаем.
+                if (t != go.transform && t.GetComponent<FenceSection>() != null) break;
+                t = t.parent;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Ставит проёмы во все выделенные секции. Возвращает число добавленных проёмов.
+        /// Повторный вызов на той же секции ничего не дублирует.
+        /// </summary>
+        public static int AddOpeningsFromSelection()
+        {
+            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets))
+                return 0;
+
+            int added = 0;
+
+            foreach (KeyValuePair<SplineFence, List<(int run, int panel)>> pair in targets)
+            {
+                SplineFence fence = pair.Key;
+                if (fence == null) continue;
+
+                if (fence.type == null || fence.type.style != FenceStyle.Masonry)
+                {
+                    Debug.LogWarning($"[Fence] «{fence.name}»: арочные проёмы строите только для кирпичного " +
+                                     "забора (FenceTypeDefinition.style = Masonry).");
+                    continue;
+                }
+
+                FenceTypeDefinition type = fence.ResolveType(out bool transient);
+
+                try
+                {
+                    FencePath path = fence.BuildPath(type);
+                    var layout = new List<List<MasonryFenceStyle.MasonryPanel>>(path.runs.Count);
+
+                    for (int r = 0; r < path.runs.Count; r++)
+                    {
+                        layout.Add(path.runs[r].FrameCount >= 2
+                            ? MasonryFenceStyle.Layout(path.runs[r], type, null)
+                            : new List<MasonryFenceStyle.MasonryPanel>());
+                    }
+
+                    bool dirty = false;
+
+                    foreach ((int run, int panel) in pair.Value)
+                    {
+                        if (run < 0 || run >= layout.Count || panel < 0 || panel >= layout[run].Count)
+                        {
+                            Debug.LogWarning($"[Fence] «{fence.name}»: секция {run}/{panel} не найдена в раскладке — " +
+                                             "пересоберите забор и повторите (BC_wall_<run>_<panel>).");
+                            continue;
+                        }
+
+                        if (FindOpeningIndex(fence, run, panel) >= 0)
+                        {
+                            Debug.Log($"[Fence] «{fence.name}»: в секции {run}/{panel} проём уже есть.");
+                            continue;
+                        }
+
+                        if (!dirty)
+                        {
+                            Undo.RecordObject(fence, "Fence opening");
+                            dirty = true;
+                        }
+
+                        if (fence.openings == null) fence.openings = new List<FenceOpening>();
+                        fence.openings.Add(FenceOpening.CreateDefault(run, panel, layout[run][panel], type));
+                        added++;
+                    }
+
+                    if (!dirty) continue;
+
+                    EditorUtility.SetDirty(fence);
+                    EditorSceneManager.MarkSceneDirty(fence.gameObject.scene);
+                    Debug.Log(Rebuild(fence));
+                }
+                finally
+                {
+                    if (transient) Object.DestroyImmediate(type);
+                }
+            }
+
+            return added;
+        }
+
+        /// <summary>Убирает проёмы из всех выделенных секций. true — хоть один снят.</summary>
+        public static bool RemoveOpeningsFromSelection()
+        {
+            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets))
+                return false;
+
+            bool removed = false;
+
+            foreach (KeyValuePair<SplineFence, List<(int run, int panel)>> pair in targets)
+            {
+                SplineFence fence = pair.Key;
+                if (fence == null) continue;
+
+                bool dirty = false;
+
+                foreach ((int run, int panel) in pair.Value)
+                {
+                    int index = FindOpeningIndex(fence, run, panel);
+                    if (index < 0) continue;
+
+                    if (!dirty)
+                    {
+                        Undo.RecordObject(fence, "Fence opening removed");
+                        dirty = true;
+                    }
+
+                    fence.openings.RemoveAt(index);
+                    removed = true;
+                }
+
+                if (!dirty) continue;
+
+                EditorUtility.SetDirty(fence);
+                EditorSceneManager.MarkSceneDirty(fence.gameObject.scene);
+                Debug.Log(Rebuild(fence));
+            }
+
+            return removed;
+        }
+
+        public static int FindOpeningIndex(SplineFence fence, int run, int panel)
+        {
+            if (fence == null || fence.openings == null) return -1;
+
+            for (int i = 0; i < fence.openings.Count; i++)
+            {
+                FenceOpening opening = fence.openings[i];
+                if (opening == null) continue;
+                if (opening.runIndex == run && opening.panelIndex == panel) return i;
+            }
+
+            return -1;
+        }
+
+        private static bool CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets)
+        {
+            targets = new Dictionary<SplineFence, List<(int run, int panel)>>();
+
+            foreach (GameObject go in Selection.gameObjects)
+            {
+                if (!TryReadSection(go, out SplineFence fence, out int run, out int panel)) continue;
+
+                if (!targets.TryGetValue(fence, out List<(int run, int panel)> list))
+                {
+                    list = new List<(int run, int panel)>();
+                    targets[fence] = list;
+                }
+
+                if (!list.Contains((run, panel))) list.Add((run, panel));
+            }
+
+            return targets.Count > 0;
         }
 
         // ============================================================

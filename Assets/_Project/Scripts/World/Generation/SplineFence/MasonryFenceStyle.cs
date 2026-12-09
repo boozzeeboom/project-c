@@ -131,7 +131,8 @@ namespace ProjectC.World.Generation
 
                 FenceOpening opening = pair.Value;
 
-                if (opening.centeredOnPillar || opening.openingWidth > 0.05f)
+                if (opening.centeredOnPillar || opening.openingWidth > 0.05f ||
+                    Mathf.Abs(opening.centerOffset) > 0.001f)
                 {
                     int node = pair.Key.panel;
                     int leftPanel, rightPanel;
@@ -142,14 +143,15 @@ namespace ProjectC.World.Generation
                         if (node < 1 || node >= runPanels.Count) continue;
                         leftPanel = node - 1;
                         rightPanel = node;
-                        centerDistance = runPanels[node].startDistance;
+                        centerDistance = runPanels[node].startDistance + opening.centerOffset;
                     }
                     else
                     {
                         leftPanel = node;
                         rightPanel = node;
                         MasonryPanel p0 = runPanels[node];
-                        centerDistance = p0.startDistance + (p0.endDistance - p0.startDistance) * 0.5f;
+                        centerDistance = p0.startDistance + (p0.endDistance - p0.startDistance) * 0.5f +
+                                         opening.centerOffset;
                     }
 
                     if (!TryBuildWidthPanels(path.runs[pair.Key.run], runPanels, leftPanel, rightPanel,

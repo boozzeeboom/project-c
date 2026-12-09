@@ -155,6 +155,7 @@ namespace ProjectC.World.Generation
                 opening.pierHeight = Mathf.Clamp(opening.pierHeight,
                     opening.springHeight + opening.archRise, 12f);
                 opening.openingWidth = Mathf.Clamp(opening.openingWidth, 0f, 12f);
+                opening.centerOffset = Mathf.Clamp(opening.centerOffset, -6f, 6f);
                 opening.centerDistance = Mathf.Max(0f, opening.centerDistance);
             }
         }

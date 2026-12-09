@@ -524,6 +524,76 @@ namespace ProjectC.EditorTools
                 }
             }
 
+            // ---------- T15 (ARCH07): арка-центр, сдвиг +0,8 м от узла ----------
+            {
+                FenceOpening centered = FenceOpening.CreateCentered(0, 2, panels[1], panels[2], type);
+                centered.centerOffset = 0.8f;
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { centered });
+
+                try
+                {
+                    var specs = new Dictionary<string, FenceBoxSpec>();
+                    for (int i = 0; i < output.colliders.Count; i++) specs[output.colliders[i].name] = output.colliders[i];
+
+                    bool archOk = specs.ContainsKey("BC_wall_0_002_L") && specs.ContainsKey("BC_wall_0_002_TOP");
+                    bool nodeGone = !specs.ContainsKey("BC_pillar_0_002");
+                    bool stubsOk = specs.TryGetValue("BC_wall_0_001", out FenceBoxSpec sl) &&
+                                   specs.TryGetValue("BC_wall_0_002", out FenceBoxSpec sr) &&
+                                   Mathf.Abs(sl.size.x - 2.1f) < 0.05f && Mathf.Abs(sr.size.x - 0.5f) < 0.05f;
+                    float centerX = specs.TryGetValue("BC_wall_0_002_TOP", out FenceBoxSpec top) ? top.center.x : float.NaN;
+                    bool shiftedOk = Mathf.Abs(centerX - (panels[2].start.x + 0.8f)) < 0.02f;
+
+                    Check("T15 арка-центр со сдвигом (ARCH07)", archOk && nodeGone && stubsOk && shiftedOk,
+                        $"арка={archOk}, столб узла убран={nodeGone}, обрубки 2,1/0,5 м={stubsOk}, центр x={centerX:F2} " +
+                        $"(узел {panels[2].start.x:F2} + 0,8)");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T16 (ARCH07): панель 7,5 м, ширина 5 + сдвиг +1,0 ----------
+            {
+                FenceTypeDefinition tall = type.ResolveFor(2.5f, 7.5f);
+                try
+                {
+                    FencePath tallPath = FencePath.Build(spline, tall.ToPathSettings());
+                    List<MasonryFenceStyle.MasonryPanel> tallPanels =
+                        MasonryFenceStyle.Layout(tallPath.runs[0], tall, null);
+
+                    FenceOpening opening = FenceOpening.CreateDefault(0, 0, tallPanels[0], tall);
+                    opening.openingWidth = 5.0f;
+                    opening.centerOffset = 1.0f;
+                    FenceBuildOutput output = FenceStyleBuilder.Build(tallPath, tall, new[] { opening });
+
+                    try
+                    {
+                        var specs = new Dictionary<string, FenceBoxSpec>();
+                        for (int i = 0; i < output.colliders.Count; i++) specs[output.colliders[i].name] = output.colliders[i];
+
+                        bool archOk = specs.ContainsKey("BC_wall_0_000_L") && specs.ContainsKey("BC_wall_0_000_TOP");
+                        bool stubsOk = specs.TryGetValue("BC_wall_0_000_SL", out FenceBoxSpec sl) &&
+                                       specs.TryGetValue("BC_wall_0_000_SR", out FenceBoxSpec sr) &&
+                                       Mathf.Abs(sl.size.x - 2.35f) < 0.06f && Mathf.Abs(sr.size.x - 0.35f) < 0.06f;
+                        float centerX = specs.TryGetValue("BC_wall_0_000_TOP", out FenceBoxSpec top) ? top.center.x : float.NaN;
+                        // центр панели 3,75 + сдвиг 1,0 = 4,75 (ширина клампится отрезком 0,35 справа)
+                        bool shiftedOk = Mathf.Abs(centerX - 4.75f) < 0.05f;
+
+                        Check("T16 панельная арка со сдвигом (ARCH07)", archOk && stubsOk && shiftedOk,
+                            $"арка={archOk}, обрубки _SL/_SR 2,35/0,35 м={stubsOk}, центр x={centerX:F2} (цель 4,75)");
+                    }
+                    finally
+                    {
+                        output.ReleaseMeshes();
+                    }
+                }
+                finally
+                {
+                    if (tall != type) UnityEngine.Object.DestroyImmediate(tall);
+                }
+            }
+
             sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
             return sb.ToString();
         }

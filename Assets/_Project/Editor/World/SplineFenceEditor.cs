@@ -177,6 +177,9 @@ namespace ProjectC.EditorTools
                 EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.openingWidth)),
                     new GUIContent("Ширина между пилонами, м",
                         "0 — автоматически (вся панель / среднее соседних). Заданная ширина — симметрично вокруг центра проёма, по бокам остаются отрезки стены."));
+                EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.centerOffset)),
+                    new GUIContent("Смещение вдоль забора, м",
+                        "Сдвиг центра проёма от штатного места (середина панели или столб). Плюс — к следующей панели, минус — назад."));
 
                 EditorGUILayout.LabelField(centered.boolValue
                     ? $"столб: BC_pillar_{run.intValue}_{pillar.intValue:000} · арка: BC_wall_{run.intValue}_{pillar.intValue:000}_L/_R/_TOP"

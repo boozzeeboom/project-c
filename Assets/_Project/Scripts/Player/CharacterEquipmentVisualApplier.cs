@@ -15,6 +15,7 @@
 // EquipmentClientState / ItemData (поля visualPrefab добавлены в Phase 1).
 
 using System.Collections.Generic;
+using ProjectC.Customisation;
 using ProjectC.Equipment;
 using ProjectC.Equipment.Dto;
 using ProjectC.Equipment.Visual;
@@ -47,6 +48,7 @@ namespace ProjectC.Player
         private readonly Dictionary<EquipSlot, ItemData> _currentItems = new();
 
         private EquipmentClientState _clientState;
+        private CharacterCustomisationApplier _customisationApplier;
 
         // === Lifecycle ===
 
@@ -60,6 +62,7 @@ namespace ProjectC.Player
             // Whole-model swap: подписываемся в Awake, чтобы гарантированно получить
             // BodySwapped до CharacterCustomisationApplier.OnEnable (respawn race).
             var applier = GetComponent<CharacterCustomisationApplier>();
+            _customisationApplier = applier;
             if (applier != null)
                 applier.BodySwapped += OnBodySwapped;
         }
@@ -178,10 +181,37 @@ namespace ProjectC.Player
             if (item.equippedVisualPrefab != null)
             {
                 GameObject root = Instantiate(item.equippedVisualPrefab);
+                var skinMounts = root.GetComponentsInChildren<EquipmentSkinMount>(true);
                 var mounts = root.GetComponentsInChildren<EquipmentMirrorMount>(true);
-                if (mounts != null && mounts.Length > 0)
+                if ((skinMounts != null && skinMounts.Length > 0) || (mounts != null && mounts.Length > 0))
                 {
                     var list = new List<GameObject>(mounts.Length);
+
+                    // Скин-узлы (суставные детали: башмаки/ноги/кисти): не парентятся к кости,
+                    // получают кости текущего скелета и трансформ тела (bind pose билдера).
+                    if (skinMounts != null)
+                    {
+                        bool female = IsFemaleBody();
+                        foreach (var skinMount in skinMounts)
+                        {
+                            if (skinMount == null) continue;
+                            if (!ApplySkinMountToBody(_animator, skinMount, female))
+                            {
+                                if (_logWarnings)
+                                {
+                                    Debug.LogWarning($"[CharacterEquipmentVisualApplier] Skin mount '{skinMount.name}' failed to bind for slot {slot} on '{name}'.", this);
+                                }
+                                continue;
+                            }
+                            GameObject skinNode = skinMount.gameObject;
+                            foreach (var col in skinNode.GetComponentsInChildren<Collider>(true))
+                            {
+                                if (col != null) col.enabled = false;
+                            }
+                            list.Add(skinNode);
+                        }
+                    }
+
                     foreach (var mount in mounts)
                     {
                         if (mount == null) continue;
@@ -363,6 +393,76 @@ namespace ProjectC.Player
                 animator, effectiveBone, boneTransform, mount.localPosition, invRigScale);
             nodeTransform.localEulerAngles = mount.localEulerAngles;
             nodeTransform.localScale = mount.localScale * invRigScale;
+        }
+
+        /// <summary>
+        /// Женский ли скелет: явный CurrentBodyType кастомизации, фолбэк — rigScale (женская 1_5.fbx даёт 0.01).
+        /// </summary>
+        public bool IsFemaleBody()
+        {
+            var ca = _customisationApplier != null ? _customisationApplier : GetComponent<CharacterCustomisationApplier>();
+            if (ca != null) return ca.CurrentBodyType == CharacterBodyType.Female;
+            if (_animator == null || !_animator.isHuman) return false;
+            Transform foot = _animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            return GetInverseRigScale(_animator.transform, foot) < 0.05f;
+        }
+
+        /// <summary>
+        /// Тело персонажа — самый большой SkinnedMeshRenderer под аниматором.
+        /// Скин-экипировка повторяет его трансформ/родителя: меши запечены в bind pose тела.
+        /// </summary>
+        public static SkinnedMeshRenderer FindBodySkinnedMeshRenderer(Animator animator)
+        {
+            if (animator == null) return null;
+            SkinnedMeshRenderer best = null;
+            int bestVerts = -1;
+            foreach (var smr in animator.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                int vc = smr.sharedMesh != null ? smr.sharedMesh.vertexCount : 0;
+                if (vc > bestVerts) { bestVerts = vc; best = smr; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Привязывает SMR-узел экипировки к скелету: кости по HumanBodyBones, rootBone тела,
+        /// вариант меша под пол скелета, трансформ — копия трансформа тела.
+        /// Возвращает false, если кость/тело не найдены (узел пропускается).
+        /// </summary>
+        public static bool ApplySkinMountToBody(Animator animator, EquipmentSkinMount mount, bool female)
+        {
+            if (animator == null || mount == null) return false;
+            var smr = mount.GetComponent<SkinnedMeshRenderer>();
+            if (smr == null) return false;
+
+            SkinnedMeshRenderer bodySmr = FindBodySkinnedMeshRenderer(animator);
+            if (bodySmr == null) return false;
+
+            Mesh chosen = female && mount.femaleMesh != null ? mount.femaleMesh : mount.maleMesh;
+            if (chosen == null) return false;
+
+            if (mount.bones == null || mount.bones.Length == 0) return false;
+            var bones = new Transform[mount.bones.Length];
+            for (int i = 0; i < mount.bones.Length; i++)
+            {
+                bones[i] = animator.GetBoneTransform(mount.bones[i]);
+                if (bones[i] == null) return false;
+            }
+
+            Transform node = mount.transform;
+            Transform parent = bodySmr.transform.parent != null ? bodySmr.transform.parent : animator.transform;
+            node.SetParent(parent, false);
+            node.localPosition = bodySmr.transform.localPosition;
+            node.localRotation = bodySmr.transform.localRotation;
+            node.localScale = bodySmr.transform.localScale;
+
+            smr.sharedMesh = chosen;
+            smr.bones = bones;
+            Transform rootBone = animator.GetBoneTransform(mount.rootBone);
+            smr.rootBone = rootBone != null ? rootBone : bodySmr.rootBone;
+            smr.updateWhenOffscreen = true;
+            smr.enabled = true;
+            return true;
         }
 
         /// <summary>

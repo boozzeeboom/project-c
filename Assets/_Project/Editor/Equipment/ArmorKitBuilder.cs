@@ -17,6 +17,7 @@ namespace ProjectC.Editor.Equipment
     {
         private const string ArmorSourceRoot = "Assets/Generated_Models_Rebaked_Decimated/02_Armor";
         private const string MirrorMeshDir = "Assets/_Project/Generated/Armor/Mirror";
+        private const string SkinnedMeshDir = "Assets/_Project/Generated/Armor/Skinned";
         private const string MaterialDir = "Assets/_Project/Materials/Armor";
         private const string PrefabDir = "Assets/_Project/Prefabs/Equipment/Armor";
         private const string PreviewPrefabDir = "Assets/_Project/Prefabs/Equipment/Armor/_Preview";
@@ -123,6 +124,9 @@ namespace ProjectC.Editor.Equipment
                 }
             }
 
+            // Скин-меши для суставных деталей (ноги/башмаки/кисти): placed в bind pose тела, веса по зонам.
+            var skinSets = BuildAllSkinnedAssets(specs, meshCache, playerPrefab);
+
             var createdItems = new List<(ArmorItemSpec spec, ClothingItemData data)>();
             foreach (var spec in specs)
             {
@@ -133,7 +137,7 @@ namespace ProjectC.Editor.Equipment
                 GameObject visualPrefab = CreateOrUpdateVisualPrefab(spec, visualPrefabPath, meshCache, partMats);
 
                 string eqPrefabPath = $"{PrefabDir}/PF_ARM_{spec.line}_{spec.slotTag}_Eq.prefab";
-                GameObject eqPrefab = CreateOrUpdateEquippedPrefab(spec, eqPrefabPath, meshCache, partMats, refAnimator);
+                GameObject eqPrefab = CreateOrUpdateEquippedPrefab(spec, eqPrefabPath, meshCache, partMats, refAnimator, skinSets);
 
                 string itemAssetPath = $"{ClothingDir}/Clothing_ARM_{spec.line}_{spec.slotTag}.asset";
                 ClothingItemData itemData = CreateOrUpdateClothingItem(spec, itemAssetPath, visualPrefab, eqPrefab);
@@ -339,6 +343,7 @@ namespace ProjectC.Editor.Equipment
         {
             string[] folders = {
                 MirrorMeshDir,
+                SkinnedMeshDir,
                 MaterialDir,
                 PrefabDir,
                 PreviewPrefabDir,
@@ -624,6 +629,471 @@ namespace ProjectC.Editor.Equipment
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.15f);
         }
 
+        // ===== Скин-экипировка (суставные детали): placed-меши в bind pose тела + веса по зонам =====
+
+        private sealed class SkeletonBindData
+        {
+            public Matrix4x4 worldToLocal;
+            public Matrix4x4 normalMatrix;
+            public readonly Dictionary<HumanBodyBones, Vector3> bonePos = new Dictionary<HumanBodyBones, Vector3>();
+            public readonly Dictionary<HumanBodyBones, Matrix4x4> bindposeByBone = new Dictionary<HumanBodyBones, Matrix4x4>();
+            public float floorY;
+            public float centerX;
+        }
+
+        private sealed class PlacedSegment
+        {
+            public Mesh mesh;
+            public Vector3 centerWorld;
+        }
+
+        private sealed class SkinMeshData
+        {
+            public string name;
+            public Vector3[] verts;
+            public Vector3[] norms;
+            public Vector4[] tangs;
+            public Vector2[] uvs;
+            public List<int[]> subTris = new List<int[]>();
+            public BoneWeight[] weights;
+            public Matrix4x4[] bindposes;
+        }
+
+        private static float Smooth01(float a, float b, float x)
+        {
+            float t = Mathf.Clamp01((x - a) / (b - a));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static SkeletonBindData CaptureSkeletonBindData(GameObject template, string label)
+        {
+            if (template == null) return null;
+            UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.NewPreviewScene();
+            GameObject inst = null;
+            Mesh baked = null;
+            try
+            {
+                inst = (GameObject)UnityEngine.Object.Instantiate(template);
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(inst, scene);
+                Animator anim = inst.GetComponentInChildren<Animator>(true);
+                if (anim == null)
+                {
+                    Debug.LogWarning($"[ArmorKitBuilder] bind capture ({label}): no Animator on template '{template.name}'");
+                    return null;
+                }
+                anim.enabled = false;
+
+                SkinnedMeshRenderer bodySmr = null;
+                int bestVerts = -1;
+                foreach (var smr in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    int vc = smr.sharedMesh != null ? smr.sharedMesh.vertexCount : 0;
+                    if (vc > bestVerts) { bestVerts = vc; bodySmr = smr; }
+                }
+                if (bodySmr == null)
+                {
+                    Debug.LogWarning($"[ArmorKitBuilder] bind capture ({label}): no SkinnedMeshRenderer on template '{template.name}'");
+                    return null;
+                }
+
+                var data = new SkeletonBindData();
+                data.worldToLocal = bodySmr.worldToLocalMatrix;
+                data.normalMatrix = data.worldToLocal.inverse.transpose;
+                Mesh bodyMesh = bodySmr.sharedMesh;
+                foreach (HumanBodyBones b in Enum.GetValues(typeof(HumanBodyBones)))
+                {
+                    if (b == HumanBodyBones.LastBone) continue;
+                    Transform t = anim.GetBoneTransform(b);
+                    if (t == null) continue;
+                    data.bonePos[b] = t.position;
+                    if (bodyMesh != null && bodySmr.bones != null && bodyMesh.bindposes != null)
+                    {
+                        for (int j = 0; j < bodySmr.bones.Length && j < bodyMesh.bindposes.Length; j++)
+                        {
+                            if (bodySmr.bones[j] == t) { data.bindposeByBone[b] = bodyMesh.bindposes[j]; break; }
+                        }
+                    }
+                }
+                if (data.bonePos.TryGetValue(HumanBodyBones.LeftFoot, out Vector3 fl) &&
+                    data.bonePos.TryGetValue(HumanBodyBones.RightFoot, out Vector3 fr))
+                    data.centerX = (fl.x + fr.x) * 0.5f;
+
+                float floorY = float.MaxValue;
+                baked = new Mesh();
+                try
+                {
+                    bodySmr.BakeMesh(baked);
+                    Matrix4x4 l2w = bodySmr.localToWorldMatrix;
+                    foreach (Vector3 v in baked.vertices)
+                    {
+                        float wy = l2w.MultiplyPoint3x4(v).y;
+                        if (wy < floorY) floorY = wy;
+                    }
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"[ArmorKitBuilder] bind capture ({label}): BakeMesh failed: {e.Message}");
+                }
+                if (floorY == float.MaxValue)
+                {
+                    float sum = 0f; int n = 0;
+                    foreach (var tb in new[] { HumanBodyBones.LeftToes, HumanBodyBones.RightToes })
+                        if (data.bonePos.TryGetValue(tb, out Vector3 tp)) { sum += tp.y - 0.030f; n++; }
+                    if (n > 0) floorY = sum / n;
+                }
+                data.floorY = floorY == float.MaxValue ? 0f : floorY;
+                Debug.Log($"[ArmorKitBuilder] bind capture ({label}): floorY={data.floorY:F3} bones={data.bonePos.Count} bindposes={data.bindposeByBone.Count}");
+                return data;
+            }
+            finally
+            {
+                if (baked != null) UnityEngine.Object.DestroyImmediate(baked);
+                if (inst != null) UnityEngine.Object.DestroyImmediate(inst);
+                UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static float CanonicalShaftAvgZ(Mesh mesh)
+        {
+            Vector3[] verts = mesh.vertices;
+            if (verts.Length == 0) return 0f;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                if (verts[i].y < minY) minY = verts[i].y;
+                if (verts[i].y > maxY) maxY = verts[i].y;
+            }
+            float cut = maxY - (maxY - minY) * 0.15f;
+            float sum = 0f; int n = 0;
+            for (int i = 0; i < verts.Length; i++) if (verts[i].y >= cut) { sum += verts[i].z; n++; }
+            return n > 0 ? sum / n : 0f;
+        }
+
+        private static Func<Vector3, BoneWeight> FeetWeightFn(SkeletonBindData bind, bool left)
+        {
+            Vector3 ankle = bind.bonePos[left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot];
+            Vector3 shinPos = bind.bonePos[left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg];
+            Vector3 toePos = bind.bonePos[left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes];
+            Vector3 shinDir = (shinPos - ankle).normalized;
+            Vector3 toeDir = (toePos - ankle).normalized;
+            return v =>
+            {
+                float s = Vector3.Dot(v - ankle, shinDir);
+                float wShin = Smooth01(-0.015f, 0.055f, s);
+                float d = Vector3.Dot(v - toePos, toeDir);
+                float wToe = Smooth01(-0.035f, 0.010f, d) * (1f - wShin);
+                float wFoot = Mathf.Clamp01(1f - wShin - wToe);
+                float sum = Mathf.Max(1e-5f, wShin + wFoot + wToe);
+                return new BoneWeight { boneIndex0 = 0, weight0 = wShin / sum, boneIndex1 = 1, weight1 = wFoot / sum, boneIndex2 = 2, weight2 = wToe / sum, boneIndex3 = 0, weight3 = 0f };
+            };
+        }
+
+        private static Func<Vector3, BoneWeight> LegsWeightFn(SkeletonBindData bind, bool left)
+        {
+            Vector3 upperPos = bind.bonePos[left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg];
+            Vector3 kneePos = bind.bonePos[left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg];
+            Vector3 legDown = (kneePos - upperPos).normalized;
+            return v =>
+            {
+                float d = Vector3.Dot(v - kneePos, legDown);
+                float wLower = Smooth01(-0.07f, 0.01f, d);
+                return new BoneWeight { boneIndex0 = 0, weight0 = 1f - wLower, boneIndex1 = 1, weight1 = wLower, boneIndex2 = 0, weight2 = 0f, boneIndex3 = 0, weight3 = 0f };
+            };
+        }
+
+        private static Func<Vector3, BoneWeight> HandsWeightFn(SkeletonBindData bind, bool left)
+        {
+            Vector3 elbowPos = bind.bonePos[left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm];
+            Vector3 wristPos = bind.bonePos[left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand];
+            Vector3 armDir = (wristPos - elbowPos).normalized;
+            return v =>
+            {
+                float d = Vector3.Dot(v - wristPos, armDir);
+                float wHand = Smooth01(-0.035f, 0.015f, d);
+                return new BoneWeight { boneIndex0 = 0, weight0 = 1f - wHand, boneIndex1 = 1, weight1 = wHand, boneIndex2 = 0, weight2 = 0f, boneIndex3 = 0, weight3 = 0f };
+            };
+        }
+
+        private static Vector3 FeetCenterWorld(Mesh canon, SkeletonBindData bind, bool left)
+        {
+            Vector3 ankle = bind.bonePos[left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot];
+            Vector3 shinPos = bind.bonePos[left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg];
+            Vector3 shinDir = (shinPos - ankle).normalized;
+            float shaftC = CanonicalShaftAvgZ(canon);
+            float offsetY = canon.bounds.size.y * 0.5f - (ankle.y - bind.floorY) + 0.004f;
+            Vector3 shaftTarget = ankle + shinDir * 0.085f;
+            float offsetZ = (shaftTarget.z - ankle.z) - shaftC;
+            float sign = ankle.x < bind.centerX ? -1f : 1f;
+            return ankle + new Vector3(sign * 0.006f, offsetY, offsetZ);
+        }
+
+        // Unity-скиннинг ломается (NaN в BakeMesh/рендере), если единственное влияние вершины
+        // сидит не в слоте 0 (проверено на toe-зоне башмаков): сортируем влияния по убыванию веса.
+        private static BoneWeight SortBoneWeightDescending(BoneWeight w)
+        {
+            var pairs = new List<KeyValuePair<int, float>>(4);
+            if (w.weight0 > 0f) pairs.Add(new KeyValuePair<int, float>(w.boneIndex0, w.weight0));
+            if (w.weight1 > 0f) pairs.Add(new KeyValuePair<int, float>(w.boneIndex1, w.weight1));
+            if (w.weight2 > 0f) pairs.Add(new KeyValuePair<int, float>(w.boneIndex2, w.weight2));
+            if (w.weight3 > 0f) pairs.Add(new KeyValuePair<int, float>(w.boneIndex3, w.weight3));
+            pairs.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var r = new BoneWeight();
+            if (pairs.Count > 0) { r.boneIndex0 = pairs[0].Key; r.weight0 = pairs[0].Value; }
+            if (pairs.Count > 1) { r.boneIndex1 = pairs[1].Key; r.weight1 = pairs[1].Value; }
+            if (pairs.Count > 2) { r.boneIndex2 = pairs[2].Key; r.weight2 = pairs[2].Value; }
+            if (pairs.Count > 3) { r.boneIndex3 = pairs[3].Key; r.weight3 = pairs[3].Value; }
+            return r;
+        }
+
+        private static SkinMeshData BuildSkinData(string meshName, List<PlacedSegment> segs, SkeletonBindData bind, HumanBodyBones[] bones, Func<Vector3, BoneWeight> weightFn)
+        {
+            var data = new SkinMeshData { name = meshName };
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var tangs = new List<Vector4>();
+            var uvs = new List<Vector2>();
+            var weights = new List<BoneWeight>();
+            foreach (var seg in segs)
+            {
+                int offset = verts.Count;
+                Vector3[] sv = seg.mesh.vertices;
+                Vector3[] sn = seg.mesh.normals;
+                Vector4[] st = seg.mesh.tangents;
+                Vector2[] su = seg.mesh.uv;
+                bool hasN = sn != null && sn.Length == sv.Length;
+                bool hasT = st != null && st.Length == sv.Length;
+                bool hasU = su != null && su.Length == sv.Length;
+                for (int i = 0; i < sv.Length; i++)
+                {
+                    Vector3 world = sv[i] + seg.centerWorld;
+                    verts.Add(bind.worldToLocal.MultiplyPoint3x4(world));
+                    Vector3 nrm = hasN ? bind.normalMatrix.MultiplyVector(sn[i]) : Vector3.up;
+                    norms.Add(nrm.sqrMagnitude > 1e-8f ? nrm.normalized : Vector3.up);
+                    if (hasT)
+                    {
+                        Vector3 tw = bind.normalMatrix.MultiplyVector(new Vector3(st[i].x, st[i].y, st[i].z));
+                        tangs.Add(tw.sqrMagnitude > 1e-8f ? new Vector4(tw.x, tw.y, tw.z, st[i].w).normalized : new Vector4(1, 0, 0, 1));
+                    }
+                    else tangs.Add(new Vector4(1, 0, 0, 1));
+                    uvs.Add(hasU ? su[i] : Vector2.zero);
+                    weights.Add(SortBoneWeightDescending(weightFn(world)));
+                }
+                int[] srcTris = seg.mesh.triangles;
+                var tris = new int[srcTris.Length];
+                for (int i = 0; i < srcTris.Length; i++) tris[i] = srcTris[i] + offset;
+                data.subTris.Add(tris);
+            }
+            data.bindposes = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+            {
+                if (!bind.bindposeByBone.TryGetValue(bones[i], out Matrix4x4 bp))
+                {
+                    Debug.LogError($"[ArmorKitBuilder] BuildSkinData({meshName}): no bindpose for bone {bones[i]}");
+                    return null;
+                }
+                data.bindposes[i] = bp;
+            }
+            data.verts = verts.ToArray();
+            data.norms = norms.ToArray();
+            data.tangs = tangs.ToArray();
+            data.uvs = uvs.ToArray();
+            data.weights = weights.ToArray();
+            return data;
+        }
+
+        private static void ApplySkinDataToMesh(Mesh target, SkinMeshData d)
+        {
+            target.name = d.name;
+            target.Clear();
+            if (d.verts.Length > 65535) target.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            target.SetVertices(d.verts);
+            target.SetNormals(d.norms);
+            target.SetTangents(d.tangs);
+            target.SetUVs(0, d.uvs);
+            target.subMeshCount = d.subTris.Count;
+            for (int i = 0; i < d.subTris.Count; i++) target.SetTriangles(d.subTris[i], i);
+            target.boneWeights = d.weights;
+            target.bindposes = d.bindposes;
+            target.RecalculateBounds();
+        }
+
+        private static Mesh UpsertSkinMesh(string assetPath, SkinMeshData d, bool isMain)
+        {
+            Mesh existing = null;
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(assetPath))
+            {
+                var mm = o as Mesh;
+                if (mm != null && mm.name == d.name) { existing = mm; break; }
+            }
+            if (existing == null)
+            {
+                existing = new Mesh { name = d.name };
+                ApplySkinDataToMesh(existing, d);
+                if (isMain) AssetDatabase.CreateAsset(existing, assetPath);
+                else AssetDatabase.AddObjectToAsset(existing, assetPath);
+            }
+            else
+            {
+                ApplySkinDataToMesh(existing, d);
+                EditorUtility.SetDirty(existing);
+            }
+            return existing;
+        }
+
+        private static SkinMeshSet SaveSkinSet(string stem, SkinMeshData maleL, SkinMeshData maleR, SkinMeshData femaleL, SkinMeshData femaleR)
+        {
+            if (maleL == null || maleR == null || femaleL == null || femaleR == null)
+            {
+                Debug.LogError($"[ArmorKitBuilder] SaveSkinSet({stem}): skin data missing");
+                return null;
+            }
+            string pathM = $"{SkinnedMeshDir}/{stem}_SkinM.asset";
+            string pathF = $"{SkinnedMeshDir}/{stem}_SkinF.asset";
+            return new SkinMeshSet
+            {
+                maleL = UpsertSkinMesh(pathM, maleL, true),
+                maleR = UpsertSkinMesh(pathM, maleR, false),
+                femaleL = UpsertSkinMesh(pathF, femaleL, true),
+                femaleR = UpsertSkinMesh(pathF, femaleR, false),
+            };
+        }
+
+        private static Dictionary<string, SkinMeshSet> BuildAllSkinnedAssets(
+            List<ArmorItemSpec> specs,
+            Dictionary<string, (Mesh single, Mesh mirror, float split, float twoLobe, bool wasCut)> meshCache,
+            GameObject playerPrefab)
+        {
+            var result = new Dictionary<string, SkinMeshSet>(StringComparer.Ordinal);
+            GameObject maleTemplate = null, femaleTemplate = null;
+            Animator refAnim = playerPrefab != null ? playerPrefab.GetComponentInChildren<Animator>(true) : null;
+            var customApplier = playerPrefab != null ? playerPrefab.GetComponent<ProjectC.Player.CharacterCustomisationApplier>() : null;
+            if (customApplier != null)
+            {
+                var so = new SerializedObject(customApplier);
+                maleTemplate = so.FindProperty("_maleModel")?.objectReferenceValue as GameObject;
+                femaleTemplate = so.FindProperty("_femaleModel")?.objectReferenceValue as GameObject;
+            }
+            if (maleTemplate == null && refAnim != null) maleTemplate = refAnim.gameObject;
+
+            var maleBind = CaptureSkeletonBindData(maleTemplate, "male");
+            if (maleBind == null)
+            {
+                Debug.LogError("[ArmorKitBuilder] Cannot build skinned assets: male skeleton capture failed");
+                return result;
+            }
+            var femaleBind = femaleTemplate != null ? CaptureSkeletonBindData(femaleTemplate, "female") : null;
+            if (femaleBind == null)
+            {
+                Debug.LogWarning("[ArmorKitBuilder] Female skeleton capture failed/unavailable; female skin variants fall back to male bind");
+                femaleBind = maleBind;
+            }
+
+            foreach (var spec in specs)
+            {
+                foreach (var part in spec.parts)
+                {
+                    if (part.kind == PartKind.Feet)
+                    {
+                        string key = "FEET_" + part.modelName;
+                        if (result.ContainsKey(key)) continue;
+                        var cache = meshCache[part.modelName];
+                        Mesh canonL = part.swapLR ? cache.mirror : cache.single;
+                        Mesh canonR = part.swapLR ? cache.single : cache.mirror;
+                        string stem = part.modelName;
+                        var maleL = BuildSkinData(stem + "_SkinL_M",
+                            new List<PlacedSegment> { new PlacedSegment { mesh = canonL, centerWorld = FeetCenterWorld(canonL, maleBind, true) } },
+                            maleBind, new[] { HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes }, FeetWeightFn(maleBind, true));
+                        var maleR = BuildSkinData(stem + "_SkinR_M",
+                            new List<PlacedSegment> { new PlacedSegment { mesh = canonR, centerWorld = FeetCenterWorld(canonR, maleBind, false) } },
+                            maleBind, new[] { HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, HumanBodyBones.RightToes }, FeetWeightFn(maleBind, false));
+                        var femaleL = BuildSkinData(stem + "_SkinL_F",
+                            new List<PlacedSegment> { new PlacedSegment { mesh = canonL, centerWorld = FeetCenterWorld(canonL, femaleBind, true) } },
+                            femaleBind, new[] { HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes }, FeetWeightFn(femaleBind, true));
+                        var femaleR = BuildSkinData(stem + "_SkinR_F",
+                            new List<PlacedSegment> { new PlacedSegment { mesh = canonR, centerWorld = FeetCenterWorld(canonR, femaleBind, false) } },
+                            femaleBind, new[] { HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, HumanBodyBones.RightToes }, FeetWeightFn(femaleBind, false));
+                        var set = SaveSkinSet(stem, maleL, maleR, femaleL, femaleR);
+                        if (set != null) result[key] = set;
+                    }
+                    else if (part.kind == PartKind.Hands)
+                    {
+                        string key = "HANDS_" + part.modelName;
+                        if (result.ContainsKey(key)) continue;
+                        var cache = meshCache[part.modelName];
+                        Mesh canonL = part.swapLR ? cache.mirror : cache.single;
+                        Mesh canonR = part.swapLR ? cache.single : cache.mirror;
+                        string stem = part.modelName;
+                        PlacedSegment Seg(Mesh canon, SkeletonBindData bind, bool left)
+                        {
+                            var anchor = left ? part.boneL : part.boneR;
+                            Vector3 off = left ? part.worldOffsetL : part.worldOffsetR;
+                            return new PlacedSegment { mesh = canon, centerWorld = bind.bonePos[anchor] + off };
+                        }
+                        var maleL = BuildSkinData(stem + "_SkinL_M",
+                            new List<PlacedSegment> { Seg(canonL, maleBind, true) },
+                            maleBind, new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand }, HandsWeightFn(maleBind, true));
+                        var maleR = BuildSkinData(stem + "_SkinR_M",
+                            new List<PlacedSegment> { Seg(canonR, maleBind, false) },
+                            maleBind, new[] { HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand }, HandsWeightFn(maleBind, false));
+                        var femaleL = BuildSkinData(stem + "_SkinL_F",
+                            new List<PlacedSegment> { Seg(canonL, femaleBind, true) },
+                            femaleBind, new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand }, HandsWeightFn(femaleBind, true));
+                        var femaleR = BuildSkinData(stem + "_SkinR_F",
+                            new List<PlacedSegment> { Seg(canonR, femaleBind, false) },
+                            femaleBind, new[] { HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand }, HandsWeightFn(femaleBind, false));
+                        var set = SaveSkinSet(stem, maleL, maleR, femaleL, femaleR);
+                        if (set != null) result[key] = set;
+                    }
+                }
+
+                if (spec.equipSlot == EquipSlot.Legs)
+                {
+                    string key = "LEGS_" + spec.line;
+                    if (!result.ContainsKey(key))
+                    {
+                        var thighPart = spec.parts.FirstOrDefault(p => p.kind == PartKind.LegsThigh);
+                        var kneePart = spec.parts.FirstOrDefault(p => p.kind == PartKind.LegsKnee);
+                        if (thighPart != null)
+                        {
+                            string stem = "LEGS_" + spec.line;
+                            List<PlacedSegment> Segs(SkeletonBindData bind, bool left)
+                            {
+                                var segs = new List<PlacedSegment>();
+                                var tCache = meshCache[thighPart.modelName];
+                                Mesh tCanon = left
+                                    ? (thighPart.swapLR ? tCache.mirror : tCache.single)
+                                    : (thighPart.swapLR ? tCache.single : tCache.mirror);
+                                Vector3 tAnchor = bind.bonePos[left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg];
+                                segs.Add(new PlacedSegment { mesh = tCanon, centerWorld = tAnchor + (left ? thighPart.worldOffsetL : thighPart.worldOffsetR) });
+                                if (kneePart != null)
+                                {
+                                    var kCache = meshCache[kneePart.modelName];
+                                    Mesh kCanon = left
+                                        ? (kneePart.swapLR ? kCache.mirror : kCache.single)
+                                        : (kneePart.swapLR ? kCache.single : kCache.mirror);
+                                    Vector3 kAnchor = bind.bonePos[left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg];
+                                    segs.Add(new PlacedSegment { mesh = kCanon, centerWorld = kAnchor + (left ? kneePart.worldOffsetL : kneePart.worldOffsetR) });
+                                }
+                                return segs;
+                            }
+                            var maleL = BuildSkinData(stem + "_SkinL_M", Segs(maleBind, true), maleBind,
+                                new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg }, LegsWeightFn(maleBind, true));
+                            var maleR = BuildSkinData(stem + "_SkinR_M", Segs(maleBind, false), maleBind,
+                                new[] { HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg }, LegsWeightFn(maleBind, false));
+                            var femaleL = BuildSkinData(stem + "_SkinL_F", Segs(femaleBind, true), femaleBind,
+                                new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg }, LegsWeightFn(femaleBind, true));
+                            var femaleR = BuildSkinData(stem + "_SkinR_F", Segs(femaleBind, false), femaleBind,
+                                new[] { HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg }, LegsWeightFn(femaleBind, false));
+                            var set = SaveSkinSet(stem, maleL, maleR, femaleL, femaleR);
+                            if (set != null) result[key] = set;
+                        }
+                    }
+                }
+            }
+            Debug.Log($"[ArmorKitBuilder] Skinned assets built: {result.Count} sets");
+            return result;
+        }
+
         private static GameObject CreateOrUpdateVisualPrefab(
             ArmorItemSpec spec,
             string prefabPath,
@@ -656,21 +1126,87 @@ namespace ProjectC.Editor.Equipment
             }
         }
 
+        public sealed class SkinMeshSet
+        {
+            public Mesh maleL;
+            public Mesh maleR;
+            public Mesh femaleL;
+            public Mesh femaleR;
+        }
+
+        private static GameObject AddSkinNode(Transform parentRoot, string nodeName, SkinMeshSet set, bool left, HumanBodyBones[] bones, Material[] mats)
+        {
+            var node = new GameObject(nodeName);
+            node.transform.SetParent(parentRoot, false);
+            var smr = node.AddComponent<SkinnedMeshRenderer>();
+            Mesh maleMesh = left ? set.maleL : set.maleR;
+            smr.sharedMesh = maleMesh;
+            smr.sharedMaterials = mats;
+            smr.bones = new Transform[0];
+            smr.updateWhenOffscreen = true;
+            var mount = node.AddComponent<EquipmentSkinMount>();
+            mount.bones = bones;
+            mount.rootBone = HumanBodyBones.Hips;
+            mount.maleMesh = maleMesh;
+            mount.femaleMesh = left ? set.femaleL : set.femaleR;
+            return node;
+        }
+
         private static GameObject CreateOrUpdateEquippedPrefab(
             ArmorItemSpec spec,
             string prefabPath,
             Dictionary<string, (Mesh single, Mesh mirror, float split, float twoLobe, bool wasCut)> meshCache,
             Dictionary<string, Material> partMats,
-            Animator refAnimator)
+            Animator refAnimator,
+            Dictionary<string, SkinMeshSet> skinSets)
         {
             string rootName = Path.GetFileNameWithoutExtension(prefabPath);
             var root = new GameObject(rootName);
             try
             {
-                foreach (var part in spec.parts)
+                // LEGS: бедро+колено одним скин-мешом на ногу (кости UpperLeg/LowerLeg), а не двумя rigid-узлами.
+                bool handled = false;
+                if (spec.equipSlot == EquipSlot.Legs && skinSets != null && skinSets.TryGetValue("LEGS_" + spec.line, out var legsSet))
+                {
+                    var thighPart = spec.parts.FirstOrDefault(p => p.kind == PartKind.LegsThigh);
+                    var kneePart = spec.parts.FirstOrDefault(p => p.kind == PartKind.LegsKnee);
+                    if (thighPart != null)
+                    {
+                        Material[] legMats = kneePart != null
+                            ? new[] { partMats[thighPart.modelName], partMats[kneePart.modelName] }
+                            : new[] { partMats[thighPart.modelName] };
+                        AddSkinNode(root.transform, "THIGH_L", legsSet, true,
+                            new[] { HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg }, legMats);
+                        AddSkinNode(root.transform, "THIGH_R", legsSet, false,
+                            new[] { HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg }, legMats);
+                        handled = true;
+                    }
+                }
+                if (handled) { /* ноги собраны скин-узлами */ }
+                else foreach (var part in spec.parts)
                 {
                     var (singleMesh, mirrorMesh, _, _, _) = meshCache[part.modelName];
                     Material mat = partMats[part.modelName];
+
+                    // FEET: скин по трём костям (голень/стопа/носок) вместо одного rigid-маунта на Foot.
+                    if (part.kind == PartKind.Feet && skinSets != null && skinSets.TryGetValue("FEET_" + part.modelName, out var feetSet))
+                    {
+                        AddSkinNode(root.transform, part.nodeName + "_L", feetSet, true,
+                            new[] { HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes }, new[] { mat });
+                        AddSkinNode(root.transform, part.nodeName + "_R", feetSet, false,
+                            new[] { HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, HumanBodyBones.RightToes }, new[] { mat });
+                        continue;
+                    }
+
+                    // HANDS: рукавицы/наручи через запястье — скин LowerArm/Hand вместо rigid на одной кости.
+                    if (part.kind == PartKind.Hands && skinSets != null && skinSets.TryGetValue("HANDS_" + part.modelName, out var handsSet))
+                    {
+                        AddSkinNode(root.transform, part.nodeName + "_L", handsSet, true,
+                            new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand }, new[] { mat });
+                        AddSkinNode(root.transform, part.nodeName + "_R", handsSet, false,
+                            new[] { HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand }, new[] { mat });
+                        continue;
+                    }
 
                     Vector3 worldOffL = part.worldOffsetL;
                     Vector3 worldOffR = part.worldOffsetR;
@@ -1116,6 +1652,11 @@ namespace ProjectC.Editor.Equipment
                             node.name = $"{spec.line}_{spec.slotTag}_{node.name}";
                             ProjectC.Player.CharacterEquipmentVisualApplier.ApplyMountToBone(anim, mount, effBone, bone);
                         }
+                        foreach (var skinMount in eqInst.GetComponentsInChildren<EquipmentSkinMount>(true))
+                        {
+                            skinMount.gameObject.name = $"{spec.line}_{spec.slotTag}_{skinMount.gameObject.name}";
+                            ProjectC.Player.CharacterEquipmentVisualApplier.ApplySkinMountToBody(anim, skinMount, false);
+                        }
                         UnityEngine.Object.DestroyImmediate(eqInst);
                     }
                 }
@@ -1163,6 +1704,11 @@ namespace ProjectC.Editor.Equipment
                             if (bone == null) continue;
                             mount.gameObject.name = $"{spec.line}_{spec.slotTag}_{mount.gameObject.name}";
                             ProjectC.Player.CharacterEquipmentVisualApplier.ApplyMountToBone(anim, mount, effBone, bone);
+                        }
+                        foreach (var skinMount in eqInst.GetComponentsInChildren<EquipmentSkinMount>(true))
+                        {
+                            skinMount.gameObject.name = $"{spec.line}_{spec.slotTag}_{skinMount.gameObject.name}";
+                            ProjectC.Player.CharacterEquipmentVisualApplier.ApplySkinMountToBody(anim, skinMount, useFemale);
                         }
                         UnityEngine.Object.DestroyImmediate(eqInst);
                     }

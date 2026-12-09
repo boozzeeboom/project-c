@@ -27,7 +27,7 @@ Editor-генератор стальных ферменных опор: по ф�
 | Накопитель меша (боксы/балки) | `Assets/_Project/Editor/World/SupportTruss/TrussMeshBuilder.cs` |
 | Инспектор и меню | `Assets/_Project/Editor/World/SupportTruss/PlatformSupportTrussTool.cs` |
 | Префаб-шаблон | `Assets/_Project/Prefabs/City/Supports/PM_CITY_SUPPORT_TRUSS.prefab` |
-| Материалы | `Assets/_Project/Materials/Supports/M_TRUSS_Steel_*.mat` |
+| Материал | `Assets/_Project/Materials/Steel/archive/M_PC_Steel_Rusted.mat` |
 | Запечённые меши | `Assets/_Project/Generated/Supports/WorldScene_0_0_PRIMUM_CITY_SUPPORTS/` |
 | Объект в сцене | `WorldRoot_0_0/PRIMUM_CITY_SUPPORTS` |
 
@@ -95,11 +95,15 @@ Editor-генератор стальных ферменных опор: по ф�
 
 ## Материалы
 
-Три варианта процедурного стального шейдера проекта (не копии текстур):
+Одна каноническая ржавая сталь проекта — `M_PC_Steel_Rusted`
+(`Assets/_Project/Materials/Steel/archive/`), та же, что на станциях парома.
+Она ставится во все три сабмеша (пояса/капитель, раскосы, фундамент);
+собственные материалы генератор больше **не создаёт**.
 
-- `M_TRUSS_Steel_Structure` — пояса и капитель (тёмная сталь, ржавчина 1.4);
-- `M_TRUSS_Steel_Brace` — раскосы и связи (сталь, ржавчина 1.15);
-- `M_TRUSS_Steel_Footing` — фундамент (сильная ржавчина, 1.85).
+Ранее собранные опоры со старыми `M_TRUSS_Steel_*` мигрируют на каноническую
+сталь при пересборке (`ApplyDefaultMaterials`): генератор заменяет пустые и
+легаси-слоты, осознанно назначенные материалы не трогает. Сами ассеты
+`M_TRUSS_Steel_*` оставлены в проекте, но больше не используются.
 
 На каждую опору дополнительно кладётся `MaterialPropertyBlock` с вариацией
 `_Rust_Amount`, `_Noise_Seed`, `_Rust_Threshold` — башни не выглядят

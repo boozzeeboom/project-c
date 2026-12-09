@@ -182,6 +182,8 @@ namespace ProjectC.EditorTools
         {
             if (target == null) return "[Supports] Нет PlatformSupportTruss.";
 
+            PlatformSupportTrussTool.ApplyDefaultMaterials(target);
+
             SupportPlan plan = CreatePlan(target);
             var sb = new StringBuilder();
             sb.AppendLine(DescribePlan(target, plan));

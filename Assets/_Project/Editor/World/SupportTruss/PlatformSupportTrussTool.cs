@@ -10,10 +10,15 @@ namespace ProjectC.EditorTools
     {
         public const string SupportPrefabFolder = "Assets/_Project/Prefabs/City/Supports";
         public const string SupportPrefabPath = SupportPrefabFolder + "/PM_CITY_SUPPORT_TRUSS.prefab";
-        public const string SupportMaterialsFolder = "Assets/_Project/Materials/Supports";
 
-        private const string SteelDarkPath = "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Dark.mat";
-        private const string SteelPath = "Assets/_Project/Materials/Steel/M_PC_Steel_v2.mat";
+        /// <summary>
+        /// Каноническая ржавая сталь проекта (та же, что на станциях парома).
+        /// Опоры не плодят собственные M_TRUSS_* копии: один материал на все три слота.
+        /// </summary>
+        public const string SupportMaterialPath = "Assets/_Project/Materials/Steel/archive/M_PC_Steel_Rusted.mat";
+
+        private const string LegacySupportMaterialsFolder = "Assets/_Project/Materials/Supports/";
+        private const string LegacySupportMaterialPrefix = "M_TRUSS_Steel_";
 
         public struct SupportMaterials
         {
@@ -168,17 +173,17 @@ namespace ProjectC.EditorTools
                 var component = contents.GetComponent<PlatformSupportTruss>();
                 if (component == null) component = contents.AddComponent<PlatformSupportTruss>();
 
-                if (component.StructuralMaterial == null)
+                if (IsLegacyMaterial(component.StructuralMaterial))
                 {
                     component.StructuralMaterial = mats.structural;
                     dirty = true;
                 }
-                if (component.BraceMaterial == null)
+                if (IsLegacyMaterial(component.BraceMaterial))
                 {
                     component.BraceMaterial = mats.brace;
                     dirty = true;
                 }
-                if (component.FootingMaterial == null)
+                if (IsLegacyMaterial(component.FootingMaterial))
                 {
                     component.FootingMaterial = mats.footing;
                     dirty = true;
@@ -205,46 +210,48 @@ namespace ProjectC.EditorTools
 
         public static SupportMaterials EnsureDefaultMaterials()
         {
-            PlatformSupportTrussBuilder.EnsureFolder(SupportMaterialsFolder);
+            Material steel = LoadSupportMaterial();
 
             return new SupportMaterials
             {
-                structural = LoadOrCreateMaterial(
-                    SupportMaterialsFolder + "/M_TRUSS_Steel_Structure.mat", SteelDarkPath,
-                    rustAmount: 1.4f, noiseSeed: 17.3f, rustThreshold: 0.52f, smoothness: 0.24f),
-                brace = LoadOrCreateMaterial(
-                    SupportMaterialsFolder + "/M_TRUSS_Steel_Brace.mat", SteelPath,
-                    rustAmount: 1.15f, noiseSeed: 31.9f, rustThreshold: 0.6f, smoothness: 0.3f),
-                footing = LoadOrCreateMaterial(
-                    SupportMaterialsFolder + "/M_TRUSS_Steel_Footing.mat", SteelDarkPath,
-                    rustAmount: 1.85f, noiseSeed: 47.1f, rustThreshold: 0.44f, smoothness: 0.18f)
+                structural = steel,
+                brace = steel,
+                footing = steel
             };
         }
 
-        private static Material LoadOrCreateMaterial(string path, string sourcePath,
-                                                    float rustAmount, float noiseSeed,
-                                                    float rustThreshold, float smoothness)
+        /// <summary>
+        /// Подставляет каноническую сталь в слоты опоры, если они пустые или остались
+        /// от старого генератора (M_TRUSS_Steel_*). Осознанно назначенные материалы не трогает.
+        /// </summary>
+        public static void ApplyDefaultMaterials(PlatformSupportTruss target)
         {
-            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null) return existing;
+            if (target == null) return;
 
-            Material source = AssetDatabase.LoadAssetAtPath<Material>(sourcePath);
-            if (source == null)
-            {
-                Debug.LogError($"[Supports] Нет исходного материала {sourcePath}.");
-                return null;
-            }
+            SupportMaterials mats = EnsureDefaultMaterials();
+            if (mats.structural == null) return;
 
-            var material = new Material(source) { name = System.IO.Path.GetFileNameWithoutExtension(path) };
-            if (material.HasProperty("_Rust_Amount")) material.SetFloat("_Rust_Amount", rustAmount);
-            if (material.HasProperty("_Noise_Seed")) material.SetFloat("_Noise_Seed", noiseSeed);
-            if (material.HasProperty("_Rust_Threshold")) material.SetFloat("_Rust_Threshold", rustThreshold);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            bool dirty = false;
+            if (IsLegacyMaterial(target.StructuralMaterial)) { target.StructuralMaterial = mats.structural; dirty = true; }
+            if (IsLegacyMaterial(target.BraceMaterial)) { target.BraceMaterial = mats.brace; dirty = true; }
+            if (IsLegacyMaterial(target.FootingMaterial)) { target.FootingMaterial = mats.footing; dirty = true; }
+            if (dirty) EditorUtility.SetDirty(target);
+        }
 
-            AssetDatabase.CreateAsset(material, path);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            AssetDatabase.SaveAssets();
+        private static Material LoadSupportMaterial()
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(SupportMaterialPath);
+            if (material == null)
+                Debug.LogError($"[Supports] Нет материала опор {SupportMaterialPath}.");
             return material;
+        }
+
+        private static bool IsLegacyMaterial(Material material)
+        {
+            if (material == null) return true;
+            if (material.name.StartsWith(LegacySupportMaterialPrefix, System.StringComparison.Ordinal)) return true;
+            string path = AssetDatabase.GetAssetPath(material);
+            return path != null && path.StartsWith(LegacySupportMaterialsFolder, System.StringComparison.OrdinalIgnoreCase);
         }
 
         // ============================================================

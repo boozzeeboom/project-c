@@ -62,13 +62,13 @@
       "hash": "f12ea86d5feb1e78bbb72dd70565df8c44c695ff"
     },
     "com.ramenvr.autopilot": {
-      "version": "https://github.com/ramenvr/autopilot.git?path=/plugin/unity/com.ramenvr.autopilot#9c7f736a045c1458da9361b1571e138f3e8809cb",
+      "version": "https://github.com/ramenvr/autopilot.git?path=/plugin/unity/com.ramenvr.autopilot#5da9b1f09e3056be177686ebd46470180f722fe1",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.nuget.mono-cecil": "1.11.6"
       },
-      "hash": "9c7f736a045c1458da9361b1571e138f3e8809cb"
+      "hash": "5da9b1f09e3056be177686ebd46470180f722fe1"
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",

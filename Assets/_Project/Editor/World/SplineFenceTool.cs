@@ -44,6 +44,7 @@ namespace ProjectC.EditorTools
             {
                 fence = Undo.AddComponent<SplineFence>(container.gameObject);
                 Debug.Log($"[Fence] Добавлен SplineFence на «{container.name}».");
+                PickNonEmptySpline(container, fence);
             }
 
             if (fence.type == null)
@@ -220,6 +221,10 @@ namespace ProjectC.EditorTools
 
             for (int i = 0; i < output.warnings.Count; i++)
                 sb.AppendLine($"[Fence] ⚠ {output.warnings[i]}");
+
+            string emptyHint = EmptyActiveSplineHint(fence);
+            if (!string.IsNullOrEmpty(emptyHint))
+                sb.AppendLine(emptyHint);
 
             if (dryRun)
             {
@@ -429,6 +434,75 @@ namespace ProjectC.EditorTools
             var box = go.AddComponent<BoxCollider>();
             box.center = Vector3.zero;
             box.size = new Vector3(Mathf.Abs(spec.size.x), Mathf.Abs(spec.size.y), Mathf.Abs(spec.size.z));
+        }
+
+        // ============================================================
+        // Пустой выбранный сплайн: SplineContainer умеет хранить несколько сплайнов,
+        // нарисованные узлы могут лежать не в spline[0] (у нового контейнера это
+        // одноузловая заглушка в нуле). Забор при этом молча строил «пустоту» —
+        // подсказка называет настоящий индекс, чтобы не чинить это сменой типа.
+        // ============================================================
+
+        /// <summary>
+        /// Индекс самого «нарисованного» сплайна контейнера (больше всех узлов), или -1,
+        /// если ни у одного нет пары узлов. <paramref name="skip"/> — индекс, который не рассматриваем.
+        /// </summary>
+        private static int FindFullestSpline(SplineContainer container, int skip)
+        {
+            int best = -1;
+            int bestKnots = 1;
+
+            for (int i = 0; i < container.Splines.Count; i++)
+            {
+                if (i == skip) continue;
+                int knots = container.Splines[i].Count;
+                if (knots > bestKnots)
+                {
+                    bestKnots = knots;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Только для свежесозданного забора (splineIndex ещё умолчание 0): если spline[0]
+        /// пуст, а дальше нарисован настоящий путь — сразу направить забор на него.
+        /// Существующий компонент не трогаем: там индекс мог быть выбран осознанно.
+        /// </summary>
+        private static void PickNonEmptySpline(SplineContainer container, SplineFence fence)
+        {
+            if (container == null || container.Splines.Count <= 1) return;
+            if (container.Splines[0].Count >= 2) return;
+
+            int best = FindFullestSpline(container, 0);
+            if (best < 0) return;
+
+            fence.splineIndex = best;
+            Debug.Log($"[Fence] «{container.name}»: spline[0] пуст — забор направлен на " +
+                      $"spline[{best}] ({container.Splines[best].Count} уз.).");
+        }
+
+        /// <summary>
+        /// Подсказка для отчёта пересборки: активный сплайн пуст (&lt; 2 узлов — путь не строится),
+        /// но в том же контейнере есть нарисованный. Null — подсказка не нужна.
+        /// </summary>
+        private static string EmptyActiveSplineHint(SplineFence fence)
+        {
+            SplineContainer container = fence.Container;
+            if (container == null || container.Splines.Count <= 1) return null;
+
+            Spline active = fence.ActiveSpline;
+            if (active != null && active.Count >= 2) return null;
+
+            int best = FindFullestSpline(container, fence.splineIndex);
+            if (best < 0) return null;
+
+            return $"[Fence] ⚠ {fence.name}: выбран spline[{fence.splineIndex}] пуст " +
+                   $"({(active != null ? active.Count : 0)} уз.), а нарисован spline[{best}] " +
+                   $"({container.Splines[best].Count} уз.) — поставьте «Сплайн» = {best} " +
+                   "в инспекторе SplineFence и пересоберите.";
         }
 
         // ============================================================

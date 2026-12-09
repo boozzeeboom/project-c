@@ -533,6 +533,49 @@ namespace ProjectC.Stats
             return true;
         }
 
+        // === T-ADM-13: админ-выдача характеристик (вкладка «Статы» F12) ===
+
+        /// <summary>
+        /// Верхняя граница тира, которую разрешает админ-панель.
+        /// T40 = flat 210 (StatsToFlat = tier*5+10) — с запасом выше любого игрового прогресса.
+        /// </summary>
+        public const int AdminStatTierMax = 40;
+
+        /// <summary>
+        /// Сервер: выставить тир характеристики напрямую, в обход XP.
+        /// Мир/бой/HP читают характеристику через <see cref="PlayerStats.StatsToFlat"/>,
+        /// поэтому одной записи тира достаточно: SendSnapshotToOwner пересчитает
+        /// effective-значения, maxHp (STR) и обновит UI владельца.
+        /// </summary>
+        public bool AdminSetStatTier(ulong clientId, StatType stat, int tier)
+        {
+            if (!IsServer || _world == null) return false;
+
+            tier = Mathf.Clamp(tier, 0, AdminStatTierMax);
+            var stats = _world.GetOrCreateStats(clientId);
+            PlayerStats.Tier(ref stats, stat) = tier;
+            _world.SetStats(clientId, stats);
+
+            SendSnapshotToOwner(clientId);
+            SaveCharacter(clientId);
+
+            Debug.Log($"[StatsServer] ADMIN: client={clientId} {stat} tier={tier} " +
+                      $"(flat={PlayerStats.StatsToFlat(tier)})");
+            return true;
+        }
+
+        /// <summary>
+        /// Клиент → сервер: F12-панель меняет характеристику своему персонажу.
+        /// Everyone — StatsServer это сценовый server-owned объект, у клиента нет
+        /// owner-прав на него (как у ServerWeatherController).
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void AdminSetStatTierRpc(int stat, int tier, RpcParams rpcParams = default)
+        {
+            if (!IsServer) return;
+            AdminSetStatTier(rpcParams.Receive.SenderClientId, (StatType)stat, tier);
+        }
+
         /// <summary>
         /// Load persisted equipment for a player. EquipmentServer calls this from its
         /// client-connected callback so loading is independent of NetworkBehaviour spawn order.

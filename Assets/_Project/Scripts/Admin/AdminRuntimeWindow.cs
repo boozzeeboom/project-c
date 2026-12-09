@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using ProjectC.Items;
+using ProjectC.Stats;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UIElements;
@@ -41,12 +42,13 @@ namespace ProjectC.Admin
 
         private static readonly string[] Tabs =
         {
-            "fly", "teleport", "grant", "respawn", "hud", "world", "route", "tests", "logs", "saves"
+            "fly", "teleport", "grant", "stats", "respawn", "hud", "world", "route", "tests", "logs", "saves"
         };
 
         private static readonly Dictionary<string, string> TabTitles = new Dictionary<string, string>
         {
             { "fly", "Полёт" }, { "teleport", "Телепорт" }, { "grant", "Выдача" },
+            { "stats", "Статы" },
             { "respawn", "Респавн" },
             { "hud", "HUD" }, { "world", "Мир" }, { "route", "Маршрут" },
             { "tests", "Тесты" }, { "logs", "Логи" }, { "saves", "Сейвы" }
@@ -331,6 +333,7 @@ namespace ProjectC.Admin
                 case "fly": BuildFlyTab(); break;
                 case "teleport": BuildTeleportTab(); break;
                 case "grant": BuildGrantTab(); break;
+                case "stats": BuildStatsTab(); break;
                 case "respawn": BuildRespawnTab(); break;
                 case "hud": BuildHudTab(); break;
                 case "world": BuildWorldTab(); break;
@@ -911,6 +914,89 @@ namespace ProjectC.Admin
                 : 1;
             string report = Facade().AdminGiveItem(entry.Id, entry.AssetName, count);
             SetGrantReport($"{entry.DisplayName} ×{count}: {report}");
+        }
+
+        // ==================== Вкладка «Статы» (T-ADM-13) ====================
+        // Прямое назначение тиров STR/DEX/INT персонажу, в обход XP.
+        // Значение в модели: flat = тир*5+10 (PlayerStats.StatsToFlat), поэтому в поле
+        // вводится тир, а рядом показывается flat и текущее состояние персонажа.
+
+        private string _statStrTier = "0";
+        private string _statDexTier = "0";
+        private string _statIntTier = "0";
+        private Label _statReport;
+
+        private void BuildStatsTab()
+        {
+            AddSection("🧬 Характеристики персонажа");
+
+            bool known = Facade().TryGetLocalStatTiers(out int s, out int d, out int i);
+            AddLabel(known
+                ? $"Сейчас: STR T{s} ({PlayerStats.StatsToFlat(s)}) · DEX T{d} ({PlayerStats.StatsToFlat(d)}) · " +
+                  $"INT T{i} ({PlayerStats.StatsToFlat(i)})"
+                : "Сейчас: нет данных (нет локального игрока или снапшота статов)", 12);
+
+            // Поля всегда стартуют с реальных тиров: «Применить» без правок ничего не меняет.
+            if (known)
+            {
+                _statStrTier = s.ToString();
+                _statDexTier = d.ToString();
+                _statIntTier = i.ToString();
+            }
+
+            AddTextRow("STR (тир):", _statStrTier, v => _statStrTier = v);
+            AddTextRow("DEX (тир):", _statDexTier, v => _statDexTier = v);
+            AddTextRow("INT (тир):", _statIntTier, v => _statIntTier = v);
+
+            AddButton("ПРИМЕНИТЬ STR/DEX/INT", ApplyStats, true);
+
+            AddLabel($"Пресеты ставят все три разом (тир 0..{StatsServer.AdminStatTierMax}):", 12);
+            var presets = new VisualElement();
+            presets.style.flexDirection = FlexDirection.Row;
+            presets.style.marginBottom = 4;
+            foreach (int tier in new[] { 0, 5, 10, 20 })
+            {
+                int t = tier;
+                var preset = CreateContentButton($"T{t} ({PlayerStats.StatsToFlat(t)})", () => ApplyStatsTiers(t, t, t));
+                preset.style.flexGrow = 1;
+                preset.style.flexBasis = 0;
+                preset.style.minWidth = 0;
+                presets.Add(preset);
+            }
+            _content.Add(presets);
+
+            AddLabel("1 тир = +5 к характеристике (flat = тир×5+10). Запись идёт на сервер и сразу сохраняется " +
+                     "в сейв персонажа; от STR считается max HP, от DEX — меткость/скорость перезарядки, от INT — крит.", 11);
+            _statReport = AddLabel("", 12);
+        }
+
+        private void ApplyStats()
+        {
+            if (!int.TryParse(_statStrTier, out int str) ||
+                !int.TryParse(_statDexTier, out int dex) ||
+                !int.TryParse(_statIntTier, out int intel))
+            {
+                SetStatsReport("Тиры должны быть целыми числами");
+                return;
+            }
+            ApplyStatsTiers(str, dex, intel);
+        }
+
+        private void ApplyStatsTiers(int str, int dex, int intel)
+        {
+            string a = Facade().AdminSetStatTier(StatType.Strength, str);
+            string b = Facade().AdminSetStatTier(StatType.Dexterity, dex);
+            string c = Facade().AdminSetStatTier(StatType.Intelligence, intel);
+
+            // Пересобрать вкладку, чтобы «Сейчас» показало применённые значения;
+            // отчёт пишем уже в новое дерево элементов.
+            SwitchTab("stats");
+            SetStatsReport($"{a} · {b} · {c}");
+        }
+
+        private void SetStatsReport(string text)
+        {
+            if (_statReport != null) _statReport.text = text ?? string.Empty;
         }
 
         private void BuildRespawnTab()

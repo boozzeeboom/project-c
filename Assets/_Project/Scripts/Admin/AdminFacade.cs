@@ -9,6 +9,7 @@ using ProjectC.Items;
 using ProjectC.Items.Client;
 using ProjectC.Items.Network;
 using ProjectC.Player;
+using ProjectC.Stats;
 using ProjectC.Trade.Client;
 using ProjectC.Trade.Core;
 using ProjectC.Trade.Network;
@@ -497,6 +498,77 @@ namespace ProjectC.Admin
                 market.RequestAdminInfiniteCreditsRpc(enabled);
 
             return enabled ? "Бесконечные деньги: ВКЛ" : "Бесконечные деньги: выкл";
+        }
+
+        // ==================== T-ADM-13: характеристики (STR/DEX/INT) ====================
+
+        /// <summary>Короткая метка стата для отчётов панели.</summary>
+        public static string StatLabel(StatType stat) => stat switch
+        {
+            StatType.Strength     => "STR",
+            StatType.Dexterity    => "DEX",
+            StatType.Intelligence => "INT",
+            _                     => stat.ToString(),
+        };
+
+        /// <summary>
+        /// Текущие тиры локального персонажа: на сервере (host/single) — из StatsWorld,
+        /// на клиенте — из последнего снапшота StatsClientState.
+        /// </summary>
+        public bool TryGetLocalStatTiers(out int strengthTier, out int dexterityTier, out int intelligenceTier)
+        {
+            strengthTier = dexterityTier = intelligenceTier = 0;
+
+            var server = StatsServer.Instance;
+            var player = LocalPlayer();
+            if (server != null && player != null)
+            {
+                var stats = server.GetPlayerStats(player.OwnerClientId);
+                strengthTier     = stats.strength.tier;
+                dexterityTier    = stats.dexterity.tier;
+                intelligenceTier = stats.intelligence.tier;
+                return true;
+            }
+
+            var client = StatsClientState.Instance;
+            if (client != null && client.CurrentStats.HasValue)
+            {
+                var snap = client.CurrentStats.Value;
+                strengthTier     = snap.strengthTier;
+                dexterityTier    = snap.dexterityTier;
+                intelligenceTier = snap.intelligenceTier;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Выставить тир характеристики локальному персонажу. На сервере — сразу,
+        /// на клиенте — RPC в StatsServer (тот же паттерн, что выдача предметов).
+        /// </summary>
+        public string AdminSetStatTier(StatType stat, int tier)
+        {
+            var player = LocalPlayer();
+            if (player == null) return "Нет локального игрока";
+
+            tier = Mathf.Clamp(tier, 0, StatsServer.AdminStatTierMax);
+            string label = $"{StatLabel(stat)} T{tier} ({PlayerStats.StatsToFlat(tier)})";
+
+            var server = StatsServer.Instance;
+            var nm = NetworkManager.Singleton;
+            if (server != null && nm != null && nm.IsServer)
+            {
+                return server.AdminSetStatTier(player.OwnerClientId, stat, tier)
+                    ? label
+                    : "Сервер: не удалось записать характеристику";
+            }
+
+            var remote = FindAnyObjectByType<StatsServer>();
+            if (remote == null) return "StatsServer не найден";
+
+            remote.AdminSetStatTierRpc((int)stat, tier);
+            return $"Запрос серверу: {label}";
         }
     }
 }

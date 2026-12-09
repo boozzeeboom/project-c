@@ -6,7 +6,12 @@
 //      попадает в выборку: она не рисует слой дверей и не должна задавать их дальность.
 //   2) Бюджет теней: слой дистанции тени НЕ режет, поэтому shadowCastingMode гасится отдельно,
 //      группами (корень двери = её Collider), с гистерезисом 50/60 м и обновлением ~3 Гц.
-// Что НЕ делает: не трогает DoorController, коллайдеры, материалы и SetActive.
+//   3) T-PERF47: бюджет коллайдеров. 13 131 коллайдер слоя дверей в WorldScene_0_0 платит
+//      broadphase каждый physics-шаг, хотя вживую нужны только двери рядом с камерой
+//      (корабли дверей не касаются: лидар их исключает с T-PERF43, контакты — только
+//      корпус игрока у земли). Collider.enabled гасится дальше 100 м, включается ближе 70 м
+//      (гистерезис шире шага за тик даже на скорости корабля); на OnDisable — восстановление.
+// Что НЕ делает: не трогает DoorController, материалы и SetActive.
 // Floating Origin: мировые позиции не кэшируются — камеры и группы читаются живьём каждый тик.
 // Хостер — скрытый DontDestroyOnLoad-объект ViewDistanceRuntime (тот же, что у T-LOD01),
 // чтобы не появлялся второй служебный корень. Camera.main не используется.
@@ -47,6 +52,15 @@ namespace ProjectC.World
         [Tooltip("Как часто пробовать собрать группы, если их ещё нет (сцена мира грузится позже).")]
         [SerializeField] private float rebuildInterval = 2f;
 
+        [Header("Бюджет коллайдеров дверей (T-PERF47)")]
+        [SerializeField] private bool colliderBudgetEnabled = true;
+
+        [Tooltip("Ближе этого расстояния коллайдеры дверей включаются обратно (гистерезис).")]
+        [SerializeField] private float colliderOnDistance = 70f;
+
+        [Tooltip("Дальше этого расстояния коллайдеры гасятся: broadphase их пропускает полностью.")]
+        [SerializeField] private float colliderOffDistance = 100f;
+
         /// <summary>Группа двери: корень с коллайдером + его рендереры с исходными режимами теней.</summary>
         private class DoorGroup
         {
@@ -55,6 +69,9 @@ namespace ProjectC.World
             public readonly List<Renderer> renderers = new List<Renderer>();
             public readonly List<ShadowCastingMode> baseModes = new List<ShadowCastingMode>();
             public bool shadowsOn = true;
+            // T-PERF47: коллайдеры слоя дверей под этим корнем (кэш с Build). null/пусто — нечего гасить.
+            public Collider[] colliders;
+            public bool collidersOn = true;
             // T-PERF24: дистанция до камер на момент последнего перемера.
             public float nearestDistance;
             public bool measured;
@@ -128,6 +145,18 @@ namespace ProjectC.World
                     renderer.shadowCastingMode = group.baseModes[r];
                 }
                 group.shadowsOn = true;
+
+                // T-PERF47: коллайдеры обратно во включённое состояние (Collider.enabled —
+                // сериализованное поле, как shadowCastingMode: без восстановления утечёт в сейв).
+                if (group.colliders != null)
+                {
+                    for (int i = 0; i < group.colliders.Length; i++)
+                    {
+                        var col = group.colliders[i];
+                        if (col != null) col.enabled = true;
+                    }
+                    group.collidersOn = true;
+                }
             }
         }
 
@@ -153,7 +182,8 @@ namespace ProjectC.World
                 Build();
             }
 
-            if (!shadowBudgetEnabled || _groups.Count == 0 || _cameras.Count == 0) return;
+            // T-PERF47: тик нужен, если работает хотя бы один бюджет (теней или коллайдеров).
+            if ((!shadowBudgetEnabled && !colliderBudgetEnabled) || _groups.Count == 0 || _cameras.Count == 0) return;
 
             _shadowTimer += Time.unscaledDeltaTime;
             if (_shadowTimer < shadowUpdateInterval) return;
@@ -193,6 +223,7 @@ namespace ProjectC.World
                         _worldAnchorValid = true;
                     }
                     group = new DoorGroup { root = root, position = pos, shadowsOn = true };
+                    group.colliders = CollectDoorColliders(root);
                     map[root] = group;
                     _groups.Add(group);
                 }
@@ -212,6 +243,7 @@ namespace ProjectC.World
             {
                 _warnedMissingLayer = false;
                 Debug.Log("[DoorBudget] Групп дверей: " + _groups.Count + ", рендереров: " + CountRenderers() +
+                          ", коллайдеров: " + CountColliders() +
                           ", дистанция: " + doorCullDistance.ToString("F0") + " м, тени off дальше " +
                           shadowOffDistance.ToString("F0") + " м.");
             }
@@ -222,6 +254,29 @@ namespace ProjectC.World
             int n = 0;
             for (int i = 0; i < _groups.Count; i++) n += _groups[i].renderers.Count;
             return n;
+        }
+
+        private int CountColliders()
+        {
+            int n = 0;
+            for (int i = 0; i < _groups.Count; i++)
+                if (_groups[i].colliders != null) n += _groups[i].colliders.Length;
+            return n;
+        }
+
+        /// <summary>T-PERF47: коллайдеры слоя дверей под корнем двери. Чужие слои не трогаем.</summary>
+        private static Collider[] CollectDoorColliders(Transform root)
+        {
+            var all = root.GetComponentsInChildren<Collider>(true);
+            int count = 0;
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].gameObject.layer == DoorLayer) count++;
+            if (count == 0) return System.Array.Empty<Collider>();
+            var result = new Collider[count];
+            int at = 0;
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].gameObject.layer == DoorLayer) result[at++] = all[i];
+            return result;
         }
 
         /// <summary>
@@ -348,7 +403,8 @@ namespace ProjectC.World
 
             float shadowOnDistanceSqr = shadowOnDistance * shadowOnDistance;
             float shadowOffDistanceSqr = shadowOffDistance * shadowOffDistance;
-            for (int g = _groups.Count - 1; g >= 0; g--)
+            // T-PERF47: бюджет теней выключен — цикл пропускаем, тик всё равно нужен коллайдерам ниже.
+            for (int g = _groups.Count - 1; shadowBudgetEnabled && g >= 0; g--)
             {
                 DoorGroup group = _groups[g];
                 // Δ-граница: тени снимаются только при дистанции ≤ off, включаются только при < on.
@@ -396,6 +452,47 @@ namespace ProjectC.World
             _lastCameraPositions.Clear();
             for (int c = 0; c < _cameraPositions.Count; c++) _lastCameraPositions.Add(_cameraPositions[c]);
             _cameraSnapshotValid = true;
+
+            // T-PERF47: коллайдеры — в том же тике, позиции дверей уже сдвинуты якорём выше.
+            if (colliderBudgetEnabled) UpdateDoorColliders();
+        }
+
+        /// <summary>
+        /// T-PERF47: Collider.enabled дверей только рядом с геймплейной камерой.
+        /// Полный перемер каждый тик: ~2,6 тыс. групп × ≤3 камеры на 3 Гц — дешевле особой
+        /// Δ-логики, а FO-позиции уже сдвинуты выше в этом же тике. Выключенный коллайдер
+        /// broadphase пропускает полностью — в этом выигрыш (13k шейпов слоя дверей).
+        /// </summary>
+        private void UpdateDoorColliders()
+        {
+            float onSqr = colliderOnDistance * colliderOnDistance;
+            float offSqr = colliderOffDistance * colliderOffDistance;
+            for (int g = 0; g < _groups.Count; g++)
+            {
+                DoorGroup group = _groups[g];
+                if (group.colliders == null || group.colliders.Length == 0) continue;
+
+                float nearestSqr = float.MaxValue;
+                Vector3 doorPos = group.position;
+                for (int c = 0; c < _cameraPositions.Count; c++)
+                {
+                    float d = (doorPos - _cameraPositions[c]).sqrMagnitude;
+                    if (d < nearestSqr) nearestSqr = d;
+                }
+
+                bool want = group.collidersOn
+                    ? nearestSqr <= offSqr
+                    : nearestSqr < onSqr;
+                if (want == group.collidersOn) continue;
+
+                group.collidersOn = want;
+                Collider[] colliders = group.colliders;
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    var col = colliders[i];
+                    if (col != null) col.enabled = want;
+                }
+            }
         }
 
         // ------------------------------------------------------------ хостинг
@@ -418,6 +515,7 @@ namespace ProjectC.World
         private void OnValidate()
         {
             if (shadowOffDistance < shadowOnDistance) shadowOffDistance = shadowOnDistance;
+            if (colliderOffDistance < colliderOnDistance) colliderOffDistance = colliderOnDistance;
             if (shadowUpdateInterval < 0.1f) shadowUpdateInterval = 0.1f;
             if (cameraRescanInterval < 0.1f) cameraRescanInterval = 0.1f;
             if (rebuildInterval < 0.1f) rebuildInterval = 0.1f;

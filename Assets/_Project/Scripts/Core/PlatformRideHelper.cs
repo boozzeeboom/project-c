@@ -17,16 +17,28 @@ namespace ProjectC.Core
         /// SphereCast вниз. Возвращает корневой Transform движущейся платформы под ногами
         /// (attachedRigidbody, иначе сам collider) или null. Пустая маска (0) → null.
         /// </summary>
+        // T-PERF46: NonAlloc вместо аллоцирующего SphereCast. Каст короткий (палуба под ногами) —
+        // попаданий больше буфера не бывает; ближайший хит выбирается вручную.
+        private static readonly RaycastHit[] PlatformHitBuffer = new RaycastHit[16];
+
         public static Transform DetectPlatform(Vector3 origin, float radius, float castDistance, LayerMask mask)
         {
             if (mask == 0) return null;
-            if (Physics.SphereCast(origin, radius, Vector3.down, out RaycastHit hit,
-                    castDistance, mask, QueryTriggerInteraction.Ignore))
+            int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down,
+                PlatformHitBuffer, castDistance, mask, QueryTriggerInteraction.Ignore);
+            RaycastHit nearest = default;
+            float nearestDist = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
             {
-                var rb = hit.collider.attachedRigidbody;
-                return rb != null ? rb.transform : hit.collider.transform;
+                if (PlatformHitBuffer[i].distance < nearestDist)
+                {
+                    nearestDist = PlatformHitBuffer[i].distance;
+                    nearest = PlatformHitBuffer[i];
+                }
             }
-            return null;
+            if (count == 0) return null;
+            var rb = nearest.collider.attachedRigidbody;
+            return rb != null ? rb.transform : nearest.collider.transform;
         }
 
         /// <summary>

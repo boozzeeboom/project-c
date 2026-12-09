@@ -3655,3 +3655,11 @@ ProjectSettings (с одобрения пользователя): solverIteratio
 против 33. Канвас 2,11 мс без изменений (3-й захват подряд) — отдельный Play-проход.
 Шаг физики плавает 2,4–2,9 мс по плотности района. Детали — разбор T-PERF43 §«Сверка 16:22:51».
 
+**T-PERF46 (проход по захвату 16:22:51):** `DetectPlatform` — SphereCastNonAlloc;
+декоративному HUD (фабрики `HUDManager`, `AltitudeUI`) — `raycastTarget=false` (топ GC-родитель
+`EventSystem.Update`); физика 50→40 Гц (`TimeManager` Fixed Timestep 0,025 с, одобрено пользователем;
+кап 0,05 = ≤2 шага catch-up, `Time.fixedDeltaTime` подхватился в живой сессии). Compile 0 errors.
+Проверено без правок: ALIC / SteamworksMotionDirector / StatsServer / CityShadowBudget уже срезаны.
+Остаётся: канвас ~2,2 мс (Play-разбор по канвасам), broadphase 64k коллайдеров (контент-задача),
+корабли на Default — матрица коллизий дверей без отдельного слоя не решается.
+

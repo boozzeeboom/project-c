@@ -194,6 +194,10 @@ namespace ProjectC.UI
             tmpText.fontSize = fontSize;
             tmpText.color = color == default ? Color.white : color;
             tmpText.alignment = alignment;
+            // T-PERF46: декоративный HUD-текст не участвует в hover-рейкасте GraphicRaycaster
+            // (EventSystem.Update — топ GC-родитель в захватах 16:0x; кликабельные элементы
+            // создаются вне фабрики и raycastTarget не теряют).
+            tmpText.raycastTarget = false;
             tmpText.textWrappingMode = TextWrappingModes.Normal;
 
             return (textObj, rect, tmpText);
@@ -242,6 +246,7 @@ namespace ProjectC.UI
 
             var bg = panelObj.AddComponent<Image>();
             bg.color = backgroundColor == default ? new Color(0, 0, 0, 0.7f) : backgroundColor;
+            bg.raycastTarget = false; // T-PERF46: фон панели декоративен, см. CreateHUDText
 
             return (panelObj, rect, bg);
         }

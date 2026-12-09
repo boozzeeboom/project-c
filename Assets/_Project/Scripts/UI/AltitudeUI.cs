@@ -122,6 +122,7 @@ namespace ProjectC.UI
             tmpText.fontSize = fontSize;
             tmpText.alignment = TextAlignmentOptions.Center;
             tmpText.color = Color.white;
+            tmpText.raycastTarget = false; // T-PERF46: декоративный текст, вне hover-рейкаста
             tmpText.font = GetDefaultTMPFont();
             tmpText.textWrappingMode = TextWrappingModes.NoWrap;
             tmpText.overflowMode = TextOverflowModes.Overflow;

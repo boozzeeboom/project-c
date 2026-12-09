@@ -567,6 +567,12 @@ namespace ProjectC.PeacefulShip.Stations
         [Min(1f)] [SerializeField] private float wallMinProgressMeters = 5f;
         [Tooltip("Макс. вертикальная скорость возврата к профилю после LOS (м/с).")]
         [Min(0.5f)] [SerializeField] private float returnVerticalCap = 2f;
+        // T-NS-DEPART9: набор высоты к профилю маршрута — отдельный, быстрый кап.
+        // Раньше набор шёл тем же returnVerticalCap=2: эшелон +450 м — 225 с ползка,
+        // а горизонталь схлопывалась (направление бралось из 3D-нормы) — «змейка вверх».
+        [Tooltip("T-NS-DEPART9: скорость набора высоты к профилю маршрута (м/с); снижение — returnVerticalCap.")]
+        [Min(0.5f)] [SerializeField] private float cruiseClimbCap = 8f;
+        private int _wpHoldLoggedIdx = -1; // T-NS-DEPART9: одноразовый лог hold над точкой
         [Tooltip("Хит ближе этого к цели (м) — геометрия станции, не стена (LOS чист).")]
         [Min(10f)] [SerializeField] private float wallArriveMargin = 100f;
         // T-NS-WF01b: антидребезг на кромке скалы (лево-право-стояние носом).
@@ -1078,6 +1084,7 @@ namespace ProjectC.PeacefulShip.Stations
             _trafficSampleDue = false;
             _trafficCommitUntil = 0f; // T-NS-DEPART6: смена режима снимает коммит трафика
             _cityBlockIdx = -1; _cityBlockClearSince = 0f; _citySideSign = 0; _citySideMemoryUntil = 0f; // T-NS-DEPART7+8: и коммит объезда бокса
+            _wpHoldLoggedIdx = -1; // T-NS-DEPART9
             _trafficIntent = Vector3.zero;
             _nextAvoidanceCheckAt = 0f;
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
@@ -1386,6 +1393,12 @@ namespace ProjectC.PeacefulShip.Stations
             }
             // T-NS-DEPART5: разворот на активную точку плана (курс-гейт), а не на станцию.
             Vector3 toTarget = NavGoal() - rb.position;
+            // T-NS-DEPART9: точка строго над нами — азимут не определён (шум); не крутимся,
+            // вертикаль доберёт Cruising (hold над точкой).
+            if (toTarget.x * toTarget.x + toTarget.z * toTarget.z < 1f) {
+                SetMode(NavMode.Cruising, "yaw-vertical");
+                return;
+            }
             float targetYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
             float currentYaw = rb.rotation.eulerAngles.y;
             float deltaYaw = Mathf.DeltaAngle(currentYaw, targetYaw);
@@ -1431,6 +1444,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (_navIdx < _navPlan.Count
                 && FlyByWaypointReached(position, _navPlan[_navIdx])) {
                 _navIdx++;
+                _wpHoldLoggedIdx = -1; // T-NS-DEPART9
                 _wpApproachProbeNextAt = 0f;
                 _wpApproachBlocked = false;
                 // T-NS-LOG02: точку взяли — свежий замер и сброс медленных replan.
@@ -1623,19 +1637,38 @@ namespace ProjectC.PeacefulShip.Stations
             // Слот занят → защёлка hover-wait (висим до слота/таймаута, не ползём).
             if (HandleWallApproach(rb, toTarget, dist, _navIdx < _navPlan.Count - 1 ? navWpTol : 100f)) return;
 
-            Vector3 dir = toTarget / dist; // dist уже вычислен выше: без второго sqrt.
-            float speed = (dist > 200f && !wpBlockedAhead) ? CruiseSpeed : ApproachSpeed;
+            // T-NS-DEPART9: горизонталь и вертикаль развязаны. Раньше направление бралось из
+            // 3D-нормали (toTarget/dist): над точкой маршрута горизонтальная составляющая → 0,
+            // её знак — физический шум, нос мечется, горизонталь ползёт. Теперь — XZ-вектор.
+            Vector3 flat = new Vector3(toTarget.x, 0f, toTarget.z);
+            float flatDist = flat.magnitude;
+            Vector3 dir = flatDist > 0.01f ? flat / flatDist : Vector3.zero;
+            float speed = (flatDist > 200f && !wpBlockedAhead) ? CruiseSpeed : ApproachSpeed;
             // T-NS-DEPART5: на плече к курс-гейту держим высоту гейта (верх chimney) —
             // не снижаемся к профилю цели над доком/соседями.
             float holdY = HasDepartGate ? _navPlan[0].y : ProfileY() + 5f;
             float altHold = (holdY - position.y) * 0.5f;
-            // T-NS-WF01 (D3): возврат к профилю — тем же капом, что после LOS-выхода.
-            // T-NS-ALT01: поверх — возврат в глобальные границы.
+            // T-NS-WF01 (D3): возврат к профилю — пологой глиссадой (returnVerticalCap вниз).
+            // T-NS-DEPART9: набор — cruiseClimbCap; T-NS-ALT01 — поверх глобальные границы.
             float vyCruise = ClampVyToLimits(
-                Mathf.Clamp(altHold, -returnVerticalCap, returnVerticalCap), position.y);
-            // T-PERF53: только основной маршрут (Cruising) обходит городские боксы;
-            // посадка/взлёт/гейты сюда не доходят и дома игнорируют по дизайну.
-            Vector3 cruiseVel = AvoidCityBlocks(position, new Vector3(dir.x * speed, vyCruise, dir.z * speed));
+                Mathf.Clamp(altHold, -returnVerticalCap, cruiseClimbCap), position.y);
+            // T-NS-DEPART9: XZ точки уже под нами, а вертикаль ещё не добрана — не кружим
+            // вокруг проекции (горизонталь = шум), а висим над точкой и набираем высоту.
+            bool holdOverWaypoint = _navIdx < _navPlan.Count && flatDist < navWpTol
+                && !FlyByWaypointReached(position, _navPlan[_navIdx]);
+            Vector3 cruiseVel;
+            if (holdOverWaypoint) {
+                if (_wpHoldLoggedIdx != _navIdx) {
+                    _wpHoldLoggedIdx = _navIdx;
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
+                        "nav-wp-hold", $"idx={_navIdx} dy={(holdY - position.y):F0}m");
+                }
+                cruiseVel = new Vector3(0f, vyCruise, 0f);
+            } else {
+                // T-PERF53: только основной маршрут (Cruising) обходит городские боксы;
+                // посадка/взлёт/гейты сюда не доходят и дома игнорируют по дизайну.
+                cruiseVel = AvoidCityBlocks(position, new Vector3(dir.x * speed, vyCruise, dir.z * speed));
+            }
             FlyTrafficCourse(rb, cruiseVel);
         }
 
@@ -2577,7 +2610,11 @@ namespace ProjectC.PeacefulShip.Stations
             float centerN = probe.centerClear, downN = probe.downClear, flatN = probe.flatMin;
             // T-NS-WF14: бок — горизонталь; низ — отдельным ближним порогом
             // (далёкая земля не повод для обхода).
-            bool enter = flatN < lidarSideTrigger || downN < lidarDownTrigger;
+            // T-NS-DEPART9: на наборе к профилю (Cruising ниже профиля) земля под нами —
+            // штатный набор над городом, а не стена: down-триггер входа не применяем.
+            // Боковые/центральные лучи и аварийный набор в WallFollow работают как раньше.
+            bool climbingToProfile = CurrentMode == NavMode.Cruising && rb.position.y < ProfileY() - 30f;
+            bool enter = flatN < lidarSideTrigger || (!climbingToProfile && downN < lidarDownTrigger);
             if (Time.time < _wallCooldownUntil && centerN > wallProbeRadius + CruiseSpeed * 2f
                 && flatN > lidarSideTrigger * 0.65f && downN > lidarDownTrigger) return 0;
             if (!enter) {
@@ -3553,8 +3590,12 @@ namespace ProjectC.PeacefulShip.Stations
         /// <summary>Общий крейсерский стиль: доворот + скорость к точке (без смены высоты рывком).</summary>
         void FlyToward(Rigidbody rb, Vector3 toTarget, float speed) {
             if (toTarget.sqrMagnitude < 0.01f) { rb.linearVelocity = Vector3.zero; return; }
-            Vector3 dir = toTarget.normalized;
-            float vy = Mathf.Clamp(toTarget.y * 0.5f, -returnVerticalCap, returnVerticalCap);
+            // T-NS-DEPART9: горизонталь — из XZ, вертикаль отдельно (тот же разрыв, что в TickCruise:
+            // 3D-нормаль схлопывала горизонталь при цели над кораблём).
+            Vector3 flat = new Vector3(toTarget.x, 0f, toTarget.z);
+            float flatDist = flat.magnitude;
+            Vector3 dir = flatDist > 0.01f ? flat / flatDist : Vector3.zero;
+            float vy = Mathf.Clamp(toTarget.y * 0.5f, -returnVerticalCap, cruiseClimbCap);
             // T-NS-ALT01: ворота/плечо — тоже внутри глобальных границ.
             vy = ClampVyToLimits(vy, rb.position.y);
             FlyTrafficCourse(rb, new Vector3(dir.x * speed, vy, dir.z * speed));
@@ -3752,7 +3793,9 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-DEPART7: нос — по фактической скорости после slew, а не по команде до него:
             // иначе при флипающей команде нос мечет сильнее тела.
             Vector3 velocity = SlewHorizontalVelocity(rb, motion);
-            if (velocity.x * velocity.x + velocity.z * velocity.z > 0.01f) {
+            // T-NS-DEPART9: порог 0.3 м/с (было 0.1) — при схлопнувшейся горизонтали азимут
+            // становится физическим шумом, и нос мечется. Ниже порога нос держим.
+            if (velocity.x * velocity.x + velocity.z * velocity.z > 0.09f) {
                 float yaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
                 float next = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, yaw, MaxYawRate * Time.fixedDeltaTime);
                 rb.MoveRotation(Quaternion.AngleAxis(next, Vector3.up));

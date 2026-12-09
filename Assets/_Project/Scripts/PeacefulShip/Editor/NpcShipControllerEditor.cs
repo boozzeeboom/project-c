@@ -244,6 +244,7 @@ namespace ProjectC.PeacefulShip.EditorTools
                 DrawProp("wallNoProgressSec");
                 DrawProp("wallMinProgressMeters");
                 DrawProp("returnVerticalCap");
+                DrawProp("cruiseClimbCap"); // T-NS-DEPART9
                 DrawProp("wallArriveMargin");
                 DrawProp("wallEnterStrikes");
                 DrawProp("wallExitStrikes");

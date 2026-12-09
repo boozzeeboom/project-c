@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-09 — T-NS-DEPART9: набор высоты к маршруту ✅ COMPILE-CLEAN
+
+Дизайн-нота `docs/dev/T-NS-DEPART9_ROUTE_CLIMB.md`, подробно — дока 20 §11.
+Горизонталь — из XZ (развязка от вертикали), `cruiseClimbCap=8` для набора
+к профилю, hold над точкой (`nav-wp-hold`), порог yaw 0.3 м/с, `Yawing`
+при вертикальной цели сразу в `Cruising`, down-триггер лидара не включает
+обход на наборе ниже профиля. `NavCodeTag` обновлён.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
 ## 2026-12-09 — T-NS-DEPART8: замки стороны ✅ COMPILE-CLEAN
 
 Дизайн-нота `docs/dev/T-NS-DEPART8_SIDE_LOCKS.md`, подробно — дока 20 §10.

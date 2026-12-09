@@ -207,6 +207,9 @@ namespace ProjectC.EditorTools.Steamworks
                         // На 100+ м поверхность читается как матовая — режем металл и глянец.
                         surf.r = (byte)Mathf.Min(surf.r, 64);   // metallic <= 0.25
                         surf.g = (byte)Mathf.Min(surf.g, 89);   // smoothness <= 0.35
+                        // Альфа вершины — класс эмиссии (0 обычное, 85 окно, 255 лампа), как в
+                        // PrimumHlodBaker: иначе у всех вершин 255 и шейдер зажигает эмиссию ×2.4.
+                        color.a = cls;
 
                         tmp.Clear();
                         single[0] = new CombineInstance

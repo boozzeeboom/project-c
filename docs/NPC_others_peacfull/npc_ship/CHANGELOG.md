@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-09 — T-NS-LOG03: NavLog без цены при выключенном логе ✅ COMPILE-CLEAN
+
+Подробно — дока 18 §6. Аудит: NavLog выключен по умолчанию и нигде не
+включается; убрана цена его вызовов при off (гард `Enabled` на горячих
+точках Transition: SetMode, traffic-course, city-block, wall-side,
+nav-wp/hold, depart-*, avoid detail). Сейвы/PerfHUD/маркеры не тронуты.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
 ## 2026-12-09 — T-NS-DEPART10: остаточная змейка WallFollow ✅ COMPILE-CLEAN
 
 Дизайн-нота `docs/dev/T-NS-DEPART10_WALL_HYSTERESIS.md`, дока 20 §13.

@@ -1,5 +1,22 @@
 # ITERATIONS — Peaceful NPC Ships (runtime fixes)
 
+## Итерация от 2026-12-09 — T-NS-LOG03: NavLog без цены при выключенном логе
+
+**Аудит:** NavLog по умолчанию выключен, включений в проекте нет,
+свежих CSV нет. Но 34 точки `Transition` в контроллере вычисляли
+`enum.ToString()` и интерполяции detail до раннего выхода — цена
+платилась при выключенном логе.
+
+**Сделано:** горячие/интерполируемые вызовы (`SetMode`, traffic-course,
+city-block, wall-side, nav-wp/hold, depart-*, avoid detail) обёрнуты в
+`if (NpcShipNavLog.Enabled)`. Сейвы позиций (5 с), PerfHUD (dev-only,
+скрыт) и профайлер-маркеры не тронуты — не лог. Подробно — дока 18 §6.
+
+**Проверка:** validate (standard) → 0 errors; Unity compile → 0 errors
+по тикету. Play Mode — **NOT RUN**, пользователь.
+
+---
+
 ## Итерация от 2026-12-09 — T-NS-DEPART10: остаточная змейка в WallFollow
 
 **Фидбэк:** змейка пропала не совсем. Замер `ShipPositions.json` (18:24):

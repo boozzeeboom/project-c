@@ -997,8 +997,9 @@ namespace ProjectC.PeacefulShip.Stations
                                 departureMinGapSec, out string waitReason)) {
                             if (waitReason != _departWaitReason) {
                                 _departWaitReason = waitReason;
-                                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Docked", "Docked",
-                                    "depart-wait", waitReason);
+                                if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Docked", "Docked",
+                                        "depart-wait", waitReason);
                             }
                             return;
                         }
@@ -1092,8 +1093,10 @@ namespace ProjectC.PeacefulShip.Stations
             _wpHoldLoggedIdx = -1; // T-NS-DEPART9
             _trafficIntent = Vector3.zero;
             _nextAvoidanceCheckAt = 0f;
-            NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
-                reason ?? "", detail ?? "");
+            // T-NS-LOG03: при выключенном NavLog не платим 2× enum.ToString() на каждый переход.
+            if (NpcShipNavLog.Enabled)
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
+                    reason ?? "", detail ?? "");
             if (m == NavMode.Docked) {
                 DockedSinceTime = Time.time;
                 // T-NS-BERTH2: успешный док — сбрасываем счётчики захода/holding.
@@ -1225,8 +1228,9 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-DEPART5: гейт взят (план ушёл дальше) или таймаут — гейт свободен.
             if (_departGateActive && (_navIdx > 0 || Time.time - _departStartAt > departureHoldMaxSec)) {
                 _departGateActive = false;
-                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, m.ToString(), m.ToString(),
-                    "depart-gate-done", _navIdx > 0 ? "reached" : "timeout");
+                if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, m.ToString(), m.ToString(),
+                        "depart-gate-done", _navIdx > 0 ? "reached" : "timeout");
             }
             if (m == NavMode.Docked || m == NavMode.Berthing
                 || Time.time - _departStartAt > departureHoldMaxSec) {
@@ -1245,8 +1249,9 @@ namespace ProjectC.PeacefulShip.Stations
                 float corridorReach = DepartureCorridorRadius + HorizontalFootprint();
                 if (dx * dx + dz * dz >= corridorReach * corridorReach) {
                     _departCorridorActive = false;
-                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, m.ToString(), m.ToString(),
-                        "depart-corridor-clear", $"t={Time.time - _departStartAt:F0}s");
+                    if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, m.ToString(), m.ToString(),
+                            "depart-corridor-clear", $"t={Time.time - _departStartAt:F0}s");
                 }
             }
         }
@@ -1255,8 +1260,9 @@ namespace ProjectC.PeacefulShip.Stations
             if (!_departureActive) return;
             _departureActive = false;
             _departReleasedAt = Time.time;
-            NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(),
-                CurrentMode.ToString(), "depart-clear", $"t={Time.time - _departStartAt:F0}s");
+            if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(),
+                    CurrentMode.ToString(), "depart-clear", $"t={Time.time - _departStartAt:F0}s");
         }
 
         /// <summary>Полудиагональ XZ коллайдера корпуса (м). Без зоны — 0.</summary>
@@ -1318,8 +1324,9 @@ namespace ProjectC.PeacefulShip.Stations
             _navPlan.Insert(0, best);
             _navIdx = 0;
             _departGateActive = true;
-            NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Lifting", "Lifting", "depart-gate",
-                $"k={bestK} busy={(bestScore >= 100f ? "yes" : "no")} gate=({best.x:F0},{best.y:F0},{best.z:F0})");
+            if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Lifting", "Lifting", "depart-gate",
+                    $"k={bestK} busy={(bestScore >= 100f ? "yes" : "no")} gate=({best.x:F0},{best.y:F0},{best.z:F0})");
         }
 
         void TickLift(Rigidbody rb) {
@@ -1464,8 +1471,9 @@ namespace ProjectC.PeacefulShip.Stations
                 // T-NS-LOG02: точку взяли — свежий замер и сброс медленных replan.
                 _goalProgAt = 0f;
                 _goalSlowReplans = 0;
-                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                    "nav-wp", $"idx={_navIdx}/{_navPlan.Count}");
+                if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
+                        "nav-wp", $"idx={_navIdx}/{_navPlan.Count}");
             }
             // T-NS-LOG02e3: мягкий подлёт к промежуточной точке (лог 140332, 0021):
             // полный ход в лицо склона до срабатывания зонда выглядит тараном.
@@ -1675,8 +1683,9 @@ namespace ProjectC.PeacefulShip.Stations
             if (holdOverWaypoint) {
                 if (_wpHoldLoggedIdx != _navIdx) {
                     _wpHoldLoggedIdx = _navIdx;
-                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
-                        "nav-wp-hold", $"idx={_navIdx} dy={(holdY - position.y):F0}m");
+                    if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "Cruising", "Cruising",
+                            "nav-wp-hold", $"idx={_navIdx} dy={(holdY - position.y):F0}m");
                 }
                 cruiseVel = new Vector3(0f, vyCruise, 0f);
             } else {
@@ -2265,7 +2274,7 @@ namespace ProjectC.PeacefulShip.Stations
                     $"(myPrio={AvoidancePriority} otherPrio={other.AvoidancePriority})");
                 _avoidPhaseEnteredAt = Time.time;
                 _avoidStartedAt = Time.time;
-                SetMode(NavMode.AvoidYield, "yield-ship", $"vs={other.gameObject.name}:{other.NpcInstanceId:X}");
+                SetMode(NavMode.AvoidYield, "yield-ship", NpcShipNavLog.Enabled ? $"vs={other.gameObject.name}:{other.NpcInstanceId:X}" : ""); // T-NS-LOG03
                 return;
             }
 
@@ -2276,7 +2285,7 @@ namespace ProjectC.PeacefulShip.Stations
             _avoidStartedAt = Time.time;
             CountAvoidCycle();
             // T-NS-WF07: второй участник в detail — видно пары (кто кого держит).
-            SetMode(NavMode.Avoiding, "avoid-ship", $"vs={other.gameObject.name}:{other.NpcInstanceId:X}");
+            SetMode(NavMode.Avoiding, "avoid-ship", NpcShipNavLog.Enabled ? $"vs={other.gameObject.name}:{other.NpcInstanceId:X}" : ""); // T-NS-LOG03
         }
 
         void EnterAvoid(Rigidbody rb, NpcProximityZoneBuilds build) {
@@ -2929,7 +2938,8 @@ namespace ProjectC.PeacefulShip.Stations
                     _wallMoveDir = LimitCourseTurn(_wallMoveDir, best, wallCourseMaxTurnPerScanDeg);
                 }
                 // T-NS-DEPART8: перестановка замка стороны видна в логе (частота флипов = диагноз).
-                if (_wallSideSign != sideBefore)
+                // T-NS-LOG03: при выключенном логе интерполяция не строится.
+                if (_wallSideSign != sideBefore && NpcShipNavLog.Enabled)
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "WallFollow", "WallFollow",
                         "wall-side", $"sign={_wallSideSign}");
                 _downClear = downW;
@@ -3661,8 +3671,9 @@ namespace ProjectC.PeacefulShip.Stations
                     _trafficScale = 1f;
                     _trafficCommitUntil = 0f;
                     committed = false;
-                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
-                        "traffic-course", "turn=0 scale=1 (clear)");
+                    if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                            "traffic-course", "turn=0 scale=1 (clear)");
                 }
                 // T-NS-DEPART6: фиксация манёвра — без неё оптимум дискретной сетки прыгает каждый
                 // сэмпл (0.1 с) и нос корабля мечется за сменой команды. 0 = пересчёт каждый сэмпл.
@@ -3673,7 +3684,7 @@ namespace ProjectC.PeacefulShip.Stations
                             _trafficTurn, out _trafficTurn, out _trafficScale);
                     _trafficCommitUntil = (_trafficTurn != 0f || _trafficScale < 1f)
                         ? Time.time + trafficCommitSec : 0f;
-                    if (_trafficTurn != prevTurn || _trafficScale != prevScale)
+                    if ((_trafficTurn != prevTurn || _trafficScale != prevScale) && NpcShipNavLog.Enabled) // T-NS-LOG03
                         NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
                             "traffic-course", $"turn={_trafficTurn:F0} scale={_trafficScale:F1}");
                 }
@@ -3750,8 +3761,9 @@ namespace ProjectC.PeacefulShip.Stations
                 _cityBlockIdx = -1;
                 _cityBlockClearSince = 0f;
                 _citySideMemoryUntil = Time.time + cityBlockSideMemorySec; // T-NS-DEPART8: память стороны дальше
-                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
-                    "city-block-clear", "");
+                if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                        "city-block-clear", "");
             }
 
             // T-NS-DEPART8: коммитим БЛИЖАЙШИЙ пересекаемый бокс (раньше — первый по списку чанков,
@@ -3791,8 +3803,9 @@ namespace ProjectC.PeacefulShip.Stations
             _cityBlockSide = perp;
             _citySideSign = chosenSign;
             _cityBlockClearSince = 0f;
-            NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
-                "city-block", $"idx={hitIdx}");
+            if (NpcShipNavLog.Enabled) // T-NS-LOG03
+                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                    "city-block", $"idx={hitIdx}");
             return CityBlockDeflect(dir, perp, desired);
         }
 

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_PC_Steel_Clean
-  m_Shader: {fileID: 4800000, guid: 8db166e1047a7e54a83ef362d5371cbd, type: 3}
+  m_Shader: {fileID: -6465566751694194690, guid: fc639d56a82f4214e911610763ce6189, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -18,11 +18,24 @@ Material:
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
-  disabledShaderPasses: []
+  disabledShaderPasses:
+  - MOTIONVECTORS
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - unity_Lightmaps:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_LightmapsInd:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - unity_ShadowMasks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _BumpStrength: 0.5
@@ -40,18 +53,51 @@ Material:
     - _EdgeToCavity: 1
     - _EdgeWear: 0.6
     - _EdgeWidth: 0.5
+    - _Edge_Width: 0.13
+    - _Metallic: 0.95
+    - _Noise_Cell: 2.2
+    - _Noise_Detail: 2.7
+    - _Noise_Scale: 6
+    - _Noise_Seed: 0
+    - _Noise_Warp: 0.35
+    - _QueueControl: 0
+    - _QueueOffset: 0
     - _RustAmount: 0.65
     - _RustScaleFine: 18
     - _RustScaleLarge: 0.6
     - _RustScaleMid: 3
+    - _Rust_Amount: 1
+    - _Rust_Smoothness: 0.12
+    - _Rust_Threshold: 0.58
     - _Seed: 1
+    - _Smoothness: 0.55
     - _SteelRoughness: 0.42
+    - _Transition_Threshold: 0.4
     - _UpBias: 0.5
     - _UseVertexColors: 0
+    - _Wear_Amount: 1
+    - _Worn_Smoothness: 0.85
     m_Colors:
     - _BaseColor: {r: 0.45, g: 0.47, b: 0.5, a: 1}
     - _RustColorDark: {r: 0.12999997, g: 0.059999965, b: 0.03, a: 1}
     - _RustColorLight: {r: 0.72, g: 0.45, b: 0.19999996, a: 1}
     - _RustColorMid: {r: 0.45, g: 0.19999996, b: 0.06999998, a: 1}
+    - _Rust_Color: {r: 0.35999998, g: 0.14999998, b: 0.059999965, a: 1}
+    - _Steel_Color: {r: 0.41999996, g: 0.45, b: 0.47999996, a: 1}
+    - _Transition_Color: {r: 0.29999998, g: 0.15999997, b: 0.079999976, a: 1}
+    - _Worn_Color: {r: 0.62, g: 0.65999997, b: 0.72, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
+--- !u!114 &9160402384892730566
+MonoBehaviour:
+  m_ObjectHideFlags: 11
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
+  version: 10

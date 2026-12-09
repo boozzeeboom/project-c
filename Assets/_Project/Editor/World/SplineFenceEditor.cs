@@ -173,7 +173,10 @@ namespace ProjectC.EditorTools
                 EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.archRise)),
                     new GUIContent("Подъём арки, м", "Насколько замок выше пят."));
                 EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.pierHeight)),
-                    new GUIContent("Верх пилонов, м", "Ниже короны арки не опускается."));
+                    new GUIContent("Верх перекрытия, м", "Верх кладки в середине пролёта (под шапкой). Ниже короны арки не опускается."));
+                EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.openingWidth)),
+                    new GUIContent("Ширина между пилонами, м",
+                        "0 — автоматически (вся панель / среднее соседних). Заданная ширина — симметрично вокруг центра проёма, по бокам остаются отрезки стены."));
 
                 EditorGUILayout.LabelField(centered.boolValue
                     ? $"столб: BC_pillar_{run.intValue}_{pillar.intValue:000} · арка: BC_wall_{run.intValue}_{pillar.intValue:000}_L/_R/_TOP"

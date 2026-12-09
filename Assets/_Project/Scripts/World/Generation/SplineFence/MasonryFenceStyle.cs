@@ -131,12 +131,29 @@ namespace ProjectC.World.Generation
 
                 FenceOpening opening = pair.Value;
 
-                if (opening.centeredOnPillar)
+                if (opening.centeredOnPillar || opening.openingWidth > 0.05f)
                 {
                     int node = pair.Key.panel;
-                    if (node < 1 || node >= runPanels.Count) continue;
+                    int leftPanel, rightPanel;
+                    float centerDistance;
 
-                    if (!TryBuildCenteredPanels(path.runs[pair.Key.run], runPanels, node, t,
+                    if (opening.centeredOnPillar)
+                    {
+                        if (node < 1 || node >= runPanels.Count) continue;
+                        leftPanel = node - 1;
+                        rightPanel = node;
+                        centerDistance = runPanels[node].startDistance;
+                    }
+                    else
+                    {
+                        leftPanel = node;
+                        rightPanel = node;
+                        MasonryPanel p0 = runPanels[node];
+                        centerDistance = p0.startDistance + (p0.endDistance - p0.startDistance) * 0.5f;
+                    }
+
+                    if (!TryBuildWidthPanels(path.runs[pair.Key.run], runPanels, leftPanel, rightPanel,
+                            centerDistance, opening.openingWidth, t,
                             out MasonryPanel archPanel, out MasonryPanel stubLeft, out MasonryPanel stubRight,
                             output.warnings))
                         continue;
@@ -148,7 +165,8 @@ namespace ProjectC.World.Generation
                     {
                         opening = opening,
                         dims = cdims,
-                        centered = true,
+                        centered = opening.centeredOnPillar,
+                        splitPanel = true,
                         archPanel = archPanel,
                         stubLeft = stubLeft,
                         stubRight = stubRight
@@ -397,40 +415,46 @@ namespace ProjectC.World.Generation
         }
 
         /// <summary>
-        /// Сегменты арки-центра (T-FENCE-ARCH05): синтетическая панель арки пилон→пилон
-        /// и обрубки соседних панелей. Пилоны — по пути прогона на ±width/2 от узла,
-        /// ширина — среднее соседних панелей, но от обоих соседних столбов остаётся
+        /// Сегменты арки с заданным центром (T-FENCE-ARCH05/06): синтетическая панель
+        /// арки пилон→пилон и обрубки до исходных столбов. Пилоны — по пути прогона
+        /// на ±width/2 от <paramref name="centerDistance"/>. Ширина: заданная
+        /// (<paramref name="widthOverride"/> &gt; 0) либо автоматически — среднее
+        /// соседних панелей (арка-центр). От обоих крайних столбов отрезку остаётся
         /// не меньше 0,35 м стены.
         /// </summary>
-        private static bool TryBuildCenteredPanels(FenceRun run, List<MasonryPanel> panels, int node,
-                                                   FenceTypeDefinition t,
-                                                   out MasonryPanel archPanel,
-                                                   out MasonryPanel stubLeft,
-                                                   out MasonryPanel stubRight,
-                                                   List<string> warnings)
+        private static bool TryBuildWidthPanels(FenceRun run, List<MasonryPanel> panels,
+                                                int leftPanel, int rightPanel, float centerDistance,
+                                                float widthOverride, FenceTypeDefinition t,
+                                                out MasonryPanel archPanel,
+                                                out MasonryPanel stubLeft,
+                                                out MasonryPanel stubRight,
+                                                List<string> warnings)
         {
             archPanel = default;
             stubLeft = default;
             stubRight = default;
 
-            MasonryPanel left = panels[node - 1];
-            MasonryPanel right = panels[node];
+            MasonryPanel left = panels[leftPanel];
+            MasonryPanel right = panels[rightPanel];
 
             float lenL = left.endDistance - left.startDistance;
             float lenR = right.endDistance - right.startDistance;
-            float widthPath = (lenL + lenR) * 0.5f;
-            widthPath = Mathf.Min(widthPath, 2f * Mathf.Max(0f, lenL - 0.35f), 2f * Mathf.Max(0f, lenR - 0.35f));
+            float toLeftEnd = centerDistance - left.startDistance;
+            float toRightEnd = right.endDistance - centerDistance;
+
+            float widthPath = widthOverride > 0.05f ? widthOverride : (lenL + lenR) * 0.5f;
+            widthPath = Mathf.Min(widthPath,
+                2f * Mathf.Max(0f, toLeftEnd - 0.35f), 2f * Mathf.Max(0f, toRightEnd - 0.35f));
 
             if (widthPath < 1.4f)
             {
-                warnings?.Add($"Проём центром на столбе {node}: проход {widthPath:F2} м слишком узок " +
-                              "рядом с соседями — панель останется обычной.");
+                warnings?.Add($"Проём шириной {widthPath:F2} м не влезает рядом с соседними столбами — " +
+                              "панель останется обычной.");
                 return false;
             }
 
-            float dNode = right.startDistance;
-            float dL = dNode - widthPath * 0.5f;
-            float dR = dNode + widthPath * 0.5f;
+            float dL = centerDistance - widthPath * 0.5f;
+            float dR = centerDistance + widthPath * 0.5f;
 
             Vector3 pL = run.Sample(dL).position;
             Vector3 pR = run.Sample(dR).position;
@@ -504,6 +528,18 @@ namespace ProjectC.World.Generation
                     segs.Add(new BuildSeg { panel = centered.archPanel, sourcePanel = i, nameIndex = i + 1, slot = centered });
                     segs.Add(new BuildSeg { panel = centered.stubRight, sourcePanel = i + 1, nameIndex = i + 1, slot = null });
                     i += 2;
+                    continue;
+                }
+
+                // явная ширина внутри одной панели (T-FENCE-ARCH06): обрубок, арка, обрубок;
+                // стены обрубков — _SL/_SR, чтобы не совпадать с пилонами _L/_R арки
+                if (slots != null && slots.TryGetValue((run.index, i), out OpeningSlot widthSlot) &&
+                    widthSlot.splitPanel && !widthSlot.centered)
+                {
+                    segs.Add(new BuildSeg { panel = widthSlot.stubLeft, sourcePanel = i, nameIndex = i, slot = null, wallSuffix = "_SL" });
+                    segs.Add(new BuildSeg { panel = widthSlot.archPanel, sourcePanel = i, nameIndex = i, slot = widthSlot });
+                    segs.Add(new BuildSeg { panel = widthSlot.stubRight, sourcePanel = i, nameIndex = i, slot = null, wallSuffix = "_SR" });
+                    i++;
                     continue;
                 }
 
@@ -700,7 +736,7 @@ namespace ProjectC.World.Generation
                     (p.start.z + p.end.z) * 0.5f);
 
                 output.colliders.Add(FenceBoxSpec.Create(
-                    $"BC_wall_{run.index}_{seg.sourcePanel:000}",
+                    $"BC_wall_{run.index}_{seg.sourcePanel:000}{seg.wallSuffix}",
                     center, p.dir, Vector3.up,
                     new Vector3(p.span, wallHeight, t.thickness)));
             }
@@ -742,6 +778,10 @@ namespace ProjectC.World.Generation
             /// <summary>Арка центром на столбе (T-FENCE-ARCH05): archPanel — синтетическая
             /// панель пилон→пилон, stubLeft/stubRight — укороченные соседние панели.</summary>
             public bool centered;
+
+            /// <summary>Арка строится из сегментов с обрубками (центр или явная ширина, ARCH06).</summary>
+            public bool splitPanel;
+
             public MasonryPanel archPanel;
             public MasonryPanel stubLeft;
             public MasonryPanel stubRight;
@@ -759,6 +799,9 @@ namespace ProjectC.World.Generation
             public int sourcePanel;
             public int nameIndex;
             public OpeningSlot slot;
+
+            /// <summary>Суффикс имени стены (обрубки явной ширины внутри одной панели: _SL/_SR).</summary>
+            public string wallSuffix;
         }
 
         /// <summary>Габариты портала, посчитанные один раз на панель (геометрия и коллайдеры видят одно и то же).</summary>

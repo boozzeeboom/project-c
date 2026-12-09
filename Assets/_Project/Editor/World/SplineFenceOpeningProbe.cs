@@ -465,6 +465,65 @@ namespace ProjectC.EditorTools
                 }
             }
 
+            // ---------- T13 (ARCH06): панельный проём с явной шириной 1,9 м ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                opening.openingWidth = 1.9f;
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    var specs = new Dictionary<string, FenceBoxSpec>();
+                    for (int i = 0; i < output.colliders.Count; i++) specs[output.colliders[i].name] = output.colliders[i];
+
+                    bool archOk = specs.ContainsKey("BC_wall_0_001_L") && specs.ContainsKey("BC_wall_0_001_R") &&
+                                  specs.ContainsKey("BC_wall_0_001_TOP");
+                    bool stubsOk = specs.TryGetValue("BC_wall_0_001_SL", out FenceBoxSpec sl) &&
+                                   specs.TryGetValue("BC_wall_0_001_SR", out FenceBoxSpec sr) &&
+                                   Mathf.Abs(sl.size.x - 0.35f) < 0.05f && Mathf.Abs(sr.size.x - 0.35f) < 0.05f;
+                    bool noPlain = !specs.ContainsKey("BC_wall_0_001");
+                    bool startPillarKept = specs.ContainsKey("BC_pillar_0_001");
+                    float centerX = specs.TryGetValue("BC_wall_0_001_TOP", out FenceBoxSpec top) ? top.center.x : float.NaN;
+                    bool centeredOk = Mathf.Abs(centerX - (panels[1].start.x + panels[1].span * 0.5f)) < 0.02f;
+
+                    Check("T13 явная ширина в панели (ARCH06)", archOk && stubsOk && noPlain && startPillarKept && centeredOk,
+                        $"арка={archOk}, обрубки _SL/_SR по 0,35 м={stubsOk}, сплошной стены нет={noPlain}, " +
+                        $"стартовый столб на месте={startPillarKept}, центр x={centerX:F2}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T14 (ARCH06): арка-центр с явной шириной 1,8 м ----------
+            {
+                FenceOpening centered = FenceOpening.CreateCentered(0, 2, panels[1], panels[2], type);
+                centered.openingWidth = 1.8f;
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { centered });
+
+                try
+                {
+                    var specs = new Dictionary<string, FenceBoxSpec>();
+                    for (int i = 0; i < output.colliders.Count; i++) specs[output.colliders[i].name] = output.colliders[i];
+
+                    bool archOk = specs.ContainsKey("BC_wall_0_002_L") && specs.ContainsKey("BC_wall_0_002_TOP");
+                    bool nodeGone = !specs.ContainsKey("BC_pillar_0_002");
+                    bool stubsOk = specs.TryGetValue("BC_wall_0_001", out FenceBoxSpec sl) &&
+                                   specs.TryGetValue("BC_wall_0_002", out FenceBoxSpec sr) &&
+                                   Mathf.Abs(sl.size.x - 1.7f) < 0.05f && Mathf.Abs(sr.size.x - 1.7f) < 0.05f;
+                    float centerX = specs.TryGetValue("BC_wall_0_002_TOP", out FenceBoxSpec top) ? top.center.x : float.NaN;
+                    bool centeredOk = Mathf.Abs(centerX - panels[2].start.x) < 0.02f;
+
+                    Check("T14 арка-центр с явной шириной (ARCH06)", archOk && nodeGone && stubsOk && centeredOk,
+                        $"арка={archOk}, столб узла убран={nodeGone}, обрубки по 1,7 м={stubsOk}, центр x={centerX:F2}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
             sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
             return sb.ToString();
         }

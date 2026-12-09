@@ -312,6 +312,23 @@ namespace ProjectC.EditorTools
             for (int i = 0; i < createdAssets.Count; i++)
                 AssetDatabase.ImportAsset(createdAssets[i], ImportAssetOptions.ForceSynchronousImport);
 
+            // После импорта объект ассета перезагружается: доимпортная ссылка (built) может
+            // стать протухшей (старый EntityId), и рендерер с ней валит GRD-culling при
+            // первой перерисовке — ровно краш 2026-12-09 на новом заборе из сплайна
+            // (`EntityId is not present in the NativeParallelHashMap` → SyncFences).
+            // Перечитываем созданные меши из AssetDatabase, чтобы в сцену ушли живые инстансы.
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (!createdAssets.Contains(pending[i].assetPath)) continue;
+                Mesh reloaded = AssetDatabase.LoadAssetAtPath<Mesh>(pending[i].assetPath);
+                if (reloaded != null)
+                {
+                    PendingSection section = pending[i];
+                    section.mesh = reloaded;
+                    pending[i] = section;
+                }
+            }
+
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(fence.gameObject.scene);
 
@@ -366,7 +383,10 @@ namespace ProjectC.EditorTools
                 go.transform.localScale = Vector3.one;
                 go.layer = fence.gameObject.layer;
 
-                go.AddComponent<MeshFilter>().sharedMesh = section.mesh;
+                // Страховка от протухшей доимпортной ссылки см. Rebuild (краш 2026-12-09):
+                // в рендерер идёт инстанс, загруженный из AssetDatabase ПОСЛЕ импорта.
+                Mesh liveMesh = AssetDatabase.LoadAssetAtPath<Mesh>(section.assetPath);
+                go.AddComponent<MeshFilter>().sharedMesh = liveMesh != null ? liveMesh : section.mesh;
 
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterials = section.materials;

@@ -296,6 +296,7 @@ namespace ProjectC.Audio.Tools
                 : "музыка: ждём WorldAmbience";
             _cityReadout = _director != null
                 ? "домов: " + _director.CityHouseCount + ", эмиттеров " + _director.CityLifeAssigned +
+                  ", STW " + _director.SteamworksAudioCount +
                   "  ·  ферм " + _director.FarmCount + "/" + _director.FarmActiveCount +
                   "  ·  банков " + _director.CrowdBankCount + "/" + _director.CrowdNightBankCount +
                   "  ·  ночь " + (_director.NightFactor * 100f).ToString("0") + "%"

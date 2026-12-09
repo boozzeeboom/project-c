@@ -4,6 +4,7 @@ using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.Ship;
 using ProjectC.World.NpcPrimum;
+using ProjectC.World.Steamworks;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -723,12 +724,16 @@ namespace ProjectC.Audio
             {
                 _cityLifeVolume = Mathf.Max(0f, value);
                 if (_cityLife != null) _cityLife.Volume = _cityLifeVolume;
+                ApplySteamworksGain();
             }
         }
 
         public float NightFactor => _nightFactor;
         public int CityHouseCount => _cityLife != null ? _cityLife.SiteCount : 0;
         public int CityLifeAssigned => _cityLife != null ? _cityLife.AssignedCount : 0;
+
+        /// <summary>T-STEAM52: живые звуки домов Steamworks (та же шина «Быт домов»).</summary>
+        public int SteamworksAudioCount => SteamworksAmbientAudio.LiveCount;
 
         /// <summary>T-SOUND10: громкость реплик фермерских поселений.</summary>
         public float FarmVolume
@@ -796,6 +801,14 @@ namespace ProjectC.Audio
             if (_cityLife != null) _cityLife.Master = _masterVolume;
             if (_farmBarks != null) _farmBarks.Master = _masterVolume;
             if (_metal != null) _metal.Master = _masterVolume;
+            ApplySteamworksGain();
+        }
+
+        private void ApplySteamworksGain()
+        {
+            // Дома Steamworks живут на своей петле, но подчиняются тем же двум ручкам:
+            // «Быт домов ×» и общий мастер.
+            SteamworksAmbientAudio.GlobalVolume = _cityLifeVolume * _masterVolume;
         }
 
         private float ReadZoneGain(string prefix, bool loop)

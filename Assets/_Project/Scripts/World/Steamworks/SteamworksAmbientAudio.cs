@@ -1,4 +1,5 @@
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.Steamworks
@@ -6,7 +7,8 @@ namespace ProjectC.World.Steamworks
     /// <summary>
     /// T-STEAM50: ближний пространственный звук здания — петля механизма
     /// и редкие акценты (клапан, пар, удар). Линейный спад: у стены слышно
-    /// отчётливо, на 25–55 м уходит в фон. Микшер — общий SFX проекта.
+    /// отчётливо, на 10–20 м уходит в фон. Микшер — общий SFX проекта.
+    /// T-STEAM52: громкость подчиняется шине «Быт домов» из F11.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SteamworksAmbientAudio : MonoBehaviour
@@ -30,21 +32,65 @@ namespace ProjectC.World.Steamworks
         private AudioSource _accentSource;
         private float _nextAccent;
 
-        public float MasterVolume { get; set; } = 1f;
+        private static readonly HashSet<SteamworksAmbientAudio> Live =
+            new HashSet<SteamworksAmbientAudio>();
+        private static float _globalVolume = 1f;
+
+        private float _masterVolume = 1f;
+
+        /// <summary>Живые здания — для строки F11 и общего множителя.</summary>
+        public static int LiveCount => Live.Count;
+
+        /// <summary>Общий множитель «Быт домов ×» × мастер (его пишет WorldAmbienceDirector).</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                _globalVolume = Mathf.Clamp01(value);
+                foreach (var audio in Live)
+                {
+                    if (audio != null) audio.ApplyVolume();
+                }
+            }
+        }
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolume();
+            }
+        }
+
         public bool HasLoop => _loop != null;
         public bool HasAccents => _accents != null && _accents.Length > 0;
+
+        private void OnEnable()
+        {
+            Live.Add(this);
+            ApplyVolume();
+        }
+
+        private void OnDisable()
+        {
+            Live.Remove(this);
+        }
 
         private void Awake()
         {
             _loopSource = CreateSource("Loop", _loop, true, _loopVolume);
             _accentSource = CreateSource("Accents", null, false, _accentVolume);
+            ApplyVolume();
         }
 
         private void Start()
         {
             if (_loopSource != null && _loopSource.clip != null)
             {
-                _loopSource.volume = _loopVolume * MasterVolume;
+                ApplyVolume();
                 _loopSource.Play();
             }
             ScheduleAccent();
@@ -57,7 +103,7 @@ namespace ProjectC.World.Steamworks
 
             _accentSource.clip = _accents[Random.Range(0, _accents.Length)];
             _accentSource.pitch = Random.Range(0.94f, 1.06f);
-            _accentSource.volume = _accentVolume * MasterVolume;
+            ApplyVolume();
             _accentSource.Play();
             ScheduleAccent();
         }
@@ -83,6 +129,13 @@ namespace ProjectC.World.Steamworks
             source.maxDistance = Mathf.Max(source.minDistance + 1f, _maxDistance);
             AudioMixRouting.Apply(source, AudioChannel.Sfx);
             return source;
+        }
+
+        private void ApplyVolume()
+        {
+            float gain = _masterVolume * _globalVolume;
+            if (_loopSource != null) _loopSource.volume = _loopVolume * gain;
+            if (_accentSource != null) _accentSource.volume = _accentVolume * gain;
         }
 
         /// <summary>Настройка из Editor-сборщика префаба.</summary>

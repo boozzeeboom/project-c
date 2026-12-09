@@ -78,6 +78,27 @@ concave MeshCollider на всё подряд.
 Итог: 50 LODGroup, LOD0 = 1 299 рендереров, LOD1 = 240 386 тр. (83% исходных),
 но **26 рендереров → 1** на дом в дальней зоне.
 
+Правка по плейтесту: на 100+ м дома «светились». Причина — кит-графы отдают
+«сырые» параметры материала (`_Metallic` у Steel_v2 = 3.94, у IronRust = 1.63),
+и LOD1 с `metallic = 1` превращал фасад в зеркало неба. В запекании LOD1 металл
+режется до 0.25, глянец — до 0.35; средний metallic дома упал с 0.67 до 0.17.
+Если понадобится ещё подкрутить тон — `_Tint` на общем материале `STW_HLOD_L1`.
+
+### 2a. Звук домов
+
+`SteamworksAmbientAudio` (петля + редкие акценты) раньше жил сам по себе: радиус
+26–65 м на дом при плотности 8–12 м давал десятки наложенных петель, а F11 его не
+видел. Теперь:
+
+- радиусы: дом 1.5–14 м, мастерская/склад до 20 м; громкость петли 0.20 (было 0.38–0.50),
+  акцентов 0.22–0.32; интервал акцентов 10–24 с;
+- статический `GlobalVolume` = «Быт домов ×» × мастер: его пишет
+  `WorldAmbienceDirector.ApplySteamworksGain()` из сеттеров `CityLifeVolume` и
+  `ApplyMixMaster()`, так что ползунок F11 управляет и этими домами;
+- в строке «домов/эмиттеров» F11 появился счётчик `STW N`;
+- меню `ProjectC/Steamworks/6. Rebind Audio (All)` перевязывает звук в собранных
+  префабах без пересборки из FBX.
+
 ### 3. Слои — на префабе, а не на инстансах
 
 - `SteamworksLayerTool.ApplyToPrefab`: корень и все дети → `PRIMUM`, поддеревья
@@ -109,7 +130,8 @@ concave MeshCollider на всё подряд.
 - `ProjectC/Steamworks/Colliders/3. Verify (All)` — 0 MeshCollider, `COL >= 5`,
   точка в проёме двери не перекрыта;
 - `ProjectC/Steamworks/LOD/1. Bake + Apply (All)`, `2. Verify (All)`;
-- `ProjectC/Steamworks/Layers/1. Apply To Prefabs (All)`, `2. Revert District Layer Overrides`.
+- `ProjectC/Steamworks/Layers/1. Apply To Prefabs (All)`, `2. Revert District Layer Overrides`;
+- `ProjectC/Steamworks/6. Rebind Audio (All)` — радиусы/громкости/клипы без пересборки.
 
 `ImportAndBuild` теперь идёт в порядке: слои → материалы → движимые → двери →
 коллайдеры → LOD → звук → маркер, поэтому повторная сборка префабов не теряет правки.

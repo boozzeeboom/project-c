@@ -139,6 +139,44 @@ namespace ProjectC.EditorTools.Steamworks
             ImportAndBuild();
         }
 
+        [MenuItem("ProjectC/Steamworks/6. Rebind Audio (All)", false, 405)]
+        public static void RebindAudioAll()
+        {
+            var catalog = LoadCatalog();
+            if (catalog == null || catalog.items == null) return;
+            var problems = new List<string>();
+            BuildClipMap();
+            int ok = 0;
+            foreach (var entry in catalog.items)
+            {
+                string path = PrefabRoot + "/" + CategoryFolder(entry.kind) + "/" + entry.id + ".prefab";
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab == null)
+                {
+                    problems.Add("Нет префаба: " + path);
+                    continue;
+                }
+                var instance = UnityEngine.Object.Instantiate(prefab);
+                try
+                {
+                    AddAudio(entry, instance.transform, problems);
+                    PrefabUtility.SaveAsPrefabAsset(instance, path);
+                    ok++;
+                }
+                catch (Exception ex)
+                {
+                    problems.Add(entry.id + ": " + ex.Message);
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(instance);
+                }
+            }
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Report(problems, "Звук перевязан: " + ok + " префабов");
+        }
+
         // =================================================================
         // Catalog / importers
         // =================================================================
@@ -422,10 +460,21 @@ namespace ProjectC.EditorTools.Steamworks
 
         private static void AddAudio(Entry entry, Transform root, List<string> problems)
         {
-            var go = new GameObject("Audio");
-            go.transform.SetParent(root, false);
-            go.transform.localPosition = new Vector3(0f, 1.8f, 0f);
-            var audio = go.AddComponent<SteamworksAmbientAudio>();
+            var existing = root.Find("Audio");
+            GameObject go;
+            if (existing != null)
+            {
+                go = existing.gameObject;
+            }
+            else
+            {
+                go = new GameObject("Audio");
+                go.transform.SetParent(root, false);
+                go.transform.localPosition = new Vector3(0f, 1.8f, 0f);
+            }
+            go.layer = root.gameObject.layer;
+            var audio = go.GetComponent<SteamworksAmbientAudio>();
+            if (audio == null) audio = go.AddComponent<SteamworksAmbientAudio>();
 
             AudioClip loop = LoadClip(AudioClipName(entry.audio), problems);
             var accents = new List<AudioClip>();
@@ -435,11 +484,14 @@ namespace ProjectC.EditorTools.Steamworks
                 if (clip != null) accents.Add(clip);
             }
 
+            // Район плотный (2069 домов через 8-12 м): широкий радиус давал десятки
+            // наложенных петель. Держим слышимость в пределах 1-2 соседей.
             float span = Mathf.Max(entry.w, entry.d);
-            float minDistance = Mathf.Clamp(span * 0.28f, 2.5f, 6.5f);
-            float maxDistance = Mathf.Clamp(span * 4.6f, 26f, 65f);
-            float loopVolume = entry.kind == "house" ? 0.38f : 0.50f;
-            float accentVolume = entry.kind == "factory" || entry.kind == "forge" ? 0.48f : 0.40f;
+            bool house = entry.kind == "house";
+            float minDistance = Mathf.Clamp(span * 0.16f, 1.5f, 3.0f);
+            float maxDistance = Mathf.Clamp(span * 1.55f, 9f, house ? 14f : 20f);
+            float loopVolume = house ? 0.20f : 0.28f;
+            float accentVolume = entry.kind == "factory" || entry.kind == "forge" ? 0.32f : 0.22f;
             audio.Bind(loop, accents.ToArray(), minDistance, maxDistance, loopVolume, accentVolume);
         }
 

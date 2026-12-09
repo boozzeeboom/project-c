@@ -202,6 +202,12 @@ namespace ProjectC.EditorTools.Steamworks
                         Color32 surf;
                         PrimumHlodBaker.Classify(material, out color, out cls, out surf);
 
+                        // Кит-графы отдают «сырые» параметры (у Steel_v2 _Metallic = 3.94, у IronRust 1.63):
+                        // в LOD1 это даёт зеркало неба на весь фасад и дома «светятся» на дистанции.
+                        // На 100+ м поверхность читается как матовая — режем металл и глянец.
+                        surf.r = (byte)Mathf.Min(surf.r, 64);   // metallic <= 0.25
+                        surf.g = (byte)Mathf.Min(surf.g, 89);   // smoothness <= 0.35
+
                         tmp.Clear();
                         single[0] = new CombineInstance
                         {

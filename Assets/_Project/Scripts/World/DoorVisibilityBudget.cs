@@ -7,10 +7,11 @@
 //   2) Бюджет теней: слой дистанции тени НЕ режет, поэтому shadowCastingMode гасится отдельно,
 //      группами (корень двери = её Collider), с гистерезисом 50/60 м и обновлением ~3 Гц.
 //   3) T-PERF47: бюджет коллайдеров. 13 131 коллайдер слоя дверей в WorldScene_0_0 платит
-//      broadphase каждый physics-шаг, хотя вживую нужны только двери рядом с камерой
-//      (корабли дверей не касаются: лидар их исключает с T-PERF43, контакты — только
-//      корпус игрока у земли). Collider.enabled гасится дальше 100 м, включается ближе 70 м
-//      (гистерезис шире шага за тик даже на скорости корабля); на OnDisable — восстановление.
+//      broadphase каждый physics-шаг, хотя нужен он только локальному игроку рядом с дверью:
+//      корабли дверей не касаются (лидар исключает с T-PERF43), NPC сквозь двери не ходят,
+//      взаимодействие — пешком в ~2 м. T-PERF51: дистанция считается от игрока (не от камеры —
+//      камера в третьем лице отстаёт до 15 м и съедала запас), радиусы 15/25 м: при тике 3 Гц
+//      и спринте ~12 м/с это ≥3 тика запаса до двери. На OnDisable — восстановление.
 // Что НЕ делает: не трогает DoorController, материалы и SetActive.
 // Floating Origin: мировые позиции не кэшируются — камеры и группы читаются живьём каждый тик.
 // Хостер — скрытый DontDestroyOnLoad-объект ViewDistanceRuntime (тот же, что у T-LOD01),
@@ -55,11 +56,11 @@ namespace ProjectC.World
         [Header("Бюджет коллайдеров дверей (T-PERF47)")]
         [SerializeField] private bool colliderBudgetEnabled = true;
 
-        [Tooltip("Ближе этого расстояния коллайдеры дверей включаются обратно (гистерезис).")]
-        [SerializeField] private float colliderOnDistance = 70f;
+        [Tooltip("Ближе этого расстояния от локального игрока коллайдеры дверей включаются обратно (гистерезис).")]
+        [SerializeField] private float colliderOnDistance = 15f;
 
-        [Tooltip("Дальше этого расстояния коллайдеры гасятся: broadphase их пропускает полностью.")]
-        [SerializeField] private float colliderOffDistance = 100f;
+        [Tooltip("Дальше этого расстояния от игрока коллайдеры гасятся: broadphase их пропускает полностью.")]
+        [SerializeField] private float colliderOffDistance = 25f;
 
         /// <summary>Группа двери: корень с коллайдером + его рендереры с исходными режимами теней.</summary>
         private class DoorGroup
@@ -504,13 +505,17 @@ namespace ProjectC.World
         }
 
         /// <summary>
-        /// T-PERF47: Collider.enabled дверей только рядом с геймплейной камерой.
-        /// Полный перемер каждый тик: ~2,6 тыс. групп × ≤3 камеры на 3 Гц — дешевле особой
-        /// Δ-логики, а FO-позиции уже сдвинуты выше в этом же тике. Выключенный коллайдер
-        /// broadphase пропускает полностью — в этом выигрыш (13k шейпов слоя дверей).
+        /// T-PERF47: Collider.enabled дверей только рядом с потребителем. T-PERF51: фокус —
+        /// локальный игрок (взаимодействие в ~2 м; корабли дверей не касаются, NPC сквозь них
+        /// не ходят), камера — только фолбэк, пока игрока нет. Полный перемер каждый тик:
+        /// ~2,6 тыс. групп на 3 Гц — дешевле особой Δ-логики, а FO-позиции уже сдвинуты выше
+        /// в этом же тике. Выключенный коллайдер broadphase пропускает полностью.
         /// </summary>
         private void UpdateDoorColliders()
         {
+            Vector3 playerPos = Vector3.zero;
+            bool hasPlayer = ResolveLocalPlayerPosition(ref playerPos);
+
             float onSqr = colliderOnDistance * colliderOnDistance;
             float offSqr = colliderOffDistance * colliderOffDistance;
             for (int g = 0; g < _groups.Count; g++)
@@ -518,12 +523,21 @@ namespace ProjectC.World
                 DoorGroup group = _groups[g];
                 if (group.colliders == null || group.colliders.Length == 0) continue;
 
-                float nearestSqr = float.MaxValue;
                 Vector3 doorPos = group.position;
-                for (int c = 0; c < _cameraPositions.Count; c++)
+                float nearestSqr;
+                if (hasPlayer)
                 {
-                    float d = (doorPos - _cameraPositions[c]).sqrMagnitude;
-                    if (d < nearestSqr) nearestSqr = d;
+                    nearestSqr = (doorPos - playerPos).sqrMagnitude;
+                }
+                else
+                {
+                    nearestSqr = float.MaxValue;
+                    for (int c = 0; c < _cameraPositions.Count; c++)
+                    {
+                        float d = (doorPos - _cameraPositions[c]).sqrMagnitude;
+                        if (d < nearestSqr) nearestSqr = d;
+                    }
+                    if (nearestSqr == float.MaxValue) continue;
                 }
 
                 bool want = group.collidersOn
@@ -539,6 +553,17 @@ namespace ProjectC.World
                     if (col != null) col.enabled = want;
                 }
             }
+        }
+
+        // T-PERF51: локальный игрок O(1) через NetworkManager (паттерн T-PERF42);
+        // игрок в корабле — его трансформ и есть позиция корабля.
+        private static bool ResolveLocalPlayerPosition(ref Vector3 pos)
+        {
+            var manager = Unity.Netcode.NetworkManager.Singleton;
+            var player = manager != null && manager.LocalClient != null ? manager.LocalClient.PlayerObject : null;
+            if (player == null) return false;
+            pos = player.transform.position;
+            return true;
         }
 
         // ------------------------------------------------------------ хостинг

@@ -664,7 +664,7 @@ namespace ProjectC.World.Generation
                 archCenterY = baseY + spring + rise - radius,
                 crownY = crown,
                 ring = ring,
-                depth = t.thickness + 0.10f,
+                depth = t.thickness + 0.06f,
                 plateauTopY = plateauTop,
                 fenceTopY = fenceTop,
                 slopeTan = slopeTan,
@@ -771,6 +771,27 @@ namespace ProjectC.World.Generation
                 b.AddQuad(brickSubmesh,
                     P(xa, ya, -halfDepth), P(xb, yb, -halfDepth),
                     P(xb, yb, halfDepth), P(xa, ya, halfDepth));
+
+                // шапка полосой по профилю верха (T-FENCE-ARCH04): вертикальные фронт/тыл
+                // и верхняя грань следуют за TopY(x) непрерывно — без повёрнутых коробок,
+                // которые на перегибах профиля давали клинья и ступеньки-зубья
+                if (d.copingHeight > 0.0005f)
+                {
+                    float ch = d.copingHeight;
+                    float cd = (t.thickness + Mathf.Max(0f, t.copingOverhang) * 2f) * 0.5f;
+
+                    b.AddQuad(trimSubmesh,
+                        P(xa, ta, cd), P(xb, tb, cd),
+                        P(xb, tb + ch, cd), P(xa, ta + ch, cd));
+
+                    b.AddQuad(trimSubmesh,
+                        P(xb, tb, -cd), P(xa, ta, -cd),
+                        P(xa, ta + ch, -cd), P(xb, tb + ch, -cd));
+
+                    b.AddQuad(trimSubmesh,
+                        P(xa, ta + ch, cd), P(xb, tb + ch, cd),
+                        P(xb, tb + ch, -cd), P(xa, ta + ch, -cd));
+                }
             }
 
             // --- клинчатая арка: кирпичные камни по кривой ---
@@ -781,7 +802,10 @@ namespace ProjectC.World.Generation
             if ((voussoirs & 1) == 0) voussoirs++;
 
             float segment = (phiLeft - phiRight) / voussoirs;
-            float ringInner = d.radius - 0.04f;   // ниже софита стены: нет z-fighting, кольцо читается ступенью
+            // кольцо утоплено в стену на пол-камня (T-FENCE-ARCH04): ниже софита выступает
+            // только нижняя половина камней, верхние углы не выходят за профиль верха
+            // на скосах плеч, где кладки над аркой всего margin
+            float ringInner = d.radius - d.ring * 0.5f;
 
             Vector3 archBase = new Vector3(
                 leftBase.x + dir.x * (span * 0.5f),
@@ -794,14 +818,13 @@ namespace ProjectC.World.Generation
                 Vector3 radial = dir * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle);
                 Vector3 tangent = -dir * Mathf.Sin(angle) + Vector3.up * Mathf.Cos(angle);
 
-                // камни с зазором и через камень глубже: швы читаются с фронта,
-                // а не только по нижнему срезу кольца (T-FENCE-ARCH02)
-                float stoneDepth = d.depth + ((i & 1) == 0 ? 0.03f : 0f);
-
+                // камни короткие, с заметным зазором: шов читается по утопленной
+                // кладке за ним; глубина одна на все камни — чередование выступов
+                // на тонких плечах давало рваную «зубчатую» кромку (T-FENCE-ARCH04)
                 b.AddBox(brickSubmesh,
                     archBase + radial * (ringInner + d.ring * 0.5f),
                     tangent, radial,
-                    new Vector3(d.radius * segment * 0.94f, d.ring, stoneDepth));
+                    new Vector3(d.radius * segment * 0.80f, d.ring, d.depth));
             }
 
             // замковый камень: чуть крупнее и выше остальных
@@ -826,35 +849,8 @@ namespace ProjectC.World.Generation
                 P(span - impostX, springY - impostHeight * 0.5f, 0f), dir, Vector3.up,
                 new Vector3(impostWidth, impostHeight, impostDepth));
 
-            // --- шапка сегментами по профилю верха: по скосам она наклонена,
-            //     на плато горизонтальна (T-FENCE-ARCH03) ---
-            if (d.copingHeight > 0.0005f)
-            {
-                float copingThickness2 = t.thickness + Mathf.Max(0f, t.copingOverhang) * 2f;
-                int copingSegs = Mathf.Clamp(Mathf.CeilToInt(d.clear / 0.30f), 4, 64);
-
-                for (int i = 0; i < copingSegs; i++)
-                {
-                    float xa = Mathf.Lerp(x0, x1, i / (float)copingSegs);
-                    float xb = Mathf.Lerp(x0, x1, (i + 1) / (float)copingSegs);
-                    float ta = ArchTopProfile(d, xa);
-                    float tb = ArchTopProfile(d, xb);
-
-                    Vector3 tangent = dir * (xb - xa) + Vector3.up * (tb - ta);
-                    float segLen = tangent.magnitude;
-                    if (segLen < 1e-4f) continue;
-                    tangent /= segLen;
-
-                    Vector3 normal = -dir * (tb - ta) + Vector3.up * (xb - xa);
-                    normal.Normalize();
-
-                    Vector3 center = P((xa + xb) * 0.5f, (ta + tb) * 0.5f, 0f) +
-                                     normal * (d.copingHeight * 0.5f);
-
-                    b.AddBox(trimSubmesh, center, tangent, normal,
-                        new Vector3(segLen * 1.06f, d.copingHeight, copingThickness2));
-                }
-            }
+            // шапка над надсводной стеной строится полосами в цикле полос выше
+            // (вертикальный сдвиг профиля на copingHeight, T-FENCE-ARCH04)
         }
 
         /// <summary>
@@ -899,24 +895,24 @@ namespace ProjectC.World.Generation
                 baseCenter + Vector3.up * (plinthHeight * 0.5f), axis, Vector3.up,
                 new Vector3(pw + 0.10f, plinthHeight, pw + 0.10f));
 
-            // шапка по скосу: продолжение шапки соседнего полотна, повёрнутое по диагонали
+            // шапка по скосу полосой (T-FENCE-ARCH04): фронт/тыл/верх + торцы следуют
+            // за диагональю D–C с вертикальным сдвигом на copingHeight; наверху сходится
+            // с шапкой надсводной стены (topInnerY + coping), внизу — с шапкой полотна
             if (d.copingHeight > 0.0005f)
             {
-                float dy = topInnerY - d.fenceTopY;
-                Vector3 tangent = axis * pw + Vector3.up * dy;
-                float slopeLen = tangent.magnitude;
-                if (slopeLen > 1e-4f)
-                {
-                    tangent /= slopeLen;
-                    Vector3 normal = -axis * dy + Vector3.up * pw;
-                    normal.Normalize();
+                float ch = d.copingHeight;
+                float ov = hw + 0.04f;
+                Vector3 upCh = Vector3.up * ch;
 
-                    Vector3 center = P(0f, (d.fenceTopY + topInnerY) * 0.5f, 0f) +
-                                     normal * (d.copingHeight * 0.5f);
+                Vector3 Df = P(-hw, d.fenceTopY, ov), Cf = P(hw, topInnerY, ov);
+                Vector3 Db = P(-hw, d.fenceTopY, -ov), Cb = P(hw, topInnerY, -ov);
+                Vector3 DfT = Df + upCh, CfT = Cf + upCh, DbT = Db + upCh, CbT = Cb + upCh;
 
-                    b.AddBox(trimSubmesh, center, tangent, normal,
-                        new Vector3(slopeLen * 1.03f, d.copingHeight, pw + 0.08f));
-                }
+                b.AddQuad(trimSubmesh, Df, Cf, CfT, DfT);       // фронт
+                b.AddQuad(trimSubmesh, Cb, Db, DbT, CbT);       // тыл
+                b.AddQuad(trimSubmesh, DfT, CfT, CbT, DbT);     // верх по скосу
+                b.AddQuad(trimSubmesh, Df, DfT, DbT, Db);       // наружный торец
+                b.AddQuad(trimSubmesh, Cf, Cb, CbT, CfT);       // внутренний торец
             }
         }
 

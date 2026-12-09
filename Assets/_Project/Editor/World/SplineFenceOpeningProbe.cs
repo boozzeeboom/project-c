@@ -369,6 +369,48 @@ namespace ProjectC.EditorTools
                 }
             }
 
+            // ---------- T10 (ARCH04): в МЕШЕ плечи ниже плато, середина на плато ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    float pw = MasonryFenceStyle.GatePierWidth(type);
+                    float xA = panels[1].start.x, xB = panels[1].end.x;
+                    float overall = float.MinValue, shoulder = float.MinValue, middle = float.MinValue;
+
+                    for (int s = 0; s < output.sections.Count; s++)
+                    {
+                        Mesh mesh = output.sections[s].mesh;
+                        if (mesh == null) continue;
+                        var mtx = Matrix4x4.TRS(output.sections[s].localPosition,
+                            output.sections[s].localRotation, Vector3.one);
+
+                        Vector3[] verts = mesh.vertices;
+                        for (int v = 0; v < verts.Length; v++)
+                        {
+                            Vector3 w = mtx.MultiplyPoint(verts[v]);
+                            overall = Mathf.Max(overall, w.y);
+                            if (w.x >= xA + pw * 0.5f && w.x <= xA + pw * 0.5f + 0.10f)
+                                shoulder = Mathf.Max(shoulder, w.y);
+                            if (w.x >= (xA + xB) * 0.5f - 0.2f && w.x <= (xA + xB) * 0.5f + 0.2f)
+                                middle = Mathf.Max(middle, w.y);
+                        }
+                    }
+
+                    bool shoulderLower = shoulder > float.MinValue + 1f && shoulder < overall - 0.08f;
+                    bool middleOnPlateau = middle > overall - 0.02f;
+
+                    Check("T10 меш: плечи ниже плато (ARCH04)", shoulderLower && middleOnPlateau,
+                        $"макс. y общий {overall:F3} м, у пилона {shoulder:F3} м, в середине {middle:F3} м");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
             sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
             return sb.ToString();
         }

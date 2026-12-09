@@ -6,6 +6,9 @@ namespace ProjectC.World.Steamworks
     /// T-STEAM50: вращение/качание/ход движимой части здания.
     /// Ось задаётся в локальном пространстве объекта; базовая поза кэшируется
     /// в Awake, поэтому нет накопления ошибки и всё безопасно для Floating Origin.
+    /// T-PERF40: своего Update больше нет — позу выставляет SteamworksMotionDirector
+    /// одним проходом и только для частей ближе порога (7 234 вызова Update были
+    /// 6.2 мс кадра и столько же в перепросчёте габаритов рендереров).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SteamworksMover : MonoBehaviour
@@ -37,6 +40,9 @@ namespace ProjectC.World.Steamworks
         private Vector3 _basePosition;
         private bool _cached;
 
+        /// <summary>Близко к игроку — директор анимирует; далеко — часть стоит в базовой позе.</summary>
+        internal bool IsNear { get; private set; }
+
         private void Awake()
         {
             CacheBasePose();
@@ -46,11 +52,26 @@ namespace ProjectC.World.Steamworks
         {
             CacheBasePose();
             Apply(0f);
+            SteamworksMotionDirector.Register(this);
         }
 
-        private void Update()
+        private void OnDisable()
         {
-            Apply(_useUnscaledTime ? Time.unscaledTime : Time.time);
+            SteamworksMotionDirector.Unregister(this);
+        }
+
+        /// <summary>Вызов директора: смена режима близости с гистерезисом.</summary>
+        internal void SetNear(bool near)
+        {
+            if (IsNear == near) return;
+            IsNear = near;
+            if (!near) Apply(0f);
+        }
+
+        /// <summary>Вызов директора: один кадр анимации (абсолютное время, пропуски кадров безопасны).</summary>
+        internal void TickFromDirector(float time, float unscaledTime)
+        {
+            Apply(_useUnscaledTime ? unscaledTime : time);
         }
 
         /// <summary>Настройка из Editor-сборщика префаба.</summary>

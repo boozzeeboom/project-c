@@ -47,7 +47,7 @@ namespace ProjectC.World
         private readonly HashSet<string> _discoveredIds = new HashSet<string>();
         private HouseMarker[] _markerCache;
         private int _markerCacheFrame = -1;
-        private const int MarkerCacheTtlFrames = 300;
+        private const int MarkerCacheTtlFrames = 600;
         private bool _loaded;
         private ulong _clientId;
         private bool _dirty;
@@ -58,14 +58,18 @@ namespace ProjectC.World
         public IReadOnlyList<HouseDiscoveryEntry> Discovered => _discovered;
         public int Count => _discovered.Count;
 
-        /// <summary>Маркеры домов с кэшем на MarkerCacheTtlFrames: полный поиск на каждый CheckDiscovery — 2.9 КБ/вызов.</summary>
+        /// <summary>
+        /// Маркеры домов с кэшем: полный поиск на каждый CheckDiscovery — 2.9 КБ/вызов.
+        /// T-PERF40: без сортировки (FindObjectsSortMode.None); дубли houseId сохраняются,
+        /// иначе подход к дому с повторяющимся id перестал бы открывать его.
+        /// </summary>
         private HouseMarker[] GetMarkers()
         {
             if (_markerCache != null && _markerCacheFrame > 0 &&
                 Time.frameCount - _markerCacheFrame < MarkerCacheTtlFrames)
                 return _markerCache;
 
-            _markerCache = FindObjectsByType<HouseMarker>();
+            _markerCache = FindObjectsByType<HouseMarker>(FindObjectsSortMode.None);
             _markerCacheFrame = Time.frameCount;
             return _markerCache;
         }
@@ -173,13 +177,13 @@ namespace ProjectC.World
             
             
 
+            float radiusSqr = _discoveryRadius * _discoveryRadius;
             foreach (var m in markers)
             {
                 if (m == null) continue;
                 if (_discoveredIds.Contains(m.houseId)) continue;
 
-                float dist = Vector3.Distance(pos, m.MapPosition);
-                if (dist <= _discoveryRadius)
+                if ((pos - m.MapPosition).sqrMagnitude <= radiusSqr)
                 {
                     var entry = new HouseDiscoveryEntry
                     {

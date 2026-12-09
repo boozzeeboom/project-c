@@ -9,6 +9,8 @@ namespace ProjectC.World.Steamworks
     /// и редкие акценты (клапан, пар, удар). Линейный спад: у стены слышно
     /// отчётливо, на 10–20 м уходит в фон. Микшер — общий SFX проекта.
     /// T-STEAM52: громкость подчиняется шине «Быт домов» из F11.
+    /// T-PERF40: своих Update больше нет. Петля играет только у домов рядом с игроком
+    /// (SteamworksAudioDirector); дальние источники выключены и не грузят FMOD.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SteamworksAmbientAudio : MonoBehaviour
@@ -37,6 +39,15 @@ namespace ProjectC.World.Steamworks
         private static float _globalVolume = 1f;
 
         private float _masterVolume = 1f;
+
+        /// <summary>Петля сейчас играет (дом в радиусе слышимости).</summary>
+        internal bool IsAudible { get; private set; }
+
+        /// <summary>Радиус включения: чуть дальше слышимого хвоста петли.</summary>
+        private float NearRadius => Mathf.Max(2f, _maxDistance) + 8f;
+
+        /// <summary>Радиус выключения: гистерезис, чтобы быстрый полёт не дёргал петлю.</summary>
+        private float FarRadius => NearRadius + 40f;
 
         /// <summary>Живые здания — для строки F11 и общего множителя.</summary>
         public static int LiveCount => Live.Count;
@@ -77,35 +88,66 @@ namespace ProjectC.World.Steamworks
         private void OnDisable()
         {
             Live.Remove(this);
+            SteamworksAudioDirector.Unregister(this);
         }
 
         private void Awake()
         {
             _loopSource = CreateSource("Loop", _loop, true, _loopVolume);
             _accentSource = CreateSource("Accents", null, false, _accentVolume);
+            SetAudible(false);
             ApplyVolume();
         }
 
         private void Start()
         {
-            if (_loopSource != null && _loopSource.clip != null)
-            {
-                ApplyVolume();
-                _loopSource.Play();
-            }
-            ScheduleAccent();
+            SteamworksAudioDirector.EnsureExists();
+            if (!SteamworksAudioDirector.Register(this)) SetAudible(true);
         }
 
-        private void Update()
+        /// <summary>Вызов директора: включение/выключение петли по дистанции с гистерезисом.</summary>
+        internal void UpdateAudibility(float distance)
+        {
+            bool want = IsAudible ? distance <= FarRadius : distance <= NearRadius;
+            if (want != IsAudible) SetAudible(want);
+        }
+
+        /// <summary>Вызов директора: редкие акценты, только пока дом слышно.</summary>
+        internal void TickAccents(float time)
         {
             if (_accentSource == null || _accents == null || _accents.Length == 0) return;
-            if (Time.time < _nextAccent) return;
+            if (time < _nextAccent) return;
 
             _accentSource.clip = _accents[Random.Range(0, _accents.Length)];
             _accentSource.pitch = Random.Range(0.94f, 1.06f);
             ApplyVolume();
             _accentSource.Play();
             ScheduleAccent();
+        }
+
+        private void SetAudible(bool audible)
+        {
+            IsAudible = audible;
+            if (_loopSource != null)
+            {
+                _loopSource.enabled = audible;
+                if (audible)
+                {
+                    ApplyVolume();
+                    if (_loopSource.clip != null) _loopSource.Play();
+                }
+                else
+                {
+                    _loopSource.Stop();
+                }
+            }
+
+            if (_accentSource != null)
+            {
+                _accentSource.enabled = audible;
+                if (!audible) _accentSource.Stop();
+                else ScheduleAccent();
+            }
         }
 
         private void ScheduleAccent()

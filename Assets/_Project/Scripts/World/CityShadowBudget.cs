@@ -72,6 +72,11 @@ namespace ProjectC.World
             public Renderer renderer;
             public ShadowCastingMode baseMode;
             public bool shadowsOn = true;
+            // T-PERF40: центр габарита кэшируется при сборке. Renderer.bounds читался у всех
+            // 50+ тыс. рендереров на каждом тике (7.1 мс кадра в среднем, ~28 мс на тик
+            // с полным перемером). Дома/декор не двигаются (FO сдвигает камеру и мир вместе),
+            // а у створок и движимых частей смещение — доли метра при пороге 180/200 м.
+            public Vector3 center;
             // Дистанция на момент последнего перемера и признак, что она есть.
             public float nearestDistance;
             public bool measured;
@@ -162,7 +167,7 @@ namespace ProjectC.World
                 if (r.gameObject.layer == skippedLayer) continue;
                 if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
                 if (_shipRenderers.Contains(r)) continue;
-                _entries.Add(new Entry { renderer = r, baseMode = r.shadowCastingMode });
+                _entries.Add(new Entry { renderer = r, baseMode = r.shadowCastingMode, center = r.bounds.center });
             }
 
             if (_entries.Count == 0)
@@ -254,7 +259,7 @@ namespace ProjectC.World
             {
                 var e = _entries[i];
                 if (e == null || e.renderer == null) continue;
-                if ((e.renderer.bounds.center - p).sqrMagnitude <= farSqr) return true;
+                if ((e.center - p).sqrMagnitude <= farSqr) return true;
             }
             return false;
         }
@@ -318,7 +323,7 @@ namespace ProjectC.World
                 // Union по камерам: shadowCastingMode глобален, поэтому тени нужны, пока
                 // геометрия близка хотя бы к одной геймплейной камере.
                 float nearestSqr = float.MaxValue;
-                Vector3 p = r.bounds.center;
+                Vector3 p = e.center;
                 for (int c = 0; c < _cameraPositions.Count; c++)
                 {
                     float d = (p - _cameraPositions[c]).sqrMagnitude;

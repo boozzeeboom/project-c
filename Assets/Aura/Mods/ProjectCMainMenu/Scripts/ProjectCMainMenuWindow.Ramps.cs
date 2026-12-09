@@ -22,6 +22,19 @@ namespace ProjectCMainMenu
         {
             ApplyMenuRamps();
             ApplyButtonRamps();
+            // T-PERF49: рампы настроек (карточка + все контролы) отложены до первого
+            // OpenSettings — при старте это десятки процедурных текстур и ~10 полных
+            // обходов дерева настроек ради окна, которое может не открыться никогда.
+            // Меню при этом выглядит так же: рампы настроек видны только внутри него.
+        }
+
+        private bool _settingsRampsApplied;
+
+        /// <summary>Ставит рампы настроек один раз, при первом открытии окна.</summary>
+        internal void EnsureSettingsRamps()
+        {
+            if (_settingsRampsApplied) return;
+            _settingsRampsApplied = true;
             ApplyCardRamps();
             ApplyControlRamps();
         }

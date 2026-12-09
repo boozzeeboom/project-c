@@ -848,7 +848,10 @@ namespace ProjectC.AI
         {
             if (_agent == null || _deckNavActive || _state == BrainState.Dead) return;
             if (Time.unscaledTime < _nextOffMeshParkCheckTime) return;
-            _nextOffMeshParkCheckTime = Time.unscaledTime + OffMeshParkRetrySeconds;
+            // T-PERF49: фазовый разнос ретраев по EntityId (как тики в OnGlobalBaselineApplied) —
+            // после массового паркинга (ребейз) все агенты не делают SamplePosition в один кадр.
+            _nextOffMeshParkCheckTime = Time.unscaledTime + OffMeshParkRetrySeconds
+                + ((int)(EntityId.ToULong(GetEntityId()) & 31) * (OffMeshParkRetrySeconds / 32f));
 
             if (_agent.enabled)
             {

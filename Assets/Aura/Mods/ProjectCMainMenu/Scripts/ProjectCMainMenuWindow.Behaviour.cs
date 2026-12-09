@@ -645,6 +645,7 @@ namespace ProjectCMainMenu
             }
 
             using var sample = _openSettingsMarker.Auto();
+            EnsureSettingsRamps(); // T-PERF49: текстуры/обходы настроек — при первом открытии
             SettingsOpen = true;
             View = "settings";
             RefreshSettingsControls();

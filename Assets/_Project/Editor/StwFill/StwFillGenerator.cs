@@ -512,7 +512,10 @@ namespace ProjectC.Editor.StwFill
                     instance.transform.localRotation = Quaternion.Euler(0f, building.YawDeg, 0f);
                     instance.transform.localScale = Vector3.one;
 
-                    SetLayerRecursive(instance, settings.buildingLayer);
+                    // Слои уже стоят на префабе (T-STEAM52): переписывать детей нельзя —
+                    // это давало десятки тысяч оверрайдов m_Layer в сцене и сбивало слой дверей.
+                    instance.layer = settings.buildingLayer;
+                    instance.isStatic = false;
 
                     if (settings.addHouseNumbers)
                         AddHouseNumber(instance, building, quarter, settings, report);
@@ -560,16 +563,6 @@ namespace ProjectC.Editor.StwFill
             text.rectTransform.sizeDelta = new Vector2(10f, 3f);
 
             report.Signs++;
-        }
-
-        private static void SetLayerRecursive(GameObject go, int layer)
-        {
-            go.layer = layer;
-            go.isStatic = false;
-
-            Transform transform = go.transform;
-            for (int i = 0; i < transform.childCount; i++)
-                SetLayerRecursive(transform.GetChild(i).gameObject, layer);
         }
 
         private static void WriteManifest(StwCityPlan plan, StwFillSettings settings, string folder)

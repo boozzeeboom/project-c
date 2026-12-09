@@ -519,7 +519,7 @@ namespace ProjectC.EditorTools
         /// surf.r = _Metallic, surf.g = _Smoothness: исходные графы — URP Lit, L1 должен освещаться тем же
         /// PBR, иначе на переходе 3 км металл (бронза 0.9) и глянец «гаснут».
         /// </summary>
-        private static void Classify(Material m, out Color32 color, out byte cls, out Color32 surf)
+        internal static void Classify(Material m, out Color32 color, out byte cls, out Color32 surf)
         {
             float metallic = TryFloat(m, "_Metallic", 0f);
             float smoothness = TryFloat(m, "_Smoothness", 0.3f);

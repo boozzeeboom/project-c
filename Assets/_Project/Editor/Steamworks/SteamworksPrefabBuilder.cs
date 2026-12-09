@@ -122,6 +122,7 @@ namespace ProjectC.EditorTools.Steamworks
         {
             var catalog = LoadCatalog();
             if (catalog == null || catalog.items == null) return;
+            BuildMaterialMap();
             var problems = new List<string>();
             int ok = 0;
             foreach (var entry in catalog.items)
@@ -142,7 +143,7 @@ namespace ProjectC.EditorTools.Steamworks
         // Catalog / importers
         // =================================================================
 
-        private static Catalog LoadCatalog()
+        internal static Catalog LoadCatalog()
         {
             if (!File.Exists(CatalogPath))
             {
@@ -223,10 +224,12 @@ namespace ProjectC.EditorTools.Steamworks
                 foreach (var animator in instance.GetComponentsInChildren<Animator>(true))
                     UnityEngine.Object.DestroyImmediate(animator);
 
+                SteamworksLayerTool.ApplyToPrefab(root, problems);
                 AssignMaterials(entry, instance, problems);
-                AddStaticColliders(instance);
                 AddMovers(entry, instance, problems);
                 AddDoors(entry, root.transform, instance, problems);
+                SteamworksColliderBuilder.BuildOnRoot(root.transform, entry, problems);
+                SteamworksLodBaker.BuildOnRoot(root.transform, entry, problems);
                 AddAudio(entry, root.transform, problems);
                 AddMarker(entry, root);
 
@@ -272,20 +275,6 @@ namespace ProjectC.EditorTools.Steamworks
                     }
                 }
                 if (changed) renderer.sharedMaterials = materials;
-            }
-        }
-
-        private static void AddStaticColliders(GameObject instance)
-        {
-            var statics = FindDeep(instance.transform, "STATIC");
-            if (statics == null) statics = instance.transform;
-            foreach (var filter in statics.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (filter.sharedMesh == null) continue;
-                if (filter.GetComponent<MeshCollider>() != null) continue;
-                var collider = filter.gameObject.AddComponent<MeshCollider>();
-                collider.sharedMesh = filter.sharedMesh;
-                collider.convex = false;
             }
         }
 
@@ -484,7 +473,16 @@ namespace ProjectC.EditorTools.Steamworks
             if (building == null) problems.Add(entry.id + ": нет SteamworksBuilding");
 
             int meshColliders = prefab.GetComponentsInChildren<MeshCollider>(true).Length;
-            if (meshColliders == 0) problems.Add(entry.id + ": нет MeshCollider");
+            if (meshColliders > 0)
+                problems.Add(entry.id + ": остались MeshCollider " + meshColliders + " (нужны только боксы COL)");
+
+            var col = prefab.transform.Find(SteamworksColliderBuilder.ColliderRootName);
+            int boxCount = col != null ? col.GetComponents<BoxCollider>().Length : 0;
+            if (boxCount < 5)
+                problems.Add(entry.id + ": коллайдеров COL " + boxCount + " (ожидалось >= 5)");
+
+            if (prefab.GetComponent<LODGroup>() == null)
+                problems.Add(entry.id + ": нет LODGroup");
 
             int movers = prefab.GetComponentsInChildren<SteamworksMover>(true).Length;
             int expectedMoves = entry.moves != null ? entry.moves.Length : 0;
@@ -510,6 +508,8 @@ namespace ProjectC.EditorTools.Steamworks
 
             foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
             {
+                // LOD1 намеренно на общем HLOD-материале, не из M_*-библиотеки.
+                if (IsUnderLod1(renderer.transform, prefab.transform)) continue;
                 foreach (var material in renderer.sharedMaterials)
                 {
                     if (material == null) problems.Add(entry.id + ": пустой материал у " + renderer.name);
@@ -518,6 +518,15 @@ namespace ProjectC.EditorTools.Steamworks
                 }
             }
             return true;
+        }
+
+        private static bool IsUnderLod1(Transform transform, Transform root)
+        {
+            for (var t = transform; t != null && t != root; t = t.parent)
+            {
+                if (t.name == SteamworksLodBaker.LodChildName) return true;
+            }
+            return false;
         }
 
         // =================================================================
@@ -627,7 +636,7 @@ namespace ProjectC.EditorTools.Steamworks
             return new Vector3(-blender.x, blender.z, -blender.y);
         }
 
-        private static string CategoryFolder(string kind)
+        internal static string CategoryFolder(string kind)
         {
             switch (kind)
             {

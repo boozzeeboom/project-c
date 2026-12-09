@@ -305,6 +305,24 @@ ParkCheck 0,038 мс — паркинг ни при чём. Внутри Tick г
 T-PERF54: назначение обновляется только при смещении цели ≥1,5 м или отсутствии пути
 (`_hasChaseDest` сбрасывается в EnterIdle/EnterChase).
 
+## Разбор старта по захвату 17:40:00 + проход T-PERF55
+
+До Host-старта (кадр f24) пики: f0 = 3595 мс (SpawnRoutine 845 мс — прогрев первого инстанса
+толпы в эдиторе; Menu.Mount 47 мс), **f10 = 137 мс — первый тик `DetailDistanceCuller`:
+сборка всех рендереров детали одним кадром (self 34,8 / tot 45,8 мс)**,
+f21/f23 = 173/164 мс — кванты `PrepareAndStartHost` по 32–58 мс **между кликом и StartHost**
+(ValidateCatalogedDdolRoots ×2 с `Resources.FindObjectsOfTypeAll` + Retire ×2 с глобальными
+сканами шли подряд без единого yield), плюс разовый всплеск `PCMM_PanelSettings.TickScheduledActions`
+67 мс на f21 (boot-smoke анимации меню при первом показе панели).
+
+T-PERF55:
+- `PrepareAndStartHost`: `yield return null` между Validate / Retire / RefreshPreparedContent /
+  повторным Validate — каждый тяжёлый шаг подготовки теперь отдельным кадром (экран загрузки
+  уже показан, прогресс виден).
+- `DetailDistanceCuller`: сборка инкрементная — перебор рендереров срезами по 1500/кадр
+  (`BuildStep` мимо checkInterval, пока не соберётся), раскладка по чанкам в `FinishBuild`;
+  до завершения сборки детали рисуются целиком (прежний фолбэк).
+
 Физика после слоя кораблей (срез f300–599 против 17:09): `Physics.Simulate` 8,25 → 7,96 мс,
 `FinalizeUpdateTask` за шаг 2,46 → 2,24 мс (−9%, в пределах районной дисперсии, но направление
 верное); `Lidar.Course` за скан ~0,09 мс (дома убраны из лидара). Старт: `Menu.Mount` 49 мс

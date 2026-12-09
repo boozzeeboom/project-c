@@ -149,12 +149,18 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 yield break;
             }
 
+            // T-PERF55: тяжёлые шаги подготовки режутся yield-ами — без них Validate+Retire+
+            // RefreshPreparedContent шли одним квантом MoveNext (30–60 мс лаг уже после клика).
+            yield return null;
+
             if (!RetireLegacySceneLoadersForPilot())
             {
                 _startRequested = false;
                 Debug.LogError("[T-FO06L] Pilot could not retire the legacy scene loader through the content bridge.", this);
                 yield break;
             }
+
+            yield return null; // T-PERF55: см. выше — квант на шаг подготовки
 
             var source = GetComponent<GlobalMotionPilotSpawnSource>();
             bool contentReady;
@@ -166,6 +172,8 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 Debug.LogError("[T-FO06L] Pilot spawn source could not prepare the loaded world scene.", this);
                 yield break;
             }
+
+            yield return null; // T-PERF55: квант на шаг подготовки
 
             // Content preparation may execute legacy Awake/OnEnable paths that re-parent authored roots.
             // Repeat the cataloged DDOL restoration immediately before the native preflight boundary.

@@ -63,6 +63,11 @@ namespace ProjectC.World
         private Transform _root;
         private int _detailMask;
         private bool _built;
+        // T-PERF55: инкрементная сборка срезами по кадрам (первый тик стоил 46 мс).
+        private bool _building;
+        private Renderer[] _buildRenderers;
+        private Dictionary<Transform, Bounds> _buildPieces;
+        private int _buildIndex;
         private float _timer;
         private float _retryDelay = 0.5f;
         private float _nextRetry;
@@ -81,6 +86,10 @@ namespace ProjectC.World
             // (у выключенных деталей bounds читать нельзя).
             if (_root != null) return;
             _built = false;
+            _building = false;
+            _buildRenderers = null;
+            _buildPieces = null;
+            _buildIndex = 0;
             _chunks.Clear();
             _retryDelay = 0.5f;
             _nextRetry = 0f;
@@ -88,21 +97,33 @@ namespace ProjectC.World
 
         private void Update()
         {
-            _timer += Time.deltaTime;
-            if (_timer < checkInterval) return;
-            _timer = 0f;
-
-            if (!_built)
+            // T-PERF55: пока идёт сборка — срезы каждый кадр (мимо checkInterval), иначе деталям
+            // пришлось бы ждать 0.5 с между срезами; после сборки — прежний ритм.
+            if (_building)
             {
-                if (Time.unscaledTime < _nextRetry) return;
-                if (!TryBuild()) return;
+                BuildStep();
+                if (!_built) return;
             }
-            else if (_root == null)
+            else
             {
-                // Сцена выгрузилась — следующий мир даст новый корень.
-                _built = false;
-                _chunks.Clear();
-                return;
+                _timer += Time.deltaTime;
+                if (_timer < checkInterval) return;
+                _timer = 0f;
+
+                if (!_built)
+                {
+                    if (Time.unscaledTime < _nextRetry) return;
+                    if (!TryStartBuild()) return;
+                    BuildStep();
+                    if (!_built) return;
+                }
+                else if (_root == null)
+                {
+                    // Сцена выгрузилась — следующий мир даст новый корень.
+                    _built = false;
+                    _chunks.Clear();
+                    return;
+                }
             }
 
             Check();
@@ -112,7 +133,7 @@ namespace ProjectC.World
         // Построение
         // ============================================================
 
-        private bool TryBuild()
+        private bool TryStartBuild()
         {
             Transform root = detailRoot;
             if (root == null)
@@ -131,11 +152,12 @@ namespace ProjectC.World
                 return false;
             }
 
-            Build(root);
+            // T-PERF55: только старт массивов здесь; перебор рендереров — срезами в BuildStep.
             _root = root;
-            _built = true;
-            _retryDelay = 0.5f;
-            _nextRetry = 0f;
+            _buildRenderers = root.GetComponentsInChildren<Renderer>(true);
+            _buildPieces = new Dictionary<Transform, Bounds>(512);
+            _buildIndex = 0;
+            _building = true;
             return true;
         }
 
@@ -143,15 +165,17 @@ namespace ProjectC.World
         /// Собирает «куски» (верхний объект под корнем, у которого есть рендереры)
         /// и раскладывает их по чанкам сетки. Переключение идёт по верхнему объекту,
         /// поэтому вложенные дети гаснут вместе с ним.
+        /// T-PERF55: перебор рендереров — срезами по кадрам (BuildStep), раскладка по чанкам
+        /// в FinishBuild; первый полный проход стоил 46 мс одним кадром (захват 17:40, f10).
         /// </summary>
-        private void Build(Transform root)
+        private const int BuildBatchRenderers = 1500;
+
+        private void BuildStep()
         {
-            _chunks.Clear();
-
-            var pieces = new Dictionary<Transform, Bounds>(512);
-            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-
-            for (int i = 0; i < renderers.Length; i++)
+            Renderer[] renderers = _buildRenderers;
+            Transform root = _root;
+            int end = Mathf.Min(_buildIndex + BuildBatchRenderers, renderers.Length);
+            for (int i = _buildIndex; i < end; i++)
             {
                 Renderer r = renderers[i];
                 if (r == null) continue;
@@ -162,16 +186,32 @@ namespace ProjectC.World
                 if (piece.parent != root) continue; // не под нашим корнем
 
                 Bounds b = BoundsOf(r);
-                if (pieces.TryGetValue(piece, out Bounds acc))
+                if (_buildPieces.TryGetValue(piece, out Bounds acc))
                 {
                     acc.Encapsulate(b);
-                    pieces[piece] = acc;
+                    _buildPieces[piece] = acc;
                 }
                 else
                 {
-                    pieces.Add(piece, b);
+                    _buildPieces.Add(piece, b);
                 }
             }
+            _buildIndex = end;
+            if (_buildIndex < renderers.Length) return;
+            FinishBuild();
+        }
+
+        private void FinishBuild()
+        {
+            var pieces = _buildPieces;
+            _building = false;
+            _buildRenderers = null;
+            _buildPieces = null;
+            _built = true;
+            _retryDelay = 0.5f;
+            _nextRetry = 0f;
+            Transform root = _root;
+            _chunks.Clear();
 
             if (pieces.Count == 0) return;
 

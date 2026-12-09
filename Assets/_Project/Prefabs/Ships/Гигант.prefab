@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 5617523403590801791}
   - component: {fileID: 4352324571658003315}
   - component: {fileID: 4687940815015363298}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_FWD_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -101,7 +101,7 @@ GameObject:
   - component: {fileID: 4601065534228212539}
   - component: {fileID: 16273915616222634}
   - component: {fileID: 6011291874979358286}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -191,7 +191,7 @@ GameObject:
   - component: {fileID: 8374331703627711668}
   - component: {fileID: 6454326381515756715}
   - component: {fileID: 5017031083195083051}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -281,7 +281,7 @@ GameObject:
   - component: {fileID: 53671674658475013}
   - component: {fileID: 8463813964109464550}
   - component: {fileID: 6540287916297156699}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F7_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -371,7 +371,7 @@ GameObject:
   - component: {fileID: 8906767686743853220}
   - component: {fileID: 2551574519800691123}
   - component: {fileID: 4336612661496495458}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -461,7 +461,7 @@ GameObject:
   - component: {fileID: 7824990441582410995}
   - component: {fileID: 9154530927425347501}
   - component: {fileID: 7284505543892241116}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -551,7 +551,7 @@ GameObject:
   - component: {fileID: 9007402126257029209}
   - component: {fileID: 2951410091543446900}
   - component: {fileID: 8978985005308407773}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T2_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -641,7 +641,7 @@ GameObject:
   - component: {fileID: 5327277031431775515}
   - component: {fileID: 1288732138616772342}
   - component: {fileID: 7054254698003727899}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D4_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -731,7 +731,7 @@ GameObject:
   - component: {fileID: 3219571081709233511}
   - component: {fileID: 5352232207983894742}
   - component: {fileID: 4358672660984929063}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_FWD_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -854,7 +854,7 @@ GameObject:
   - component: {fileID: 3749063259592940999}
   - component: {fileID: 5177500929468487941}
   - component: {fileID: 7203942496215801173}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_F6_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1622,7 +1622,7 @@ GameObject:
   - component: {fileID: 5654772797451872343}
   - component: {fileID: 3631461954428662576}
   - component: {fileID: 8178605677341873423}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1712,7 +1712,7 @@ GameObject:
   - component: {fileID: 2806672288232483532}
   - component: {fileID: 8170844872643405551}
   - component: {fileID: 4601137006002393004}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Lantern_Red
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1802,7 +1802,7 @@ GameObject:
   - component: {fileID: 3033046687711828710}
   - component: {fileID: 6820740521849640870}
   - component: {fileID: 4150624693667022620}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1892,7 +1892,7 @@ GameObject:
   - component: {fileID: 7355892905709217702}
   - component: {fileID: 1342320349884617845}
   - component: {fileID: 2658932945969378140}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D4_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1981,7 +1981,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1085652241679494786}
   - component: {fileID: 8741230753997791882}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_PITCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2035,7 +2035,7 @@ GameObject:
   - component: {fileID: 4318662794908465288}
   - component: {fileID: 7983283655714386602}
   - component: {fileID: 577527834618284707}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D3_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2125,7 +2125,7 @@ GameObject:
   - component: {fileID: 8208850502126541959}
   - component: {fileID: 6734270517129541355}
   - component: {fileID: 5841013415511945868}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_FWD_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2214,7 +2214,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2956716546946883552}
   - component: {fileID: 730657863862128454}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_THRUST
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2268,7 +2268,7 @@ GameObject:
   - component: {fileID: 4038917838258133750}
   - component: {fileID: 5114768632577928444}
   - component: {fileID: 1844415376590873218}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2358,7 +2358,7 @@ GameObject:
   - component: {fileID: 4686938863037527961}
   - component: {fileID: 5790408718410225746}
   - component: {fileID: 3824945151397599318}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2448,7 +2448,7 @@ GameObject:
   - component: {fileID: 3219287519845876648}
   - component: {fileID: 4617553793034416930}
   - component: {fileID: 6794397516782268814}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_HULL_F6_AFT_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2538,7 +2538,7 @@ GameObject:
   - component: {fileID: 8872132341647982154}
   - component: {fileID: 789523212998846219}
   - component: {fileID: 6931873496061225008}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F6_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2628,7 +2628,7 @@ GameObject:
   - component: {fileID: 7756289337949275702}
   - component: {fileID: 7334648694815641097}
   - component: {fileID: 8056232279795134240}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D4_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2718,7 +2718,7 @@ GameObject:
   - component: {fileID: 3799262243550567522}
   - component: {fileID: 426479161968708561}
   - component: {fileID: 1587120645821811697}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D2_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2808,7 +2808,7 @@ GameObject:
   - component: {fileID: 3736397156215494962}
   - component: {fileID: 6845057030381620803}
   - component: {fileID: 1366347491370478462}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2896,7 +2896,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5898176402671638689}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_INTERIOR
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3030,7 +3030,7 @@ GameObject:
   - component: {fileID: 5300640890451185626}
   - component: {fileID: 540132952955493102}
   - component: {fileID: 5465106187935421062}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3120,7 +3120,7 @@ GameObject:
   - component: {fileID: 1509387289398761846}
   - component: {fileID: 6571085783640094183}
   - component: {fileID: 4582155857377883475}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D3_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3210,7 +3210,7 @@ GameObject:
   - component: {fileID: 1965991937471270025}
   - component: {fileID: 4908052501388877456}
   - component: {fileID: 3381314838920070115}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3300,7 +3300,7 @@ GameObject:
   - component: {fileID: 1322260135694567146}
   - component: {fileID: 9187498883107635461}
   - component: {fileID: 8845417640374697728}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3390,7 +3390,7 @@ GameObject:
   - component: {fileID: 5390157370457037326}
   - component: {fileID: 6770703209046610591}
   - component: {fileID: 3430141891532276241}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3478,7 +3478,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6177217065321748390}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3511,7 +3511,7 @@ GameObject:
   - component: {fileID: 5563407182718290985}
   - component: {fileID: 5765247896492976925}
   - component: {fileID: 6532282698307676974}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3601,7 +3601,7 @@ GameObject:
   - component: {fileID: 4290191942344278399}
   - component: {fileID: 4156854441134705284}
   - component: {fileID: 6259364879832172400}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3691,7 +3691,7 @@ GameObject:
   - component: {fileID: 5691070139343982855}
   - component: {fileID: 2297270325458254765}
   - component: {fileID: 5407234788987565937}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D4_AFT_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3781,7 +3781,7 @@ GameObject:
   - component: {fileID: 4618077119793297824}
   - component: {fileID: 4902730099699246704}
   - component: {fileID: 5127766858575419392}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3871,7 +3871,7 @@ GameObject:
   - component: {fileID: 2003372719122680889}
   - component: {fileID: 5020648616436747639}
   - component: {fileID: 5980296557486228202}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3961,7 +3961,7 @@ GameObject:
   - component: {fileID: 8033515675666273533}
   - component: {fileID: 5519783354639406332}
   - component: {fileID: 1953098556368232038}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4256,7 +4256,7 @@ GameObject:
   - component: {fileID: 3740623160114945623}
   - component: {fileID: 1128675880715864443}
   - component: {fileID: 3560397141942861962}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_T1_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8634,7 +8634,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5917003463314195390}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8670,7 +8670,7 @@ GameObject:
   - component: {fileID: 5043238967944872656}
   - component: {fileID: 458501332721327548}
   - component: {fileID: 3394687163398408737}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_FWD_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8760,7 +8760,7 @@ GameObject:
   - component: {fileID: 7403595270023759716}
   - component: {fileID: 8871572987251985706}
   - component: {fileID: 6234603346476208405}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8850,7 +8850,7 @@ GameObject:
   - component: {fileID: 2388776945075326073}
   - component: {fileID: 7483617114086026204}
   - component: {fileID: 2057274536109414374}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_D2_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8925,7 +8925,7 @@ GameObject:
   - component: {fileID: 910108505186362468}
   - component: {fileID: 7657920183134266119}
   - component: {fileID: 8928881579516638782}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_DECKS_D4_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9015,7 +9015,7 @@ GameObject:
   - component: {fileID: 3843505320620960495}
   - component: {fileID: 3515406045369096768}
   - component: {fileID: 2794257690281612091}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_FWD_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9105,7 +9105,7 @@ GameObject:
   - component: {fileID: 1368211144316169752}
   - component: {fileID: 4728580425244417687}
   - component: {fileID: 5866253814354829}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_FWD_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9195,7 +9195,7 @@ GameObject:
   - component: {fileID: 9182877644478901501}
   - component: {fileID: 6137156193839902869}
   - component: {fileID: 5433861601515719234}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D1_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9285,7 +9285,7 @@ GameObject:
   - component: {fileID: 7945182402553327579}
   - component: {fileID: 3364343688446709535}
   - component: {fileID: 8643512105605848584}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F7_AFT_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9472,7 +9472,7 @@ GameObject:
   - component: {fileID: 3816803671858563328}
   - component: {fileID: 8279704843239123345}
   - component: {fileID: 2179781629366872150}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_F6_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11584,7 +11584,7 @@ GameObject:
   - component: {fileID: 5322474639307708154}
   - component: {fileID: 5754303448342614574}
   - component: {fileID: 8587405826437740983}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D3_FWD_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11672,7 +11672,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8499431968674802402}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_COLLIDERS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11742,7 +11742,7 @@ GameObject:
   - component: {fileID: 412099271264595073}
   - component: {fileID: 9000175945302126186}
   - component: {fileID: 47839325586451143}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_F2_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11830,7 +11830,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3364748665264138740}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineUnit_Stb
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11865,7 +11865,7 @@ GameObject:
   - component: {fileID: 3734995251948315791}
   - component: {fileID: 2298180748306531125}
   - component: {fileID: 4708831176141047592}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_MID_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11955,7 +11955,7 @@ GameObject:
   - component: {fileID: 955628603624174573}
   - component: {fileID: 1925051260370195952}
   - component: {fileID: 3562678049461212095}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12045,7 +12045,7 @@ GameObject:
   - component: {fileID: 8626485871685217781}
   - component: {fileID: 1654580368111489403}
   - component: {fileID: 727196994745708232}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_FWD_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12133,7 +12133,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6473068273768474081}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12199,7 +12199,7 @@ GameObject:
   - component: {fileID: 30610813901284801}
   - component: {fileID: 5206633878055030735}
   - component: {fileID: 6748760139323583747}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12289,7 +12289,7 @@ GameObject:
   - component: {fileID: 1334329008410666998}
   - component: {fileID: 819772458952447106}
   - component: {fileID: 48238781207970516}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12379,7 +12379,7 @@ GameObject:
   - component: {fileID: 343342813763294115}
   - component: {fileID: 7673910327877328520}
   - component: {fileID: 4659658733447132458}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12469,7 +12469,7 @@ GameObject:
   - component: {fileID: 4178937656580528246}
   - component: {fileID: 2172529895930862570}
   - component: {fileID: 5190806841914609516}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12600,7 +12600,7 @@ GameObject:
   - component: {fileID: 8829789175785860050}
   - component: {fileID: 6566994765114303205}
   - component: {fileID: 4571619734955494250}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_ST_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13573,7 +13573,7 @@ GameObject:
   - component: {fileID: 3655264128010702168}
   - component: {fileID: 8066683592876328865}
   - component: {fileID: 8529578697071497660}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_T3_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14435,7 +14435,7 @@ GameObject:
   - component: {fileID: 3859222607322362449}
   - component: {fileID: 8412946918168101931}
   - component: {fileID: 4312776578827332578}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D3_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14720,7 +14720,7 @@ GameObject:
   - component: {fileID: 766085538839852413}
   - component: {fileID: 4459475655590954808}
   - component: {fileID: 1267966376925640491}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14810,7 +14810,7 @@ GameObject:
   - component: {fileID: 1598850390771549029}
   - component: {fileID: 6744120979857143495}
   - component: {fileID: 8299441666679883176}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D1_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14900,7 +14900,7 @@ GameObject:
   - component: {fileID: 7304671492631091381}
   - component: {fileID: 4263087718383628968}
   - component: {fileID: 4168733360416572774}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_01_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14990,7 +14990,7 @@ GameObject:
   - component: {fileID: 3953831543040165855}
   - component: {fileID: 4764383987442137341}
   - component: {fileID: 4839706302439510759}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_FWD_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15080,7 +15080,7 @@ GameObject:
   - component: {fileID: 6652455923817699031}
   - component: {fileID: 7037753787753843291}
   - component: {fileID: 1528136735070158629}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15168,7 +15168,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4684665591377170825}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15203,7 +15203,7 @@ GameObject:
   - component: {fileID: 8751259072075718642}
   - component: {fileID: 6047304843282064059}
   - component: {fileID: 7749521517102862490}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15291,7 +15291,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6116218806354294669}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineVisuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15326,7 +15326,7 @@ GameObject:
   - component: {fileID: 1237176800134134368}
   - component: {fileID: 4709003069648098743}
   - component: {fileID: 4575133500568554912}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15417,7 +15417,7 @@ GameObject:
   - component: {fileID: 6727763926471596912}
   - component: {fileID: 7575678764653589990}
   - component: {fileID: 5784452396825910509}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Exchanger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15501,7 +15501,7 @@ GameObject:
   - component: {fileID: 7846882317757410178}
   - component: {fileID: 6150568255920972780}
   - component: {fileID: 377248622132010851}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_01_Steel_v2_Dark_MeshPart2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15591,7 +15591,7 @@ GameObject:
   - component: {fileID: 8539087548338147916}
   - component: {fileID: 7663992240829731667}
   - component: {fileID: 3688399589417906477}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T2_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15679,7 +15679,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7105356697449485894}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15712,7 +15712,7 @@ GameObject:
   - component: {fileID: 4421597992781566161}
   - component: {fileID: 8972072239665193391}
   - component: {fileID: 9019675965924905391}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T2_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15997,7 +15997,7 @@ GameObject:
   - component: {fileID: 2917717450246108211}
   - component: {fileID: 5535451319429998684}
   - component: {fileID: 6352585357608651939}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_T2_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20165,7 +20165,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4360604153964615895}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Rotor_Prt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20197,7 +20197,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7301180693365388432}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20297,7 +20297,7 @@ GameObject:
   - component: {fileID: 3924609928158326005}
   - component: {fileID: 2926312997614029785}
   - component: {fileID: 5368995272906814432}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_T1_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21716,7 +21716,7 @@ GameObject:
   - component: {fileID: 1169802000828515073}
   - component: {fileID: 3115523134839978301}
   - component: {fileID: 4824487157656469464}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21806,7 +21806,7 @@ GameObject:
   - component: {fileID: 7273882925023526463}
   - component: {fileID: 2931079426607907160}
   - component: {fileID: 8748296140430542198}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D3_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21896,7 +21896,7 @@ GameObject:
   - component: {fileID: 4569500255829147927}
   - component: {fileID: 5611641876015432539}
   - component: {fileID: 6049377947776455620}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21986,7 +21986,7 @@ GameObject:
   - component: {fileID: 2939948724009215204}
   - component: {fileID: 6876107447262162477}
   - component: {fileID: 4461918660241949267}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22076,7 +22076,7 @@ GameObject:
   - component: {fileID: 5905608287703282868}
   - component: {fileID: 7875279542275135128}
   - component: {fileID: 3664776455478627708}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22166,7 +22166,7 @@ GameObject:
   - component: {fileID: 2756266959271170735}
   - component: {fileID: 780517551930356575}
   - component: {fileID: 4492183285232390378}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_FWD_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22256,7 +22256,7 @@ GameObject:
   - component: {fileID: 8361137051270449583}
   - component: {fileID: 8152621092035511033}
   - component: {fileID: 3578413600786724488}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_FWD_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22346,7 +22346,7 @@ GameObject:
   - component: {fileID: 6908419939605987744}
   - component: {fileID: 2688077919720845765}
   - component: {fileID: 5103992408224416015}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22436,7 +22436,7 @@ GameObject:
   - component: {fileID: 6397421180911016769}
   - component: {fileID: 3525361318039404509}
   - component: {fileID: 5117590738492276888}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D3_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22526,7 +22526,7 @@ GameObject:
   - component: {fileID: 3566304296648947149}
   - component: {fileID: 9194155088113662406}
   - component: {fileID: 8904179503517679494}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22839,7 +22839,7 @@ GameObject:
   - component: {fileID: 5282809866768252205}
   - component: {fileID: 5329931477287601094}
   - component: {fileID: 3999556183628782560}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D4_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27597,7 +27597,7 @@ GameObject:
   - component: {fileID: 2191053231415193004}
   - component: {fileID: 3066413218528569678}
   - component: {fileID: 2843864890171719437}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T2_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27907,7 +27907,7 @@ GameObject:
   - component: {fileID: 7760912037739711082}
   - component: {fileID: 1906943033615406504}
   - component: {fileID: 2599662462964531662}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D3_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32602,7 +32602,7 @@ GameObject:
   - component: {fileID: 4946083306722867894}
   - component: {fileID: 402812395185010383}
   - component: {fileID: 6425920445449221430}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32692,7 +32692,7 @@ GameObject:
   - component: {fileID: 4079094513203207943}
   - component: {fileID: 2246307931444960265}
   - component: {fileID: 6021217994811502800}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_FWD_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32780,7 +32780,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2168810214779228708}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSeatStand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32813,7 +32813,7 @@ GameObject:
   - component: {fileID: 4637348112427636323}
   - component: {fileID: 570261861390597078}
   - component: {fileID: 4534767660042180891}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32903,7 +32903,7 @@ GameObject:
   - component: {fileID: 7676107511280130785}
   - component: {fileID: 7062691892308722328}
   - component: {fileID: 591993425797324298}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_FWD_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32993,7 +32993,7 @@ GameObject:
   - component: {fileID: 648689165279050847}
   - component: {fileID: 5335056284069939002}
   - component: {fileID: 1850221285644346967}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_AFT_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33082,7 +33082,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1176297798173598539}
   - component: {fileID: 6071571034906475770}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_LIFT_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33136,7 +33136,7 @@ GameObject:
   - component: {fileID: 7059858471093307567}
   - component: {fileID: 6104160625417749692}
   - component: {fileID: 7651769843332091288}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33226,7 +33226,7 @@ GameObject:
   - component: {fileID: 6861395165483188837}
   - component: {fileID: 3001704150670523450}
   - component: {fileID: 1845542759589095646}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Glass_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33316,7 +33316,7 @@ GameObject:
   - component: {fileID: 3018071866441251233}
   - component: {fileID: 3804893914335823565}
   - component: {fileID: 3237021572841568809}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_X_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33406,7 +33406,7 @@ GameObject:
   - component: {fileID: 1236323980801006635}
   - component: {fileID: 7505667431451587247}
   - component: {fileID: 3493009480947634190}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33496,7 +33496,7 @@ GameObject:
   - component: {fileID: 4140964063236769202}
   - component: {fileID: 4961809483287246316}
   - component: {fileID: 7146025379073098890}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33586,7 +33586,7 @@ GameObject:
   - component: {fileID: 1046085725125195655}
   - component: {fileID: 8417991874773487178}
   - component: {fileID: 798869125647868760}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33676,7 +33676,7 @@ GameObject:
   - component: {fileID: 8653310189235150522}
   - component: {fileID: 5007091127710155050}
   - component: {fileID: 5655515693619288525}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33766,7 +33766,7 @@ GameObject:
   - component: {fileID: 4546799234448912742}
   - component: {fileID: 3259204357803594041}
   - component: {fileID: 4163469434654871891}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34411,7 +34411,7 @@ GameObject:
   - component: {fileID: 3153823674235856022}
   - component: {fileID: 6058014793525987825}
   - component: {fileID: 3055858757760297366}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_F6_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46141,7 +46141,7 @@ GameObject:
   - component: {fileID: 3263141411349246903}
   - component: {fileID: 2323970640536343875}
   - component: {fileID: 6653118187174278044}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D4_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46231,7 +46231,7 @@ GameObject:
   - component: {fileID: 62164164036764881}
   - component: {fileID: 8427658886031807603}
   - component: {fileID: 7742721531646586326}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_01_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46321,7 +46321,7 @@ GameObject:
   - component: {fileID: 4788533858166947339}
   - component: {fileID: 7697829213426606061}
   - component: {fileID: 7214582043761347000}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46411,7 +46411,7 @@ GameObject:
   - component: {fileID: 9209887044453779182}
   - component: {fileID: 7551979058256406477}
   - component: {fileID: 2107926842059351171}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D1_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46501,7 +46501,7 @@ GameObject:
   - component: {fileID: 4107575711485599971}
   - component: {fileID: 2299054334220646532}
   - component: {fileID: 4596797176373339523}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46591,7 +46591,7 @@ GameObject:
   - component: {fileID: 115271369126285366}
   - component: {fileID: 7633894081562829843}
   - component: {fileID: 4518640563979134359}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46679,7 +46679,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8760785703544861652}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46712,7 +46712,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 932091777775886209}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46798,7 +46798,7 @@ GameObject:
   - component: {fileID: 5286769900719382458}
   - component: {fileID: 2935789581696307863}
   - component: {fileID: 3929046548473256949}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46889,7 +46889,7 @@ GameObject:
   - component: {fileID: 4139788076968318922}
   - component: {fileID: 8910846494056272212}
   - component: {fileID: 7586984114001477948}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PilotSeat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46975,7 +46975,7 @@ GameObject:
   - component: {fileID: 5351711010205615269}
   - component: {fileID: 4065535515375404221}
   - component: {fileID: 8630237305249572695}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_AFT_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47063,7 +47063,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 20312630018618766}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Rotor_Stb
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47097,7 +47097,7 @@ GameObject:
   - component: {fileID: 8525119641812514635}
   - component: {fileID: 2127104456917897994}
   - component: {fileID: 8836090444434465309}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_AFT_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47187,7 +47187,7 @@ GameObject:
   - component: {fileID: 1483999045969507739}
   - component: {fileID: 9021575201152127004}
   - component: {fileID: 121095179640314598}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47277,7 +47277,7 @@ GameObject:
   - component: {fileID: 8166341455568260664}
   - component: {fileID: 679983153511959748}
   - component: {fileID: 2783453126275161218}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D3_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -47460,7 +47460,7 @@ GameObject:
   - component: {fileID: 7419142495347946703}
   - component: {fileID: 2363890145484144895}
   - component: {fileID: 5744065652292181554}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_T1_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49500,7 +49500,7 @@ GameObject:
   - component: {fileID: 1357580756461977208}
   - component: {fileID: 7964569027765031990}
   - component: {fileID: 232589073873554726}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_ST_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49827,7 +49827,7 @@ GameObject:
   - component: {fileID: 7869527256490718696}
   - component: {fileID: 8416082995338203183}
   - component: {fileID: 6406681064102252130}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -49936,7 +49936,7 @@ GameObject:
   - component: {fileID: 7273287169698630052}
   - component: {fileID: 2941697659415909339}
   - component: {fileID: 6998649331411386837}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D1_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50410,7 +50410,7 @@ GameObject:
   - component: {fileID: 3573414442579845736}
   - component: {fileID: 6400741699575862534}
   - component: {fileID: 7069099939743519301}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50500,7 +50500,7 @@ GameObject:
   - component: {fileID: 2602779629773758896}
   - component: {fileID: 4231619870013906537}
   - component: {fileID: 1014281945377216315}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50602,7 +50602,7 @@ GameObject:
   - component: {fileID: 2231558631176073902}
   - component: {fileID: 4138354952062015171}
   - component: {fileID: 8517093121933600507}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_D2_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -50929,7 +50929,7 @@ GameObject:
   - component: {fileID: 759365945331521448}
   - component: {fileID: 2096739641148155714}
   - component: {fileID: 1144213309944652854}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_AFT_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51019,7 +51019,7 @@ GameObject:
   - component: {fileID: 6990564758017463881}
   - component: {fileID: 5330570597728035915}
   - component: {fileID: 2257733994368352845}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D4_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51107,7 +51107,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4305857173145741662}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51142,7 +51142,7 @@ GameObject:
   - component: {fileID: 8967664577451563571}
   - component: {fileID: 3531543395716078414}
   - component: {fileID: 6862049901928878641}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T2_MID_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51231,7 +51231,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5840742830756285199}
   - component: {fileID: 5965961756921083942}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_PITCH_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51285,7 +51285,7 @@ GameObject:
   - component: {fileID: 3668123643822706754}
   - component: {fileID: 4294231897875789382}
   - component: {fileID: 1411142417048000448}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T2_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51375,7 +51375,7 @@ GameObject:
   - component: {fileID: 3333248438889145914}
   - component: {fileID: 6256501133795914853}
   - component: {fileID: 6586393354482211739}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D3_MID_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51465,7 +51465,7 @@ GameObject:
   - component: {fileID: 4580309471946380564}
   - component: {fileID: 6904522307884021948}
   - component: {fileID: 8776251807557620539}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D4_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51555,7 +51555,7 @@ GameObject:
   - component: {fileID: 4589043383367115391}
   - component: {fileID: 8945667536222212597}
   - component: {fileID: 3233249859515395573}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F6_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51645,7 +51645,7 @@ GameObject:
   - component: {fileID: 1857132615377726417}
   - component: {fileID: 2843805925296213125}
   - component: {fileID: 4020205305712497018}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_FWD_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51735,7 +51735,7 @@ GameObject:
   - component: {fileID: 4202221599264681643}
   - component: {fileID: 8029315072384900387}
   - component: {fileID: 4607330768129940631}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51825,7 +51825,7 @@ GameObject:
   - component: {fileID: 3403905684196124096}
   - component: {fileID: 1033478184475735339}
   - component: {fileID: 1113447015208405744}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T1_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51915,7 +51915,7 @@ GameObject:
   - component: {fileID: 4159177157139844707}
   - component: {fileID: 5122877805572464576}
   - component: {fileID: 5231361640164751678}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_DECKS_D2_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52005,7 +52005,7 @@ GameObject:
   - component: {fileID: 2289994973301714480}
   - component: {fileID: 3181724997713575916}
   - component: {fileID: 5174369519635243260}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Lantern_Green
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52095,7 +52095,7 @@ GameObject:
   - component: {fileID: 4511523206012577813}
   - component: {fileID: 834111942166343557}
   - component: {fileID: 957963329602267880}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T2_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52185,7 +52185,7 @@ GameObject:
   - component: {fileID: 6612064045470730815}
   - component: {fileID: 6025401854508399160}
   - component: {fileID: 4762876590289691887}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52274,7 +52274,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6764470564602690535}
   - component: {fileID: 4368564022939926393}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_cargo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -52534,7 +52534,7 @@ GameObject:
   - component: {fileID: 7851119468619885150}
   - component: {fileID: 3578358442171668736}
   - component: {fileID: 1921880514598502964}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D2_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -57005,7 +57005,7 @@ GameObject:
   - component: {fileID: 873309165012270168}
   - component: {fileID: 7891349832839757355}
   - component: {fileID: 1753697764742318461}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D3_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58550,7 +58550,7 @@ GameObject:
   - component: {fileID: 2287717305551283307}
   - component: {fileID: 5446201366235593150}
   - component: {fileID: 3790188308222504856}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_F2_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58640,7 +58640,7 @@ GameObject:
   - component: {fileID: 4374998008065232768}
   - component: {fileID: 5204452175734112990}
   - component: {fileID: 1699264715275107538}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58730,7 +58730,7 @@ GameObject:
   - component: {fileID: 4283994173916376644}
   - component: {fileID: 5992048772210808382}
   - component: {fileID: 849941974531167105}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D1_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58819,7 +58819,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6905966471368388706}
   - component: {fileID: 4858724829217488365}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_YAW_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58873,7 +58873,7 @@ GameObject:
   - component: {fileID: 114562004340322908}
   - component: {fileID: 5365688551968050724}
   - component: {fileID: 1980433369114947203}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58963,7 +58963,7 @@ GameObject:
   - component: {fileID: 2157467286265174561}
   - component: {fileID: 7379012661331726846}
   - component: {fileID: 7803289319574067312}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_F7_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59036,7 +59036,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3106159539258401331}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59071,7 +59071,7 @@ GameObject:
   - component: {fileID: 6695151339582084923}
   - component: {fileID: 6685440945874248177}
   - component: {fileID: 5316392909135511576}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59161,7 +59161,7 @@ GameObject:
   - component: {fileID: 6558182455205398101}
   - component: {fileID: 2683597537943701928}
   - component: {fileID: 5021430313937829383}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_FWD_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -59526,7 +59526,7 @@ GameObject:
   - component: {fileID: 5590539059186535364}
   - component: {fileID: 6564190018075498685}
   - component: {fileID: 1790060481291663091}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D2_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65374,7 +65374,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 718203108967005532}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSpawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65405,7 +65405,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5244490498459642822}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65440,7 +65440,7 @@ GameObject:
   - component: {fileID: 126902980641158400}
   - component: {fileID: 5846033007532303097}
   - component: {fileID: 5883170621991763550}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_MID_Bronze_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65530,7 +65530,7 @@ GameObject:
   - component: {fileID: 8676316520244970636}
   - component: {fileID: 2202209368385809901}
   - component: {fileID: 4036508164595900259}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65618,7 +65618,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2146348260372969954}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: MainVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65656,7 +65656,7 @@ GameObject:
   - component: {fileID: 2186660296504126429}
   - component: {fileID: 6148962189997326621}
   - component: {fileID: 4584038451275164478}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65746,7 +65746,7 @@ GameObject:
   - component: {fileID: 1186330599453138952}
   - component: {fileID: 2800609536258743817}
   - component: {fileID: 7219724897259843695}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T1_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65836,7 +65836,7 @@ GameObject:
   - component: {fileID: 8233877003950366983}
   - component: {fileID: 737450128257715496}
   - component: {fileID: 1404842131835016617}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -65926,7 +65926,7 @@ GameObject:
   - component: {fileID: 2154092832556481323}
   - component: {fileID: 2241719234804728180}
   - component: {fileID: 4209854812957908086}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66016,7 +66016,7 @@ GameObject:
   - component: {fileID: 3749193574098612284}
   - component: {fileID: 8188210474885928637}
   - component: {fileID: 427842707454418466}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66106,7 +66106,7 @@ GameObject:
   - component: {fileID: 4578589544380381495}
   - component: {fileID: 3538587831636188394}
   - component: {fileID: 1981607992534057534}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_F7_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66181,7 +66181,7 @@ GameObject:
   - component: {fileID: 687315506110604584}
   - component: {fileID: 2923999435483101335}
   - component: {fileID: 887342816773343618}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F6_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66271,7 +66271,7 @@ GameObject:
   - component: {fileID: 8652451495713834112}
   - component: {fileID: 8249092681911221754}
   - component: {fileID: 7864978178533678607}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66361,7 +66361,7 @@ GameObject:
   - component: {fileID: 8115639999952857559}
   - component: {fileID: 4402111949702133512}
   - component: {fileID: 2599814318167398546}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D4_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66449,7 +66449,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3772475977574601354}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor_Port
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66482,7 +66482,7 @@ GameObject:
   - component: {fileID: 605699973472646348}
   - component: {fileID: 4253523018237808388}
   - component: {fileID: 8572984708142495177}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66572,7 +66572,7 @@ GameObject:
   - component: {fileID: 48902868901903589}
   - component: {fileID: 2622107404461827553}
   - component: {fileID: 5455565800357430207}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_FWD_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66661,7 +66661,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4202757989957079469}
   - component: {fileID: 3476075429547650719}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66715,7 +66715,7 @@ GameObject:
   - component: {fileID: 730555881142759497}
   - component: {fileID: 329874792178942397}
   - component: {fileID: 3300098223633319312}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66804,7 +66804,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7157402497037413986}
   - component: {fileID: 1129578037269386756}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66858,7 +66858,7 @@ GameObject:
   - component: {fileID: 429519580173204345}
   - component: {fileID: 8994430160791259466}
   - component: {fileID: 354570493428386681}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66948,7 +66948,7 @@ GameObject:
   - component: {fileID: 556483469794844981}
   - component: {fileID: 9098910949610461704}
   - component: {fileID: 7589619976904295411}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D3_FWD_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67038,7 +67038,7 @@ GameObject:
   - component: {fileID: 4568580192483660438}
   - component: {fileID: 3215619245837408521}
   - component: {fileID: 7394807500427093741}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67128,7 +67128,7 @@ GameObject:
   - component: {fileID: 7865548437664001502}
   - component: {fileID: 2401005775097170553}
   - component: {fileID: 5380715128950495747}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67218,7 +67218,7 @@ GameObject:
   - component: {fileID: 1489208124797622460}
   - component: {fileID: 2604389862305992636}
   - component: {fileID: 8072328200581808526}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_FWD_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67308,7 +67308,7 @@ GameObject:
   - component: {fileID: 4780928809306117926}
   - component: {fileID: 5449908850865943310}
   - component: {fileID: 3222311599268422823}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67400,7 +67400,7 @@ GameObject:
   - component: {fileID: 7945566367993598515}
   - component: {fileID: 6850803304575276231}
   - component: {fileID: 3132803706817295089}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_Engine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67573,7 +67573,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4614531348832899423}
   - component: {fileID: 8190321954559760793}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DeckNavSurface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67647,7 +67647,7 @@ GameObject:
   - component: {fileID: 321022205954309433}
   - component: {fileID: 7554743189391658683}
   - component: {fileID: 5427338197147073011}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_F2_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -67911,7 +67911,7 @@ GameObject:
   - component: {fileID: 5314753592541934777}
   - component: {fileID: 4997386287623424374}
   - component: {fileID: 3668691542190357571}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D2_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68007,7 +68007,7 @@ GameObject:
   - component: {fileID: 8383765588132777166}
   - component: {fileID: 6743381028946924522}
   - component: {fileID: 7200125957737506534}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_D4_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68208,7 +68208,7 @@ GameObject:
   - component: {fileID: 7987234341916363809}
   - component: {fileID: 7844195294679002604}
   - component: {fileID: 809042289685707185}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D4_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68298,7 +68298,7 @@ GameObject:
   - component: {fileID: 3112563155123243630}
   - component: {fileID: 5152942000561149566}
   - component: {fileID: 1794277043036515412}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68388,7 +68388,7 @@ GameObject:
   - component: {fileID: 2080354287683244021}
   - component: {fileID: 3425763972315864164}
   - component: {fileID: 6605300276164685390}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68478,7 +68478,7 @@ GameObject:
   - component: {fileID: 1706023114426986788}
   - component: {fileID: 7088983843176576449}
   - component: {fileID: 985238883186489056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_FWD_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68568,7 +68568,7 @@ GameObject:
   - component: {fileID: 5391570639621931470}
   - component: {fileID: 8033202592945119365}
   - component: {fileID: 6955909257416180328}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D4_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68658,7 +68658,7 @@ GameObject:
   - component: {fileID: 2409003083406190492}
   - component: {fileID: 8298277969830210855}
   - component: {fileID: 3555493602308478504}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_D4_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68748,7 +68748,7 @@ GameObject:
   - component: {fileID: 359725831744018048}
   - component: {fileID: 680940842655453911}
   - component: {fileID: 2598307788377837050}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68838,7 +68838,7 @@ GameObject:
   - component: {fileID: 7373470282040118640}
   - component: {fileID: 5022696386059526550}
   - component: {fileID: 4847092724734807681}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D1_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -68928,7 +68928,7 @@ GameObject:
   - component: {fileID: 3609140378299070506}
   - component: {fileID: 255557319959373183}
   - component: {fileID: 7650780938777110386}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F7_AFT_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69018,7 +69018,7 @@ GameObject:
   - component: {fileID: 6277355959023637531}
   - component: {fileID: 1304828428236875178}
   - component: {fileID: 188353573203529225}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_F2_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69108,7 +69108,7 @@ GameObject:
   - component: {fileID: 1710305397744811277}
   - component: {fileID: 3976543621413274709}
   - component: {fileID: 2691022500776908531}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69198,7 +69198,7 @@ GameObject:
   - component: {fileID: 8247488921024100249}
   - component: {fileID: 855092116585847021}
   - component: {fileID: 3988549672509293790}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69288,7 +69288,7 @@ GameObject:
   - component: {fileID: 1596354529976105664}
   - component: {fileID: 3136363492143245521}
   - component: {fileID: 5481841485822995301}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T2_MID_01_Glass_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69402,7 +69402,7 @@ GameObject:
   - component: {fileID: 142035656161909032}
   - component: {fileID: 1157874796325504673}
   - component: {fileID: 6666713739939143538}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D2_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -69981,7 +69981,7 @@ GameObject:
   - component: {fileID: 1756986388067652906}
   - component: {fileID: 1999363057437997300}
   - component: {fileID: 145465201033077641}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70071,7 +70071,7 @@ GameObject:
   - component: {fileID: 5939966449005535928}
   - component: {fileID: 3699901715359014302}
   - component: {fileID: 6262446469048715523}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70161,7 +70161,7 @@ GameObject:
   - component: {fileID: 3786681493933682975}
   - component: {fileID: 2001919550481197894}
   - component: {fileID: 768946602974025334}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_FWD_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70251,7 +70251,7 @@ GameObject:
   - component: {fileID: 4540531943994078000}
   - component: {fileID: 518074971397374499}
   - component: {fileID: 9156380981930005549}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70339,7 +70339,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 808387310555342820}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70397,7 +70397,7 @@ GameObject:
   - component: {fileID: 1659586012855744575}
   - component: {fileID: 5966060309822197209}
   - component: {fileID: 1071854978724272560}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F7_FWD_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70487,7 +70487,7 @@ GameObject:
   - component: {fileID: 3045721320063595861}
   - component: {fileID: 8327371811678899143}
   - component: {fileID: 7449162302220144143}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70577,7 +70577,7 @@ GameObject:
   - component: {fileID: 3233777409894130501}
   - component: {fileID: 3323127710880734995}
   - component: {fileID: 8468094090856311577}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70667,7 +70667,7 @@ GameObject:
   - component: {fileID: 481771253688615074}
   - component: {fileID: 689967538822909807}
   - component: {fileID: 8837564543555606761}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70756,7 +70756,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3473489833956268774}
   - component: {fileID: 4960960280044032756}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_YAW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70810,7 +70810,7 @@ GameObject:
   - component: {fileID: 2600917562132711127}
   - component: {fileID: 1549988846387191121}
   - component: {fileID: 7199170947708258017}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D4_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70900,7 +70900,7 @@ GameObject:
   - component: {fileID: 8713538863836508041}
   - component: {fileID: 8847068623727235873}
   - component: {fileID: 2885466830345402746}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -70990,7 +70990,7 @@ GameObject:
   - component: {fileID: 9011736004873142609}
   - component: {fileID: 8739492993500110912}
   - component: {fileID: 2759707735523198543}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71080,7 +71080,7 @@ GameObject:
   - component: {fileID: 1629600611052744423}
   - component: {fileID: 439478942712330514}
   - component: {fileID: 6746887207361183712}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Steel_v2_Dark_MeshPart2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71186,7 +71186,7 @@ GameObject:
   - component: {fileID: 8446038419244633405}
   - component: {fileID: 4286032380098898028}
   - component: {fileID: 4115670893274326784}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: "\u0413\u0438\u0433\u0430\u043D\u0442"
   m_TagString: Ship
   m_Icon: {fileID: 0}
@@ -71903,7 +71903,7 @@ GameObject:
   - component: {fileID: 8512453052067299196}
   - component: {fileID: 7256197577467468671}
   - component: {fileID: 1463131418618661231}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_T1_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72356,7 +72356,7 @@ GameObject:
   - component: {fileID: 7698730145607939564}
   - component: {fileID: 4701233545715294295}
   - component: {fileID: 1046507734904325056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72446,7 +72446,7 @@ GameObject:
   - component: {fileID: 3440217838236988004}
   - component: {fileID: 1893417566161967800}
   - component: {fileID: 7313136057671624514}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72536,7 +72536,7 @@ GameObject:
   - component: {fileID: 8492318735723569279}
   - component: {fileID: 1086298428793553198}
   - component: {fileID: 2862702703168050585}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72630,7 +72630,7 @@ GameObject:
   - component: {fileID: 243297084118001774}
   - component: {fileID: 3967924308008337495}
   - component: {fileID: 1977930628226834677}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_D4_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72789,7 +72789,7 @@ GameObject:
   - component: {fileID: 2783608153957633300}
   - component: {fileID: 5030503817007933872}
   - component: {fileID: 996668274202123185}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_F6_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72879,7 +72879,7 @@ GameObject:
   - component: {fileID: 2398650963186206288}
   - component: {fileID: 4470008495123518644}
   - component: {fileID: 4392865353723549134}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -72969,7 +72969,7 @@ GameObject:
   - component: {fileID: 2538982200391017587}
   - component: {fileID: 4506603958370412964}
   - component: {fileID: 1094685772639987426}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73070,7 +73070,7 @@ GameObject:
   - component: {fileID: 4717443587705004893}
   - component: {fileID: 1720559685399212695}
   - component: {fileID: 240798192415175826}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_ST_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73376,7 +73376,7 @@ GameObject:
   - component: {fileID: 7576700938646180353}
   - component: {fileID: 8399344485173495857}
   - component: {fileID: 3422556364826309660}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73466,7 +73466,7 @@ GameObject:
   - component: {fileID: 3580785040999000002}
   - component: {fileID: 5202514918865288463}
   - component: {fileID: 5511471506122207003}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_Steel_v2_Hull_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73556,7 +73556,7 @@ GameObject:
   - component: {fileID: 1327470312838905747}
   - component: {fileID: 5250327598880373027}
   - component: {fileID: 4293097417133153824}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73646,7 +73646,7 @@ GameObject:
   - component: {fileID: 8617123252645133340}
   - component: {fileID: 8260643345036394078}
   - component: {fileID: 6775362856006332470}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_FWD_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73736,7 +73736,7 @@ GameObject:
   - component: {fileID: 5306657009950839910}
   - component: {fileID: 4790757853036596678}
   - component: {fileID: 4301471864188422654}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D4_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73826,7 +73826,7 @@ GameObject:
   - component: {fileID: 8526202379927400028}
   - component: {fileID: 5782628763713672360}
   - component: {fileID: 369090798170059277}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_AFT_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -73937,7 +73937,7 @@ GameObject:
   - component: {fileID: 8965874505108982278}
   - component: {fileID: 3400387609042374856}
   - component: {fileID: 4223995569820637304}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_D1_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74453,7 +74453,7 @@ GameObject:
   - component: {fileID: 6375644509447697721}
   - component: {fileID: 8377508965540007717}
   - component: {fileID: 6892540971286906514}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D4_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74543,7 +74543,7 @@ GameObject:
   - component: {fileID: 1156581271860346867}
   - component: {fileID: 4671501819719351410}
   - component: {fileID: 837214805130340532}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D2_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74633,7 +74633,7 @@ GameObject:
   - component: {fileID: 4662647423013092839}
   - component: {fileID: 3917216459227218003}
   - component: {fileID: 5311997618133279384}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T1_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74723,7 +74723,7 @@ GameObject:
   - component: {fileID: 1953035340485742268}
   - component: {fileID: 784060301960561350}
   - component: {fileID: 4269134137537083756}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_FWD_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74813,7 +74813,7 @@ GameObject:
   - component: {fileID: 4019043517622585077}
   - component: {fileID: 9080179201683614801}
   - component: {fileID: 2597346076011272624}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F7_FWD_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74903,7 +74903,7 @@ GameObject:
   - component: {fileID: 6674613777791450639}
   - component: {fileID: 9042314183100727936}
   - component: {fileID: 5931966362408606320}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_FWD_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -74993,7 +74993,7 @@ GameObject:
   - component: {fileID: 6926482776445124230}
   - component: {fileID: 4578256413460582554}
   - component: {fileID: 5492165615865710446}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75083,7 +75083,7 @@ GameObject:
   - component: {fileID: 6603368814630509079}
   - component: {fileID: 8267815838001670484}
   - component: {fileID: 3567970182844093204}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75196,7 +75196,7 @@ GameObject:
   - component: {fileID: 4809333972678082905}
   - component: {fileID: 6816812518417158569}
   - component: {fileID: 7440814049967499660}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_T1_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75754,7 +75754,7 @@ GameObject:
   - component: {fileID: 7968709277660043900}
   - component: {fileID: 3853811412127507456}
   - component: {fileID: 4366479702725997387}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D3_MID_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75844,7 +75844,7 @@ GameObject:
   - component: {fileID: 4732150867794127797}
   - component: {fileID: 3466158238214741874}
   - component: {fileID: 1191426416960637904}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_D4_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75932,7 +75932,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1261751404039794400}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CrewAnchors
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -75970,7 +75970,7 @@ GameObject:
   - component: {fileID: 3820282760099844285}
   - component: {fileID: 5847758897880359875}
   - component: {fileID: 216563043375132202}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_FWD_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76079,7 +76079,7 @@ GameObject:
   - component: {fileID: 7229738479223225789}
   - component: {fileID: 7507614663256043767}
   - component: {fileID: 1476512810640214259}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D4_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76601,7 +76601,7 @@ GameObject:
   - component: {fileID: 4810564224541573858}
   - component: {fileID: 2383132019934778073}
   - component: {fileID: 5472727017124250743}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_STAIRS_D4_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77684,7 +77684,7 @@ GameObject:
   - component: {fileID: 2409065095229409381}
   - component: {fileID: 7016995753886068347}
   - component: {fileID: 5151830787434257511}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77774,7 +77774,7 @@ GameObject:
   - component: {fileID: 1504776379116849535}
   - component: {fileID: 8617362764591606903}
   - component: {fileID: 4951548776745435398}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D3_MID_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77864,7 +77864,7 @@ GameObject:
   - component: {fileID: 7947977383596050792}
   - component: {fileID: 525034451944942291}
   - component: {fileID: 1561209308463866266}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_AFT_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -77954,7 +77954,7 @@ GameObject:
   - component: {fileID: 6045997806332003252}
   - component: {fileID: 3857448449849179192}
   - component: {fileID: 4402172648564186711}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Glass_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78044,7 +78044,7 @@ GameObject:
   - component: {fileID: 3321640346028549254}
   - component: {fileID: 3987237758288256501}
   - component: {fileID: 426489674996136482}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D2_MID_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78134,7 +78134,7 @@ GameObject:
   - component: {fileID: 1851236714112591903}
   - component: {fileID: 7486588765711383457}
   - component: {fileID: 8666713751646290289}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78224,7 +78224,7 @@ GameObject:
   - component: {fileID: 36056276002481514}
   - component: {fileID: 8890795728997917518}
   - component: {fileID: 7572454805499156077}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T3_MID_01_Glass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78314,7 +78314,7 @@ GameObject:
   - component: {fileID: 7271146508436681036}
   - component: {fileID: 117756045360593324}
   - component: {fileID: 3649977551700178127}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78404,7 +78404,7 @@ GameObject:
   - component: {fileID: 3286501411697441085}
   - component: {fileID: 6379250623479189232}
   - component: {fileID: 8505321067553136654}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_FWD_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78494,7 +78494,7 @@ GameObject:
   - component: {fileID: 3109033656342581153}
   - component: {fileID: 904284663382488617}
   - component: {fileID: 5658621258178260379}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F6_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78584,7 +78584,7 @@ GameObject:
   - component: {fileID: 9125498412590672703}
   - component: {fileID: 7212739652236851198}
   - component: {fileID: 850721194879640137}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78674,7 +78674,7 @@ GameObject:
   - component: {fileID: 9209715938209317184}
   - component: {fileID: 3352559880571647973}
   - component: {fileID: 926702301930833187}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78764,7 +78764,7 @@ GameObject:
   - component: {fileID: 6323588415871348115}
   - component: {fileID: 567689303211749258}
   - component: {fileID: 1669366562218333161}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D4_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78854,7 +78854,7 @@ GameObject:
   - component: {fileID: 3341247176719575453}
   - component: {fileID: 6173008691303475819}
   - component: {fileID: 4622074551164493585}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_AFT_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -78974,7 +78974,7 @@ GameObject:
   - component: {fileID: 3769726574278165005}
   - component: {fileID: 3218758084141046346}
   - component: {fileID: 5608272315077723497}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_D2_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -79679,7 +79679,7 @@ GameObject:
   - component: {fileID: 7178827133532373899}
   - component: {fileID: 3193018952615311527}
   - component: {fileID: 2106525796493349246}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -79769,7 +79769,7 @@ GameObject:
   - component: {fileID: 5424302071613014294}
   - component: {fileID: 4362972779947617913}
   - component: {fileID: 377021643058209127}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D1_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -79859,7 +79859,7 @@ GameObject:
   - component: {fileID: 1590178734387188950}
   - component: {fileID: 8127048950580383803}
   - component: {fileID: 9134009548667299417}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_WALLS_D4_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -79949,7 +79949,7 @@ GameObject:
   - component: {fileID: 8248973194687695118}
   - component: {fileID: 8528021026569149027}
   - component: {fileID: 4666775489037740046}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_D2_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80039,7 +80039,7 @@ GameObject:
   - component: {fileID: 6283079371244774642}
   - component: {fileID: 2263879091875489748}
   - component: {fileID: 2329486956508887809}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D1_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80129,7 +80129,7 @@ GameObject:
   - component: {fileID: 6636612242599093809}
   - component: {fileID: 4860791348985429201}
   - component: {fileID: 840054618365833791}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80219,7 +80219,7 @@ GameObject:
   - component: {fileID: 1881740447033832109}
   - component: {fileID: 3118805094088013394}
   - component: {fileID: 7423074011899346573}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80307,7 +80307,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 945095944188885289}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor_Stb
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80340,7 +80340,7 @@ GameObject:
   - component: {fileID: 820611438169530648}
   - component: {fileID: 7418577018121480947}
   - component: {fileID: 3556218256780049814}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_AFT_02_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80430,7 +80430,7 @@ GameObject:
   - component: {fileID: 1955720490375072961}
   - component: {fileID: 3901514473948556931}
   - component: {fileID: 620259833515196396}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80520,7 +80520,7 @@ GameObject:
   - component: {fileID: 6709117256684226531}
   - component: {fileID: 216343015196328530}
   - component: {fileID: 5877817807057074218}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_MID_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80610,7 +80610,7 @@ GameObject:
   - component: {fileID: 148126927120616699}
   - component: {fileID: 6166620438520222441}
   - component: {fileID: 4640279458699788142}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_FWD_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80700,7 +80700,7 @@ GameObject:
   - component: {fileID: 2585249482802422830}
   - component: {fileID: 8045947990952692831}
   - component: {fileID: 5177373889486738420}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_X_AFT_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80790,7 +80790,7 @@ GameObject:
   - component: {fileID: 6045524650507006952}
   - component: {fileID: 7479303268287667681}
   - component: {fileID: 7679907750552560865}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D1_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80865,7 +80865,7 @@ GameObject:
   - component: {fileID: 6625659760511070813}
   - component: {fileID: 3370040906557588850}
   - component: {fileID: 4455393255352602885}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_DECKS_F2_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -80955,7 +80955,7 @@ GameObject:
   - component: {fileID: 531559778675640521}
   - component: {fileID: 2492895488205785732}
   - component: {fileID: 4975780145719684954}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_F6_MID_01_Lantern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81045,7 +81045,7 @@ GameObject:
   - component: {fileID: 8155229365572143460}
   - component: {fileID: 4358093925103965236}
   - component: {fileID: 8366884130423522714}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D2_AFT_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81135,7 +81135,7 @@ GameObject:
   - component: {fileID: 7079438007804243999}
   - component: {fileID: 9199567217487415573}
   - component: {fileID: 6783361734689310018}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_FWD_02_Steel_v2_Dark_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81225,7 +81225,7 @@ GameObject:
   - component: {fileID: 6315713368042490534}
   - component: {fileID: 3571514655157395005}
   - component: {fileID: 5834668370260865023}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81315,7 +81315,7 @@ GameObject:
   - component: {fileID: 1957328150909057815}
   - component: {fileID: 1092884065554404273}
   - component: {fileID: 796374142904814427}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_STAIRS_ST_AFT_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81405,7 +81405,7 @@ GameObject:
   - component: {fileID: 931014720764942097}
   - component: {fileID: 5847420923210716301}
   - component: {fileID: 46419397057325157}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_MID_Bronze_MeshPart0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81495,7 +81495,7 @@ GameObject:
   - component: {fileID: 3841389319151049942}
   - component: {fileID: 5385397288440440248}
   - component: {fileID: 1861516935384829907}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_D2_FWD_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81585,7 +81585,7 @@ GameObject:
   - component: {fileID: 8722141119317223015}
   - component: {fileID: 2226393435674279742}
   - component: {fileID: 1931026706975509320}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_T1_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81675,7 +81675,7 @@ GameObject:
   - component: {fileID: 4458773418224170253}
   - component: {fileID: 3604833707392611883}
   - component: {fileID: 444675918802992503}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_STAIRS_ST_FWD_01_Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81764,7 +81764,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2356723124516346650}
   - component: {fileID: 2224810315470692787}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS_F2_AFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81818,7 +81818,7 @@ GameObject:
   - component: {fileID: 3963849329674681720}
   - component: {fileID: 424505832663417953}
   - component: {fileID: 3588311447017056775}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_02_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81908,7 +81908,7 @@ GameObject:
   - component: {fileID: 2593220489277741962}
   - component: {fileID: 1979837431732195928}
   - component: {fileID: 1179751712331823870}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -81998,7 +81998,7 @@ GameObject:
   - component: {fileID: 1377139645915638603}
   - component: {fileID: 311407407698511306}
   - component: {fileID: 8211220243399832872}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_02_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82088,7 +82088,7 @@ GameObject:
   - component: {fileID: 5939513389613232736}
   - component: {fileID: 376034973717084754}
   - component: {fileID: 6967578671271859108}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOLT_SHIP_INTERIOR_D2_FWD_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82178,7 +82178,7 @@ GameObject:
   - component: {fileID: 1553529675625507588}
   - component: {fileID: 6157661071839260203}
   - component: {fileID: 4580122319636013429}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_AFT_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82266,7 +82266,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4110032696062377558}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineUnit_Prt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82301,7 +82301,7 @@ GameObject:
   - component: {fileID: 7559460920414783062}
   - component: {fileID: 6475129455977326032}
   - component: {fileID: 645525303275707967}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_AFT_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82392,7 +82392,7 @@ GameObject:
   - component: {fileID: 6840081354516406816}
   - component: {fileID: 5687159520346889653}
   - component: {fileID: 1682995253781506989}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ShipCargoVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -82504,7 +82504,7 @@ GameObject:
   - component: {fileID: 705118420078149641}
   - component: {fileID: 4628637184101225876}
   - component: {fileID: 1236027396119305723}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_HULL_T2_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83039,7 +83039,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8705999693271683588}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_DECKS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83089,7 +83089,7 @@ GameObject:
   - component: {fileID: 3218849698571505980}
   - component: {fileID: 8615138417388150098}
   - component: {fileID: 1704784124897031725}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_F6_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83179,7 +83179,7 @@ GameObject:
   - component: {fileID: 1749563923028086447}
   - component: {fileID: 1349939216998684887}
   - component: {fileID: 7925944604572693231}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_FWD_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83269,7 +83269,7 @@ GameObject:
   - component: {fileID: 5005945986560849338}
   - component: {fileID: 3985818668542992394}
   - component: {fileID: 8817772099847147056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_WALLS_F6_MID_01_Steel_v2_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83359,7 +83359,7 @@ GameObject:
   - component: {fileID: 2279444967679138663}
   - component: {fileID: 2224791903248173470}
   - component: {fileID: 6544028016537529553}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_D1_FWD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83434,7 +83434,7 @@ GameObject:
   - component: {fileID: 5953773172843620076}
   - component: {fileID: 4741579838103347687}
   - component: {fileID: 6526558191658892615}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_MID_01_IronRust
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83526,7 +83526,7 @@ GameObject:
   - component: {fileID: 9093374711656602364}
   - component: {fileID: 6319169642622396212}
   - component: {fileID: 5795290519065213646}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_WALLS_F6_MID
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83643,7 +83643,7 @@ GameObject:
   - component: {fileID: 368307848143269685}
   - component: {fileID: 485163341221691222}
   - component: {fileID: 2530323938768597514}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_HULL_T1_MID_01_Glass_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83733,7 +83733,7 @@ GameObject:
   - component: {fileID: 4792315061859833823}
   - component: {fileID: 7873050258010704052}
   - component: {fileID: 5047249962938559549}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_MID_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83823,7 +83823,7 @@ GameObject:
   - component: {fileID: 6067812574794844190}
   - component: {fileID: 9002476634409605069}
   - component: {fileID: 2833784803220233439}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_FWD_01_Bronze_Dark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -83913,7 +83913,7 @@ GameObject:
   - component: {fileID: 4022870931850162730}
   - component: {fileID: 9161906821789677125}
   - component: {fileID: 6728684309893959439}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D4_AFT_01_Steel_v2_Dark_MeshPart1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84001,7 +84001,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2733963894832758149}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84034,7 +84034,7 @@ GameObject:
   - component: {fileID: 1150859033242112196}
   - component: {fileID: 6363583519981439752}
   - component: {fileID: 4196881825773778019}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_02_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84124,7 +84124,7 @@ GameObject:
   - component: {fileID: 1584494207430598095}
   - component: {fileID: 2392959844661682739}
   - component: {fileID: 3596635839177661058}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D2_MID_01_Bronze_Brass
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84214,7 +84214,7 @@ GameObject:
   - component: {fileID: 2011523638179286316}
   - component: {fileID: 3109600450301536214}
   - component: {fileID: 208347892554491105}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GIG_INTERIOR_D3_FWD_01_Bronze
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -84301,6 +84301,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 20312630018618766}
     m_Modifications:
+    - target: {fileID: 3876555608512211557, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 5198965680058920481, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
       propertyPath: m_LocalScale.x
       value: 100.000015
@@ -84349,9 +84353,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6294865232950401028, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 7217513772907456924, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
       propertyPath: m_Name
       value: ProjectC_ship_engine_heavyII_1_1_Rotor
+      objectReference: {fileID: 0}
+    - target: {fileID: 7217513772907456924, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7368865315341407767, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84375,6 +84391,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: ProjectC_ship_engine_heavyII_1_1_Engine
       objectReference: {fileID: 0}
+    - target: {fileID: 252171605935324360, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3567232240964756578, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3855964503752989069, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 4478254927799745756, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0
@@ -84414,6 +84442,34 @@ PrefabInstance:
     - target: {fileID: 4478254927799745756, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4610836976235531880, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4767373718009272565, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6816493361669993171, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7495496130359999911, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8400111329453595216, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8539406484230895895, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 9012322746544929275, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -84437,6 +84493,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: ProjectC_ship_engine_heavyII_1_1_Engine
       objectReference: {fileID: 0}
+    - target: {fileID: 252171605935324360, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3567232240964756578, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 3855964503752989069, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 4478254927799745756, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0
@@ -84477,6 +84545,34 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4610836976235531880, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4767373718009272565, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6816493361669993171, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7495496130359999911, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8400111329453595216, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 8539406484230895895, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 9012322746544929275, guid: fbeca04fdaad0c24bbcfff75b1b4e136, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -84495,6 +84591,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 4360604153964615895}
     m_Modifications:
+    - target: {fileID: 3876555608512211557, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 5198965680058920481, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
       propertyPath: m_LocalScale.x
       value: 100.000015
@@ -84543,9 +84643,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6294865232950401028, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     - target: {fileID: 7217513772907456924, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
       propertyPath: m_Name
       value: ProjectC_ship_engine_heavyII_1_1_Rotor
+      objectReference: {fileID: 0}
+    - target: {fileID: 7217513772907456924, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7368865315341407767, guid: 2ebc4f8f2fb325b4f870beff94273f25, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -286,6 +286,20 @@ namespace ProjectC.World
         }
 
         public int HlodBlockCount { get { return _hlod.Count; } }
+
+        /// <summary>
+        /// T-PERF53: мировой AABB HLOD-блока города для навигации кораблей (объезд на маршруте).
+        /// Центр следует за _worldRoot живым — Floating Origin безопасен, кэша мировых точек нет.
+        /// </summary>
+        public bool TryGetHlodBlockBounds(int index, out Bounds bounds)
+        {
+            bounds = default;
+            if (index < 0 || index >= _hlod.Count) return false;
+            HlodBlock b = _hlod[index];
+            Vector3 origin = _worldRoot != null ? _worldRoot.position : Vector3.zero;
+            bounds = new Bounds(origin + b.offset, b.extents * 2f);
+            return true;
+        }
         public bool HlodImpostorPresent { get { return _impostor != null; } }
         /// <summary>Уровень города: 0/1 — по блокам, 2 — импостор.</summary>
         public int CityLevel { get { return _cityLevel; } }

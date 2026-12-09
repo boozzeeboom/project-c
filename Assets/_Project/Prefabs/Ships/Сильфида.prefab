@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8429666584372043895}
   - component: {fileID: 4910688861744513242}
   - component: {fileID: 7160243902544049568}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Lamps.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -102,7 +102,7 @@ GameObject:
   - component: {fileID: 3158836949319018276}
   - component: {fileID: 6757739251640345593}
   - component: {fileID: 214304058320436187}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Pipes_Fittings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -192,7 +192,7 @@ GameObject:
   - component: {fileID: 3811688978739925048}
   - component: {fileID: 8486407422782719567}
   - component: {fileID: 1475812615874342950}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Gondola_Support
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -282,7 +282,7 @@ GameObject:
   - component: {fileID: 1399277221335675719}
   - component: {fileID: 3909967923658556564}
   - component: {fileID: 2211064890393544532}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Awning
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -371,7 +371,7 @@ GameObject:
   m_Component:
   - component: {fileID: 514592084958057570}
   - component: {fileID: 4692480347851169081}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_THRUST
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -425,7 +425,7 @@ GameObject:
   - component: {fileID: 4543459085593295286}
   - component: {fileID: 6077016412047825447}
   - component: {fileID: 7337979223811730108}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: TPG_Boiler_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -515,7 +515,7 @@ GameObject:
   - component: {fileID: 4680655304852454023}
   - component: {fileID: 5984301283033842960}
   - component: {fileID: 7242288721351068205}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Gangway
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -605,7 +605,7 @@ GameObject:
   - component: {fileID: 1474603814149998138}
   - component: {fileID: 4999137600011120416}
   - component: {fileID: 4422702534655827973}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_FuelTanks
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -695,7 +695,7 @@ GameObject:
   - component: {fileID: 1080398961992187201}
   - component: {fileID: 2501337601114155214}
   - component: {fileID: 6158632397344583891}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Signal_Lanterns
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -783,7 +783,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4092905709352541075}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSpawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -814,7 +814,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 588371433816434355}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -847,7 +847,7 @@ GameObject:
   - component: {fileID: 7732659381129779422}
   - component: {fileID: 6600355551559543912}
   - component: {fileID: 9026840825377825657}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -940,7 +940,7 @@ GameObject:
   - component: {fileID: 3024683997644555007}
   - component: {fileID: 3751495701623932782}
   - component: {fileID: 4043409809241411658}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Exchanger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1081,7 +1081,7 @@ GameObject:
   - component: {fileID: 187038297910897476}
   - component: {fileID: 7242544412202758522}
   - component: {fileID: 7997926751173479377}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Nameplate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1171,7 +1171,7 @@ GameObject:
   - component: {fileID: 566390779886149119}
   - component: {fileID: 4712735240056171455}
   - component: {fileID: 3959235437288861923}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1259,7 +1259,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2236600598755791700}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_COLLIDERS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1293,7 +1293,7 @@ GameObject:
   - component: {fileID: 9165510650586898921}
   - component: {fileID: 4051270174393552518}
   - component: {fileID: 4465849761153960205}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Smokestack_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1383,7 +1383,7 @@ GameObject:
   - component: {fileID: 2914829438463953179}
   - component: {fileID: 8046675649272412036}
   - component: {fileID: 360851619141527304}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Signal_Lanterns.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1473,7 +1473,7 @@ GameObject:
   - component: {fileID: 816371124996536280}
   - component: {fileID: 3890235238409982566}
   - component: {fileID: 3456049208620256096}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1563,7 +1563,7 @@ GameObject:
   - component: {fileID: 976193253257697534}
   - component: {fileID: 7571777586502598368}
   - component: {fileID: 9021975408827371685}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Windows
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1653,7 +1653,7 @@ GameObject:
   - component: {fileID: 4032820075361775808}
   - component: {fileID: 6331708137038839273}
   - component: {fileID: 8466391526646125283}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Repairs
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1743,7 +1743,7 @@ GameObject:
   - component: {fileID: 6749333236970040624}
   - component: {fileID: 7908186328702478224}
   - component: {fileID: 422107764376548064}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1833,7 +1833,7 @@ GameObject:
   - component: {fileID: 7641327782777014585}
   - component: {fileID: 8039931977550624745}
   - component: {fileID: 8473116079438362404}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Floor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1923,7 +1923,7 @@ GameObject:
   - component: {fileID: 249241381871698580}
   - component: {fileID: 543740347090234968}
   - component: {fileID: 6258907165219437642}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Gauge_Panel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2013,7 +2013,7 @@ GameObject:
   - component: {fileID: 4431479192573091757}
   - component: {fileID: 244383078897952514}
   - component: {fileID: 5575026456063615223}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Airducts
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2103,7 +2103,7 @@ GameObject:
   - component: {fileID: 1098314906569975051}
   - component: {fileID: 595832087808759377}
   - component: {fileID: 7151514979246350186}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Gondola_Support
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2191,7 +2191,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6928953196679431252}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Ship_CargoMedium_Base
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2305,7 +2305,7 @@ GameObject:
   - component: {fileID: 8135120439653053187}
   - component: {fileID: 182647801442703556}
   - component: {fileID: 8485695441766848667}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Capacitors
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2395,7 +2395,7 @@ GameObject:
   - component: {fileID: 8475381613002751290}
   - component: {fileID: 223837561767428503}
   - component: {fileID: 1532106025234596847}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PDTT_Gondola_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2486,7 +2486,7 @@ GameObject:
   - component: {fileID: 4265595551489675048}
   - component: {fileID: 5484884651077641108}
   - component: {fileID: 425335827249330485}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Hull_Main
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2598,7 +2598,7 @@ GameObject:
   - component: {fileID: 6386333242605254607}
   - component: {fileID: 8906215857023206394}
   - component: {fileID: 6678515779697045922}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Lamps.004
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2689,7 +2689,7 @@ GameObject:
   - component: {fileID: 1219702760682490406}
   - component: {fileID: 9069419445661316428}
   - component: {fileID: 7149327634913292256}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Seats
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2777,7 +2777,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6656888792564042971}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2810,7 +2810,7 @@ GameObject:
   - component: {fileID: 9172982552462436348}
   - component: {fileID: 3029441516406071987}
   - component: {fileID: 3870897557521936221}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Antenna
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2900,7 +2900,7 @@ GameObject:
   - component: {fileID: 5357159343043082367}
   - component: {fileID: 8853239670558278765}
   - component: {fileID: 7130356240249290137}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Service_Hatches
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2990,7 +2990,7 @@ GameObject:
   - component: {fileID: 5843772032153678295}
   - component: {fileID: 3273269510441987967}
   - component: {fileID: 6953192150934919674}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3078,7 +3078,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5137947339436262857}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CrewAnchors
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3116,7 +3116,7 @@ GameObject:
   - component: {fileID: 4056516385588569603}
   - component: {fileID: 178561713511932825}
   - component: {fileID: 6184202425349962000}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3206,7 +3206,7 @@ GameObject:
   - component: {fileID: 8772796902588242392}
   - component: {fileID: 2710043199605036516}
   - component: {fileID: 9094688702205059255}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Cables
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3296,7 +3296,7 @@ GameObject:
   - component: {fileID: 4767495991492472827}
   - component: {fileID: 5618092022908692802}
   - component: {fileID: 4767262288548263490}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PDTT_Gondola_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3387,7 +3387,7 @@ GameObject:
   - component: {fileID: 8748886839318274325}
   - component: {fileID: 589911922555038717}
   - component: {fileID: 844880440289683811}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_Engine 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3520,7 +3520,7 @@ GameObject:
   - component: {fileID: 6202454965736505921}
   - component: {fileID: 8096029583495875200}
   - component: {fileID: 4419715020495184261}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Terminal_Boxes
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3608,7 +3608,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7275116909446218055}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3641,7 +3641,7 @@ GameObject:
   - component: {fileID: 5371570645312364322}
   - component: {fileID: 4601478064134293268}
   - component: {fileID: 8745513452265547104}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Hull_Wear_Patches
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3730,7 +3730,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4803629084654334986}
   - component: {fileID: 4720322001142685505}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_YAW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3784,7 +3784,7 @@ GameObject:
   - component: {fileID: 7705404377947393974}
   - component: {fileID: 4189484168835930231}
   - component: {fileID: 659812296740755365}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Lamp
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3874,7 +3874,7 @@ GameObject:
   - component: {fileID: 3175099101225859949}
   - component: {fileID: 5342317632225648749}
   - component: {fileID: 5160664127383631587}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Frame
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3964,7 +3964,7 @@ GameObject:
   - component: {fileID: 1198537027508111754}
   - component: {fileID: 21301608755305658}
   - component: {fileID: 5141802211628520166}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Frame_Couplers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4054,7 +4054,7 @@ GameObject:
   - component: {fileID: 7256205022492023230}
   - component: {fileID: 9183404053101028938}
   - component: {fileID: 6950838598878409849}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.54
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4144,7 +4144,7 @@ GameObject:
   - component: {fileID: 8022123351837930178}
   - component: {fileID: 6546406876646430238}
   - component: {fileID: 8701894780790380170}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Soot_Streaks
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4234,7 +4234,7 @@ GameObject:
   - component: {fileID: 8554468444073547563}
   - component: {fileID: 8335259016763574223}
   - component: {fileID: 3418490017245725637}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Power_Bus
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4324,7 +4324,7 @@ GameObject:
   - component: {fileID: 4736777046858959309}
   - component: {fileID: 4699129814560010894}
   - component: {fileID: 8365542472364364065}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Levers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4414,7 +4414,7 @@ GameObject:
   - component: {fileID: 6659665375546127794}
   - component: {fileID: 8494571114836166999}
   - component: {fileID: 4098536732539590522}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Section_Floodlights
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4505,7 +4505,7 @@ GameObject:
   - component: {fileID: 225158004025024272}
   - component: {fileID: 2306191037963324731}
   - component: {fileID: 4430942747003765139}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CargoVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4595,7 +4595,7 @@ GameObject:
   - component: {fileID: 6016165645886522546}
   - component: {fileID: 5106575056815082386}
   - component: {fileID: 7358888188520747443}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Console
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4684,7 +4684,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5449124624400456319}
   - component: {fileID: 8688735549599999633}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_Contour_Frame
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4738,7 +4738,7 @@ GameObject:
   - component: {fileID: 7824639039677206273}
   - component: {fileID: 7347522030953405189}
   - component: {fileID: 7171926037230330573}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Smokestack_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4828,7 +4828,7 @@ GameObject:
   - component: {fileID: 7395947975552066418}
   - component: {fileID: 2089712562767112913}
   - component: {fileID: 8197717583711981196}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Rings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4916,7 +4916,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 621610807228767262}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_PDTT_Unit (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4958,7 +4958,7 @@ GameObject:
   - component: {fileID: 4273681358103677472}
   - component: {fileID: 682534375919546067}
   - component: {fileID: 5617175013786066685}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Floodlights
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5048,7 +5048,7 @@ GameObject:
   - component: {fileID: 2709704006289790933}
   - component: {fileID: 8542570588496110929}
   - component: {fileID: 7458228215158977937}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Mount_Bolts
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5138,7 +5138,7 @@ GameObject:
   - component: {fileID: 978411980716520134}
   - component: {fileID: 1359342883627620906}
   - component: {fileID: 2813034423153131458}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.27
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5228,7 +5228,7 @@ GameObject:
   - component: {fileID: 8949751634138911140}
   - component: {fileID: 6762913387421436348}
   - component: {fileID: 1481814696282114778}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Mount_Bolts
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5318,7 +5318,7 @@ GameObject:
   - component: {fileID: 1209850385823824421}
   - component: {fileID: 1784900677962461219}
   - component: {fileID: 8593651415205257329}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Loudspeaker
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5408,7 +5408,7 @@ GameObject:
   - component: {fileID: 3655790931910622078}
   - component: {fileID: 2930113944986915262}
   - component: {fileID: 2835089272361297586}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Steam_Ports
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5498,7 +5498,7 @@ GameObject:
   - component: {fileID: 2189750280489413615}
   - component: {fileID: 33570136161166401}
   - component: {fileID: 7665424184544230750}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5588,7 +5588,7 @@ GameObject:
   - component: {fileID: 1259513307696755383}
   - component: {fileID: 427152259441706196}
   - component: {fileID: 5025009597588506704}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_WindowFrame
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5678,7 +5678,7 @@ GameObject:
   - component: {fileID: 9004920160383558975}
   - component: {fileID: 8460641089348819075}
   - component: {fileID: 5564339169650952187}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Gearbox
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5768,7 +5768,7 @@ GameObject:
   - component: {fileID: 8914340846801262042}
   - component: {fileID: 9073245336832401153}
   - component: {fileID: 463324643009510556}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Docking_Port_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5858,7 +5858,7 @@ GameObject:
   - component: {fileID: 8765303644705100674}
   - component: {fileID: 95767362435001930}
   - component: {fileID: 9084783295830275973}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Hull_Dents
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5948,7 +5948,7 @@ GameObject:
   - component: {fileID: 2599309121654929780}
   - component: {fileID: 1299945486460751874}
   - component: {fileID: 7183566617885427164}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Hull_Stem
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6041,7 +6041,7 @@ GameObject:
   - component: {fileID: 5035271174046818731}
   - component: {fileID: 1151717593869467833}
   - component: {fileID: 8253397756725578763}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PilotSeat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6186,7 +6186,7 @@ GameObject:
   - component: {fileID: 4775014263931395064}
   - component: {fileID: 8910516279270301838}
   - component: {fileID: 8613280967436747381}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Door
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6375,7 +6375,7 @@ GameObject:
   - component: {fileID: 7961422879978765745}
   - component: {fileID: 8194314085344237874}
   - component: {fileID: 4694101345461227885}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6465,7 +6465,7 @@ GameObject:
   - component: {fileID: 4469619678460422817}
   - component: {fileID: 1403811615514020061}
   - component: {fileID: 468343473131138596}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Floodlights.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6557,7 +6557,7 @@ GameObject:
   - component: {fileID: 4798510353940775593}
   - component: {fileID: 830474262235348130}
   - component: {fileID: 8940064328099631554}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Hold
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6669,7 +6669,7 @@ GameObject:
   - component: {fileID: 7747402629287129378}
   - component: {fileID: 7657907543029678888}
   - component: {fileID: 13808508353716422}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Windlass_Bow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6759,7 +6759,7 @@ GameObject:
   - component: {fileID: 4875341326754950621}
   - component: {fileID: 7774131703899134225}
   - component: {fileID: 9125664364743485743}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6849,7 +6849,7 @@ GameObject:
   - component: {fileID: 8503852267533931906}
   - component: {fileID: 5612261199103176249}
   - component: {fileID: 4553072315594256327}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Windlass_Stern
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6938,7 +6938,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7838176974098978263}
   - component: {fileID: 1496099236731708780}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Ship_CargoMedium_Base_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6988,7 +6988,7 @@ GameObject:
   - component: {fileID: 8092153348803845644}
   - component: {fileID: 2391652120146073098}
   - component: {fileID: 2241813755524917482}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cables
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7077,7 +7077,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8665452387238546308}
   - component: {fileID: 1073171464671372545}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_cargo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7130,7 +7130,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2748791642395289517}
   - component: {fileID: 1447493657430713700}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_PITCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7184,7 +7184,7 @@ GameObject:
   - component: {fileID: 781025971009942047}
   - component: {fileID: 609576173424119471}
   - component: {fileID: 7818617570055597764}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB_RING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7274,7 +7274,7 @@ GameObject:
   - component: {fileID: 1148330663052190141}
   - component: {fileID: 9118344424562163607}
   - component: {fileID: 2245062069411458463}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Gondola_Seam_Rings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7364,7 +7364,7 @@ GameObject:
   - component: {fileID: 4663376469569244822}
   - component: {fileID: 109907312308865198}
   - component: {fileID: 4109809808521146422}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Wear
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7453,7 +7453,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4176726589842393599}
   - component: {fileID: 6590806554125193171}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_YAW_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7507,7 +7507,7 @@ GameObject:
   - component: {fileID: 2917436321763537311}
   - component: {fileID: 1286860674272511476}
   - component: {fileID: 6583115216241736660}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bollards
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7597,7 +7597,7 @@ GameObject:
   - component: {fileID: 2577028800637124029}
   - component: {fileID: 8623140273458583171}
   - component: {fileID: 1708661204966356430}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Brass_Cylinder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7687,7 +7687,7 @@ GameObject:
   - component: {fileID: 7899022187915746563}
   - component: {fileID: 3688614604559600132}
   - component: {fileID: 587058689794080582}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Intake_Grille
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7777,7 +7777,7 @@ GameObject:
   - component: {fileID: 2840995441322423052}
   - component: {fileID: 1935902430496290345}
   - component: {fileID: 4564997472019790711}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Nameplate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7867,7 +7867,7 @@ GameObject:
   - component: {fileID: 567901831311393852}
   - component: {fileID: 7365368436758744763}
   - component: {fileID: 7761524207120366986}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Steam_Ports
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7957,7 +7957,7 @@ GameObject:
   - component: {fileID: 1984479447648457184}
   - component: {fileID: 8808468601242108511}
   - component: {fileID: 4735557837780870213}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Steam_Pipe_L.001
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8047,7 +8047,7 @@ GameObject:
   - component: {fileID: 7693177491313164735}
   - component: {fileID: 1296458410800193864}
   - component: {fileID: 3901625434565503403}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Steam_Pipe_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8157,7 +8157,7 @@ GameObject:
   - component: {fileID: 6841169352408690175}
   - component: {fileID: 8403294776448985475}
   - component: {fileID: 5058386736467609283}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: "\u0421\u0438\u043B\u044C\u0444\u0438\u0434\u0430"
   m_TagString: Ship
   m_Icon: {fileID: 0}
@@ -8951,7 +8951,7 @@ GameObject:
   - component: {fileID: 9134663927298844561}
   - component: {fileID: 6620295937672653944}
   - component: {fileID: 13493513889876924}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineRoom_Box
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9040,7 +9040,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5783942024964855294}
   - component: {fileID: 3568418802068531529}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_PITCH_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9094,7 +9094,7 @@ GameObject:
   - component: {fileID: 7056887381952128112}
   - component: {fileID: 5385564911148052071}
   - component: {fileID: 3094812766678947866}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Gearbox
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9184,7 +9184,7 @@ GameObject:
   - component: {fileID: 8103984379254510222}
   - component: {fileID: 1305099641452927792}
   - component: {fileID: 4927520427861063768}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Emitters
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9274,7 +9274,7 @@ GameObject:
   - component: {fileID: 2786671671648889216}
   - component: {fileID: 4432653412283478858}
   - component: {fileID: 6091095310028653392}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9364,7 +9364,7 @@ GameObject:
   - component: {fileID: 3743250627963341113}
   - component: {fileID: 2903790871087904208}
   - component: {fileID: 3168098380659725943}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Stern_Rung_Ladder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9454,7 +9454,7 @@ GameObject:
   - component: {fileID: 8867135536531817966}
   - component: {fileID: 3326209453828530465}
   - component: {fileID: 531139020845567632}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Mooring_Chocks
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9544,7 +9544,7 @@ GameObject:
   - component: {fileID: 809466657010646006}
   - component: {fileID: 3209612787499589691}
   - component: {fileID: 7274841075178127817}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Hold_SideWalls
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9632,7 +9632,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7034706049761626567}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineVisuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9667,7 +9667,7 @@ GameObject:
   - component: {fileID: 938023384688295688}
   - component: {fileID: 5645573505697236576}
   - component: {fileID: 713569599789537102}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Hull_Rivets
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9757,7 +9757,7 @@ GameObject:
   - component: {fileID: 7126874688676327034}
   - component: {fileID: 2049781383876472796}
   - component: {fileID: 3054837110069749922}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Access_Way
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9845,7 +9845,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4455649126529535404}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSeatStand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9876,7 +9876,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4531970503911076250}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineVisuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9911,7 +9911,7 @@ GameObject:
   - component: {fileID: 7276655016697172097}
   - component: {fileID: 749863661532572722}
   - component: {fileID: 5559648973656198900}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Steam_Whistle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10001,7 +10001,7 @@ GameObject:
   - component: {fileID: 1657438535667041187}
   - component: {fileID: 8055558561219138992}
   - component: {fileID: 6375442670715414691}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Intake_Grille
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10091,7 +10091,7 @@ GameObject:
   - component: {fileID: 4133572185067283509}
   - component: {fileID: 4721629499315609889}
   - component: {fileID: 4145958395317408633}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Carter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10180,7 +10180,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1910807710179481650}
   - component: {fileID: 5181775118044435787}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_LIFT_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10232,7 +10232,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3676705985031435250}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10263,7 +10263,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2331552061942945601}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_PDTT_Unit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10306,7 +10306,7 @@ GameObject:
   - component: {fileID: 5931867865577904423}
   - component: {fileID: 2531167612664284534}
   - component: {fileID: 3501153414855816495}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ContrailVFX
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10447,7 +10447,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1027162679510698591}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10480,7 +10480,7 @@ GameObject:
   - component: {fileID: 2709268178418893554}
   - component: {fileID: 8035739117395125782}
   - component: {fileID: 2302043317089303341}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_AntiSlip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10570,7 +10570,7 @@ GameObject:
   - component: {fileID: 6991951472573746255}
   - component: {fileID: 1557384041943929475}
   - component: {fileID: 4932249053295429588}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Hold_Ribs
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10659,7 +10659,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4987291376993153887}
   - component: {fileID: 217348566521484099}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DeckNavSurface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10724,7 +10724,7 @@ GameObject:
   - component: {fileID: 6628423194657136203}
   - component: {fileID: 5495667078926305164}
   - component: {fileID: 8640226251057625743}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Engine_Carter
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10814,7 +10814,7 @@ GameObject:
   - component: {fileID: 9199304805715049177}
   - component: {fileID: 9156529433982658763}
   - component: {fileID: 1369099133682471523}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineRoom_Louvres
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10902,7 +10902,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1733888928472335986}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: project-c_ship_light_base_ROTOR_GameReady
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10944,7 +10944,7 @@ GameObject:
   - component: {fileID: 9076034098953078492}
   - component: {fileID: 1789021063131097898}
   - component: {fileID: 8814820250490726752}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Rivets
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11032,7 +11032,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1890641968583894288}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11066,7 +11066,7 @@ GameObject:
   - component: {fileID: 7867192667971187031}
   - component: {fileID: 7278464057136959142}
   - component: {fileID: 4478678832464873585}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Vents
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11156,7 +11156,7 @@ GameObject:
   - component: {fileID: 1301105937271340967}
   - component: {fileID: 8183952420409235729}
   - component: {fileID: 5546378206280148776}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Portholes
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11246,7 +11246,7 @@ GameObject:
   - component: {fileID: 4658711955385152922}
   - component: {fileID: 4394894407229741311}
   - component: {fileID: 6383303307419325988}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Plating
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11336,7 +11336,7 @@ GameObject:
   - component: {fileID: 4515599011278273654}
   - component: {fileID: 1043263140195156916}
   - component: {fileID: 422580419341642086}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Hold_Braces
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11426,7 +11426,7 @@ GameObject:
   - component: {fileID: 8145837845864834735}
   - component: {fileID: 8358862384352329842}
   - component: {fileID: 447149579403691995}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB_RING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11516,7 +11516,7 @@ GameObject:
   - component: {fileID: 5552933424313846143}
   - component: {fileID: 2915124841079581294}
   - component: {fileID: 2744443300112812072}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: TPG_Boiler_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11604,7 +11604,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5501611768066667502}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: project-c_ship_light_base_ROTOR_GameReady (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11646,7 +11646,7 @@ GameObject:
   - component: {fileID: 7315288918890440920}
   - component: {fileID: 6039851106802846393}
   - component: {fileID: 717879548931785835}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11737,7 +11737,7 @@ GameObject:
   - component: {fileID: 4663704378949000547}
   - component: {fileID: 6756643173217621245}
   - component: {fileID: 8356762851930292176}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_Engine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11868,7 +11868,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5550265446216901005}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineUnit_Hub
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11901,7 +11901,7 @@ GameObject:
   - component: {fileID: 8744224178102195706}
   - component: {fileID: 1896771692989055510}
   - component: {fileID: 1189041339814953763}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Railings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11991,7 +11991,7 @@ GameObject:
   - component: {fileID: 2540637123881029672}
   - component: {fileID: 4320298540343448235}
   - component: {fileID: 6845301124400281341}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Docking_Port_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12081,7 +12081,7 @@ GameObject:
   - component: {fileID: 2740546678572471844}
   - component: {fileID: 1659238470123024975}
   - component: {fileID: 2031256280593669127}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12171,7 +12171,7 @@ GameObject:
   - component: {fileID: 6534022046741325256}
   - component: {fileID: 5719884943550298574}
   - component: {fileID: 4495705545254272638}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Lamps
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12261,7 +12261,7 @@ GameObject:
   - component: {fileID: 8307818346442528641}
   - component: {fileID: 4208599447257887547}
   - component: {fileID: 482579387915893293}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Signal_Flagstaff
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12351,7 +12351,7 @@ GameObject:
   - component: {fileID: 5464587800273693220}
   - component: {fileID: 6559286059204492123}
   - component: {fileID: 7515997266558994070}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Repair_Plates
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12441,7 +12441,7 @@ GameObject:
   - component: {fileID: 7800591477315483688}
   - component: {fileID: 6714464990224914705}
   - component: {fileID: 1271359659044452795}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Conduit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12530,7 +12530,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3652517494785239729}
   - component: {fileID: 7266998909146338473}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12584,7 +12584,7 @@ GameObject:
   - component: {fileID: 8318034287114974591}
   - component: {fileID: 1743697472757216256}
   - component: {fileID: 7228407158981058043}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Bridge_Toggles
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12672,7 +12672,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 475137751899880880}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Contour_Frame_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12706,7 +12706,7 @@ GameObject:
   - component: {fileID: 3501360352304413922}
   - component: {fileID: 4111572155714583737}
   - component: {fileID: 8897376620666633668}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cargo_Hold_Vents
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12796,7 +12796,7 @@ GameObject:
   - component: {fileID: 7140168792279574040}
   - component: {fileID: 8578322906082655527}
   - component: {fileID: 7325229304654122038}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Lamps.002
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12886,7 +12886,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4691335493282350916}
   - component: {fileID: 7445889526757166654}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12940,7 +12940,7 @@ GameObject:
   - component: {fileID: 5487271912686190006}
   - component: {fileID: 8888298576185064297}
   - component: {fileID: 172293325177784554}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Steam_Pipe_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13030,7 +13030,7 @@ GameObject:
   - component: {fileID: 4069693292005548657}
   - component: {fileID: 6999618367524322229}
   - component: {fileID: 4333708240940025136}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.54
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13120,7 +13120,7 @@ GameObject:
   - component: {fileID: 6194808254635409604}
   - component: {fileID: 887975185463935830}
   - component: {fileID: 7787928168932888462}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Steam_Safety_Valves
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13210,7 +13210,7 @@ GameObject:
   - component: {fileID: 7060138124067057627}
   - component: {fileID: 5015376544950365868}
   - component: {fileID: 1470565565108601270}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13300,7 +13300,7 @@ GameObject:
   - component: {fileID: 4093927188192822408}
   - component: {fileID: 7319374826504210635}
   - component: {fileID: 4844978299391715004}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Gondola_Seam_Rings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13390,7 +13390,7 @@ GameObject:
   - component: {fileID: 5904550471393876522}
   - component: {fileID: 4934692418484601276}
   - component: {fileID: 6869616492096625479}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Deck_Lamps.003
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13481,7 +13481,7 @@ GameObject:
   - component: {fileID: 7362104605588969869}
   - component: {fileID: 6085494203785016567}
   - component: {fileID: 6251612853526209056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.27
   m_TagString: Untagged
   m_Icon: {fileID: 0}

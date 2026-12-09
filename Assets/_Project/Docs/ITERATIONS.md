@@ -3699,3 +3699,10 @@ Host-клик: NativeInstall/Preflight ~115 мс каждый, `WriteColliderPos
 (игрок + лидар флота с lookahead 600 м), player-only радиус не применим — рычаги: бейк-слияние
 статики и слой кораблей в матрице. Разбор — в T-PERF43 §«Про остальные коллайдеры».
 
+**T-PERF53 (корабли без домов):** NPC-корабли — слой 7 (21 префаб, инстансы подхватили);
+матрица: пары 7×8 (PRIMUM) и 7×10 (двери) выкл., террейн/палубы/корабли вкл. (⚠ SerializedObject
+в матрицу писать нельзя — зануляет строки; правится YAML + верификация). Лидар PRIMUM не видит;
+`AvoidCityBlocks` в Cruising отклоняет от HLOD-боксов VisibilityDirector (`TryGetHlodBlockBounds`);
+посадка/взлёт/гейты боксы игнорируют. Ship-to-build avoidance убрано из NavTick. Игрок (Default)
+дома коллидирует как раньше. Compile 0 errors, матрица верифицирована readback'ом.
+

@@ -658,8 +658,11 @@ namespace ProjectC.PeacefulShip.Stations
         // префабах кораблей) на практике тянет лишних кандидатов broadphase: 13 131 коллайдер
         // дверных створок (PRIMUM_DOORS) в WorldScene_0_0 и коллайдеры палуб (ShipDeck, 6) —
         // это не стены для кораблей. Явная маска в префабе уважается как есть.
+        // T-PERF53: + PRIMUM (8, дома): лидар по домам не работает — на маршруте их заменяют
+        // HLOD-боксы (AvoidCityBlocks), на посадке/взлёте дома игнорируются по дизайну.
+        // Террейн/скалы (Default) лидар видит как раньше.
         private const int WallProbeIgnoredLayers =
-            (1 << ProjectC.World.DoorVisibilityBudget.DoorLayer) | (1 << 6); // 6 = ShipDeck
+            (1 << ProjectC.World.DoorVisibilityBudget.DoorLayer) | (1 << 6) | (1 << 8); // 6 = ShipDeck, 8 = PRIMUM
         private int EffectiveWallMask
             => wallObstacleMask.value == -1 ? ~WallProbeIgnoredLayers : wallObstacleMask.value;
 
@@ -992,20 +995,13 @@ namespace ProjectC.PeacefulShip.Stations
                         _trafficSampleDue = true;
                     }
 
-                    // Ship-to-build: во всех свободных режимах
+                    // T-PERF53: ship-to-build avoidance отключено. Домами на маршруте рулят
+                    // HLOD-боксы (AvoidCityBlocks в TickCruise), на посадке/взлёте дома
+                    // игнорируются (пады вне зданий) — остаётся только ship-to-ship.
                     bool canInterrupt = Time.time >= _avoidCooldownUntil;
-                    float buildDist = float.MaxValue;
-                    var build = canInterrupt && CurrentMode != NavMode.GateApproach && CurrentMode != NavMode.CorridorLeg
-                        ? pz.FindClosestBuildConflict(out buildDist) : null;
-
-                    if (canInterrupt && _wallWaitStartedAt <= 0f && intruder != null && (build == null || shipDist <= buildDist))
+                    if (canInterrupt && _wallWaitStartedAt <= 0f && intruder != null)
                     {
                         EnterAvoid(rb, intruder);
-                    }
-                    else if (build != null)
-                    {
-                        if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] build avoidance: {build.gameObject.name} dist={buildDist:F1} fromPos={build.ClosestPoint(rb.position)}");
-                        EnterAvoid(rb, build);
                     }
                 }
             }
@@ -1590,7 +1586,10 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-ALT01: поверх — возврат в глобальные границы.
             float vyCruise = ClampVyToLimits(
                 Mathf.Clamp(altHold, -returnVerticalCap, returnVerticalCap), position.y);
-            FlyTrafficCourse(rb, new Vector3(dir.x * speed, vyCruise, dir.z * speed));
+            // T-PERF53: только основной маршрут (Cruising) обходит городские боксы;
+            // посадка/взлёт/гейты сюда не доходят и дома игнорируют по дизайну.
+            Vector3 cruiseVel = AvoidCityBlocks(position, new Vector3(dir.x * speed, vyCruise, dir.z * speed));
+            FlyTrafficCourse(rb, cruiseVel);
         }
 
         void TickBerth(Rigidbody rb) {
@@ -3462,6 +3461,65 @@ namespace ProjectC.PeacefulShip.Stations
             Vector3 adjusted = Quaternion.AngleAxis(_trafficTurn, Vector3.up) * preferred * _trafficScale;
             adjusted.y = _trafficScale < 0.15f ? 0f : preferred.y;
             return adjusted;
+        }
+
+        // T-PERF53: объезд городских HLOD-боксов на основном маршруте (Cruising).
+        // Дома как физика кораблям не нужны: лидар их не видит (EffectiveWallMask без PRIMUM),
+        // контакты сняты слоем/матрицей; боксы кварталов — дешёвая аппроксимация застройки,
+        // уже запечённая HLOD-манифестом VisibilityDirector. FO: центры считаются живьём
+        // от корня мира в каждом вызове, мировых позиций в кэше нет.
+        private Vector3 AvoidCityBlocks(Vector3 pos, Vector3 desired)
+        {
+            var vd = ProjectC.World.VisibilityDirector.Instance;
+            if (vd == null) return desired;
+            int blocks = vd.HlodBlockCount;
+            if (blocks == 0) return desired;
+
+            float hSpeed = Mathf.Sqrt(desired.x * desired.x + desired.z * desired.z);
+            if (hSpeed < 1f) return desired;
+            Vector3 dir = new Vector3(desired.x / hSpeed, 0f, desired.z / hSpeed);
+            float look = Mathf.Clamp(hSpeed * 1.5f, 120f, 450f);
+            float margin = TerrainHalfWidth() + 40f;
+            Vector3 end = pos + dir * look;
+
+            for (int i = 0; i < blocks; i++)
+            {
+                if (!vd.TryGetHlodBlockBounds(i, out Bounds b)) continue;
+                b = new Bounds(b.center, b.size + new Vector3(margin * 2f, margin * 2f, margin * 2f));
+                if (!SegmentIntersectsBounds(pos, end, b)) continue;
+
+                // Отклонение в сторону от центра блока (противоположную курсу).
+                Vector3 toCenter = b.center - pos; toCenter.y = 0f;
+                Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
+                if (Vector3.Dot(perp, toCenter) > 0f) perp = -perp;
+                Vector3 horiz = dir * 0.35f + perp * 0.95f;
+                float hl = horiz.magnitude;
+                if (hl < 0.001f) return desired;
+                return new Vector3(horiz.x / hl * hSpeed, desired.y, horiz.z / hl * hSpeed);
+            }
+            return desired;
+        }
+
+        private static bool SegmentIntersectsBounds(Vector3 a, Vector3 b, Bounds bounds)
+        {
+            Vector3 dir = b - a;
+            float tMin = 0f, tMax = 1f;
+            if (!SlabAxis(a.x, dir.x, bounds.min.x, bounds.max.x, ref tMin, ref tMax)) return false;
+            if (!SlabAxis(a.y, dir.y, bounds.min.y, bounds.max.y, ref tMin, ref tMax)) return false;
+            if (!SlabAxis(a.z, dir.z, bounds.min.z, bounds.max.z, ref tMin, ref tMax)) return false;
+            return true;
+        }
+
+        private static bool SlabAxis(float start, float dir, float min, float max, ref float tMin, ref float tMax)
+        {
+            if (Mathf.Abs(dir) < 1e-8f) return start >= min && start <= max;
+            float inv = 1f / dir;
+            float t1 = (min - start) * inv;
+            float t2 = (max - start) * inv;
+            if (t1 > t2) { float tmp = t1; t1 = t2; t2 = tmp; }
+            if (t1 > tMin) tMin = t1;
+            if (t2 < tMax) tMax = t2;
+            return tMax >= tMin;
         }
 
         void FlyTrafficCourse(Rigidbody rb, Vector3 preferred) {

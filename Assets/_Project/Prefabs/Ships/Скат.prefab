@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 3877298207274541081}
   - component: {fileID: 6946690507680472791}
   - component: {fileID: 7539696645975886914}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_+0.0_-1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -101,7 +101,7 @@ GameObject:
   - component: {fileID: 2579664329955226362}
   - component: {fileID: 8816196876235900546}
   - component: {fileID: 36633154939058849}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_01_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -191,7 +191,7 @@ GameObject:
   - component: {fileID: 3135569717207818738}
   - component: {fileID: 6281717673246713921}
   - component: {fileID: 2945275538889598951}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -281,7 +281,7 @@ GameObject:
   - component: {fileID: 7948096291366859667}
   - component: {fileID: 5564634489680286433}
   - component: {fileID: 7671053661825458591}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_POST_R_3.82
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -371,7 +371,7 @@ GameObject:
   - component: {fileID: 5264686072944907072}
   - component: {fileID: 6743232209888429914}
   - component: {fileID: 722374311556343880}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_R_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -461,7 +461,7 @@ GameObject:
   - component: {fileID: 2720580675150104347}
   - component: {fileID: 3104818673247972249}
   - component: {fileID: 3500278960911663549}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_BAND_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -551,7 +551,7 @@ GameObject:
   - component: {fileID: 8192166567297613260}
   - component: {fileID: 1593328859859932032}
   - component: {fileID: 934004893702535247}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_-1.35
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -641,7 +641,7 @@ GameObject:
   - component: {fileID: 7510106214291744963}
   - component: {fileID: 4282858512602858222}
   - component: {fileID: 605322136910413497}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+3.10_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -731,7 +731,7 @@ GameObject:
   - component: {fileID: 5104956925049856846}
   - component: {fileID: 6080895593027828840}
   - component: {fileID: 8029460983103365256}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_GUARD_SPOKE_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -821,7 +821,7 @@ GameObject:
   - component: {fileID: 3548962640964065010}
   - component: {fileID: 4456065066121390190}
   - component: {fileID: 3519113773925862331}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_L_+0.7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -911,7 +911,7 @@ GameObject:
   - component: {fileID: 380152436849819885}
   - component: {fileID: 1325582249802533044}
   - component: {fileID: 4713377131130265327}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_00_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1001,7 +1001,7 @@ GameObject:
   - component: {fileID: 9116128192499744245}
   - component: {fileID: 7025468393332643987}
   - component: {fileID: 1462079838301728756}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_RIB_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1091,7 +1091,7 @@ GameObject:
   - component: {fileID: 8337008483564868707}
   - component: {fileID: 5839661178624755869}
   - component: {fileID: 1964049776234530202}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_JAMB_FRONT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1181,7 +1181,7 @@ GameObject:
   - component: {fileID: 1042777180015692626}
   - component: {fileID: 6340056188381083967}
   - component: {fileID: 8019054695193052130}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+3.10_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1271,7 +1271,7 @@ GameObject:
   - component: {fileID: 1970053614781699552}
   - component: {fileID: 999991045226851196}
   - component: {fileID: 1652804658410569916}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_HATCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1361,7 +1361,7 @@ GameObject:
   - component: {fileID: 5213977751549335392}
   - component: {fileID: 7195894505711456855}
   - component: {fileID: 8717122154343718978}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_BOLT_2_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1451,7 +1451,7 @@ GameObject:
   - component: {fileID: 6274793979030004940}
   - component: {fileID: 1551931631953747951}
   - component: {fileID: 3851500506209002667}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_SILL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1541,7 +1541,7 @@ GameObject:
   - component: {fileID: 3952215891831241600}
   - component: {fileID: 893465721602642575}
   - component: {fileID: 8467100288419993297}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_SERVICE_PLATE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1631,7 +1631,7 @@ GameObject:
   - component: {fileID: 2036433967082831376}
   - component: {fileID: 7635918716364050465}
   - component: {fileID: 1478741947038336265}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1721,7 +1721,7 @@ GameObject:
   - component: {fileID: 2039637463661299230}
   - component: {fileID: 1216316563218581221}
   - component: {fileID: 2362557707660813062}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_02_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1811,7 +1811,7 @@ GameObject:
   - component: {fileID: 4602154984030552411}
   - component: {fileID: 6012911664728744728}
   - component: {fileID: 8068724362171531059}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EXHAUST_FLANGE_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1901,7 +1901,7 @@ GameObject:
   - component: {fileID: 3903236322203875985}
   - component: {fileID: 5529176937878219915}
   - component: {fileID: 4350748849178659753}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+1.55_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1991,7 +1991,7 @@ GameObject:
   - component: {fileID: 7262945194340204040}
   - component: {fileID: 24809560647245638}
   - component: {fileID: 4957988259074081250}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_L_+1.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2081,7 +2081,7 @@ GameObject:
   - component: {fileID: 8878198878288572073}
   - component: {fileID: 666972221485726512}
   - component: {fileID: 8556846968922895020}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_R_-1.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2169,7 +2169,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7902327822829159812}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CrewAnchors
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2207,7 +2207,7 @@ GameObject:
   - component: {fileID: 6131466838678166967}
   - component: {fileID: 6072694200966087078}
   - component: {fileID: 7607928259370492049}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_-0.25
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2297,7 +2297,7 @@ GameObject:
   - component: {fileID: 5487019820343401941}
   - component: {fileID: 1720140252327278441}
   - component: {fileID: 9073985275618429397}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_04_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2387,7 +2387,7 @@ GameObject:
   - component: {fileID: 7472909925293421095}
   - component: {fileID: 9195570329631558879}
   - component: {fileID: 6010676569006800382}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_01_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2477,7 +2477,7 @@ GameObject:
   - component: {fileID: 3676202738981199275}
   - component: {fileID: 5967840494083000216}
   - component: {fileID: 7377332177592889957}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_00_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2567,7 +2567,7 @@ GameObject:
   - component: {fileID: 8537890860596929988}
   - component: {fileID: 765865800350845663}
   - component: {fileID: 3212169347995740755}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_08
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2657,7 +2657,7 @@ GameObject:
   - component: {fileID: 8655449513034915986}
   - component: {fileID: 4363101673185940250}
   - component: {fileID: 8004628661202213019}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+1.30_+0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2747,7 +2747,7 @@ GameObject:
   - component: {fileID: 5482180205682495958}
   - component: {fileID: 8509891753466730204}
   - component: {fileID: 755396500559620389}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_L_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2835,7 +2835,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6590848039928140889}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_ARMOR_TOP_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2869,7 +2869,7 @@ GameObject:
   - component: {fileID: 6487061739644184767}
   - component: {fileID: 7197379729180141948}
   - component: {fileID: 1795457633605348742}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_R_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2958,7 +2958,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8755359990401720206}
   - component: {fileID: 1707834110256957513}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_BOARDING_RAMP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3010,7 +3010,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1768077156882301209}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_SIDE_L_FRONT_PANEL_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3044,7 +3044,7 @@ GameObject:
   - component: {fileID: 8373632307579097681}
   - component: {fileID: 4208696114466684984}
   - component: {fileID: 1928361297543208305}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PRESSURE_CELL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3134,7 +3134,7 @@ GameObject:
   - component: {fileID: 787689876090676969}
   - component: {fileID: 1202984806290165979}
   - component: {fileID: 4104986474609661866}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_03_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3224,7 +3224,7 @@ GameObject:
   - component: {fileID: 7171609869573803481}
   - component: {fileID: 1024327148058459379}
   - component: {fileID: 7487533589918107136}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_SERVICE_PLATE_-1.30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3314,7 +3314,7 @@ GameObject:
   - component: {fileID: 8405703729243120078}
   - component: {fileID: 8221938801262058945}
   - component: {fileID: 7073466168857965978}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_L_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3404,7 +3404,7 @@ GameObject:
   - component: {fileID: 4552402611127797701}
   - component: {fileID: 410708162467834210}
   - component: {fileID: 492752980866046025}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3494,7 +3494,7 @@ GameObject:
   - component: {fileID: 5573035322036504036}
   - component: {fileID: 3425514212582603598}
   - component: {fileID: 6874387821299258}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_CONTROL_LEVER_-0.95
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3584,7 +3584,7 @@ GameObject:
   - component: {fileID: 276578629728053604}
   - component: {fileID: 597185956042153094}
   - component: {fileID: 3569514368414107067}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3674,7 +3674,7 @@ GameObject:
   - component: {fileID: 4308536431470687962}
   - component: {fileID: 5340095639591975562}
   - component: {fileID: 2063590930297923884}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_MARKING_+1.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3764,7 +3764,7 @@ GameObject:
   - component: {fileID: 4106654277029225903}
   - component: {fileID: 8015999514254773410}
   - component: {fileID: 4095296549160281899}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_R_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3854,7 +3854,7 @@ GameObject:
   - component: {fileID: 5174677837526208004}
   - component: {fileID: 1959953840587376250}
   - component: {fileID: 8861359329508546601}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_L_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3944,7 +3944,7 @@ GameObject:
   - component: {fileID: 7499466030048608243}
   - component: {fileID: 7911028372849028828}
   - component: {fileID: 8104189805032008746}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_SUPPORT_PAD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4034,7 +4034,7 @@ GameObject:
   - component: {fileID: 1704230866951845116}
   - component: {fileID: 6815001926239202868}
   - component: {fileID: 6896308776103223061}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HEAT_SHIELD_RIB_1.58
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4124,7 +4124,7 @@ GameObject:
   - component: {fileID: 6951257803452340728}
   - component: {fileID: 5867951948831073218}
   - component: {fileID: 8334760716812856482}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ANTENNA_BASE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4214,7 +4214,7 @@ GameObject:
   - component: {fileID: 2291301004010411874}
   - component: {fileID: 589258719566975269}
   - component: {fileID: 690912243327432977}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_0.85
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4304,7 +4304,7 @@ GameObject:
   - component: {fileID: 1477150260383204252}
   - component: {fileID: 822828437049564810}
   - component: {fileID: 8528652479049988554}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SIDE_UPPER_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4394,7 +4394,7 @@ GameObject:
   - component: {fileID: 3053112002663866032}
   - component: {fileID: 930933853800302895}
   - component: {fileID: 4435103826383948081}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4484,7 +4484,7 @@ GameObject:
   - component: {fileID: 9024882010300334809}
   - component: {fileID: 7521957167755466030}
   - component: {fileID: 7846132169259081196}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_SIDE_RAIL_+1.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4574,7 +4574,7 @@ GameObject:
   - component: {fileID: 4395600214671767136}
   - component: {fileID: 7029844399781230755}
   - component: {fileID: 6664583389581013393}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_R_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4664,7 +4664,7 @@ GameObject:
   - component: {fileID: 5199888955552472467}
   - component: {fileID: 2681492334019041711}
   - component: {fileID: 1167802744202923000}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EXHAUST_FLANGE_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4754,7 +4754,7 @@ GameObject:
   - component: {fileID: 332089327294432969}
   - component: {fileID: 1969500667349466557}
   - component: {fileID: 6055200780499173953}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4844,7 +4844,7 @@ GameObject:
   - component: {fileID: 7744099154111871822}
   - component: {fileID: 5750426493564031162}
   - component: {fileID: 7547849086836635987}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_PIVOT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4977,7 +4977,7 @@ GameObject:
   - component: {fileID: 7111640133733556122}
   - component: {fileID: 7276712927960669542}
   - component: {fileID: 6751306675801375941}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_R_-3.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5067,7 +5067,7 @@ GameObject:
   - component: {fileID: 2971692378615107038}
   - component: {fileID: 9110256927153767831}
   - component: {fileID: 8566189285507493114}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SIDE_UPPER_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5157,7 +5157,7 @@ GameObject:
   - component: {fileID: 4874488091884025532}
   - component: {fileID: 6510958413050650423}
   - component: {fileID: 8303055064298734555}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_CONTROL_LEVER_-0.49
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5250,7 +5250,7 @@ GameObject:
   - component: {fileID: 1392268766746734160}
   - component: {fileID: 5291568156997575439}
   - component: {fileID: 8061681995958159186}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PilotSeat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5391,7 +5391,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1874724313599544717}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: SHIP_COLLIDERS
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5434,7 +5434,7 @@ GameObject:
   - component: {fileID: 8001571283633992563}
   - component: {fileID: 580371460976083263}
   - component: {fileID: 7253767850601417568}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5524,7 +5524,7 @@ GameObject:
   - component: {fileID: 3732059718149190474}
   - component: {fileID: 4841066908291264887}
   - component: {fileID: 6823965048830114161}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB_RING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5613,7 +5613,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4760745881325596267}
   - component: {fileID: 3378701665153386087}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_PITCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5667,7 +5667,7 @@ GameObject:
   - component: {fileID: 3874359990292134666}
   - component: {fileID: 4316619331781544497}
   - component: {fileID: 8921913519990961160}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_+2.55_-1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5757,7 +5757,7 @@ GameObject:
   - component: {fileID: 4496046782836211339}
   - component: {fileID: 3805774424732936899}
   - component: {fileID: 9105994413064342986}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5847,7 +5847,7 @@ GameObject:
   - component: {fileID: 8029470148830077315}
   - component: {fileID: 1300633593221150721}
   - component: {fileID: 3951028839039164971}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_R_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5935,7 +5935,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6943440681157151417}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5969,7 +5969,7 @@ GameObject:
   - component: {fileID: 3360068915846538592}
   - component: {fileID: 5667870327459680148}
   - component: {fileID: 6472827763096851121}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_-1.30_-0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6059,7 +6059,7 @@ GameObject:
   - component: {fileID: 3257467382893361162}
   - component: {fileID: 6217776977708879879}
   - component: {fileID: 6594735551097590169}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SIDE_LOWER_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6148,7 +6148,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5458943361911889009}
   - component: {fileID: 7838155084190099114}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_cargo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6202,7 +6202,7 @@ GameObject:
   - component: {fileID: 8643643593858452683}
   - component: {fileID: 3138600803558258480}
   - component: {fileID: 1682278399010673854}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_PANEL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6292,7 +6292,7 @@ GameObject:
   - component: {fileID: 1347285702311214782}
   - component: {fileID: 71495591201284873}
   - component: {fileID: 149328522531919474}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6382,7 +6382,7 @@ GameObject:
   - component: {fileID: 417315759287296988}
   - component: {fileID: 8122472210280777912}
   - component: {fileID: 1624905986367529324}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.54
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6472,7 +6472,7 @@ GameObject:
   - component: {fileID: 6344725841007752455}
   - component: {fileID: 6476545776267383121}
   - component: {fileID: 197605128698277772}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_STACK
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6562,7 +6562,7 @@ GameObject:
   - component: {fileID: 8104971060209190590}
   - component: {fileID: 6818076829951230829}
   - component: {fileID: 7633185237321305330}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6653,7 +6653,7 @@ GameObject:
   - component: {fileID: 2821427900373231398}
   - component: {fileID: 2450521706149376896}
   - component: {fileID: 4294873282677965436}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CargoVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6743,7 +6743,7 @@ GameObject:
   - component: {fileID: 5821268109583062931}
   - component: {fileID: 4160812804457441559}
   - component: {fileID: 8656697529642711697}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_FRAME
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6833,7 +6833,7 @@ GameObject:
   - component: {fileID: 9086102449743248398}
   - component: {fileID: 3162361504572291057}
   - component: {fileID: 3409848953177038502}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_POST_L_3.82
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6923,7 +6923,7 @@ GameObject:
   - component: {fileID: 5476528014335017919}
   - component: {fileID: 6721539487698421033}
   - component: {fileID: 866940346124267618}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_01_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7013,7 +7013,7 @@ GameObject:
   - component: {fileID: 1058084493965457955}
   - component: {fileID: 6296384736767949331}
   - component: {fileID: 213463944101985228}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_L_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7103,7 +7103,7 @@ GameObject:
   - component: {fileID: 6325034712124569216}
   - component: {fileID: 4362419440371450527}
   - component: {fileID: 6880865206525428779}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_L_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7193,7 +7193,7 @@ GameObject:
   - component: {fileID: 8742172103331167312}
   - component: {fileID: 3488197129089890010}
   - component: {fileID: 3112341483947064220}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_JAMB_REAR
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7283,7 +7283,7 @@ GameObject:
   - component: {fileID: 2508961078389134068}
   - component: {fileID: 5606356475327361593}
   - component: {fileID: 1878262290306249182}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_2.90_-2.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7373,7 +7373,7 @@ GameObject:
   - component: {fileID: 9100429531957570796}
   - component: {fileID: 4654724791679021903}
   - component: {fileID: 6923232649230138059}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_BASE_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7463,7 +7463,7 @@ GameObject:
   - component: {fileID: 3499524599243388490}
   - component: {fileID: 5146620898516357835}
   - component: {fileID: 5149263115638678471}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_1.95
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7553,7 +7553,7 @@ GameObject:
   - component: {fileID: 2572885104125806078}
   - component: {fileID: 302015217184915783}
   - component: {fileID: 8064253077928111236}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_GRAVITY_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7643,7 +7643,7 @@ GameObject:
   - component: {fileID: 2032246169802664433}
   - component: {fileID: 7826743363697158735}
   - component: {fileID: 1623678504109336126}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_L_-0.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7733,7 +7733,7 @@ GameObject:
   - component: {fileID: 3766650551361189308}
   - component: {fileID: 5410601528760914467}
   - component: {fileID: 7241833628207096873}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_L_-2.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7823,7 +7823,7 @@ GameObject:
   - component: {fileID: 9189697985511302788}
   - component: {fileID: 3230158907746850462}
   - component: {fileID: 2704619838796991834}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_L_-2.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -7913,7 +7913,7 @@ GameObject:
   - component: {fileID: 5307219137532909089}
   - component: {fileID: 1372483046806447298}
   - component: {fileID: 4669959270925643216}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8001,7 +8001,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 452729384648791627}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8034,7 +8034,7 @@ GameObject:
   - component: {fileID: 1393419488674780546}
   - component: {fileID: 7964948171062526627}
   - component: {fileID: 8556567294198103758}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_SIDE_L_REAR_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8123,7 +8123,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1822351602195134662}
   - component: {fileID: 7106680080682115719}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_ENGINE_ARMOR_TOP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8177,7 +8177,7 @@ GameObject:
   - component: {fileID: 398240060350906383}
   - component: {fileID: 2838361333779239073}
   - component: {fileID: 8611350906291652417}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_SILL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8267,7 +8267,7 @@ GameObject:
   - component: {fileID: 8250495328123303066}
   - component: {fileID: 7398998336523085382}
   - component: {fileID: 1870287589724062951}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_CROSS_MEMBER_-1.2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8356,7 +8356,7 @@ GameObject:
   m_Component:
   - component: {fileID: 817358985095601005}
   - component: {fileID: 1653032751141021120}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: project-c_ship_light_base_MOTOR_GameReady
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8477,7 +8477,7 @@ GameObject:
   - component: {fileID: 1664738751924001292}
   - component: {fileID: 423629774705199778}
   - component: {fileID: 6409296051170006116}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_BOLT_R_1.43
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8567,7 +8567,7 @@ GameObject:
   - component: {fileID: 6448560702706167740}
   - component: {fileID: 4003003688236613709}
   - component: {fileID: 8194810523205776516}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_1.30_-3.05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8657,7 +8657,7 @@ GameObject:
   - component: {fileID: 5198796180770909794}
   - component: {fileID: 3336842170886164208}
   - component: {fileID: 997968945759285840}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_+0.85_+1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8747,7 +8747,7 @@ GameObject:
   - component: {fileID: 5193276680841221629}
   - component: {fileID: 5939316484478336720}
   - component: {fileID: 2951272241383460137}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+2.60_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8837,7 +8837,7 @@ GameObject:
   - component: {fileID: 6637836712423537440}
   - component: {fileID: 5596089307344499810}
   - component: {fileID: 8195159347093831469}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_-1.55_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -8927,7 +8927,7 @@ GameObject:
   - component: {fileID: 1187148779442239613}
   - component: {fileID: 2350127969496859197}
   - component: {fileID: 1367695437211658098}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_-3.0_+1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9017,7 +9017,7 @@ GameObject:
   - component: {fileID: 1685519014627527310}
   - component: {fileID: 88407794191974719}
   - component: {fileID: 1636679572561576196}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_00_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9107,7 +9107,7 @@ GameObject:
   - component: {fileID: 7755207301947864905}
   - component: {fileID: 4103008250664259512}
   - component: {fileID: 9872232406763916}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_04_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9197,7 +9197,7 @@ GameObject:
   - component: {fileID: 1871375702699516914}
   - component: {fileID: 7953272855626163544}
   - component: {fileID: 8920176225228117436}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_01_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9287,7 +9287,7 @@ GameObject:
   - component: {fileID: 765346165596323378}
   - component: {fileID: 420944274634991839}
   - component: {fileID: 1532850200604199254}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_-2.60_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9377,7 +9377,7 @@ GameObject:
   - component: {fileID: 6290194991919908776}
   - component: {fileID: 824759039793586075}
   - component: {fileID: 1544291543873193848}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_L_-3.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9467,7 +9467,7 @@ GameObject:
   - component: {fileID: 153910050661251651}
   - component: {fileID: 7455167612113639301}
   - component: {fileID: 4166480055722720850}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_ANTENNA_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9557,7 +9557,7 @@ GameObject:
   - component: {fileID: 8488418183383657226}
   - component: {fileID: 537334601225491618}
   - component: {fileID: 2132102643275463757}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_BOLT_1_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9647,7 +9647,7 @@ GameObject:
   - component: {fileID: 511801762859893499}
   - component: {fileID: 2166798652773295424}
   - component: {fileID: 3157031956701618509}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_-3.55
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9737,7 +9737,7 @@ GameObject:
   - component: {fileID: 7946818411349509251}
   - component: {fileID: 4809170638319631029}
   - component: {fileID: 112294828086419107}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_MULLION_-1.25
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9827,7 +9827,7 @@ GameObject:
   - component: {fileID: 5096811767181725760}
   - component: {fileID: 1230309985650794486}
   - component: {fileID: 4643077158002178446}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_LONGITUDINAL_RAIL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -9917,7 +9917,7 @@ GameObject:
   - component: {fileID: 5089231503597169016}
   - component: {fileID: 7507058353991953835}
   - component: {fileID: 4871646449467279488}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_RAIL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10007,7 +10007,7 @@ GameObject:
   - component: {fileID: 3661211930502622077}
   - component: {fileID: 4713022573242830667}
   - component: {fileID: 282463903296642159}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DOOR_HINGE_-0.50
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10097,7 +10097,7 @@ GameObject:
   - component: {fileID: 3562559195119413252}
   - component: {fileID: 3215121524214594354}
   - component: {fileID: 6865706725546132672}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRAME_POST_+3.95_-1.78
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10186,7 +10186,7 @@ GameObject:
   m_Component:
   - component: {fileID: 135968871317490554}
   - component: {fileID: 4289764109922381998}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10238,7 +10238,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8371483733152743956}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineVisuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10273,7 +10273,7 @@ GameObject:
   - component: {fileID: 563442704486490296}
   - component: {fileID: 4964617156905750603}
   - component: {fileID: 3059207424529497895}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_MARKING_-0.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10363,7 +10363,7 @@ GameObject:
   - component: {fileID: 1486952248794525614}
   - component: {fileID: 739796965510614824}
   - component: {fileID: 2789487129717163108}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10453,7 +10453,7 @@ GameObject:
   - component: {fileID: 849219763877131667}
   - component: {fileID: 7205049590731969892}
   - component: {fileID: 534392443756788171}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH_BOLT_1.78_0.70
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10543,7 +10543,7 @@ GameObject:
   - component: {fileID: 4812271420091559657}
   - component: {fileID: 8803638813946410944}
   - component: {fileID: 732304844113754602}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10633,7 +10633,7 @@ GameObject:
   - component: {fileID: 1369588727313070952}
   - component: {fileID: 5291791252953922754}
   - component: {fileID: 2073662478261652802}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10723,7 +10723,7 @@ GameObject:
   - component: {fileID: 1346905564647388944}
   - component: {fileID: 539320758675026772}
   - component: {fileID: 8908321085027822535}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_HATCH_PIN_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10813,7 +10813,7 @@ GameObject:
   - component: {fileID: 2010650280887367800}
   - component: {fileID: 6742099831583997284}
   - component: {fileID: 8975802018755839219}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_SUPPORT_BRACE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10903,7 +10903,7 @@ GameObject:
   - component: {fileID: 1401542023180503354}
   - component: {fileID: 2794065473241177756}
   - component: {fileID: 178767396431806355}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10993,7 +10993,7 @@ GameObject:
   - component: {fileID: 3557534964077093031}
   - component: {fileID: 901785246981531216}
   - component: {fileID: 4081582725021017015}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11083,7 +11083,7 @@ GameObject:
   - component: {fileID: 8931804592200720616}
   - component: {fileID: 2560961370048978673}
   - component: {fileID: 8344339608321242840}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11173,7 +11173,7 @@ GameObject:
   - component: {fileID: 4898390947340387560}
   - component: {fileID: 2675526622060760356}
   - component: {fileID: 1171357170819119104}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11262,7 +11262,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1555917941546137105}
   - component: {fileID: 6076839697294233121}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DeckNavSurface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11327,7 +11327,7 @@ GameObject:
   - component: {fileID: 7991009763631558714}
   - component: {fileID: 6560057092061476124}
   - component: {fileID: 7356182836571941768}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HOUSING_BAND_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11417,7 +11417,7 @@ GameObject:
   - component: {fileID: 1900708699574614129}
   - component: {fileID: 1391456396032567166}
   - component: {fileID: 5938886683662312437}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_SERVICE_PLATE_+1.30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11507,7 +11507,7 @@ GameObject:
   - component: {fileID: 8918227505052426016}
   - component: {fileID: 1039521200098665222}
   - component: {fileID: 8699932617650598711}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_R_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11596,7 +11596,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1166038364019122549}
   - component: {fileID: 4253847781070515253}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CABIN_ENTRY_SIDE_L_FRONT_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11650,7 +11650,7 @@ GameObject:
   - component: {fileID: 5112011957404436008}
   - component: {fileID: 2055557561162506781}
   - component: {fileID: 4778494072263103534}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11740,7 +11740,7 @@ GameObject:
   - component: {fileID: 2575152782783049023}
   - component: {fileID: 5051138523742168652}
   - component: {fileID: 8013678770314840878}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11828,7 +11828,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4061007718062052673}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11860,7 +11860,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8444345410714521380}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11894,7 +11894,7 @@ GameObject:
   - component: {fileID: 2961470844257376902}
   - component: {fileID: 54043800240114823}
   - component: {fileID: 2915463850638612046}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -11984,7 +11984,7 @@ GameObject:
   - component: {fileID: 4895741858072877862}
   - component: {fileID: 8188637080820618493}
   - component: {fileID: 7387637548813284904}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_2.90_-3.05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12074,7 +12074,7 @@ GameObject:
   - component: {fileID: 3965210390446614145}
   - component: {fileID: 158810858610829525}
   - component: {fileID: 6952947890439623140}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: NAV_LIGHT_BOW_PORT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12164,7 +12164,7 @@ GameObject:
   - component: {fileID: 1197519943007484376}
   - component: {fileID: 6666947230757997477}
   - component: {fileID: 1330797984493776088}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12254,7 +12254,7 @@ GameObject:
   - component: {fileID: 4428367573915211220}
   - component: {fileID: 5080733086434191770}
   - component: {fileID: 2869132529953548366}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_+0.85_-1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12344,7 +12344,7 @@ GameObject:
   - component: {fileID: 7006692762186272196}
   - component: {fileID: 2391218090814466876}
   - component: {fileID: 3778436454931390283}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_0.85
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12434,7 +12434,7 @@ GameObject:
   - component: {fileID: 4652517923188205798}
   - component: {fileID: 4503826341329098144}
   - component: {fileID: 4336396313192965187}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12522,7 +12522,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6702619541689609304}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_PANEL_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12556,7 +12556,7 @@ GameObject:
   - component: {fileID: 5896487451907411272}
   - component: {fileID: 575515402320733230}
   - component: {fileID: 8932372801196797063}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12646,7 +12646,7 @@ GameObject:
   - component: {fileID: 7211480072302982233}
   - component: {fileID: 6153334173686491145}
   - component: {fileID: 44861423130837708}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_R_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12735,7 +12735,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1032191363589658002}
   - component: {fileID: 8448498219862411430}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CARGO_GUARD_TOP_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12787,7 +12787,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1734482557455218157}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12821,7 +12821,7 @@ GameObject:
   - component: {fileID: 6613917338604470276}
   - component: {fileID: 5494176564611806154}
   - component: {fileID: 8356449112364973418}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_-1.55_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -12911,7 +12911,7 @@ GameObject:
   - component: {fileID: 7652752799907508199}
   - component: {fileID: 1246055069589335502}
   - component: {fileID: 3124687571221348241}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+2.55_+0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13001,7 +13001,7 @@ GameObject:
   - component: {fileID: 529253574972405519}
   - component: {fileID: 6056959883179264508}
   - component: {fileID: 7703063570621179997}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_L_-2.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13090,7 +13090,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4681117296892691238}
   - component: {fileID: 4556020826899997343}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13144,7 +13144,7 @@ GameObject:
   - component: {fileID: 1008569808522624185}
   - component: {fileID: 4954302449443269912}
   - component: {fileID: 6639802150932833961}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_L_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13234,7 +13234,7 @@ GameObject:
   - component: {fileID: 821509243430778868}
   - component: {fileID: 932455778783815048}
   - component: {fileID: 1747480073672332469}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_03_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13324,7 +13324,7 @@ GameObject:
   - component: {fileID: 2926002172689684311}
   - component: {fileID: 1681389280884137141}
   - component: {fileID: 8155485920902226017}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_R_-1.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13413,7 +13413,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6100884727963196828}
   - component: {fileID: 6800834029591832658}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CARGO_GUARD_TOP_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13465,7 +13465,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6322526055671756667}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSeatStand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13496,7 +13496,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1606926849089831708}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSpawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13529,7 +13529,7 @@ GameObject:
   - component: {fileID: 901126973170775974}
   - component: {fileID: 2502841164520339050}
   - component: {fileID: 5468061587849890582}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13619,7 +13619,7 @@ GameObject:
   - component: {fileID: 2312043314261641857}
   - component: {fileID: 6852503966730009440}
   - component: {fileID: 2763729913610690110}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13709,7 +13709,7 @@ GameObject:
   - component: {fileID: 6850750014655260889}
   - component: {fileID: 7657272116357366087}
   - component: {fileID: 3612276780661413290}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13799,7 +13799,7 @@ GameObject:
   - component: {fileID: 8630384657578911838}
   - component: {fileID: 8201649770795794859}
   - component: {fileID: 8440502178569915616}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13887,7 +13887,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5643886004990352149}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -13921,7 +13921,7 @@ GameObject:
   - component: {fileID: 3945130685650486373}
   - component: {fileID: 535541290419895520}
   - component: {fileID: 1379676668517873011}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_SERVICE_PLATE_-2.60
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14011,7 +14011,7 @@ GameObject:
   - component: {fileID: 1728465687623922805}
   - component: {fileID: 2284474848712308096}
   - component: {fileID: 2139801041287324586}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_REAR_MOUNT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14101,7 +14101,7 @@ GameObject:
   - component: {fileID: 7563528733078634381}
   - component: {fileID: 1598920055520011191}
   - component: {fileID: 9027850544931927758}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: MOORING_BUMPER_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14191,7 +14191,7 @@ GameObject:
   - component: {fileID: 1959181697750030559}
   - component: {fileID: 2802444220783013296}
   - component: {fileID: 2485091086283203869}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+2.55_-0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14282,7 +14282,7 @@ GameObject:
   - component: {fileID: 1918083240449369011}
   - component: {fileID: 9156059321425496581}
   - component: {fileID: 5348898462369081536}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ContrailVFX
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14425,7 +14425,7 @@ GameObject:
   - component: {fileID: 6881552299960480269}
   - component: {fileID: 4228465298461403728}
   - component: {fileID: 5007902211570044159}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_07
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14515,7 +14515,7 @@ GameObject:
   - component: {fileID: 7916134530863649726}
   - component: {fileID: 2882766981070674105}
   - component: {fileID: 543269656081202867}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_L_-1.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14605,7 +14605,7 @@ GameObject:
   - component: {fileID: 2301422266829110662}
   - component: {fileID: 3709694930532872269}
   - component: {fileID: 8236384886106046056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_DRIVE_COUPLING_RING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14695,7 +14695,7 @@ GameObject:
   - component: {fileID: 8049372005894275909}
   - component: {fileID: 1619535580681914006}
   - component: {fileID: 7799419018198395887}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_02_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14785,7 +14785,7 @@ GameObject:
   - component: {fileID: 3042106388490423924}
   - component: {fileID: 390778934729772513}
   - component: {fileID: 8195249598143744251}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRONT_WINDSHIELD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -14874,7 +14874,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6459977868808184377}
   - component: {fileID: 3813837791077032128}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: project-c_ship_light_base_SHIP_GameReady
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15268,7 +15268,7 @@ GameObject:
   - component: {fileID: 2544198252528081197}
   - component: {fileID: 3055663215245921428}
   - component: {fileID: 7213460454178939855}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_-1.30_+0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15358,7 +15358,7 @@ GameObject:
   - component: {fileID: 284235507119437796}
   - component: {fileID: 4227100440862650485}
   - component: {fileID: 7064519967736003529}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH_BOLT_1.78_1.20
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15446,7 +15446,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9165814852716915207}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15477,7 +15477,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3181398600411506895}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15511,7 +15511,7 @@ GameObject:
   - component: {fileID: 9204800988269056791}
   - component: {fileID: 1800777409168351375}
   - component: {fileID: 5628213932578026943}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_PANEL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15601,7 +15601,7 @@ GameObject:
   - component: {fileID: 482166848747553665}
   - component: {fileID: 9222968274720917693}
   - component: {fileID: 4849859660850095881}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_L_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15691,7 +15691,7 @@ GameObject:
   - component: {fileID: 1629202530831177310}
   - component: {fileID: 8334929106781245760}
   - component: {fileID: 5444919529970543804}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_HEADER_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15781,7 +15781,7 @@ GameObject:
   - component: {fileID: 6263416957938350086}
   - component: {fileID: 3900343195098632060}
   - component: {fileID: 2497489137870144504}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HEAT_SHIELD_RIB_2.30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15871,7 +15871,7 @@ GameObject:
   - component: {fileID: 3710712828560020702}
   - component: {fileID: 7699801901438909187}
   - component: {fileID: 8348908409500521911}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15961,7 +15961,7 @@ GameObject:
   - component: {fileID: 4513580389617534729}
   - component: {fileID: 2701392044645270830}
   - component: {fileID: 2380205405004005843}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16051,7 +16051,7 @@ GameObject:
   - component: {fileID: 522072935910449566}
   - component: {fileID: 8087650436284251410}
   - component: {fileID: 5456725050323481405}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_-2.55_-1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16141,7 +16141,7 @@ GameObject:
   - component: {fileID: 6461366939509907288}
   - component: {fileID: 7100816988207464213}
   - component: {fileID: 6274644397316381808}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_-0.25
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16231,7 +16231,7 @@ GameObject:
   - component: {fileID: 7658569978893517232}
   - component: {fileID: 1066055471637749874}
   - component: {fileID: 1014900520580419606}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_L_-1.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16321,7 +16321,7 @@ GameObject:
   - component: {fileID: 5991272104262912653}
   - component: {fileID: 298170229167259401}
   - component: {fileID: 1869488147455076353}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16411,7 +16411,7 @@ GameObject:
   - component: {fileID: 944627175625892645}
   - component: {fileID: 2967402042979534664}
   - component: {fileID: 8624980592091649662}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_1.30_-2.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16501,7 +16501,7 @@ GameObject:
   - component: {fileID: 1490131326489534464}
   - component: {fileID: 8241382252147166640}
   - component: {fileID: 4156302178234930906}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+0.00_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16591,7 +16591,7 @@ GameObject:
   - component: {fileID: 5510816166886871551}
   - component: {fileID: 2413519377430360340}
   - component: {fileID: 69271728422992333}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ID_PLATE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16680,7 +16680,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3482627266966800608}
   - component: {fileID: 8173109929812326265}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_BOARDING_RAMP_RAIL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16734,7 +16734,7 @@ GameObject:
   - component: {fileID: 3043820201107875246}
   - component: {fileID: 863724088727666252}
   - component: {fileID: 4640066165289566752}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16824,7 +16824,7 @@ GameObject:
   - component: {fileID: 1945811281146909800}
   - component: {fileID: 4960494992943132652}
   - component: {fileID: 1202012427689965382}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_UNDERFRAME_CENTER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -16914,7 +16914,7 @@ GameObject:
   - component: {fileID: 4800795193425336313}
   - component: {fileID: 4430553718979776450}
   - component: {fileID: 2233384932443645242}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_1.95
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17004,7 +17004,7 @@ GameObject:
   - component: {fileID: 8917420075065274198}
   - component: {fileID: 7756543854923486363}
   - component: {fileID: 3933046587123428819}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_06
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17094,7 +17094,7 @@ GameObject:
   - component: {fileID: 2805039462063208635}
   - component: {fileID: 6347738771073267513}
   - component: {fileID: 1902977684433891529}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17184,7 +17184,7 @@ GameObject:
   - component: {fileID: 2234332928884367017}
   - component: {fileID: 3725719326308862351}
   - component: {fileID: 4750246533270578063}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+0.00_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17274,7 +17274,7 @@ GameObject:
   - component: {fileID: 2625946986527955199}
   - component: {fileID: 8790532775551275353}
   - component: {fileID: 2059205401354330474}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_L_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17364,7 +17364,7 @@ GameObject:
   - component: {fileID: 1211044811315427641}
   - component: {fileID: 623719136010451358}
   - component: {fileID: 459317918694335029}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SERVICE_GRAB_L_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17454,7 +17454,7 @@ GameObject:
   - component: {fileID: 6585278466098048419}
   - component: {fileID: 4636300642728692224}
   - component: {fileID: 1601186365604858197}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17545,7 +17545,7 @@ GameObject:
   - component: {fileID: 7620417135076799767}
   - component: {fileID: 7010488883526662763}
   - component: {fileID: 8396900883508571799}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_POWER_BOX
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17649,7 +17649,7 @@ GameObject:
   - component: {fileID: 7822577718545495191}
   - component: {fileID: 7092906752162985637}
   - component: {fileID: 7799101662495839800}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_LINE_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17739,7 +17739,7 @@ GameObject:
   - component: {fileID: 3055694279116043118}
   - component: {fileID: 4968385162206252997}
   - component: {fileID: 6245480693225083617}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17829,7 +17829,7 @@ GameObject:
   - component: {fileID: 857876840826721224}
   - component: {fileID: 3893026764929346001}
   - component: {fileID: 5022166646471443993}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -17919,7 +17919,7 @@ GameObject:
   - component: {fileID: 1891630898050887046}
   - component: {fileID: 8453640168294808110}
   - component: {fileID: 257865680010008401}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18009,7 +18009,7 @@ GameObject:
   - component: {fileID: 5672412358040072875}
   - component: {fileID: 1575497960614469459}
   - component: {fileID: 3735054070394284504}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_SIDE_L_REAR_WINDOW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18100,7 +18100,7 @@ GameObject:
   - component: {fileID: 2628376942735645856}
   - component: {fileID: 8029534231895797579}
   - component: {fileID: 1808346114883135082}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_LEAF
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18210,7 +18210,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 264810162097039782}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18244,7 +18244,7 @@ GameObject:
   - component: {fileID: 6240882772687559910}
   - component: {fileID: 3064763703824151813}
   - component: {fileID: 8671240842894560986}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_WORKLIGHT_+1.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18334,7 +18334,7 @@ GameObject:
   - component: {fileID: 956847260959499239}
   - component: {fileID: 8031550870006619013}
   - component: {fileID: 3203269065587709580}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18424,7 +18424,7 @@ GameObject:
   - component: {fileID: 3536899729144693190}
   - component: {fileID: 3817617762805007355}
   - component: {fileID: 7854950079322376557}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18514,7 +18514,7 @@ GameObject:
   - component: {fileID: 3183681907481373991}
   - component: {fileID: 451979171560714215}
   - component: {fileID: 3970432976983504592}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_THRESHOLD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18604,7 +18604,7 @@ GameObject:
   - component: {fileID: 3065077454941588266}
   - component: {fileID: 6830447191772815429}
   - component: {fileID: 8825401962863781741}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_SERVICE_SPINE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18694,7 +18694,7 @@ GameObject:
   - component: {fileID: 2431284428786775327}
   - component: {fileID: 5721644211659251403}
   - component: {fileID: 4840710708608303881}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRAME_POST_+1.35_+1.78
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18784,7 +18784,7 @@ GameObject:
   - component: {fileID: 9000774852624293725}
   - component: {fileID: 6023529947769013273}
   - component: {fileID: 8901331371836347362}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18874,7 +18874,7 @@ GameObject:
   - component: {fileID: 4852567097550415352}
   - component: {fileID: 2493978720212678208}
   - component: {fileID: 5963536585060241704}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PRESSURE_CELL_COLLAR_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -18964,7 +18964,7 @@ GameObject:
   - component: {fileID: 9086414151795511860}
   - component: {fileID: 2236195895797814238}
   - component: {fileID: 8392223891486887074}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_R_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19054,7 +19054,7 @@ GameObject:
   - component: {fileID: 2102560103643497865}
   - component: {fileID: 1036604022619479883}
   - component: {fileID: 4610853041156368402}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19144,7 +19144,7 @@ GameObject:
   - component: {fileID: 2437236368538086174}
   - component: {fileID: 1524194106408957643}
   - component: {fileID: 7941568188773560370}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HEAT_SHIELD_RIB_2.06
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19234,7 +19234,7 @@ GameObject:
   - component: {fileID: 6745781884655046139}
   - component: {fileID: 826764350402719252}
   - component: {fileID: 7618977197065080189}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_R_-0.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19324,7 +19324,7 @@ GameObject:
   - component: {fileID: 7660874119753097776}
   - component: {fileID: 1659948956914828039}
   - component: {fileID: 9164463132205979422}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HEAT_SHIELD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19414,7 +19414,7 @@ GameObject:
   - component: {fileID: 5764583608087438449}
   - component: {fileID: 7275487016472513961}
   - component: {fileID: 4634537845665623818}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_GUARD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19504,7 +19504,7 @@ GameObject:
   - component: {fileID: 6255905537097512838}
   - component: {fileID: 886379621877241529}
   - component: {fileID: 4587176792604723209}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+2.60_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19592,7 +19592,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8262212740762225718}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SIDE_LOWER_R_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19626,7 +19626,7 @@ GameObject:
   - component: {fileID: 8674116424894874578}
   - component: {fileID: 8509784664747469440}
   - component: {fileID: 2665128854521464012}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_-2.55_+1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19716,7 +19716,7 @@ GameObject:
   - component: {fileID: 9136489633528911467}
   - component: {fileID: 6996734595191881920}
   - component: {fileID: 7120508691396544018}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_BENCH_BACK
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19806,7 +19806,7 @@ GameObject:
   - component: {fileID: 8505730466900828505}
   - component: {fileID: 1410121048353970942}
   - component: {fileID: 8374945088761344600}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_01_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19896,7 +19896,7 @@ GameObject:
   - component: {fileID: 345052986454565282}
   - component: {fileID: 2705084994766536933}
   - component: {fileID: 3652849271862075914}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_-2.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19986,7 +19986,7 @@ GameObject:
   - component: {fileID: 1838309790374176246}
   - component: {fileID: 3712669029719340525}
   - component: {fileID: 6045908415729086900}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+1.30_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20076,7 +20076,7 @@ GameObject:
   - component: {fileID: 5404857622505724724}
   - component: {fileID: 3555854499886457396}
   - component: {fileID: 3907899809815447140}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_R_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20166,7 +20166,7 @@ GameObject:
   - component: {fileID: 2527495939588734208}
   - component: {fileID: 2924141949206560095}
   - component: {fileID: 1381622352201558253}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_POST_R_1.48
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20254,7 +20254,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2820477366605017837}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRONT_LOWER_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20288,7 +20288,7 @@ GameObject:
   - component: {fileID: 7353406880759205376}
   - component: {fileID: 2943168553727258668}
   - component: {fileID: 4425150645843489394}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_R_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20378,7 +20378,7 @@ GameObject:
   - component: {fileID: 8995154005265207994}
   - component: {fileID: 2883146957265678630}
   - component: {fileID: 1924917587136870838}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_GRAVITY_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20468,7 +20468,7 @@ GameObject:
   - component: {fileID: 3110589039649948118}
   - component: {fileID: 8611565722475002197}
   - component: {fileID: 8905614399374374409}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HOUSING_BAND_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20558,7 +20558,7 @@ GameObject:
   - component: {fileID: 4642615991247811991}
   - component: {fileID: 7379769068876032107}
   - component: {fileID: 9012494899939291492}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_R_+1.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20648,7 +20648,7 @@ GameObject:
   - component: {fileID: 6907185012934800451}
   - component: {fileID: 1210991571501568889}
   - component: {fileID: 578757494221117169}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20738,7 +20738,7 @@ GameObject:
   - component: {fileID: 1588706247485194110}
   - component: {fileID: 6934160362139579204}
   - component: {fileID: 2821696294359208384}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: NAV_LIGHT_BOW_STARBOARD
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20828,7 +20828,7 @@ GameObject:
   - component: {fileID: 69849007496718447}
   - component: {fileID: 3974981781510041025}
   - component: {fileID: 8254454568303930012}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_03_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20918,7 +20918,7 @@ GameObject:
   - component: {fileID: 165891344209839693}
   - component: {fileID: 5873627341318364800}
   - component: {fileID: 2162302008474088795}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: MOORING_BUMPER_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21008,7 +21008,7 @@ GameObject:
   - component: {fileID: 9065918945412609090}
   - component: {fileID: 4795556341261357732}
   - component: {fileID: 7206073137469459184}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_LONGITUDINAL_RAIL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21098,7 +21098,7 @@ GameObject:
   - component: {fileID: 632556561915232536}
   - component: {fileID: 3702675661961256680}
   - component: {fileID: 3390135715594206848}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DOOR_HINGE_+0.50
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21188,7 +21188,7 @@ GameObject:
   - component: {fileID: 2976544585637816875}
   - component: {fileID: 7184671634204561862}
   - component: {fileID: 6339755065556185538}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_-3.0_-1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21278,7 +21278,7 @@ GameObject:
   - component: {fileID: 3030104678535258645}
   - component: {fileID: 67285211985066366}
   - component: {fileID: 8471090099999955070}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_DECK_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21368,7 +21368,7 @@ GameObject:
   - component: {fileID: 3649216311897151388}
   - component: {fileID: 8358989108820374331}
   - component: {fileID: 1647506439229191952}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_05_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21458,7 +21458,7 @@ GameObject:
   - component: {fileID: 9068250514784177529}
   - component: {fileID: 5293125624996141879}
   - component: {fileID: 1091541075017164619}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21548,7 +21548,7 @@ GameObject:
   - component: {fileID: 3875078865874819518}
   - component: {fileID: 3898736027292667924}
   - component: {fileID: 2799836283834250056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21637,7 +21637,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7455738698505393266}
   - component: {fileID: 8235634002579744424}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_LIFT_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21691,7 +21691,7 @@ GameObject:
   - component: {fileID: 5487824359397865651}
   - component: {fileID: 6094388115393147145}
   - component: {fileID: 2028398070893675227}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+1.30_-0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21781,7 +21781,7 @@ GameObject:
   - component: {fileID: 6289048376152300058}
   - component: {fileID: 6717831414794499699}
   - component: {fileID: 3270071272816275715}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21871,7 +21871,7 @@ GameObject:
   - component: {fileID: 8695274001059009943}
   - component: {fileID: 536795088215492979}
   - component: {fileID: 4666488806163526714}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_L_+0.7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21961,7 +21961,7 @@ GameObject:
   - component: {fileID: 6878973841910289980}
   - component: {fileID: 3684654417284631247}
   - component: {fileID: 8786877293993397996}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_FOOT_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22051,7 +22051,7 @@ GameObject:
   - component: {fileID: 7426432861280707969}
   - component: {fileID: 35462824170450446}
   - component: {fileID: 3824905948717494335}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_MULLION_-0.42
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22141,7 +22141,7 @@ GameObject:
   - component: {fileID: 6438936646869709454}
   - component: {fileID: 6924992328713980393}
   - component: {fileID: 3820223090598199557}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HOUSING_BAND_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22231,7 +22231,7 @@ GameObject:
   - component: {fileID: 5813192054473344299}
   - component: {fileID: 4859778300735941835}
   - component: {fileID: 8234375792161381081}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22321,7 +22321,7 @@ GameObject:
   - component: {fileID: 4637572144469947169}
   - component: {fileID: 3319456905179483227}
   - component: {fileID: 5732687264502367194}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_R_-2.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22411,7 +22411,7 @@ GameObject:
   - component: {fileID: 5176382512944326444}
   - component: {fileID: 1475273799337066179}
   - component: {fileID: 3850216157985392884}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_CROSS_MEMBER_+3.2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22501,7 +22501,7 @@ GameObject:
   - component: {fileID: 5838668588909271730}
   - component: {fileID: 9210605635273970187}
   - component: {fileID: 7577449369997011731}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_R_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22591,7 +22591,7 @@ GameObject:
   - component: {fileID: 7613209099328646131}
   - component: {fileID: 989240810410016703}
   - component: {fileID: 5212384873701828711}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_R_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22681,7 +22681,7 @@ GameObject:
   - component: {fileID: 1262577805666938957}
   - component: {fileID: 2354250131689251359}
   - component: {fileID: 5073091397437042342}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22771,7 +22771,7 @@ GameObject:
   - component: {fileID: 8401652436276857986}
   - component: {fileID: 4496870426428834331}
   - component: {fileID: 7006046145410326176}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_ARMOR_RIGHT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22861,7 +22861,7 @@ GameObject:
   - component: {fileID: 8883797991089356317}
   - component: {fileID: 6016732475764173681}
   - component: {fileID: 3584070072065243585}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_PANEL_-2.55
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -22951,7 +22951,7 @@ GameObject:
   - component: {fileID: 6177053799739548932}
   - component: {fileID: 1124463670875824553}
   - component: {fileID: 6785113589561595352}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_L_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23041,7 +23041,7 @@ GameObject:
   - component: {fileID: 7307690693401601335}
   - component: {fileID: 3652784283628315371}
   - component: {fileID: 6204344951889534453}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_SERVICE_PLATE_+0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23131,7 +23131,7 @@ GameObject:
   - component: {fileID: 4422893461721552235}
   - component: {fileID: 6361176356492767073}
   - component: {fileID: 5600839798083493390}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_CONTROL_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23221,7 +23221,7 @@ GameObject:
   - component: {fileID: 1344833519472214922}
   - component: {fileID: 2888226744434820615}
   - component: {fileID: 3517490592493913293}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23311,7 +23311,7 @@ GameObject:
   - component: {fileID: 9163664300265230853}
   - component: {fileID: 3075772163195391438}
   - component: {fileID: 6755681665399999977}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_ENTRY_LANDING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23401,7 +23401,7 @@ GameObject:
   - component: {fileID: 1541338432679411326}
   - component: {fileID: 5816459770839044795}
   - component: {fileID: 3541790876459270365}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23491,7 +23491,7 @@ GameObject:
   - component: {fileID: 380899650369997285}
   - component: {fileID: 6660758106652945769}
   - component: {fileID: 9047232399030867803}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH_BOLT_2.22_0.70
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23581,7 +23581,7 @@ GameObject:
   - component: {fileID: 338399254802564734}
   - component: {fileID: 4501204677549745129}
   - component: {fileID: 6910815908081085313}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_POWER_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23671,7 +23671,7 @@ GameObject:
   - component: {fileID: 7089627456860662507}
   - component: {fileID: 3156224984911391962}
   - component: {fileID: 4149374192439964284}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_05_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23761,7 +23761,7 @@ GameObject:
   - component: {fileID: 4400813936516762508}
   - component: {fileID: 4412918349957082704}
   - component: {fileID: 7232919706598604493}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_CROSS_MEMBER_-3.4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23850,7 +23850,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2079931274127573140}
   - component: {fileID: 4080431290550700069}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: project-c_ship_light_base_ROTOR_GameReady
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23908,7 +23908,7 @@ GameObject:
   - component: {fileID: 5064694420901490564}
   - component: {fileID: 2486546315221601192}
   - component: {fileID: 132440709156837870}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_R_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -23998,7 +23998,7 @@ GameObject:
   - component: {fileID: 3553520409298320990}
   - component: {fileID: 3819326547011248607}
   - component: {fileID: 8586153484392781039}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_L_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24088,7 +24088,7 @@ GameObject:
   - component: {fileID: 7251628784053446893}
   - component: {fileID: 5755329459993967201}
   - component: {fileID: 8014640703872033739}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_03_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24176,7 +24176,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7035337477776447384}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24210,7 +24210,7 @@ GameObject:
   - component: {fileID: 6718512370457641127}
   - component: {fileID: 5145832895288628402}
   - component: {fileID: 2283251034888646866}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_-2.55_-0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24300,7 +24300,7 @@ GameObject:
   - component: {fileID: 8611844967758318386}
   - component: {fileID: 4235979179105757985}
   - component: {fileID: 3078757030408326795}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_REAR_WALL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24390,7 +24390,7 @@ GameObject:
   - component: {fileID: 1781925054983913458}
   - component: {fileID: 621093593585677206}
   - component: {fileID: 7268128440191711112}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24480,7 +24480,7 @@ GameObject:
   - component: {fileID: 7567405608198057264}
   - component: {fileID: 188624984570819977}
   - component: {fileID: 6830371049479402627}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_L_-0.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24570,7 +24570,7 @@ GameObject:
   - component: {fileID: 3474328410249217622}
   - component: {fileID: 60216022428992032}
   - component: {fileID: 5246038492434600463}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EXHAUST_FLANGE_RING_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24660,7 +24660,7 @@ GameObject:
   - component: {fileID: 3608839390665935068}
   - component: {fileID: 7179081144817745979}
   - component: {fileID: 5871904996674962144}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_MARKING_-2.9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24750,7 +24750,7 @@ GameObject:
   - component: {fileID: 7980224985439315451}
   - component: {fileID: 5406021176090208958}
   - component: {fileID: 2022250401920247042}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_RIB_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24840,7 +24840,7 @@ GameObject:
   - component: {fileID: 5260966796936569540}
   - component: {fileID: 984832157513593}
   - component: {fileID: 5051913521670183889}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_-1.30_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -24930,7 +24930,7 @@ GameObject:
   - component: {fileID: 1848630694620414582}
   - component: {fileID: 8436680169084029612}
   - component: {fileID: 3849353321158310618}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_R_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25020,7 +25020,7 @@ GameObject:
   - component: {fileID: 3565512004801460987}
   - component: {fileID: 3276821628998145374}
   - component: {fileID: 7827777901831235274}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25110,7 +25110,7 @@ GameObject:
   - component: {fileID: 5543107362048787171}
   - component: {fileID: 6270434082525866763}
   - component: {fileID: 5236489415360065229}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_POWER_BLUE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25200,7 +25200,7 @@ GameObject:
   - component: {fileID: 3003593390798147380}
   - component: {fileID: 6125282327767213121}
   - component: {fileID: 3546810304642494866}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_-3.10_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25290,7 +25290,7 @@ GameObject:
   - component: {fileID: 3305903161914765441}
   - component: {fileID: 7352288443224105198}
   - component: {fileID: 4194008148028650191}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+0.00_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25380,7 +25380,7 @@ GameObject:
   - component: {fileID: 3593463308204877011}
   - component: {fileID: 7706684698776198497}
   - component: {fileID: 2250671454851766219}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_SERVICE_PLATE_+2.60
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25468,7 +25468,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 752248274615822298}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25501,7 +25501,7 @@ GameObject:
   - component: {fileID: 7161123020144435367}
   - component: {fileID: 6340434017916061255}
   - component: {fileID: 532069311171531691}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PRESSURE_CELL_COLLAR_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25591,7 +25591,7 @@ GameObject:
   - component: {fileID: 7593281849458903637}
   - component: {fileID: 3917543030087103886}
   - component: {fileID: 5991335238770540148}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25681,7 +25681,7 @@ GameObject:
   - component: {fileID: 3432776722119995962}
   - component: {fileID: 9031915387435253575}
   - component: {fileID: 2812211615742864808}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_02_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25769,7 +25769,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2842410322365754551}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_REAR_WALL_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25803,7 +25803,7 @@ GameObject:
   - component: {fileID: 493259506310123912}
   - component: {fileID: 7784356324140457068}
   - component: {fileID: 2607486887868227038}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HOUSING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25893,7 +25893,7 @@ GameObject:
   - component: {fileID: 6888729702391564332}
   - component: {fileID: 3510503953663992618}
   - component: {fileID: 454087755123518629}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_R_-0.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25983,7 +25983,7 @@ GameObject:
   - component: {fileID: 5931324109505370766}
   - component: {fileID: 889485422190152548}
   - component: {fileID: 1033248410966146522}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ANTENNA_COLLAR
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26073,7 +26073,7 @@ GameObject:
   - component: {fileID: 9174505186771674706}
   - component: {fileID: 8537206950570042239}
   - component: {fileID: 2493267724033383551}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_00_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26163,7 +26163,7 @@ GameObject:
   - component: {fileID: 8296210173027463428}
   - component: {fileID: 4059370204499961100}
   - component: {fileID: 7511635575045291091}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_MULLION_+1.25
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26253,7 +26253,7 @@ GameObject:
   - component: {fileID: 2100884096516706471}
   - component: {fileID: 7768147221887973063}
   - component: {fileID: 586036638745353468}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_RIB_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26343,7 +26343,7 @@ GameObject:
   - component: {fileID: 2522848251478057953}
   - component: {fileID: 310300646577511467}
   - component: {fileID: 8128218505129230841}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_-0.85_-1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26433,7 +26433,7 @@ GameObject:
   - component: {fileID: 5118842946669866216}
   - component: {fileID: 5936468339852103884}
   - component: {fileID: 1222752558388877858}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26522,7 +26522,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8881321472896971989}
   - component: {fileID: 826847228534923190}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_YAW_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26576,7 +26576,7 @@ GameObject:
   - component: {fileID: 3643819945108345177}
   - component: {fileID: 7243470727118781242}
   - component: {fileID: 1686002144177330664}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_R_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26666,7 +26666,7 @@ GameObject:
   - component: {fileID: 4601598877591050688}
   - component: {fileID: 826650662817411035}
   - component: {fileID: 4097827663824264910}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_TOP_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26756,7 +26756,7 @@ GameObject:
   - component: {fileID: 5859246716997725842}
   - component: {fileID: 6877065687102185801}
   - component: {fileID: 3462857378966438813}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SERVICE_GRAB_L_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26846,7 +26846,7 @@ GameObject:
   - component: {fileID: 111312911138222360}
   - component: {fileID: 3458870554125399559}
   - component: {fileID: 3771397620629001092}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_TOP_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26936,7 +26936,7 @@ GameObject:
   - component: {fileID: 4883424814559759938}
   - component: {fileID: 2732929530036519563}
   - component: {fileID: 7091631943157170236}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_WORKLIGHT_-1.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27026,7 +27026,7 @@ GameObject:
   - component: {fileID: 2099448789126323178}
   - component: {fileID: 5083418064193401447}
   - component: {fileID: 5893868411275234063}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_ARM_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27116,7 +27116,7 @@ GameObject:
   - component: {fileID: 8487456325102288669}
   - component: {fileID: 6938254543991068941}
   - component: {fileID: 8514025961560447374}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_ANTENNA_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27206,7 +27206,7 @@ GameObject:
   - component: {fileID: 7739789218830016649}
   - component: {fileID: 4873103476906731279}
   - component: {fileID: 4610928011338590022}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27296,7 +27296,7 @@ GameObject:
   - component: {fileID: 36883834305628007}
   - component: {fileID: 2528014941443294318}
   - component: {fileID: 7155494692535404915}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: NAV_LIGHT_STERN
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27386,7 +27386,7 @@ GameObject:
   - component: {fileID: 5760073124194258842}
   - component: {fileID: 641108432389166418}
   - component: {fileID: 5174838624586325104}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_SIDE_L_FRONT_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27476,7 +27476,7 @@ GameObject:
   - component: {fileID: 5135673064194014093}
   - component: {fileID: 784916788094191932}
   - component: {fileID: 1670153511907139006}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_GUARD_SPOKE_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -27586,7 +27586,7 @@ GameObject:
   - component: {fileID: 7936249228286164674}
   - component: {fileID: 2238232798685807906}
   - component: {fileID: 6726723024317967220}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: "\u0421\u043A\u0430\u0442"
   m_TagString: Ship
   m_Icon: {fileID: 0}
@@ -28384,7 +28384,7 @@ GameObject:
   - component: {fileID: 6802521395405016966}
   - component: {fileID: 1463352295555847377}
   - component: {fileID: 4039966880698777730}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_FRONT_MULLION_+0.42
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28474,7 +28474,7 @@ GameObject:
   - component: {fileID: 5723558259477505663}
   - component: {fileID: 5379197256612560428}
   - component: {fileID: 2862861651104607254}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_EDGE_RAIL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28564,7 +28564,7 @@ GameObject:
   - component: {fileID: 8425566098966414304}
   - component: {fileID: 6539789960656701483}
   - component: {fileID: 9120795396187056039}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRONT_HEADER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28654,7 +28654,7 @@ GameObject:
   - component: {fileID: 1426077207533493427}
   - component: {fileID: 5172050407402441297}
   - component: {fileID: 2135945848523380077}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_MARKING_-1.6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28744,7 +28744,7 @@ GameObject:
   - component: {fileID: 4064130833142541874}
   - component: {fileID: 7704777519889834099}
   - component: {fileID: 2815331756698936959}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28834,7 +28834,7 @@ GameObject:
   - component: {fileID: 6275268081595580932}
   - component: {fileID: 2884528494165639465}
   - component: {fileID: 654211030490534003}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_05_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -28924,7 +28924,7 @@ GameObject:
   - component: {fileID: 8758010249818009563}
   - component: {fileID: 2161105953433751367}
   - component: {fileID: 603330392247278636}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_POWER_LAMP_1.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29014,7 +29014,7 @@ GameObject:
   - component: {fileID: 2370148120384946957}
   - component: {fileID: 4832803406564481015}
   - component: {fileID: 5646588525989369397}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_L_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29104,7 +29104,7 @@ GameObject:
   - component: {fileID: 8637268076969960206}
   - component: {fileID: 8773329817520477638}
   - component: {fileID: 8974967390611710982}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_-3.55
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29194,7 +29194,7 @@ GameObject:
   - component: {fileID: 9134264585278604408}
   - component: {fileID: 8559251700764750909}
   - component: {fileID: 5400544352980491995}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_+1.5_+1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29283,7 +29283,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3774776184425815545}
   - component: {fileID: 133143614029817288}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_THRUST
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29337,7 +29337,7 @@ GameObject:
   - component: {fileID: 2972915251599945732}
   - component: {fileID: 911570968518224609}
   - component: {fileID: 8116830384529554618}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_R_+0.7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29427,7 +29427,7 @@ GameObject:
   - component: {fileID: 8051268148723602521}
   - component: {fileID: 1705632329669536736}
   - component: {fileID: 1628201500714119861}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_BLADE_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29517,7 +29517,7 @@ GameObject:
   - component: {fileID: 8822276194737968655}
   - component: {fileID: 3133052069614902881}
   - component: {fileID: 8859742335114579017}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_+0.0_+1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29605,7 +29605,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6361868349760968142}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_RAIL_L_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29639,7 +29639,7 @@ GameObject:
   - component: {fileID: 332425204631101082}
   - component: {fileID: 1994750371901550392}
   - component: {fileID: 7503867673600920820}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_L_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29729,7 +29729,7 @@ GameObject:
   - component: {fileID: 6924750904836009988}
   - component: {fileID: 5224957065503719032}
   - component: {fileID: 1005087230671653032}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_02_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29819,7 +29819,7 @@ GameObject:
   - component: {fileID: 7640283178297769106}
   - component: {fileID: 8113928345037735771}
   - component: {fileID: 8487668166326371133}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SERVICE_DOOR_BOLT_1.82
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29909,7 +29909,7 @@ GameObject:
   - component: {fileID: 8605537689869138287}
   - component: {fileID: 6649815144762473070}
   - component: {fileID: 5364192092394127785}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_2.10_-3.05
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29999,7 +29999,7 @@ GameObject:
   - component: {fileID: 8049508488733367064}
   - component: {fileID: 1513047448294997259}
   - component: {fileID: 59465080830538100}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_BOLT_+0.48
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30089,7 +30089,7 @@ GameObject:
   - component: {fileID: 7945787756257473842}
   - component: {fileID: 8037000862392409538}
   - component: {fileID: 1203920297646665312}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30179,7 +30179,7 @@ GameObject:
   - component: {fileID: 6074610471827666288}
   - component: {fileID: 6181402490814403688}
   - component: {fileID: 2348223401526521257}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_POST_L_-0.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30269,7 +30269,7 @@ GameObject:
   - component: {fileID: 7074334142258694471}
   - component: {fileID: 7124233564261290199}
   - component: {fileID: 4952079596980129414}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30359,7 +30359,7 @@ GameObject:
   - component: {fileID: 1656887283747546062}
   - component: {fileID: 6407333887165376402}
   - component: {fileID: 7519353100621687064}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_ARMOR_LEFT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30449,7 +30449,7 @@ GameObject:
   - component: {fileID: 3717599590113518600}
   - component: {fileID: 8751237027036818630}
   - component: {fileID: 5357018317637936224}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_00_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30537,7 +30537,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 574096232925232021}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30571,7 +30571,7 @@ GameObject:
   - component: {fileID: 9004767339386740486}
   - component: {fileID: 476403205414676803}
   - component: {fileID: 3659532980658318123}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_BASE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30661,7 +30661,7 @@ GameObject:
   - component: {fileID: 8747443540121462998}
   - component: {fileID: 8141827170062537268}
   - component: {fileID: 6254068586147284777}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HOUSING_BAND_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30751,7 +30751,7 @@ GameObject:
   - component: {fileID: 4371479047873282964}
   - component: {fileID: 2126081962498979875}
   - component: {fileID: 2501607434606250260}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_03_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30841,7 +30841,7 @@ GameObject:
   - component: {fileID: 4120175870182401178}
   - component: {fileID: 6352955175314063052}
   - component: {fileID: 4978878609355212026}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_CROSS_MEMBER_+1.0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30931,7 +30931,7 @@ GameObject:
   - component: {fileID: 8063171977284422246}
   - component: {fileID: 4789800200609415890}
   - component: {fileID: 8138634009085323200}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_-2.55_+0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31021,7 +31021,7 @@ GameObject:
   - component: {fileID: 74631760566221014}
   - component: {fileID: 5226839757894624791}
   - component: {fileID: 6042178014187369985}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_HATCH_PIN_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31111,7 +31111,7 @@ GameObject:
   - component: {fileID: 7838408654971511789}
   - component: {fileID: 2024909305436193779}
   - component: {fileID: 4325390735542837331}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_SIDE_RAIL_-1.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31200,7 +31200,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1895888867121037552}
   - component: {fileID: 8866320134134679856}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CABIN_FRONT_LOWER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31254,7 +31254,7 @@ GameObject:
   - component: {fileID: 7620940896726471691}
   - component: {fileID: 1400420742146275051}
   - component: {fileID: 3904535899040524532}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_-1.5_+1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31344,7 +31344,7 @@ GameObject:
   - component: {fileID: 1328027841932773349}
   - component: {fileID: 5526971553947941488}
   - component: {fileID: 4512501219259573162}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CLAMP_09
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31434,7 +31434,7 @@ GameObject:
   - component: {fileID: 5434252370812144585}
   - component: {fileID: 822104684322396329}
   - component: {fileID: 6086308187321133832}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_PANEL_+1.30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31524,7 +31524,7 @@ GameObject:
   - component: {fileID: 7863283594438359984}
   - component: {fileID: 8256728838634670430}
   - component: {fileID: 7777753346356637056}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_L_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31614,7 +31614,7 @@ GameObject:
   - component: {fileID: 4613849020347814625}
   - component: {fileID: 2585506646734674157}
   - component: {fileID: 5083217036953005660}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31702,7 +31702,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3203580749769696274}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31736,7 +31736,7 @@ GameObject:
   - component: {fileID: 1793063211691488242}
   - component: {fileID: 3987664211988929494}
   - component: {fileID: 3360674446941887263}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_BOLT_L_1.53
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31826,7 +31826,7 @@ GameObject:
   - component: {fileID: 1427957986859247504}
   - component: {fileID: 8211905458214642962}
   - component: {fileID: 8012910323692054765}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_R_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31916,7 +31916,7 @@ GameObject:
   - component: {fileID: 272761027022151578}
   - component: {fileID: 4936386498023828886}
   - component: {fileID: 7199433461648474238}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_TREAD_04_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32006,7 +32006,7 @@ GameObject:
   - component: {fileID: 6813475834586417941}
   - component: {fileID: 9046495177189401910}
   - component: {fileID: 5056314757653736264}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_DRIVE_COUPLING
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32096,7 +32096,7 @@ GameObject:
   - component: {fileID: 6662733958873772159}
   - component: {fileID: 1712809671997973269}
   - component: {fileID: 693547099043035565}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_POWER_LAMP_1.65
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32186,7 +32186,7 @@ GameObject:
   - component: {fileID: 8331902108794553454}
   - component: {fileID: 3616273799346103938}
   - component: {fileID: 2387090932461134512}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ACCESS_DOOR
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32276,7 +32276,7 @@ GameObject:
   - component: {fileID: 2015180383952398978}
   - component: {fileID: 9057291822048441413}
   - component: {fileID: 1240207269290308654}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_R_+0.7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32366,7 +32366,7 @@ GameObject:
   - component: {fileID: 7926112985467972418}
   - component: {fileID: 8500896895939666117}
   - component: {fileID: 9147155276040628773}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_R_-1.35
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32456,7 +32456,7 @@ GameObject:
   - component: {fileID: 183285319824221912}
   - component: {fileID: 314414116074212544}
   - component: {fileID: 6908546294513792770}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_BOLT_L_-2.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32546,7 +32546,7 @@ GameObject:
   - component: {fileID: 198501173899617772}
   - component: {fileID: 8997634717757045600}
   - component: {fileID: 4167243523845812404}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_HEADER_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32636,7 +32636,7 @@ GameObject:
   - component: {fileID: 7662469519836603429}
   - component: {fileID: 7337325796544425446}
   - component: {fileID: 3937521003095168960}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_FEED_RAIL_-1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32726,7 +32726,7 @@ GameObject:
   - component: {fileID: 8673196573542570850}
   - component: {fileID: 9016475046636884122}
   - component: {fileID: 804893169933925598}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_R_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32816,7 +32816,7 @@ GameObject:
   - component: {fileID: 6217794929593114350}
   - component: {fileID: 6649318763726606035}
   - component: {fileID: 1789011810952781081}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_SIDE_L_FRONT_WINDOW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32906,7 +32906,7 @@ GameObject:
   - component: {fileID: 6000745156906138361}
   - component: {fileID: 5074416482944569803}
   - component: {fileID: 529047643741473}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_-1.5_-1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -32996,7 +32996,7 @@ GameObject:
   - component: {fileID: 1068247804110191161}
   - component: {fileID: 5561482030134942251}
   - component: {fileID: 3008517613286609959}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH_BOLT_2.22_1.20
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33086,7 +33086,7 @@ GameObject:
   - component: {fileID: 9024932788209868109}
   - component: {fileID: 3660578502352835822}
   - component: {fileID: 6670468994347013855}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PRESSURE_CELL_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33176,7 +33176,7 @@ GameObject:
   - component: {fileID: 21339084725606929}
   - component: {fileID: 1890123231741051957}
   - component: {fileID: 9171627123920355820}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DECK_POWER_LAMP_1.55
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33266,7 +33266,7 @@ GameObject:
   - component: {fileID: 4437591077793460045}
   - component: {fileID: 2165640514600101917}
   - component: {fileID: 8719357689098945013}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_L_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33357,7 +33357,7 @@ GameObject:
   - component: {fileID: 8065992894846707495}
   - component: {fileID: 738042434978100853}
   - component: {fileID: 4672568418542537627}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_Engine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33490,7 +33490,7 @@ GameObject:
   - component: {fileID: 5793157567898818119}
   - component: {fileID: 2818810180171920559}
   - component: {fileID: 7856659259895647664}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_R_-0.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33580,7 +33580,7 @@ GameObject:
   - component: {fileID: 4068207787546860160}
   - component: {fileID: 4550416497778317700}
   - component: {fileID: 227432778031086423}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SIDE_WINDOW_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33670,7 +33670,7 @@ GameObject:
   - component: {fileID: 8760806944762063990}
   - component: {fileID: 3770137144546547533}
   - component: {fileID: 6584266570887460425}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_L_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33760,7 +33760,7 @@ GameObject:
   - component: {fileID: 4929711934587353354}
   - component: {fileID: 297771607664813356}
   - component: {fileID: 1853956260530758705}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_BOLT_-0.48
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33850,7 +33850,7 @@ GameObject:
   - component: {fileID: 6287178684074564595}
   - component: {fileID: 8242307272764088123}
   - component: {fileID: 5906121045242424194}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_HUB
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33939,7 +33939,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8317501261510768927}
   - component: {fileID: 6484589543098379939}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CABIN_ROOF_PANEL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -33993,7 +33993,7 @@ GameObject:
   - component: {fileID: 4281815054478384223}
   - component: {fileID: 2624354052999321656}
   - component: {fileID: 1033213653574101926}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_BASE_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34086,7 +34086,7 @@ GameObject:
   - component: {fileID: 8962992866645866540}
   - component: {fileID: 1575598292283637573}
   - component: {fileID: 7159063184088565334}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Exchanger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34227,7 +34227,7 @@ GameObject:
   - component: {fileID: 5993754322268348784}
   - component: {fileID: 7988136900162114469}
   - component: {fileID: 3200289075408178921}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_BOLT_1_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34317,7 +34317,7 @@ GameObject:
   - component: {fileID: 5361330389910835771}
   - component: {fileID: 2995619109295067428}
   - component: {fileID: 3160467149056444138}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: STERN_WARNING_PLATE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34407,7 +34407,7 @@ GameObject:
   - component: {fileID: 7514490575902549345}
   - component: {fileID: 7353271517154624138}
   - component: {fileID: 7076021934145974143}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34497,7 +34497,7 @@ GameObject:
   - component: {fileID: 8682030077338765760}
   - component: {fileID: 605198825464013417}
   - component: {fileID: 865925220385811695}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_EDGE_RAIL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34587,7 +34587,7 @@ GameObject:
   - component: {fileID: 9113694556954732470}
   - component: {fileID: 4456092859510535211}
   - component: {fileID: 420537886611244257}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_POST_2.10_-2.45
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34677,7 +34677,7 @@ GameObject:
   - component: {fileID: 8639852013862948137}
   - component: {fileID: 6841802175321362819}
   - component: {fileID: 8934313391177630498}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34767,7 +34767,7 @@ GameObject:
   - component: {fileID: 8046788845428314652}
   - component: {fileID: 4452920052948456669}
   - component: {fileID: 2436865585406791170}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34857,7 +34857,7 @@ GameObject:
   - component: {fileID: 4948995770214339531}
   - component: {fileID: 6273442223537132974}
   - component: {fileID: 7110453144104888291}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRAME_POST_+3.95_+1.78
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -34947,7 +34947,7 @@ GameObject:
   - component: {fileID: 5706799523041358700}
   - component: {fileID: 1360134823983891682}
   - component: {fileID: 6747788780613835310}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_DETAIL_WINDOW_POST_L_1.48
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35037,7 +35037,7 @@ GameObject:
   - component: {fileID: 4118097801538818638}
   - component: {fileID: 1706680418442837067}
   - component: {fileID: 6641496370710407083}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH_HANDLE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35127,7 +35127,7 @@ GameObject:
   - component: {fileID: 8865993482263382372}
   - component: {fileID: 1582660942582045950}
   - component: {fileID: 6624766697132090310}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+0.00_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35217,7 +35217,7 @@ GameObject:
   - component: {fileID: 4178786347951506452}
   - component: {fileID: 2901312340150339206}
   - component: {fileID: 5794369097123500931}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_L_00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35307,7 +35307,7 @@ GameObject:
   - component: {fileID: 3873689053739845592}
   - component: {fileID: 4398240494363983080}
   - component: {fileID: 1907247957080335928}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_HEADER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35397,7 +35397,7 @@ GameObject:
   - component: {fileID: 1148420979704832113}
   - component: {fileID: 9059768292762762938}
   - component: {fileID: 8795842904054944159}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_BENCH_SEAT
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35487,7 +35487,7 @@ GameObject:
   - component: {fileID: 2384259750813703062}
   - component: {fileID: 3188960870520750022}
   - component: {fileID: 521749525951497399}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35576,7 +35576,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8233549191123021065}
   - component: {fileID: 2662702539236593711}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CABIN_SIDE_LOWER_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35630,7 +35630,7 @@ GameObject:
   - component: {fileID: 1359993673153489007}
   - component: {fileID: 6781205328171118744}
   - component: {fileID: 2434272278077822267}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_POST_R_-2.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35720,7 +35720,7 @@ GameObject:
   - component: {fileID: 6952866132299577239}
   - component: {fileID: 6156617904798673180}
   - component: {fileID: 1005245087026357490}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_TOP_RIDGE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35810,7 +35810,7 @@ GameObject:
   - component: {fileID: 6171940105474993453}
   - component: {fileID: 7601726928030295419}
   - component: {fileID: 7212935959848705313}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35900,7 +35900,7 @@ GameObject:
   - component: {fileID: 3273562922187547935}
   - component: {fileID: 6842077598646901201}
   - component: {fileID: 7274344516051165271}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35990,7 +35990,7 @@ GameObject:
   - component: {fileID: 4907217746344556999}
   - component: {fileID: 8190099694353501151}
   - component: {fileID: 7489481139786249297}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36080,7 +36080,7 @@ GameObject:
   - component: {fileID: 8886582193526636688}
   - component: {fileID: 2835369296326679242}
   - component: {fileID: 2517866157642229280}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SERVICE_DOOR_BOLT_2.90
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36170,7 +36170,7 @@ GameObject:
   - component: {fileID: 7319492532300043952}
   - component: {fileID: 3811847897420030422}
   - component: {fileID: 3649852959337761503}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_-2.60_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36260,7 +36260,7 @@ GameObject:
   - component: {fileID: 8072197065135348802}
   - component: {fileID: 3399980092184536431}
   - component: {fileID: 570563370718098735}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_BODY
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36350,7 +36350,7 @@ GameObject:
   - component: {fileID: 4691838913742325028}
   - component: {fileID: 6822148487850367549}
   - component: {fileID: 2370249809139625721}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_+1.30_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36440,7 +36440,7 @@ GameObject:
   - component: {fileID: 4118925309417190477}
   - component: {fileID: 911523252614474633}
   - component: {fileID: 8009467255567406781}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36530,7 +36530,7 @@ GameObject:
   - component: {fileID: 2111032785382800203}
   - component: {fileID: 8812503668921900430}
   - component: {fileID: 3263429281272797925}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_CONTROL_LEVER_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36620,7 +36620,7 @@ GameObject:
   - component: {fileID: 2466539863984035099}
   - component: {fileID: 77066897382413989}
   - component: {fileID: 2874292102809723802}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_L_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36710,7 +36710,7 @@ GameObject:
   - component: {fileID: 4018243794483996541}
   - component: {fileID: 680047572264817244}
   - component: {fileID: 6702684353787177530}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_PANEL_-1.30
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36800,7 +36800,7 @@ GameObject:
   - component: {fileID: 5933381190686623145}
   - component: {fileID: 138806518169843587}
   - component: {fileID: 1651338719159014825}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_HEAT_SHIELD_RIB_1.82
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36890,7 +36890,7 @@ GameObject:
   - component: {fileID: 119771185985321999}
   - component: {fileID: 5299482683451259539}
   - component: {fileID: 8470177215661608182}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_CAP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36980,7 +36980,7 @@ GameObject:
   - component: {fileID: 2583527777561548455}
   - component: {fileID: 6323084983938785908}
   - component: {fileID: 5128677207612375763}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37070,7 +37070,7 @@ GameObject:
   - component: {fileID: 3570697881990151540}
   - component: {fileID: 4153412371748073727}
   - component: {fileID: 236063032065626002}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_POWER_RED
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37160,7 +37160,7 @@ GameObject:
   - component: {fileID: 5389894415202981028}
   - component: {fileID: 1427611311826915938}
   - component: {fileID: 3649752275874289823}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_BAND_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37250,7 +37250,7 @@ GameObject:
   - component: {fileID: 3080002256859141396}
   - component: {fileID: 3661439840459711776}
   - component: {fileID: 1809227952169769022}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRONT_LOWER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37340,7 +37340,7 @@ GameObject:
   - component: {fileID: 881302524113165850}
   - component: {fileID: 7653813085076875466}
   - component: {fileID: 6183028732303263794}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_ENGINE_TO_CABIN_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37429,7 +37429,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3757765456250512638}
   - component: {fileID: 6093986488934864131}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BC_0000_CABIN_REAR_WALL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37483,7 +37483,7 @@ GameObject:
   - component: {fileID: 4205394871556221244}
   - component: {fileID: 5184307723685407257}
   - component: {fileID: 7680241079493981366}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_R_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37573,7 +37573,7 @@ GameObject:
   - component: {fileID: 2004426218447606368}
   - component: {fileID: 2942468542602601397}
   - component: {fileID: 2804910473161409049}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_L_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37663,7 +37663,7 @@ GameObject:
   - component: {fileID: 5336118539832126519}
   - component: {fileID: 5665879603440886197}
   - component: {fileID: 5192595652370948953}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_DECK_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37753,7 +37753,7 @@ GameObject:
   - component: {fileID: 2821506219217801298}
   - component: {fileID: 208384180952457965}
   - component: {fileID: 2104301427389342667}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_FRAME_POST_+1.35_-1.78
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37843,7 +37843,7 @@ GameObject:
   - component: {fileID: 3717020247623109917}
   - component: {fileID: 1873387548092335945}
   - component: {fileID: 4446413368666906024}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_CENTER
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -37933,7 +37933,7 @@ GameObject:
   - component: {fileID: 6311227717538144223}
   - component: {fileID: 5492410750146019389}
   - component: {fileID: 5940623863177864027}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_SERVICE_GRAB_L_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38023,7 +38023,7 @@ GameObject:
   - component: {fileID: 5599510076569558756}
   - component: {fileID: 3686979931627653383}
   - component: {fileID: 8673799708515788336}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_R_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38113,7 +38113,7 @@ GameObject:
   - component: {fileID: 287245983787465038}
   - component: {fileID: 3463089584619437259}
   - component: {fileID: 7135493959218896276}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERBODY_BOLT_-1.30_-0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38203,7 +38203,7 @@ GameObject:
   - component: {fileID: 6562567968650810502}
   - component: {fileID: 2194760244934777896}
   - component: {fileID: 3622138366747665549}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_FEED_RAIL_+1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38293,7 +38293,7 @@ GameObject:
   - component: {fileID: 2180571428513698114}
   - component: {fileID: 1470359194144029908}
   - component: {fileID: 1942537028986926079}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_PANEL_+2.55
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38383,7 +38383,7 @@ GameObject:
   - component: {fileID: 2275186491803511113}
   - component: {fileID: 3453947402986256712}
   - component: {fileID: 8990499138048174309}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_FIN_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38473,7 +38473,7 @@ GameObject:
   - component: {fileID: 5714665813620416872}
   - component: {fileID: 5358689841769396483}
   - component: {fileID: 4309891980177214299}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+0.00_+0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38563,7 +38563,7 @@ GameObject:
   - component: {fileID: 1822365813658808027}
   - component: {fileID: 8519925911297183581}
   - component: {fileID: 306927091655167733}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_BOLT_L_1.43
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38651,7 +38651,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3510783514964437698}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38684,7 +38684,7 @@ GameObject:
   - component: {fileID: 2054602789632153250}
   - component: {fileID: 2028173006889754352}
   - component: {fileID: 2730722192550740805}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38774,7 +38774,7 @@ GameObject:
   - component: {fileID: 4017659374520340903}
   - component: {fileID: 397832738234732773}
   - component: {fileID: 4162796759662184366}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_HOUSING_PANEL_+0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38864,7 +38864,7 @@ GameObject:
   - component: {fileID: 6033504349695289001}
   - component: {fileID: 6934827993107897113}
   - component: {fileID: 5337348196880650221}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_HATCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -38954,7 +38954,7 @@ GameObject:
   - component: {fileID: 6486615982625166602}
   - component: {fileID: 5228890492088607309}
   - component: {fileID: 3178042421366127346}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EXHAUST_FLANGE_RING_+0.72
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39044,7 +39044,7 @@ GameObject:
   - component: {fileID: 8632361034891697489}
   - component: {fileID: 1668715463457380102}
   - component: {fileID: 8915136299482196233}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_PANEL_BOLT_+0.00_-0.75
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39134,7 +39134,7 @@ GameObject:
   - component: {fileID: 1363893638588999162}
   - component: {fileID: 1973888188660150955}
   - component: {fileID: 706624794334082999}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_INSPECTION_BOLT_R_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39224,7 +39224,7 @@ GameObject:
   - component: {fileID: 4531818846590262715}
   - component: {fileID: 4268931646260266578}
   - component: {fileID: 8445700388136009689}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ROOF_BOLT_L_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39312,7 +39312,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5054838081247408055}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_TOP_L_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39346,7 +39346,7 @@ GameObject:
   - component: {fileID: 3936633309003108833}
   - component: {fileID: 2928086514931579553}
   - component: {fileID: 5321143021535377761}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_+2.55_+1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39436,7 +39436,7 @@ GameObject:
   - component: {fileID: 8013423792896179709}
   - component: {fileID: 441997976049807610}
   - component: {fileID: 405675825150167007}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_R_04
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39526,7 +39526,7 @@ GameObject:
   - component: {fileID: 5810891747460052168}
   - component: {fileID: 6948932929700246227}
   - component: {fileID: 5323708498650406380}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_FOOT_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39616,7 +39616,7 @@ GameObject:
   - component: {fileID: 9076643938071995638}
   - component: {fileID: 5727980938609638019}
   - component: {fileID: 1011990463564568212}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_01_L_FIN_3.14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39706,7 +39706,7 @@ GameObject:
   - component: {fileID: 5547075604404464635}
   - component: {fileID: 9152100609379028979}
   - component: {fileID: 4547558836600640513}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SHAFT_COLLAR_0.27
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39796,7 +39796,7 @@ GameObject:
   - component: {fileID: 6960905888314048425}
   - component: {fileID: 7772638528610069602}
   - component: {fileID: 3576726053735791503}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_RING_02_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39885,7 +39885,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5168601367027587371}
   - component: {fileID: 1433469969083639590}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_PITCH_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -39939,7 +39939,7 @@ GameObject:
   - component: {fileID: 567378287439119289}
   - component: {fileID: 6640905081593514639}
   - component: {fileID: 7894308808434644938}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_RESTRAINT_COLLAR_R_-2.3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40029,7 +40029,7 @@ GameObject:
   - component: {fileID: 1111733916003375754}
   - component: {fileID: 8406115861273532462}
   - component: {fileID: 8760400945546596684}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_R_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40119,7 +40119,7 @@ GameObject:
   - component: {fileID: 3855004378993158290}
   - component: {fileID: 7720443115550755415}
   - component: {fileID: 3162709960341384421}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_-3.10_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40209,7 +40209,7 @@ GameObject:
   - component: {fileID: 1657066189199784823}
   - component: {fileID: 7323245285859103997}
   - component: {fileID: 7248984569062049128}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_L_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40299,7 +40299,7 @@ GameObject:
   - component: {fileID: 3705631124469762478}
   - component: {fileID: 4246917262935891000}
   - component: {fileID: 300694357959972222}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_ENTRY_DOOR_TRANSOM
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40389,7 +40389,7 @@ GameObject:
   - component: {fileID: 3173547818471307376}
   - component: {fileID: 5070322639355568538}
   - component: {fileID: 6826476573355792089}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_HATCH_HANDLE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40479,7 +40479,7 @@ GameObject:
   - component: {fileID: 5413882949081037292}
   - component: {fileID: 4985017291114393789}
   - component: {fileID: 4658532662661194919}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_L_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40569,7 +40569,7 @@ GameObject:
   - component: {fileID: 7462265510964658910}
   - component: {fileID: 548532893826165420}
   - component: {fileID: 2406398848308997504}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_TIEDOWN_+1.5_-1.5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40659,7 +40659,7 @@ GameObject:
   - component: {fileID: 5013841570984210024}
   - component: {fileID: 8192218760484736083}
   - component: {fileID: 1512588158384790771}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_COOLING_SLAT_R_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40748,7 +40748,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7588276365594342498}
   - component: {fileID: 7960637450053093364}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_YAW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40804,7 +40804,7 @@ GameObject:
   - component: {fileID: 764696515477481605}
   - component: {fileID: 805296376991458831}
   - component: {fileID: 2807026363058900033}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BARGE_MAIN_DECK
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -40937,7 +40937,7 @@ GameObject:
   - component: {fileID: 5473416269925070755}
   - component: {fileID: 315174964269592501}
   - component: {fileID: 3111750343648941466}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_R_FIN_4.71
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41027,7 +41027,7 @@ GameObject:
   - component: {fileID: 361341558306448523}
   - component: {fileID: 3402825530501858410}
   - component: {fileID: 1935140952542690013}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_JUNCTION_BOLT_R_1.53
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41117,7 +41117,7 @@ GameObject:
   - component: {fileID: 4273658644603985811}
   - component: {fileID: 4434731344710083652}
   - component: {fileID: 2927336332492715813}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: BOARDING_RAMP_RAIL_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41207,7 +41207,7 @@ GameObject:
   - component: {fileID: 2677460845902849189}
   - component: {fileID: 8626825136249960569}
   - component: {fileID: 5681914211850934509}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_03_L_CORE
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41297,7 +41297,7 @@ GameObject:
   - component: {fileID: 5564955803566654739}
   - component: {fileID: 4143596773377914086}
   - component: {fileID: 5839374566075898197}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UPG_CABLE_ENGINE_TO_CABIN_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41387,7 +41387,7 @@ GameObject:
   - component: {fileID: 4117362519662202868}
   - component: {fileID: 3294392741251743917}
   - component: {fileID: 4868448037057663643}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_GUARD_SPOKE_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41477,7 +41477,7 @@ GameObject:
   - component: {fileID: 273909964379942902}
   - component: {fileID: 1648272859391064235}
   - component: {fileID: 3400367012050725895}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: HULL_ARMOR_EDGE_L_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41567,7 +41567,7 @@ GameObject:
   - component: {fileID: 4652695142128966825}
   - component: {fileID: 3501065151233176658}
   - component: {fileID: 8039115065159682240}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_TOP_BOLT_2_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41657,7 +41657,7 @@ GameObject:
   - component: {fileID: 5429421934052747887}
   - component: {fileID: 315486745801499928}
   - component: {fileID: 1477034783832671613}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_EXHAUST_BAND_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41747,7 +41747,7 @@ GameObject:
   - component: {fileID: 2839724757648254243}
   - component: {fileID: 5345738379010299676}
   - component: {fileID: 8487661473125904388}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_PROP_GUARD_SPOKE_1.57
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41835,7 +41835,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3663274620208979574}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Root
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41869,7 +41869,7 @@ GameObject:
   - component: {fileID: 79639254951930853}
   - component: {fileID: 1365787829329624738}
   - component: {fileID: 3677519297121153239}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_STRUT_-0.85_+1.28
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -41959,7 +41959,7 @@ GameObject:
   - component: {fileID: 7965475872131967647}
   - component: {fileID: 438379188208588342}
   - component: {fileID: 4059399341892828598}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_SERVICE_LINE_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42049,7 +42049,7 @@ GameObject:
   - component: {fileID: 5478726618913947653}
   - component: {fileID: 5756249739828551858}
   - component: {fileID: 8802918834707521698}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_00_L_FIN_0.00
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42139,7 +42139,7 @@ GameObject:
   - component: {fileID: 1409802131258235409}
   - component: {fileID: 5010371825302331758}
   - component: {fileID: 1206430407664674500}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_MOUNT_ARM_L
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42229,7 +42229,7 @@ GameObject:
   - component: {fileID: 933543204733745197}
   - component: {fileID: 603976726637231937}
   - component: {fileID: 3128026977406328230}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: UNDERFRAME_GUSSET_+1.55_R
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42319,7 +42319,7 @@ GameObject:
   - component: {fileID: 2144771569274079014}
   - component: {fileID: 2385850064310200695}
   - component: {fileID: 2404499457415824894}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ENGINE_ARMOR_TOP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42407,7 +42407,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7717816613491143512}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CARGO_GUARD_TOP_R_Colliders
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42441,7 +42441,7 @@ GameObject:
   - component: {fileID: 6246085555592597690}
   - component: {fileID: 1990922574041487719}
   - component: {fileID: 4894598826285210932}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GRAVITY_EMITTER_02_R_RING_UP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42531,7 +42531,7 @@ GameObject:
   - component: {fileID: 4423824558126490597}
   - component: {fileID: 5609208053972122124}
   - component: {fileID: 116537890216510730}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CABIN_CONSOLE
   m_TagString: Untagged
   m_Icon: {fileID: 0}

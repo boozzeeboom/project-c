@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1375051177129163192}
   - component: {fileID: 7198909814696209394}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_YAW_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46,6 +46,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &431019195311566820
 GameObject:
   m_ObjectHideFlags: 0
@@ -56,7 +63,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5991262669109923869}
   - component: {fileID: 5995027861198638878}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_YAW
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -92,6 +99,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &646970223378990373
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,7 +115,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2942371896510800923}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSpawn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -149,7 +163,7 @@ GameObject:
   - component: {fileID: 491568779037756438}
   - component: {fileID: 2948032741197883737}
   - component: {fileID: 8376493680688073963}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DONT-DELETE-NPC REFERENCE SHIP
   m_TagString: Ship
   m_Icon: {fileID: 0}
@@ -438,6 +452,25 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _manager: {fileID: 0}
   _logWarnings: 1
+  _autoScanHull: 1
+  _referenceHullSizeMeters: 14
+  _hullScaleExponent: 0.62
+  _minAutoScale: 0.35
+  _maxAutoScale: 5.5
+  _useDebugCapsuleFallback: 0
+  _debugCapsulePrefab: {fileID: 0}
+  _drawHullGizmos: 1
+  _cachedHullProfile:
+    isValid: 0
+    rendererCount: 0
+    sampledPointCount: 0
+    primaryHullName: 
+    boundsMeters:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 0, y: 0, z: 0}
+    rootAbsScale: {x: 0, y: 0, z: 0}
+    recommendedVisualScale: 0
+    slices: []
 --- !u!114 &5396168431768438222
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -716,7 +749,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6704602491780002566}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_02
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -748,7 +781,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1089773546546052025}
   - component: {fileID: 1557914454075421947}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: DeckNavSurface
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -812,7 +845,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5749818005496837539}
   - component: {fileID: 2734624652266208803}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_PITCH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -848,6 +881,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &3658679175679351139
 GameObject:
   m_ObjectHideFlags: 0
@@ -858,7 +898,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1208362203129001505}
   - component: {fileID: 480952117265860944}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_LIFT_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -894,6 +934,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 0
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &3910638977391770875
 GameObject:
   m_ObjectHideFlags: 0
@@ -908,7 +955,7 @@ GameObject:
   - component: {fileID: 3009573875009672722}
   - component: {fileID: 1457485892879344642}
   - component: {fileID: 450462687839917169}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: PilotSeat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1049,7 +1096,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3265598873686621514}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CrewAnchors
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1085,7 +1132,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8580543036564430153}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_03
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1121,7 +1168,7 @@ GameObject:
   - component: {fileID: 3030925573207274655}
   - component: {fileID: 8208545288389752656}
   - component: {fileID: 6881901789022069780}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Exchanger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1264,7 +1311,7 @@ GameObject:
   - component: {fileID: 454861670032084212}
   - component: {fileID: 389474803019224678}
   - component: {fileID: 1250038602712515855}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_Engine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1302,6 +1349,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 3
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!114 &454861670032084212
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1422,7 +1476,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5977410693647495194}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: EngineVisuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1461,7 +1515,7 @@ GameObject:
   - component: {fileID: 8763383952953994864}
   - component: {fileID: 4917602222011382115}
   - component: {fileID: 178129042712327354}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Door
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1734,7 +1788,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9068274330304751172}
   - component: {fileID: 2700349712835358824}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1770,6 +1824,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &5574051816270467911
 GameObject:
   m_ObjectHideFlags: 0
@@ -1908,7 +1969,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5502287779273967289}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CaptainSeatStand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1942,7 +2003,7 @@ GameObject:
   - component: {fileID: 8827742497562427559}
   - component: {fileID: 7527560190721047302}
   - component: {fileID: 3472261436332907771}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cylinder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2054,7 +2115,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5960029606457843887}
   - component: {fileID: 792150917089023688}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_THRUST
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2090,6 +2151,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &6873150634010181151
 GameObject:
   m_ObjectHideFlags: 0
@@ -2100,7 +2168,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5541885465245906315}
   - component: {fileID: 2341551606757282641}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_PITCH_ENH
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2136,6 +2204,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 0
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &7185085145218502800
 GameObject:
   m_ObjectHideFlags: 0
@@ -2145,7 +2220,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4410087904003535428}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Patrol_01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2177,7 +2252,7 @@ GameObject:
   m_Component:
   - component: {fileID: 173588218449520792}
   - component: {fileID: 3328439109030473189}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_MODULE_MEZIY_ROLL
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2213,6 +2288,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 2
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1
 --- !u!1 &7721825883504418183
 GameObject:
   m_ObjectHideFlags: 0
@@ -2222,7 +2304,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2010854129999775249}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: RotationAnchor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2256,7 +2338,7 @@ GameObject:
   - component: {fileID: 8477998132032401253}
   - component: {fileID: 4951850500190429629}
   - component: {fileID: 8569959372206344539}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: ShipCargoVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2347,7 +2429,7 @@ GameObject:
   - component: {fileID: 8934386616550806705}
   - component: {fileID: 7937106580788770599}
   - component: {fileID: 7327954620383193533}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Cube
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2457,7 +2539,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2740517681438256263}
   - component: {fileID: 1696954804740850892}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Slot_cargo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2493,3 +2575,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Ship.ModuleSlot
   slotType: 1
   installedModule: {fileID: 0}
+  placementMode: 0
+  mountZoneOverride: 0
+  slotPositionOffset: {x: 0, y: 0, z: 0}
+  slotRotationOffset: {x: 0, y: 0, z: 0}
+  slotScaleMultiplier: 1
+  _bakedHullPositionMeters: {x: 0, y: 0, z: 0}
+  _bakedHullAutoScale: 1

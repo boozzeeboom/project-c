@@ -33,6 +33,7 @@
 
 using UnityEngine;
 using UnityEngine.AI;
+using Unity.Profiling;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using ProjectC.Combat;
@@ -255,6 +256,10 @@ namespace ProjectC.AI
         private const float OffMeshReturnHorizontalTolerance = 0.5f;
         private bool _agentParkedOffMesh;
         private float _nextOffMeshParkCheckTime;
+        // T-PERF52: инструментация Update — разделить вес между паркингом агента и телом Tick
+        // (в захвате 17:09 AI.NpcBrain.Update self 1,09 мс без дочерних маркеров).
+        private static readonly ProfilerMarker s_PerfParkCheck = new("AI.NpcBrain.ParkCheck");
+        private static readonly ProfilerMarker s_PerfTickBody = new("AI.NpcBrain.TickBody");
         // T-NPC-SKILL-03: per-skill selection
         private int _activeSkillIndex = -1; // RoundRobin cursor
         // Moving-platform carry (server-side)
@@ -882,12 +887,12 @@ namespace ProjectC.AI
         {
             using var _ = ProjectCPerfCounters.NpcBrainUpdate.Auto();
             // T-PERF06/1: до серверных гейтов — висящий off-mesh агент шумит на любом пире.
-            MaintainOffMeshAgentPark();
+            using (s_PerfParkCheck.Auto()) MaintainOffMeshAgentPark();
             if (!IsServer || _state == BrainState.Dead || _state == BrainState.Surrendered) return;
             if (!CanSimulateInCurrentCoordinates) return;
             if (Time.unscaledTime < _nextTickTime) return;
             _nextTickTime = Time.unscaledTime + (1f / Mathf.Max(1, tickRate));
-            Tick();
+            using (s_PerfTickBody.Auto()) Tick();
         }
 
         private void FixedUpdate()

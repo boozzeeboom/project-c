@@ -36,15 +36,17 @@ namespace ProjectC.World.Generation
         [Tooltip("Погонный метр центра панели от начала прогона, м (диагностика).")]
         public float centerDistance;
 
-        [Tooltip("Высота пят арки от земли, м. Это высота прохода у пилонов.")]
+        [Tooltip("Высота пят арки от земли, м. Это высота прохода у пилонов. Дефолт при постановке " +
+                 "считается от высоты забора (см. CreateDefault).")]
         public float springHeight = 1.55f;
 
-        [Tooltip("Подъём арки над пятами, м. 0.45 — пологая кирпичная перемычка.")]
+        [Tooltip("Подъём арки над пятами, м. Дефолт — примерно clear/6, чтобы широкие пролёты " +
+                 "не получали плоскую дугу (T-FENCE-ARCH03).")]
         public float archRise = 0.45f;
 
-        [Tooltip("Верх кирпича пилонов от земли, м (без оголовка). Ниже короны арки + кольца + полосы " +
-                 "кладки не опускается; TryComputeOpening поднимает портал так, чтобы верх оголовка " +
-                 "пилона совпал с верхом шапки свода (T-FENCE-ARCH02).")]
+        [Tooltip("Верх кладки перекрытия в середине пролёта от земли, м (под шапкой). К краям " +
+                 "пролёта верх сходит диагональными плечами к полотну забора (T-FENCE-ARCH03); " +
+                 "ниже короны арки + кольца + полосы кладки не опускается.")]
         public float pierHeight = 2.45f;
 
         [Tooltip("Выключенный проём не строится: панель остаётся обычной стеной.")]
@@ -60,12 +62,18 @@ namespace ProjectC.World.Generation
                 ? MasonryFenceStyle.GatePierWidth(type)
                 : 0.38f;
             float clear = Mathf.Max(0.5f, panel.span - pierWidth);
-            float rise = Mathf.Clamp(clear * 0.2f, 0.25f, 0.8f);
-            float spring = Mathf.Max(1.4f, height * 1.05f + 0.12f);
             float ring = type != null
                 ? Mathf.Clamp(MasonryFenceStyle.BrickCell(type) * 1.6f, 0.14f, 0.36f)
                 : 0.28f;
             float margin = type != null ? MasonryFenceStyle.SpandrelMargin(type) : 0.26f;
+
+            // Адаптация к размеру забора (T-FENCE-ARCH03): замок (верх прохода в центре)
+            // — не ниже 2,0 м и не больше чем на 0,45 м выше полотна; подъём арки
+            // пропорционален пролёту (clear/6), но пята не ниже 1,55 м.
+            float targetCrown = Mathf.Max(2.0f, height + 0.45f);
+            float rise = Mathf.Clamp(clear / 6f, 0.22f, 1.35f);
+            rise = Mathf.Min(rise, Mathf.Max(0.15f, targetCrown - 1.55f));
+            float spring = Mathf.Max(0.8f, targetCrown - rise);
 
             return new FenceOpening
             {
@@ -75,9 +83,9 @@ namespace ProjectC.World.Generation
                 centerDistance = panel.startDistance + panel.span * 0.5f,
                 springHeight = spring,
                 archRise = rise,
-                // ровно минимальный верх, который всё равно примет TryComputeOpening:
-                // кольцо + полоса кладки над ним (SpandrelMargin)
-                pierHeight = spring + rise + ring + margin,
+                // ровно минимальный верх плато, который примет TryComputeOpening:
+                // замок + кольцо + полоса кладки над ним (SpandrelMargin)
+                pierHeight = targetCrown + ring + margin,
                 enabled = true
             };
         }

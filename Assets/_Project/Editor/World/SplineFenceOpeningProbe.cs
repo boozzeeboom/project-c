@@ -228,7 +228,8 @@ namespace ProjectC.EditorTools
                 }
             }
 
-            // ---------- T7 (ARCH02): верхи оголовка и шапки на одной линии, пилон шире столба ----------
+            // ---------- T7 (ARCH03): пилон ниже плато на величину плеча, пилон шире столба ----------
+            float shoulderDiffFlat = float.NaN;
             {
                 FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
                 FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
@@ -244,14 +245,15 @@ namespace ProjectC.EditorTools
                         if (spec.name == "BC_wall_0_001_TOP") topTop = top;
                     }
 
-                    bool aligned = !float.IsNaN(topL) && !float.IsNaN(topTop) &&
-                                   Mathf.Abs(topL - topTop) < 0.01f;
+                    shoulderDiffFlat = topTop - topL;
+                    bool sloped = !float.IsNaN(topL) && !float.IsNaN(topTop) &&
+                                  shoulderDiffFlat > 0.05f && shoulderDiffFlat < 1.2f;
                     bool wider = Mathf.Abs(pierWidth - MasonryFenceStyle.GatePierWidth(type)) < 0.001f &&
                                  pierWidth > type.postSize + 0.01f;
 
-                    Check("T7 верхи портала выровнены (ARCH02)", aligned && wider,
-                        $"верх пилона {topL:F3} м, верх шапки {topTop:F3} м, ширина пилона {pierWidth:F2} м " +
-                        $"(столб {type.postSize:F2} м)");
+                    Check("T7 скошенные плечи портала (ARCH03)", sloped && wider,
+                        $"верх пилона {topL:F3} м ниже верха перекрытия {topTop:F3} м на {shoulderDiffFlat:F3} м, " +
+                        $"ширина пилона {pierWidth:F2} м (столб {type.postSize:F2} м)");
                 }
                 finally
                 {
@@ -259,7 +261,7 @@ namespace ProjectC.EditorTools
                 }
             }
 
-            // ---------- T7b (ARCH02): на склоне верхи не разъезжаются (baseY не двоится) ----------
+            // ---------- T7b (ARCH03): на склоне плечо то же, что на ровном (baseY не двоится) ----------
             {
                 var slopeSpline = SplineFactory.CreateLinear(new[] { new float3(0, 0, 0), new float3(10, 2.5f, 0) });
                 FencePath slopePath = FencePath.Build(slopeSpline, type.ToPathSettings());
@@ -280,11 +282,13 @@ namespace ProjectC.EditorTools
                         if (spec.name == "BC_wall_0_001_TOP") topTop = top;
                     }
 
-                    bool aligned = !float.IsNaN(topL) && !float.IsNaN(topTop) &&
-                                   Mathf.Abs(topL - topTop) < 0.01f;
+                    float shoulderDiffSlope = topTop - topL;
+                    bool same = !float.IsNaN(shoulderDiffSlope) && !float.IsNaN(shoulderDiffFlat) &&
+                                Mathf.Abs(shoulderDiffSlope - shoulderDiffFlat) < 0.02f;
 
-                    Check("T7b верхи портала на склоне (ARCH02)", aligned,
-                        $"панель на y≈{slopePanels[1].start.y:F2} м: верх пилона {topL:F3} м, верх шапки {topTop:F3} м");
+                    Check("T7b плечо портала на склоне (ARCH03)", same,
+                        $"панель на y≈{slopePanels[1].start.y:F2} м: плечо {shoulderDiffSlope:F3} м " +
+                        $"(на ровном {shoulderDiffFlat:F3} м)");
                 }
                 finally
                 {
@@ -315,6 +319,53 @@ namespace ProjectC.EditorTools
                 finally
                 {
                     output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T9 (ARCH03): адаптация к высокому широкому забору ----------
+            {
+                FenceTypeDefinition tall = type.ResolveFor(2.5f, 7.5f);
+                try
+                {
+                    FencePath tallPath = FencePath.Build(spline, tall.ToPathSettings());
+                    List<MasonryFenceStyle.MasonryPanel> tallPanels =
+                        MasonryFenceStyle.Layout(tallPath.runs[0], tall, null);
+
+                    FenceOpening opening = FenceOpening.CreateDefault(0, 0, tallPanels[0], tall);
+                    FenceBuildOutput output = FenceStyleBuilder.Build(tallPath, tall, new[] { opening });
+
+                    try
+                    {
+                        float bottomTop = float.NaN, topL = float.NaN, topTop = float.NaN;
+                        for (int i = 0; i < output.colliders.Count; i++)
+                        {
+                            FenceBoxSpec spec = output.colliders[i];
+                            if (spec.name == "BC_wall_0_000_TOP")
+                            {
+                                bottomTop = spec.center.y - spec.size.y * 0.5f;
+                                topTop = spec.center.y + spec.size.y * 0.5f;
+                            }
+                            if (spec.name == "BC_wall_0_000_L")
+                                topL = spec.center.y + spec.size.y * 0.5f;
+                        }
+
+                        // замок адаптивного дефолта для забора 2,5 м: max(2,0; 2,5+0,45) = 2,95 м —
+                        // низ бокса _TOP стоит ровно на короне; плечо пилона ниже перекрытия
+                        bool crownOk = !float.IsNaN(bottomTop) && Mathf.Abs(bottomTop - 2.95f) < 0.2f;
+                        bool sloped = !float.IsNaN(topL) && !float.IsNaN(topTop) && topL < topTop - 0.05f;
+
+                        Check("T9 адаптация к забору 2,5 м / шаг 7,5 м (ARCH03)", crownOk && sloped,
+                            $"замок ≈{bottomTop:F2} м (целевой 2,95 м), верх пилона {topL:F2} м, " +
+                            $"перекрытие {topTop:F2} м, rise={opening.archRise:F2} м, spring={opening.springHeight:F2} м");
+                    }
+                    finally
+                    {
+                        output.ReleaseMeshes();
+                    }
+                }
+                finally
+                {
+                    if (tall != type) UnityEngine.Object.DestroyImmediate(tall);
                 }
             }
 

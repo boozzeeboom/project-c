@@ -597,14 +597,23 @@ namespace ProjectC.World.Generation
             public float crownY;
             public float ring;
             public float depth;
-            public float pierTopY;
-            public float spandrelTopY;
+
+            /// <summary>Верх кладки свода в середине пролёта (плато под шапкой), абсолютная высота.</summary>
+            public float plateauTopY;
+
+            /// <summary>Верх полотна соседнего забора (под его шапкой), абсолютная высота.</summary>
+            public float fenceTopY;
+
+            /// <summary>Тангенс угла скоса плеча: подъём линии верха на метр от наружной грани пилона.</summary>
+            public float slopeTan;
+
+            /// <summary>Полоса кладки над кольцом арки (см. SpandrelMargin).</summary>
+            public float margin;
 
             /// <summary>Ширина пилона (шире обычного столба, см. GatePierWidth).</summary>
             public float pierWidth;
 
-            /// <summary>Эффективная высота оголовка/шапки: 0, если элемент не строится.</summary>
-            public float capHeight;
+            /// <summary>Эффективная высота шапки: 0, если шапка не строится.</summary>
             public float copingHeight;
         }
 
@@ -628,19 +637,21 @@ namespace ProjectC.World.Generation
             float radius = (clear * clear * 0.25f + rise * rise) / (2f * rise);
             float crown = baseY + spring + rise;
             float ring = Mathf.Clamp(BrickCell(t) * 1.6f, 0.14f, 0.36f);
+            float margin = SpandrelMargin(t);
 
-            float capH = t.capHeight > 0.0005f && t.capSize > 0.0005f ? t.capHeight : 0f;
-            float copingH = t.copingHeight > 0.0005f ? t.copingHeight : 0f;
+            // Плато перекрытия в середине пролёта (T-FENCE-ARCH03): не ниже запрошенного
+            // pierHeight, короны с кольцом и полосой кладки и обычного столба забора.
+            // К краям пролёта верх не держится на этой высоте, а сходит диагональными
+            // плечами к верху полотна забора (см. ArchTopProfile) — портал растёт
+            // из забора, а не кладётся на него балкой.
+            float plateauTop = Mathf.Max(baseY + opening.pierHeight, crown + ring + margin);
+            plateauTop = Mathf.Max(plateauTop, baseY + t.postHeight);
 
-            // Высокий портал, но верхи выровнены в одну линию (T-FENCE-ARCH02): верх
-            // оголовка пилона == верх шапки свода. Кирпич пилона поднимается ровно
-            // настолько, чтобы после оголовка выйти на уровень шапки; надсводная стена
-            // тянется до низа шапки. Нижняя граница — корона с кольцом и полосой кладки
-            // margin, а также обычный столб забора: портал не ниже соседних столбов.
-            float pierTopFromArch = crown + ring + SpandrelMargin(t) + copingH - capH;
-            float pierTop = Mathf.Max(baseY + opening.pierHeight,
-                Mathf.Max(pierTopFromArch, baseY + t.postHeight));
-            float spandrelTop = pierTop + capH - copingH;
+            float fenceTop = baseY + t.height;
+            float riseAmount = Mathf.Max(0f, plateauTop - fenceTop);
+            float slopeRun = Mathf.Clamp(riseAmount * 1.15f, pierWidth * 1.5f,
+                Mathf.Max(pierWidth * 1.5f, clear * 0.38f));
+            float slopeTan = slopeRun > 1e-4f ? riseAmount / slopeRun : 0f;
 
             d = new OpeningDims
             {
@@ -654,11 +665,12 @@ namespace ProjectC.World.Generation
                 crownY = crown,
                 ring = ring,
                 depth = t.thickness + 0.10f,
-                pierTopY = pierTop,
-                spandrelTopY = spandrelTop,
+                plateauTopY = plateauTop,
+                fenceTopY = fenceTop,
+                slopeTan = slopeTan,
+                margin = margin,
                 pierWidth = pierWidth,
-                capHeight = capH,
-                copingHeight = copingH
+                copingHeight = t.copingHeight > 0.0005f ? t.copingHeight : 0f
             };
 
             if (crown - baseY < 1.6f)
@@ -674,6 +686,26 @@ namespace ProjectC.World.Generation
             float dx = x - d.span * 0.5f;
             float sq = d.radius * d.radius - dx * dx;
             return d.archCenterY + Mathf.Sqrt(Mathf.Max(0f, sq));
+        }
+
+        /// <summary>
+        /// Верх надсводной стены в точке x (T-FENCE-ARCH03): диагональное плечо от верха
+        /// полотна забора у наружной грани пилона к плато перекрытия в середине пролёта,
+        /// но нигде не ниже кривой арки с кольцом и полосой кладки — кольцо всегда
+        /// прикрыто сверху кладкой. x измеряется от центра левого пилона; профиль
+        /// определён и внутри пилонов, где кривая арки уже не действует, — там работает
+        /// только диагональ (точка у наружной грани ровно на высоте полотна).
+        /// </summary>
+        private static float ArchTopProfile(in OpeningDims d, float x)
+        {
+            float fromLeft = d.fenceTopY + (x + d.pierWidth * 0.5f) * d.slopeTan;
+            float fromRight = d.fenceTopY + (d.span - x + d.pierWidth * 0.5f) * d.slopeTan;
+
+            float y = Mathf.Min(fromLeft, fromRight);
+            if (x >= d.pierWidth * 0.5f && x <= d.span - d.pierWidth * 0.5f)
+                y = Mathf.Max(y, ArchBottom(d, x) + d.ring + d.margin);
+
+            return Mathf.Min(d.plateauTopY, Mathf.Max(y, d.fenceTopY));
         }
 
         private static void AddOpeningPanel(FenceMeshBuilder b, MasonryPanel p, OpeningSlot slot,
@@ -706,13 +738,14 @@ namespace ProjectC.World.Generation
             Vector3 P(float x, float y, float z) =>
                 leftBase + dir * x + Vector3.up * (y - d.baseY) + across * z;
 
-            // --- пилоны: кирпич, цоколь и оголовок — бетон (сабмеш шапки) ---
+            // --- пилоны со скошенным верхом: ось пилона направлена от пролёта наружу ---
             // левый пилон может отсутствовать: узел уже занят правым пилоном предыдущего портала
+            float pierTopInnerY = ArchTopProfile(d, d.pierWidth * 0.5f);
             if (drawLeftPier)
-                AddGatePier(b, leftBase, dir, t, d, brickSubmesh, trimSubmesh);
-            AddGatePier(b, leftBase + dir * span, dir, t, d, brickSubmesh, trimSubmesh);
+                AddGatePier(b, leftBase, dir, t, d, pierTopInnerY, brickSubmesh, trimSubmesh);
+            AddGatePier(b, leftBase + dir * span, -dir, t, d, pierTopInnerY, brickSubmesh, trimSubmesh);
 
-            // --- надсводная стена: полосы от кривой арки до верха ---
+            // --- надсводная стена: полосы от кривой арки до профиля верха со скосами ---
             float x0 = d.pierWidth * 0.5f;
             float x1 = span - d.pierWidth * 0.5f;
             int steps = Mathf.Clamp(Mathf.CeilToInt(d.clear / 0.03f), 12, 160);
@@ -722,16 +755,18 @@ namespace ProjectC.World.Generation
                 float xa = Mathf.Lerp(x0, x1, i / (float)steps);
                 float xb = Mathf.Lerp(x0, x1, (i + 1) / (float)steps);
 
-                float ya = Mathf.Min(d.spandrelTopY, ArchBottom(d, xa));
-                float yb = Mathf.Min(d.spandrelTopY, ArchBottom(d, xb));
+                float ya = ArchBottom(d, xa);
+                float yb = ArchBottom(d, xb);
+                float ta = ArchTopProfile(d, xa);
+                float tb = ArchTopProfile(d, xb);
 
                 b.AddQuad(brickSubmesh,
                     P(xa, ya, halfDepth), P(xb, yb, halfDepth),
-                    P(xb, d.spandrelTopY, halfDepth), P(xa, d.spandrelTopY, halfDepth));
+                    P(xb, tb, halfDepth), P(xa, ta, halfDepth));
 
                 b.AddQuad(brickSubmesh,
                     P(xb, yb, -halfDepth), P(xa, ya, -halfDepth),
-                    P(xa, d.spandrelTopY, -halfDepth), P(xb, d.spandrelTopY, -halfDepth));
+                    P(xa, ta, -halfDepth), P(xb, tb, -halfDepth));
 
                 b.AddQuad(brickSubmesh,
                     P(xa, ya, -halfDepth), P(xb, yb, -halfDepth),
@@ -791,38 +826,97 @@ namespace ProjectC.World.Generation
                 P(span - impostX, springY - impostHeight * 0.5f, 0f), dir, Vector3.up,
                 new Vector3(impostWidth, impostHeight, impostDepth));
 
-            // --- шапка над надсводной стеной (между пилонами) ---
-            if (t.copingHeight > 0.0005f)
-                b.AddBox(trimSubmesh,
-                    P(span * 0.5f, d.spandrelTopY + t.copingHeight * 0.5f, 0f), dir, Vector3.up,
-                    new Vector3(d.clear, t.copingHeight,
-                        t.thickness + Mathf.Max(0f, t.copingOverhang) * 2f));
+            // --- шапка сегментами по профилю верха: по скосам она наклонена,
+            //     на плато горизонтальна (T-FENCE-ARCH03) ---
+            if (d.copingHeight > 0.0005f)
+            {
+                float copingThickness2 = t.thickness + Mathf.Max(0f, t.copingOverhang) * 2f;
+                int copingSegs = Mathf.Clamp(Mathf.CeilToInt(d.clear / 0.30f), 4, 64);
+
+                for (int i = 0; i < copingSegs; i++)
+                {
+                    float xa = Mathf.Lerp(x0, x1, i / (float)copingSegs);
+                    float xb = Mathf.Lerp(x0, x1, (i + 1) / (float)copingSegs);
+                    float ta = ArchTopProfile(d, xa);
+                    float tb = ArchTopProfile(d, xb);
+
+                    Vector3 tangent = dir * (xb - xa) + Vector3.up * (tb - ta);
+                    float segLen = tangent.magnitude;
+                    if (segLen < 1e-4f) continue;
+                    tangent /= segLen;
+
+                    Vector3 normal = -dir * (tb - ta) + Vector3.up * (xb - xa);
+                    normal.Normalize();
+
+                    Vector3 center = P((xa + xb) * 0.5f, (ta + tb) * 0.5f, 0f) +
+                                     normal * (d.copingHeight * 0.5f);
+
+                    b.AddBox(trimSubmesh, center, tangent, normal,
+                        new Vector3(segLen * 1.06f, d.copingHeight, copingThickness2));
+                }
+            }
         }
 
-        private static void AddGatePier(FenceMeshBuilder b, Vector3 baseCenter, Vector3 dir,
-                                        FenceTypeDefinition t, in OpeningDims d,
+        /// <summary>
+        /// Пилон портала со скошенным верхом (T-FENCE-ARCH03): призма, у которой наружный
+        /// торец стоит на высоте полотна забора, а внутренний поднимается к перекрытию
+        /// пролёта. <paramref name="axis"/> направлен от наружной грани к внутренней,
+        /// <paramref name="topInnerY"/> — абсолютная высота верхнего внутреннего угла.
+        /// Оголовка-плиты нет: вместо него по скосу идёт наклонный отрезок шапки —
+        /// продолжение шапки соседнего полотна.
+        /// </summary>
+        private static void AddGatePier(FenceMeshBuilder b, Vector3 baseCenter, Vector3 axis,
+                                        FenceTypeDefinition t, in OpeningDims d, float topInnerY,
                                         int brickSubmesh, int trimSubmesh)
         {
-            float pierHeight = d.pierTopY - d.baseY;
-            if (pierHeight <= 1e-3f) return;
+            float pw = d.pierWidth;
+            float hw = pw * 0.5f;
+
+            Vector3 acrossA = Vector3.Cross(axis, Vector3.up);
+            if (acrossA.sqrMagnitude < 1e-8f) acrossA = Vector3.forward;
+            acrossA.Normalize();
+
+            float baseYLocal = d.baseY;
+            Vector3 P(float u, float y, float v) =>
+                baseCenter + axis * u + Vector3.up * (y - baseYLocal) + acrossA * v;
+
+            // A/B — низ у наружной/внутренней грани, D — верх наружной (высота полотна),
+            // C — верхний внутренний угол; индекс 2 — тыльная грань (v = −hw)
+            Vector3 A = P(-hw, d.baseY, hw), B = P(hw, d.baseY, hw);
+            Vector3 C = P(hw, topInnerY, hw), D = P(-hw, d.fenceTopY, hw);
+            Vector3 A2 = P(-hw, d.baseY, -hw), B2 = P(hw, d.baseY, -hw);
+            Vector3 C2 = P(hw, topInnerY, -hw), D2 = P(-hw, d.fenceTopY, -hw);
+
+            b.AddQuad(brickSubmesh, A, B, C, D);          // фронт
+            b.AddQuad(brickSubmesh, B2, A2, D2, C2);      // тыл
+            b.AddQuad(brickSubmesh, D, C, C2, D2);        // скошенный верх
+            b.AddQuad(brickSubmesh, A, D, D2, A2);        // наружная грань
+            b.AddQuad(brickSubmesh, B, B2, C2, C);        // грань в пролёт
+            b.AddQuad(brickSubmesh, B, A, A2, B2);        // низ
 
             float plinthHeight = Mathf.Max(0.14f, t.capHeight * 2.4f);
-
-            b.AddBox(brickSubmesh,
-                baseCenter + Vector3.up * (pierHeight * 0.5f), dir, Vector3.up,
-                new Vector3(d.pierWidth, pierHeight, d.pierWidth));
-
             b.AddBox(trimSubmesh,
-                baseCenter + Vector3.up * (plinthHeight * 0.5f), dir, Vector3.up,
-                new Vector3(d.pierWidth + 0.10f, plinthHeight, d.pierWidth + 0.10f));
+                baseCenter + Vector3.up * (plinthHeight * 0.5f), axis, Vector3.up,
+                new Vector3(pw + 0.10f, plinthHeight, pw + 0.10f));
 
-            if (t.capHeight > 0.0005f && t.capSize > 0.0005f)
+            // шапка по скосу: продолжение шапки соседнего полотна, повёрнутое по диагонали
+            if (d.copingHeight > 0.0005f)
             {
-                // оголовок не уже пилона, иначе он целиком тонет в кирпиче
-                float capSize = Mathf.Max(t.capSize, d.pierWidth + 0.07f);
-                b.AddBox(trimSubmesh,
-                    baseCenter + Vector3.up * (pierHeight + t.capHeight * 0.5f), dir, Vector3.up,
-                    new Vector3(capSize, t.capHeight, capSize));
+                float dy = topInnerY - d.fenceTopY;
+                Vector3 tangent = axis * pw + Vector3.up * dy;
+                float slopeLen = tangent.magnitude;
+                if (slopeLen > 1e-4f)
+                {
+                    tangent /= slopeLen;
+                    Vector3 normal = -axis * dy + Vector3.up * pw;
+                    normal.Normalize();
+
+                    Vector3 center = P(0f, (d.fenceTopY + topInnerY) * 0.5f, 0f) +
+                                     normal * (d.copingHeight * 0.5f);
+
+                    b.AddBox(trimSubmesh, center, tangent, normal,
+                        new Vector3(slopeLen * 1.03f, d.copingHeight, pw + 0.08f));
+                }
             }
         }
 
@@ -833,7 +927,8 @@ namespace ProjectC.World.Generation
             OpeningDims d = slot.dims;
             float span = p.span;
 
-            float pierHeight = d.pierTopY - d.baseY + d.capHeight;
+            // пилон со скошенным верхом: бокс накрывает его по высшей точке (у грани пролёта)
+            float pierHeight = ArchTopProfile(d, d.pierWidth * 0.5f) - d.baseY + d.copingHeight;
             var pierSize = new Vector3(d.pierWidth, pierHeight, d.pierWidth);
 
             Vector3 leftBase = new Vector3(p.start.x, d.baseY, p.start.z);
@@ -850,10 +945,11 @@ namespace ProjectC.World.Generation
                 leftBase + p.dir * span + Vector3.up * (pierHeight * 0.5f),
                 p.dir, Vector3.up, pierSize));
 
-            // Кладка над аркой: от короны до верха. Ниже короны проход свободен, поэтому
-            // бокс не мешает пройти, но не даёт пролезть сквозь стену сверху.
+            // Кладка над аркой: от короны до плато. Ниже короны проход свободен, поэтому
+            // бокс не мешает пройти, но не даёт пролезть сквозь стену сверху. Над скошенными
+            // плечами бокс остаётся прямоугольным до плато — запас воздуха, проходу не мешает.
             // leftBase.y уже равен baseY — crownY абсолютный, поэтому вверх только относительная часть
-            float topHeight = d.spandrelTopY - d.crownY + d.copingHeight;
+            float topHeight = d.plateauTopY - d.crownY + d.copingHeight;
             if (topHeight > 1e-3f)
                 output.colliders.Add(FenceBoxSpec.Create(
                     $"BC_wall_{run.index}_{panelIndex:000}_TOP",

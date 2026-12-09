@@ -107,6 +107,15 @@ namespace ProjectC.Ship.UI
         // LocalPlayer (кешируем после нахождения; null если не найден)
         private ProjectC.Player.NetworkPlayer _localPlayer;
 
+        // T-PERF42: полётный HUD пересобирался каждый кадр (тексты, модули, Q()-поиски),
+        // что держало UIElements.UpdatePanels/RepaintPanels и UpdateLayout горячими всё
+        // время полёта. Барометр/цифры не нужны на 60 Гц — 10 Гц достаточно.
+        private const float RefreshInterval = 0.1f;
+        private float _nextRefreshAt;
+        private Label _windDirLabel;
+        private readonly System.Text.StringBuilder _moduleSignature = new System.Text.StringBuilder(160);
+        private string _lastModuleSignature = string.Empty;
+
         private void Awake()
         {
             // S-HUD-03a: cache UIDocument, fallback PanelSettings, persist scene
@@ -156,7 +165,9 @@ namespace ProjectC.Ship.UI
             }
             if (!shouldShow) return;
 
-            // 3. Обновить данные (пока пусто — S-HUD-03b..f наполнят)
+            // 3. Обновить данные (T-PERF42: 10 Гц вместо каждого кадра)
+            if (Time.unscaledTime < _nextRefreshAt) return;
+            _nextRefreshAt = Time.unscaledTime + RefreshInterval;
             Refresh(_localPlayer.CurrentShip);
         }
 
@@ -247,6 +258,7 @@ namespace ProjectC.Ship.UI
             // pickingMode=Ignore когда скрыт (не блокирует клики по миру — per §2.5)
             _root.pickingMode = visible ? PickingMode.Position : PickingMode.Ignore;
             _wasShown = visible;
+            if (visible) _nextRefreshAt = 0f;
         }
 
         /// <summary>
@@ -732,7 +744,51 @@ namespace ProjectC.Ship.UI
         {
             if (_modulesContainer == null || ship == null) return;
 
-            // Очищаем контейнер — перестраиваем строки заново
+            var mm = ship.ShipModuleManager;
+            if (mm == null || mm.slots == null)
+            {
+                if (_lastModuleSignature.Length > 0)
+                {
+                    _modulesContainer.Clear();
+                    _lastModuleSignature = string.Empty;
+                }
+                return;
+            }
+
+            var activator = ship.MeziyModuleActivator;
+
+            // T-PERF42: строки модулей пересобирались каждый кадр (Clear + новые
+            // VisualElement/Label = GC и полный layout UI Toolkit). Пересборка только
+            // при смене состава/состояния/перегрева — на 10 Гц это заметно дешевле.
+            System.Text.StringBuilder signature = _moduleSignature;
+            signature.Clear();
+            const int maxVisible = 4;
+            int occupiedCount = 0;
+            int visibleCount = 0;
+            for (int i = 0; i < mm.slots.Count; i++)
+            {
+                var slot = mm.slots[i];
+                if (slot == null || !slot.isOccupied) continue;
+                occupiedCount++;
+                if (visibleCount >= maxVisible) continue;
+                visibleCount++;
+                var module = slot.installedModule;
+                if (module == null) continue;
+                signature.Append(module.moduleId).Append('|');
+                var state = activator != null ? activator.GetState(module.moduleId) : null;
+                if (state != null)
+                {
+                    signature.Append(state.isActive ? 'A' : 'a').Append(state.isOnCooldown ? 'C' : 'c');
+                    if (state.isActive)
+                        signature.Append(Mathf.RoundToInt(activator.GetOverheatProgress(module.moduleId) * 100f));
+                }
+            }
+            signature.Append('#').Append(occupiedCount);
+            string currentSignature = signature.ToString();
+            if (currentSignature == _lastModuleSignature) return;
+            _lastModuleSignature = currentSignature;
+
+            // Состав/состояние изменились — перестраиваем строки заново
             _modulesContainer.Clear();
 
             // "+N more" создаётся заново после Clear
@@ -741,13 +797,9 @@ namespace ProjectC.Ship.UI
             moreLabel.style.color = new Color(1, 1, 1, 0.4f);
             moreLabel.style.display = DisplayStyle.None;
 
-            var mm = ship.ShipModuleManager;
-            if (mm == null || mm.slots == null) return;
-
-            // Типичный корабль: 4-6 слотов
-            const int maxVisible = 4;
-            int occupiedCount = 0;
-            int visibleCount = 0;
+            // Счётчики из сигнатуры уже посчитаны — здесь пересчитываем заново под сборку.
+            occupiedCount = 0;
+            visibleCount = 0;
 
             foreach (var slot in mm.slots)
             {
@@ -764,7 +816,6 @@ namespace ProjectC.Ship.UI
                 string shortName = module.GetHudShortTag();
 
                 // Состояние через MeziyModuleActivator
-                var activator = ship.MeziyModuleActivator;
                 var state = activator != null ? activator.GetState(module.moduleId) : null;
 
                 // Цвет кружка
@@ -893,6 +944,7 @@ namespace ProjectC.Ship.UI
             windDirLabel.style.unityTextAlign = TextAnchor.MiddleLeft;
             windDirLabel.style.marginTop = -1;
             windLeft.Add(windDirLabel);
+            _windDirLabel = windDirLabel;
             windRow.Add(windLeft);
 
             // Правая половина WIND — мини-компас 28×28
@@ -1087,10 +1139,7 @@ namespace ProjectC.Ship.UI
             else if (absAng < 157.5f) arrow = compassAngle > 0 ? "↘" : "↙";
             else arrow = "↓";
             if (_windCalm) arrow = "○"; // штиль — не врём стрелкой «вперёд»
-            // Находим label направления (первый child windLeft)
-            var windRow = _colEnv?.Q("env-wind");
-            var windDirLabel = windRow?.Q("wind-dir-label") as Label;
-            if (windDirLabel != null) windDirLabel.text = arrow;
+            if (_windDirLabel != null) _windDirLabel.text = arrow;
 
             // Компас repaint: угол > 1° или смена штиля
             if (Mathf.Abs(compassAngle - _lastCompassAngle) > 1f || _windCalm != _lastWindCalm)
@@ -1113,7 +1162,7 @@ namespace ProjectC.Ship.UI
             // === TARGET (WORLD-MAP-BEARING: пеленг на выбранную метку карты) ===
             // Честно: только своя выбранная метка, на неизведанное не ведём.
             if (_markManager == null)
-                _markManager = FindAnyObjectByType<ProjectC.World.ChartMarkManager>();
+                _markManager = ProjectC.World.ChartMarkManager.Instance;
             bool hasTarget = false;
             if (_tgtRow != null && _markManager != null && _markManager.SelectedId >= 0
                 && _markManager.TryGetMark(_markManager.SelectedId, out var target))

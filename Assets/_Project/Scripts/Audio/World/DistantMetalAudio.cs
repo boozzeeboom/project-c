@@ -101,10 +101,12 @@ namespace ProjectC.Audio
             yield return null;
             if (this == null) yield break;
             using (_cityBankMarker.Auto()) _cityClips = LoadBank(CityFolder);
+            WarmBank(_cityClips);
 
             yield return null;
             if (this == null) yield break;
             using (_shipBankMarker.Auto()) _shipClips = LoadBank(ShipFolder);
+            WarmBank(_shipClips);
 
             _sources = new AudioSource[PoolSize];
             _filters = new AudioLowPassFilter[PoolSize];
@@ -313,6 +315,23 @@ namespace ProjectC.Audio
                 if (clips[i] != null) list.Add(clips[i]);
             }
             return list.ToArray();
+        }
+
+        /// <summary>
+        /// T-PERF42: клипы металла импортированы как Compressed In Memory с
+        /// preloadAudioData = 0, поэтому первый PlayOneShot делал синхронное чтение
+        /// через AsyncReadManager.SyncRequest — 4.8–6.4 мс на клип и пик
+        /// WorldAmbienceDirector.Update 16.7 мс (f592). LoadAudioData() грузит
+        /// сжатые данные в фоне заранее; банк маленький (48 клипов × ~100–190 КБ).
+        /// </summary>
+        private static void WarmBank(AudioClip[] bank)
+        {
+            if (bank == null) return;
+            for (int i = 0; i < bank.Length; i++)
+            {
+                AudioClip clip = bank[i];
+                if (clip != null && !clip.preloadAudioData) clip.LoadAudioData();
+            }
         }
 
         private static Vector3 RandomOffset(float min, float max)

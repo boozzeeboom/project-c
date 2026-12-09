@@ -2,6 +2,7 @@ using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.UI;
 using ProjectC.Crafting;
+using Unity.Netcode;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -109,6 +110,9 @@ namespace ProjectC.Audio.Tools
         private bool _captured;
         private bool _wasReady;
         private float _nextFind;
+        // T-PERF42: ShipAltitudeAudio появляется только с посадкой в корабль —
+        // FindAnyObjectByType по managed-типу (~10 мс) не чаще раза в 2 с.
+        private float _nextAltitudeSearchAt;
         private Vector2 _scroll;
         private Rect _windowRect = new Rect(24f, 56f, 470f, 720f);
         private WorldAmbienceDirector _director;
@@ -217,8 +221,9 @@ namespace ProjectC.Audio.Tools
                         _playerAudioCaptured = true;
                     }
                 }
-                if (_shipAltitude == null)
+                if (_shipAltitude == null && Time.unscaledTime >= _nextAltitudeSearchAt)
                 {
+                    _nextAltitudeSearchAt = Time.unscaledTime + 2f;
                     _shipAltitude = FindAnyObjectByType<ShipAltitudeAudio>();
                     if (_shipAltitude != null)
                     {
@@ -452,28 +457,30 @@ namespace ProjectC.Audio.Tools
 
         private static FootstepAudioController FindLocalFootsteps()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
-                FootstepAudioController steps = player.GetComponentInChildren<FootstepAudioController>();
-                if (steps != null) return steps;
-            }
-            return null;
+            NetworkPlayer player = FindLocalPlayer();
+            return player != null ? player.GetComponentInChildren<FootstepAudioController>() : null;
         }
 
         private static PlayerVocalAudio FindLocalPlayerAudio()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
-                PlayerVocalAudio audio = player.GetComponentInChildren<PlayerVocalAudio>();
-                if (audio != null) return audio;
-            }
-            return null;
+            NetworkPlayer player = FindLocalPlayer();
+            return player != null ? player.GetComponentInChildren<PlayerVocalAudio>() : null;
+        }
+
+        /// <summary>
+        /// T-PERF42: локальный игрок из NetworkManager (O(1)) вместо
+        /// FindObjectsByType&lt;NetworkPlayer&gt; (~10 мс на 150k объектов),
+        /// который тюнер крутил каждые 0.5 с до первого спавна.
+        /// </summary>
+        private static NetworkPlayer FindLocalPlayer()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening) return null;
+            NetworkObject playerObject = network.SpawnManager != null
+                ? network.SpawnManager.GetLocalPlayerObject()
+                : network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            if (playerObject == null || !playerObject.TryGetComponent(out NetworkPlayer player)) return null;
+            return player.IsSpawned && player.IsOwner ? player : null;
         }
 
         private void ApplyPlayerAudio()

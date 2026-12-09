@@ -79,7 +79,10 @@ namespace ProjectC.UI
         private Selectable _hoveredSelectable;
         private Selectable _pressedSelectable;
         private Vector2 _lastMousePosition;
+        private float _nextHoverRaycast;
         private UnityEngine.UIElements.VisualElement _hoveredToolkitTarget;
+        private PointerEventData _pointerEventData;
+        private EventSystem _pointerEventSystem;
         private static readonly List<RaycastResult> UiRaycastResults = new List<RaycastResult>();
         private readonly HashSet<UnityEngine.UIElements.VisualElement> _hookedUiRoots = new HashSet<UnityEngine.UIElements.VisualElement>();
         private readonly List<UnityEngine.UIElements.UIDocument> _uiDocuments = new List<UnityEngine.UIElements.UIDocument>();
@@ -582,8 +585,11 @@ namespace ProjectC.UI
             bool moved = (position - _lastMousePosition).sqrMagnitude > 4f;
             _lastMousePosition = position;
 
-            if (moved && !mouse.leftButton.isPressed)
+            if (moved && !mouse.leftButton.isPressed && Time.unscaledTime >= _nextHoverRaycast)
             {
+                // T-PERF42: hover-луч не чаще 20 Гц — GraphicRaycaster.RaycastAll по
+                // HUD-канвасу каждый кадр давал ~0.4 мс/кадр при движении мышью.
+                _nextHoverRaycast = Time.unscaledTime + 0.05f;
                 Selectable hovered = RaycastSelectable(position, eventSystem);
                 if (hovered != _hoveredSelectable)
                 {
@@ -610,11 +616,19 @@ namespace ProjectC.UI
             }
         }
 
-        private static Selectable RaycastSelectable(Vector2 screenPosition, EventSystem eventSystem)
+        private Selectable RaycastSelectable(Vector2 screenPosition, EventSystem eventSystem)
         {
-            var pointer = new PointerEventData(eventSystem) { position = screenPosition };
+            // T-PERF42: PointerEventData переиспользуется — раньше создавался на каждый
+            // сдвиг мыши/клик (GC в EventSystem.Update).
+            if (_pointerEventData == null || _pointerEventSystem != eventSystem)
+            {
+                _pointerEventData = new PointerEventData(eventSystem);
+                _pointerEventSystem = eventSystem;
+            }
+            _pointerEventData.Reset();
+            _pointerEventData.position = screenPosition;
             UiRaycastResults.Clear();
-            eventSystem.RaycastAll(pointer, UiRaycastResults);
+            eventSystem.RaycastAll(_pointerEventData, UiRaycastResults);
             for (int i = 0; i < UiRaycastResults.Count; i++)
             {
                 Selectable selectable = UiRaycastResults[i].gameObject.GetComponentInParent<Selectable>();
@@ -693,13 +707,15 @@ namespace ProjectC.UI
             // T-PERF41: FindObjectsInactive.Include по 150k объектам сцены каждые 2 с
             // давал пики 11.8–14.4 мс (f319, f364). У неактивных UIDocument rootVisualElement == null,
             // поэтому достаточно сканировать только активные документы (Exclude).
-            UnityEngine.UIElements.UIDocument[] documents =
-                FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-            _uiDocuments.Clear();
-            for (int i = 0; i < documents.Length; i++)
+            // T-PERF42: сам FindObjectsByType<UIDocument> в Unity 6.5 — это глобальный
+            // обход всех объектов (~8–10 мс на 150k, замер 09.12), поэтому документы
+            // собираются по корням сцен; стриминговые WorldScene_* пропускаются
+            // (в них 150k+ объектов и нет UI Toolkit-окон — UI живёт в Bootstrap).
+            CollectUiDocuments();
+
+            for (int i = 0; i < _uiDocuments.Count; i++)
             {
-                UnityEngine.UIElements.UIDocument document = documents[i];
-                if (document != null) _uiDocuments.Add(document);
+                UnityEngine.UIElements.UIDocument document = _uiDocuments[i];
                 UnityEngine.UIElements.VisualElement root = null;
                 if (document != null)
                 {
@@ -720,6 +736,75 @@ namespace ProjectC.UI
                     OnUiToolkitFloatChange, UnityEngine.UIElements.TrickleDown.TrickleDown);
                 root.RegisterCallback<UnityEngine.UIElements.ChangeEvent<bool>>(
                     OnUiToolkitBoolChange, UnityEngine.UIElements.TrickleDown.TrickleDown);
+            }
+        }
+
+        /// <summary>
+        /// T-PERF42: собрать UIDocument по корням загруженных сцен.
+        /// FindObjectsByType по всему набору сцен стоил 8–10 мс каждый вызов и
+        /// повторялся раз в 2 с (пики UIManager.Update на 10–12 мс). Bootstrap-сцена
+        /// и DontDestroyOnLoad содержат единицы объектов, поэтому скан там бесплатный.
+        /// Стриминговые WorldScene_* пропускаются: это 150k+ объектов мирового контента,
+        /// где UI Toolkit-документов нет (окна создаются в Bootstrap).
+        /// Если в лёгких сценах не нашлось ни одного документа — один раз идёт
+        /// глобальный скан, чтобы не терять документы, созданные в другом месте.
+        /// </summary>
+        private void CollectUiDocuments()
+        {
+            _uiDocuments.Clear();
+            int sceneCount = UnityEngine.SceneManagement.SceneManager.sceneCount;
+            for (int sceneIndex = 0; sceneIndex < sceneCount; sceneIndex++)
+            {
+                UnityEngine.SceneManagement.Scene scene =
+                    UnityEngine.SceneManagement.SceneManager.GetSceneAt(sceneIndex);
+                if (!scene.isLoaded || IsWorldStreamingScene(scene)) continue;
+                CollectDocumentsFromScene(scene);
+            }
+
+            // DontDestroyOnLoad-сцена: UIManager, NetworkManager и окна, созданные в рантайме.
+            UnityEngine.SceneManagement.Scene ownScene = gameObject.scene;
+            if (ownScene.IsValid() && !IsWorldStreamingScene(ownScene))
+            {
+                bool alreadyScanned = false;
+                for (int sceneIndex = 0; sceneIndex < sceneCount; sceneIndex++)
+                {
+                    if (UnityEngine.SceneManagement.SceneManager.GetSceneAt(sceneIndex).handle == ownScene.handle)
+                    {
+                        alreadyScanned = true;
+                        break;
+                    }
+                }
+                if (!alreadyScanned)
+                {
+                    try { CollectDocumentsFromScene(ownScene); }
+                    catch (System.ArgumentException) { /* сцена ещё не загружена */ }
+                }
+            }
+
+            if (_uiDocuments.Count > 0) return;
+
+            UnityEngine.UIElements.UIDocument[] documents =
+                FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < documents.Length; i++)
+                if (documents[i] != null) _uiDocuments.Add(documents[i]);
+        }
+
+        private static bool IsWorldStreamingScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            return scene.name.StartsWith("WorldScene_", System.StringComparison.Ordinal);
+        }
+
+        private void CollectDocumentsFromScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int rootIndex = 0; rootIndex < roots.Length; rootIndex++)
+            {
+                GameObject root = roots[rootIndex];
+                if (root == null) continue;
+                UnityEngine.UIElements.UIDocument[] documents =
+                    root.GetComponentsInChildren<UnityEngine.UIElements.UIDocument>(true);
+                for (int i = 0; i < documents.Length; i++)
+                    if (documents[i] != null) _uiDocuments.Add(documents[i]);
             }
         }
 

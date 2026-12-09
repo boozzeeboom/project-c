@@ -572,7 +572,12 @@ namespace ProjectC.UI
             if (_group == null) return;
 
             float target = _targetVisible ? 1f : 0f;
-            _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 7f);
+            float next = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 7f);
+            // T-PERF42: на устоявшейся альфе (1.0/0.0) значение писалось в CanvasGroup
+            // каждый кадр, а любая запись в UI-компонент помечает канвас грязным.
+            // Canvas.SendWillRenderCanvases стоил ~2.15 мс на кадр (замер 09.12) —
+            // пишем только фактическое изменение.
+            if (next != _group.alpha) _group.alpha = next;
 
             bool active = _targetVisible || _group.alpha > 0.002f;
             if (_root.gameObject.activeSelf != active)

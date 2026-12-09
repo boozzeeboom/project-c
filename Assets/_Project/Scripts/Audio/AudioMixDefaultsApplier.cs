@@ -2,6 +2,7 @@ using ProjectC.Player;
 using ProjectC.Audio.Tools;
 using ProjectC.Crafting;
 using ProjectC.UI;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace ProjectC.Audio
@@ -31,6 +32,12 @@ namespace ProjectC.Audio
         private bool _altitudeApplied;
         private bool _craftingApplied;
         private float _nextScan;
+        // T-PERF42: FindAnyObjectByType по managed-типам стоит ~10 мс на 150k объектов.
+        // Altitude/Crafting-компоненты появляются позже (посадка в корабль, станция),
+        // поэтому их поиск разрежен до 2 с вместо общего скана каждые 0.5 с.
+        private float _nextAltitudeSearchAt;
+        private float _nextCraftingSearchAt;
+        private const float HeavySearchInterval = 2f;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private RuntimeAudioTuner _tuner;
 #endif
@@ -182,6 +189,8 @@ namespace ProjectC.Audio
             if (_altitude == null && _steps == null && _vocals == null) return;
             if (_altitude == null)
             {
+                if (Time.unscaledTime < _nextAltitudeSearchAt) return;
+                _nextAltitudeSearchAt = Time.unscaledTime + HeavySearchInterval;
                 _altitude = FindAnyObjectByType<ShipAltitudeAudio>();
                 if (_altitude != null) ApplyAltitudeValues();
             }
@@ -203,6 +212,8 @@ namespace ProjectC.Audio
         {
             if (_crafting == null)
             {
+                if (Time.unscaledTime < _nextCraftingSearchAt) return;
+                _nextCraftingSearchAt = Time.unscaledTime + HeavySearchInterval;
                 _crafting = FindAnyObjectByType<CraftingStationAudio>();
                 if (_crafting != null) ApplyCraftingValues();
             }
@@ -222,28 +233,33 @@ namespace ProjectC.Audio
 
         private static FootstepAudioController FindLocalFootsteps()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
-                FootstepAudioController steps = player.GetComponentInChildren<FootstepAudioController>();
-                if (steps != null) return steps;
-            }
-            return null;
+            NetworkPlayer player = FindLocalPlayer();
+            if (player == null) return null;
+            return player.GetComponentInChildren<FootstepAudioController>();
         }
 
         private static PlayerVocalAudio FindLocalPlayerAudio()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player == null || !player.IsSpawned || !player.IsOwner) continue;
-                PlayerVocalAudio audio = player.GetComponentInChildren<PlayerVocalAudio>();
-                if (audio != null) return audio;
-            }
-            return null;
+            NetworkPlayer player = FindLocalPlayer();
+            if (player == null) return null;
+            return player.GetComponentInChildren<PlayerVocalAudio>();
+        }
+
+        /// <summary>
+        /// T-PERF42: локальный игрок из NetworkManager, без глобального
+        /// FindObjectsByType&lt;NetworkPlayer&gt; (~10 мс на 150k объектов),
+        /// который этот компонент крутил каждые 0.5 с до первого спавна.
+        /// </summary>
+        private static NetworkPlayer FindLocalPlayer()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening) return null;
+
+            NetworkObject playerObject = network.SpawnManager != null
+                ? network.SpawnManager.GetLocalPlayerObject()
+                : network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            if (playerObject == null || !playerObject.TryGetComponent(out NetworkPlayer player)) return null;
+            return player.IsSpawned && player.IsOwner ? player : null;
         }
     }
 }

@@ -5,6 +5,7 @@ using ProjectC.Player;
 using ProjectC.Ship;
 using ProjectC.World.NpcPrimum;
 using ProjectC.World.Steamworks;
+using Unity.Netcode;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -1417,13 +1418,18 @@ namespace ProjectC.Audio
 
         private static NetworkPlayer FindLocalPlayer()
         {
-            NetworkPlayer[] players = FindObjectsByType<NetworkPlayer>(FindObjectsInactive.Exclude);
-            for (int i = 0; i < players.Length; i++)
-            {
-                NetworkPlayer player = players[i];
-                if (player != null && player.IsSpawned && player.IsOwner) return player;
-            }
-            return null;
+            // T-PERF42: FindObjectsByType<NetworkPlayer> в наборе сцен Steamworks (150k
+            // объектов) стоит ~10 мс и вызывался раз в 1–2 с (TickAntiGravity,
+            // MaintainAudioListener) — пики BehaviourUpdate 13–17 мс (f568, f592).
+            // Локальный игрок отдаётся NetworkManager за O(1).
+            NetworkManager network = NetworkManager.Singleton;
+            if (network == null || !network.IsListening) return null;
+
+            NetworkObject playerObject = network.SpawnManager != null
+                ? network.SpawnManager.GetLocalPlayerObject()
+                : network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            if (playerObject == null || !playerObject.TryGetComponent(out NetworkPlayer player)) return null;
+            return player.IsSpawned && player.IsOwner ? player : null;
         }
 
         /// <summary>

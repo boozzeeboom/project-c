@@ -36,6 +36,7 @@ namespace ProjectC.Core
         private bool _wasActive;
         private bool _welcomeShown;
         private float _opacity;
+        private float _appliedOpacity;
 
         private const string WelcomeText = "✦ Звёздочёт: вы различаете линии созвездий";
 
@@ -86,8 +87,13 @@ namespace ProjectC.Core
             }
 
             _opacity = Mathf.MoveTowards(_opacity, targetOpacity, Time.unscaledDeltaTime * _fadeSpeed);
-            if (_root != null)
+            // T-PERF42: не дёргать стиль каждый кадр на устоявшейся прозрачности
+            // (запись style.opacity = 0 каждый кадр помечает панель UI Toolkit грязной).
+            if (_root != null && _appliedOpacity != _opacity)
+            {
+                _appliedOpacity = _opacity;
                 _root.style.opacity = _opacity;
+            }
         }
 
         private static readonly string[] CardinalsRu = { "С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ" };

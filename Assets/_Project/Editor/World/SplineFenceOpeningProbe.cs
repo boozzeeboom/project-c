@@ -204,6 +204,120 @@ namespace ProjectC.EditorTools
                 }
             }
 
+            // ---------- T6 (ARCH02): столб следующей панели не дублирует правый пилон ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    bool ok = names.Contains("BC_wall_0_001_R") &&
+                              !names.Contains("BC_pillar_0_002") &&
+                              names.Contains("BC_pillar_0_003");
+
+                    Check("T6 соседний столб убран (ARCH02)", ok,
+                        $"BC_pillar_0_002 (дубль пилона) отсутствует={!names.Contains("BC_pillar_0_002")}, " +
+                        $"BC_pillar_0_003 на месте={names.Contains("BC_pillar_0_003")}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T7 (ARCH02): верхи оголовка и шапки на одной линии, пилон шире столба ----------
+            {
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { opening });
+
+                try
+                {
+                    float topL = float.NaN, topTop = float.NaN, pierWidth = 0f;
+                    for (int i = 0; i < output.colliders.Count; i++)
+                    {
+                        FenceBoxSpec spec = output.colliders[i];
+                        float top = spec.center.y + spec.size.y * 0.5f;
+                        if (spec.name == "BC_wall_0_001_L") { topL = top; pierWidth = spec.size.x; }
+                        if (spec.name == "BC_wall_0_001_TOP") topTop = top;
+                    }
+
+                    bool aligned = !float.IsNaN(topL) && !float.IsNaN(topTop) &&
+                                   Mathf.Abs(topL - topTop) < 0.01f;
+                    bool wider = Mathf.Abs(pierWidth - MasonryFenceStyle.GatePierWidth(type)) < 0.001f &&
+                                 pierWidth > type.postSize + 0.01f;
+
+                    Check("T7 верхи портала выровнены (ARCH02)", aligned && wider,
+                        $"верх пилона {topL:F3} м, верх шапки {topTop:F3} м, ширина пилона {pierWidth:F2} м " +
+                        $"(столб {type.postSize:F2} м)");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T7b (ARCH02): на склоне верхи не разъезжаются (baseY не двоится) ----------
+            {
+                var slopeSpline = SplineFactory.CreateLinear(new[] { new float3(0, 0, 0), new float3(10, 2.5f, 0) });
+                FencePath slopePath = FencePath.Build(slopeSpline, type.ToPathSettings());
+                List<MasonryFenceStyle.MasonryPanel> slopePanels =
+                    MasonryFenceStyle.Layout(slopePath.runs[0], type, null);
+
+                FenceOpening opening = FenceOpening.CreateDefault(0, 1, slopePanels[1], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(slopePath, type, new[] { opening });
+
+                try
+                {
+                    float topL = float.NaN, topTop = float.NaN;
+                    for (int i = 0; i < output.colliders.Count; i++)
+                    {
+                        FenceBoxSpec spec = output.colliders[i];
+                        float top = spec.center.y + spec.size.y * 0.5f;
+                        if (spec.name == "BC_wall_0_001_L") topL = top;
+                        if (spec.name == "BC_wall_0_001_TOP") topTop = top;
+                    }
+
+                    bool aligned = !float.IsNaN(topL) && !float.IsNaN(topTop) &&
+                                   Mathf.Abs(topL - topTop) < 0.01f;
+
+                    Check("T7b верхи портала на склоне (ARCH02)", aligned,
+                        $"панель на y≈{slopePanels[1].start.y:F2} м: верх пилона {topL:F3} м, верх шапки {topTop:F3} м");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T8 (ARCH02): два соседних портала делят пилон ----------
+            {
+                FenceOpening first = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceOpening second = FenceOpening.CreateDefault(0, 2, panels[2], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { first, second });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    bool ok = names.Contains("BC_wall_0_001_R") &&
+                              !names.Contains("BC_wall_0_002_L") &&
+                              names.Contains("BC_wall_0_002_R") &&
+                              !names.Contains("BC_pillar_0_003");
+
+                    Check("T8 соседние порталы делят пилон (ARCH02)", ok,
+                        $"_001_R={names.Contains("BC_wall_0_001_R")}, _002_L отсутствует={!names.Contains("BC_wall_0_002_L")}, " +
+                        $"_002_R={names.Contains("BC_wall_0_002_R")}, BC_pillar_0_003 отсутствует={!names.Contains("BC_pillar_0_003")}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
             sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
             return sb.ToString();
         }

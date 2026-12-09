@@ -42,7 +42,9 @@ namespace ProjectC.World.Generation
         [Tooltip("Подъём арки над пятами, м. 0.45 — пологая кирпичная перемычка.")]
         public float archRise = 0.45f;
 
-        [Tooltip("Верх пилонов от земли, м. Ниже короны арки + толщины кольца не опускается.")]
+        [Tooltip("Верх кирпича пилонов от земли, м (без оголовка). Ниже короны арки + кольца + полосы " +
+                 "кладки не опускается; TryComputeOpening поднимает портал так, чтобы верх оголовка " +
+                 "пилона совпал с верхом шапки свода (T-FENCE-ARCH02).")]
         public float pierHeight = 2.45f;
 
         [Tooltip("Выключенный проём не строится: панель остаётся обычной стеной.")]
@@ -54,13 +56,16 @@ namespace ProjectC.World.Generation
                                                  FenceTypeDefinition type)
         {
             float height = type != null ? type.height : 1.4f;
-            float postSize = type != null ? type.postSize : 0.1f;
-            float clear = Mathf.Max(0.5f, panel.span - postSize);
+            float pierWidth = type != null
+                ? MasonryFenceStyle.GatePierWidth(type)
+                : 0.38f;
+            float clear = Mathf.Max(0.5f, panel.span - pierWidth);
             float rise = Mathf.Clamp(clear * 0.2f, 0.25f, 0.8f);
             float spring = Mathf.Max(1.4f, height * 1.05f + 0.12f);
             float ring = type != null
                 ? Mathf.Clamp(MasonryFenceStyle.BrickCell(type) * 1.6f, 0.14f, 0.36f)
                 : 0.28f;
+            float margin = type != null ? MasonryFenceStyle.SpandrelMargin(type) : 0.26f;
 
             return new FenceOpening
             {
@@ -71,8 +76,8 @@ namespace ProjectC.World.Generation
                 springHeight = spring,
                 archRise = rise,
                 // ровно минимальный верх, который всё равно примет TryComputeOpening:
-                // кольцо + 0,30 м кладки над ним
-                pierHeight = spring + rise + ring + 0.30f,
+                // кольцо + полоса кладки над ним (SpandrelMargin)
+                pierHeight = spring + rise + ring + margin,
                 enabled = true
             };
         }

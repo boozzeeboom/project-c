@@ -135,14 +135,32 @@ namespace ProjectC.World.Generation
                 slots[pair.Key] = new OpeningSlot { opening = pair.Value, dims = dims };
             }
 
+            // Угловые узлы, уже занятые пилонами порталов: портал как первая панель прогона
+            // (runAfter) или как последняя панель предыдущего (runBefore). Угловой столб в
+            // таком узле не строится — там стоит пилон (T-FENCE-ARCH02).
+            var occupiedCorners = new HashSet<int>();
+            for (int c = 0; c < path.corners.Count; c++)
+            {
+                FenceCorner corner = path.corners[c];
+                if (corner.kind != FenceJointKind.Sharp) continue;
+
+                bool beforeOccupied = corner.runBefore >= 0 && corner.runBefore < layout.Count &&
+                    layout[corner.runBefore].Count > 0 &&
+                    slots.ContainsKey((corner.runBefore, layout[corner.runBefore].Count - 1));
+                bool afterOccupied = corner.runAfter >= 0 && slots.ContainsKey((corner.runAfter, 0));
+
+                if (beforeOccupied || afterOccupied)
+                    occupiedCorners.Add(corner.knotIndex);
+            }
+
             for (int r = 0; r < path.runs.Count; r++)
             {
                 FenceRun run = path.runs[r];
                 List<MasonryPanel> panels = layout[r];
                 if (panels.Count == 0) continue;
 
-                BuildSections(path, run, panels, slots, t, materials, trimSubmesh, output);
-                AddColliders(path, run, panels, slots, t, output);
+                BuildSections(path, run, panels, slots, occupiedCorners, t, materials, trimSubmesh, output);
+                AddColliders(path, run, panels, slots, occupiedCorners, t, output);
             }
         }
 
@@ -155,6 +173,23 @@ namespace ProjectC.World.Generation
         {
             float scale = t != null ? t.brickScale : 5.8f;
             return 1f / Mathf.Clamp(scale, 0.1f, 100f);
+        }
+
+        /// <summary>
+        /// Ширина пилона портала, м. Портал выше забора, и на обычном столбе (0,38 м)
+        /// он выглядит случайно — пилон на треть шире, но не больше чем на 0,24 м:
+        /// шире — уже световой пролёт при том же шаге секции (T-FENCE-ARCH02).
+        /// </summary>
+        public static float GatePierWidth(FenceTypeDefinition t)
+        {
+            float post = t != null ? t.postSize : 0.38f;
+            return Mathf.Clamp(post * 1.35f, post, post + 0.24f);
+        }
+
+        /// <summary>Полоса кладки над кольцом арки до верха надсводной стены, м (~1,5 ряда кладки).</summary>
+        public static float SpandrelMargin(FenceTypeDefinition t)
+        {
+            return Mathf.Clamp(BrickCell(t) * 1.5f, 0.20f, 0.30f);
         }
 
         /// <summary>Панели прогона: где столбы, какая длина полотна, у каких торцов столба нет.</summary>
@@ -316,8 +351,24 @@ namespace ProjectC.World.Generation
             return Quaternion.LookRotation(forward.normalized, Vector3.up);
         }
 
+        /// <summary>
+        /// Предыдущая панель — портал? Её правый пилон уже стоит в узле начала панели i:
+        /// обычная панель здесь свой столб, а портал — свой левый пилон, не рисует
+        /// (иначе две коробки в одном центре, T-FENCE-ARCH02). Замкнутый прогон
+        /// замыкает узел на последнюю панель.
+        /// </summary>
+        private static bool PrevPanelIsOpening(Dictionary<(int run, int panel), OpeningSlot> slots,
+                                               FenceRun run, int i, int panelCount)
+        {
+            if (slots == null) return false;
+            if (i > 0) return slots.ContainsKey((run.index, i - 1));
+
+            return run.closedLoop && panelCount > 0 && slots.ContainsKey((run.index, panelCount - 1));
+        }
+
         private static void BuildSections(FencePath path, FenceRun run, List<MasonryPanel> panels,
                                           Dictionary<(int run, int panel), OpeningSlot> slots,
+                                          HashSet<int> occupiedCorners,
                                           FenceTypeDefinition t, Material[] materials, int trimSubmesh,
                                           FenceBuildOutput output)
         {
@@ -343,17 +394,20 @@ namespace ProjectC.World.Generation
 
                 for (int i = cursor; i < end; i++)
                 {
+                    bool prevIsOpening = PrevPanelIsOpening(slots, run, i, panels.Count);
+
                     if (slots != null && slots.TryGetValue((run.index, i), out OpeningSlot slot))
-                        AddOpeningPanel(builder, panels[i], slot, t, 0, trimSubmesh, origin, inverse);
+                        AddOpeningPanel(builder, panels[i], slot, t, 0, trimSubmesh, origin, inverse,
+                                        drawLeftPier: !prevIsOpening);
                     else
-                        AddPanel(builder, panels[i], t, trimSubmesh, origin, inverse);
+                        AddPanel(builder, panels[i], t, trimSubmesh, origin, inverse,
+                                 suppressStartPillar: prevIsOpening);
                 }
 
-                // угловой столб стоит в узле, то есть в начале прогона — только в его первой секции
-                // (если первая панель — портал, её пилон уже занимает это место)
-                bool firstPanelIsOpening = slots != null && slots.ContainsKey((run.index, 0));
-                if (sectionIndex == 0 && !firstPanelIsOpening)
-                    AddCornerPillars(builder, path, run, t, trimSubmesh, origin, inverse);
+                // угловой столб стоит в узле, то есть в начале прогона — только в его первой секции;
+                // узел, занятый пилоном портала, пропускается в AddCornerPillars
+                if (sectionIndex == 0)
+                    AddCornerPillars(builder, path, run, occupiedCorners, t, trimSubmesh, origin, inverse);
 
                 // замыкающий столб последней панели: стартовые уже нарисованы в своих панелях
                 if (end >= panels.Count)
@@ -384,13 +438,14 @@ namespace ProjectC.World.Generation
         }
 
         private static void AddPanel(FenceMeshBuilder b, MasonryPanel p, FenceTypeDefinition t, int trimSubmesh,
-                                     Vector3 origin, Quaternion inverse)
+                                     Vector3 origin, Quaternion inverse, bool suppressStartPillar = false)
         {
             Vector3 a = inverse * (p.start - origin);
             Vector3 e = inverse * (p.end - origin);
             Vector3 dir = inverse * p.dir;
 
-            if (p.startHasPillar)
+            // suppressStartPillar: в этом узле уже стоит правый пилон предыдущего портала
+            if (p.startHasPillar && !suppressStartPillar)
                 AddPillar(b, a, dir, t, trimSubmesh);
 
             // Ступень по столбу (§5.5): панель горизонтальна, подъём берётся по нижнему торцу,
@@ -432,7 +487,8 @@ namespace ProjectC.World.Generation
                     new Vector3(t.capSize, t.capHeight, t.capSize));
         }
 
-        private static void AddCornerPillars(FenceMeshBuilder b, FencePath path, FenceRun run, FenceTypeDefinition t,
+        private static void AddCornerPillars(FenceMeshBuilder b, FencePath path, FenceRun run,
+                                             HashSet<int> occupiedCorners, FenceTypeDefinition t,
                                              int submesh, Vector3 origin, Quaternion inverse)
         {
             for (int c = 0; c < path.corners.Count; c++)
@@ -440,6 +496,7 @@ namespace ProjectC.World.Generation
                 FenceCorner corner = path.corners[c];
                 if (corner.kind != FenceJointKind.Sharp) continue;
                 if (corner.runAfter != run.index) continue;
+                if (occupiedCorners != null && occupiedCorners.Contains(corner.knotIndex)) continue;
 
                 AddPillar(b, inverse * (corner.position - origin), inverse * corner.bisector, t, submesh);
             }
@@ -451,6 +508,7 @@ namespace ProjectC.World.Generation
 
         private static void AddColliders(FencePath path, FenceRun run, List<MasonryPanel> panels,
                                          Dictionary<(int run, int panel), OpeningSlot> slots,
+                                         HashSet<int> occupiedCorners,
                                          FenceTypeDefinition t, FenceBuildOutput output)
         {
             float wallHeight = Mathf.Max(t.height, t.colliderHeight);
@@ -460,14 +518,16 @@ namespace ProjectC.World.Generation
             for (int i = 0; i < panels.Count; i++)
             {
                 MasonryPanel p = panels[i];
+                bool prevIsOpening = PrevPanelIsOpening(slots, run, i, panels.Count);
 
                 if (slots != null && slots.TryGetValue((run.index, i), out OpeningSlot slot))
                 {
-                    AddOpeningColliders(run, i, p, slot, t, output);
+                    AddOpeningColliders(run, i, p, slot, t, output, drawLeftPier: !prevIsOpening);
                     continue;
                 }
 
-                if (p.startHasPillar)
+                // узел занят правым пилоном предыдущего портала — свой столб не нужен
+                if (p.startHasPillar && !prevIsOpening)
                     output.colliders.Add(FenceBoxSpec.Create(
                         $"BC_pillar_{run.index}_{i:000}",
                         p.start + Vector3.up * (pillarHeight * 0.5f),
@@ -497,16 +557,14 @@ namespace ProjectC.World.Generation
                     last.end + Vector3.up * (pillarHeight * 0.5f),
                     last.dir, Vector3.up, pillarSize));
 
-            // угловые столбы, принадлежащие этому прогону (corner.runAfter == run.index)
-            // Если первая панель — портал, его пилон уже стоит в узле, второй столб не нужен.
-            bool firstPanelIsOpening = slots != null && slots.ContainsKey((run.index, 0));
-            if (firstPanelIsOpening) return;
-
+            // угловые столбы, принадлежащие этому прогону (corner.runAfter == run.index);
+            // узлы, занятые пилонами порталов с любой стороны, пропускаются
             for (int c = 0; c < path.corners.Count; c++)
             {
                 FenceCorner corner = path.corners[c];
                 if (corner.kind != FenceJointKind.Sharp) continue;
                 if (corner.runAfter != run.index) continue;
+                if (occupiedCorners != null && occupiedCorners.Contains(corner.knotIndex)) continue;
 
                 output.colliders.Add(FenceBoxSpec.Create(
                     $"BC_corner_{corner.knotIndex:000}",
@@ -541,6 +599,13 @@ namespace ProjectC.World.Generation
             public float depth;
             public float pierTopY;
             public float spandrelTopY;
+
+            /// <summary>Ширина пилона (шире обычного столба, см. GatePierWidth).</summary>
+            public float pierWidth;
+
+            /// <summary>Эффективная высота оголовка/шапки: 0, если элемент не строится.</summary>
+            public float capHeight;
+            public float copingHeight;
         }
 
         private static bool TryComputeOpening(MasonryPanel p, FenceOpening opening, FenceTypeDefinition t,
@@ -548,7 +613,8 @@ namespace ProjectC.World.Generation
         {
             d = default;
 
-            float clear = p.span - t.postSize;
+            float pierWidth = GatePierWidth(t);
+            float clear = p.span - pierWidth;
             if (clear < 1.2f)
             {
                 warnings?.Add($"Проём на панели {p.span:F2} м: световой проход {clear:F2} м < 1.2 м — " +
@@ -563,10 +629,18 @@ namespace ProjectC.World.Generation
             float crown = baseY + spring + rise;
             float ring = Mathf.Clamp(BrickCell(t) * 1.6f, 0.14f, 0.36f);
 
-            // Верх пилонов: не ниже запрошенного, короны с кольцом и самого полотна —
-            // иначе арка окажется выше кладки и портал развалится на вид.
-            float pierTop = baseY + Mathf.Max(opening.pierHeight,
-                Mathf.Max(spring + rise + ring + 0.30f, t.height + 0.35f));
+            float capH = t.capHeight > 0.0005f && t.capSize > 0.0005f ? t.capHeight : 0f;
+            float copingH = t.copingHeight > 0.0005f ? t.copingHeight : 0f;
+
+            // Высокий портал, но верхи выровнены в одну линию (T-FENCE-ARCH02): верх
+            // оголовка пилона == верх шапки свода. Кирпич пилона поднимается ровно
+            // настолько, чтобы после оголовка выйти на уровень шапки; надсводная стена
+            // тянется до низа шапки. Нижняя граница — корона с кольцом и полосой кладки
+            // margin, а также обычный столб забора: портал не ниже соседних столбов.
+            float pierTopFromArch = crown + ring + SpandrelMargin(t) + copingH - capH;
+            float pierTop = Mathf.Max(baseY + opening.pierHeight,
+                Mathf.Max(pierTopFromArch, baseY + t.postHeight));
+            float spandrelTop = pierTop + capH - copingH;
 
             d = new OpeningDims
             {
@@ -581,7 +655,10 @@ namespace ProjectC.World.Generation
                 ring = ring,
                 depth = t.thickness + 0.10f,
                 pierTopY = pierTop,
-                spandrelTopY = Mathf.Max(crown + ring + 0.06f, pierTop - 0.22f)
+                spandrelTopY = spandrelTop,
+                pierWidth = pierWidth,
+                capHeight = capH,
+                copingHeight = copingH
             };
 
             if (crown - baseY < 1.6f)
@@ -601,7 +678,7 @@ namespace ProjectC.World.Generation
 
         private static void AddOpeningPanel(FenceMeshBuilder b, MasonryPanel p, OpeningSlot slot,
                                             FenceTypeDefinition t, int brickSubmesh, int trimSubmesh,
-                                            Vector3 origin, Quaternion inverse)
+                                            Vector3 origin, Quaternion inverse, bool drawLeftPier = true)
         {
             OpeningDims d = slot.dims;
 
@@ -630,12 +707,14 @@ namespace ProjectC.World.Generation
                 leftBase + dir * x + Vector3.up * (y - d.baseY) + across * z;
 
             // --- пилоны: кирпич, цоколь и оголовок — бетон (сабмеш шапки) ---
-            AddGatePier(b, leftBase, dir, t, d, brickSubmesh, trimSubmesh);
+            // левый пилон может отсутствовать: узел уже занят правым пилоном предыдущего портала
+            if (drawLeftPier)
+                AddGatePier(b, leftBase, dir, t, d, brickSubmesh, trimSubmesh);
             AddGatePier(b, leftBase + dir * span, dir, t, d, brickSubmesh, trimSubmesh);
 
             // --- надсводная стена: полосы от кривой арки до верха ---
-            float x0 = t.postSize * 0.5f;
-            float x1 = span - t.postSize * 0.5f;
+            float x0 = d.pierWidth * 0.5f;
+            float x1 = span - d.pierWidth * 0.5f;
             int steps = Mathf.Clamp(Mathf.CeilToInt(d.clear / 0.03f), 12, 160);
 
             for (int i = 0; i < steps; i++)
@@ -667,7 +746,7 @@ namespace ProjectC.World.Generation
             if ((voussoirs & 1) == 0) voussoirs++;
 
             float segment = (phiLeft - phiRight) / voussoirs;
-            float ringInner = d.radius - 0.02f;   // на 2 см ниже софита стены: нет z-fighting
+            float ringInner = d.radius - 0.04f;   // ниже софита стены: нет z-fighting, кольцо читается ступенью
 
             Vector3 archBase = new Vector3(
                 leftBase.x + dir.x * (span * 0.5f),
@@ -680,10 +759,14 @@ namespace ProjectC.World.Generation
                 Vector3 radial = dir * Mathf.Cos(angle) + Vector3.up * Mathf.Sin(angle);
                 Vector3 tangent = -dir * Mathf.Sin(angle) + Vector3.up * Mathf.Cos(angle);
 
+                // камни с зазором и через камень глубже: швы читаются с фронта,
+                // а не только по нижнему срезу кольца (T-FENCE-ARCH02)
+                float stoneDepth = d.depth + ((i & 1) == 0 ? 0.03f : 0f);
+
                 b.AddBox(brickSubmesh,
                     archBase + radial * (ringInner + d.ring * 0.5f),
                     tangent, radial,
-                    new Vector3(d.radius * segment * 1.02f, d.ring, d.depth));
+                    new Vector3(d.radius * segment * 0.94f, d.ring, stoneDepth));
             }
 
             // замковый камень: чуть крупнее и выше остальных
@@ -693,10 +776,11 @@ namespace ProjectC.World.Generation
                 new Vector3(d.radius * segment * 1.45f, d.ring * 1.16f, d.depth * 1.10f));
 
             // --- импосты на пятах: бетонная полка, на которой стоит арка ---
-            float impostWidth = Mathf.Max(0.16f, t.postSize * 0.42f);
+            // полка выходит из грани пилона на 10 см в проём, остальное утоплено в пилон
+            float impostWidth = Mathf.Max(0.16f, d.pierWidth * 0.42f);
             float impostHeight = Mathf.Max(0.08f, d.ring * 0.30f);
             float impostDepth = Mathf.Max(d.depth, t.postSize) + 0.02f;
-            float impostX = t.postSize * 0.5f + impostWidth * 0.35f;
+            float impostX = d.pierWidth * 0.5f + 0.10f - impostWidth * 0.5f;
             float springY = d.baseY + d.springRel;
 
             b.AddBox(trimSubmesh,
@@ -726,33 +810,40 @@ namespace ProjectC.World.Generation
 
             b.AddBox(brickSubmesh,
                 baseCenter + Vector3.up * (pierHeight * 0.5f), dir, Vector3.up,
-                new Vector3(t.postSize, pierHeight, t.postSize));
+                new Vector3(d.pierWidth, pierHeight, d.pierWidth));
 
             b.AddBox(trimSubmesh,
                 baseCenter + Vector3.up * (plinthHeight * 0.5f), dir, Vector3.up,
-                new Vector3(t.postSize + 0.10f, plinthHeight, t.postSize + 0.10f));
+                new Vector3(d.pierWidth + 0.10f, plinthHeight, d.pierWidth + 0.10f));
 
             if (t.capHeight > 0.0005f && t.capSize > 0.0005f)
+            {
+                // оголовок не уже пилона, иначе он целиком тонет в кирпиче
+                float capSize = Mathf.Max(t.capSize, d.pierWidth + 0.07f);
                 b.AddBox(trimSubmesh,
                     baseCenter + Vector3.up * (pierHeight + t.capHeight * 0.5f), dir, Vector3.up,
-                    new Vector3(t.capSize, t.capHeight, t.capSize));
+                    new Vector3(capSize, t.capHeight, capSize));
+            }
         }
 
         private static void AddOpeningColliders(FenceRun run, int panelIndex, MasonryPanel p, OpeningSlot slot,
-                                                FenceTypeDefinition t, FenceBuildOutput output)
+                                                FenceTypeDefinition t, FenceBuildOutput output,
+                                                bool drawLeftPier = true)
         {
             OpeningDims d = slot.dims;
             float span = p.span;
 
-            float pierHeight = d.pierTopY - d.baseY + Mathf.Max(0f, t.capHeight);
-            var pierSize = new Vector3(t.postSize, pierHeight, t.postSize);
+            float pierHeight = d.pierTopY - d.baseY + d.capHeight;
+            var pierSize = new Vector3(d.pierWidth, pierHeight, d.pierWidth);
 
             Vector3 leftBase = new Vector3(p.start.x, d.baseY, p.start.z);
 
-            output.colliders.Add(FenceBoxSpec.Create(
-                $"BC_wall_{run.index}_{panelIndex:000}_L",
-                leftBase + Vector3.up * (pierHeight * 0.5f),
-                p.dir, Vector3.up, pierSize));
+            // левый коллайдер не нужен, если узел уже перекрыт правым пилоном предыдущего портала
+            if (drawLeftPier)
+                output.colliders.Add(FenceBoxSpec.Create(
+                    $"BC_wall_{run.index}_{panelIndex:000}_L",
+                    leftBase + Vector3.up * (pierHeight * 0.5f),
+                    p.dir, Vector3.up, pierSize));
 
             output.colliders.Add(FenceBoxSpec.Create(
                 $"BC_wall_{run.index}_{panelIndex:000}_R",
@@ -761,11 +852,12 @@ namespace ProjectC.World.Generation
 
             // Кладка над аркой: от короны до верха. Ниже короны проход свободен, поэтому
             // бокс не мешает пройти, но не даёт пролезть сквозь стену сверху.
-            float topHeight = d.spandrelTopY - d.crownY + Mathf.Max(0f, t.copingHeight);
+            // leftBase.y уже равен baseY — crownY абсолютный, поэтому вверх только относительная часть
+            float topHeight = d.spandrelTopY - d.crownY + d.copingHeight;
             if (topHeight > 1e-3f)
                 output.colliders.Add(FenceBoxSpec.Create(
                     $"BC_wall_{run.index}_{panelIndex:000}_TOP",
-                    leftBase + p.dir * (span * 0.5f) + Vector3.up * (d.crownY + topHeight * 0.5f),
+                    leftBase + p.dir * (span * 0.5f) + Vector3.up * ((d.crownY - d.baseY) + topHeight * 0.5f),
                     p.dir, Vector3.up,
                     new Vector3(d.clear, topHeight, Mathf.Max(t.thickness, 0.05f))));
         }

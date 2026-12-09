@@ -239,6 +239,9 @@ MonoBehaviour:
   AutoSpawn: 1
   InitialCells: 2
   InitialSpawnDelay: 5
+  InitialSpawnStagger: 7
+  SpawnStartScale: 0.07
+  SpawnGrowTime: 16
   SpawnIntervalMin: 25
   SpawnIntervalMax: 45
   SpawnDistanceMin: 4000

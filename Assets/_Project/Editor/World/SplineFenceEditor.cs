@@ -145,16 +145,28 @@ namespace ProjectC.EditorTools
                 SerializedProperty enabled = item.FindPropertyRelative(nameof(FenceOpening.enabled));
                 SerializedProperty run = item.FindPropertyRelative(nameof(FenceOpening.runIndex));
                 SerializedProperty panel = item.FindPropertyRelative(nameof(FenceOpening.panelIndex));
+                SerializedProperty centered = item.FindPropertyRelative(nameof(FenceOpening.centeredOnPillar));
+                SerializedProperty pillar = item.FindPropertyRelative(nameof(FenceOpening.pillarIndex));
 
                 EditorGUILayout.BeginVertical(EditorStyles.helpBox);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
+                    string title = centered.boolValue
+                        ? $"Прогон {run.intValue} · столб {pillar.intValue} (центр)"
+                        : $"Прогон {run.intValue} · панель {panel.intValue}";
                     enabled.boolValue = EditorGUILayout.ToggleLeft(
-                        $"Прогон {run.intValue} · панель {panel.intValue}", enabled.boolValue, EditorStyles.boldLabel);
+                        title, enabled.boolValue, EditorStyles.boldLabel);
 
                     if (GUILayout.Button("✕", GUILayout.Width(24f))) remove = i;
                 }
+
+                EditorGUILayout.PropertyField(centered,
+                    new GUIContent("Арка центром на столбе",
+                        "Проход ставится на столб pillarIndex: пилоны по серединам соседних панелей, сам столб убирается."));
+                if (centered.boolValue)
+                    EditorGUILayout.PropertyField(pillar,
+                        new GUIContent("Столб (узел)", "Индекс внутреннего столба прогона BC_pillar_<прогон>_<столб>."));
 
                 EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.springHeight)),
                     new GUIContent("Пята арки, м", "Высота прохода у пилонов."));
@@ -163,7 +175,9 @@ namespace ProjectC.EditorTools
                 EditorGUILayout.PropertyField(item.FindPropertyRelative(nameof(FenceOpening.pierHeight)),
                     new GUIContent("Верх пилонов, м", "Ниже короны арки не опускается."));
 
-                EditorGUILayout.LabelField($"сектор: BC_wall_{run.intValue}_{panel.intValue:000}", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField(centered.boolValue
+                    ? $"столб: BC_pillar_{run.intValue}_{pillar.intValue:000} · арка: BC_wall_{run.intValue}_{pillar.intValue:000}_L/_R/_TOP"
+                    : $"сектор: BC_wall_{run.intValue}_{panel.intValue:000}", EditorStyles.miniLabel);
                 EditorGUILayout.EndVertical();
             }
 
@@ -182,7 +196,7 @@ namespace ProjectC.EditorTools
                 }
             }
 
-            EditorGUILayout.LabelField("Секцию выбирают по коллайдеру BC_wall_<прогон>_<панель> в сцене.",
+            EditorGUILayout.LabelField("Секцию выбирают по BC_wall_<прогон>_<панель>, арку-центр — по BC_pillar_<прогон>_<столб>.",
                 EditorStyles.miniLabel);
             EditorGUILayout.LabelField("Инструменты → ProjectC → World → Spline Fence → 4 / 4b.",
                 EditorStyles.miniLabel);

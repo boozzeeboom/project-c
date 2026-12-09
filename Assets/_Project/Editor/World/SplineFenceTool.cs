@@ -118,15 +118,16 @@ namespace ProjectC.EditorTools
 
             if (added == 0)
                 Debug.LogWarning("[Fence] Проём не поставлен: выделите в сцене коллайдер секции " +
-                                 "BC_wall_<прогон>_<панель> (или его дочерний объект).");
+                                 "BC_wall_<прогон>_<панель> (проём в панели) или BC_pillar_<прогон>_<столб> " +
+                                 "(арка центром на столбе), либо дочерний объект.");
         }
 
         [MenuItem("Tools/ProjectC/World/Spline Fence/4b. Убрать проём из выделенной секции", false, 885)]
         public static void RemoveOpeningForSelectedSection()
         {
             if (!RemoveOpeningsFromSelection())
-                Debug.LogWarning("[Fence] Убирать нечего: выделите коллайдер секции BC_wall_<прогон>_<панель> " +
-                                 "с уже поставленным проёмом.");
+                Debug.LogWarning("[Fence] Убирать нечего: выделите коллайдер с уже поставленным проёмом " +
+                                 "(BC_wall_<прогон>_<панель>, его _L/_R/_TOP или BC_pillar_<прогон>_<столб>).");
         }
 
         [MenuItem("Tools/ProjectC/World/Spline Fence/5. Снести сгенерированное", false, 886)]
@@ -686,17 +687,21 @@ namespace ProjectC.EditorTools
         // ============================================================
 
         private static readonly Regex SectionNamePattern = new(
-            @"^BC_(?:wall|opening)_(\d+)_(\d{1,4})(?:_([A-Z]+))?$", RegexOptions.Compiled);
+            @"^BC_(wall|opening|pillar)_(\d+)_(\d{1,4})(?:_([A-Z]+))?$", RegexOptions.Compiled);
 
         /// <summary>
         /// Читает секцию из выделенного объекта: имя BC_wall_&lt;run&gt;_&lt;panel&gt;[_L|_R|_TOP]
-        /// и владельца из ближайшего маркера FenceSection.
+        /// (панель, index = панель) или BC_pillar_&lt;run&gt;_&lt;node&gt; (столб, index = узел,
+        /// onPillar = true — арка-центр, T-FENCE-ARCH05) и владельца из ближайшего
+        /// маркера FenceSection.
         /// </summary>
-        public static bool TryReadSection(GameObject go, out SplineFence fence, out int run, out int panel)
+        public static bool TryReadSection(GameObject go, out SplineFence fence, out int run, out int panel,
+                                          out bool onPillar)
         {
             fence = null;
             run = -1;
             panel = -1;
+            onPillar = false;
 
             if (go == null) return false;
 
@@ -710,8 +715,9 @@ namespace ProjectC.EditorTools
                 Match match = SectionNamePattern.Match(t.name);
                 if (match.Success)
                 {
-                    run = int.Parse(match.Groups[1].Value);
-                    panel = int.Parse(match.Groups[2].Value);
+                    onPillar = match.Groups[1].Value == "pillar";
+                    run = int.Parse(match.Groups[2].Value);
+                    panel = int.Parse(match.Groups[3].Value);
                     fence = marker.owner;
                     return true;
                 }
@@ -730,12 +736,12 @@ namespace ProjectC.EditorTools
         /// </summary>
         public static int AddOpeningsFromSelection()
         {
-            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets))
+            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int index, bool onPillar)>> targets))
                 return 0;
 
             int added = 0;
 
-            foreach (KeyValuePair<SplineFence, List<(int run, int panel)>> pair in targets)
+            foreach (KeyValuePair<SplineFence, List<(int run, int index, bool onPillar)>> pair in targets)
             {
                 SplineFence fence = pair.Key;
                 if (fence == null) continue;
@@ -763,19 +769,55 @@ namespace ProjectC.EditorTools
 
                     bool dirty = false;
 
-                    foreach ((int run, int panel) in pair.Value)
+                    foreach ((int run, int index, bool onPillar) in pair.Value)
                     {
-                        if (run < 0 || run >= layout.Count || panel < 0 || panel >= layout[run].Count)
+                        if (run < 0 || run >= layout.Count)
                         {
-                            Debug.LogWarning($"[Fence] «{fence.name}»: секция {run}/{panel} не найдена в раскладке — " +
-                                             "пересоберите забор и повторите (BC_wall_<run>_<panel>).");
+                            Debug.LogWarning($"[Fence] «{fence.name}»: прогон {run} не найден в раскладке — " +
+                                             "пересоберите забор и повторите.");
                             continue;
                         }
 
-                        if (FindOpeningIndex(fence, run, panel) >= 0)
+                        int panelCount = layout[run].Count;
+                        FenceOpening toAdd = null;
+
+                        if (onPillar)
                         {
-                            Debug.Log($"[Fence] «{fence.name}»: в секции {run}/{panel} проём уже есть.");
-                            continue;
+                            int node = index;
+                            if (node < 1 || node >= panelCount)
+                            {
+                                Debug.LogWarning($"[Fence] «{fence.name}»: столб {run}/{node} — краевой узел прогона. " +
+                                                 "Арка-центр ставится на внутренний столб между двумя панелями " +
+                                                 "(BC_pillar_<прогон>_<столб>, не 000 и не замыкающий).");
+                                continue;
+                            }
+
+                            if (HasOpeningClaiming(fence, run, node - 1) || HasOpeningClaiming(fence, run, node))
+                            {
+                                Debug.Log($"[Fence] «{fence.name}»: у столба {run}/{node} проём уже есть " +
+                                          "(соседние панели заняты).");
+                                continue;
+                            }
+
+                            toAdd = FenceOpening.CreateCentered(run, node, layout[run][node - 1], layout[run][node], type);
+                        }
+                        else
+                        {
+                            int panel = index;
+                            if (panel < 0 || panel >= panelCount)
+                            {
+                                Debug.LogWarning($"[Fence] «{fence.name}»: секция {run}/{panel} не найдена в раскладке — " +
+                                                 "пересоберите забор и повторите (BC_wall_<run>_<panel>).");
+                                continue;
+                            }
+
+                            if (HasOpeningClaiming(fence, run, panel))
+                            {
+                                Debug.Log($"[Fence] «{fence.name}»: в секции {run}/{panel} проём уже есть.");
+                                continue;
+                            }
+
+                            toAdd = FenceOpening.CreateDefault(run, panel, layout[run][panel], type);
                         }
 
                         if (!dirty)
@@ -785,7 +827,7 @@ namespace ProjectC.EditorTools
                         }
 
                         if (fence.openings == null) fence.openings = new List<FenceOpening>();
-                        fence.openings.Add(FenceOpening.CreateDefault(run, panel, layout[run][panel], type));
+                        fence.openings.Add(toAdd);
                         added++;
                     }
 
@@ -807,22 +849,23 @@ namespace ProjectC.EditorTools
         /// <summary>Убирает проёмы из всех выделенных секций. true — хоть один снят.</summary>
         public static bool RemoveOpeningsFromSelection()
         {
-            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets))
+            if (!CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int index, bool onPillar)>> targets))
                 return false;
 
             bool removed = false;
 
-            foreach (KeyValuePair<SplineFence, List<(int run, int panel)>> pair in targets)
+            foreach (KeyValuePair<SplineFence, List<(int run, int index, bool onPillar)>> pair in targets)
             {
                 SplineFence fence = pair.Key;
                 if (fence == null) continue;
 
                 bool dirty = false;
 
-                foreach ((int run, int panel) in pair.Value)
+                foreach ((int run, int index, bool onPillar) in pair.Value)
                 {
-                    int index = FindOpeningIndex(fence, run, panel);
-                    if (index < 0) continue;
+                    int found = FindOpeningForRemoval(fence, run, index, onPillar);
+                    if (found < 0) continue;
+                    int indexToRemove = found;
 
                     if (!dirty)
                     {
@@ -830,7 +873,7 @@ namespace ProjectC.EditorTools
                         dirty = true;
                     }
 
-                    fence.openings.RemoveAt(index);
+                    fence.openings.RemoveAt(indexToRemove);
                     removed = true;
                 }
 
@@ -858,21 +901,72 @@ namespace ProjectC.EditorTools
             return -1;
         }
 
-        private static bool CollectSelectedSections(out Dictionary<SplineFence, List<(int run, int panel)>> targets)
+        /// <summary>Панель уже занята проёмом (панельным — напрямую, аркой-центром — через соседство с узлом).</summary>
+        private static bool HasOpeningClaiming(SplineFence fence, int run, int panel)
         {
-            targets = new Dictionary<SplineFence, List<(int run, int panel)>>();
+            if (fence == null || fence.openings == null) return false;
+
+            for (int i = 0; i < fence.openings.Count; i++)
+            {
+                FenceOpening opening = fence.openings[i];
+                if (opening == null || opening.runIndex != run) continue;
+
+                if (!opening.centeredOnPillar && opening.panelIndex == panel) return true;
+                if (opening.centeredOnPillar &&
+                    (opening.pillarIndex == panel || opening.pillarIndex == panel + 1)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Проём для снятия по выделению: по столбу — арка-центр с этим узлом; по панели —
+        /// панельный проём либо арка-центр, занимающая эту панель (обрубок).
+        /// </summary>
+        private static int FindOpeningForRemoval(SplineFence fence, int run, int index, bool onPillar)
+        {
+            if (fence == null || fence.openings == null) return -1;
+
+            for (int i = 0; i < fence.openings.Count; i++)
+            {
+                FenceOpening opening = fence.openings[i];
+                if (opening == null || opening.runIndex != run) continue;
+
+                if (onPillar)
+                {
+                    if (opening.centeredOnPillar && opening.pillarIndex == index) return i;
+                }
+                else if (!opening.centeredOnPillar && opening.panelIndex == index)
+                {
+                    return i;
+                }
+                else if (opening.centeredOnPillar &&
+                         (opening.pillarIndex == index || opening.pillarIndex == index + 1))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool CollectSelectedSections(
+            out Dictionary<SplineFence, List<(int run, int index, bool onPillar)>> targets)
+        {
+            targets = new Dictionary<SplineFence, List<(int run, int index, bool onPillar)>>();
 
             foreach (GameObject go in Selection.gameObjects)
             {
-                if (!TryReadSection(go, out SplineFence fence, out int run, out int panel)) continue;
+                if (!TryReadSection(go, out SplineFence fence, out int run, out int panel, out bool onPillar)) continue;
 
-                if (!targets.TryGetValue(fence, out List<(int run, int panel)> list))
+                if (!targets.TryGetValue(fence, out List<(int run, int index, bool onPillar)> list))
                 {
-                    list = new List<(int run, int panel)>();
+                    list = new List<(int run, int index, bool onPillar)>();
                     targets[fence] = list;
                 }
 
-                if (!list.Contains((run, panel))) list.Add((run, panel));
+                var item = (run, panel, onPillar);
+                if (!list.Contains(item)) list.Add(item);
             }
 
             return targets.Count > 0;

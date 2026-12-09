@@ -411,6 +411,60 @@ namespace ProjectC.EditorTools
                 }
             }
 
+            // ---------- T11 (ARCH05): арка центром на столбе узла 2 ----------
+            {
+                FenceOpening centered = FenceOpening.CreateCentered(0, 2, panels[1], panels[2], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { centered });
+
+                try
+                {
+                    var specs = new Dictionary<string, FenceBoxSpec>();
+                    for (int i = 0; i < output.colliders.Count; i++) specs[output.colliders[i].name] = output.colliders[i];
+
+                    bool archOk = specs.ContainsKey("BC_wall_0_002_L") && specs.ContainsKey("BC_wall_0_002_R") &&
+                                  specs.ContainsKey("BC_wall_0_002_TOP");
+                    bool nodeGone = !specs.ContainsKey("BC_pillar_0_002");
+                    bool stubsOk = specs.ContainsKey("BC_wall_0_001") && specs.ContainsKey("BC_wall_0_002") &&
+                                   Mathf.Abs(specs["BC_wall_0_001"].size.x - 1.3f) < 0.05f &&
+                                   Mathf.Abs(specs["BC_wall_0_002"].size.x - 1.3f) < 0.05f;
+                    bool centeredOk = specs.TryGetValue("BC_wall_0_002_TOP", out FenceBoxSpec top) &&
+                                      Mathf.Abs(top.center.x - panels[2].start.x) < 0.02f;
+
+                    Check("T11 арка центром на столбе (ARCH05)", archOk && nodeGone && stubsOk && centeredOk,
+                        $"арка={archOk}, столб узла убран={nodeGone}, обрубки 1,3 м={stubsOk}, " +
+                        $"центр перекрытия x={(specs.TryGetValue("BC_wall_0_002_TOP", out FenceBoxSpec t2) ? t2.center.x : float.NaN):F2} " +
+                        $"(узел {panels[2].start.x:F2})");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
+            // ---------- T12 (ARCH05): панельный проём и арка-центр на общей панели ----------
+            {
+                FenceOpening panelOpening = FenceOpening.CreateDefault(0, 1, panels[1], type);
+                FenceOpening centered = FenceOpening.CreateCentered(0, 2, panels[1], panels[2], type);
+                FenceBuildOutput output = FenceStyleBuilder.Build(path, type, new[] { panelOpening, centered });
+
+                try
+                {
+                    var names = new List<string>();
+                    for (int i = 0; i < output.colliders.Count; i++) names.Add(output.colliders[i].name);
+
+                    bool conflictWarn = output.warnings.Exists(w => w.Contains("уже занята"));
+                    bool panelArchBuilt = names.Contains("BC_wall_0_001_L");
+                    bool centeredSkipped = !names.Contains("BC_wall_0_002_L");
+
+                    Check("T12 конфликт на общей панели (ARCH05)", conflictWarn && panelArchBuilt && centeredSkipped,
+                        $"предупреждение={conflictWarn}, панельная арка={panelArchBuilt}, арка-центр пропущена={centeredSkipped}");
+                }
+                finally
+                {
+                    output.ReleaseMeshes();
+                }
+            }
+
             sb.AppendLine($"[FenceProbe] ИТОГО: {pass} PASS / {fail} FAIL");
             return sb.ToString();
         }

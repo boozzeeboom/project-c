@@ -26,8 +26,17 @@ namespace ProjectC.World.Generation
         [Tooltip("Прогон FencePath.runs, в котором стоит проём.")]
         public int runIndex;
 
-        [Tooltip("Панель прогона между столбами. Совпадает с номером в BC_wall_<run>_<panel>.")]
+        [Tooltip("Панель прогона между столбами. Совпадает с номером в BC_wall_<run>_<panel>. " +
+                 "При centeredOnPillar сюда пишется индекс узла (номер столба).")]
         public int panelIndex;
+
+        [Tooltip("Арка центром на столбе: проход ставится на узел pillarIndex, а не на панель. " +
+                 "Ширина — по пути прогона от узла в обе стороны (середины соседних панелей).")]
+        public bool centeredOnPillar;
+
+        [Tooltip("Индекс узла раскладки (столба), который является центром арки. " +
+                 "Совпадает с номером в BC_pillar_<run>_<pillarIndex>. Только внутренние узлы.")]
+        public int pillarIndex = -1;
 
         [Tooltip("Центр панели в локальных координатах корня забора на момент постановки. " +
                  "Страховка на случай, если индексы съехали после правки сплайна.")]
@@ -57,11 +66,43 @@ namespace ProjectC.World.Generation
                                                  MasonryFenceStyle.MasonryPanel panel,
                                                  FenceTypeDefinition type)
         {
-            float height = type != null ? type.height : 1.4f;
             float pierWidth = type != null
                 ? MasonryFenceStyle.GatePierWidth(type)
                 : 0.38f;
             float clear = Mathf.Max(0.5f, panel.span - pierWidth);
+
+            return CreateAdapted(runIndex, panelIndex, -1, false, panel.Center,
+                                 panel.startDistance + panel.span * 0.5f, clear, type);
+        }
+
+        /// <summary>
+        /// Арка центром на столбе (T-FENCE-ARCH05): узел <paramref name="pillarIndex"/>
+        /// между соседними панелями становится центром прохода, пилоны встают по
+        /// серединам соседних панелей (ширина по пути = среднее длин панелей).
+        /// </summary>
+        public static FenceOpening CreateCentered(int runIndex, int pillarIndex,
+                                                  MasonryFenceStyle.MasonryPanel left,
+                                                  MasonryFenceStyle.MasonryPanel right,
+                                                  FenceTypeDefinition type)
+        {
+            float pierWidth = type != null
+                ? MasonryFenceStyle.GatePierWidth(type)
+                : 0.38f;
+            float lenL = Mathf.Max(0.1f, left.endDistance - left.startDistance);
+            float lenR = Mathf.Max(0.1f, right.endDistance - right.startDistance);
+            float widthPath = (lenL + lenR) * 0.5f;
+            widthPath = Mathf.Min(widthPath, 2f * (lenL - 0.35f), 2f * (lenR - 0.35f));
+            float clear = Mathf.Max(0.5f, widthPath - pierWidth);
+
+            return CreateAdapted(runIndex, pillarIndex, pillarIndex, true, right.start,
+                                 right.startDistance, clear, type);
+        }
+
+        private static FenceOpening CreateAdapted(int runIndex, int panelIndex, int pillarIndex,
+                                                  bool centered, Vector3 anchor, float centerDistance,
+                                                  float clear, FenceTypeDefinition type)
+        {
+            float height = type != null ? type.height : 1.4f;
             float ring = type != null
                 ? Mathf.Clamp(MasonryFenceStyle.BrickCell(type) * 1.6f, 0.14f, 0.36f)
                 : 0.28f;
@@ -79,8 +120,10 @@ namespace ProjectC.World.Generation
             {
                 runIndex = runIndex,
                 panelIndex = panelIndex,
-                anchorLocal = panel.Center,
-                centerDistance = panel.startDistance + panel.span * 0.5f,
+                centeredOnPillar = centered,
+                pillarIndex = pillarIndex,
+                anchorLocal = anchor,
+                centerDistance = centerDistance,
                 springHeight = spring,
                 archRise = rise,
                 // ровно минимальный верх плато, который примет TryComputeOpening:
@@ -109,6 +152,10 @@ namespace ProjectC.World.Generation
             var result = new Dictionary<(int run, int panel), FenceOpening>();
             if (layout == null || openings == null) return result;
 
+            // Панели, уже занятые проёмами: панельный проём занимает свою панель,
+            // арка-центр (T-FENCE-ARCH05) — половины обеих соседних с узлом
+            var claimed = new HashSet<(int run, int panel)>();
+
             for (int i = 0; i < openings.Count; i++)
             {
                 FenceOpening opening = openings[i];
@@ -116,28 +163,107 @@ namespace ProjectC.World.Generation
 
                 if (!TryResolveTarget(layout, opening, out int run, out int panel, out string note))
                 {
-                    warnings?.Add($"Проём #{i}: панель не найдена (прогон {opening.runIndex}, " +
-                                  $"панель {opening.panelIndex}) — пропущен. Выберите секцию в сцене и поставьте проём заново.");
+                    warnings?.Add(opening.centeredOnPillar
+                        ? $"Проём #{i}: столб не найден (прогон {opening.runIndex}, столб {opening.pillarIndex}) — пропущен. " +
+                          "Выберите столб BC_pillar в сцене и поставьте проём заново."
+                        : $"Проём #{i}: панель не найдена (прогон {opening.runIndex}, " +
+                          $"панель {opening.panelIndex}) — пропущен. Выберите секцию в сцене и поставьте проём заново.");
                     continue;
                 }
 
-                var key = (run, panel);
-                if (result.ContainsKey(key))
+                int firstClaimed = opening.centeredOnPillar ? panel - 1 : panel;
+                int lastClaimed = opening.centeredOnPillar ? panel : panel;
+                bool conflict = false;
+                for (int p = firstClaimed; p <= lastClaimed; p++)
+                    if (claimed.Contains((run, p))) conflict = true;
+
+                if (conflict)
                 {
                     warnings?.Add($"Проём #{i}: панель {run}/{panel} уже занята другим проёмом — этот пропущен.");
                     continue;
                 }
 
+                for (int p = firstClaimed; p <= lastClaimed; p++)
+                    claimed.Add((run, p));
+
                 if (!string.IsNullOrEmpty(note)) warnings?.Add(note);
-                result[key] = opening;
+                result[(run, panel)] = opening;
             }
 
             return result;
         }
 
+        /// <summary>Позиция узла k прогона (k-я панель стартует в нём; k == Count — конец прогона).</summary>
+        private static bool NodePosition(IReadOnlyList<List<MasonryFenceStyle.MasonryPanel>> layout,
+                                         int run, int node, out Vector3 position)
+        {
+            position = default;
+            if (run < 0 || run >= layout.Count || layout[run] == null) return false;
+            var panels = layout[run];
+            if (node < 0 || node > panels.Count) return false;
+
+            position = node < panels.Count ? panels[node].start : panels[panels.Count - 1].end;
+            return true;
+        }
+
+        /// <summary>Привязка арки-центра: узел должен быть внутренним (есть панели с обеих сторон).</summary>
+        private static bool TryResolvePillarNode(IReadOnlyList<List<MasonryFenceStyle.MasonryPanel>> layout,
+                                                 FenceOpening opening, out int run, out int node, out string note)
+        {
+            run = opening.runIndex;
+            node = opening.pillarIndex;
+            note = null;
+
+            bool hasAnchor = opening.anchorLocal.sqrMagnitude > 1e-6f;
+
+            if (NodePosition(layout, run, node, out Vector3 pos) &&
+                layout[run].Count > 1 && node >= 1 && node < layout[run].Count)
+            {
+                if (!hasAnchor) return true;
+
+                float avgSpan = (layout[run][node - 1].span + layout[run][node].span) * 0.5f;
+                float tolerance = Mathf.Max(1.2f, avgSpan * 0.9f);
+                if (HorizontalDistance(pos, opening.anchorLocal) <= tolerance)
+                    return true;
+            }
+
+            if (!hasAnchor) return false;
+
+            float best = float.MaxValue;
+            int bestRun = -1, bestNode = -1;
+
+            for (int r = 0; r < layout.Count; r++)
+            {
+                var panels = layout[r];
+                if (panels == null) continue;
+
+                for (int n = 1; n < panels.Count; n++)
+                {
+                    float distance = HorizontalDistance(panels[n].start, opening.anchorLocal);
+                    if (distance >= best) continue;
+
+                    best = distance;
+                    bestRun = r;
+                    bestNode = n;
+                }
+            }
+
+            if (bestRun < 0 || best > AnchorTolerance) return false;
+
+            note = $"Проём: столб ({opening.runIndex},{opening.pillarIndex}) не совпал с раскладкой — " +
+                   $"перепривязан к столбу ({bestRun},{bestNode}) по позиции (Δ {best:F2} м).";
+
+            run = bestRun;
+            node = bestNode;
+            return true;
+        }
+
         private static bool TryResolveTarget(IReadOnlyList<List<MasonryFenceStyle.MasonryPanel>> layout,
                                              FenceOpening opening, out int run, out int panel, out string note)
         {
+            if (opening.centeredOnPillar)
+                return TryResolvePillarNode(layout, opening, out run, out panel, out note);
+
             run = opening.runIndex;
             panel = opening.panelIndex;
             note = null;

@@ -147,6 +147,9 @@ namespace ProjectC.World.Generation
 
                 opening.runIndex = Mathf.Max(0, opening.runIndex);
                 opening.panelIndex = Mathf.Max(0, opening.panelIndex);
+                opening.pillarIndex = Mathf.Max(-1, opening.pillarIndex);
+                if (opening.centeredOnPillar && opening.pillarIndex < 0)
+                    opening.pillarIndex = opening.panelIndex;
                 opening.springHeight = Mathf.Clamp(opening.springHeight, 0.35f, 8f);
                 opening.archRise = Mathf.Clamp(opening.archRise, 0.05f, 4f);
                 opening.pierHeight = Mathf.Clamp(opening.pierHeight,

@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-09 — T-NS-DEPART8: замки стороны ✅ COMPILE-CLEAN
+
+Дизайн-нота `docs/dev/T-NS-DEPART8_SIDE_LOCKS.md`, подробно — дока 20 §10.
+WallFollow: замок стороны обхода (`wallSideLockPenalty=1.2`, лог
+`wall-side`). Городские боксы: ближайший блок, память стороны 6 с,
+`cityBlockTopMargin=50` вместо XZ-margin по вертикали. `NavCodeTag`
+обновлён.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
 ## 2026-12-09 — T-NS-DEPART7: соло-слои выхода на маршрут ✅ COMPILE-CLEAN
 
 Дизайн-нота `docs/dev/T-NS-DEPART7_SOLO_SNAKE.md`, подробно — дока 20 §9.

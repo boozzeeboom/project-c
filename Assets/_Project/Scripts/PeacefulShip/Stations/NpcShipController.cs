@@ -618,6 +618,11 @@ namespace ProjectC.PeacefulShip.Stations
         // при двух просветах лучший сектор флипал, и нос каждый скан целился в новую сторону.
         [Tooltip("T-NS-DEPART7: макс. доворот команды обхода за один скан лидара (град); 0 = мгновенный курс, как раньше.")]
         [Range(0f, 90f)] [SerializeField] private float wallCourseMaxTurnPerScanDeg = 12f;
+        // T-NS-DEPART8: замок стороны обхода. Лимит доворота (DEPART7) не убирал флип команды
+        // между сторонами: keep-член слабее клиренса, нос отставал → alignScale резал скорость («ползёт»).
+        [Tooltip("T-NS-DEPART8: штраф секторов противоположной стороны обхода (0 = без замка, как раньше).")]
+        [Range(0f, 3f)] [SerializeField] private float wallSideLockPenalty = 1.2f;
+        private int _wallSideSign; // T-NS-DEPART8: +1 starboard от курса к цели, −1 port, 0 нет замка
         [Tooltip("Бок вплотную (м): немедленный вход в обход (зацеп кромки).")]
         [Min(10f)] [SerializeField] private float lidarSideTrigger = 80f;
         // T-NS-WF12: слепота вниз — горизонтальные лучи идут по касательной над
@@ -1072,7 +1077,7 @@ namespace ProjectC.PeacefulShip.Stations
             _trafficTurn = 0f;
             _trafficSampleDue = false;
             _trafficCommitUntil = 0f; // T-NS-DEPART6: смена режима снимает коммит трафика
-            _cityBlockIdx = -1; _cityBlockClearSince = 0f; // T-NS-DEPART7: и коммит объезда бокса
+            _cityBlockIdx = -1; _cityBlockClearSince = 0f; _citySideSign = 0; _citySideMemoryUntil = 0f; // T-NS-DEPART7+8: и коммит объезда бокса
             _trafficIntent = Vector3.zero;
             _nextAvoidanceCheckAt = 0f;
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
@@ -2521,6 +2526,10 @@ namespace ProjectC.PeacefulShip.Stations
             // давала 17 лучей на скан (~0,8 мс в захвате 15:48); шаг в обходе грубеет до ~18°,
             // в круизе (полуширина 60°) поведение без изменений.
             steps = Mathf.Min(steps, 6);
+            // T-NS-DEPART8: starboard относительно курса к цели — знак сектора (sector>0 → +).
+            Vector3 goalStarboard = Vector3.Cross(Vector3.up, goalDir);
+            if (goalStarboard.sqrMagnitude > 0.001f) goalStarboard.Normalize(); else goalStarboard = Vector3.zero;
+            bool sideLocked = CurrentMode == NavMode.WallFollow && _wallSideSign != 0 && wallSideLockPenalty > 0f;
             for (int sample = 0; sample <= steps * 2; sample++) {
                 int sector = ((sample + 1) / 2) * ((sample & 1) == 1 ? 1 : -1);
                 float a = sector * half / steps;
@@ -2530,6 +2539,12 @@ namespace ProjectC.PeacefulShip.Stations
                 float bias = -devW * (Mathf.Abs(a) / half)
                     + lidarKeepWeight * Vector3.Dot(d, probe.keepDirection)
                     + probe.flankBias * Vector3.Dot(d, probe.starboard) * 2f;
+                // T-NS-DEPART8: противоположная сторона обхода штрафуется, пока её клиренс
+                // не ниже дистанции реакции (тогда флип разрешён по безопасности, замок ниже переставится).
+                if (sideLocked && sector != 0 && eff >= reactionDistance) {
+                    float sideDot = Vector3.Dot(d, goalStarboard);
+                    if ((sideDot > 0f ? 1 : sideDot < 0f ? -1 : 0) == -_wallSideSign) bias -= wallSideLockPenalty;
+                }
                 float score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
                 if (score <= bestScore) continue;
                 if (sector != 0) {
@@ -2537,6 +2552,13 @@ namespace ProjectC.PeacefulShip.Stations
                     score = bias + lidarClearWeight * (eff / look) - 2f * Mathf.Clamp01(1f - eff / reactionDistance);
                 }
                 if (score > bestScore) { bestScore = score; bestDir = d; courseClear = eff; }
+            }
+            // T-NS-DEPART8: выбранная сторона противоположна замку (безопасность перебила штраф) —
+            // замок переставляем, иначе каждый скан будет биться об штраф туда-сюда.
+            if (CurrentMode == NavMode.WallFollow && _wallSideSign != 0 && goalStarboard.sqrMagnitude > 0.001f) {
+                float bs = Vector3.Dot(bestDir, goalStarboard);
+                int ns = bs > 0.01f ? 1 : bs < -0.01f ? -1 : 0;
+                if (ns != 0 && ns != _wallSideSign) _wallSideSign = ns;
             }
         }
 
@@ -2578,6 +2600,12 @@ namespace ProjectC.PeacefulShip.Stations
                 return 1;
             }
             _wallMoveDir = best;
+            // T-NS-DEPART8: фиксируем сторону обхода на входе (знак относительно starboard к цели).
+            {
+                Vector3 sb = Vector3.Cross(Vector3.up, fwdN);
+                float sd = sb.sqrMagnitude > 0.001f ? Vector3.Dot(best, sb.normalized) : 0f;
+                _wallSideSign = sd > 0.05f ? 1 : sd < -0.05f ? -1 : 0;
+            }
             _wallCourseClear = courseClear;
             _downClear = downN;
             rb.linearVelocity = Vector3.zero;
@@ -2815,11 +2843,16 @@ namespace ProjectC.PeacefulShip.Stations
                 if (fwd.sqrMagnitude < 0.001f) fwd = transform.forward;
                 fwd.Normalize();
                 float look = Mathf.Min(WallLookAhead(), dist);
+                int sideBefore = _wallSideSign;
                 LidarScan(rb.position, fwd, look, _wallMoveDir,
                     out Vector3 best, out float centerW, out float courseClear, out float downW, out float flatW);
                 // T-NS-DEPART7: команду лидара не прыгаем через весь веер за один скан —
                 // доворот ограничен, иначе нос каждый скан (0.2 с) целится в новую сторону.
                 _wallMoveDir = LimitCourseTurn(_wallMoveDir, best, wallCourseMaxTurnPerScanDeg);
+                // T-NS-DEPART8: перестановка замка стороны видна в логе (частота флипов = диагноз).
+                if (_wallSideSign != sideBefore)
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "WallFollow", "WallFollow",
+                        "wall-side", $"sign={_wallSideSign}");
                 _downClear = downW;
                 _wallCourseClear = courseClear;
                 // Выход: dwell + LOS + нос свободен по лидару (согласие).
@@ -3406,6 +3439,7 @@ namespace ProjectC.PeacefulShip.Stations
 
         void ResetWallState() {
             _wallTurnAccum = 0f;
+            _wallSideSign = 0; // T-NS-DEPART8: замок стороны снят с выходом из обхода
             _wallReturnMode = NavMode.Cruising;
             _wallLosStrikes = 0;
             _wallBlockStrikes = 0;
@@ -3577,9 +3611,17 @@ namespace ProjectC.PeacefulShip.Stations
         // дефлект (сторона могла смениться) — «змейка» у невидимых расширенных границ боксов.
         [Tooltip("T-NS-DEPART7: окно (с) чистого сегмента к цели, после которого коммит объезда бокса отпускается.")]
         [Min(0f)] [SerializeField] private float cityBlockClearWindowSec = 1.2f;
+        // T-NS-DEPART8: Y-margin бокса отдельно от XZ (был XZ-margin×2 — невидимая стена на сотни
+        // метров над крышами, корабль змеился весь набор сквозь неё) + память стороны между боксами.
+        [Tooltip("T-NS-DEPART8: запас над кровлей бокса (м) при проверке сегмента, вместо XZ-margin по вертикали.")]
+        [Min(0f)] [SerializeField] private float cityBlockTopMargin = 50f;
+        [Tooltip("T-NS-DEPART8: окно (с) памяти стороны объезда между соседними боксами (0 = без памяти).")]
+        [Min(0f)] [SerializeField] private float cityBlockSideMemorySec = 6f;
         private int _cityBlockIdx = -1;
         private Vector3 _cityBlockSide;
         private float _cityBlockClearSince;
+        private int _citySideSign; // T-NS-DEPART8: сторона коммита относительно perp базы на момент коммита
+        private float _citySideMemoryUntil;
 
         private Vector3 CityBlockDeflect(Vector3 dir, Vector3 side, Vector3 desired)
         {
@@ -3603,7 +3645,8 @@ namespace ProjectC.PeacefulShip.Stations
             float look = Mathf.Clamp(hSpeed * 1.5f, 120f, 450f);
             float margin = TerrainHalfWidth() + 40f;
             Vector3 end = pos + dir * look;
-            Vector3 marginVec = new Vector3(margin * 2f, margin * 2f, margin * 2f);
+            // T-NS-DEPART8: по вертикали — отдельный малый запас, не XZ-margin×2.
+            Vector3 marginVec = new Vector3(margin * 2f, cityBlockTopMargin * 2f, margin * 2f);
 
             // T-NS-DEPART7: коммит — тот же бокс и та же сторона, пока сегмент к цели не чист
             // непрерывно окно. Фликер на углу бокса окно не сбрасывает сторону.
@@ -3623,28 +3666,51 @@ namespace ProjectC.PeacefulShip.Stations
                     return CityBlockDeflect(dir, _cityBlockSide, desired);
                 _cityBlockIdx = -1;
                 _cityBlockClearSince = 0f;
+                _citySideMemoryUntil = Time.time + cityBlockSideMemorySec; // T-NS-DEPART8: память стороны дальше
                 NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
                     "city-block-clear", "");
             }
 
+            // T-NS-DEPART8: коммитим БЛИЖАЙШИЙ пересекаемый бокс (раньше — первый по списку чанков,
+            // сторона от центра которого могла быть произвольной при нескольких боксах на сегменте).
+            int hitIdx = -1;
+            Bounds hitBounds = default;
+            float hitDist = float.MaxValue;
             for (int i = 0; i < blocks; i++)
             {
                 if (!vd.TryGetHlodBlockBounds(i, out Bounds b)) continue;
                 b = new Bounds(b.center, b.size + marginVec);
                 if (!SegmentIntersectsBounds(pos, end, b)) continue;
-
-                // Отклонение в сторону от центра блока (противоположную курсу) — и коммит стороны.
-                Vector3 toCenter = b.center - pos; toCenter.y = 0f;
-                Vector3 perp = new Vector3(-dir.z, 0f, dir.x);
-                if (Vector3.Dot(perp, toCenter) > 0f) perp = -perp;
-                _cityBlockIdx = i;
-                _cityBlockSide = perp;
-                _cityBlockClearSince = 0f;
-                NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
-                    "city-block", $"idx={i}");
-                return CityBlockDeflect(dir, perp, desired);
+                float d = Vector3.Distance(pos, b.ClosestPoint(pos));
+                if (d < hitDist) { hitDist = d; hitIdx = i; hitBounds = b; }
             }
-            return desired;
+            if (hitIdx < 0) return desired;
+
+            // Отклонение в сторону от центра блока (противоположную курсу) — и коммит стороны.
+            Vector3 toCenter = hitBounds.center - pos; toCenter.y = 0f;
+            Vector3 perpBase = new Vector3(-dir.z, 0f, dir.x);
+            bool awayFlipped = Vector3.Dot(perpBase, toCenter) > 0f;
+            Vector3 perp = awayFlipped ? -perpBase : perpBase;
+            int chosenSign = awayFlipped ? -1 : 1;
+            // T-NS-DEPART8: память стороны между соседними боксами — иначе кварталы по разные
+            // стороны от линии пути давали слалом. Safety-override: запомненная сторона ведёт
+            // в центр блока по курсу — тогда сторона «от центра», как раньше.
+            if (cityBlockSideMemorySec > 0f && Time.time < _citySideMemoryUntil
+                && _citySideSign != 0 && _citySideSign != chosenSign)
+            {
+                Vector3 memorySide = -perp;
+                bool towardCenterAhead = toCenter.sqrMagnitude > 0.01f
+                    && Vector3.Dot(memorySide, toCenter) > 0.25f * toCenter.magnitude
+                    && Vector3.Dot(dir, toCenter) > 0f;
+                if (!towardCenterAhead) { perp = memorySide; chosenSign = _citySideSign; }
+            }
+            _cityBlockIdx = hitIdx;
+            _cityBlockSide = perp;
+            _citySideSign = chosenSign;
+            _cityBlockClearSince = 0f;
+            NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                "city-block", $"idx={hitIdx}");
+            return CityBlockDeflect(dir, perp, desired);
         }
 
         private static bool SegmentIntersectsBounds(Vector3 a, Vector3 b, Bounds bounds)

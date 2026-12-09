@@ -222,3 +222,21 @@ alloc-касты (`Physics.SphereCast` 4/кадр, 0,026 мс) — суммар�
   только меню и кнопки; визуально settings-окно то же, просто текстуры ставятся при первом открытии.
 - `NpcBrain.MaintainOffMeshAgentPark`: ретрай разнесён по фазе EntityId (паттерн T-PERF41) —
   после массового паркинга SamplePosition не идут залпом в один кадр.
+
+## Захват 16:58:26 + проход T-PERF50
+
+Старт: `Menu.Mount` 189 → 47 мс (ленивые рампы работают). Хост-клик на f77: `StartHost` 1112 мс
+(NativePreflight 148 + NativeInstall 134), затем `WriteColliderPoses` 1284+1176 мс двумя кадрами —
+первый синк поз при активации мира (двери при этом ещё включены: бюджет гасил их только на тике).
+Установившийся: физика 8,72 мс (1,99 шага), `FinalizeUpdateTask` 2,65 мс/шаг, GC 4,4 КиБ/кадр,
+`NpcBrain.Update` 1,10 мс без изменений от разноса ретраев.
+
+Причина веса `NpcBrain.Update` найдена в FO-контракте: `GlobalMotionActorLink.CanSimulate`
+передавал `Adapter.IsReadyForSimulation` аргументом в `AllowsSimulation` — C# вычисляет аргументы
+**до** вызова, поэтому тяжёлая цепочка (ContextValid/HasCompetingWriter/ParticipantsReady)
+дёргалась на каждый вызов (132 Update + ~260 FixedUpdate в кадр), даже когда `Required=false`
+и ответ заведомо true. Фикс T-PERF50: ранний `if (!Required) return true` в `CanSimulate`/`CanObserve`
+(семантика та же, `AllowsSimulation` при `!CoordinatesRequired` возвращает true без проверки).
+Плюс двери при сборке бюджета получают начальное состояние до первого синка физики
+(`ApplyInitialDoorColliders`): дальние от камеры на момент Build гасятся сразу —
+`WriteColliderPoses` их позы не пишет.

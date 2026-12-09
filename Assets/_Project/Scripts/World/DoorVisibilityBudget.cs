@@ -247,6 +247,16 @@ namespace ProjectC.World
                           ", дистанция: " + doorCullDistance.ToString("F0") + " м, тени off дальше " +
                           shadowOffDistance.ToString("F0") + " м.");
             }
+
+            // T-PERF50: начальное состояние коллайдеров сразу при сборке — ДО первого
+            // Physics.SyncTransforms после активации мира (в захвате 16:58 WriteColliderPoses
+            // стоил 2,4 с на два кадра; выключенным дальним дверям позы писать не нужно).
+            // Камер может ещё не быть (меню) — тогда всё остаётся включённым, как раньше.
+            if (colliderBudgetEnabled && _groups.Count > 0)
+            {
+                if (_cameras.Count == 0) RefreshCameras(false);
+                if (_cameras.Count > 0) ApplyInitialDoorColliders();
+            }
         }
 
         private int CountRenderers()
@@ -455,6 +465,42 @@ namespace ProjectC.World
 
             // T-PERF47: коллайдеры — в том же тике, позиции дверей уже сдвинуты якорём выше.
             if (colliderBudgetEnabled) UpdateDoorColliders();
+        }
+
+        /// <summary>
+        /// T-PERF50: начальное гашение дальних дверей при сборке — до первого синка физики.
+        /// Стартуем из включённого состояния (как прежний default): выключаем только то,
+        /// что точно дальше off-дистанции от живых камер на момент сборки.
+        /// </summary>
+        private void ApplyInitialDoorColliders()
+        {
+            float offSqr = colliderOffDistance * colliderOffDistance;
+            for (int g = 0; g < _groups.Count; g++)
+            {
+                DoorGroup group = _groups[g];
+                if (group.colliders == null || group.colliders.Length == 0) continue;
+
+                float nearestSqr = float.MaxValue;
+                Vector3 doorPos = group.position;
+                for (int c = 0; c < _cameras.Count; c++)
+                {
+                    var cam = _cameras[c];
+                    if (cam == null) continue;
+                    float d = (doorPos - cam.transform.position).sqrMagnitude;
+                    if (d < nearestSqr) nearestSqr = d;
+                }
+                if (nearestSqr == float.MaxValue) continue;
+
+                bool want = nearestSqr <= offSqr;
+                group.collidersOn = want;
+                if (want) continue;
+                Collider[] colliders = group.colliders;
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    var col = colliders[i];
+                    if (col != null) col.enabled = false;
+                }
+            }
         }
 
         /// <summary>

@@ -59,10 +59,28 @@ namespace ProjectC.World.FloatingOrigin.Network
         {
             get { State.ObserveRequirement(Adapter != null && Adapter.CoordinatesRequired); return State.CoordinatesRequired; }
         }
-        public bool CanSimulate => !Required || State.AllowsSimulation(Adapter != null,
-            Adapter != null && Adapter.IsReadyForSimulation);
-        public bool CanObserve => !Required || State.AllowsSimulation(Adapter != null,
-            Adapter != null && Adapter.IsBaselineReady);
+        // T-PERF50: аргументы AllowsSimulation вычислялись жадно — IsReadyForSimulation/
+        // IsBaselineReady (цепочка ContextValid/HasCompetingWriter/ParticipantsReady) дёргалась
+        // на каждый CanSimulate, даже когда Required=false и ответ заранее true. Гард сохраняет
+        // семантику: при !Required AllowsSimulation возвращает true без проверки адаптера.
+        public bool CanSimulate
+        {
+            get
+            {
+                if (!Required) return true;
+                return State.AllowsSimulation(Adapter != null,
+                    Adapter != null && Adapter.IsReadyForSimulation);
+            }
+        }
+        public bool CanObserve
+        {
+            get
+            {
+                if (!Required) return true;
+                return State.AllowsSimulation(Adapter != null,
+                    Adapter != null && Adapter.IsBaselineReady);
+            }
+        }
         public bool ConfirmNativePrepared(MotionStreamBinding binding) => Required && Adapter != null &&
             Adapter.IsBaselinePlaced && Adapter.Transport.Control.Baseline.Binding == binding && State.ConfirmNativePrepared(binding);
     }

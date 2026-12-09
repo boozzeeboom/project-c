@@ -3682,3 +3682,9 @@ Host-клик: NativeInstall/Preflight ~115 мс каждый, `WriteColliderPos
 Толпа в установившемся: `NpcBrain.Update` 0,33→1,13 мс. Правки: рампы настроек меню отложены
 до первого открытия настроек; ретраи паркинга агентов разнесены по фазе EntityId. Compile 0 errors.
 
+**T-PERF50 (захват 16:58:26):** `Menu.Mount` 189→47 мс (ленивые рампы). Найден жадный вызов
+в FO-контракте: `CanSimulate`/`CanObserve` считали `IsReadyForSimulation`/`IsBaselineReady`
+аргументами до проверки `Required` — тяжёлая цепочка на каждый вызов (132 Update + 260 FixedUpdate
+в кадр). Гард `if (!Required) return true`. Двери при сборке бюджета получают начальное состояние
+до первого `WriteColliderPoses` (в захвате 2,4 с двумя кадрами после Host). Compile 0 errors.
+

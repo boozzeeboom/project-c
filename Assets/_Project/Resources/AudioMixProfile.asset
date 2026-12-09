@@ -43,6 +43,9 @@ MonoBehaviour:
   playerVoiceVolume: 0.55
   playerSfxVolume: 0.19186047
   playerBreathVolume: 0.13720931
+  craftingOpenVolume: 0.5
+  craftingLoopVolume: 0.31976745
+  craftingDoneVolume: 0.48255813
   uiVolume: 0.5
   hoverGain: 0.5
   pressGain: 0.7

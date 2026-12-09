@@ -181,6 +181,8 @@
 | Поле | Где | Дефолт | Смысл |
 |---|---|---|---|
 | `trafficLookAheadSec` | инспектор корабля, «Ship-to-Ship Avoidance» | `8` | Горизонт прогноза сближения; `0` выключает упреждение |
+| `trafficCommitSec` | там же (DEPART6) | `2` | Фиксация выбранного курса/скорости (с); `0` = пересчёт каждый сэмпл |
+| `trafficVelocitySlew` | там же (DEPART6) | `12` | Slew-rate команды скорости (м/с²); `0` = мгновенная команда |
 | `avoidanceCheckInterval` | там же | `0.1` | Частота обновления контактов и выбора курса |
 | `wallProbeRadius` | Wall-Follow | `12` | Радиус капсулы; полная ширина = `max(полуширина корпуса, 12) + wallClearance` |
 | `wallClearance` | Wall-Follow | `40` | Дополнительный запас до склона |
@@ -239,4 +241,30 @@
 * `Assets/_Project/Scripts/PeacefulShip/Network/NpcShipTrafficManager.cs`
 * `Assets/_Project/Scripts/PeacefulShip/Network/NpcShipZoneRegistry.cs`
 * `Assets/_Project/Scripts/PeacefulShip/Editor/NpcShipControllerEditor.cs`
+
+---
+
+## 9. DEPART6 follow-up: коммит, приоритет, slew (2026-12-09)
+
+**Симптом:** на взлёте из дока корабли «змейкой» мечутся носом —
+TrafficCourse пересчитывал дискретный оптимум каждые 0.1 с, оба корабля
+независимо выбирали повороты, вектор скорости прыгал мгновенно при
+ограниченной скорости разворота носа.
+
+**Сделано** (`NpcShipController.TrafficCourse`, `NpcProximityZone.ChooseTrafficCourse`):
+
+* выбранные turn/scale фиксируются на `trafficCommitSec` (2 с);
+  досрочная отмена — прямой курс снова чист на всём горизонте
+  (`SafeSeconds(preferred) >= horizon`, лог `traffic-course (clear)`);
+* единый приоритет с AV02: меньший `NpcInstanceId` повороты не выбирает
+  (только скорость 1/0.7/0.4), разворачивается больший; при пересечении
+  зон меньшего остановит `AvoidYield` — пара не крутит в одну сторону;
+* `FlyTrafficCourse` и ship-ветка `TickAvoid` применяют скорость через
+  slew (`trafficVelocitySlew`, 12 м/с²), нос в Avoiding доворачивается
+  по вектору расхождения;
+* смена пары (turn, scale) пишется в NavLog (`traffic-course`) —
+  раньше слой был в логе невидим.
+
+Kill-switch: `trafficCommitSec=0` и `trafficVelocitySlew=0` → поведение
+NAV17 бит-в-бит. Коридор вылета DEPART6 — дока 20 §8.
 

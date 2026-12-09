@@ -417,9 +417,17 @@ namespace ProjectC.PeacefulShip.Stations
         [Min(0.02f)] [SerializeField] private float avoidanceCheckInterval = 0.1f;
         [Tooltip("Горизонт прогноза сближения (с). Ноль отключает упреждающий манёвр.")]
         [Range(0f, 15f)] [SerializeField] private float trafficLookAheadSec = 8f;
+        // T-NS-DEPART6: фиксация traffic-манёвра + slew команды скорости.
+        // Без коммита оптимум дискретной сетки (±25/55/85°) прыгает каждый сэмпл (0.1 с) —
+        // нос корабля не успевает за сменой команды («змейка»).
+        [Tooltip("T-NS-DEPART6: сколько секунд удерживаем выбранный traffic-курс/скорость (0 = пересчёт каждый сэмпл, как раньше).")]
+        [Min(0f)] [SerializeField] private float trafficCommitSec = 2f;
+        [Tooltip("T-NS-DEPART6: макс. изменение горизонтальной скорости (м/с²); 0 = мгновенная команда, как раньше.")]
+        [Min(0f)] [SerializeField] private float trafficVelocitySlew = 12f;
         private bool _trafficSampleDue;
         private float _trafficTurn;
         private float _trafficScale = 1f;
+        private float _trafficCommitUntil;
         private Vector3 _trafficIntent;
 
         private float _avoidCooldownUntil;
@@ -759,6 +767,10 @@ namespace ProjectC.PeacefulShip.Stations
         [Tooltip("T-NS-DEPART4: страховка — слот не держится дольше (с).")]
         [Min(10f)] [SerializeField] private float departureHoldMaxSec = 150f;
         private bool _departureActive;
+        // T-NS-DEPART6: станционный коридор вылета — окно координации пары вылетающих
+        // до кольца гейтов, независимо от того, назначен ли гейт и был ли replan.
+        // Центр коридора — _departStartPos (FO-хук уже есть), новых кэшей нет.
+        private bool _departCorridorActive;
         private Vector3 _departStartPos; // мировой: сдвигается в ApplyRebaseTranslation
         private float _departStartAt;
         private float _departReleasedAt = -1000f;
@@ -790,8 +802,16 @@ namespace ProjectC.PeacefulShip.Stations
             && Time.time - _departStartAt <= departureHoldMaxSec;
         /// <summary>T-NS-DEPART5: точка занятого гейта (валидна при HasDepartGate).</summary>
         public Vector3 DepartGatePos => _navPlan.Count > 0 ? _navPlan[0] : Vector3.zero;
-        /// <summary>T-NS-DEPART5: вылет под координатором (слот или гейт) — расход ведёт очередь/гейты.</summary>
-        public bool IsDepartureCoordinated => IsDepartureActive || HasDepartGate;
+        /// <summary>T-NS-DEPART5/6: вылет под координатором (слот, гейт или коридор вылета до кольца) —
+        /// расход ведёт очередь/гейты/коридор; пара под координатором друг от друга не маневрирует.</summary>
+        public bool IsDepartureCoordinated => IsDepartureActive || HasDepartGate
+            || (_departCorridorActive && CurrentMode != NavMode.Docked && CurrentMode != NavMode.Berthing
+                && Time.time - _departStartAt <= departureHoldMaxSec);
+        /// <summary>T-NS-DEPART6: эффективный радиус мьютекса вылета — очередь не уже кольца гейтов,
+        /// иначе пады дальше 300 м от корабля взлетают параллельно без очереди.</summary>
+        public float DepartureMutexRadiusEffective => Mathf.Max(departureMutexRadius, useDepartGates ? departGateRadius : 0f);
+        /// <summary>T-NS-DEPART6: радиус коридора вылета от точки старта (кольцо гейтов).</summary>
+        public float DepartureCorridorRadius => DepartureMutexRadiusEffective;
         /// <summary>T-NS-DEPART5: полудиагональ XZ корпуса (м) — для расчётов соседей.</summary>
         public float HullFootprint => HorizontalFootprint();
 
@@ -971,7 +991,7 @@ namespace ProjectC.PeacefulShip.Stations
 
             // T-NS-DEPART4: слот вылета держим, пока не вышли из воздушного пространства дока.
             // T-NS-DEPART5: и гейт — его держим до взятия точки, слот может уйти раньше.
-            if (_departureActive || _departGateActive) UpdateDepartureHold(rb.position);
+            if (_departureActive || _departGateActive || _departCorridorActive) UpdateDepartureHold(rb.position);
 
             // T-NS-AV02: расхождение NPC-кораблей (только в круизе) и зданий (во всех свободных режимах).
             // Berthing/Docked исключены: корабль на финальном заходе игнорирует билд-коллайдеры
@@ -1047,6 +1067,7 @@ namespace ProjectC.PeacefulShip.Stations
             _trafficScale = 1f;
             _trafficTurn = 0f;
             _trafficSampleDue = false;
+            _trafficCommitUntil = 0f; // T-NS-DEPART6: смена режима снимает коммит трафика
             _trafficIntent = Vector3.zero;
             _nextAvoidanceCheckAt = 0f;
             NpcShipNavLog.Transition(gameObject.name, npcInstanceId, old.ToString(), m.ToString(),
@@ -1061,6 +1082,7 @@ namespace ProjectC.PeacefulShip.Stations
                 _cargoTradeDone = false;
                 // T-NS-DEPART4: сели — слот вылета (если вдруг держали) отпускаем, новая очередь.
                 ReleaseDeparture();
+                _departCorridorActive = false; // T-NS-DEPART6: коридор вылета не переживает посадку
                 _departWaitReason = null;
                 _departWaitNextAt = 0f;
                 if (old == NavMode.Berthing) {
@@ -1123,6 +1145,9 @@ namespace ProjectC.PeacefulShip.Stations
         void BeginDeparture(Rigidbody rb, ShipController ship) {
             LiftStartY = ship.transform.position.y;
             _departureActive = true;
+            // T-NS-DEPART6: коридор вылета живёт дольше слота (слот — пропускная способность
+            // очереди, коридор — окно взаимной невидимости пары вылетающих до кольца).
+            _departCorridorActive = useDepartureSpacing || useDepartGates;
             _departStartPos = rb.position;
             _departStartAt = Time.time;
             _departWaitReason = null;
@@ -1184,6 +1209,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (m == NavMode.Docked || m == NavMode.Berthing
                 || Time.time - _departStartAt > departureHoldMaxSec) {
                 _departGateActive = false;
+                _departCorridorActive = false; // T-NS-DEPART6
                 ReleaseDeparture();
                 return;
             }
@@ -1192,6 +1218,15 @@ namespace ProjectC.PeacefulShip.Stations
             float dx = position.x - _departStartPos.x;
             float dz = position.z - _departStartPos.z;
             if (dx * dx + dz * dz >= clear * clear) ReleaseDeparture();
+            // T-NS-DEPART6: коридор отпускаем на кольце гейтов (+габарит), не на clear-дистанции слота.
+            if (_departCorridorActive) {
+                float corridorReach = DepartureCorridorRadius + HorizontalFootprint();
+                if (dx * dx + dz * dz >= corridorReach * corridorReach) {
+                    _departCorridorActive = false;
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, m.ToString(), m.ToString(),
+                        "depart-corridor-clear", $"t={Time.time - _departStartAt:F0}s");
+                }
+            }
         }
 
         void ReleaseDeparture() {
@@ -2256,7 +2291,14 @@ namespace ProjectC.PeacefulShip.Stations
                     _nextSeparationAt = Time.time + wallProbeIntervalSec;
                     _separationVelocity = ShipSeparationVelocity(rb);
                 }
-                rb.linearVelocity = _separationVelocity;
+                // T-NS-DEPART6: нос — по вектору расхождения (раньше был заморожен: корабль ехал бортом),
+                // скорость — с slew, чтобы нос и вектор не расходились скачком.
+                if (_separationVelocity.x * _separationVelocity.x + _separationVelocity.z * _separationVelocity.z > 0.01f) {
+                    float sepYaw = Mathf.Atan2(_separationVelocity.x, _separationVelocity.z) * Mathf.Rad2Deg;
+                    float sepNext = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, sepYaw, MaxYawRate * Time.fixedDeltaTime);
+                    rb.MoveRotation(Quaternion.AngleAxis(sepNext, Vector3.up));
+                }
+                rb.linearVelocity = SlewHorizontalVelocity(rb, _separationVelocity);
                 rb.angularVelocity = Vector3.zero;
                 return;
             }
@@ -3454,8 +3496,32 @@ namespace ProjectC.PeacefulShip.Stations
             _trafficIntent = preferred;
             if (_trafficSampleDue) {
                 _trafficSampleDue = false;
-                ProximityZone.ChooseTrafficCourse(origin, preferred, trafficLookAheadSec, mayTurn,
-                    _trafficTurn, out _trafficTurn, out _trafficScale);
+                var zone = ProximityZone;
+                bool committed = _trafficTurn != 0f || _trafficScale < 1f;
+                // T-NS-DEPART6: прямой курс снова чист на всём горизонте — коммит снимаем досрочно,
+                // иначе корабль 2 с уезжал бы в уже ненужную сторону.
+                if (committed && zone != null && trafficLookAheadSec > 0f
+                    && zone.SafeSeconds(preferred, trafficLookAheadSec) >= trafficLookAheadSec) {
+                    _trafficTurn = 0f;
+                    _trafficScale = 1f;
+                    _trafficCommitUntil = 0f;
+                    committed = false;
+                    NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                        "traffic-course", "turn=0 scale=1 (clear)");
+                }
+                // T-NS-DEPART6: фиксация манёвра — без неё оптимум дискретной сетки прыгает каждый
+                // сэмпл (0.1 с) и нос корабля мечется за сменой команды. 0 = пересчёт каждый сэмпл.
+                if (!committed || trafficCommitSec <= 0f || Time.time >= _trafficCommitUntil) {
+                    float prevTurn = _trafficTurn, prevScale = _trafficScale;
+                    if (zone != null)
+                        zone.ChooseTrafficCourse(origin, preferred, trafficLookAheadSec, mayTurn,
+                            _trafficTurn, out _trafficTurn, out _trafficScale);
+                    _trafficCommitUntil = (_trafficTurn != 0f || _trafficScale < 1f)
+                        ? Time.time + trafficCommitSec : 0f;
+                    if (_trafficTurn != prevTurn || _trafficScale != prevScale)
+                        NpcShipNavLog.Transition(gameObject.name, npcInstanceId, CurrentMode.ToString(), CurrentMode.ToString(),
+                            "traffic-course", $"turn={_trafficTurn:F0} scale={_trafficScale:F1}");
+                }
             }
             if (_trafficTurn == 0f && _trafficScale == 1f) return preferred;
             Vector3 adjusted = Quaternion.AngleAxis(_trafficTurn, Vector3.up) * preferred * _trafficScale;
@@ -3522,6 +3588,18 @@ namespace ProjectC.PeacefulShip.Stations
             return tMax >= tMin;
         }
 
+        /// <summary>T-NS-DEPART6: slew-rate горизонтальной команды скорости. Раньше вектор скорости
+        /// прыгал мгновенно, а нос доворачивался с MaxYawRate — корабль летел бортом за сменой команды.
+        /// 0 = мгновенная команда, как раньше.</summary>
+        Vector3 SlewHorizontalVelocity(Rigidbody rb, Vector3 desired) {
+            if (trafficVelocitySlew <= 0f) return desired;
+            Vector3 cur = rb.linearVelocity;
+            cur.y = 0f;
+            Vector3 next = Vector3.MoveTowards(cur, new Vector3(desired.x, 0f, desired.z),
+                trafficVelocitySlew * Time.fixedDeltaTime);
+            return new Vector3(next.x, desired.y, next.z);
+        }
+
         void FlyTrafficCourse(Rigidbody rb, Vector3 preferred) {
             Vector3 motion = TrafficCourse(rb.position, preferred, true);
             if (motion.x * motion.x + motion.z * motion.z > 0.01f) {
@@ -3529,7 +3607,7 @@ namespace ProjectC.PeacefulShip.Stations
                 float next = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, yaw, MaxYawRate * Time.fixedDeltaTime);
                 rb.MoveRotation(Quaternion.AngleAxis(next, Vector3.up));
             }
-            rb.linearVelocity = motion;
+            rb.linearVelocity = SlewHorizontalVelocity(rb, motion);
             rb.angularVelocity = Vector3.zero;
         }
 

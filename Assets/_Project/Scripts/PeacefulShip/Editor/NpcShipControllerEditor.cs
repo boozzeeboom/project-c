@@ -211,6 +211,8 @@ namespace ProjectC.PeacefulShip.EditorTools
                 EditorGUI.indentLevel++;
                 DrawProp("avoidSeparateSpeed");
                 DrawProp("trafficLookAheadSec");
+                DrawProp("trafficCommitSec"); // T-NS-DEPART6
+                DrawProp("trafficVelocitySlew"); // T-NS-DEPART6
                 DrawProp("avoidSeparateTime");
                 DrawProp("avoidStopTime");
                 DrawProp("avoidBackOffSpeed");

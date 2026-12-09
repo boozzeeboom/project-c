@@ -252,10 +252,13 @@ namespace ProjectC.PeacefulShip.Network
             PurgeStaleDepartRequests(now);
 
             Vector3 pos = requester.transform.position;
-            float r2 = radius * radius;
+            // T-NS-DEPART6: очередь не уже кольца гейтов/коридора вылета (500 м), иначе пады
+            // дальше сериализованных 300 м от корабля взлетают параллельно без очереди.
+            float effRadius = Mathf.Max(radius, requester.DepartureMutexRadiusEffective);
+            float r2 = effRadius * effRadius;
             bool yieldToArrivals = now - since < DepartArrivalYieldMaxSec;
             float myFoot = yieldToArrivals ? requester.HullFootprint : 0f;
-            NpcShipZoneRegistry.QueryNearby(pos, radius, _nearbyScratch);
+            NpcShipZoneRegistry.QueryNearby(pos, effRadius, _nearbyScratch);
             var nearby = _nearbyScratch;
             for (int i = 0; i < nearby.Count; i++)
             {

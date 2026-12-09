@@ -335,8 +335,18 @@ namespace ProjectC.PeacefulShip.Stations
             if (directTime >= horizon) return;
             Vector3 flat = new Vector3(preferred.x, 0f, preferred.z);
             if (flat.sqrMagnitude < 0.01f) return;
+            // T-NS-DEPART6: единый контракт с AV02 — меньший NpcInstanceId в трафике только
+            // тормозит (при пересечении зон его остановит AvoidYield), разворачивается больший.
+            // Раньше оба корабля независимо выбирали повороты — часто в одну сторону или оба сразу.
+            bool turnAllowed = mayTurn;
+            if (turnAllowed && _self != null) {
+                for (int i = 0; i < _traffic.Count; i++) {
+                    if (_traffic[i].Id > _self.NpcInstanceId
+                        && _traffic[i].TimeToContact(preferred, horizon) < horizon) { turnAllowed = false; break; }
+                }
+            }
             float best = 6f * (1f - directTime / horizon);
-            for (int heading = 0; heading < (mayTurn ? CourseAngles.Length : 1); heading++) {
+            for (int heading = 0; heading < (turnAllowed ? CourseAngles.Length : 1); heading++) {
                 float angle = CourseAngles[heading];
                 Vector3 rotated = Quaternion.AngleAxis(angle, Vector3.up) * flat;
                 for (int index = 0; index < SpeedScales.Length; index++) {

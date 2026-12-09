@@ -1,5 +1,44 @@
 # ITERATIONS — Peaceful NPC Ships (runtime fixes)
 
+## Итерация от 2026-12-09 — T-NS-DEPART10: остаточная змейка в WallFollow
+
+**Фидбэк:** змейка пропала не совсем. Замер `ShipPositions.json` (18:24):
+9 из 20 NPC в `WallFollow` — слой входа срабатывал слишком часто.
+
+**Корень:** боковой луч входил в обход на climb-out (DEPART9 убрал только
+нижний); курс лидара перевыбирался каждый скан — оптимум «гулял» внутри
+стороны, корабль плавно вилял.
+
+**Сделано:** на наборе ниже профиля вход только через центральную серию;
+гистерезис курса (`wallCourseKeepMargin=0.25`) — текущий безопасный курс
+не меняется, если лучший не лучше на 25%. Нота
+`docs/dev/T-NS-DEPART10_WALL_HYSTERESIS.md`, дока 20 §13.
+
+**Проверка:** validate (standard) → 0 errors; Unity compile → 0 errors
+по тикету. Play Mode — **NOT RUN**, пользователь.
+
+---
+
+## Итерация от 2026-12-09 — T-NS-STAB01: платформенная стабилизация корпуса
+
+**Фидбэк:** после DEPART9 корабли задирают нос до ~45°, баржи должны
+идти как платформа лифта.
+
+**Замер:** `ShipPositions.json` (18:24) — у всех Cruising/WallFollow
+pitch/roll ≈ 0°, у `Альбатроса` в `Berthing` pitch −27.5°, roll −41.8°.
+Наклон рождается в заходе: `TickBerth` не задавал ориентацию, контактный
+решатель копил тангаж/крен.
+
+**Сделано:** `LevelPlatformAttitude` (yaw-only) в Berthing/AvoidYield/
+holding/build-обходе/ожидании слота/scatter/recovery/restore;
+`FlyTrafficCourse` всегда выравнивает корпус. Нота
+`docs/dev/T-NS-STAB01_PLATFORM_ATTITUDE.md`, дока 20 §12.
+
+**Проверка:** validate (standard) → 0 errors; Unity compile → 0 errors
+по тикету. Play Mode — **NOT RUN**, пользователь.
+
+---
+
 ## Итерация от 2026-12-09 — T-NS-DEPART9: набор высоты к маршруту
 
 **Фидбэк:** корабль без соседей/препятствий медленно ползёт вверх змейкой

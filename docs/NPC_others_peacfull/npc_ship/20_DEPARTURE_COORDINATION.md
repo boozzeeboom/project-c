@@ -301,3 +301,45 @@ Play Mode — пользователь; остаток отделять по Nav
 Проверка: validate 0 errors; Unity compile — 0 errors по тикету.
 Play Mode — пользователь (диагностика: `nav-wp-hold` по одной записи
 на точку; набор +450 м ≈ 1 мин).
+
+---
+
+## 12. T-NS-STAB01 — платформенная стабилизация (2026-12-09)
+
+**Фидбэк:** после DEPART9 корабли стали задирать нос до ~45°; баржи
+должны идти как платформа лифта. Дизайн-нота:
+`docs/dev/T-NS-STAB01_PLATFORM_ATTITUDE.md`.
+
+**Замер:** `ShipPositions.json` (18:24) — у всех Cruising/WallFollow
+pitch/roll ≈ 0°, а у `Альбатроса` в **Berthing** pitch −27.5°,
+roll −41.8°. Значит наклон рождается в заходе на пад: `TickBerth`
+никогда не задавал ориентацию, контактный решатель копил угол.
+
+**Сделано:** `LevelPlatformAttitude` (yaw-only `MoveRotation`) в
+`TickBerth`, `TickAvoidYield`, `HoverAtHoldingAltitude`, build-обходе
+`TickAvoid`, ожидании слота `HandleWallApproach`, scatter/recovery
+`TickCruise`, restore-блоке; `FlyTrafficCourse` всегда выравнивает
+корпус, yaw — к скорости. Набор к профилю идёт диагональю/вертикалью,
+но корпус горизонтален.
+
+Проверка: validate 0 errors; Unity compile — 0 errors по тикету.
+Play Mode — пользователь: в `ShipPositions.json` после сессии у всех
+NPC `|pitch|,|roll| < 2°`.
+
+---
+
+## 13. T-NS-DEPART10 — остаточная змейка в WallFollow (2026-12-09)
+
+**Фидбэк:** змейка пропала не совсем. По `ShipPositions.json` (18:24)
+**9 из 20 NPC были в `WallFollow`** — слой входа срабатывал слишком часто.
+
+1. **Вход на наборе — только центр**: пока `Cruising` ниже профиля на
+   30 м, боковой и нижний лучи не входят в обход; вход — только серией
+   по центральной капсуле (реальная стена впереди).
+2. **Гистерезис курса** (`wallCourseKeepMargin=0.25`): после скана, если
+   текущий `_wallMoveDir` ещё безопасен и лучший вариант не лучше на 25%,
+   курс не меняется. `_wallCourseClear` — по фактическому курсу.
+
+Дизайн-нота: `docs/dev/T-NS-DEPART10_WALL_HYSTERESIS.md`.
+Проверка: validate 0 errors; Unity compile — 0 errors по тикету.
+Play Mode — пользователь: доля NPC в WallFollow заметно ниже 50%.

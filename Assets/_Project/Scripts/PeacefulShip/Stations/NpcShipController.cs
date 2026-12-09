@@ -628,6 +628,10 @@ namespace ProjectC.PeacefulShip.Stations
         // между сторонами: keep-член слабее клиренса, нос отставал → alignScale резал скорость («ползёт»).
         [Tooltip("T-NS-DEPART8: штраф секторов противоположной стороны обхода (0 = без замка, как раньше).")]
         [Range(0f, 3f)] [SerializeField] private float wallSideLockPenalty = 1.2f;
+        // T-NS-DEPART10: курс лидара не перевыбирается каждый скан, если текущий ещё безопасен
+        // и лучший вариант не лучше на этот margin (доля клиренса). 0 = перевыбор как раньше.
+        [Tooltip("T-NS-DEPART10: запас (доля клиренса) в пользу текущего курса обхода; 0 = перевыбор каждый скан.")]
+        [Range(0f, 1f)] [SerializeField] private float wallCourseKeepMargin = 0.25f;
         private int _wallSideSign; // T-NS-DEPART8: +1 starboard от курса к цели, −1 port, 0 нет замка
         [Tooltip("Бок вплотную (м): немедленный вход в обход (зацеп кромки).")]
         [Min(10f)] [SerializeField] private float lidarSideTrigger = 80f;
@@ -956,6 +960,7 @@ namespace ProjectC.PeacefulShip.Stations
             {
                 if (rb.linearVelocity != Vector3.zero) rb.linearVelocity = Vector3.zero;
                 if (rb.angularVelocity != Vector3.zero) rb.angularVelocity = Vector3.zero;
+                LevelPlatformAttitude(rb); // T-NS-STAB01
                 if (rb.useGravity && !rb.IsSleeping()) rb.AddForce(-Physics.gravity, ForceMode.Acceleration);
                 return;
             }
@@ -1386,6 +1391,14 @@ namespace ProjectC.PeacefulShip.Stations
             rb.MoveRotation(Quaternion.RotateTowards(rot, level, liftLevelRateDeg * Time.fixedDeltaTime));
         }
 
+        /// <summary>T-NS-STAB01: «платформа» — корпус всегда горизонтален, yaw остаётся.
+        /// В Berthing/AvoidYield/holding ориентацию никто не задавал: контактный решатель
+        /// копил тангаж/крен (замер 18:24: Berthing pitch −27.5°, roll −41.8°).</summary>
+        void LevelPlatformAttitude(Rigidbody rb) {
+            Vector3 e = rb.rotation.eulerAngles;
+            rb.MoveRotation(Quaternion.Euler(0f, e.y, 0f));
+        }
+
         void TickYaw(Rigidbody rb) {
             if (CruiseTargetPos == Vector3.zero) {
                 rb.linearVelocity = Vector3.zero;
@@ -1434,6 +1447,7 @@ namespace ProjectC.PeacefulShip.Stations
                 float vyScat = ClampVyToLimits(0f, position.y);
                 rb.linearVelocity = new Vector3(_scatterDir.x * scatterSpeed, vyScat, _scatterDir.z * scatterSpeed);
                 rb.angularVelocity = Vector3.zero;
+                LevelPlatformAttitude(rb); // T-NS-STAB01
                 _cruiseLastPos = position;
                 _cruiseLastProgressAt = now;
                 return;
@@ -1484,6 +1498,7 @@ namespace ProjectC.PeacefulShip.Stations
                 rb.linearVelocity = new Vector3(
                     _cruiseRecoverDir.x * cruiseRecoverSpeed, vyRec, _cruiseRecoverDir.z * cruiseRecoverSpeed);
                 rb.angularVelocity = Vector3.zero;
+                LevelPlatformAttitude(rb); // T-NS-STAB01
                 _cruiseLastPos = position;
                 _cruiseLastProgressAt = now;
                 return;
@@ -1673,6 +1688,9 @@ namespace ProjectC.PeacefulShip.Stations
         }
 
         void TickBerth(Rigidbody rb) {
+            // T-NS-STAB01: заход — «платформа»: корпус горизонтален каждый тик
+            // (контакты козырька/кромки пада иначе копили тангаж/крен).
+            LevelPlatformAttitude(rb);
             // T-NS-BERTH2: аварийный набор высоты после прерывания захода.
             // Запросы пада подавлены, пока не наберём высоту: повторный заход
             // начинается сверху (почти вертикальный спуск), а не в стену.
@@ -1981,6 +1999,7 @@ namespace ProjectC.PeacefulShip.Stations
         /// Точка считается вживую каждый тик — мировых Vector3 не храним (F8-безопасно).
         /// </summary>
         void HoverAtHoldingAltitude(Rigidbody rb) {
+            LevelPlatformAttitude(rb); // T-NS-STAB01: holding — тоже платформа
             var station = ResolveTargetStation();
             if (!station.HasValue) {
                 rb.linearVelocity = Vector3.zero;
@@ -2286,6 +2305,7 @@ namespace ProjectC.PeacefulShip.Stations
 
         /// <summary>Yield: низкий приоритет — стоим и ждём пока high-priority корабль уедет.</summary>
         void TickAvoidYield(Rigidbody rb) {
+            LevelPlatformAttitude(rb); // T-NS-STAB01: ожидание уступки — платформа
             if (Time.time - _avoidStartedAt > avoidTimeout) { ResumeFromAvoid(rb, false); return; }
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
@@ -2364,6 +2384,8 @@ namespace ProjectC.PeacefulShip.Stations
             else if (_escapeDir.sqrMagnitude > 0.001f)
                 moveDir = Vector3.Lerp(away, _escapeDir, avoidEscapeBlend).normalized;
 
+            // T-NS-STAB01: манёвр у здания — тоже платформа.
+            LevelPlatformAttitude(rb);
             float t = Time.time - _avoidPhaseEnteredAt;
             switch (_avoidPhase) {
                 case AvoidPhase.Separate:
@@ -2614,7 +2636,9 @@ namespace ProjectC.PeacefulShip.Stations
             // штатный набор над городом, а не стена: down-триггер входа не применяем.
             // Боковые/центральные лучи и аварийный набор в WallFollow работают как раньше.
             bool climbingToProfile = CurrentMode == NavMode.Cruising && rb.position.y < ProfileY() - 30f;
-            bool enter = flatN < lidarSideTrigger || (!climbingToProfile && downN < lidarDownTrigger);
+            // T-NS-DEPART10: на наборе к профилю бок/низ не входят в обход — только реальная
+            // стена впереди (центр). Иначе почти весь флот на climb-out сидел в WallFollow.
+            bool enter = !climbingToProfile && (flatN < lidarSideTrigger || downN < lidarDownTrigger);
             if (Time.time < _wallCooldownUntil && centerN > wallProbeRadius + CruiseSpeed * 2f
                 && flatN > lidarSideTrigger * 0.65f && downN > lidarDownTrigger) return 0;
             if (!enter) {
@@ -2683,6 +2707,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (_wallWaitStartedAt <= 0f) return false;
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
+            LevelPlatformAttitude(rb); // T-NS-STAB01: ожидание слота — платформа
             return true;
         }
 
@@ -2883,15 +2908,32 @@ namespace ProjectC.PeacefulShip.Stations
                 int sideBefore = _wallSideSign;
                 LidarScan(rb.position, fwd, look, _wallMoveDir,
                     out Vector3 best, out float centerW, out float courseClear, out float downW, out float flatW);
-                // T-NS-DEPART7: команду лидара не прыгаем через весь веер за один скан —
-                // доворот ограничен, иначе нос каждый скан (0.2 с) целится в новую сторону.
-                _wallMoveDir = LimitCourseTurn(_wallMoveDir, best, wallCourseMaxTurnPerScanDeg);
+                // T-NS-DEPART10: гистерезис курса — если текущий курс ещё безопасен и лучший
+                // вариант не лучше его на margin, курс не меняем (иначе лидар «гуляет» ±12°/скан).
+                float keepClear = 0f;
+                {
+                    Vector3 keepDir = new Vector3(_wallMoveDir.x, 0f, _wallMoveDir.z);
+                    if (keepDir.sqrMagnitude > 0.001f) {
+                        keepDir.Normalize();
+                        keepClear = Mathf.Clamp(
+                            WallDistance(rb.position + Vector3.up * 2f, keepDir, look, TerrainHalfWidth()) - wallClearance,
+                            0f, look);
+                    }
+                }
+                float reaction = Mathf.Max(1f, Mathf.Min(look, wallProbeRadius + CruiseSpeed * 3f));
+                bool keepCurrentCourse = keepClear >= reaction
+                    && courseClear <= keepClear * (1f + wallCourseKeepMargin);
+                if (!keepCurrentCourse) {
+                    // T-NS-DEPART7: команду лидара не прыгаем через весь веер за один скан —
+                    // доворот ограничен, иначе нос каждый скан (0.2 с) целится в новую сторону.
+                    _wallMoveDir = LimitCourseTurn(_wallMoveDir, best, wallCourseMaxTurnPerScanDeg);
+                }
                 // T-NS-DEPART8: перестановка замка стороны видна в логе (частота флипов = диагноз).
                 if (_wallSideSign != sideBefore)
                     NpcShipNavLog.Transition(gameObject.name, npcInstanceId, "WallFollow", "WallFollow",
                         "wall-side", $"sign={_wallSideSign}");
                 _downClear = downW;
-                _wallCourseClear = courseClear;
+                _wallCourseClear = keepCurrentCourse ? keepClear : courseClear;
                 // Выход: dwell + LOS + нос свободен по лидару (согласие).
                 bool exitOk = (Time.time - _wallStartedAt >= wallMinDwellSec)
                     && centerW >= look * lidarCenterFraction && flatW >= Mathf.Min(look, lidarSideTrigger)
@@ -3793,13 +3835,13 @@ namespace ProjectC.PeacefulShip.Stations
             // T-NS-DEPART7: нос — по фактической скорости после slew, а не по команде до него:
             // иначе при флипающей команде нос мечет сильнее тела.
             Vector3 velocity = SlewHorizontalVelocity(rb, motion);
-            // T-NS-DEPART9: порог 0.3 м/с (было 0.1) — при схлопнувшейся горизонтали азимут
-            // становится физическим шумом, и нос мечется. Ниже порога нос держим.
+            // T-NS-STAB01: «платформа» — yaw по скорости (если она есть), тангаж/крен всегда 0.
+            float yaw = rb.rotation.eulerAngles.y;
             if (velocity.x * velocity.x + velocity.z * velocity.z > 0.09f) {
-                float yaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
-                float next = Mathf.MoveTowardsAngle(rb.rotation.eulerAngles.y, yaw, MaxYawRate * Time.fixedDeltaTime);
-                rb.MoveRotation(Quaternion.AngleAxis(next, Vector3.up));
+                float targetYaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
+                yaw = Mathf.MoveTowardsAngle(yaw, targetYaw, MaxYawRate * Time.fixedDeltaTime);
             }
+            rb.MoveRotation(Quaternion.Euler(0f, yaw, 0f));
             rb.linearVelocity = velocity;
             rb.angularVelocity = Vector3.zero;
         }

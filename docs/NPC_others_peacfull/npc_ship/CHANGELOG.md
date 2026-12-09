@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-09 — T-NS-DEPART10: остаточная змейка WallFollow ✅ COMPILE-CLEAN
+
+Дизайн-нота `docs/dev/T-NS-DEPART10_WALL_HYSTERESIS.md`, дока 20 §13.
+На climb-out ниже профиля вход в обход только через центральную серию
+(бок/низ не входят); гистерезис курса `wallCourseKeepMargin=0.25`.
+Замер `ShipPositions.json`: 9 из 20 NPC были в WallFollow.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
+## 2026-12-09 — T-NS-STAB01: платформенная стабилизация ✅ COMPILE-CLEAN
+
+Дизайн-нота `docs/dev/T-NS-STAB01_PLATFORM_ATTITUDE.md`, дока 20 §12.
+`LevelPlatformAttitude` (yaw-only MoveRotation) в Berthing/AvoidYield/
+holding/build-обходе/ожидании слота/scatter/recovery/restore;
+`FlyTrafficCourse` всегда выравнивает корпус. Причина по замеру
+`ShipPositions.json`: Berthing pitch −27.5°, roll −41.8° у заходящего
+корабля, остальные режимы — 0°.
+
+**Проверка:** validate 0 errors, Unity compile → 0 errors по тикету;
+Play Mode — пользователь.
+
+---
+
 ## 2026-12-09 — T-NS-DEPART9: набор высоты к маршруту ✅ COMPILE-CLEAN
 
 Дизайн-нота `docs/dev/T-NS-DEPART9_ROUTE_CLIMB.md`, подробно — дока 20 §11.

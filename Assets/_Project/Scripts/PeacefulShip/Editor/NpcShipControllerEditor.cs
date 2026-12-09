@@ -256,6 +256,7 @@ namespace ProjectC.PeacefulShip.EditorTools
                 DrawProp("lidarKeepWeight");
                 DrawProp("wallCourseMaxTurnPerScanDeg"); // T-NS-DEPART7
                 DrawProp("wallSideLockPenalty"); // T-NS-DEPART8
+                DrawProp("wallCourseKeepMargin"); // T-NS-DEPART10
                 DrawProp("lidarSideTrigger");
                 DrawProp("lidarCenterFraction");
                 DrawProp("lidarDownPitchDeg");

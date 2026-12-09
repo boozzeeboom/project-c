@@ -27,7 +27,7 @@ namespace ProjectC.PeacefulShip.Core
         // T-NS-AIR02c: метка версии нав-кода — в шапке CSV и консоли.
         // Обновлять при КАЖДОМ изменении навигации: по логу сразу видно, каким
         // кодом летали (лог 122929: air-тишина при свежих tgt = старый билд).
-        public const string NavCodeTag = "DEPART9-flathead+climbcap+wphold";
+        public const string NavCodeTag = "DEPART9+STAB01+DEPART10-platform-hyst";
 
         private static StreamWriter _writer;
         private static string _path;

@@ -654,6 +654,15 @@ namespace ProjectC.PeacefulShip.Stations
         [Tooltip("Слои препятствий для зонда (террейн, скалы, город). Триггеры игнорятся всегда.")]
         [SerializeField] private LayerMask wallObstacleMask = -1;
 
+        // T-PERF43: эффективная маска зонда. Сериализованный -1 («все слои», стоит во всех
+        // префабах кораблей) на практике тянет лишних кандидатов broadphase: 13 131 коллайдер
+        // дверных створок (PRIMUM_DOORS) в WorldScene_0_0 и коллайдеры палуб (ShipDeck, 6) —
+        // это не стены для кораблей. Явная маска в префабе уважается как есть.
+        private const int WallProbeIgnoredLayers =
+            (1 << ProjectC.World.DoorVisibilityBudget.DoorLayer) | (1 << 6); // 6 = ShipDeck
+        private int EffectiveWallMask
+            => wallObstacleMask.value == -1 ? ~WallProbeIgnoredLayers : wallObstacleMask.value;
+
         // === T-NS-WF06b: эшелоны круиза — вертикальная развязка стаи (server-only) ===
         // Высота круиза = профиль + (id % N) × step, зажато в активный коридор.
         // Коридор святой: эшелон внутри min/max, не над ними. F8-безопасно (offset).
@@ -2129,7 +2138,7 @@ namespace ProjectC.PeacefulShip.Stations
             {
                 float angle = i * (360f / avoidEscapeRays) * Mathf.Deg2Rad;
                 Vector3 dir = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
-                if (Physics.Raycast(origin, dir, out var hit, avoidEscapeMaxDist))
+                if (Physics.Raycast(origin, dir, out var hit, avoidEscapeMaxDist, EffectiveWallMask))
                 {
                     if (hit.distance > bestDist) { bestDist = hit.distance; bestDir = dir; }
                 }
@@ -2358,17 +2367,14 @@ namespace ProjectC.PeacefulShip.Stations
         float WallDistance(Vector3 origin, Vector3 direction, float length, float halfWidth = 0f) {
             Vector3 rail = halfWidth > 0f ? Vector3.Cross(Vector3.up, direction).normalized * Mathf.Max(0f, halfWidth - wallProbeRadius) : Vector3.zero;
             Vector3 left = origin - rail, right = origin + rail;
-            RaycastHit first;
-            bool hit = halfWidth > 0f
-                ? Physics.CapsuleCast(left, right, wallProbeRadius, direction, out first, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
-                : Physics.Raycast(origin, direction, out first, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
-            if (!hit) return float.PositiveInfinity;
-            if (IsWallCollider(first.collider)) return first.distance;
+            int mask = EffectiveWallMask;
+            // T-PERF43: один NonAlloc-запрос вместо пары Cast + NonAlloc — раньше при первом
+            // попадании по кораблю сцена проходилась дважды. Результат тот же: ближайшая стена.
             int count;
             while (true) {
                 count = halfWidth > 0f
-                    ? Physics.CapsuleCastNonAlloc(left, right, wallProbeRadius, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore)
-                    : Physics.RaycastNonAlloc(origin, direction, _wallHitBuffer, length, wallObstacleMask, QueryTriggerInteraction.Ignore);
+                    ? Physics.CapsuleCastNonAlloc(left, right, wallProbeRadius, direction, _wallHitBuffer, length, mask, QueryTriggerInteraction.Ignore)
+                    : Physics.RaycastNonAlloc(origin, direction, _wallHitBuffer, length, mask, QueryTriggerInteraction.Ignore);
                 if (count < _wallHitBuffer.Length || _wallHitBuffer.Length >= MaxWallHitBufferSize) break;
                 using (WallHitBufferGrowMarker.Auto())
                     System.Array.Resize(ref _wallHitBuffer, _wallHitBuffer.Length * 2);
@@ -2462,6 +2468,10 @@ namespace ProjectC.PeacefulShip.Stations
             float half = CurrentMode == NavMode.WallFollow ? 110f : Mathf.Max(1f, lidarHalfAngle);
             float reactionDistance = Mathf.Max(1f, Mathf.Min(look, wallProbeRadius + CruiseSpeed * 3f));
             int steps = Mathf.Max(1, Mathf.CeilToInt(half / Mathf.Max(1f, lidarStepDeg)));
+            // T-PERF43: кап веера — максимум 13 секторов. В WallFollow полуширина 110° при шаге 15°
+            // давала 17 лучей на скан (~0,8 мс в захвате 15:48); шаг в обходе грубеет до ~18°,
+            // в круизе (полуширина 60°) поведение без изменений.
+            steps = Mathf.Min(steps, 6);
             for (int sample = 0; sample <= steps * 2; sample++) {
                 int sector = ((sample + 1) / 2) * ((sample & 1) == 1 ? 1 : -1);
                 float a = sector * half / steps;
@@ -2736,7 +2746,8 @@ namespace ProjectC.PeacefulShip.Stations
             // перпендикуляр; сторону держит keep-член (rule-of-side удалён).
             // T-NS-WF17: в retreat скан и выходы пропускаем — летим назад по входу.
             if (!retreating && Time.time >= _wallProbeNextAt) {
-                _wallProbeNextAt = Time.time + wallProbeIntervalSec;
+                // T-PERF43: фазовый разнос как в HandleWallApproach — флот не сканирует в один тик.
+                _wallProbeNextAt = Time.time + wallProbeIntervalSec + ProbePhaseOffset();
                 Vector3 fwd = new Vector3(toTarget.x / dist, 0f, toTarget.z / dist);
                 if (fwd.sqrMagnitude < 0.001f) fwd = transform.forward;
                 fwd.Normalize();
@@ -3247,7 +3258,7 @@ namespace ProjectC.PeacefulShip.Stations
         bool StartClear(Vector3 point) {
             float radius = TerrainHalfWidth();
             int count = Physics.OverlapSphereNonAlloc(point, radius, _startOverlapBuffer,
-                wallObstacleMask, QueryTriggerInteraction.Ignore);
+                EffectiveWallMask, QueryTriggerInteraction.Ignore);
             bool blocked = false;
             for (int index = 0; index < count; index++) {
                 if (!blocked && IsWallCollider(_startOverlapBuffer[index])) blocked = true;
@@ -3256,7 +3267,7 @@ namespace ProjectC.PeacefulShip.Stations
             if (blocked) return false;
             if (count < _startOverlapBuffer.Length) return true;
 
-            foreach (var collider in Physics.OverlapSphere(point, radius, wallObstacleMask, QueryTriggerInteraction.Ignore))
+            foreach (var collider in Physics.OverlapSphere(point, radius, EffectiveWallMask, QueryTriggerInteraction.Ignore))
                 if (IsWallCollider(collider)) return false;
             return true;
         }

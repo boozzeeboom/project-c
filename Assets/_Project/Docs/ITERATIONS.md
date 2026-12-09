@@ -3618,3 +3618,28 @@ Play Mode и приёмку выполняет пользователь.
 
 **Документация:** `docs/world/sound/01_PLAYER_FOOTSTEPS.md`, журнал — `docs/world/sound/ITERATIONS.md`.
 
+---
+
+## 2026-12-09 — T-PERF43: разбор захвата 15:48:30 (PRIMUM пешком)
+
+**Замер:** 716 кадров, Host, игрок пешком в PRIMUM. Устойчивый срез f180–539: кадр p50 ≈ 60 мс
+в эдиторе (игровой CPU ≈ 37 мс без `EditorLoop`/`Profiler.Flush`), упор в физику и main thread.
+`Physics.Simulate` 12–14 мс/кадр (3,1 шага × 50 Гц): `FinalizeUpdateTask` self 7,77 мс —
+broadphase по 64 366 коллайдерам `WorldScene_0_0` (дверей 13 131) при 23 rigidbody.
+Лидар флота: `Lidar.Course` 1,24 мс (≈0,78 мс/скан, веер до 17 лучей), `WallFollow` 1,76 мс.
+`Canvas.SendWillRenderCanvases` 2,2 мс/кадр остался после T-PERF42. GC тривиальный (5,7 КиБ/кадр).
+
+**Изменения:** `NpcShipController` — эффективная маска лидара без слоёв дверей/палуб
+(сериализованный `-1` во всех префабах), один NonAlloc-запрос в `WallDistance`,
+кап веера лидара ≤13 секторов, фазовый разнос сканов в `WallFollow`;
+`NpcBrain` — сторожевой каст палубы 10 Гц для запаренных NPC;
+`AltitudeUI` — тексты только при изменении.
+ProjectSettings (с одобрения пользователя): solverIterations 6→4, Maximum Allowed Timestep 0,1→0,05.
+Текстуры облаков `Clouds_2d_plane/*` — CompressedHQ (≈405→50 МБ GPU; мета в `.gitignore`, локально).
+
+**Проверки:** Compile — 0 errors (CompilationPipeline). Play Mode и повторный захват — за пользователем:
+палубная команда, обход флота у дверей, F8/F9, сверка маркеров из списка в разборе.
+
+**Разбор:** `docs/dev/T-PERF43_CAPTURE_154830.md`. Остаётся: слияние 64k коллайдеров (контент),
+канвас 2,2 мс (след. подозреваемый — фоновые `Image` карточек), дубли мешей Chunks/Rebased, GPU-бюджет.
+

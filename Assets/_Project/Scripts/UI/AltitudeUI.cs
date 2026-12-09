@@ -197,9 +197,13 @@ namespace ProjectC.UI
             float? minimum = null, float? maximum = null,
             bool lowerUnlimited = false, bool upperUnlimited = false)
         {
-            // Тексты высоты и коридора
+            // Тексты высоты и коридора (T-PERF43: пишем только при изменении значения —
+            // SetText на равную строку всё равно будит пересборку мешей TMP и канваса).
             if (_altitudeText != null)
-                _altitudeText.text = altitude.HasValue ? $"Altitude: {altitude.Value:F0}m" : "Altitude: —";
+            {
+                string altitudeStr = altitude.HasValue ? $"Altitude: {altitude.Value:F0}m" : "Altitude: —";
+                if (_altitudeText.text != altitudeStr) _altitudeText.text = altitudeStr;
+            }
 
             if (corridor != null)
             {
@@ -213,9 +217,10 @@ namespace ProjectC.UI
             {
                 string minStr = lowerUnlimited ? "∞" : $"{minimum.Value:F0}m";
                 string maxStr = upperUnlimited ? "∞" : $"{maximum.Value:F0}m";
-                _corridorText.text = $"[{minStr} — {maxStr}]";
+                string corridorStr = $"[{minStr} — {maxStr}]";
+                if (_corridorText.text != corridorStr) _corridorText.text = corridorStr;
             }
-            else if (_corridorText != null)
+            else if (_corridorText != null && _corridorText.text != "[No corridor data]")
                 _corridorText.text = "[No corridor data]";
 
             // Цвета и иконки по статусу
@@ -270,11 +275,11 @@ namespace ProjectC.UI
                     : lowerUnlimited ? "SAFE · LOWER ∞" : "SAFE · UPPER ∞";
             }
 
-            // Применяем тексты
-            if (_statusIconText != null)
+            // Применяем тексты (T-PERF43: только при изменении)
+            if (_statusIconText != null && _statusIconText.text != icon)
                 _statusIconText.text = icon;
 
-            if (_statusText != null)
+            if (_statusText != null && _statusText.text != statusLabel)
                 _statusText.text = statusLabel;
 
             // Применяем цвет ко всем текстам

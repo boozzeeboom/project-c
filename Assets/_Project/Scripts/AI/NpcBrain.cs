@@ -909,15 +909,24 @@ namespace ProjectC.AI
             if (_platformMask == 0) return;
             // T-PERF17: обнаружение новой палубы — 10 Гц. Уже найденная платформа
             // по-прежнему обновляет carry/потерю контакта на каждом physics-тике.
-            if (_ridePlatform == null)
+            // T-PERF43: припаренный к кораблю NPC платформу потерять не может (трансформ
+            // палубы читается из кэша каждый тик ниже) — каст для него сторожевой, 10 Гц.
+            bool parentedThrottle = _parentedToShip && _ridePlatform != null
+                && Time.unscaledTime < _nextPlatformDiscoveryTime;
+            Transform platform;
+            if (parentedThrottle)
             {
-                if (Time.unscaledTime < _nextPlatformDiscoveryTime) return;
+                platform = _ridePlatform;
+            }
+            else
+            {
+                if (_ridePlatform == null && Time.unscaledTime < _nextPlatformDiscoveryTime) return;
+
+                Vector3 origin = transform.position + Vector3.up * _platformProbeUp;
+                float castDist = _platformProbeUp + _platformProbeDistance;
+                platform = PlatformRideHelper.DetectPlatform(origin, _platformProbeRadius, castDist, _platformMask);
                 _nextPlatformDiscoveryTime = Time.unscaledTime + PlatformDiscoveryInterval;
             }
-
-            Vector3 origin = transform.position + Vector3.up * _platformProbeUp;
-            float castDist = _platformProbeUp + _platformProbeDistance;
-            Transform platform = PlatformRideHelper.DetectPlatform(origin, _platformProbeRadius, castDist, _platformMask);
 
             if (platform == null)
             {

@@ -152,6 +152,27 @@ namespace ProjectC.EditorTools.Steamworks
             return triangleCount;
         }
 
+        /// <summary>
+        /// Добавить рендерер, созданный уже после запекания LOD1 (например, TMP-табличку
+        /// с номером дома), в LOD0 группы. Иначе он не попадает ни в один LOD и рисуется
+        /// на любой дистанции после того, как дом уже скрыт (T-STEAM52, плейтест).
+        /// </summary>
+        public static void AddToLod0(GameObject root, Renderer renderer)
+        {
+            if (root == null || renderer == null) return;
+            var group = root.GetComponent<LODGroup>();
+            if (group == null) return;
+            var lods = group.GetLODs();
+            if (lods.Length == 0) return;
+
+            var list = new List<Renderer>(lods[0].renderers);
+            if (list.Contains(renderer)) return;
+            list.Add(renderer);
+            lods[0] = new LOD(lods[0].screenRelativeTransitionHeight, list.ToArray());
+            group.SetLODs(lods);
+            group.RecalculateBounds();
+        }
+
         private static Mesh BakeMesh(Transform root, Transform model, SteamworksColliderBuilder.Shape shape,
             string id, Stats stats)
         {
@@ -210,6 +231,11 @@ namespace ProjectC.EditorTools.Steamworks
                         // Альфа вершины — класс эмиссии (0 обычное, 85 окно, 255 лампа), как в
                         // PrimumHlodBaker: иначе у всех вершин 255 и шейдер зажигает эмиссию ×2.4.
                         color.a = cls;
+
+                        // Фонари в LOD1 не нужны (T-STEAM52, плейтест): квад лампы — это
+                        // sub-pixel точка, но с эмиссией ×2.4 и bloom'ом она видна за километр,
+                        // когда сам дом уже не читается. Вблизи фонарь остаётся в LOD0.
+                        if (cls == 255) continue;
 
                         tmp.Clear();
                         single[0] = new CombineInstance

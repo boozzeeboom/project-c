@@ -548,9 +548,12 @@ namespace ProjectC.Editor.StwFill
 
             var sign = new GameObject($"HouseSign_{building.HouseId}");
             sign.transform.SetParent(house.transform, false);
-            sign.transform.localPosition = new Vector3(doorLocal.x, Mathf.Max(doorLocal.y + 2.2f, settings.signHeight),
-                                                       doorLocal.z + 0.12f);
-            sign.transform.localRotation = Quaternion.identity;
+            // Меш TMP смотрит нормалью в -Z, поэтому с identity-поворотом текст читается
+            // со стороны стены, а с улицы виден зеркально. Разворачиваем на 180° к улице (+Z).
+            // Z — за наружную плоскость стены, иначе табличка утоплена в проёме двери.
+            float wallZ = Mathf.Max(doorLocal.z, building.Def.Depth * 0.5f) + 0.06f;
+            sign.transform.localPosition = new Vector3(doorLocal.x, Mathf.Max(doorLocal.y + 2.2f, settings.signHeight), wallZ);
+            sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             sign.layer = settings.buildingLayer;
 
             var text = sign.AddComponent<TextMeshPro>();
@@ -561,6 +564,9 @@ namespace ProjectC.Editor.StwFill
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.enableAutoSizing = false;
             text.rectTransform.sizeDelta = new Vector2(10f, 3f);
+
+            // Табличка создана после запекания LOD1 — без регистрации она не гаснет вместе с домом.
+            ProjectC.EditorTools.Steamworks.SteamworksLodBaker.AddToLod0(house, sign.GetComponent<MeshRenderer>());
 
             report.Signs++;
         }

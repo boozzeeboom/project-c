@@ -247,6 +247,9 @@ namespace ProjectC.AI
         private IDamageTarget _aggroTarget;
         private float _nextTickTime;
         private float _lastAttackTime = -10f;
+        // T-PERF54: троттлинг SetDestination в погоне (главный вес TickBody по захвату 17:24).
+        private Vector3 _lastChaseDest;
+        private bool _hasChaseDest;
 
         // T-PERF06/1: парковка мир-агента, оказавшегося вне навмеша (плейсмент до бейка).
         // Парк — это `enabled = false`, как у варианта B (префабы капитанов) и у deck-прокси T-PERF02:
@@ -1342,6 +1345,7 @@ namespace ProjectC.AI
         private void EnterIdle()
         {
             _state = BrainState.Idle;
+            _hasChaseDest = false; // T-PERF54: путь остановлен — следующая погоня запрашивает свежий
             if (_agent != null && _agent.isOnNavMesh)
             {
                 _agent.isStopped = true;
@@ -1363,6 +1367,7 @@ namespace ProjectC.AI
         private void EnterChase()
         {
             _state = BrainState.Chase;
+            _hasChaseDest = false; // T-PERF54: свежий путь на старте погони
             ApplyCombatStoppingDistance();
             if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = false;
         }
@@ -1389,7 +1394,17 @@ namespace ProjectC.AI
             if (dist <= effectiveRange) { EnterAttack(); return; }
 
             if (_agent != null && _agent.isOnNavMesh)
-                _agent.SetDestination(targetPos);
+            {
+                // T-PERF54: SetDestination на каждый тик = запрос перестройки пути (18 мкс/тик
+                // в TickBody). Цель живая и движется — обновляем только при смещении ≥1,5 м
+                // или когда пути нет (агент распаркован/остановлен).
+                if (!_hasChaseDest || !_agent.hasPath || (_lastChaseDest - targetPos).sqrMagnitude > 2.25f)
+                {
+                    _agent.SetDestination(targetPos);
+                    _lastChaseDest = targetPos;
+                    _hasChaseDest = true;
+                }
+            }
         }
 
         // === Attack ===

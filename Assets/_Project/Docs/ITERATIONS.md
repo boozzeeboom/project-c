@@ -3670,3 +3670,9 @@ ProjectSettings (с одобрения пользователя): solverIteratio
 поля WorldBounds/Subdivisions в Unity 6000.5 мертвы, настоящий эксперимент — Multibox Pruning
 с A/B-захватом. Compile 0 errors, Play — за пользователем (двери у игрока, F8/F9).
 
+**Сверка 16:45:00 + T-PERF48:** кадр p50 63,5→56,6 мс, `Physics.Simulate` 10,04→7,52 мс
+(1,9 шага на 40 Гц), шаг −10% от дверей, GC 9,6→4,1 КиБ/кадр. `VisibilityDirector.Tick` —
+порог видимости без sqrt (`IsBelowScreenThreshold`, ранний выход); `wallProbeIntervalSec`
+в префабах 0,2 везде — лидар уже как задумано. Канвас 2,19 мс без изменений (5-й захват):
+нужен Development Build замер для честной цены (в эдиторе ≈31 мс кадра — артефакты редактора).
+

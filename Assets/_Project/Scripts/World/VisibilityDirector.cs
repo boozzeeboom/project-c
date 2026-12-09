@@ -856,8 +856,9 @@ namespace ProjectC.World
                     }
                     else if (policyEnabled)
                     {
-                        float px = MaxScreenPixels(origin + m.offset, m.diameter);
-                        want = m.culled ? px < pxOn : px < pxOff;
+                        // T-PERF48: порог сравнивается без sqrt (см. IsBelowScreenThreshold).
+                        float thr = m.culled ? pxOn : pxOff;
+                        want = IsBelowScreenThreshold(origin + m.offset, m.diameter, thr);
                     }
 
                     if (want != m.culled)
@@ -913,21 +914,27 @@ namespace ProjectC.World
             }
         }
 
-        /// <summary>Максимальный габарит на экране (px) по камерам union — union «видимо хоть где-то».</summary>
-        private float MaxScreenPixels(Vector3 center, float diameter)
+        /// <summary>
+        /// T-PERF48: меньше ли габарит на экране порога thrPx по всем камерам union
+        /// («видимо хоть где-то» — наоборот). px &lt; thr ⟺ d &gt; diameter·scale/thr для каждой
+        /// камеры, поэтому сравнение идёт в квадратах дистанций без sqrt и с ранним выходом:
+        /// камера, на которой объект уже виден, не даёт считать остальные. Вердикт тот же,
+        /// что у прежнего MaxScreenPixels (граничные равенства поглощает гистерезис pxOn/pxOff).
+        /// </summary>
+        private bool IsBelowScreenThreshold(Vector3 center, float diameter, float thrPx)
         {
             // Нет ни одной живой перспективной камеры (риг уничтожен до пере-скана) или есть
             // ортокамера — ничего не гасим: frustum/far отсекает движок.
-            if (_snapCount == 0 || _snapOrtho) return float.MaxValue;
-            float best = 0f;
+            if (_snapCount == 0 || _snapOrtho) return false;
+            float diameterSqr = diameter * diameter;
             for (int c = 0; c < _snapCount; c++)
             {
-                float d = (center - _snapPos[c]).magnitude;
-                if (d <= diameter) return float.MaxValue; // камера внутри/вплотную
-                float px = diameter / d * _snapScale[c];
-                if (px > best) best = px;
+                float d2 = (center - _snapPos[c]).sqrMagnitude;
+                if (d2 <= diameterSqr) return false; // камера внутри/вплотную
+                float need = diameter * _snapScale[c] / thrPx;
+                if (d2 <= need * need) return false; // на этой камере px >= thr — объект видим
             }
-            return best;
+            return true;
         }
 
         private void RestoreAll()

@@ -859,10 +859,11 @@ namespace ProjectC.EditorTools
             }
             var materials = new[] { structural, brace, footing };
 
-            var staticFlags = StaticEditorFlags.BatchingStatic |
-                              StaticEditorFlags.OccluderStatic |
-                              StaticEditorFlags.OccludeeStatic |
-                              StaticEditorFlags.ReflectionProbeStatic;
+            // Опоры едут под WorldRoot_0_0, а Floating Origin ребейзит корень сцены.
+            // BatchingStatic запёк бы объединённый меш в мировых координатах на старте
+            // Play, и после сдвига геометрия осталась бы на старом месте — в игре опоры
+            // пропадали. Как и остальные генераторы PRIMUM, ставим без Static-флагов.
+            const StaticEditorFlags staticFlags = (StaticEditorFlags)0;
 
             for (int i = 0; i < pieces.Count; i++)
             {
@@ -936,10 +937,33 @@ namespace ProjectC.EditorTools
             root.SetActive(true);
             MeshRenderer[] renderers = root.GetComponentsInChildren<MeshRenderer>(true);
             for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = true;
+            int cleared = ClearStaticFlags(root);
 
             EditorUtility.SetDirty(target);
             EditorSceneManager.MarkSceneDirty(target.gameObject.scene);
-            return $"[Supports] «{target.name}»: включено объектов {root.transform.childCount}.";
+            return $"[Supports] «{target.name}»: включено объектов {root.transform.childCount}" +
+                   (cleared > 0 ? $", снято Static-флагов {cleared}" : "") + ".";
+        }
+
+        /// <summary>
+        /// Снимает Static-флаги с уже собранных опор. Сборки до T-SUPPORT-TRUSS01
+        /// помечали башни BatchingStatic: в Play Mode такой меш батчится в мировых
+        /// координатах и после ребейза Floating Origin остаётся на старом месте.
+        /// </summary>
+        public static int ClearStaticFlags(GameObject root)
+        {
+            if (root == null) return 0;
+
+            int cleared = 0;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                GameObject go = all[i].gameObject;
+                if (GameObjectUtility.GetStaticEditorFlags(go) == 0) continue;
+                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)0);
+                cleared++;
+            }
+            return cleared;
         }
 
         // ============================================================

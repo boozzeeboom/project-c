@@ -437,10 +437,14 @@ namespace ProjectC.World.NpcPrimum
             return count;
         }
 
-        /// <summary>Промоут в пределах бюджета (повторный удар по уже агро-телу бюджет не ест), иначе бегство.</summary>
+        /// <summary>
+        /// Промоут в пределах бюджета (повторный удар по уже агро-телу бюджет не ест), иначе бегство.
+        /// Гейт — разрешённая позиция угрозы, а НЕ attackerId != 0: на хосте локальный игрок имеет id 0
+        /// (T-CROWD-HIT04: из-за гейта по id хостовые тела никогда не промоутились и только убегали).
+        /// </summary>
         private int ReactOrPromote(PrimumCrowdNpc npc, Vector3 threatWorldPos, ulong attackerId, int promoted)
         {
-            if (attackerId != 0UL && (npc.IsAggroActive || promoted < MaxPromotedCrowdFighters))
+            if (threatWorldPos != Vector3.zero && (npc.IsAggroActive || promoted < MaxPromotedCrowdFighters))
             {
                 bool wasActive = npc.IsAggroActive;
                 npc.PromoteToFight(attackerId, threatWorldPos);

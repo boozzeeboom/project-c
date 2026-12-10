@@ -536,7 +536,8 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         public void PromoteToFight(ulong attackerId, Vector3 threatWorldPos)
         {
-            if (!_initialized || attackerId == 0UL) return;
+            // attackerId==0 допустим: на хосте это локальный игрок (см. CrowdHitProxy.ResolveAttackerPosition).
+            if (!_initialized) return;
             _aggroAttackerId = attackerId;
             _aggroUntil = Time.time + AggroLeaseSeconds;
             _nextAttackAt = 0f;
@@ -601,9 +602,12 @@ namespace ProjectC.World.NpcPrimum
                 if (_hasAttackParam && _animator != null && _animator.enabled && _animatorActive)
                     _animator.SetTrigger(AttackParam);
                 // Серверный тракт прежний: CombatServer сам проверит кулдаун/дистанцию/LOS.
+                // Цель — реальный targetId игрока (при id==0 на хосте резолвится из PlayerTarget).
                 if (ProjectC.Combat.CombatServer.Instance != null && _hitProxy != null)
                     ProjectC.Combat.CombatServer.Instance.ResolveAttack(
-                        _hitProxy.GetAttackerId(), _aggroAttackerId, 0UL);
+                        _hitProxy.GetAttackerId(),
+                        CrowdHitProxy.ResolveAttackerTargetId(_aggroAttackerId),
+                        0UL);
             }
             return true;
         }
@@ -618,13 +622,7 @@ namespace ProjectC.World.NpcPrimum
         }
 
         private Vector3 ResolveThreatPosition()
-        {
-            var network = Unity.Netcode.NetworkManager.Singleton;
-            if (network == null || _aggroAttackerId == 0UL) return Vector3.zero;
-            return network.ConnectedClients.TryGetValue(_aggroAttackerId, out var client) && client.PlayerObject != null
-                ? client.PlayerObject.transform.position
-                : Vector3.zero;
-        }
+            => CrowdHitProxy.ResolveAttackerPosition(_aggroAttackerId);
 
         private void FaceToward(Vector3 worldPos)
         {
@@ -646,6 +644,9 @@ namespace ProjectC.World.NpcPrimum
 
             if (_hasDamageParam && _animator != null && _animator.enabled && _animatorActive)
                 _animator.SetTrigger(DamageParam);
+
+            // Угроза не разрешилась (не игрок/окружение): флинч без бегства «от нуля мира».
+            if (threatWorldPos == Vector3.zero) return;
 
             Vector3 away = transform.position - threatWorldPos;
             away.y = 0f;

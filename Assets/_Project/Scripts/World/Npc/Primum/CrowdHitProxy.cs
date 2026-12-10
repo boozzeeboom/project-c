@@ -128,7 +128,11 @@ namespace ProjectC.World.NpcPrimum
 
             // Репутация как у штатных NPC (NpcBrain.OnNpcHpChanged): −2 за удар, −20 за убийство.
             // Ключ — БАЗОВЫЙ id определения: уникальные рантайм-id тел в снапшот не попадают.
-            if (attackerId != 0UL && ProjectC.Quests.QuestWorld.Instance != null)
+            // attackerId==0 на хосте — ЛОКАЛЬНЫЙ игрок (OwnerClientId хоста = 0, см. NetworkPlayer):
+            // репутацию ему пишем тем же id 0, как это уже делают штатные NPC на хосте.
+            Vector3 threatPos = ResolveAttackerPosition(attackerId);
+            if ((attackerId != 0UL || threatPos != Vector3.zero)
+                && ProjectC.Quests.QuestWorld.Instance != null)
                 ProjectC.Quests.QuestWorld.Instance.ModifyNpcAttitude(
                     attackerId, _owner.BaseNpcId, _currentHp <= 0 ? -20 : -2);
 
@@ -140,7 +144,6 @@ namespace ProjectC.World.NpcPrimum
 
             // Живой удар: директор решает реакцию (промоут в бойца в пределах бюджета или бегство)
             // для жертвы и двух ближайших соседей.
-            Vector3 threatPos = ResolveAttackerPosition(attackerId);
             if (_director != null) _director.HandleCrowdHit(_owner, threatPos, attackerId);
             else _owner.ReactToHit(threatPos);
         }
@@ -185,13 +188,35 @@ namespace ProjectC.World.NpcPrimum
             public string GetDisplayName() => "CrowdFist";
         }
 
-        private static Vector3 ResolveAttackerPosition(ulong attackerId)
+        /// <summary>
+        /// Позиция атакующего по его id. T-CROWD-HIT04: id==0 на хосте — локальный игрок
+        /// (OwnerClientId хоста = 0): без этой ветки угроза не резолвилась, промоут не включался
+        /// и тело просто убегало (репорт 10.12.2026: «не гонятся»). Общий для прокси и тела.
+        /// </summary>
+        public static Vector3 ResolveAttackerPosition(ulong attackerId)
         {
             var network = NetworkManager.Singleton;
-            if (network == null || attackerId == 0UL) return Vector3.zero;
+            if (network == null) return Vector3.zero;
+            if (attackerId == 0UL)
+            {
+                var local = network.SpawnManager != null ? network.SpawnManager.GetLocalPlayerObject() : null;
+                return local != null ? local.transform.position : Vector3.zero;
+            }
             return network.ConnectedClients.TryGetValue(attackerId, out var client) && client.PlayerObject != null
                 ? client.PlayerObject.transform.position
                 : Vector3.zero;
+        }
+
+        /// <summary>TargetId игрока-атакующего для ResolveAttack: при id==0 на хосте — из PlayerTarget локального игрока.</summary>
+        public static ulong ResolveAttackerTargetId(ulong attackerId)
+        {
+            if (attackerId != 0UL) return attackerId;
+            var network = NetworkManager.Singleton;
+            var local = network != null && network.SpawnManager != null
+                ? network.SpawnManager.GetLocalPlayerObject()
+                : null;
+            var target = local != null ? local.GetComponentInParent<ProjectC.Combat.PlayerTarget>() : null;
+            return target != null ? target.GetTargetId() : 0UL;
         }
     }
 }

@@ -147,4 +147,4 @@ MonoBehaviour:
   visualRadius: 400
   animatorRadius: 120
   disableAvoidance: 0
-  logStats: 1
+  logStats: 0

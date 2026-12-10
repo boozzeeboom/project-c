@@ -1,10 +1,15 @@
-// SteamworksColliderBuilder.cs (T-STEAM52)
+// SteamworksColliderBuilder.cs (T-STEAM52, упрощение — T-STEAM53)
 // Замена concave MeshCollider'ов префабов Steamworks набором BoxCollider'ов.
 //
 // Спецификация (согласована с пользователем): фундамент, несущие стены с проёмами
-// дверей, перекрытие 2-го этажа с проёмом лестницы, ступени лестницы, крыша.
-// Мебель, декор, стекло, механизмы и створки дверей — без новых коллайдеров
-// (у створок остаётся свой BoxCollider, у двери — trigger).
+// дверей, перекрытие 2-го этажа с проёмом лестницы, лестница, крыша.
+// Схема — минимальная, без разрезов окон и мелочей:
+//   стена без проёма — 1 бокс; стена с дверью — 3 бокса (лево / право / вверх);
+//   лестница — 1 наклонный бокс; крыша — 1 бокс;
+//   перекрытие — 2–3 бокса вокруг проёма лестницы (2, если полоса у дальней
+//   стены вырождена, иначе 3).
+// Мебель, декор, стекло, механизмы, ограждения лестницы и створки дверей —
+// без новых коллайдеров (у створок остаётся свой BoxCollider, у двери — trigger).
 //
 // Геометрия не выковыривается из мешей: она повторяет правила кита
 // docs/dev/steamworks/blender/sw_kit.py (t=0.30, slab=0.20, add_stairs) по
@@ -37,7 +42,11 @@ namespace ProjectC.EditorTools.Steamworks
         private const float StairWidth = 1.05f;
         private const float StairApproach = 0.95f;
         private const float StairLandingDepth = 0.95f;
+        private const float StairThickness = 0.40f;
         private const float MinBoxSize = 0.02f;
+
+        /// <summary>Дочерний объект COL с единственным наклонным боксом лестницы.</summary>
+        public const string StairColliderName = "COL_STAIRS";
 
         private const string MenuPath = "ProjectC/Steamworks/Colliders/";
 
@@ -68,6 +77,10 @@ namespace ProjectC.EditorTools.Steamworks
         {
             public Vector3 center;
             public Vector3 size;
+            /// <summary>Поворот в пространстве модели; нужен только наклонной лестнице.</summary>
+            public Quaternion rotation;
+            public bool rotated;
+            public string name;
         }
 
         private struct Stairs
@@ -76,7 +89,6 @@ namespace ProjectC.EditorTools.Steamworks
             public float rise;
             public float tread;
             public float sx0, sx1, sy0, sy1;
-            public float landingY0, landingY1;
             public float bottom, top;
             public float holeX0, holeX1, holeY0, holeY1;
         }
@@ -213,6 +225,24 @@ namespace ProjectC.EditorTools.Steamworks
             int added = 0;
             foreach (var box in boxes)
             {
+                if (box.rotated)
+                {
+                    // Наклонный бокс (лестница): BoxCollider сам не поворачивается,
+                    // поэтому вешаем его на дочерний объект с поворотом модели→root.
+                    if (box.size.x < MinBoxSize || box.size.y < MinBoxSize || box.size.z < MinBoxSize)
+                        continue;
+                    var stairGo = new GameObject(string.IsNullOrEmpty(box.name) ? StairColliderName : box.name);
+                    stairGo.transform.SetParent(col.transform, false);
+                    stairGo.layer = col.layer;
+                    stairGo.transform.localPosition = toRoot.MultiplyPoint3x4(box.center);
+                    stairGo.transform.localRotation = toRoot.rotation * box.rotation;
+                    var stairCollider = stairGo.AddComponent<BoxCollider>();
+                    stairCollider.center = Vector3.zero;
+                    stairCollider.size = box.size;
+                    added++;
+                    continue;
+                }
+
                 var local = ToRoot(toRoot, box);
                 if (local.size.x < MinBoxSize || local.size.y < MinBoxSize || local.size.z < MinBoxSize)
                     continue;
@@ -240,16 +270,19 @@ namespace ProjectC.EditorTools.Steamworks
                 problems.Add(entry.id + ": нет " + ColliderRootName);
                 return false;
             }
-            var boxes = col.GetComponents<BoxCollider>();
-            if (boxes.Length < 5)
+            var boxes = col.GetComponentsInChildren<BoxCollider>(true);
+            var shape = ShapeFrom(entry, problems);
+            var planProblems = new List<string>();
+            int expected = Plan(shape, planProblems).Count;
+            if (boxes.Length != expected)
             {
-                problems.Add(entry.id + ": в COL всего " + boxes.Length + " боксов");
+                problems.Add(entry.id + ": в COL боксов " + boxes.Length +
+                             ", по схеме T-STEAM53 ожидалось " + expected);
                 ok = false;
             }
 
             var model = FindDeep(prefab.transform, "Model");
             if (model == null) model = prefab.transform;
-            var shape = ShapeFrom(entry, problems);
             Matrix4x4 toRoot = prefab.transform.worldToLocalMatrix * model.localToWorldMatrix;
             foreach (var door in shape.doors)
             {
@@ -260,12 +293,15 @@ namespace ProjectC.EditorTools.Steamworks
                 for (int i = 0; i < boxes.Length; i++)
                 {
                     var b = boxes[i];
-                    Vector3 local = point - b.center;
+                    // Точка — в локальных осях префаба; у наклонной лестницы бокс
+                    // живёт на дочернем COL_STAIRS, поэтому переводим в оси бокса.
+                    Matrix4x4 toBox = b.transform.worldToLocalMatrix * prefab.transform.localToWorldMatrix;
+                    Vector3 local = toBox.MultiplyPoint3x4(point) - b.center;
                     Vector3 half = b.size * 0.5f;
                     if (Mathf.Abs(local.x) < half.x && Mathf.Abs(local.y) < half.y && Mathf.Abs(local.z) < half.z)
                     {
                         problems.Add(entry.id + ": проём двери перекрыт боксом #" + i +
-                                     " (center " + b.center + ", size " + b.size + ")");
+                                     " (" + b.transform.name + ", center " + b.center + ", size " + b.size + ")");
                         ok = false;
                         break;
                     }
@@ -406,25 +442,36 @@ namespace ProjectC.EditorTools.Steamworks
                 alongX ? new Vector3(len, WallThickness, height) : new Vector3(WallThickness, len, height));
         }
 
+        /// <summary>
+        /// Перекрытие внутри контура стен (без захода под стены): проём лестницы
+        /// касается левой стены, поэтому боксов 2–3 — главный справа от проёма
+        /// на всю глубину, полоса перед подходом к лестнице и полоса над верхней
+        /// площадкой (она же закрывает посадку с лестницы; если площадка
+        /// вырождена — полосы нет). Раньше перекрытие шло от наружных стен и
+        /// давало 4 бокса с тонкой полосой у левой стены.
+        /// </summary>
         private static void AddSlabWithHole(List<Box> boxes, float x0, float x1, float y0, float y1,
             float z0, float z1, Stairs stairs)
         {
-            float hx0 = Mathf.Clamp(stairs.holeX0, x0 + 0.02f, x1 - 0.02f);
-            float hx1 = Mathf.Clamp(stairs.holeX1, x0 + 0.02f, x1 - 0.02f);
-            float hy0 = Mathf.Clamp(stairs.holeY0, y0 + 0.02f, y1 - 0.02f);
-            float hy1 = Mathf.Clamp(stairs.holeY1, y0 + 0.02f, y1 - 0.02f);
+            float t = WallThickness;
+            float ix0 = x0 + t, ix1 = x1 - t;
+            float iy0 = y0 + t, iy1 = y1 - t;
+            float hx1 = Mathf.Clamp(stairs.holeX1, ix0 + 0.05f, ix1 - 0.05f);
+            float hy0 = Mathf.Clamp(stairs.holeY0, iy0, iy1);
+            float hy1 = Mathf.Clamp(stairs.holeY1, iy0, iy1);
             float zc = (z0 + z1) * 0.5f;
             float h = z1 - z0;
-            if (hx0 > x0 + 0.02f)
-                AddBox(boxes, new Vector3((x0 + hx0) * 0.5f, 0f, zc), new Vector3(hx0 - x0, y1 - y0, h));
-            if (hx1 < x1 - 0.02f)
-                AddBox(boxes, new Vector3((hx1 + x1) * 0.5f, 0f, zc), new Vector3(x1 - hx1, y1 - y0, h));
-            if (hy0 > y0 + 0.02f)
-                AddBox(boxes, new Vector3((hx0 + hx1) * 0.5f, (y0 + hy0) * 0.5f, zc),
-                       new Vector3(hx1 - hx0, hy0 - y0, h));
-            if (hy1 < y1 - 0.02f)
-                AddBox(boxes, new Vector3((hx0 + hx1) * 0.5f, (hy1 + y1) * 0.5f, zc),
-                       new Vector3(hx1 - hx0, y1 - hy1, h));
+            // Главный кусок справа от проёма — на всю глубину.
+            AddBox(boxes, new Vector3((hx1 + ix1) * 0.5f, (iy0 + iy1) * 0.5f, zc),
+                   new Vector3(ix1 - hx1, iy1 - iy0, h));
+            // Полоса перед подходом к лестнице (над входом на лестницу).
+            if (hy0 - iy0 > 0.05f)
+                AddBox(boxes, new Vector3((ix0 + hx1) * 0.5f, (iy0 + hy0) * 0.5f, zc),
+                       new Vector3(hx1 - ix0, hy0 - iy0, h));
+            // Полоса над верхней площадкой: на неё выходят с лестницы.
+            if (iy1 - hy1 > 0.05f)
+                AddBox(boxes, new Vector3((ix0 + hx1) * 0.5f, (hy1 + iy1) * 0.5f, zc),
+                       new Vector3(hx1 - ix0, iy1 - hy1, h));
         }
 
         private static Stairs StairGeometry(Shape s, float x0, float x1, float y0, float y1, float z1, float z2)
@@ -449,9 +496,6 @@ namespace ProjectC.EditorTools.Steamworks
                 sy1 = innerY1 - StairLandingDepth + 0.05f;
                 sy0 = sy1 - run;
             }
-            float landingY1 = Mathf.Min(innerY1 - 0.02f, sy1 + StairLandingDepth);
-            float landingY0 = sy1 - 0.08f;
-
             var stairs = new Stairs();
             stairs.steps = n;
             stairs.rise = rise;
@@ -460,41 +504,56 @@ namespace ProjectC.EditorTools.Steamworks
             stairs.sx1 = sx1;
             stairs.sy0 = sy0;
             stairs.sy1 = sy1;
-            stairs.landingY0 = landingY0;
-            stairs.landingY1 = landingY1;
             stairs.bottom = b;
             stairs.top = z2;
-            stairs.holeX0 = sx0 - 0.10f;
+            // Проём перекрытия для коллайдера: у левой стены (полоса меша у стены
+            // уже, чем шаг персонажа), справа — с запасом на ограждение меша,
+            // сзади — до верха ступеней: дальше посадку закрывает полоса
+            // перекрытия над верхней площадкой.
+            stairs.holeX0 = x0 + t;
             stairs.holeX1 = sx1 + 0.10f;
             stairs.holeY0 = sy0 - 0.20f;
-            stairs.holeY1 = landingY1 + 0.02f;
+            stairs.holeY1 = sy1;
             return stairs;
         }
 
+        /// <summary>
+        /// Лестница — один наклонный бокс вместо 16–17 ступеней-столбиков,
+        /// площадки и ограждений. Верхняя грань — плоскость через передние
+        /// верхние углы ступеней, поднятая на полподъёма (ступени выше/ниже
+        /// плоскости не более чем на ~0.1 м) и продолженная вперёд до уровня
+        /// пола, чтобы на подходе не было ступеньки в первую ступень.
+        /// Наклон кита ~36–42° — ниже slopeLimit персонажа (45°).
+        /// </summary>
         private static void AddStairs(List<Box> boxes, Stairs stairs)
         {
+            float offset = stairs.rise * 0.5f;
+            float yTop = stairs.sy1;
+            float zTop = stairs.top + offset;
+            float zLine0 = stairs.bottom + stairs.rise + offset;
+            float dy = yTop - stairs.sy0;
+            float dz = zTop - zLine0;
+            float angle = Mathf.Atan2(dz, dy);
+            float tan = Mathf.Tan(angle);
+            float extY = tan > 0.001f ? (zLine0 - stairs.bottom) / tan : 0f;
+            float yStart = stairs.sy0 - extY;
+
+            float lenDy = yTop - yStart;
+            float lenDz = zTop - stairs.bottom;
+            float length = Mathf.Sqrt(lenDy * lenDy + lenDz * lenDz);
+
+            // Нормаль верхней грани в плоскости YZ: (-sin, cos); центр — под гранью.
+            float sin = Mathf.Sin(angle);
+            float cos = Mathf.Cos(angle);
             float cx = (stairs.sx0 + stairs.sx1) * 0.5f;
-            // Ступени кита — сплошные столбики от пола до верха ступени.
-            for (int i = 0; i < stairs.steps; i++)
-            {
-                float top = stairs.bottom + (i + 1) * stairs.rise;
-                float yy = stairs.sy0 + (i + 0.5f) * stairs.tread;
-                AddBox(boxes, new Vector3(cx, yy, (stairs.bottom + top) * 0.5f),
-                       new Vector3(StairWidth, stairs.tread + 0.01f, top - stairs.bottom));
-            }
-            // Верхняя площадка заподлицо с полом 2-го этажа.
-            AddBox(boxes, new Vector3(cx, (stairs.landingY0 + stairs.landingY1) * 0.5f, stairs.top - 0.07f),
-                   new Vector3(StairWidth + 0.20f, stairs.landingY1 - stairs.landingY0, 0.14f));
-            // Ограждение проёма: спереди и вдоль лестницы, поверх верхней площадки не заходит.
-            float hx0 = stairs.sx0 - 0.10f;
-            float hx1 = stairs.sx1 + 0.10f;
-            float hy0 = stairs.sy0 - 0.20f;
-            float guardEnd = stairs.sy1 - 0.15f;
-            AddBox(boxes, new Vector3((hx0 + hx1) * 0.5f, hy0, stairs.top + 0.48f),
-                   new Vector3(hx1 - hx0, 0.08f, 0.95f));
-            if (guardEnd > hy0 + 0.05f)
-                AddBox(boxes, new Vector3(hx1, (hy0 + guardEnd) * 0.5f, stairs.top + 0.48f),
-                       new Vector3(0.08f, guardEnd - hy0, 0.95f));
+            float cy = (yStart + yTop) * 0.5f + sin * StairThickness * 0.5f;
+            float cz = (stairs.bottom + zTop) * 0.5f - cos * StairThickness * 0.5f;
+
+            // Поворот в пространстве модели: локальная Y — вдоль подъёма, Z — нормаль.
+            var rotation = Quaternion.Euler(angle * Mathf.Rad2Deg, 0f, 0f);
+            AddBox(boxes, new Vector3(cx, cy, cz),
+                   new Vector3(stairs.sx1 - stairs.sx0, length, StairThickness),
+                   rotation, StairColliderName);
         }
 
         // =================================================================
@@ -605,20 +664,38 @@ namespace ProjectC.EditorTools.Steamworks
         {
             if (Mathf.Abs(size.x) < MinBoxSize || Mathf.Abs(size.y) < MinBoxSize || Mathf.Abs(size.z) < MinBoxSize)
                 return;
-            boxes.Add(new Box { center = center, size = size });
+            boxes.Add(new Box { center = center, size = size, rotation = Quaternion.identity });
         }
 
-        /// <summary>Модель → префаб: поворот на 90° без масштаба, поэтому размеры переносятся модулями.</summary>
+        private static void AddBox(List<Box> boxes, Vector3 center, Vector3 size, Quaternion rotation, string name)
+        {
+            if (Mathf.Abs(size.x) < MinBoxSize || Mathf.Abs(size.y) < MinBoxSize || Mathf.Abs(size.z) < MinBoxSize)
+                return;
+            boxes.Add(new Box { center = center, size = size, rotation = rotation, rotated = true, name = name });
+        }
+
+        /// <summary>
+        /// Модель → префаб: поворот на 90° (модель: Y глубина, Z вверх; префаб:
+        /// Y вверх, Z глубина). Размеры бокса обязаны переставляться по осям
+        /// вместе с центром — раньше модули клались в те же слоты, и Y/Z
+        /// оказывались перепутаны: фундамент торчал башней вверх, стены
+        /// лежали горизонтальными ломтиками (T-STEAM52; починено в T-STEAM53).
+        /// </summary>
         private static Box ToRoot(Matrix4x4 matrix, Box box)
         {
             Vector3 center = matrix.MultiplyPoint3x4(box.center);
-            Vector3 sx = matrix.MultiplyVector(new Vector3(box.size.x, 0f, 0f));
-            Vector3 sy = matrix.MultiplyVector(new Vector3(0f, box.size.y, 0f));
-            Vector3 sz = matrix.MultiplyVector(new Vector3(0f, 0f, box.size.z));
+            Vector3 ax = matrix.MultiplyVector(new Vector3(1f, 0f, 0f));
+            Vector3 ay = matrix.MultiplyVector(new Vector3(0f, 1f, 0f));
+            Vector3 az = matrix.MultiplyVector(new Vector3(0f, 0f, 1f));
+            var size = new Vector3(
+                Mathf.Abs(ax.x) * box.size.x + Mathf.Abs(ay.x) * box.size.y + Mathf.Abs(az.x) * box.size.z,
+                Mathf.Abs(ax.y) * box.size.x + Mathf.Abs(ay.y) * box.size.y + Mathf.Abs(az.y) * box.size.z,
+                Mathf.Abs(ax.z) * box.size.x + Mathf.Abs(ay.z) * box.size.y + Mathf.Abs(az.z) * box.size.z);
             return new Box
             {
                 center = center,
-                size = new Vector3(sx.magnitude, sy.magnitude, sz.magnitude),
+                size = size,
+                rotation = Quaternion.identity,
             };
         }
 

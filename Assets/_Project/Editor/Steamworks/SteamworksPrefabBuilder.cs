@@ -529,7 +529,7 @@ namespace ProjectC.EditorTools.Steamworks
                 problems.Add(entry.id + ": остались MeshCollider " + meshColliders + " (нужны только боксы COL)");
 
             var col = prefab.transform.Find(SteamworksColliderBuilder.ColliderRootName);
-            int boxCount = col != null ? col.GetComponents<BoxCollider>().Length : 0;
+            int boxCount = col != null ? col.GetComponentsInChildren<BoxCollider>(true).Length : 0;
             if (boxCount < 5)
                 problems.Add(entry.id + ": коллайдеров COL " + boxCount + " (ожидалось >= 5)");
 

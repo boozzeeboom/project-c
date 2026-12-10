@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -234,6 +235,17 @@ namespace ProjectC.EditorTools
             go.transform.localScale = Vector3.one;
             go.layer = CityLayer;
             GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)0);
+
+            // T-NAVROOF01: крыши не должны попадать в навмеш PrimumNavFrame — верх
+            // крышевого бокса плоский и запекается как ходибельная площадка (NPC на крышах).
+            // Коллайдеры остаются в физике (игрок ходит по крыше), исключается только печь:
+            // слой не меняем, остальные уровни (плиты этажей, марши) в навмеше остаются.
+            if (name == RoofBoxGroup)
+            {
+                var roofMod = go.AddComponent<NavMeshModifier>();
+                roofMod.ignoreFromBuild = true;
+                roofMod.applyToChildren = true;
+            }
 
             Transform rotRoot = null;
             int flat = 0, rot = 0;

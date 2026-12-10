@@ -25,6 +25,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
 
@@ -47,6 +48,11 @@ namespace ProjectC.EditorTools.Steamworks
 
         /// <summary>Дочерний объект COL с единственным наклонным боксом лестницы.</summary>
         public const string StairColliderName = "COL_STAIRS";
+
+        /// <summary>Дочерний объект COL с единственным боксом крыши (T-NAVROOF01).
+        /// Крыша исключена из навмеша PrimumNavFrame модификатором на этом объекте,
+        /// но остаётся в физике; прочие боксы COL в навмеш попадают как раньше.</summary>
+        public const string RoofColliderName = "COL_ROOF";
 
         private const string MenuPath = "ProjectC/Steamworks/Colliders/";
 
@@ -246,6 +252,25 @@ namespace ProjectC.EditorTools.Steamworks
                 var local = ToRoot(toRoot, box);
                 if (local.size.x < MinBoxSize || local.size.y < MinBoxSize || local.size.z < MinBoxSize)
                     continue;
+
+                // T-NAVROOF01: крыша — отдельный дочерний объект COL_ROOF с NavMeshModifier,
+                // чтобы печь PrimumNavFrame её не видела (верх бокса плоский — иначе NPC на крышах).
+                // Остальные боксы COL модификатора не получают и в навмеш попадают как раньше.
+                if (box.name == RoofColliderName)
+                {
+                    var roofGo = new GameObject(RoofColliderName);
+                    roofGo.transform.SetParent(col.transform, false);
+                    roofGo.layer = col.layer;
+                    var roofMod = roofGo.AddComponent<NavMeshModifier>();
+                    roofMod.ignoreFromBuild = true;
+                    roofMod.applyToChildren = false;
+                    var roofCollider = roofGo.AddComponent<BoxCollider>();
+                    roofCollider.center = local.center;
+                    roofCollider.size = local.size;
+                    added++;
+                    continue;
+                }
+
                 var collider = col.AddComponent<BoxCollider>();
                 collider.center = local.center;
                 collider.size = local.size;
@@ -278,6 +303,17 @@ namespace ProjectC.EditorTools.Steamworks
             {
                 problems.Add(entry.id + ": в COL боксов " + boxes.Length +
                              ", по схеме T-STEAM53 ожидалось " + expected);
+                ok = false;
+            }
+
+            // T-NAVROOF01: крыша обязана жить на COL_ROOF с NavMeshModifier (игнор печи),
+            // иначе её плоский верх снова запечётся в навмеш PrimumNavFrame.
+            var roof = col.transform.Find(RoofColliderName);
+            var roofMod = roof != null ? roof.GetComponent<NavMeshModifier>() : null;
+            if (roof == null || roofMod == null || !roofMod.ignoreFromBuild)
+            {
+                problems.Add(entry.id + ": нет " + RoofColliderName +
+                             " с NavMeshModifier.ignoreFromBuild (T-NAVROOF01)");
                 ok = false;
             }
 
@@ -355,7 +391,7 @@ namespace ProjectC.EditorTools.Steamworks
                 problems.Add(s.id + ": меши ниже расчётной крыши (" + s.measuredTop.ToString("F2") +
                              " < " + roofTop.ToString("F2") + ")");
             AddBox(boxes, new Vector3(0f, 0f, (zTop + roofTop) * 0.5f),
-                   new Vector3(w + RoofPad * 2f, d + RoofPad * 2f, roofTop - zTop));
+                   new Vector3(w + RoofPad * 2f, d + RoofPad * 2f, roofTop - zTop), RoofColliderName);
 
             return boxes;
         }
@@ -660,11 +696,11 @@ namespace ProjectC.EditorTools.Steamworks
         // Мелкие помощники
         // =================================================================
 
-        private static void AddBox(List<Box> boxes, Vector3 center, Vector3 size)
+        private static void AddBox(List<Box> boxes, Vector3 center, Vector3 size, string name = null)
         {
             if (Mathf.Abs(size.x) < MinBoxSize || Mathf.Abs(size.y) < MinBoxSize || Mathf.Abs(size.z) < MinBoxSize)
                 return;
-            boxes.Add(new Box { center = center, size = size, rotation = Quaternion.identity });
+            boxes.Add(new Box { center = center, size = size, rotation = Quaternion.identity, name = name });
         }
 
         private static void AddBox(List<Box> boxes, Vector3 center, Vector3 size, Quaternion rotation, string name)

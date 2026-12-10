@@ -28,6 +28,7 @@ namespace ProjectC.Editor.StwFill
         public int Roads;
         public int Alleys;
         public int Signs;
+        public int Plates;
         public int Skipped;
         public float Seconds;
         public string NextQuarterId;
@@ -43,7 +44,8 @@ namespace ProjectC.Editor.StwFill
             {
                 sb.AppendLine($"  {(string.IsNullOrEmpty(Style) ? "район" : Style)}, " +
                               $"область {Plan.AreaSize.x:0.#} x {Plan.AreaSize.y:0.#} м");
-                sb.AppendLine($"  кварталов {Quarters}, домов {Buildings}, улиц {Roads}, проулков {Alleys}, табличек {Signs}");
+                sb.AppendLine($"  кварталов {Quarters}, домов {Buildings}, улиц {Roads}, проулков {Alleys}, табличек {Signs}" +
+                              (Plates > 0 ? $", из них пластин на фасадах {Plates}" : string.Empty));
             }
 
             sb.AppendLine($"  время {Seconds:0.00} с");
@@ -93,6 +95,7 @@ namespace ProjectC.Editor.StwFill
                 report.Plan = StwFillPlanner.Build(settings, catalog);
                 FillReport(report);
                 SetNextQuarter(report, settings);
+                WarnAboutTakenHouseIds(report, settings);
             }
             catch (Exception exception)
             {
@@ -161,6 +164,17 @@ namespace ProjectC.Editor.StwFill
                 if (existing != null && !settings.replaceExisting)
                 {
                     report.Warnings.Add($"«{rootName}» уже существует, а замена выключена.");
+                    return report;
+                }
+
+                // T-STWFILL02: у каждого района своя буква префикса. Повтор номеров чужих
+                // районов молча схлопывал дома в HouseMarker-группировках рантайма — блокируем.
+                List<string> collisions = FindHouseIdCollisions(plan, existing);
+                if (collisions.Count > 0)
+                {
+                    report.Warnings.Add($"Номера домов уже заняты в сцене ({collisions.Count} совпадений, " +
+                                        $"напр. {collisions[0]}): задайте уникальную букву района " +
+                                        "в поле «Префикс квартала». Генерация отменена, сцена не тронута.");
                     return report;
                 }
 
@@ -261,6 +275,60 @@ namespace ProjectC.Editor.StwFill
         {
             if (report.Plan == null) return;
             report.NextQuarterId = settings.quarterPrefix + (settings.quarterStartIndex + report.Quarters);
+        }
+
+        /// <summary>T-STWFILL02: превью предупреждает о занятых номерах; генерация по тому же списку отменяется.</summary>
+        private static void WarnAboutTakenHouseIds(StwFillReport report, StwFillSettings settings)
+        {
+            Transform excludedRoot = null;
+            if (settings.area != null)
+            {
+                string rootName = settings.area.name + settings.outputRootSuffix;
+                excludedRoot = FindSibling(ResolveOutputParent(settings.area), settings.area, rootName);
+            }
+
+            List<string> collisions = FindHouseIdCollisions(report.Plan, excludedRoot);
+            if (collisions.Count == 0) return;
+
+            report.Warnings.Add($"Номера домов ({collisions.Count}) уже заняты в сцене, напр. {collisions[0]}: " +
+                                "этому району нужна своя буква в поле «Префикс квартала» " +
+                                "(генерация будет отменена).");
+        }
+
+        /// <summary>Номера плана, уже занятые HouseMarker в открытой сцене (кроме заменяемого района).</summary>
+        private static List<string> FindHouseIdCollisions(StwCityPlan plan, Transform excludedRoot)
+        {
+            var collisions = new List<string>();
+            if (plan == null) return collisions;
+
+            var planned = new HashSet<string>(StringComparer.Ordinal);
+            for (int q = 0; q < plan.Quarters.Count; q++)
+            {
+                StwQuarterPlan quarter = plan.Quarters[q];
+                for (int b = 0; b < quarter.Buildings.Count; b++)
+                {
+                    string houseId = quarter.Buildings[b].HouseId;
+                    if (!string.IsNullOrEmpty(houseId)) planned.Add(houseId);
+                }
+            }
+
+            if (planned.Count == 0) return collisions;
+
+            var taken = new HashSet<string>(StringComparer.Ordinal);
+            HouseMarker[] markers = Object.FindObjectsByType<HouseMarker>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < markers.Length; i++)
+            {
+                HouseMarker marker = markers[i];
+                if (marker == null || string.IsNullOrEmpty(marker.houseId)) continue;
+                if (excludedRoot != null && marker.transform.IsChildOf(excludedRoot)) continue;
+                taken.Add(marker.houseId);
+            }
+
+            foreach (string houseId in planned)
+                if (taken.Contains(houseId)) collisions.Add(houseId);
+
+            collisions.Sort(StringComparer.Ordinal);
+            return collisions;
         }
 
         // ============================================================
@@ -532,8 +600,11 @@ namespace ProjectC.Editor.StwFill
                                            StwFillSettings settings, StwFillReport report)
         {
             Transform door = StwFillCatalog.FindDeep(house.transform, "DOOR_DOORLEAF_FRONT");
+            // T-STWFILL02: localPosition двери — от её родителя, а табличке и mapPoint нужны
+            // оси дома. Сейчас дверь — прямой ребёнок корня, но не завязываемся на вложенность:
+            // промежуточный узел с поворотом/оффсетом дал бы зеркало и сдвиг внутрь стены.
             Vector3 doorLocal = door != null
-                ? door.localPosition
+                ? house.transform.InverseTransformPoint(door.position)
                 : new Vector3(0f, 1.3f, building.Def.Depth * 0.5f - 0.1f);
 
             var marker = house.AddComponent<HouseMarker>();
@@ -548,25 +619,39 @@ namespace ProjectC.Editor.StwFill
 
             var sign = new GameObject($"HouseSign_{building.HouseId}");
             sign.transform.SetParent(house.transform, false);
-            // Меш TMP смотрит нормалью в -Z, поэтому с identity-поворотом текст читается
-            // со стороны стены, а с улицы виден зеркально. Разворачиваем на 180° к улице (+Z).
-            // Z — за наружную плоскость стены, иначе табличка утоплена в проёме двери.
-            float wallZ = Mathf.Max(doorLocal.z, building.Def.Depth * 0.5f) + 0.06f;
-            sign.transform.localPosition = new Vector3(doorLocal.x, Mathf.Max(doorLocal.y + 2.2f, settings.signHeight), wallZ);
-            sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             sign.layer = settings.buildingLayer;
 
-            var text = sign.AddComponent<TextMeshPro>();
-            text.text = building.HouseId;
-            text.fontSize = 3f;
-            text.alignment = TextAlignmentOptions.Center;
-            text.color = Color.white;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.enableAutoSizing = false;
-            text.rectTransform.sizeDelta = new Vector2(10f, 3f);
+            // T-STWFILL03: сначала настоящая пластина на фасаде (слот префаба из каталога).
+            bool plated = false;
+            if (settings.signPlates)
+            {
+                var created = new List<GameObject>();
+                plated = StwFillSignPlate.Assemble(house.transform, sign, building.Def, settings,
+                    building.HouseId, created);
+                if (plated) report.Plates++;
+            }
 
-            // Табличка создана после запекания LOD1 — без регистрации она не гаснет вместе с домом.
-            ProjectC.EditorTools.Steamworks.SteamworksLodBaker.AddToLod0(house, sign.GetComponent<MeshRenderer>());
+            if (!plated)
+            {
+                // Фолбэк: летающий TMP (T-STWFILL02). Меш TMP смотрит нормалью в -Z, поэтому
+                // с identity-поворотом текст читается со стороны стены, а с улицы виден зеркально.
+                // Разворачиваем на 180° к улице (+Z). Z — за наружную плоскость стены.
+                float wallZ = Mathf.Max(doorLocal.z, building.Def.Depth * 0.5f) + 0.06f;
+                sign.transform.localPosition = new Vector3(doorLocal.x, Mathf.Max(doorLocal.y + 2.2f, settings.signHeight), wallZ);
+                sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+                var text = sign.AddComponent<TextMeshPro>();
+                text.text = building.HouseId;
+                text.fontSize = 3f;
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = Color.white;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.enableAutoSizing = false;
+                text.rectTransform.sizeDelta = new Vector2(10f, 3f);
+
+                // Табличка создана после запекания LOD1 — без регистрации она не гаснет вместе с домом.
+                ProjectC.EditorTools.Steamworks.SteamworksLodBaker.AddToLod0(house, sign.GetComponent<MeshRenderer>());
+            }
 
             report.Signs++;
         }

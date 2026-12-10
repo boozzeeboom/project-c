@@ -129,7 +129,7 @@ namespace ProjectC.Editor.StwFill
         public bool addHouseNumbers = true;
         public bool addHouseSigns = true;
 
-        [Tooltip("Префикс квартала: Q -> Q1-07, Q1-08 …")]
+        [Tooltip("Префикс квартала — УНИКАЛЬНАЯ буква этого района: A -> A1-07, A1-08 … Повтор букв чужих районов блокирует генерацию (T-STWFILL02).")]
         public string quarterPrefix = "Q";
 
         [Tooltip("С какого номера начинаются кварталы (продолжение нумерации района).")]
@@ -137,8 +137,17 @@ namespace ProjectC.Editor.StwFill
 
         public string cityName = "Primum";
 
-        [Tooltip("Высота таблички над дверью, м от низа дома.")]
+        [Tooltip("Высота таблички над дверью, м от низа дома (только летающий фолбэк без плоского слота).")]
         public float signHeight = 3.55f;
+
+        [Tooltip("Настоящая 3D-пластина на фасаде (слот ищется по геометрии префаба, T-STWFILL03). Выкл — летающие TMP как раньше.")]
+        public bool signPlates = true;
+
+        [Tooltip("Корпус пластины и кронштейна (по умолчанию тёмная сталь M_PC_Steel_v2_Dark).")]
+        public Material signPlateMaterial;
+
+        [Tooltip("Кант и заклёпки пластины (по умолчанию M_PC_Bronze_Brass).")]
+        public Material signTrimMaterial;
 
         [Tooltip("Писать список номеров квартал-дом в сгенерированную папку.")]
         public bool writeManifest = true;
@@ -192,6 +201,11 @@ namespace ProjectC.Editor.StwFill
             roadLift = Mathf.Clamp(roadLift, 0f, 0.5f);
             alleyLift = Mathf.Clamp(alleyLift, 0f, 0.5f);
             groundLift = Mathf.Clamp(groundLift, 0f, 0.5f);
+
+            if (signPlateMaterial == null)
+                signPlateMaterial = AssetDatabase.LoadAssetAtPath<Material>(StwFillSignPlate.IronMaterialPath);
+            if (signTrimMaterial == null)
+                signTrimMaterial = AssetDatabase.LoadAssetAtPath<Material>(StwFillSignPlate.BrassMaterialPath);
 
             if (roadMaterial == null) roadMaterial = AssetDatabase.LoadAssetAtPath<Material>(DefaultRoadMaterialPath);
             if (alleyMaterial == null) alleyMaterial = AssetDatabase.LoadAssetAtPath<Material>(DefaultAlleyMaterialPath);

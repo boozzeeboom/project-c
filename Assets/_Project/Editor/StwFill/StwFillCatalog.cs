@@ -22,6 +22,11 @@ namespace ProjectC.Editor.StwFill
 
         public bool HasFrontDoor;
 
+        // T-STWFILL03: куда крепить табличку (замер по геометрии префаба, см. StwFillSignPlate).
+        public bool HasSignSlot;
+        public bool SignIsBracket;
+        public Vector3 SignPoint;
+
         public float Width => Footprint.x;
         public float Depth => Footprint.y;
 
@@ -82,6 +87,7 @@ namespace ProjectC.Editor.StwFill
                 }
 
                 string category = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path) ?? string.Empty);
+                Transform door = FindDeep(root.transform, "DOOR_DOORLEAF_FRONT");
                 var def = new StwBuildingDef
                 {
                     Path = path,
@@ -90,8 +96,17 @@ namespace ProjectC.Editor.StwFill
                     Prefab = prefab,
                     Footprint = new Vector2(Mathf.Max(0.5f, bounds.size.x), Mathf.Max(0.5f, bounds.size.z)),
                     BaseY = bounds.min.y,
-                    HasFrontDoor = FindDeep(root.transform, "DOOR_DOORLEAF_FRONT") != null
+                    HasFrontDoor = door != null
                 };
+
+                if (door != null)
+                {
+                    Vector3 doorLocal = root.transform.InverseTransformPoint(door.position);
+                    StwFillSignPlate.SignSlot slot = StwFillSignPlate.MeasureSignSlot(root.transform, doorLocal);
+                    def.HasSignSlot = slot.Found;
+                    def.SignIsBracket = slot.IsBracket;
+                    def.SignPoint = slot.Point;
+                }
 
                 Cache[path] = def;
                 return def;

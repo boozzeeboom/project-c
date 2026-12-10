@@ -161,6 +161,12 @@ namespace ProjectC.Editor.StwFill
                 _settings.quarterStartIndex = EditorGUILayout.IntField("Первый квартал", _settings.quarterStartIndex);
                 _settings.cityName = EditorGUILayout.TextField("Город", _settings.cityName);
                 _settings.signHeight = EditorGUILayout.Slider("Высота таблички, м", _settings.signHeight, 2.2f, 8f);
+                _settings.signPlates = EditorGUILayout.Toggle("3D-пластины на фасадах", _settings.signPlates);
+                using (new EditorGUI.DisabledScope(!_settings.signPlates))
+                {
+                    _settings.signPlateMaterial = (Material)EditorGUILayout.ObjectField("Корпус пластины", _settings.signPlateMaterial, typeof(Material), false);
+                    _settings.signTrimMaterial = (Material)EditorGUILayout.ObjectField("Кант/заклёпки", _settings.signTrimMaterial, typeof(Material), false);
+                }
                 _settings.writeManifest = EditorGUILayout.Toggle("Список номеров (txt)", _settings.writeManifest);
             }
 

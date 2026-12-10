@@ -4092,3 +4092,15 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 **Проверки:** Compile агентом — 0 errors. Play Mode не запускался: бьётся тело перед игроком (не фон), тела за стенами целью не выбираются; группа следует вместе, остывают только по лишу/TTL; штатные NPC без изменений — за пользователем (чеклист в доке).
 **Документация:** `docs/NPC_others_peacfull/crowd_brains/20_HIT09_TARGETING_AND_AGGRO_PERSISTENCE.md` (+ строка в карте `00`).
 
+---
+
+## 2026-12-10 - T-CITYPROP01: городской проп-пак (100 пропсов, Blender → M_PC + мердж + LOD1)
+
+**Суть:** в `Assets/_Project/Prefabs/City/props/` созданы 10 подкаталогов × 10 пропсов (`StreetFurniture`, `Containers`, `Market`, `Garden`, `InfraPipes`, `Signs`, `Barriers`, `DepotWorkshop`, `UrbanTech`, `LoadsClutter`). Моделинг — Blender MCP генератором `docs/dev/cityprops/cityprop_kit.py` (источник правды вместо `.blend`, который не сохраняем): 866 деталей, 35 748 тр., вырожденных мешей 0, экспорт FBX в `props/_src/<CAT>/`.
+
+**Оптимизация по принятому пайплайну (T-STEAM52/T-STLOD01):** материалы только процедурные `M_PC_*` (ремап слота FBX по имени на ассет проекта, 32 материала палитры); LOD0 смерджен по материалу (333 рендерера/сабмеша вместо 866 деталей); LOD1 одним мешем в вершинных цветах под `ProjectC/PrimumHlod` (`PROP_HLOD_L1`, капы metallic/smoothness, альфа = класс эмиссии, ламповый сабмеш выброшен — 35 736 тр.); `LODGroup` 0.07/0; ровно 1 BoxCollider на проп (0 MeshCollider); слой PRIMUM; нормализация: центр XZ → 0, низ → y=0 у всех 100.
+
+**Проверки:** Compile — 0 errors (консоль: только старые варнинги проекта); `ProjectC/CityProps/2. Verify (All)` — 100/100, проблем нет; независимый аудит: 100 префабов, 333 сабмеша LOD0, 100 Box / 0 MeshCollider, самый тяжёлый проп — катушка кабеля (1 640 тр.). Play Mode и расстановка в сцене — за пользователем (чеклист в доке тикета); сцена инструментом не трогалась.
+
+**Документация:** `docs/dev/cityprops/T-CITYPROP01.md` (+ генератор `cityprop_kit.py`); билдер `Assets/_Project/Editor/CityProps/CityPropsPrefabBuilder.cs`, меши `props/Meshes/<CAT>/` (433 ассета), материал `Generated/CityProps/PROP_HLOD_L1.mat`. Префабы/FBX — в Lore (gitignore), как у Steamworks/Stations.
+

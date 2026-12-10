@@ -306,6 +306,29 @@ namespace ProjectC.EditorTools.Steamworks
                 ok = false;
             }
 
+            // T-STEAM54: визуальная лестница в префабе справа (+X), FBX зеркалит X кита.
+            // Счётчик боксов зеркало не ловит — проверяем сторону явно, в осях префаба.
+            if (shape.floors >= 2)
+            {
+                var stairGo = col.Find(StairColliderName);
+                if (stairGo == null)
+                {
+                    problems.Add(entry.id + ": нет " + StairColliderName);
+                    ok = false;
+                }
+                else
+                {
+                    Vector3 stairRootLocal = prefab.transform.worldToLocalMatrix.MultiplyPoint3x4(
+                        stairGo.localToWorldMatrix.MultiplyPoint3x4(Vector3.zero));
+                    if (stairRootLocal.x < 0.5f)
+                    {
+                        problems.Add(entry.id + ": лестница не справа (root X " +
+                                     stairRootLocal.x.ToString("F2") + "), ожидался +X — зеркало T-STEAM54");
+                        ok = false;
+                    }
+                }
+            }
+
             // T-NAVROOF01: крыша обязана жить на COL_ROOF с NavMeshModifier (игнор печи),
             // иначе её плоский верх снова запечётся в навмеш PrimumNavFrame.
             var roof = col.transform.Find(RoofColliderName);
@@ -480,11 +503,12 @@ namespace ProjectC.EditorTools.Steamworks
 
         /// <summary>
         /// Перекрытие внутри контура стен (без захода под стены): проём лестницы
-        /// касается левой стены, поэтому боксов 2–3 — главный справа от проёма
-        /// на всю глубину, полоса перед подходом к лестнице и полоса над верхней
-        /// площадкой (она же закрывает посадку с лестницы; если площадка
-        /// вырождена — полосы нет). Раньше перекрытие шло от наружных стен и
-        /// давало 4 бокса с тонкой полосой у левой стены.
+        /// касается правой стены (см. StairGeometry про зеркало FBX), поэтому
+        /// боксов 2–3 — главный слева от проёма на всю глубину, полоса перед
+        /// подходом к лестнице и полоса над верхней площадкой (она же закрывает
+        /// посадку с лестницы; если площадка вырождена — полосы нет).
+        /// Раньше перекрытие шло от наружных стен и давало 4 бокса с тонкой
+        /// полосой у стены.
         /// </summary>
         private static void AddSlabWithHole(List<Box> boxes, float x0, float x1, float y0, float y1,
             float z0, float z1, Stairs stairs)
@@ -492,22 +516,22 @@ namespace ProjectC.EditorTools.Steamworks
             float t = WallThickness;
             float ix0 = x0 + t, ix1 = x1 - t;
             float iy0 = y0 + t, iy1 = y1 - t;
-            float hx1 = Mathf.Clamp(stairs.holeX1, ix0 + 0.05f, ix1 - 0.05f);
+            float hx0 = Mathf.Clamp(stairs.holeX0, ix0 + 0.05f, ix1 - 0.05f);
             float hy0 = Mathf.Clamp(stairs.holeY0, iy0, iy1);
             float hy1 = Mathf.Clamp(stairs.holeY1, iy0, iy1);
             float zc = (z0 + z1) * 0.5f;
             float h = z1 - z0;
-            // Главный кусок справа от проёма — на всю глубину.
-            AddBox(boxes, new Vector3((hx1 + ix1) * 0.5f, (iy0 + iy1) * 0.5f, zc),
-                   new Vector3(ix1 - hx1, iy1 - iy0, h));
+            // Главный кусок слева от проёма — на всю глубину.
+            AddBox(boxes, new Vector3((ix0 + hx0) * 0.5f, (iy0 + iy1) * 0.5f, zc),
+                   new Vector3(hx0 - ix0, iy1 - iy0, h));
             // Полоса перед подходом к лестнице (над входом на лестницу).
             if (hy0 - iy0 > 0.05f)
-                AddBox(boxes, new Vector3((ix0 + hx1) * 0.5f, (iy0 + hy0) * 0.5f, zc),
-                       new Vector3(hx1 - ix0, hy0 - iy0, h));
+                AddBox(boxes, new Vector3((hx0 + ix1) * 0.5f, (iy0 + hy0) * 0.5f, zc),
+                       new Vector3(ix1 - hx0, hy0 - iy0, h));
             // Полоса над верхней площадкой: на неё выходят с лестницы.
             if (iy1 - hy1 > 0.05f)
-                AddBox(boxes, new Vector3((ix0 + hx1) * 0.5f, (hy1 + iy1) * 0.5f, zc),
-                       new Vector3(hx1 - ix0, iy1 - hy1, h));
+                AddBox(boxes, new Vector3((hx0 + ix1) * 0.5f, (hy1 + iy1) * 0.5f, zc),
+                       new Vector3(ix1 - hx0, iy1 - hy1, h));
         }
 
         private static Stairs StairGeometry(Shape s, float x0, float x1, float y0, float y1, float z1, float z2)
@@ -523,7 +547,13 @@ namespace ProjectC.EditorTools.Steamworks
             float tread = Mathf.Max(0.19f, Mathf.Min(0.26f, maxRun / n));
             float run = n * tread;
 
-            float sx0 = x0 + t + 0.16f;
+            // T-STEAM54: в ките лестница слева (add_stairs side="left"), но экспорт
+            // FBX зеркалит X — в префабе визуальные ступени справа. Замер по
+            // вершинам Wood_Ochre: STW_02 x[2.24..3.29], STW_05 x[3.99..5.04],
+            // слева вершин нет. Поэтому здесь лестница у правой стены, иначе
+            // наклонный бокс и проём перекрытия оказываются зеркально напротив
+            // видимой лестницы. Глубина (Y) не зеркалится — двери на месте.
+            float sx0 = x1 - t - 0.16f - StairWidth;
             float sx1 = sx0 + StairWidth;
             float sy0 = innerY0 + StairApproach;
             float sy1 = sy0 + run;
@@ -542,12 +572,12 @@ namespace ProjectC.EditorTools.Steamworks
             stairs.sy1 = sy1;
             stairs.bottom = b;
             stairs.top = z2;
-            // Проём перекрытия для коллайдера: у левой стены (полоса меша у стены
-            // уже, чем шаг персонажа), справа — с запасом на ограждение меша,
+            // Проём перекрытия для коллайдера: у правой стены (полоса меша у стены
+            // уже, чем шаг персонажа), слева — с запасом на ограждение меша,
             // сзади — до верха ступеней: дальше посадку закрывает полоса
             // перекрытия над верхней площадкой.
-            stairs.holeX0 = x0 + t;
-            stairs.holeX1 = sx1 + 0.10f;
+            stairs.holeX0 = sx0 - 0.10f;
+            stairs.holeX1 = x1 - t;
             stairs.holeY0 = sy0 - 0.20f;
             stairs.holeY1 = sy1;
             return stairs;

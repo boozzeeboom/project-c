@@ -32,6 +32,13 @@ namespace ProjectC.Crafting
         Loom = 3,
         Alchemy = 4,  // Phase 2+
         CompanionBench = 5,
+        // T-GT01: GT-машины (append-only! вставка/перестановка сломает сериализацию ассетов)
+        Crusher = 6,
+        Smelter = 7,
+        FormingPress = 8,
+        Lathe = 9,
+        Wiremill = 10,
+        Assembler = 11,
     }
 
     [CreateAssetMenu(menuName = "Project C/Crafting/Station Config", fileName = "CraftingStation_", order = 10)]

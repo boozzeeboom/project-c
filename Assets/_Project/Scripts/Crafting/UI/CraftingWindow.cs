@@ -510,6 +510,13 @@ private void SubscribeLocale()
                 StationType.Alchemy => "ЛАБОРАТОРИЯ ИМПЛАНТОВ И АНТИГРАВА",
                 StationType.Shipyard => "КОРАБЕЛЬНАЯ ВЕРФЬ",
                 StationType.CompanionBench => "СТОЛ СБОРКИ КОМПАНЬОНОВ",
+                // T-GT01: GT-станции
+                StationType.Crusher => "ДРОБИЛЬНАЯ МЕЛЬНИЦА",
+                StationType.Smelter => "ТИГЕЛЬНАЯ ПЛАВИЛЬНЯ",
+                StationType.FormingPress => "ПРОКАТНО-ПРЕССОВЫЙ СТАН",
+                StationType.Lathe => "ТОКАРНО-ЭКСТРУЗИОННЫЙ СТАНОК",
+                StationType.Wiremill => "ПРОВОЛОЧНЫЙ СТАН",
+                StationType.Assembler => "СБОРОЧНЫЙ АВТОМАТ",
                 _ => "ИНЖЕНЕРНЫЙ ВЕРСТАК И ПЛАВИЛЬНЯ"
             };
         }

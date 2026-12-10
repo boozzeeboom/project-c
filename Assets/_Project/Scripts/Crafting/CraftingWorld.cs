@@ -95,6 +95,19 @@ namespace ProjectC.Crafting
             }
             if (_idsByRecipe.TryGetValue(recipe, out string existing)) return existing;
             string id = recipe.RecipeId;
+            // T-GT01: _activeRecipeId в CraftingStation — FixedString64Bytes (61 байт UTF-8).
+            // Длиннее = исключение на сервере (dev) / тихая обрезка реплицируемого id (release).
+            int idBytes = System.Text.Encoding.UTF8.GetByteCount(id);
+            if (idBytes > 61)
+            {
+                Debug.LogError($"[CraftingWorld] RegisterRecipe: recipeId '{id}' = {idBytes} байт UTF-8 > 61 (FixedString64) — skipping '{recipe.name}'.");
+                return null;
+            }
+            if (_recipesById.TryGetValue(id, out var existingRecipe) && existingRecipe != recipe)
+            {
+                Debug.LogError($"[CraftingWorld] RegisterRecipe: дубликат recipeId '{id}' у '{recipe.name}' (уже зарегистрирован '{existingRecipe.name}') — skipping.");
+                return null;
+            }
             _idsByRecipe[recipe] = id;
             _recipesById[id] = recipe;
             return id;

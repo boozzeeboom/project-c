@@ -318,6 +318,13 @@ namespace ProjectC.Crafting
                 case StationType.Alchemy: return "TechLab";
                 case StationType.Shipyard: return "Shipyard";
                 case StationType.CompanionBench: return "TechLab";
+                // T-GT01: GT-станции (клипы Crafting_Open/Wire_<Suffix> добавятся на этапе станций; null-клип путь уже обрабатывает)
+                case StationType.Crusher: return "Crusher";
+                case StationType.Smelter: return "Smelter";
+                case StationType.FormingPress: return "FormingPress";
+                case StationType.Lathe: return "Lathe";
+                case StationType.Wiremill: return "Wiremill";
+                case StationType.Assembler: return "Assembler";
                 default: return "Workbench";
             }
         }

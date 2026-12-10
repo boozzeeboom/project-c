@@ -273,6 +273,10 @@ namespace ProjectC.Crafting
             if (string.IsNullOrEmpty(_recipeId))
                 Debug.LogWarning("[RecipeData] " + name + ": recipeId пуст. Knowledge-система не сможет идентифицировать рецепт.");
 
+            // T-GT01: жёсткий лимит репликации (FixedString64Bytes = 61 байт UTF-8 в CraftingStation)
+            if (!string.IsNullOrEmpty(_recipeId) && System.Text.Encoding.UTF8.GetByteCount(_recipeId) > 61)
+                Debug.LogWarning("[RecipeData] " + name + ": recipeId '" + _recipeId + "' длиннее 61 байта UTF-8 — не зарегистрируется (FixedString64).");
+
             // Сбрасываем кеш id — пере-ResolveItemIds будет на сервере
             _ingredientItemIds = null;
             _outputItemIds = null;

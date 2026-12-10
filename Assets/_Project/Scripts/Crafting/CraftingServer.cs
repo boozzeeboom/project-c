@@ -568,7 +568,9 @@ namespace ProjectC.Crafting
 
                             if (recipe.CustomIntXpReward > 0f && ProjectC.Stats.StatsServer.Instance != null)
                             {
-                                ProjectC.Stats.StatsServer.Instance.ApplyXpDirect(clientId, ProjectC.Stats.StatType.Intelligence, recipe.CustomIntXpReward, out _);
+                                // T-GT01: был ApplyXpDirect — он отклоняет положительные дельты (только spend),
+                                // награда за сложность никогда не начислялась. Позитивный путь = ApplyXp.
+                                ProjectC.Stats.StatsServer.Instance.ApplyXp(clientId, ProjectC.Stats.StatType.Intelligence, recipe.CustomIntXpReward, "CustomIntXpReward");
                             }
 
                             ProjectC.Quests.QuestWorld.Instance?.SavePlayer(clientId);

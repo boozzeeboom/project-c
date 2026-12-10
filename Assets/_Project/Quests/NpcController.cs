@@ -68,7 +68,11 @@ namespace ProjectC.Quests
             if (nameLabel != null && def != null)
             {
                 nameLabel.text = def.displayName;
-                if (!nameLabel.gameObject.activeSelf) nameLabel.gameObject.SetActive(true);
+                // T-CROWD-PERF (10.12.2026): плейт НЕ активируем здесь. Единственный вызывающий —
+                // толпа PRIMUM, у которой видимостью плейта целиком управляет LOD в PrimumCrowdNpc
+                // (радиус 28 м). Прежний SetActive(true) на спавне платил TMP OnEnable/Layout/GC
+                // на каждого NPC (замер T300 06-37-39: OnEnable ×505 за спавн-сегмент), после чего
+                // LOD тут же гасил плейт обратно. Текст на неактивном TMP не требует активации.
             }
         }
 

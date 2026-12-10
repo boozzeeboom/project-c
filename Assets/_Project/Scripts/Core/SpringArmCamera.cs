@@ -29,6 +29,9 @@ namespace ProjectC.Core
     /// тиков движущихся платформ), anti-pop держится относительно цели, а не мира.
     /// T-CAM23: если персонаж на движущейся платформе, риг едет с ней 1:1, а лаг
     /// применяется только к локальному движению по палубе (камера не «догоняет» паром).
+    /// T-CAM26: зум колёсиком — нотч = 1.0 (Input System нормализует в −1..1; деление
+    /// на 120 из T-CAM17 душило шаг в 120 раз), шаг мультипликативный, приближение
+    /// без вето (ResolveCollision клампит у стены), follow ускоряется на время спина.
     /// </summary>
     public class SpringArmCamera : MonoBehaviour
     {
@@ -163,10 +166,14 @@ namespace ProjectC.Core
         [SerializeField] private float zoomMinDistanceShip = 2f;
         [Tooltip("Максимальная дистанция в режиме корабля")]
         [SerializeField] private float zoomMaxDistanceShip = 350f;
-        [Tooltip("T-CAM21: шаг колеса (% дистанции/нотч при чувств. 3). 0.2 = ×1.2/нотч")]
+        [Tooltip("T-CAM26: шаг колеса — логарифмический (% дистанции/нотч при чувств. 3). 0.2 = ×0.82 внутрь / ×1.22 наружу за нотч")]
         [SerializeField] private float zoomStepPercent = 0.2f;
-        [Tooltip("T-CAM21: скорость догона камеры за колесом (exp/с). Recovery после стен — отдельно, медленнее")]
+        [Tooltip("T-CAM21: скорость догона камеры за колесом при отдалении (exp/с). Приближение — сразу, recovery после стен — отдельно, медленнее")]
         [SerializeField] private float zoomChaseSpeed = 8f;
+        [Tooltip("T-CAM26: окно быстрого следования дистанции после прокрутки колеса (сек)")]
+        [SerializeField] private float zoomActiveWindow = 0.2f;
+        [Tooltip("T-CAM26: во сколько раз ужимать zoomFollowTime, пока крутится колесо")]
+        [Range(0.1f, 1f)] [SerializeField] private float zoomActiveFollowScale = 0.35f;
 
         private float _yaw, _pitch;
         private float _currentDistance, _currentHeight, _currentLookAtHeight;
@@ -189,6 +196,8 @@ namespace ProjectC.Core
         private Vector3 _smoothLookPos;
         private bool _vertBoostActive;
         private float _modeSwitchTimer;
+        // T-CAM26: оставшееся окно быстрого следования дистанции после спина колеса.
+        private float _zoomActiveTime;
 
         // T-CAM22: история позиции цели для интерполяции ступенчатого сигнала
         // (сетевые тики парохода/кораблей). Лаг читает _sampledTargetPos, не target.position.
@@ -715,8 +724,9 @@ namespace ProjectC.Core
             }
 
             ReadInput();
-            UpdateModeTransition();
+            // T-CAM26: зум — ДО перехода дистанции, иначе ввод применялся на кадр позже.
             UpdateZoom();
+            UpdateModeTransition();
 
             // Не позволяем орбите уйти ближе пользовательского минимума.
             // Раньше здесь использовалась сумма near-clip + sphereCastRadius + buffer,
@@ -760,6 +770,13 @@ namespace ProjectC.Core
             // при смене режима — им оставлен медленный переход.
             _modeSwitchTimer = Mathf.Max(0f, _modeSwitchTimer - Time.deltaTime);
             float distTime = _modeSwitchTimer > 0f ? modeSwitchSmoothTime : zoomFollowTime;
+            // T-CAM26: пока колесо крутится (и короткий хвост после), дистанция следует
+            // заметно быстрее — иначе каскад chase→SmoothDamp→position отставал от спина
+            // на ~0.3 с и зум ощущался вязким. Скорость сглаживания при этом не меняется
+            // скачком позиции (SmoothDamp хранит velocity), только smoothTime.
+            _zoomActiveTime = Mathf.Max(0f, _zoomActiveTime - Time.deltaTime);
+            if (_zoomActiveTime > 0f && _modeSwitchTimer <= 0f)
+                distTime = Mathf.Min(distTime, zoomFollowTime * zoomActiveFollowScale);
             _currentDistance = Mathf.SmoothDamp(_currentDistance, _targetDistance, ref _distanceVelocity, distTime);
             _currentHeight = Mathf.SmoothDamp(_currentHeight, _targetHeight, ref _heightVelocity, modeSwitchSmoothTime);
             _currentLookAtHeight = Mathf.SmoothDamp(_currentLookAtHeight, _targetLookAtHeight, ref _lookAtVelocity, modeSwitchSmoothTime);
@@ -772,23 +789,41 @@ namespace ProjectC.Core
             // Dead-zone: отсекаем шум скролла
             if (Mathf.Abs(_zoomInput) < 0.001f) return;
 
-            // T-CAM19/21: шаг пропорционален дистанции (точен вблизи, жив на 350м).
-            // Минимум 0.25м — не глохнет у zoomMin. Направление: вверх — ближе.
-            float notches = _zoomInput / 120f;
-            float sensScale = _cachedZoomSensitivity / 3f;
-            float zoomDelta = notches * Mathf.Max(_userDistance * zoomStepPercent, 0.25f) * sensScale;
-            float newTarget = _userDistance - zoomDelta;
+            _zoomActiveTime = zoomActiveWindow;
 
+            // T-CAM26: Input System по умолчанию (ScrollDeltaBehavior.
+            // UniformAcrossAllPlatforms — дефолт пакета, проект не переопределяет)
+            // нормализует колесо в −1..1: 1 физический нотч = 1.0. Деление на 120
+            // (T-CAM17) трактовало значение как сырое Windows (120/нотч) и душило
+            // шаг в 120 раз (~8 мм/нотч на 5 м). Страховка: если когда-либо включат
+            // NativePlatformSpecific, значения >10 снова делим на 120.
+            float notches = Mathf.Abs(_zoomInput) > 10f ? _zoomInput / 120f : _zoomInput;
+            float sensScale = _cachedZoomSensitivity / 3f;
+
+            // T-CAM26: шаг мультипликативный (exp), а не вычитание % от текущей:
+            // симметрично внутрь/наружу, одна шкала на пеший (0.5–50 м) и корабельный
+            // (2–350 м) диапазоны, не глохнет у zoomMin. Вверх — ближе.
             float minDist = _isShip ? zoomMinDistanceShip : zoomMinDistance;
             float maxDist = _isShip ? zoomMaxDistanceShip : zoomMaxDistance;
-            _userDistance = Mathf.Clamp(newTarget, minDist, maxDist);
+            _userDistance = Mathf.Clamp(
+                _userDistance * Mathf.Exp(-notches * zoomStepPercent * sensScale),
+                minDist, maxDist);
 
-            // T-CAM21: быстрая догонялка за колесом. Медленный recovery (0.3с + 2/с)
-            // хорош для отъезда от стен, но душит ручной зум. Пока крутится колесо
-            // и впереди свободно — тянем T к U напрямую, камера догоняет за ~0.15с.
-            // В стену не влетим: probe ветирует, adaptive-shrink остаётся владельцем T.
-            if (!_wasColliding && !(adaptiveProbeEnabled && IsBlockedAtDistance(_userDistance)))
+            if (_userDistance < _targetDistance)
             {
+                // T-CAM26: приближение — без вето. Внутрь лететь безопасно: камера
+                // движется к персонажу вдоль того же луча, а ResolveCollision в любом
+                // случае клампит позицию у стены/пола (как T-CAM20 для adaptive).
+                // Раньше _wasColliding полностью отключал догон, и зум внутрь умирал
+                // до медленного recovery-тракта adaptive (0.3 c + 2/с).
+                _targetDistance = _userDistance;
+            }
+            else if (!_wasColliding && !(adaptiveProbeEnabled && IsBlockedAtDistance(_userDistance)))
+            {
+                // T-CAM21: отдаление — быстрая догонялка только при свободной орбите.
+                // Медленный recovery (0.3с + 2/с) хорош для отъезда от стен, но душит
+                // ручной зум; в стену не влетим — probe ветирует, adaptive-shrink/REST
+                // остаётся владельцем T («мячик» T-CAM18 не возвращается).
                 _targetDistance = Mathf.Lerp(
                     _targetDistance, _userDistance,
                     Mathf.Min(1f, zoomChaseSpeed * Time.deltaTime));

@@ -1,0 +1,3529 @@
+{
+ "meta": {
+  "phase": "spec01",
+  "sources": [
+   "pilot_depth_int.jsonl (A+B 5446)",
+   "phaseB2_pilot.jsonl (960)",
+   "mats.json/prefixes.json"
+  ],
+  "int_rule": "recal2 (form x depth) + AS overrides; craftSeconds: machine clamp(round(duration/16),4,60), manual/zero-dur clamp(6+3*INT,3,60); customIntXp=round(15*1.7^INT) cap1000"
+ },
+ "items": [
+  {
+   "key": "gt_blockraw_ni",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_BlockRawNickel.asset",
+   "itemName": "Никелевый блок руды",
+   "enGloss": "Raw Block Nickel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.784,
+   "basePrice": 45,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "blockRaw",
+   "material": "Ni",
+   "questionable": false
+  },
+  {
+   "key": "gt_blockraw_zn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_BlockRawZinc.asset",
+   "itemName": "Цинковый блок руды",
+   "enGloss": "Raw Block Zinc",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.63,
+   "basePrice": 22,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "blockRaw",
+   "material": "Zn",
+   "questionable": false
+  },
+  {
+   "key": "gt_bolt_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_BoltIron.asset",
+   "itemName": "Железный болт",
+   "enGloss": "Bolt Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.087,
+   "basePrice": 40,
+   "visual": "NEW:PF_Item_Bolt",
+   "reuse_existing": null,
+   "prefix": "bolt",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_cablegt01_sn",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_Cable1xTin.asset",
+   "itemName": "Оловянный кабель 1×",
+   "enGloss": "Cable 1x Tin",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.322,
+   "basePrice": 42,
+   "visual": "NEW:PF_Item_CableCoil",
+   "reuse_existing": null,
+   "prefix": "cableGt01",
+   "material": "Sn",
+   "questionable": false
+  },
+  {
+   "key": "gt_carrier_empty",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CarrierEmpty.asset",
+   "itemName": "Пустой носитель",
+   "enGloss": "Empty Carrier",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.3,
+   "basePrice": 10,
+   "visual": "PF_Item_Can",
+   "reuse_existing": null
+  },
+  {
+   "key": "gt_comp_battery_lead_cell_empty",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_BatteryLeadCellEmpty.asset",
+   "itemName": "Свинцово-кислотная ячейка (пустая)",
+   "enGloss": "Lead-Acid Cell Empty",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 1.2,
+   "basePrice": 140,
+   "visual": "PF_Item_Can",
+   "reuse_existing": null,
+   "component_ref": "IL.Battery_Lead_Acid_Cell_Empty"
+  },
+  {
+   "key": "gt_comp_circuit_basic",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitBasic.asset",
+   "itemName": "Схема T1 (Basic)",
+   "enGloss": "Circuit T1 Basic",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.4,
+   "basePrice": 200,
+   "visual": "NEW:PF_Item_CircuitBoard",
+   "reuse_existing": null,
+   "component_ref": "IL.Circuit_Basic"
+  },
+  {
+   "key": "gt_comp_circuit_board_basic",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitBoardBasic.asset",
+   "itemName": "Плата схемы T1",
+   "enGloss": "Circuit Board Basic",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.3,
+   "basePrice": 120,
+   "visual": "NEW:PF_Item_CircuitBoard",
+   "reuse_existing": null,
+   "component_ref": "IL.Circuit_Board_Basic"
+  },
+  {
+   "key": "gt_comp_circuit_part_basic",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitPartBasic.asset",
+   "itemName": "Элемент схемы T1",
+   "enGloss": "Circuit Part Basic",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.1,
+   "basePrice": 60,
+   "visual": "NEW:PF_Item_CircuitChip",
+   "reuse_existing": null,
+   "component_ref": "gt_comp_circuit_part_basic"
+  },
+  {
+   "key": "gt_comp_circuit_plate_copper",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitPlateCopper.asset",
+   "itemName": "Медная печатная плата",
+   "enGloss": "Copper Circuit Plate",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.5,
+   "basePrice": 90,
+   "visual": "NEW:PF_Item_CircuitBoard",
+   "reuse_existing": null,
+   "component_ref": "IL.Circuit_Plate_Copper"
+  },
+  {
+   "key": "gt_comp_circuit_plate_empty",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitPlateEmpty.asset",
+   "itemName": "Заготовка печатной платы",
+   "enGloss": "Empty Circuit Plate",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.4,
+   "basePrice": 40,
+   "visual": "NEW:PF_Item_CircuitBoard",
+   "reuse_existing": null,
+   "component_ref": "IL.Circuit_Plate_Empty"
+  },
+  {
+   "key": "gt_comp_circuit_wire_copper",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CircuitWireCopper.asset",
+   "itemName": "Медная печатная дорожка",
+   "enGloss": "Copper Circuit Wiring",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.2,
+   "basePrice": 50,
+   "visual": "NEW:PF_Item_CircuitBoard",
+   "reuse_existing": null,
+   "component_ref": "IL.Circuit_Wire_Copper"
+  },
+  {
+   "key": "gt_comp_conveyor_lv",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_ConveyorModuleLV.asset",
+   "itemName": "Конвейерный модуль LV",
+   "enGloss": "Conveyor Module LV",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 3.5,
+   "basePrice": 340,
+   "visual": "PF_Item_Device",
+   "reuse_existing": null,
+   "component_ref": "IL.Conveyor_Module_LV"
+  },
+  {
+   "key": "gt_comp_motor_lv",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricMotorLV.asset",
+   "itemName": "Электромотор LV",
+   "enGloss": "Electric Motor LV",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 2.5,
+   "basePrice": 260,
+   "visual": "PF_Item_Device",
+   "reuse_existing": null,
+   "component_ref": "IL.Electric_Motor_LV"
+  },
+  {
+   "key": "gt_comp_piston_lv",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricPistonLV.asset",
+   "itemName": "Электропоршень LV",
+   "enGloss": "Electric Piston LV",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 3.0,
+   "basePrice": 320,
+   "visual": "PF_Item_Device",
+   "reuse_existing": null,
+   "component_ref": "IL.Electric_Piston_LV"
+  },
+  {
+   "key": "gt_crushed_al",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreAluminium.asset",
+   "itemName": "Алюминиевый дроблёная руда",
+   "enGloss": "Crushed Ore Aluminium",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.268,
+   "basePrice": 30,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Al",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreCopper.asset",
+   "itemName": "Медный дроблёная руда",
+   "enGloss": "Crushed Ore Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.89,
+   "basePrice": 22,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreIron.asset",
+   "itemName": "Железный дроблёная руда",
+   "enGloss": "Crushed Ore Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.787,
+   "basePrice": 19,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_ni",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreNickel.asset",
+   "itemName": "Никелевый дроблёная руда",
+   "enGloss": "Crushed Ore Nickel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.882,
+   "basePrice": 45,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Ni",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreLead.asset",
+   "itemName": "Свинцовый дроблёная руда",
+   "enGloss": "Crushed Ore Lead",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 1.126,
+   "basePrice": 26,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Pb",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_sn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreTin.asset",
+   "itemName": "Оловянный дроблёная руда",
+   "enGloss": "Crushed Ore Tin",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.725,
+   "basePrice": 26,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Sn",
+   "questionable": false
+  },
+  {
+   "key": "gt_crushed_zn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreZinc.asset",
+   "itemName": "Цинковый дроблёная руда",
+   "enGloss": "Crushed Ore Zinc",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.709,
+   "basePrice": 22,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "crushed",
+   "material": "Zn",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_al",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustAluminium.asset",
+   "itemName": "Алюминиевый пыль",
+   "enGloss": "Dust Aluminium",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.238,
+   "basePrice": 36,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Al",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_brass",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustBrass.asset",
+   "itemName": "Латунный пыль",
+   "enGloss": "Dust Brass",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.742,
+   "basePrice": 54,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Brass",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_bronze",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustBronze.asset",
+   "itemName": "Бронзовый пыль",
+   "enGloss": "Dust Bronze",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.77,
+   "basePrice": 50,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Bronze",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_c",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustCarbon.asset",
+   "itemName": "Углеродный пыль",
+   "enGloss": "Dust Carbon",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.196,
+   "basePrice": 18,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "C",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_constantan",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustConstantan.asset",
+   "itemName": "Константановый пыль",
+   "enGloss": "Dust Constantan",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.784,
+   "basePrice": 99,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Constantan",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_cr",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustChromium.asset",
+   "itemName": "Хромовый пыль",
+   "enGloss": "Dust Chromium",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.63,
+   "basePrice": 63,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Cr",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustCopper.asset",
+   "itemName": "Медный пыль",
+   "enGloss": "Dust Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.791,
+   "basePrice": 27,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustIron.asset",
+   "itemName": "Железный пыль",
+   "enGloss": "Dust Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 22,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_mn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustManganese.asset",
+   "itemName": "Марганцевый пыль",
+   "enGloss": "Dust Manganese",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.644,
+   "basePrice": 45,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Mn",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_ni",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustNickel.asset",
+   "itemName": "Никелевый пыль",
+   "enGloss": "Dust Nickel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.784,
+   "basePrice": 54,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Ni",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustLead.asset",
+   "itemName": "Свинцовый пыль",
+   "enGloss": "Dust Lead",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 1.001,
+   "basePrice": 32,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Pb",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_sn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustTin.asset",
+   "itemName": "Оловянный пыль",
+   "enGloss": "Dust Tin",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.644,
+   "basePrice": 32,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Sn",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_stainlesssteel",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustStainlessSteel.asset",
+   "itemName": "Нержавеющий пыль",
+   "enGloss": "Dust Stainless Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 162,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "StainlessSteel",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_steel",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustSteel.asset",
+   "itemName": "Стальной пыль",
+   "enGloss": "Dust Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 81,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Steel",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_wroughtiron",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustWroughtIron.asset",
+   "itemName": "Ковкое железо пыль",
+   "enGloss": "Dust Wrought Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 27,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "WroughtIron",
+   "questionable": false
+  },
+  {
+   "key": "gt_dust_zn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustZinc.asset",
+   "itemName": "Цинковый пыль",
+   "enGloss": "Dust Zinc",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.63,
+   "basePrice": 27,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Zn",
+   "questionable": false
+  },
+  {
+   "key": "gt_dustdiv72_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_Dustdiv72Iron.asset",
+   "itemName": "Железный микропыль",
+   "enGloss": "Dust Div72 Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.01,
+   "basePrice": 22,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dustDiv72",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_dusttiny_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCopper.asset",
+   "itemName": "Медный мелкая пыль",
+   "enGloss": "Tiny Dust Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.088,
+   "basePrice": 26,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dustTiny",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_foil_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_FoilCopper.asset",
+   "itemName": "Медный фольга",
+   "enGloss": "Foil Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.198,
+   "basePrice": 42,
+   "visual": "NEW:PF_Item_FoilSheet",
+   "reuse_existing": null,
+   "prefix": "foil",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_foil_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_FoilLead.asset",
+   "itemName": "Свинцовый фольга",
+   "enGloss": "Foil Lead",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.25,
+   "basePrice": 49,
+   "visual": "NEW:PF_Item_FoilSheet",
+   "reuse_existing": null,
+   "prefix": "foil",
+   "material": "Pb",
+   "questionable": false
+  },
+  {
+   "key": "gt_geargt_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_GearIron.asset",
+   "itemName": "Железный шестерня",
+   "enGloss": "Gear Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 2.8,
+   "basePrice": 55,
+   "visual": "NEW:PF_Item_Gear",
+   "reuse_existing": null,
+   "prefix": "gearGt",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_geargt_steel",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_GearSteel.asset",
+   "itemName": "Стальной шестерня",
+   "enGloss": "Gear Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 2.8,
+   "basePrice": 198,
+   "visual": "NEW:PF_Item_Gear",
+   "reuse_existing": null,
+   "prefix": "gearGt",
+   "material": "Steel",
+   "questionable": false
+  },
+  {
+   "key": "gt_geargtsmall_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallIron.asset",
+   "itemName": "Железный малая шестерня",
+   "enGloss": "Small Gear Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 55,
+   "visual": "NEW:PF_Item_GearSmall",
+   "reuse_existing": null,
+   "prefix": "gearGtSmall",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_geargtsmall_steelgalvanized",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallGalvanizedSteel.asset",
+   "itemName": "Оцинкованная сталь малая шестерня",
+   "enGloss": "Small Gear Galvanized Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 220,
+   "visual": "NEW:PF_Item_GearSmall",
+   "reuse_existing": null,
+   "prefix": "gearGtSmall",
+   "material": "SteelGalvanized",
+   "questionable": true
+  },
+  {
+   "key": "gt_ingot_al",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotAluminium.asset",
+   "itemName": "Алюминиевый слиток",
+   "enGloss": "Ingot Aluminium",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.238,
+   "basePrice": 40,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Al",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_brass",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotBrass.asset",
+   "itemName": "Латунный слиток",
+   "enGloss": "Ingot Brass",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.742,
+   "basePrice": 60,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Brass",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_bronze",
+   "file": "Assets/_Project/Resources/Equipment/Blacksmith/Forge_Material_Bronze_Ingot.asset",
+   "itemName": "Бронзовый слиток",
+   "enGloss": "Ingot Bronze",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.77,
+   "basePrice": 55,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": "Assets/_Project/Resources/Equipment/Blacksmith/Forge_Material_Bronze_Ingot.asset",
+   "prefix": "ingot",
+   "material": "Bronze",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_constantan",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotConstantan.asset",
+   "itemName": "Константановый слиток",
+   "enGloss": "Ingot Constantan",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.784,
+   "basePrice": 110,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Constantan",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_Медный_слиток.asset",
+   "itemName": "Медный слиток",
+   "enGloss": "Ingot Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.791,
+   "basePrice": 30,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": "Assets/_Project/Resources/Items/Item_Resources_Медный_слиток.asset",
+   "prefix": "ingot",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_Железный_слиток.asset",
+   "itemName": "Железный слиток",
+   "enGloss": "Ingot Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 25,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": "Assets/_Project/Resources/Items/Item_Resources_Железный_слиток.asset",
+   "prefix": "ingot",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_ni",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotNickel.asset",
+   "itemName": "Никелевый слиток",
+   "enGloss": "Ingot Nickel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.784,
+   "basePrice": 60,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Ni",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotLead.asset",
+   "itemName": "Свинцовый слиток",
+   "enGloss": "Ingot Lead",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 1.001,
+   "basePrice": 35,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Pb",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_sn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotTin.asset",
+   "itemName": "Оловянный слиток",
+   "enGloss": "Ingot Tin",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.644,
+   "basePrice": 35,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Sn",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_stainlesssteel",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotStainlessSteel.asset",
+   "itemName": "Нержавеющий слиток",
+   "enGloss": "Ingot Stainless Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 180,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "StainlessSteel",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_steel",
+   "file": "Assets/_Project/Resources/Equipment/Blacksmith/Forge_Material_Steel_Ingot.asset",
+   "itemName": "Стальной слиток",
+   "enGloss": "Ingot Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 90,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": "Assets/_Project/Resources/Equipment/Blacksmith/Forge_Material_Steel_Ingot.asset",
+   "prefix": "ingot",
+   "material": "Steel",
+   "questionable": false
+  },
+  {
+   "key": "gt_ingot_zn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_IngotZinc.asset",
+   "itemName": "Цинковый слиток",
+   "enGloss": "Ingot Zinc",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.63,
+   "basePrice": 30,
+   "visual": "PF_Item_Ingot",
+   "reuse_existing": null,
+   "prefix": "ingot",
+   "material": "Zn",
+   "questionable": false
+  },
+  {
+   "key": "gt_ore_al",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_OreAluminium.asset",
+   "itemName": "Алюминиевый руда",
+   "enGloss": "Ore Aluminium",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.238,
+   "basePrice": 24,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "ore",
+   "material": "Al",
+   "questionable": false
+  },
+  {
+   "key": "gt_ore_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_OreCopper.asset",
+   "itemName": "Медный руда",
+   "enGloss": "Ore Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.791,
+   "basePrice": 18,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "ore",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_ore_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_OreIron.asset",
+   "itemName": "Железный руда",
+   "enGloss": "Ore Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 15,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "ore",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_ore_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_OreLead.asset",
+   "itemName": "Свинцовый руда",
+   "enGloss": "Ore Lead",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 1.001,
+   "basePrice": 21,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "ore",
+   "material": "Pb",
+   "questionable": false
+  },
+  {
+   "key": "gt_ore_sn",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_OreTin.asset",
+   "itemName": "Оловянный руда",
+   "enGloss": "Ore Tin",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.644,
+   "basePrice": 21,
+   "visual": "PF_Item_Ore",
+   "reuse_existing": null,
+   "prefix": "ore",
+   "material": "Sn",
+   "questionable": false
+  },
+  {
+   "key": "gt_plate_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCopper.asset",
+   "itemName": "Медный пластина",
+   "enGloss": "Plate Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.791,
+   "basePrice": 30,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": null,
+   "prefix": "plate",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_plate_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateIron.asset",
+   "itemName": "Железный пластина",
+   "enGloss": "Plate Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 25,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": null,
+   "prefix": "plate",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_plate_rubber",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_Technical_Rubber.asset",
+   "itemName": "Резиновый пластина",
+   "enGloss": "Plate Rubber",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.105,
+   "basePrice": 15,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": "Assets/_Project/Resources/Items/Item_Resources_Technical_Rubber.asset",
+   "prefix": "plate",
+   "material": "Rubber",
+   "questionable": false
+  },
+  {
+   "key": "gt_plate_steel",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateSteel.asset",
+   "itemName": "Стальной пластина",
+   "enGloss": "Plate Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 90,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": null,
+   "prefix": "plate",
+   "material": "Steel",
+   "questionable": false
+  },
+  {
+   "key": "gt_plate_steelgalvanized",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateGalvanizedSteel.asset",
+   "itemName": "Оцинкованная сталь пластина",
+   "enGloss": "Plate Galvanized Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 100,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": null,
+   "prefix": "plate",
+   "material": "SteelGalvanized",
+   "questionable": true
+  },
+  {
+   "key": "gt_platecurved_batteryalloy",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedBatteryAlloy.asset",
+   "itemName": "Аккумуляторный сплав изогнутая пластина",
+   "enGloss": "Curved Plate Battery Alloy",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.98,
+   "basePrice": 88,
+   "visual": "NEW:PF_Item_PlateCurved",
+   "reuse_existing": null,
+   "prefix": "plateCurved",
+   "material": "BatteryAlloy",
+   "questionable": true
+  },
+  {
+   "key": "gt_platecurved_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedIron.asset",
+   "itemName": "Железный изогнутая пластина",
+   "enGloss": "Curved Plate Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 28,
+   "visual": "NEW:PF_Item_PlateCurved",
+   "reuse_existing": null,
+   "prefix": "plateCurved",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_platecurved_steelgalvanized",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedGalvanizedSteel.asset",
+   "itemName": "Оцинкованная сталь изогнутая пластина",
+   "enGloss": "Curved Plate Galvanized Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 110,
+   "visual": "NEW:PF_Item_PlateCurved",
+   "reuse_existing": null,
+   "prefix": "plateCurved",
+   "material": "SteelGalvanized",
+   "questionable": true
+  },
+  {
+   "key": "gt_plategemtiny_si",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_PlateGemTinySilicon.asset",
+   "itemName": "Кремниевый микропластина самоцвета",
+   "enGloss": "Gem Plate Tiny Silicon",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.024,
+   "basePrice": 68,
+   "visual": "NEW:PF_Item_Plate",
+   "reuse_existing": null,
+   "prefix": "plateGemTiny",
+   "material": "Si",
+   "questionable": false
+  },
+  {
+   "key": "gt_ring_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RingIron.asset",
+   "itemName": "Железный кольцо",
+   "enGloss": "Ring Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.175,
+   "basePrice": 30,
+   "visual": "NEW:PF_Item_Ring",
+   "reuse_existing": null,
+   "prefix": "ring",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_rotor_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RotorIron.asset",
+   "itemName": "Железный ротор",
+   "enGloss": "Rotor Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 2.975,
+   "basePrice": 62,
+   "visual": "NEW:PF_Item_Rotor",
+   "reuse_existing": null,
+   "prefix": "rotor",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_screw_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewIron.asset",
+   "itemName": "Железный винт",
+   "enGloss": "Screw Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.078,
+   "basePrice": 40,
+   "visual": "NEW:PF_Item_Screw",
+   "reuse_existing": null,
+   "prefix": "screw",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_screw_steelgalvanized",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewGalvanizedSteel.asset",
+   "itemName": "Оцинкованная сталь винт",
+   "enGloss": "Screw Galvanized Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.078,
+   "basePrice": 160,
+   "visual": "NEW:PF_Item_Screw",
+   "reuse_existing": null,
+   "prefix": "screw",
+   "material": "SteelGalvanized",
+   "questionable": true
+  },
+  {
+   "key": "gt_solder_carrier_pb",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_SolderCarrierPb.asset",
+   "itemName": "Носитель припоя Pb (72 мл)",
+   "enGloss": "Solder Carrier Pb 72ml",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 1.0,
+   "basePrice": 60,
+   "visual": "PF_Item_Can",
+   "reuse_existing": null
+  },
+  {
+   "key": "gt_spring_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_SpringIron.asset",
+   "itemName": "Железный пружина",
+   "enGloss": "Spring Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 45,
+   "visual": "NEW:PF_Item_Spring",
+   "reuse_existing": null,
+   "prefix": "spring",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_stick_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RodCopper.asset",
+   "itemName": "Медный стержень",
+   "enGloss": "Rod Copper",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.395,
+   "basePrice": 32,
+   "visual": "PF_Item_Cylinder",
+   "reuse_existing": null,
+   "prefix": "stick",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_stick_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RodIron.asset",
+   "itemName": "Железный стержень",
+   "enGloss": "Rod Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.35,
+   "basePrice": 26,
+   "visual": "PF_Item_Cylinder",
+   "reuse_existing": null,
+   "prefix": "stick",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_stick_ironmagnetic",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RodIronMagnetic.asset",
+   "itemName": "Железный магнитный стержень",
+   "enGloss": "Rod Iron Magnetic",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.35,
+   "basePrice": 84,
+   "visual": "PF_Item_Cylinder",
+   "reuse_existing": null,
+   "prefix": "stick",
+   "material": "IronMagnetic",
+   "questionable": true
+  },
+  {
+   "key": "gt_stick_steelgalvanized",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RodGalvanizedSteel.asset",
+   "itemName": "Оцинкованная сталь стержень",
+   "enGloss": "Rod Galvanized Steel",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.35,
+   "basePrice": 105,
+   "visual": "PF_Item_Cylinder",
+   "reuse_existing": null,
+   "prefix": "stick",
+   "material": "SteelGalvanized",
+   "questionable": true
+  },
+  {
+   "key": "gt_sticklong_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_RodLongIron.asset",
+   "itemName": "Железный длинный стержень",
+   "enGloss": "Long Rod Iron",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.7,
+   "basePrice": 26,
+   "visual": "PF_Item_Cylinder",
+   "reuse_existing": null,
+   "prefix": "stickLong",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_wirefine_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineCopper.asset",
+   "itemName": "Медный тонкая проволока",
+   "enGloss": "Fine Wire Copper",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.099,
+   "basePrice": 39,
+   "visual": "NEW:PF_Item_FineCoil",
+   "reuse_existing": null,
+   "prefix": "wireFine",
+   "material": "Cu",
+   "questionable": false
+  },
+  {
+   "key": "gt_wirefine_fe",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineIron.asset",
+   "itemName": "Железный тонкая проволока",
+   "enGloss": "Fine Wire Iron",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.087,
+   "basePrice": 32,
+   "visual": "NEW:PF_Item_FineCoil",
+   "reuse_existing": null,
+   "prefix": "wireFine",
+   "material": "Fe",
+   "questionable": false
+  },
+  {
+   "key": "gt_wiregt01_cu",
+   "file": "Assets/_Project/Resources/Items/Item_Tech_Copper_Wire.asset",
+   "itemName": "Медный кабель 1×",
+   "enGloss": "Wire 1x Copper",
+   "itemType": "Tech",
+   "itemTypeId": 7,
+   "maxStack": 20,
+   "weightKg": 0.395,
+   "basePrice": 36,
+   "visual": "NEW:PF_Item_CableCoil",
+   "reuse_existing": "Assets/_Project/Resources/Items/Item_Tech_Copper_Wire.asset",
+   "prefix": "wireGt01",
+   "material": "Cu",
+   "questionable": false
+  }
+ ],
+ "recipes": [
+  {
+   "recipeId": "recipe_gt_cr_crush_fe",
+   "station": "CR",
+   "slot": "crush_Fe",
+   "inputs": [
+    {
+     "item": "gt_ore_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 96,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00007 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_cu",
+   "station": "CR",
+   "slot": "crush_Cu",
+   "inputs": [
+    {
+     "item": "gt_ore_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 32,
+   "eu_total": 512,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00003 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_sn",
+   "station": "CR",
+   "slot": "crush_Sn",
+   "inputs": [
+    {
+     "item": "gt_ore_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 32,
+   "eu_total": 512,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00015 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_zn",
+   "station": "CR",
+   "slot": "crush_Zn",
+   "inputs": [
+    {
+     "item": "gt_blockraw_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_zn",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 64,
+   "eu_total": 1024,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00049 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_al",
+   "station": "CR",
+   "slot": "crush_Al",
+   "inputs": [
+    {
+     "item": "gt_ore_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_al",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 96,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00002 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_pb",
+   "station": "CR",
+   "slot": "crush_Pb",
+   "inputs": [
+    {
+     "item": "gt_ore_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 64,
+   "eu_total": 1024,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00012 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crush_ni",
+   "station": "CR",
+   "slot": "crush_Ni",
+   "inputs": [
+    {
+     "item": "gt_blockraw_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_crushed_ni",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 192,
+   "eu_total": 3072,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 12,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_hammer_b00038 RecipeMapHammer.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": true,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_fe",
+   "station": "CR",
+   "slot": "crushed_dust_Fe",
+   "inputs": [
+    {
+     "item": "gt_crushed_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_cu",
+   "station": "CR",
+   "slot": "crushed_dust_Cu",
+   "inputs": [
+    {
+     "item": "gt_crushed_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_sn",
+   "station": "CR",
+   "slot": "crushed_dust_Sn",
+   "inputs": [
+    {
+     "item": "gt_crushed_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_zn",
+   "station": "CR",
+   "slot": "crushed_dust_Zn",
+   "inputs": [
+    {
+     "item": "gt_crushed_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_zn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_al",
+   "station": "CR",
+   "slot": "crushed_dust_Al",
+   "inputs": [
+    {
+     "item": "gt_crushed_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_al",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_pb",
+   "station": "CR",
+   "slot": "crushed_dust_Pb",
+   "inputs": [
+    {
+     "item": "gt_crushed_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_ni",
+   "station": "CR",
+   "slot": "crushed_dust_Ni",
+   "inputs": [
+    {
+     "item": "gt_crushed_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_ni",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java Mortar handler (OP.crushed template family, Handlers:98-131; absent in AB because Mortar map skipped in Phase B generation)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from Mortar template EU16/dur16"
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_fe",
+   "station": "SM",
+   "slot": "smelt_dust_Fe",
+   "inputs": [
+    {
+     "item": "gt_dust_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00030 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_cu",
+   "station": "SM",
+   "slot": "smelt_dust_Cu",
+   "inputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00007 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_sn",
+   "station": "SM",
+   "slot": "smelt_dust_Sn",
+   "inputs": [
+    {
+     "item": "gt_dust_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00057 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_zn",
+   "station": "SM",
+   "slot": "smelt_dust_Zn",
+   "inputs": [
+    {
+     "item": "gt_dust_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_zn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00073 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_al",
+   "station": "SM",
+   "slot": "smelt_dust_Al",
+   "inputs": [
+    {
+     "item": "gt_dust_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_al",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00004 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_pb",
+   "station": "SM",
+   "slot": "smelt_dust_Pb",
+   "inputs": [
+    {
+     "item": "gt_dust_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00048 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_ni",
+   "station": "SM",
+   "slot": "smelt_dust_Ni",
+   "inputs": [
+    {
+     "item": "gt_dust_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_ni",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00043 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_steel",
+   "station": "SM",
+   "slot": "smelt_dust_Steel",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00064 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_stainlesssteel",
+   "station": "SM",
+   "slot": "smelt_dust_StainlessSteel",
+   "inputs": [
+    {
+     "item": "gt_dust_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_stainlesssteel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00062 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_bronze",
+   "station": "SM",
+   "slot": "smelt_dust_Bronze",
+   "inputs": [
+    {
+     "item": "gt_dust_bronze",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_bronze",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00017 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_brass",
+   "station": "SM",
+   "slot": "smelt_dust_Brass",
+   "inputs": [
+    {
+     "item": "gt_dust_brass",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_brass",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00015 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_constantan",
+   "station": "SM",
+   "slot": "smelt_dust_Constantan",
+   "inputs": [
+    {
+     "item": "gt_dust_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_constantan",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "int": 0,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 15,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_cruciblesmelting_b00021 RecipeMapCrucible.java:getRecipeFor gen=mt_target",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloy_bronze_dust",
+   "station": "SM",
+   "slot": "alloy_bronze_dust",
+   "inputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 3
+    },
+    {
+     "item": "gt_dust_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_bronze",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "techA gt_mixer_00003 (Alloys liquid 3Cu+1Sn->Bronze4, EU16 dur4) solid-mix simplification",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloy_brass_dust",
+   "station": "SM",
+   "slot": "alloy_brass_dust",
+   "inputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 3
+    },
+    {
+     "item": "gt_dust_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_brass",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "techA gt_mixer_00005 (Alloys liquid)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloy_constantan_dust",
+   "station": "SM",
+   "slot": "alloy_constantan_dust",
+   "inputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 1
+    },
+    {
+     "item": "gt_dust_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_constantan",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "techA gt_mixer_00001 (Alloys liquid)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_sm_steel_dust",
+   "station": "SM",
+   "slot": "steel_dust",
+   "inputs": [
+    {
+     "item": "gt_dust_wroughtiron",
+     "qty": 1
+    },
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 32,
+   "eu_total": 512,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "SYNTHESIS: no catalog recipe dust_WroughtIron+C->dust_Steel found; GT carburization simplified (see gaps)",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_sm_stainless_dust",
+   "station": "SM",
+   "slot": "stainless_dust",
+   "inputs": [
+    {
+     "item": "gt_dust_wroughtiron",
+     "qty": 6
+    },
+    {
+     "item": "gt_dust_ni",
+     "qty": 1
+    },
+    {
+     "item": "gt_dust_cr",
+     "qty": 1
+    },
+    {
+     "item": "gt_dust_mn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_stainlesssteel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 32,
+   "eu_total": 512,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "techA gt_mixer_00007 (Alloys liquid Fe6+Ni+Cr+Mn->Stainless9) solid simplifies Invar intermediate",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_fe",
+   "station": "PR",
+   "slot": "plate_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00006 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_steel",
+   "station": "PR",
+   "slot": "plate_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_steel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00014 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_cu",
+   "station": "PR",
+   "slot": "plate_Cu",
+   "inputs": [
+    {
+     "item": "gt_ingot_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00019 Loader_Recipes_Handlers.java:280 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_fe",
+   "station": "PR",
+   "slot": "platecurved_Fe",
+   "inputs": [
+    {
+     "item": "gt_plate_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 64,
+   "duration_ticks": 192,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "Loader_Recipes_Handlers.java:216 AnvilBendBig plate->plateCurved (EU64, getCosts dur formula units(648M,648M,64*(2+1))=192); absent in AB due Phase B form-scope",
+   "byproduct_unresolved": false,
+   "notes": "synthesized from catalog template/liquid ratio"
+  },
+  {
+   "recipeId": "recipe_gt_lt_stick_fe",
+   "station": "LT",
+   "slot": "stick_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_stick_fe",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b00978 Loader_Recipes_Handlers.java:700 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Rod"
+  },
+  {
+   "recipeId": "recipe_gt_lt_sticklong_fe",
+   "station": "LT",
+   "slot": "sticklong_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_sticklong_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01422 Loader_Recipes_Handlers.java:701 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Rod_Long"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_fe",
+   "station": "LT",
+   "slot": "bolt_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_fe",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01866 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Bolt"
+  },
+  {
+   "recipeId": "recipe_gt_lt_screw_fe",
+   "station": "LT",
+   "slot": "screw_Fe",
+   "inputs": [
+    {
+     "item": "gt_bolt_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_screw_fe",
+     "qty": 1,
+     "chance": 10000
+    },
+    {
+     "item": "gt_dustdiv72_fe",
+     "qty": 1,
+     "chance": 10000,
+     "byproduct": true
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 24,
+   "eu_total": 384,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_lathe_b00010 Loader_Recipes_Handlers.java:355 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_lt_gear_fe",
+   "station": "LT",
+   "slot": "gear_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 4
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargt_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b02706 Loader_Recipes_Handlers.java:719 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Gear"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gear_steel",
+   "station": "LT",
+   "slot": "gear_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 4
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargt_steel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b02714 Loader_Recipes_Handlers.java:719 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Gear"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gearsmall_fe",
+   "station": "LT",
+   "slot": "gearsmall_Fe",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargtsmall_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b03097 Loader_Recipes_Handlers.java:720 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:IL.Shape_Extruder_Gear_Small"
+  },
+  {
+   "recipeId": "recipe_gt_pr_spring_fe",
+   "station": "PR",
+   "slot": "spring_Fe",
+   "inputs": [
+    {
+     "item": "gt_sticklong_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_spring_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 64,
+   "duration_ticks": 192,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_anvilbendbig_b00012 Loader_Recipes_Handlers.java:218 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "fluid entries in catalog record: ref:ST.emptySlot()"
+  },
+  {
+   "recipeId": "recipe_gt_wm_wirefine_cu",
+   "station": "WM",
+   "slot": "wirefine_Cu",
+   "inputs": [
+    {
+     "item": "gt_stick_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wirefine_cu",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 8,
+   "eu_total": 128,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_wiremill_b00031 Loader_Recipes_Handlers.java:293 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_wm_wirefine_fe",
+   "station": "WM",
+   "slot": "wirefine_Fe",
+   "inputs": [
+    {
+     "item": "gt_stick_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wirefine_fe",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 192,
+   "eu_total": 3072,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_wiremill_b00006 Loader_Recipes_Handlers.java:289 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_wm_wiregt01_sn",
+   "station": "WM",
+   "slot": "wiregt01_Sn",
+   "inputs": [
+    {
+     "item": "gt_ingot_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_wiremill_b00047 Loader_Recipes_Handlers.java:295 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_wm_wiregt01_cu",
+   "station": "WM",
+   "slot": "wiregt01_Cu",
+   "inputs": [
+    {
+     "item": "gt_ingot_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_wiremill_b00047 Loader_Recipes_Handlers.java:295 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_wm_foil_cu",
+   "station": "WM",
+   "slot": "foil_Cu",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_foil_cu",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_clustermill_b00019 Loader_Recipes_Handlers.java:306 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_motor_lv",
+   "station": "AS",
+   "slot": "motor_lv",
+   "inputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 2
+    },
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 4
+    },
+    {
+     "item": "gt_stick_steelgalvanized",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_ironmagnetic",
+     "qty": 1
+    },
+    {
+     "item": "gt_platecurved_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_motor_lv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00003 MultiItemTechnological.java:537 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_piston_lv",
+   "station": "AS",
+   "slot": "piston_lv",
+   "inputs": [
+    {
+     "item": "gt_screw_steelgalvanized",
+     "qty": 2
+    },
+    {
+     "item": "gt_plate_steelgalvanized",
+     "qty": 2
+    },
+    {
+     "item": "gt_stick_steelgalvanized",
+     "qty": 2
+    },
+    {
+     "item": "gt_comp_motor_lv",
+     "qty": 1
+    },
+    {
+     "item": "gt_geargtsmall_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_piston_lv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "craftingToolScrewdriver",
+     "count": 1
+    }
+   ],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00013 MultiItemTechnological.java:550 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_conveyor_lv",
+   "station": "AS",
+   "slot": "conveyor_lv",
+   "inputs": [
+    {
+     "item": "gt_plate_rubber",
+     "qty": 6
+    },
+    {
+     "item": "gt_comp_motor_lv",
+     "qty": 2
+    },
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_conveyor_lv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00008 MultiItemTechnological.java:549 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_rotor_welder",
+   "station": "AS",
+   "slot": "rotor_welder",
+   "inputs": [
+    {
+     "item": "gt_platecurved_fe",
+     "qty": 4
+    },
+    {
+     "item": "gt_ring_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_rotor_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 816,
+   "eu_total": 13056,
+   "fluid_class": "F1",
+   "int": 2,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 51,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_welder_b2_00285 Loader_Recipes_Handlers.java:337 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_circuit_board_basic",
+   "station": "PR",
+   "slot": "circuit_board_basic",
+   "inputs": [
+    {
+     "item": "gt_comp_circuit_plate_copper",
+     "qty": 1
+    },
+    {
+     "item": "gt_comp_circuit_part_basic",
+     "qty": 4
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_basic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 64,
+   "eu_total": 1024,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_press_b2_00008 MultiItemTechnological.java:777 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_wire_copper",
+   "station": "AS",
+   "slot": "circuit_wire_copper",
+   "inputs": [
+    {
+     "item": "gt_wirefine_cu",
+     "qty": 8
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_wire_copper",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "craftingToolWireCutter",
+     "count": 1
+    }
+   ],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00030 MultiItemTechnological.java:688 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_circuit_plate_copper",
+   "station": "PR",
+   "slot": "circuit_plate_copper",
+   "inputs": [
+    {
+     "item": "gt_comp_circuit_plate_empty",
+     "qty": 1
+    },
+    {
+     "item": "gt_comp_circuit_wire_copper",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_plate_copper",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 64,
+   "eu_total": 1024,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "recal2",
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_press_b2_00001 MultiItemTechnological.java:689 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_battery_cell",
+   "station": "AS",
+   "slot": "battery_cell",
+   "inputs": [
+    {
+     "item": "gt_foil_pb",
+     "qty": 4
+    },
+    {
+     "item": "gt_platecurved_batteryalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_battery_lead_cell_empty",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "craftingToolHardHammer",
+     "count": 1
+    },
+    {
+     "tool": "craftingToolWireCutter",
+     "count": 1
+    }
+   ],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00029 MultiItemTechnological.java:586 gen=literal",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_basic_bath",
+   "station": "AS",
+   "slot": "circuit_basic_bath",
+   "inputs": [
+    {
+     "item": "gt_comp_circuit_board_basic",
+     "qty": 1
+    },
+    {
+     "item": "gt_solder_carrier_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_basic",
+     "qty": 1,
+     "chance": 10000
+    },
+    {
+     "item": "gt_carrier_empty",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 0,
+   "duration_ticks": 64,
+   "eu_total": 0,
+   "fluid_class": "F2",
+   "int": 1,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 3)",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_bath_b2_00001 MultiItemTechnological.java:817 (fluid molten.Pb 72mB -> solder carrier Pb, empty carrier returned per SS5-A)",
+   "byproduct_unresolved": false,
+   "notes": ""
+  },
+  {
+   "recipeId": "recipe_gt_pr_circuit_part_basic",
+   "station": "PR",
+   "slot": "circuit_part_basic",
+   "inputs": [
+    {
+     "item": "gt_wirefine_cu",
+     "qty": 1
+    },
+    {
+     "item": "gt_dusttiny_cu",
+     "qty": 1
+    },
+    {
+     "item": "gt_plategemtiny_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_part_basic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 16,
+   "eu_total": 256,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "AS override per design 6.1 tail (recal2 would give 2)",
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "MIT:711 scaled variant (wireFine+dustTiny(Redstone->Cu dustTiny per 1c decision)+plateGemTiny(Si) -> Part x1); batch x9 variant MIT:708",
+   "byproduct_unresolved": false,
+   "notes": "Redstone replaced by Cu dustTiny per design 1c; scale-down x9->x1"
+  }
+ ],
+ "stations": [
+  {
+   "code": "CR",
+   "name": "Station_CR",
+   "displayName": "Дробильная мельница",
+   "stationType": "Crusher",
+   "description": "Д crushingовая станция: руда -> crushed -> dust (аналоги Crusher/Hammer/Mortar).",
+   "craftSpeedMultiplier": 1.0,
+   "recipeIds": [
+    "recipe_gt_cr_crush_fe",
+    "recipe_gt_cr_crush_cu",
+    "recipe_gt_cr_crush_sn",
+    "recipe_gt_cr_crush_zn",
+    "recipe_gt_cr_crush_al",
+    "recipe_gt_cr_crush_pb",
+    "recipe_gt_cr_crush_ni",
+    "recipe_gt_cr_crushed_dust_fe",
+    "recipe_gt_cr_crushed_dust_cu",
+    "recipe_gt_cr_crushed_dust_sn",
+    "recipe_gt_cr_crushed_dust_zn",
+    "recipe_gt_cr_crushed_dust_al",
+    "recipe_gt_cr_crushed_dust_pb",
+    "recipe_gt_cr_crushed_dust_ni"
+   ]
+  },
+  {
+   "code": "SM",
+   "name": "Station_SM",
+   "displayName": "Тигельная плавильня",
+   "stationType": "Smelter",
+   "description": "Плавление пыли и сплавов в слитки (Crucible/Furnace); жидкие сплавы упрощены до пылевых миксов.",
+   "craftSpeedMultiplier": 0.8,
+   "recipeIds": [
+    "recipe_gt_sm_smelt_dust_fe",
+    "recipe_gt_sm_smelt_dust_cu",
+    "recipe_gt_sm_smelt_dust_sn",
+    "recipe_gt_sm_smelt_dust_zn",
+    "recipe_gt_sm_smelt_dust_al",
+    "recipe_gt_sm_smelt_dust_pb",
+    "recipe_gt_sm_smelt_dust_ni",
+    "recipe_gt_sm_smelt_dust_steel",
+    "recipe_gt_sm_smelt_dust_stainlesssteel",
+    "recipe_gt_sm_smelt_dust_bronze",
+    "recipe_gt_sm_smelt_dust_brass",
+    "recipe_gt_sm_smelt_dust_constantan",
+    "recipe_gt_sm_alloy_bronze_dust",
+    "recipe_gt_sm_alloy_brass_dust",
+    "recipe_gt_sm_alloy_constantan_dust",
+    "recipe_gt_sm_steel_dust",
+    "recipe_gt_sm_stainless_dust"
+   ]
+  },
+  {
+   "code": "PR",
+   "name": "Station_PR",
+   "displayName": "Кузнечный пресс",
+   "stationType": "FormingPress",
+   "description": "Пластины, изгибы и печатные платы (RollingMill/Press/AnvilBend, EU96-экструдер включён в LT).",
+   "craftSpeedMultiplier": 1.2,
+   "recipeIds": [
+    "recipe_gt_pr_plate_fe",
+    "recipe_gt_pr_plate_steel",
+    "recipe_gt_pr_plate_cu",
+    "recipe_gt_pr_platecurved_fe",
+    "recipe_gt_pr_spring_fe",
+    "recipe_gt_pr_circuit_board_basic",
+    "recipe_gt_pr_circuit_plate_copper",
+    "recipe_gt_pr_circuit_part_basic"
+   ]
+  },
+  {
+   "code": "LT",
+   "name": "Station_LT",
+   "displayName": "Токарно-экструзионный станок",
+   "stationType": "Lathe",
+   "description": "Стержни, болты, винты, шестерни (Lathe + Extruder).",
+   "craftSpeedMultiplier": 1.15,
+   "recipeIds": [
+    "recipe_gt_lt_stick_fe",
+    "recipe_gt_lt_sticklong_fe",
+    "recipe_gt_lt_bolt_fe",
+    "recipe_gt_lt_screw_fe",
+    "recipe_gt_lt_gear_fe",
+    "recipe_gt_lt_gear_steel",
+    "recipe_gt_lt_gearsmall_fe"
+   ]
+  },
+  {
+   "code": "WM",
+   "name": "Station_WM",
+   "displayName": "Проволочный стан",
+   "stationType": "Wiremill",
+   "description": "Проволока, кабель и фольга (Wiremill/ClusterMill).",
+   "craftSpeedMultiplier": 1.0,
+   "recipeIds": [
+    "recipe_gt_wm_wirefine_cu",
+    "recipe_gt_wm_wirefine_fe",
+    "recipe_gt_wm_wiregt01_sn",
+    "recipe_gt_wm_wiregt01_cu",
+    "recipe_gt_wm_foil_cu"
+   ]
+  },
+  {
+   "code": "AS",
+   "name": "Station_AS",
+   "displayName": "Сборочный автомат",
+   "stationType": "Assembler",
+   "description": "Сборка узлов: мотор, поршень, конвейер, ротор, схема T1, батарея (MIT/CraftFrom/Welder в GT).",
+   "craftSpeedMultiplier": 0.9,
+   "recipeIds": [
+    "recipe_gt_as_motor_lv",
+    "recipe_gt_as_piston_lv",
+    "recipe_gt_as_conveyor_lv",
+    "recipe_gt_as_rotor_welder",
+    "recipe_gt_as_circuit_wire_copper",
+    "recipe_gt_as_battery_cell",
+    "recipe_gt_as_circuit_basic_bath"
+   ]
+  }
+ ],
+ "gaps": [
+  {
+   "id": "steel_dust_carbon",
+   "gap": "Нет каталожного рецепта dust_WroughtIron+C->dust_Steel",
+   "pilot": "синтез SM: dust_WI+dust_C->dust_Steel (EU16/dur32), dust_C — стоковый предмет без рецепта"
+  },
+  {
+   "id": "stainless_invar",
+   "gap": "GT-путь нержавейки идёт через Invar (нет в металлах пилота)",
+   "pilot": "синтез по жидкому соотношению Alloys (WI6+Ni1+Cr1+Mn1->9)"
+  },
+  {
+   "id": "ore_sources",
+   "gap": "GT-руды металлов — OREMATS/Bauxite (excluded); ore_Zn/ore_Ni пар в каталоге нет (только blockRaw)",
+   "pilot": "ore_*/blockRaw_* — стоковые предметы без mining-рецептов"
+  },
+  {
+   "id": "crushed_to_dust",
+   "gap": "Mortar-карта не генерировалась в B (пропущена как non-pilot); crushed->dust в A+B отсутствует",
+   "pilot": "синтез CR из Mortar-шаблонов Handlers (EU16/dur16)"
+  },
+  {
+   "id": "platecurved_source",
+   "gap": "plateCurved отсутствовал в AB (form-skip фазы B)",
+   "pilot": "синтез PR из AnvilBendBig шаблона Handlers:216 (EU64/dur192)"
+  },
+  {
+   "id": "batteryalloy_upstream",
+   "gap": "нет цепочки dust_BatteryAlloy",
+   "pilot": "plateCurved_BatteryAlloy — стоковый предмет для ячейки"
+  },
+  {
+   "id": "solder_carrier_filling",
+   "gap": "нет Canner-рецепта наполнения носителя Pb (72mB)",
+   "pilot": "gt_solder_carrier_pb — стоковый; Circuit_Basic возвращает gt_carrier_empty (SS5-A)"
+  },
+  {
+   "id": "circuit_plate_empty",
+   "gap": "Press-рецепт Circuit_Plate_Empty (MIT:672) отсечён по Plastic-семейству",
+   "pilot": "gt_comp_circuit_plate_empty — стоковый предмет платы"
+  },
+  {
+   "id": "dustsmall_collapse",
+   "gap": "dustSmall-формы и их рецепты (byproduct dust tiers) не включены",
+   "pilot": "упрощение: только dustTiny_Cu (для Part_Basic); цена — потеря GT byproduct-цепочек dustSmall"
+  },
+  {
+   "id": "galvanized_magnetic_upstream",
+   "gap": "нет dust/ingot цепочек SteelGalvanized/IronMagnetic/SteelMagnetic",
+   "pilot": "только нужные для Motor LV формы (stick/plateCurved) как стоковые предметы"
+  },
+  {
+   "id": "sifting_centrifuge",
+   "gap": "Sifting/Centrifuge не входят в 6 станций пилота",
+   "pilot": "byproduct-сепарация руд отложена (Hammer/Crusher byproducts помечены byproduct_unresolved)"
+  },
+  {
+   "id": "circuit_part_redstone",
+   "gap": "GT Circuit_Part требует Redstone dust (вне whitelist)",
+   "pilot": "замена Redstone dustTiny -> Cu dustTiny по решению 1c; scale x9->x1"
+  }
+ ]
+}

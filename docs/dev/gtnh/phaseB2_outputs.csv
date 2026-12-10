@@ -1,0 +1,601 @@
+output,local_name,recipe_count,example_inputs
+IL.Circuit_Board_Good,Circuit Board (Good),7,IL.Circuit_Plate_Copper()x1; IL.Circuit_Part_Good()x4
+IL.Circuit_Basic,Circuit T1 (Basic),5,IL.Circuit_Board_Basic()x1; molten.pb(Pb)x72
+IL.Circuit_Board_Elite,Circuit Board (Elite),4,IL.Circuit_Plate_Gold()x1; IL.Circuit_Part_Elite()x4
+IL.Circuit_Good,Circuit T2 (Good),4,IL.Circuit_Board_Good()x1; molten.sn(Sn)x72
+casingMachine.Ag,Machine Casings (Ag),3,plate(Ag)x6; stickLong(Ag)x2
+casingMachine.Al,Machine Casings (Al),3,plate(Al)x6; stickLong(Al)x2
+casingMachine.Au,Machine Casings (Au),3,plate(Au)x6; stickLong(Au)x2
+casingMachine.BlackSteel,Machine Casings (Black Steel),3,plate(BlackSteel)x6; stickLong(BlackSteel)x2
+casingMachine.Constantan,Machine Casings (Constantan),3,plate(Constantan)x6; stickLong(Constantan)x2
+casingMachine.Cr,Machine Casings (Cr),3,plate(Cr)x6; stickLong(Cr)x2
+casingMachine.Cupronickel,Machine Casings (Constantan),3,plate(Cupronickel)x6; stickLong(Cupronickel)x2
+casingMachine.DamascusSteel,Machine Casings (Damascus Steel),3,plate(DamascusSteel)x6; stickLong(DamascusSteel)x2
+casingMachine.Fe,Machine Casings (Fe),3,plate(Fe)x6; stickLong(Fe)x2
+casingMachine.HSLA,Machine Casings (HSLA-Steel),3,plate(HSLA)x6; stickLong(HSLA)x2
+casingMachine.IronCast,Machine Casings (Cast Iron),3,plate(IronCast)x6; stickLong(IronCast)x2
+casingMachine.Os,Machine Casings (Osmium),3,plate(Os)x6; stickLong(Os)x2
+casingMachine.Pb,Machine Casings (Pb),3,plate(Pb)x6; stickLong(Pb)x2
+casingMachine.PigIron,Machine Casings (Pig Iron),3,plate(PigIron)x6; stickLong(PigIron)x2
+casingMachine.Sn,Machine Casings (Sn),3,plate(Sn)x6; stickLong(Sn)x2
+casingMachine.StainlessSteel,Machine Casings (Stainless Steel),3,plate(StainlessSteel)x6; stickLong(StainlessSteel)x2
+casingMachine.Steel,Machine Casings (Steel),3,plate(Steel)x6; stickLong(Steel)x2
+casingMachine.W,Machine Casings (W),3,plate(W)x6; stickLong(W)x2
+casingMachine.WroughtIron,Machine Casings (Wrought Iron),3,plate(WroughtIron)x6; stickLong(WroughtIron)x2
+casingMachine.SteelGalvanized,Machine Casings (Galvanized Steel),3,plate(SteelGalvanized)x6; stickLong(SteelGalvanized)x2
+casingMachine.SteelMagnetic,Machine Casings (Magnetic Steel),3,plate(SteelMagnetic)x6; stickLong(SteelMagnetic)x2
+casingMachine.IronMagnetic,Machine Casings (Magnetic Iron),3,plate(IronMagnetic)x6; stickLong(IronMagnetic)x2
+casingMachineDouble.Ag,Robust Machine Casings (Ag),3,plateDouble(Ag)x6; stickLong(Ag)x2
+casingMachineDouble.Al,Robust Machine Casings (Al),3,plateDouble(Al)x6; stickLong(Al)x2
+casingMachineDouble.Au,Robust Machine Casings (Au),3,plateDouble(Au)x6; stickLong(Au)x2
+casingMachineDouble.BlackSteel,Robust Machine Casings (Black Steel),3,plateDouble(BlackSteel)x6; stickLong(BlackSteel)x2
+casingMachineDouble.Constantan,Robust Machine Casings (Constantan),3,plateDouble(Constantan)x6; stickLong(Constantan)x2
+casingMachineDouble.Cr,Robust Machine Casings (Cr),3,plateDouble(Cr)x6; stickLong(Cr)x2
+casingMachineDouble.Cupronickel,Robust Machine Casings (Constantan),3,plateDouble(Cupronickel)x6; stickLong(Cupronickel)x2
+casingMachineDouble.DamascusSteel,Robust Machine Casings (Damascus Steel),3,plateDouble(DamascusSteel)x6; stickLong(DamascusSteel)x2
+casingMachineDouble.Fe,Robust Machine Casings (Fe),3,plateDouble(Fe)x6; stickLong(Fe)x2
+casingMachineDouble.HSLA,Robust Machine Casings (HSLA-Steel),3,plateDouble(HSLA)x6; stickLong(HSLA)x2
+casingMachineDouble.IronCast,Robust Machine Casings (Cast Iron),3,plateDouble(IronCast)x6; stickLong(IronCast)x2
+casingMachineDouble.Mn,Robust Machine Casings (Mn),3,plateDouble(Mn)x6; stickLong(Mn)x2
+casingMachineDouble.Ni,Robust Machine Casings (Ni),3,plateDouble(Ni)x6; stickLong(Ni)x2
+casingMachineDouble.Os,Robust Machine Casings (Osmium),3,plateDouble(Os)x6; stickLong(Os)x2
+casingMachineDouble.Pb,Robust Machine Casings (Pb),3,plateDouble(Pb)x6; stickLong(Pb)x2
+casingMachineDouble.PigIron,Robust Machine Casings (Pig Iron),3,plateDouble(PigIron)x6; stickLong(PigIron)x2
+casingMachineDouble.Sn,Robust Machine Casings (Sn),3,plateDouble(Sn)x6; stickLong(Sn)x2
+casingMachineDouble.StainlessSteel,Robust Machine Casings (Stainless Steel),3,plateDouble(StainlessSteel)x6; stickLong(StainlessSteel)x2
+casingMachineDouble.Steel,Robust Machine Casings (Steel),3,plateDouble(Steel)x6; stickLong(Steel)x2
+casingMachineDouble.W,Robust Machine Casings (W),3,plateDouble(W)x6; stickLong(W)x2
+casingMachineDouble.WroughtIron,Robust Machine Casings (Wrought Iron),3,plateDouble(WroughtIron)x6; stickLong(WroughtIron)x2
+casingMachineDouble.Zn,Robust Machine Casings (Zn),3,plateDouble(Zn)x6; stickLong(Zn)x2
+casingMachineDouble.SteelGalvanized,Robust Machine Casings (Galvanized Steel),3,plateDouble(SteelGalvanized)x6; stickLong(SteelGalvanized)x2
+casingMachineDouble.SteelMagnetic,Robust Machine Casings (Magnetic Steel),3,plateDouble(SteelMagnetic)x6; stickLong(SteelMagnetic)x2
+casingMachineDouble.IronMagnetic,Robust Machine Casings (Magnetic Iron),3,plateDouble(IronMagnetic)x6; stickLong(IronMagnetic)x2
+casingMachineQuadruple.Ag,Reinforced Machine Casings (Ag),3,plateQuadruple(Ag)x6; stickLong(Ag)x2
+casingMachineQuadruple.Al,Reinforced Machine Casings (Al),3,plateQuadruple(Al)x6; stickLong(Al)x2
+casingMachineQuadruple.Au,Reinforced Machine Casings (Au),3,plateQuadruple(Au)x6; stickLong(Au)x2
+casingMachineQuadruple.BlackSteel,Reinforced Machine Casings (Black Steel),3,plateQuadruple(BlackSteel)x6; stickLong(BlackSteel)x2
+casingMachineQuadruple.Constantan,Reinforced Machine Casings (Constantan),3,plateQuadruple(Constantan)x6; stickLong(Constantan)x2
+casingMachineQuadruple.Cr,Reinforced Machine Casings (Cr),3,plateQuadruple(Cr)x6; stickLong(Cr)x2
+casingMachineQuadruple.Cupronickel,Reinforced Machine Casings (Constantan),3,plateQuadruple(Cupronickel)x6; stickLong(Cupronickel)x2
+casingMachineQuadruple.DamascusSteel,Reinforced Machine Casings (Damascus Steel),3,plateQuadruple(DamascusSteel)x6; stickLong(DamascusSteel)x2
+casingMachineQuadruple.Fe,Reinforced Machine Casings (Fe),3,plateQuadruple(Fe)x6; stickLong(Fe)x2
+casingMachineQuadruple.HSLA,Reinforced Machine Casings (HSLA-Steel),3,plateQuadruple(HSLA)x6; stickLong(HSLA)x2
+casingMachineQuadruple.IronCast,Reinforced Machine Casings (Cast Iron),3,plateQuadruple(IronCast)x6; stickLong(IronCast)x2
+casingMachineQuadruple.Mn,Reinforced Machine Casings (Mn),3,plateQuadruple(Mn)x6; stickLong(Mn)x2
+casingMachineQuadruple.Ni,Reinforced Machine Casings (Ni),3,plateQuadruple(Ni)x6; stickLong(Ni)x2
+casingMachineQuadruple.Os,Reinforced Machine Casings (Osmium),3,plateQuadruple(Os)x6; stickLong(Os)x2
+casingMachineQuadruple.Pb,Reinforced Machine Casings (Pb),3,plateQuadruple(Pb)x6; stickLong(Pb)x2
+casingMachineQuadruple.PigIron,Reinforced Machine Casings (Pig Iron),3,plateQuadruple(PigIron)x6; stickLong(PigIron)x2
+casingMachineQuadruple.Sn,Reinforced Machine Casings (Sn),3,plateQuadruple(Sn)x6; stickLong(Sn)x2
+casingMachineQuadruple.StainlessSteel,Reinforced Machine Casings (Stainless Steel),3,plateQuadruple(StainlessSteel)x6; stickLong(StainlessSteel)x2
+casingMachineQuadruple.Steel,Reinforced Machine Casings (Steel),3,plateQuadruple(Steel)x6; stickLong(Steel)x2
+casingMachineQuadruple.W,Reinforced Machine Casings (W),3,plateQuadruple(W)x6; stickLong(W)x2
+casingMachineQuadruple.WroughtIron,Reinforced Machine Casings (Wrought Iron),3,plateQuadruple(WroughtIron)x6; stickLong(WroughtIron)x2
+casingMachineQuadruple.Zn,Reinforced Machine Casings (Zn),3,plateQuadruple(Zn)x6; stickLong(Zn)x2
+casingMachineQuadruple.SteelGalvanized,Reinforced Machine Casings (Galvanized Steel),3,plateQuadruple(SteelGalvanized)x6; stickLong(SteelGalvanized)x2
+casingMachineQuadruple.SteelMagnetic,Reinforced Machine Casings (Magnetic Steel),3,plateQuadruple(SteelMagnetic)x6; stickLong(SteelMagnetic)x2
+casingMachineQuadruple.IronMagnetic,Reinforced Machine Casings (Magnetic Iron),3,plateQuadruple(IronMagnetic)x6; stickLong(IronMagnetic)x2
+casingMachineDense.Ag,Dense Machine Casings (Ag),3,plateDense(Ag)x6; stickLong(Ag)x2
+casingMachineDense.Al,Dense Machine Casings (Al),3,plateDense(Al)x6; stickLong(Al)x2
+casingMachineDense.Au,Dense Machine Casings (Au),3,plateDense(Au)x6; stickLong(Au)x2
+casingMachineDense.BlackSteel,Dense Machine Casings (Black Steel),3,plateDense(BlackSteel)x6; stickLong(BlackSteel)x2
+casingMachineDense.Constantan,Dense Machine Casings (Constantan),3,plateDense(Constantan)x6; stickLong(Constantan)x2
+casingMachineDense.Cr,Dense Machine Casings (Cr),3,plateDense(Cr)x6; stickLong(Cr)x2
+casingMachineDense.Cupronickel,Dense Machine Casings (Constantan),3,plateDense(Cupronickel)x6; stickLong(Cupronickel)x2
+casingMachineDense.DamascusSteel,Dense Machine Casings (Damascus Steel),3,plateDense(DamascusSteel)x6; stickLong(DamascusSteel)x2
+casingMachineDense.Fe,Dense Machine Casings (Fe),3,plateDense(Fe)x6; stickLong(Fe)x2
+casingMachineDense.HSLA,Dense Machine Casings (HSLA-Steel),3,plateDense(HSLA)x6; stickLong(HSLA)x2
+casingMachineDense.IronCast,Dense Machine Casings (Cast Iron),3,plateDense(IronCast)x6; stickLong(IronCast)x2
+casingMachineDense.Mn,Dense Machine Casings (Mn),3,plateDense(Mn)x6; stickLong(Mn)x2
+casingMachineDense.Ni,Dense Machine Casings (Ni),3,plateDense(Ni)x6; stickLong(Ni)x2
+casingMachineDense.Os,Dense Machine Casings (Osmium),3,plateDense(Os)x6; stickLong(Os)x2
+casingMachineDense.Pb,Dense Machine Casings (Pb),3,plateDense(Pb)x6; stickLong(Pb)x2
+casingMachineDense.PigIron,Dense Machine Casings (Pig Iron),3,plateDense(PigIron)x6; stickLong(PigIron)x2
+casingMachineDense.Sn,Dense Machine Casings (Sn),3,plateDense(Sn)x6; stickLong(Sn)x2
+casingMachineDense.StainlessSteel,Dense Machine Casings (Stainless Steel),3,plateDense(StainlessSteel)x6; stickLong(StainlessSteel)x2
+casingMachineDense.Steel,Dense Machine Casings (Steel),3,plateDense(Steel)x6; stickLong(Steel)x2
+casingMachineDense.W,Dense Machine Casings (W),3,plateDense(W)x6; stickLong(W)x2
+casingMachineDense.WroughtIron,Dense Machine Casings (Wrought Iron),3,plateDense(WroughtIron)x6; stickLong(WroughtIron)x2
+casingMachineDense.Zn,Dense Machine Casings (Zn),3,plateDense(Zn)x6; stickLong(Zn)x2
+casingMachineDense.SteelGalvanized,Dense Machine Casings (Galvanized Steel),3,plateDense(SteelGalvanized)x6; stickLong(SteelGalvanized)x2
+casingMachineDense.SteelMagnetic,Dense Machine Casings (Magnetic Steel),3,plateDense(SteelMagnetic)x6; stickLong(SteelMagnetic)x2
+casingMachineDense.IronMagnetic,Dense Machine Casings (Magnetic Iron),3,plateDense(IronMagnetic)x6; stickLong(IronMagnetic)x2
+casingMachine.AnnealedCopper,Machine Casings (Annealed Copper),3,plate(AnnealedCopper)x6; stickLong(AnnealedCopper)x2
+casingMachine.Brass,Machine Casings (Brass),3,plate(Brass)x6; stickLong(Brass)x2
+casingMachine.Bronze,Machine Casings (Bronze),3,plate(Bronze)x6; stickLong(Bronze)x2
+casingMachine.TinAlloy,Machine Casings (Tin Alloy),3,plate(TinAlloy)x6; stickLong(TinAlloy)x2
+casingMachineDouble.AnnealedCopper,Robust Machine Casings (Annealed Copper),3,plateDouble(AnnealedCopper)x6; stickLong(AnnealedCopper)x2
+casingMachineDouble.Brass,Robust Machine Casings (Brass),3,plateDouble(Brass)x6; stickLong(Brass)x2
+casingMachineDouble.Bronze,Robust Machine Casings (Bronze),3,plateDouble(Bronze)x6; stickLong(Bronze)x2
+casingMachineDouble.Si,Robust Machine Casings (Si),3,plateDouble(Si)x6; stickLong(Si)x2
+casingMachineDouble.SolderingAlloy,Robust Machine Casings (Soldering Alloy),3,plateDouble(SolderingAlloy)x6; stickLong(SolderingAlloy)x2
+casingMachineDouble.BatteryAlloy,Robust Machine Casings (Battery Alloy),3,plateDouble(BatteryAlloy)x6; stickLong(BatteryAlloy)x2
+casingMachineDouble.TinAlloy,Robust Machine Casings (Tin Alloy),3,plateDouble(TinAlloy)x6; stickLong(TinAlloy)x2
+casingMachineQuadruple.AnnealedCopper,Reinforced Machine Casings (Annealed Copper),3,plateQuadruple(AnnealedCopper)x6; stickLong(AnnealedCopper)x2
+casingMachineQuadruple.Brass,Reinforced Machine Casings (Brass),3,plateQuadruple(Brass)x6; stickLong(Brass)x2
+casingMachineQuadruple.Bronze,Reinforced Machine Casings (Bronze),3,plateQuadruple(Bronze)x6; stickLong(Bronze)x2
+casingMachineQuadruple.Si,Reinforced Machine Casings (Si),3,plateQuadruple(Si)x6; stickLong(Si)x2
+casingMachineQuadruple.SolderingAlloy,Reinforced Machine Casings (Soldering Alloy),3,plateQuadruple(SolderingAlloy)x6; stickLong(SolderingAlloy)x2
+casingMachineQuadruple.BatteryAlloy,Reinforced Machine Casings (Battery Alloy),3,plateQuadruple(BatteryAlloy)x6; stickLong(BatteryAlloy)x2
+casingMachineQuadruple.TinAlloy,Reinforced Machine Casings (Tin Alloy),3,plateQuadruple(TinAlloy)x6; stickLong(TinAlloy)x2
+casingMachineDense.AnnealedCopper,Dense Machine Casings (Annealed Copper),3,plateDense(AnnealedCopper)x6; stickLong(AnnealedCopper)x2
+casingMachineDense.Brass,Dense Machine Casings (Brass),3,plateDense(Brass)x6; stickLong(Brass)x2
+casingMachineDense.Bronze,Dense Machine Casings (Bronze),3,plateDense(Bronze)x6; stickLong(Bronze)x2
+casingMachineDense.Si,Dense Machine Casings (Si),3,plateDense(Si)x6; stickLong(Si)x2
+casingMachineDense.SolderingAlloy,Dense Machine Casings (Soldering Alloy),3,plateDense(SolderingAlloy)x6; stickLong(SolderingAlloy)x2
+casingMachineDense.BatteryAlloy,Dense Machine Casings (Battery Alloy),3,plateDense(BatteryAlloy)x6; stickLong(BatteryAlloy)x2
+casingMachineDense.TinAlloy,Dense Machine Casings (Tin Alloy),3,plateDense(TinAlloy)x6; stickLong(TinAlloy)x2
+IL.Circuit_Board_Basic,Circuit Board (Basic),3,IL.Circuit_Plate_Copper()x1; IL.Circuit_Part_Basic()x4
+IL.Circuit_Advanced,Circuit T3 (Advanced),3,IL.Circuit_Board_Advanced()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_Elite,Circuit T4 (Elite),3,IL.Circuit_Board_Elite()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_Signalum,Circuit (Signalum),3,IL.Circuit_Board_Signalum()x1; molten.pb(Pb)x72
+stick.Ag,Sticks/Rods (Ag),2,bolt(Ag)x4; ST.tag((long)4L)()x0
+stick.Al,Sticks/Rods (Al),2,bolt(Al)x4; ST.tag((long)4L)()x0
+stick.Au,Sticks/Rods (Au),2,bolt(Au)x4; ST.tag((long)4L)()x0
+stick.BlackSteel,Sticks/Rods (Black Steel),2,bolt(BlackSteel)x4; ST.tag((long)4L)()x0
+stick.Constantan,Sticks/Rods (Constantan),2,bolt(Constantan)x4; ST.tag((long)4L)()x0
+stick.Cr,Sticks/Rods (Cr),2,bolt(Cr)x4; ST.tag((long)4L)()x0
+stick.Cupronickel,Sticks/Rods (Constantan),2,bolt(Cupronickel)x4; ST.tag((long)4L)()x0
+stick.DamascusSteel,Sticks/Rods (Damascus Steel),2,bolt(DamascusSteel)x4; ST.tag((long)4L)()x0
+stick.Fe,Sticks/Rods (Fe),2,bolt(Fe)x4; ST.tag((long)4L)()x0
+stick.HSLA,Sticks/Rods (HSLA-Steel),2,bolt(HSLA)x4; ST.tag((long)4L)()x0
+stick.IronCast,Sticks/Rods (Cast Iron),2,bolt(IronCast)x4; ST.tag((long)4L)()x0
+stick.Mn,Sticks/Rods (Mn),2,bolt(Mn)x4; ST.tag((long)4L)()x0
+stick.Ni,Sticks/Rods (Ni),2,bolt(Ni)x4; ST.tag((long)4L)()x0
+stick.Os,Sticks/Rods (Osmium),2,bolt(Os)x4; ST.tag((long)4L)()x0
+stick.Pb,Sticks/Rods (Pb),2,bolt(Pb)x4; ST.tag((long)4L)()x0
+stick.PigIron,Sticks/Rods (Pig Iron),2,bolt(PigIron)x4; ST.tag((long)4L)()x0
+stick.Sn,Sticks/Rods (Sn),2,bolt(Sn)x4; ST.tag((long)4L)()x0
+stick.StainlessSteel,Sticks/Rods (Stainless Steel),2,bolt(StainlessSteel)x4; ST.tag((long)4L)()x0
+stick.Steel,Sticks/Rods (Steel),2,bolt(Steel)x4; ST.tag((long)4L)()x0
+stick.W,Sticks/Rods (W),2,bolt(W)x4; ST.tag((long)4L)()x0
+stick.WroughtIron,Sticks/Rods (Wrought Iron),2,bolt(WroughtIron)x4; ST.tag((long)4L)()x0
+stick.Zn,Sticks/Rods (Zn),2,bolt(Zn)x4; ST.tag((long)4L)()x0
+stick.SteelMagnetic,Sticks/Rods (Magnetic Steel),2,bolt(SteelMagnetic)x4; ST.tag((long)4L)()x0
+stick.IronMagnetic,Sticks/Rods (Magnetic Iron),2,bolt(IronMagnetic)x4; ST.tag((long)4L)()x0
+stickLong.Ag,Long Sticks/Rods (Ag),2,bolt(Ag)x8; ST.tag((long)8L)()x0
+stickLong.Al,Long Sticks/Rods (Al),2,bolt(Al)x8; ST.tag((long)8L)()x0
+stickLong.Au,Long Sticks/Rods (Au),2,bolt(Au)x8; ST.tag((long)8L)()x0
+stickLong.BlackSteel,Long Sticks/Rods (Black Steel),2,bolt(BlackSteel)x8; ST.tag((long)8L)()x0
+stickLong.Constantan,Long Sticks/Rods (Constantan),2,bolt(Constantan)x8; ST.tag((long)8L)()x0
+stickLong.Cr,Long Sticks/Rods (Cr),2,bolt(Cr)x8; ST.tag((long)8L)()x0
+stickLong.Cupronickel,Long Sticks/Rods (Constantan),2,bolt(Cupronickel)x8; ST.tag((long)8L)()x0
+stickLong.DamascusSteel,Long Sticks/Rods (Damascus Steel),2,bolt(DamascusSteel)x8; ST.tag((long)8L)()x0
+stickLong.Fe,Long Sticks/Rods (Fe),2,bolt(Fe)x8; ST.tag((long)8L)()x0
+stickLong.HSLA,Long Sticks/Rods (HSLA-Steel),2,bolt(HSLA)x8; ST.tag((long)8L)()x0
+stickLong.IronCast,Long Sticks/Rods (Cast Iron),2,bolt(IronCast)x8; ST.tag((long)8L)()x0
+stickLong.Mn,Long Sticks/Rods (Mn),2,bolt(Mn)x8; ST.tag((long)8L)()x0
+stickLong.Ni,Long Sticks/Rods (Ni),2,bolt(Ni)x8; ST.tag((long)8L)()x0
+stickLong.Os,Long Sticks/Rods (Osmium),2,bolt(Os)x8; ST.tag((long)8L)()x0
+stickLong.Pb,Long Sticks/Rods (Pb),2,bolt(Pb)x8; ST.tag((long)8L)()x0
+stickLong.PigIron,Long Sticks/Rods (Pig Iron),2,bolt(PigIron)x8; ST.tag((long)8L)()x0
+stickLong.Sn,Long Sticks/Rods (Sn),2,bolt(Sn)x8; ST.tag((long)8L)()x0
+stickLong.StainlessSteel,Long Sticks/Rods (Stainless Steel),2,bolt(StainlessSteel)x8; ST.tag((long)8L)()x0
+stickLong.Steel,Long Sticks/Rods (Steel),2,bolt(Steel)x8; ST.tag((long)8L)()x0
+stickLong.W,Long Sticks/Rods (W),2,bolt(W)x8; ST.tag((long)8L)()x0
+stickLong.WroughtIron,Long Sticks/Rods (Wrought Iron),2,bolt(WroughtIron)x8; ST.tag((long)8L)()x0
+stickLong.Zn,Long Sticks/Rods (Zn),2,bolt(Zn)x8; ST.tag((long)8L)()x0
+stickLong.SteelGalvanized,Long Sticks/Rods (Galvanized Steel),2,bolt(SteelGalvanized)x8; ST.tag((long)8L)()x0
+stickLong.SteelMagnetic,Long Sticks/Rods (Magnetic Steel),2,bolt(SteelMagnetic)x8; ST.tag((long)8L)()x0
+stickLong.IronMagnetic,Long Sticks/Rods (Magnetic Iron),2,bolt(IronMagnetic)x8; ST.tag((long)8L)()x0
+stick.AnnealedCopper,Sticks/Rods (Annealed Copper),2,bolt(AnnealedCopper)x4; ST.tag((long)4L)()x0
+stick.Brass,Sticks/Rods (Brass),2,bolt(Brass)x4; ST.tag((long)4L)()x0
+stick.Bronze,Sticks/Rods (Bronze),2,bolt(Bronze)x4; ST.tag((long)4L)()x0
+stick.Si,Sticks/Rods (Si),2,bolt(Si)x4; ST.tag((long)4L)()x0
+stick.SolderingAlloy,Sticks/Rods (Soldering Alloy),2,bolt(SolderingAlloy)x4; ST.tag((long)4L)()x0
+stick.BatteryAlloy,Sticks/Rods (Battery Alloy),2,bolt(BatteryAlloy)x4; ST.tag((long)4L)()x0
+stick.TinAlloy,Sticks/Rods (Tin Alloy),2,bolt(TinAlloy)x4; ST.tag((long)4L)()x0
+stickLong.AnnealedCopper,Long Sticks/Rods (Annealed Copper),2,bolt(AnnealedCopper)x8; ST.tag((long)8L)()x0
+stickLong.Brass,Long Sticks/Rods (Brass),2,bolt(Brass)x8; ST.tag((long)8L)()x0
+stickLong.Bronze,Long Sticks/Rods (Bronze),2,bolt(Bronze)x8; ST.tag((long)8L)()x0
+stickLong.Si,Long Sticks/Rods (Si),2,bolt(Si)x8; ST.tag((long)8L)()x0
+stickLong.SolderingAlloy,Long Sticks/Rods (Soldering Alloy),2,bolt(SolderingAlloy)x8; ST.tag((long)8L)()x0
+stickLong.BatteryAlloy,Long Sticks/Rods (Battery Alloy),2,bolt(BatteryAlloy)x8; ST.tag((long)8L)()x0
+stickLong.TinAlloy,Long Sticks/Rods (Tin Alloy),2,bolt(TinAlloy)x8; ST.tag((long)8L)()x0
+rotor.Ag,Rotors (Ag),2,plateCurved(Ag)x4; ring(Ag)x1
+rotor.Al,Rotors (Al),2,plateCurved(Al)x4; ring(Al)x1
+rotor.Au,Rotors (Au),2,plateCurved(Au)x4; ring(Au)x1
+rotor.BlackSteel,Rotors (Black Steel),2,plateCurved(BlackSteel)x4; ring(BlackSteel)x1
+rotor.Constantan,Rotors (Constantan),2,plateCurved(Constantan)x4; ring(Constantan)x1
+rotor.Cr,Rotors (Cr),2,plateCurved(Cr)x4; ring(Cr)x1
+rotor.Cupronickel,Rotors (Constantan),2,plateCurved(Cupronickel)x4; ring(Cupronickel)x1
+rotor.DamascusSteel,Rotors (Damascus Steel),2,plateCurved(DamascusSteel)x4; ring(DamascusSteel)x1
+rotor.Fe,Rotors (Fe),2,plateCurved(Fe)x4; ring(Fe)x1
+rotor.HSLA,Rotors (HSLA-Steel),2,plateCurved(HSLA)x4; ring(HSLA)x1
+rotor.IronCast,Rotors (Cast Iron),2,plateCurved(IronCast)x4; ring(IronCast)x1
+rotor.Os,Rotors (Osmium),2,plateCurved(Os)x4; ring(Os)x1
+rotor.Pb,Rotors (Pb),2,plateCurved(Pb)x4; ring(Pb)x1
+rotor.PigIron,Rotors (Pig Iron),2,plateCurved(PigIron)x4; ring(PigIron)x1
+rotor.Sn,Rotors (Sn),2,plateCurved(Sn)x4; ring(Sn)x1
+rotor.StainlessSteel,Rotors (Stainless Steel),2,plateCurved(StainlessSteel)x4; ring(StainlessSteel)x1
+rotor.Steel,Rotors (Steel),2,plateCurved(Steel)x4; ring(Steel)x1
+rotor.W,Rotors (W),2,plateCurved(W)x4; ring(W)x1
+rotor.WroughtIron,Rotors (Wrought Iron),2,plateCurved(WroughtIron)x4; ring(WroughtIron)x1
+rotor.SteelMagnetic,Rotors (Magnetic Steel),2,plateCurved(SteelMagnetic)x4; ring(SteelMagnetic)x1
+rotor.IronMagnetic,Rotors (Magnetic Iron),2,plateCurved(IronMagnetic)x4; ring(IronMagnetic)x1
+rotor.AnnealedCopper,Rotors (Annealed Copper),2,plateCurved(AnnealedCopper)x4; ring(AnnealedCopper)x1
+rotor.Brass,Rotors (Brass),2,plateCurved(Brass)x4; ring(Brass)x1
+rotor.Bronze,Rotors (Bronze),2,plateCurved(Bronze)x4; ring(Bronze)x1
+rotor.TinAlloy,Rotors (Tin Alloy),2,plateCurved(TinAlloy)x4; ring(TinAlloy)x1
+IL.Electric_Motor_ULV,Compact Electric Motor ( [tier0],2,cableGt01(Pb)x2; wireFine()x4; stick(TinAlloy)x1; bolt(IronMagnetic)x1; plateCurved(TinAlloy)x1
+IL.Electric_Motor_LV,Compact Electric Motor ( [tier1],2,cableGt01(Sn)x2; wireGt01()x4; stick(SteelGalvanized)x1; stick(IronMagnetic)x1; plateCurved(SteelGalvanized)x1
+IL.Circuit_Board_Advanced,Circuit Board (Advanced),2,IL.Circuit_Plate_Gold()x1; IL.Circuit_Part_Advanced()x4
+IL.Circuit_Master,Circuit T5 (Master),2,IL.Circuit_Board_Master()x1; molten.soldering alloy(SolderingAlloy)x72
+ingotDouble.Ag,2x Ingots (Ag),1,ingot(Ag)x2; ST.tag((long)2L)()x0
+ingotDouble.Al,2x Ingots (Al),1,ingot(Al)x2; ST.tag((long)2L)()x0
+ingotDouble.Au,2x Ingots (Au),1,ingot(Au)x2; ST.tag((long)2L)()x0
+ingotDouble.BlackSteel,2x Ingots (Black Steel),1,ingot(BlackSteel)x2; ST.tag((long)2L)()x0
+ingotDouble.Constantan,2x Ingots (Constantan),1,ingot(Constantan)x2; ST.tag((long)2L)()x0
+ingotDouble.Cr,2x Ingots (Cr),1,ingot(Cr)x2; ST.tag((long)2L)()x0
+ingotDouble.Cupronickel,2x Ingots (Constantan),1,ingot(Cupronickel)x2; ST.tag((long)2L)()x0
+ingotDouble.DamascusSteel,2x Ingots (Damascus Steel),1,ingot(DamascusSteel)x2; ST.tag((long)2L)()x0
+ingotDouble.Fe,2x Ingots (Fe),1,ingot(Fe)x2; ST.tag((long)2L)()x0
+ingotDouble.HSLA,2x Ingots (HSLA-Steel),1,ingot(HSLA)x2; ST.tag((long)2L)()x0
+ingotDouble.IronCast,2x Ingots (Cast Iron),1,ingot(IronCast)x2; ST.tag((long)2L)()x0
+ingotDouble.Mn,2x Ingots (Mn),1,ingot(Mn)x2; ST.tag((long)2L)()x0
+ingotDouble.Ni,2x Ingots (Ni),1,ingot(Ni)x2; ST.tag((long)2L)()x0
+ingotDouble.Os,2x Ingots (Osmium),1,ingot(Os)x2; ST.tag((long)2L)()x0
+ingotDouble.Pb,2x Ingots (Pb),1,ingot(Pb)x2; ST.tag((long)2L)()x0
+ingotDouble.PigIron,2x Ingots (Pig Iron),1,ingot(PigIron)x2; ST.tag((long)2L)()x0
+ingotDouble.Sn,2x Ingots (Sn),1,ingot(Sn)x2; ST.tag((long)2L)()x0
+ingotDouble.StainlessSteel,2x Ingots (Stainless Steel),1,ingot(StainlessSteel)x2; ST.tag((long)2L)()x0
+ingotDouble.Steel,2x Ingots (Steel),1,ingot(Steel)x2; ST.tag((long)2L)()x0
+ingotDouble.W,2x Ingots (W),1,ingot(W)x2; ST.tag((long)2L)()x0
+ingotDouble.WroughtIron,2x Ingots (Wrought Iron),1,ingot(WroughtIron)x2; ST.tag((long)2L)()x0
+ingotDouble.Zn,2x Ingots (Zn),1,ingot(Zn)x2; ST.tag((long)2L)()x0
+ingotDouble.SteelMagnetic,2x Ingots (Magnetic Steel),1,ingot(SteelMagnetic)x2; ST.tag((long)2L)()x0
+ingotDouble.IronMagnetic,2x Ingots (Magnetic Iron),1,ingot(IronMagnetic)x2; ST.tag((long)2L)()x0
+ingotTriple.Ag,3x Ingots (Ag),1,ingot(Ag)x3; ST.tag((long)3L)()x0
+ingotTriple.Al,3x Ingots (Al),1,ingot(Al)x3; ST.tag((long)3L)()x0
+ingotTriple.Au,3x Ingots (Au),1,ingot(Au)x3; ST.tag((long)3L)()x0
+ingotTriple.BlackSteel,3x Ingots (Black Steel),1,ingot(BlackSteel)x3; ST.tag((long)3L)()x0
+ingotTriple.Constantan,3x Ingots (Constantan),1,ingot(Constantan)x3; ST.tag((long)3L)()x0
+ingotTriple.Cr,3x Ingots (Cr),1,ingot(Cr)x3; ST.tag((long)3L)()x0
+ingotTriple.Cupronickel,3x Ingots (Constantan),1,ingot(Cupronickel)x3; ST.tag((long)3L)()x0
+ingotTriple.DamascusSteel,3x Ingots (Damascus Steel),1,ingot(DamascusSteel)x3; ST.tag((long)3L)()x0
+ingotTriple.Fe,3x Ingots (Fe),1,ingot(Fe)x3; ST.tag((long)3L)()x0
+ingotTriple.HSLA,3x Ingots (HSLA-Steel),1,ingot(HSLA)x3; ST.tag((long)3L)()x0
+ingotTriple.IronCast,3x Ingots (Cast Iron),1,ingot(IronCast)x3; ST.tag((long)3L)()x0
+ingotTriple.Mn,3x Ingots (Mn),1,ingot(Mn)x3; ST.tag((long)3L)()x0
+ingotTriple.Ni,3x Ingots (Ni),1,ingot(Ni)x3; ST.tag((long)3L)()x0
+ingotTriple.Os,3x Ingots (Osmium),1,ingot(Os)x3; ST.tag((long)3L)()x0
+ingotTriple.Pb,3x Ingots (Pb),1,ingot(Pb)x3; ST.tag((long)3L)()x0
+ingotTriple.PigIron,3x Ingots (Pig Iron),1,ingot(PigIron)x3; ST.tag((long)3L)()x0
+ingotTriple.Sn,3x Ingots (Sn),1,ingot(Sn)x3; ST.tag((long)3L)()x0
+ingotTriple.StainlessSteel,3x Ingots (Stainless Steel),1,ingot(StainlessSteel)x3; ST.tag((long)3L)()x0
+ingotTriple.Steel,3x Ingots (Steel),1,ingot(Steel)x3; ST.tag((long)3L)()x0
+ingotTriple.W,3x Ingots (W),1,ingot(W)x3; ST.tag((long)3L)()x0
+ingotTriple.WroughtIron,3x Ingots (Wrought Iron),1,ingot(WroughtIron)x3; ST.tag((long)3L)()x0
+ingotTriple.Zn,3x Ingots (Zn),1,ingot(Zn)x3; ST.tag((long)3L)()x0
+ingotTriple.SteelMagnetic,3x Ingots (Magnetic Steel),1,ingot(SteelMagnetic)x3; ST.tag((long)3L)()x0
+ingotTriple.IronMagnetic,3x Ingots (Magnetic Iron),1,ingot(IronMagnetic)x3; ST.tag((long)3L)()x0
+ingotQuadruple.Ag,4x Ingots (Ag),1,ingot(Ag)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Al,4x Ingots (Al),1,ingot(Al)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Au,4x Ingots (Au),1,ingot(Au)x4; ST.tag((long)4L)()x0
+ingotQuadruple.BlackSteel,4x Ingots (Black Steel),1,ingot(BlackSteel)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Constantan,4x Ingots (Constantan),1,ingot(Constantan)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Cr,4x Ingots (Cr),1,ingot(Cr)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Cupronickel,4x Ingots (Constantan),1,ingot(Cupronickel)x4; ST.tag((long)4L)()x0
+ingotQuadruple.DamascusSteel,4x Ingots (Damascus Steel),1,ingot(DamascusSteel)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Fe,4x Ingots (Fe),1,ingot(Fe)x4; ST.tag((long)4L)()x0
+ingotQuadruple.HSLA,4x Ingots (HSLA-Steel),1,ingot(HSLA)x4; ST.tag((long)4L)()x0
+ingotQuadruple.IronCast,4x Ingots (Cast Iron),1,ingot(IronCast)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Mn,4x Ingots (Mn),1,ingot(Mn)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Ni,4x Ingots (Ni),1,ingot(Ni)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Os,4x Ingots (Osmium),1,ingot(Os)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Pb,4x Ingots (Pb),1,ingot(Pb)x4; ST.tag((long)4L)()x0
+ingotQuadruple.PigIron,4x Ingots (Pig Iron),1,ingot(PigIron)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Sn,4x Ingots (Sn),1,ingot(Sn)x4; ST.tag((long)4L)()x0
+ingotQuadruple.StainlessSteel,4x Ingots (Stainless Steel),1,ingot(StainlessSteel)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Steel,4x Ingots (Steel),1,ingot(Steel)x4; ST.tag((long)4L)()x0
+ingotQuadruple.W,4x Ingots (W),1,ingot(W)x4; ST.tag((long)4L)()x0
+ingotQuadruple.WroughtIron,4x Ingots (Wrought Iron),1,ingot(WroughtIron)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Zn,4x Ingots (Zn),1,ingot(Zn)x4; ST.tag((long)4L)()x0
+ingotQuadruple.SteelMagnetic,4x Ingots (Magnetic Steel),1,ingot(SteelMagnetic)x4; ST.tag((long)4L)()x0
+ingotQuadruple.IronMagnetic,4x Ingots (Magnetic Iron),1,ingot(IronMagnetic)x4; ST.tag((long)4L)()x0
+ingotQuintuple.Ag,5x Ingots (Ag),1,ingot(Ag)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Al,5x Ingots (Al),1,ingot(Al)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Au,5x Ingots (Au),1,ingot(Au)x5; ST.tag((long)5L)()x0
+ingotQuintuple.BlackSteel,5x Ingots (Black Steel),1,ingot(BlackSteel)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Constantan,5x Ingots (Constantan),1,ingot(Constantan)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Cr,5x Ingots (Cr),1,ingot(Cr)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Cupronickel,5x Ingots (Constantan),1,ingot(Cupronickel)x5; ST.tag((long)5L)()x0
+ingotQuintuple.DamascusSteel,5x Ingots (Damascus Steel),1,ingot(DamascusSteel)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Fe,5x Ingots (Fe),1,ingot(Fe)x5; ST.tag((long)5L)()x0
+ingotQuintuple.HSLA,5x Ingots (HSLA-Steel),1,ingot(HSLA)x5; ST.tag((long)5L)()x0
+ingotQuintuple.IronCast,5x Ingots (Cast Iron),1,ingot(IronCast)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Mn,5x Ingots (Mn),1,ingot(Mn)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Ni,5x Ingots (Ni),1,ingot(Ni)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Os,5x Ingots (Osmium),1,ingot(Os)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Pb,5x Ingots (Pb),1,ingot(Pb)x5; ST.tag((long)5L)()x0
+ingotQuintuple.PigIron,5x Ingots (Pig Iron),1,ingot(PigIron)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Sn,5x Ingots (Sn),1,ingot(Sn)x5; ST.tag((long)5L)()x0
+ingotQuintuple.StainlessSteel,5x Ingots (Stainless Steel),1,ingot(StainlessSteel)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Steel,5x Ingots (Steel),1,ingot(Steel)x5; ST.tag((long)5L)()x0
+ingotQuintuple.W,5x Ingots (W),1,ingot(W)x5; ST.tag((long)5L)()x0
+ingotQuintuple.WroughtIron,5x Ingots (Wrought Iron),1,ingot(WroughtIron)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Zn,5x Ingots (Zn),1,ingot(Zn)x5; ST.tag((long)5L)()x0
+ingotQuintuple.SteelMagnetic,5x Ingots (Magnetic Steel),1,ingot(SteelMagnetic)x5; ST.tag((long)5L)()x0
+ingotQuintuple.IronMagnetic,5x Ingots (Magnetic Iron),1,ingot(IronMagnetic)x5; ST.tag((long)5L)()x0
+blockSolid.Ag,Blocks of Cast Metal (Ag),1,ingot(Ag)x9; ST.tag((long)9L)()x0
+blockSolid.Al,Blocks of Cast Metal (Al),1,ingot(Al)x9; ST.tag((long)9L)()x0
+blockSolid.Au,Blocks of Cast Metal (Au),1,ingot(Au)x9; ST.tag((long)9L)()x0
+blockSolid.BlackSteel,Blocks of Cast Metal (Black Steel),1,ingot(BlackSteel)x9; ST.tag((long)9L)()x0
+blockSolid.Constantan,Blocks of Cast Metal (Constantan),1,ingot(Constantan)x9; ST.tag((long)9L)()x0
+blockSolid.Cr,Blocks of Cast Metal (Cr),1,ingot(Cr)x9; ST.tag((long)9L)()x0
+blockSolid.Cupronickel,Blocks of Cast Metal (Constantan),1,ingot(Cupronickel)x9; ST.tag((long)9L)()x0
+blockSolid.DamascusSteel,Blocks of Cast Metal (Damascus Steel),1,ingot(DamascusSteel)x9; ST.tag((long)9L)()x0
+blockSolid.Fe,Blocks of Cast Metal (Fe),1,ingot(Fe)x9; ST.tag((long)9L)()x0
+blockSolid.HSLA,Blocks of Cast Metal (HSLA-Steel),1,ingot(HSLA)x9; ST.tag((long)9L)()x0
+blockSolid.IronCast,Blocks of Cast Metal (Cast Iron),1,ingot(IronCast)x9; ST.tag((long)9L)()x0
+blockSolid.Mn,Blocks of Cast Metal (Mn),1,ingot(Mn)x9; ST.tag((long)9L)()x0
+blockSolid.Ni,Blocks of Cast Metal (Ni),1,ingot(Ni)x9; ST.tag((long)9L)()x0
+blockSolid.Os,Blocks of Cast Metal (Osmium),1,ingot(Os)x9; ST.tag((long)9L)()x0
+blockSolid.Pb,Blocks of Cast Metal (Pb),1,ingot(Pb)x9; ST.tag((long)9L)()x0
+blockSolid.PigIron,Blocks of Cast Metal (Pig Iron),1,ingot(PigIron)x9; ST.tag((long)9L)()x0
+blockSolid.Sn,Blocks of Cast Metal (Sn),1,ingot(Sn)x9; ST.tag((long)9L)()x0
+blockSolid.StainlessSteel,Blocks of Cast Metal (Stainless Steel),1,ingot(StainlessSteel)x9; ST.tag((long)9L)()x0
+blockSolid.Steel,Blocks of Cast Metal (Steel),1,ingot(Steel)x9; ST.tag((long)9L)()x0
+blockSolid.W,Blocks of Cast Metal (W),1,ingot(W)x9; ST.tag((long)9L)()x0
+blockSolid.WroughtIron,Blocks of Cast Metal (Wrought Iron),1,ingot(WroughtIron)x9; ST.tag((long)9L)()x0
+blockSolid.Zn,Blocks of Cast Metal (Zn),1,ingot(Zn)x9; ST.tag((long)9L)()x0
+blockSolid.SteelMagnetic,Blocks of Cast Metal (Magnetic Steel),1,ingot(SteelMagnetic)x9; ST.tag((long)9L)()x0
+blockSolid.IronMagnetic,Blocks of Cast Metal (Magnetic Iron),1,ingot(IronMagnetic)x9; ST.tag((long)9L)()x0
+plate.Ag,Plates (Ag),1,casingSmall(Ag)x2; ST.tag((long)2L)()x0
+plate.Al,Plates (Al),1,casingSmall(Al)x2; ST.tag((long)2L)()x0
+plate.Au,Plates (Au),1,casingSmall(Au)x2; ST.tag((long)2L)()x0
+plate.BlackSteel,Plates (Black Steel),1,casingSmall(BlackSteel)x2; ST.tag((long)2L)()x0
+plate.Constantan,Plates (Constantan),1,casingSmall(Constantan)x2; ST.tag((long)2L)()x0
+plate.Cr,Plates (Cr),1,casingSmall(Cr)x2; ST.tag((long)2L)()x0
+plate.Cupronickel,Plates (Constantan),1,casingSmall(Cupronickel)x2; ST.tag((long)2L)()x0
+plate.DamascusSteel,Plates (Damascus Steel),1,casingSmall(DamascusSteel)x2; ST.tag((long)2L)()x0
+plate.Fe,Plates (Fe),1,casingSmall(Fe)x2; ST.tag((long)2L)()x0
+plate.HSLA,Plates (HSLA-Steel),1,casingSmall(HSLA)x2; ST.tag((long)2L)()x0
+plate.IronCast,Plates (Cast Iron),1,casingSmall(IronCast)x2; ST.tag((long)2L)()x0
+plate.Os,Plates (Osmium),1,casingSmall(Os)x2; ST.tag((long)2L)()x0
+plate.Pb,Plates (Pb),1,casingSmall(Pb)x2; ST.tag((long)2L)()x0
+plate.PigIron,Plates (Pig Iron),1,casingSmall(PigIron)x2; ST.tag((long)2L)()x0
+plate.Sn,Plates (Sn),1,casingSmall(Sn)x2; ST.tag((long)2L)()x0
+plate.StainlessSteel,Plates (Stainless Steel),1,casingSmall(StainlessSteel)x2; ST.tag((long)2L)()x0
+plate.Steel,Plates (Steel),1,casingSmall(Steel)x2; ST.tag((long)2L)()x0
+plate.W,Plates (W),1,casingSmall(W)x2; ST.tag((long)2L)()x0
+plate.WroughtIron,Plates (Wrought Iron),1,casingSmall(WroughtIron)x2; ST.tag((long)2L)()x0
+plate.SteelMagnetic,Plates (Magnetic Steel),1,casingSmall(SteelMagnetic)x2; ST.tag((long)2L)()x0
+plate.IronMagnetic,Plates (Magnetic Iron),1,casingSmall(IronMagnetic)x2; ST.tag((long)2L)()x0
+stick.SteelGalvanized,Sticks/Rods (Galvanized Steel),1,bolt(SteelGalvanized)x4; ST.tag((long)4L)()x0
+ingotDouble.AnnealedCopper,2x Ingots (Annealed Copper),1,ingot(AnnealedCopper)x2; ST.tag((long)2L)()x0
+ingotDouble.Brass,2x Ingots (Brass),1,ingot(Brass)x2; ST.tag((long)2L)()x0
+ingotDouble.Bronze,2x Ingots (Bronze),1,ingot(Bronze)x2; ST.tag((long)2L)()x0
+ingotDouble.Si,2x Ingots (Si),1,ingot(Si)x2; ST.tag((long)2L)()x0
+ingotDouble.SolderingAlloy,2x Ingots (Soldering Alloy),1,ingot(SolderingAlloy)x2; ST.tag((long)2L)()x0
+ingotDouble.BatteryAlloy,2x Ingots (Battery Alloy),1,ingot(BatteryAlloy)x2; ST.tag((long)2L)()x0
+ingotDouble.TinAlloy,2x Ingots (Tin Alloy),1,ingot(TinAlloy)x2; ST.tag((long)2L)()x0
+ingotTriple.AnnealedCopper,3x Ingots (Annealed Copper),1,ingot(AnnealedCopper)x3; ST.tag((long)3L)()x0
+ingotTriple.Brass,3x Ingots (Brass),1,ingot(Brass)x3; ST.tag((long)3L)()x0
+ingotTriple.Bronze,3x Ingots (Bronze),1,ingot(Bronze)x3; ST.tag((long)3L)()x0
+ingotTriple.Si,3x Ingots (Si),1,ingot(Si)x3; ST.tag((long)3L)()x0
+ingotTriple.SolderingAlloy,3x Ingots (Soldering Alloy),1,ingot(SolderingAlloy)x3; ST.tag((long)3L)()x0
+ingotTriple.BatteryAlloy,3x Ingots (Battery Alloy),1,ingot(BatteryAlloy)x3; ST.tag((long)3L)()x0
+ingotTriple.TinAlloy,3x Ingots (Tin Alloy),1,ingot(TinAlloy)x3; ST.tag((long)3L)()x0
+ingotQuadruple.AnnealedCopper,4x Ingots (Annealed Copper),1,ingot(AnnealedCopper)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Brass,4x Ingots (Brass),1,ingot(Brass)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Bronze,4x Ingots (Bronze),1,ingot(Bronze)x4; ST.tag((long)4L)()x0
+ingotQuadruple.Si,4x Ingots (Si),1,ingot(Si)x4; ST.tag((long)4L)()x0
+ingotQuadruple.SolderingAlloy,4x Ingots (Soldering Alloy),1,ingot(SolderingAlloy)x4; ST.tag((long)4L)()x0
+ingotQuadruple.BatteryAlloy,4x Ingots (Battery Alloy),1,ingot(BatteryAlloy)x4; ST.tag((long)4L)()x0
+ingotQuadruple.TinAlloy,4x Ingots (Tin Alloy),1,ingot(TinAlloy)x4; ST.tag((long)4L)()x0
+ingotQuintuple.AnnealedCopper,5x Ingots (Annealed Copper),1,ingot(AnnealedCopper)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Brass,5x Ingots (Brass),1,ingot(Brass)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Bronze,5x Ingots (Bronze),1,ingot(Bronze)x5; ST.tag((long)5L)()x0
+ingotQuintuple.Si,5x Ingots (Si),1,ingot(Si)x5; ST.tag((long)5L)()x0
+ingotQuintuple.SolderingAlloy,5x Ingots (Soldering Alloy),1,ingot(SolderingAlloy)x5; ST.tag((long)5L)()x0
+ingotQuintuple.BatteryAlloy,5x Ingots (Battery Alloy),1,ingot(BatteryAlloy)x5; ST.tag((long)5L)()x0
+ingotQuintuple.TinAlloy,5x Ingots (Tin Alloy),1,ingot(TinAlloy)x5; ST.tag((long)5L)()x0
+blockSolid.AnnealedCopper,Blocks of Cast Metal (Annealed Copper),1,ingot(AnnealedCopper)x9; ST.tag((long)9L)()x0
+blockSolid.Brass,Blocks of Cast Metal (Brass),1,ingot(Brass)x9; ST.tag((long)9L)()x0
+blockSolid.Bronze,Blocks of Cast Metal (Bronze),1,ingot(Bronze)x9; ST.tag((long)9L)()x0
+blockSolid.Si,Blocks of Cast Metal (Si),1,ingot(Si)x9; ST.tag((long)9L)()x0
+blockSolid.SolderingAlloy,Blocks of Cast Metal (Soldering Alloy),1,ingot(SolderingAlloy)x9; ST.tag((long)9L)()x0
+blockSolid.BatteryAlloy,Blocks of Cast Metal (Battery Alloy),1,ingot(BatteryAlloy)x9; ST.tag((long)9L)()x0
+blockSolid.TinAlloy,Blocks of Cast Metal (Tin Alloy),1,ingot(TinAlloy)x9; ST.tag((long)9L)()x0
+plate.AnnealedCopper,Plates (Annealed Copper),1,casingSmall(AnnealedCopper)x2; ST.tag((long)2L)()x0
+plate.Brass,Plates (Brass),1,casingSmall(Brass)x2; ST.tag((long)2L)()x0
+plate.Bronze,Plates (Bronze),1,casingSmall(Bronze)x2; ST.tag((long)2L)()x0
+plate.TinAlloy,Plates (Tin Alloy),1,casingSmall(TinAlloy)x2; ST.tag((long)2L)()x0
+rotor.SteelGalvanized,Rotors (Galvanized Steel),1,plateCurved(SteelGalvanized)x4; ring(SteelGalvanized)x1
+gearGt.Ag,Gears (Ag),1,stick(Ag)x4; plate(Ag)x4
+gearGt.Al,Gears (Al),1,stick(Al)x4; plate(Al)x4
+gearGt.AnnealedCopper,Gears (Annealed Copper),1,stick(AnnealedCopper)x4; plate(AnnealedCopper)x4
+gearGt.Au,Gears (Au),1,stick(Au)x4; plate(Au)x4
+gearGt.BlackSteel,Gears (Black Steel),1,stick(BlackSteel)x4; plate(BlackSteel)x4
+gearGt.Brass,Gears (Brass),1,stick(Brass)x4; plate(Brass)x4
+gearGt.Bronze,Gears (Bronze),1,stick(Bronze)x4; plate(Bronze)x4
+gearGt.Constantan,Gears (Constantan),1,stick(Constantan)x4; plate(Constantan)x4
+gearGt.Cr,Gears (Cr),1,stick(Cr)x4; plate(Cr)x4
+gearGt.Cupronickel,Gears (Constantan),1,stick(Cupronickel)x4; plate(Cupronickel)x4
+gearGt.DamascusSteel,Gears (Damascus Steel),1,stick(DamascusSteel)x4; plate(DamascusSteel)x4
+gearGt.Fe,Gears (Fe),1,stick(Fe)x4; plate(Fe)x4
+gearGt.HSLA,Gears (HSLA-Steel),1,stick(HSLA)x4; plate(HSLA)x4
+gearGt.IronCast,Gears (Cast Iron),1,stick(IronCast)x4; plate(IronCast)x4
+gearGt.Os,Gears (Osmium),1,stick(Os)x4; plate(Os)x4
+gearGt.Pb,Gears (Pb),1,stick(Pb)x4; plate(Pb)x4
+gearGt.PigIron,Gears (Pig Iron),1,stick(PigIron)x4; plate(PigIron)x4
+gearGt.Sn,Gears (Sn),1,stick(Sn)x4; plate(Sn)x4
+gearGt.StainlessSteel,Gears (Stainless Steel),1,stick(StainlessSteel)x4; plate(StainlessSteel)x4
+gearGt.Steel,Gears (Steel),1,stick(Steel)x4; plate(Steel)x4
+gearGt.W,Gears (W),1,stick(W)x4; plate(W)x4
+gearGt.WroughtIron,Gears (Wrought Iron),1,stick(WroughtIron)x4; plate(WroughtIron)x4
+gearGt.SteelMagnetic,Gears (Magnetic Steel),1,stick(SteelMagnetic)x4; plate(SteelMagnetic)x4
+gearGt.TinAlloy,Gears (Tin Alloy),1,stick(TinAlloy)x4; plate(TinAlloy)x4
+gearGt.IronMagnetic,Gears (Magnetic Iron),1,stick(IronMagnetic)x4; plate(IronMagnetic)x4
+stick.C,Sticks/Rods (C),1,stickLong(C)x1
+stick.Graphite,Sticks/Rods (Graphite),1,stickLong(Graphite)x1
+screw.Ag,Screws (Ag),1,bolt(Ag)x2
+screw.Al,Screws (Al),1,bolt(Al)x2
+screw.AnnealedCopper,Screws (Annealed Copper),1,bolt(AnnealedCopper)x2
+screw.Au,Screws (Au),1,bolt(Au)x2
+screw.BlackSteel,Screws (Black Steel),1,bolt(BlackSteel)x2
+screw.Brass,Screws (Brass),1,bolt(Brass)x2
+screw.Bronze,Screws (Bronze),1,bolt(Bronze)x2
+screw.C,Screws (C),1,bolt(C)x2
+screw.Chromium,Screws (Chromium),1,bolt(Chromium)x2
+screw.Constantan,Screws (Constantan),1,bolt(Constantan)x2
+screw.Cupronickel,Screws (Constantan),1,bolt(Cupronickel)x2
+screw.DamascusSteel,Screws (Damascus Steel),1,bolt(DamascusSteel)x2
+screw.FakeOsmium,Screws (FakeOsmium),1,bolt(FakeOsmium)x2
+screw.Fe,Screws (Fe),1,bolt(Fe)x2
+screw.Graphite,Screws (Graphite),1,bolt(Graphite)x2
+screw.HSLA,Screws (HSLA-Steel),1,bolt(HSLA)x2
+screw.IronCast,Screws (Cast Iron),1,bolt(IronCast)x2
+screw.Lead,Screws (Lead),1,bolt(Lead)x2
+screw.Manganese,Screws (Manganese),1,bolt(Manganese)x2
+screw.Ni,Screws (Ni),1,bolt(Ni)x2
+screw.Os,Screws (Osmium),1,bolt(Os)x2
+screw.Osmium,Screws (Osmium),1,bolt(Osmium)x2
+screw.PigIron,Screws (Pig Iron),1,bolt(PigIron)x2
+screw.Si,Screws (Si),1,bolt(Si)x2
+screw.Sn,Screws (Sn),1,bolt(Sn)x2
+screw.SolderingAlloy,Screws (Soldering Alloy),1,bolt(SolderingAlloy)x2
+screw.StainlessSteel,Screws (Stainless Steel),1,bolt(StainlessSteel)x2
+screw.Steel,Screws (Steel),1,bolt(Steel)x2
+screw.Tungsten,Screws (Tungsten),1,bolt(Tungsten)x2
+screw.WroughtIron,Screws (Wrought Iron),1,bolt(WroughtIron)x2
+screw.Zn,Screws (Zn),1,bolt(Zn)x2
+screw.BatteryAlloy,Screws (Battery Alloy),1,bolt(BatteryAlloy)x2
+screw.SteelMagnetic,Screws (Magnetic Steel),1,bolt(SteelMagnetic)x2
+screw.TinAlloy,Screws (Tin Alloy),1,bolt(TinAlloy)x2
+screw.IronMagnetic,Screws (Magnetic Iron),1,bolt(IronMagnetic)x2
+wireFine.Ag,Fine Wires (Ag),1,foil(Ag)x1
+wireFine.Al,Fine Wires (Al),1,foil(Al)x1
+wireFine.AnnealedCopper,Fine Wires (Annealed Copper),1,foil(AnnealedCopper)x1
+wireFine.Au,Fine Wires (Au),1,foil(Au)x1
+wireFine.BlackSteel,Fine Wires (Black Steel),1,foil(BlackSteel)x1
+wireFine.Brass,Fine Wires (Brass),1,foil(Brass)x1
+wireFine.Bronze,Fine Wires (Bronze),1,foil(Bronze)x1
+wireFine.Constantan,Fine Wires (Constantan),1,foil(Constantan)x1
+wireFine.Cr,Fine Wires (Cr),1,foil(Cr)x1
+wireFine.Cupronickel,Fine Wires (Constantan),1,foil(Cupronickel)x1
+wireFine.DamascusSteel,Fine Wires (Damascus Steel),1,foil(DamascusSteel)x1
+wireFine.Fe,Fine Wires (Fe),1,foil(Fe)x1
+wireFine.HSLA,Fine Wires (HSLA-Steel),1,foil(HSLA)x1
+wireFine.IronCast,Fine Wires (Cast Iron),1,foil(IronCast)x1
+wireFine.Os,Fine Wires (Osmium),1,foil(Os)x1
+wireFine.Pb,Fine Wires (Pb),1,foil(Pb)x1
+wireFine.PigIron,Fine Wires (Pig Iron),1,foil(PigIron)x1
+wireFine.Sn,Fine Wires (Sn),1,foil(Sn)x1
+wireFine.SolderingAlloy,Fine Wires (Soldering Alloy),1,foil(SolderingAlloy)x1
+wireFine.StainlessSteel,Fine Wires (Stainless Steel),1,foil(StainlessSteel)x1
+wireFine.Steel,Fine Wires (Steel),1,foil(Steel)x1
+wireFine.W,Fine Wires (W),1,foil(W)x1
+wireFine.WroughtIron,Fine Wires (Wrought Iron),1,foil(WroughtIron)x1
+wireFine.SteelMagnetic,Fine Wires (Magnetic Steel),1,foil(SteelMagnetic)x1
+wireFine.TinAlloy,Fine Wires (Tin Alloy),1,foil(TinAlloy)x1
+wireFine.IronMagnetic,Fine Wires (Magnetic Iron),1,foil(IronMagnetic)x1
+wireGt01.AnnealedCopper,1x Wires (Annealed Copper),1,plate(AnnealedCopper)x1
+wireGt01.SolderingAlloy,1x Wires (Soldering Alloy),1,plate(SolderingAlloy)x1
+IL.Electric_Motor_MV,Compact Electric Motor ( [tier2],1,cableGt01()x2; wireGt02()x4; stick(Al)x1; stick(SteelMagnetic)x1; plateCurved(Al)x1
+IL.Electric_Motor_HV,Compact Electric Motor ( [tier3],1,cableGt01(Au)x2; wireGt03()x4; stick(StainlessSteel)x1; stick(SteelMagnetic)x1; plateCurved(StainlessSteel)x1
+IL.Conveyor_Module_ULV,Compact Electric Conveyor ( [tier0],1,plate()x6; IL.Electric_Motor_ULV()x2; cableGt01(Pb)x1
+IL.Conveyor_Module_LV,Compact Electric Conveyor ( [tier1],1,plate()x6; IL.Electric_Motor_LV()x2; cableGt01(Sn)x1
+IL.Conveyor_Module_MV,Compact Electric Conveyor ( [tier2],1,plate()x6; IL.Electric_Motor_MV()x2; cableGt01()x1
+IL.Conveyor_Module_HV,Compact Electric Conveyor ( [tier3],1,plate()x6; IL.Electric_Motor_HV()x2; cableGt01(Au)x1
+IL.Conveyor_Module_EV,Compact Electric Conveyor ( [tier4],1,plate()x6; IL.Electric_Motor_EV()x2; cableGt01(Al)x1
+IL.Electric_Piston_ULV,Compact Electric Piston ( [tier0],1,screw(TinAlloy)x2; plate(TinAlloy)x2; stick(TinAlloy)x2; IL.Electric_Motor_ULV()x1; gearGtSmall(TinAlloy)x1
+IL.Electric_Piston_LV,Compact Electric Piston ( [tier1],1,screw(SteelGalvanized)x2; plate(SteelGalvanized)x2; stick(SteelGalvanized)x2; IL.Electric_Motor_LV()x1; gearGtSmall(SteelGalvanized)x1
+IL.Electric_Piston_MV,Compact Electric Piston ( [tier2],1,screw(Al)x2; plate(Al)x2; stick(Al)x2; IL.Electric_Motor_MV()x1; gearGtSmall(Al)x1
+IL.Electric_Piston_HV,Compact Electric Piston ( [tier3],1,screw(StainlessSteel)x2; plate(StainlessSteel)x2; stick(StainlessSteel)x2; IL.Electric_Motor_HV()x1; gearGtSmall(StainlessSteel)x1
+IL.Electric_Piston_EV,Compact Electric Piston ( [tier4],1,screw(Cr)x2; plate(Cr)x2; stick(Cr)x2; IL.Electric_Motor_EV()x1; gearGtSmall(Cr)x1
+IL.Electric_Piston_ZPM,Compact Electric Piston ( [tier7],1,screw(Os)x2; plate(Os)x2; stick(Os)x2; IL.Electric_Motor_ZPM()x1; gearGtSmall(Os)x1
+IL.Robot_Arm_ULV,Compact Robot Arm ( [tier0],1,cableGt01(Pb)x3; IL.Electric_Motor_ULV()x2; stick(TinAlloy)x2; IL.Electric_Piston_ULV()x1; circuit(Primitive)x1
+IL.Robot_Arm_LV,Compact Robot Arm ( [tier1],1,cableGt01(Sn)x3; IL.Electric_Motor_LV()x2; stick(SteelGalvanized)x2; IL.Electric_Piston_LV()x1; circuit(Basic)x1
+IL.Robot_Arm_MV,Compact Robot Arm ( [tier2],1,cableGt01()x3; IL.Electric_Motor_MV()x2; stick(Al)x2; IL.Electric_Piston_MV()x1; circuit(Good)x1
+IL.Robot_Arm_HV,Compact Robot Arm ( [tier3],1,cableGt01(Au)x3; IL.Electric_Motor_HV()x2; stick(StainlessSteel)x2; IL.Electric_Piston_HV()x1; circuit(Advanced)x1
+IL.Robot_Arm_EV,Compact Robot Arm ( [tier4],1,cableGt01(Al)x3; IL.Electric_Motor_EV()x2; stick(Cr)x2; IL.Electric_Piston_EV()x1; circuit(Elite)x1
+IL.Emitter_ULV,Compact Signal Emitter ( [tier0],1,wireGt04(Pb)x2; plateCurved(TinAlloy)x2; circuit(Primitive)x2; cableGt01(Pb)x2; gem()x1
+IL.Emitter_LV,Compact Signal Emitter ( [tier1],1,wireGt04(Sn)x2; plateCurved(SteelGalvanized)x2; circuit(Basic)x2; cableGt01(Sn)x2; gem()x1
+IL.Emitter_MV,Compact Signal Emitter ( [tier2],1,wireGt04()x2; plateCurved(Al)x2; circuit(Good)x2; cableGt01()x2; gem()x1
+IL.Sensor_ULV,Compact Sensor ( [tier0],1,plateCurved(TinAlloy)x4; gem()x1; wireGt01(Pb)x1; circuit(Primitive)x1
+IL.Sensor_LV,Compact Sensor ( [tier1],1,plateCurved(SteelGalvanized)x4; gem()x1; wireGt01(Sn)x1; circuit(Basic)x1
+IL.Sensor_MV,Compact Sensor ( [tier2],1,plateCurved(Al)x4; gem()x1; wireGt01()x1; circuit(Good)x1
+IL.Battery_Lead_Acid_Cell_Empty,Lead-Acid Cell (Empty),1,foil(Pb)x4; plateCurved(BatteryAlloy)x1
+IL.Circuit_Wire_Copper,Circuit Wiring (Copper),1,wireFine()x8
+IL.Circuit_Plate_Copper,Circuit Plate (Copper),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Copper()x1
+IL.Circuit_Plate_Gold,Circuit Plate (Gold),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Gold()x1
+IL.Circuit_Plate_Platinum,Circuit Plate (Platinum),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Platinum()x1
+IL.Circuit_Plate_Magic,Circuit Plate (Magic),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Magic()x1
+IL.Circuit_Plate_Enderium,Circuit Plate (Enderium),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Enderium()x1
+IL.Circuit_Plate_Signalum,Circuit Plate (Signalum),1,IL.Circuit_Plate_Empty()x1; IL.Circuit_Wire_Signalum()x1
+IL.Circuit_Plate_HSLA,Circuit Plate (HSLA),1,plate(HSLA)x1; IL.Circuit_Wire_Gold()x1
+IL.Circuit_Board_Master,Circuit Board (Master),1,IL.Circuit_Plate_Platinum()x1; IL.Circuit_Part_Master()x4
+IL.Circuit_Board_Ultimate,Circuit Board (Ultimate),1,IL.Circuit_Plate_Platinum()x1; IL.Circuit_Part_Ultimate()x4
+IL.Circuit_Board_Magic,Circuit Board (Magic),1,IL.Circuit_Plate_Magic()x1; IL.Circuit_Part_Magic()x4
+IL.Circuit_Board_Enderium,Circuit Board (Enderium),1,IL.Circuit_Plate_Enderium()x1; IL.Circuit_Part_Enderium()x4
+IL.Circuit_Board_Signalum,Circuit Board (Signalum),1,IL.Circuit_Plate_Signalum()x1; IL.Circuit_Part_Signalum()x4
+IL.Circuit_Board_HSLA_Circuit,Circuit Board (HSLA Circuit),1,IL.Circuit_Plate_HSLA()x1; IL.Circuit_Part_EnderPearl()x4
+IL.Circuit_Board_Power_Module,Circuit Board (Power Module),1,IL.Circuit_Plate_HSLA()x1; IL.Circuit_Part_EnderEye()x4
+IL.Circuit_Ultimate,Circuit T6 (Ultimate),1,IL.Circuit_Board_Ultimate()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_Magic,Circuit (Magic),1,IL.Circuit_Board_Magic()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_Enderium,Circuit (Enderium),1,IL.Circuit_Board_Enderium()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Redstone,Circuit (BC Redstone),1,IL.Circuit_Board_BC_Redstone()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Iron,Circuit (BC Iron),1,IL.Circuit_Board_BC_Iron()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Gold,Circuit (BC Gold),1,IL.Circuit_Board_BC_Gold()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Diamond,Circuit (BC Diamond),1,IL.Circuit_Board_BC_Diamond()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Ender,Circuit (BC Ender),1,IL.Circuit_Board_BC_Ender()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Quartz,Circuit (BC Quartz),1,IL.Circuit_Board_BC_Quartz()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Comparator,Circuit (BC Comparator),1,IL.Circuit_Board_BC_Comparator()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Circuit_BC_Emerald,Circuit (BC Emerald),1,IL.Circuit_Board_BC_Emerald()x1; molten.soldering alloy(SolderingAlloy)x72
+IL.Processor_Crystal_Diamond,Crystal Processor (Diamond),1,IL.Processor_Crystal_Empty()x1; IL.Circuit_Crystal_Diamond()x1
+IL.Processor_Crystal_Ruby,Crystal Processor (Ruby),1,IL.Processor_Crystal_Empty()x1; IL.Circuit_Crystal_Ruby()x1
+IL.Processor_Crystal_Emerald,Crystal Processor (Emerald),1,IL.Processor_Crystal_Empty()x1; IL.Circuit_Crystal_Emerald()x1
+IL.Processor_Crystal_Sapphire,Crystal Processor (Sapphire),1,IL.Processor_Crystal_Empty()x1; IL.Circuit_Crystal_Sapphire()x1
+multiblock:Electric Motor (LV),,1,screw(SteelGalvanized)x3; stickLong(IronMagnetic)x1; wireGt01()x2; casingMachineDouble(SteelGalvanized)x1; gearGt(SteelGalvanized)x1
+multiblock:Electric Motor (MV),,1,screw(Al)x3; stickLong(SteelMagnetic)x1; wireGt02()x2; casingMachineDouble(Al)x1; gearGt(Al)x1
+multiblock:Electric Motor (HV),,1,screw(StainlessSteel)x3; stickLong(SteelMagnetic)x1; wireGt04(AnnealedCopper)x2; casingMachineDouble(StainlessSteel)x1; gearGt(StainlessSteel)x1
+multiblock:Flux Motor (,,1,gearGt(Pb)x2; multiblock_10021()x1
+multiblock:Battery Box (ULV),,1,wireGt01(Pb)x4; cableGt01(Pb)x2; circuit(Primitive)x2; casingMachine(TinAlloy)x1
+multiblock:Battery Box (LV),,1,wireGt01(Sn)x4; cableGt01(Sn)x2; circuit(Basic)x2; casingMachine(SteelGalvanized)x1
+multiblock:Battery Box (MV),,1,wireGt01()x4; cableGt01()x2; circuit(Good)x2; casingMachine(Al)x1
+multiblock:Battery Box (HV),,1,wireGt01(Au)x4; cableGt01(Au)x2; circuit(Advanced)x2; casingMachine(StainlessSteel)x1
+multiblock:Battery Box (EV),,1,wireGt01(Al)x4; cableGt01(Al)x2; circuit(Elite)x2; casingMachine(Cr)x1
+multiblock:Large Battery Box (ULV),,1,wireGt04(Pb)x4; cableGt04(Pb)x2; circuit(Primitive)x2; aRegistry.getItem(10040 + i)()x1
+multiblock:Large Battery Box (LV),,1,wireGt04(Sn)x4; cableGt04(Sn)x2; circuit(Basic)x2; aRegistry.getItem(10040 + i)()x1
+multiblock:Large Battery Box (MV),,1,wireGt04()x4; cableGt04()x2; circuit(Good)x2; aRegistry.getItem(10040 + i)()x1
+multiblock:Large Battery Box (HV),,1,wireGt04(Au)x4; cableGt04(Au)x2; circuit(Advanced)x2; aRegistry.getItem(10040 + i)()x1
+multiblock:Large Battery Box (EV),,1,wireGt04(Al)x4; cableGt04(Al)x2; circuit(Elite)x2; aRegistry.getItem(10040 + i)()x1
+IL.Battery_Lead_Acid_ULV,IL (Battery_Lead_Acid_ULV),1,
+IL.Battery_Lead_Acid_LV,IL (Battery_Lead_Acid_LV),1,
+IL.Battery_Lead_Acid_MV,IL (Battery_Lead_Acid_MV),1,
+IL.Battery_Lead_Acid_HV,IL (Battery_Lead_Acid_HV),1,
+IL.Battery_Lead_Acid_EV,IL (Battery_Lead_Acid_EV),1,
+IL.Battery_Alkaline_ULV,IL (Battery_Alkaline_ULV),1,
+IL.Battery_Alkaline_LV,IL (Battery_Alkaline_LV),1,
+IL.Battery_Alkaline_MV,IL (Battery_Alkaline_MV),1,
+IL.Battery_Alkaline_HV,IL (Battery_Alkaline_HV),1,
+IL.Battery_Alkaline_EV,IL (Battery_Alkaline_EV),1,
+IL.Battery_NiCd_ULV,IL (Battery_NiCd_ULV),1,
+IL.Battery_NiCd_LV,IL (Battery_NiCd_LV),1,
+IL.Battery_NiCd_MV,IL (Battery_NiCd_MV),1,
+IL.Battery_NiCd_HV,IL (Battery_NiCd_HV),1,
+IL.Battery_NiCd_EV,IL (Battery_NiCd_EV),1,
+IL.Battery_LiCoO2_ULV,IL (Battery_LiCoO2_ULV),1,
+IL.Battery_LiCoO2_LV,IL (Battery_LiCoO2_LV),1,
+IL.Battery_LiCoO2_MV,IL (Battery_LiCoO2_MV),1,
+IL.Battery_LiCoO2_HV,IL (Battery_LiCoO2_HV),1,
+IL.Battery_LiCoO2_EV,IL (Battery_LiCoO2_EV),1,
+IL.Battery_LiMn_ULV,IL (Battery_LiMn_ULV),1,
+IL.Battery_LiMn_LV,IL (Battery_LiMn_LV),1,
+IL.Battery_LiMn_MV,IL (Battery_LiMn_MV),1,
+IL.Battery_LiMn_HV,IL (Battery_LiMn_HV),1,
+IL.Battery_LiMn_EV,IL (Battery_LiMn_EV),1,
+IL.Crystal_Energium_Red_ULV,IL (Crystal_Energium_Red_ULV),1,
+IL.Crystal_Energium_Red_LV,IL (Crystal_Energium_Red_LV),1,
+IL.Crystal_Energium_Red_MV,IL (Crystal_Energium_Red_MV),1,
+IL.Crystal_Energium_Red_HV,IL (Crystal_Energium_Red_HV),1,
+IL.Crystal_Energium_Red_EV,IL (Crystal_Energium_Red_EV),1,
+IL.Crystal_Energium_Red_IV,IL (Crystal_Energium_Red_IV),1,
+IL.Crystal_Energium_Cyan_ULV,IL (Crystal_Energium_Cyan_ULV),1,
+IL.Crystal_Energium_Cyan_LV,IL (Crystal_Energium_Cyan_LV),1,
+IL.Crystal_Energium_Cyan_MV,IL (Crystal_Energium_Cyan_MV),1,
+IL.Crystal_Energium_Cyan_HV,IL (Crystal_Energium_Cyan_HV),1,
+IL.Crystal_Energium_Cyan_EV,IL (Crystal_Energium_Cyan_EV),1,
+IL.Crystal_Energium_Cyan_IV,IL (Crystal_Energium_Cyan_IV),1,

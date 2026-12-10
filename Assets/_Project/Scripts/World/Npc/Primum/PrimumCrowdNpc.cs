@@ -75,6 +75,10 @@ namespace ProjectC.World.NpcPrimum
         private bool _hasAttackParam;
 
         // T-CROWD-HIT03: агро-лиз промоута в бойца (директор решает, кто бьётся, а кто бежит).
+        // Активность — ОТДЕЛЬНЫЙ флаг, а не attackerId != 0: на хосте атакующий-игрок имеет id 0
+        // (T-CROWD-HIT05: с гейтом по id TickAggro на хосте никогда не запускался — тело только
+        // разворачивалось в PromoteToFight и застывало).
+        private bool _aggroActive;
         private ulong _aggroAttackerId;
         private float _aggroUntil;
         private float _nextAttackAt;
@@ -109,7 +113,7 @@ namespace ProjectC.World.NpcPrimum
         public NavMeshAgent Agent => _agent;
         public CrowdHitProxy HitProxy => _hitProxy;
         /// <summary>T-CROWD-HIT03: тело сейчас в агро-лизе бойца (директор считает бюджет промоута).</summary>
-        public bool IsAggroActive => _aggroAttackerId != 0UL && Time.time < _aggroUntil;
+        public bool IsAggroActive => _aggroActive && Time.time < _aggroUntil;
         public Vector3 HomeLocal => _homeLocal;
 
         /// <summary>Готовит NPC: визуал, аниматор, личность, агент, дом.</summary>
@@ -301,7 +305,7 @@ namespace ProjectC.World.NpcPrimum
             {
                 // T-CROWD-HIT03: агро-лиз перехватывает обычную прогулку (TickAggro сам ведёт
                 // тело: погоня/удары/демоушн по TTL и лишу дома).
-                bool aggroHandled = _aggroAttackerId != 0UL && TickAggro(now);
+                bool aggroHandled = _aggroActive && TickAggro(now);
                 if (!aggroHandled && _state == State.Idle)
                 {
                     if (now >= _idleUntil) ChooseTarget(now);
@@ -539,6 +543,7 @@ namespace ProjectC.World.NpcPrimum
         {
             // attackerId==0 допустим: на хосте это локальный игрок (см. CrowdHitProxy.ResolveAttackerPosition).
             if (!_initialized) return;
+            _aggroActive = true;
             _aggroAttackerId = attackerId;
             _aggroUntil = Time.time + AggroLeaseSeconds;
             _nextAttackAt = 0f;
@@ -578,11 +583,15 @@ namespace ProjectC.World.NpcPrimum
             if (distSqr > AggroAttackRange * AggroAttackRange)
             {
                 // Погоня с троттлингом перепостроения пути (SetDestination каждый тик дорог).
+                // Цель снэппится к навмешу: игрок может стоять вне меша (лестница/палуба/крыша).
                 if (now >= _aggroRepathAt || _state != State.Moving)
                 {
                     _aggroRepathAt = now + AggroRepathInterval;
                     _agent.speed = _speed * 1.6f;
-                    if (_agent.SetDestination(threatPos))
+                    Vector3 dest = NavMesh.SamplePosition(threatPos, out var land, 4f, NavMesh.AllAreas)
+                        ? land.position
+                        : threatPos;
+                    if (_agent.SetDestination(dest))
                     {
                         _state = State.Moving;
                         _movingSince = now;
@@ -615,6 +624,7 @@ namespace ProjectC.World.NpcPrimum
 
         private void Demote(float now)
         {
+            _aggroActive = false;
             _aggroAttackerId = 0UL;
             _aggroUntil = 0f;
             if (_hitProxy != null) _hitProxy.UnregisterAttacker();
@@ -675,6 +685,7 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         public void HandleKilled(ulong attackerId)
         {
+            _aggroActive = false;
             _aggroAttackerId = 0UL;
             if (_hitProxy != null) _hitProxy.UnregisterAttacker();
 

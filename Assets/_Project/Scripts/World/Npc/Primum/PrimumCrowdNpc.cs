@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProjectC.Core;
 using ProjectC.Quests;
 using TMPro;
@@ -26,6 +27,12 @@ namespace ProjectC.World.NpcPrimum
         }
 
         private static readonly int SpeedParam = Animator.StringToHash("Speed");
+
+        // T-CROWD-PERF (10.12.2026, захват 06-21-04): есть ли параметр Speed в контроллере —
+        // кэш на контроллер (их всего два), а не скан animator.parameters на каждого спавна:
+        // parameters аллоцирует массив, при 10000 спавнов это чистый GC-шум.
+        private static readonly Dictionary<RuntimeAnimatorController, bool> SpeedParamByController
+            = new Dictionary<RuntimeAnimatorController, bool>();
 
         // Буфер зонда земли под NPC (без аллокаций в Tick/спавне).
         private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
@@ -105,7 +112,12 @@ namespace ProjectC.World.NpcPrimum
 
             _agent = GetComponent<NavMeshAgent>();
             _npcController = GetComponent<NpcController>();
-            _nameplate = GetComponentInChildren<TextMeshPro>(true);
+            // Префаб: Nameplate — прямой ребёнок корня. Transform.Find дешевле полного
+            // GetComponentInChildren по костям визуала на каждом спавне; фолбэк — если структуру меняли.
+            var plateTransform = transform.Find("Nameplate");
+            _nameplate = plateTransform != null
+                ? plateTransform.GetComponent<TextMeshPro>()
+                : GetComponentInChildren<TextMeshPro>(true);
 
             // Визуал: инстанс FBX (в нём уже есть Animator с валидным humanoid-аватаром).
             if (modelPrefab != null)
@@ -134,9 +146,18 @@ namespace ProjectC.World.NpcPrimum
                 // только внутри animatorRadius, поэтому AlwaysAnimate не расширяет нагрузку за LOD.
                 _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
-                var pars = _animator.parameters;
-                for (int i = 0; i < pars.Length; i++)
-                    if (pars[i].nameHash == SpeedParam) { _hasSpeedParam = true; break; }
+                if (animatorController != null && SpeedParamByController.TryGetValue(animatorController, out bool cachedHasSpeed))
+                {
+                    _hasSpeedParam = cachedHasSpeed;
+                }
+                else
+                {
+                    var pars = _animator.parameters;
+                    for (int i = 0; i < pars.Length; i++)
+                        if (pars[i].nameHash == SpeedParam) { _hasSpeedParam = true; break; }
+                    var cacheKey = _animator.runtimeAnimatorController;
+                    if (cacheKey != null) SpeedParamByController[cacheKey] = _hasSpeedParam;
+                }
                 _animator.SetFloat(SpeedParam, 0f);
             }
 
@@ -189,7 +210,12 @@ namespace ProjectC.World.NpcPrimum
             if (_nameplate != null)
             {
                 _nameplate.text = definition != null ? definition.displayName : name;
-                _nameplate.gameObject.SetActive(true);
+                // T-CROWD-PERF: НЕ активируем нейм-плейт на спавне. В префабе Nameplate теперь
+                // неактивен (иначе Instantiate платил TMP OnEnable/Layout на КАЖДОГО NPC —
+                // замер 06-21-04: ~182 КиБ GC/кадр только на TMP OnEnable спавнов), а прежний
+                // SetActive(true) здесь сразу же дёргал OnEnable обратно и тут же гасился LOD'ом.
+                // Видимостью целиком управляет ApplyVisualLod по nameplateRadius.
+                _nameplateActive = false;
             }
 
             // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
@@ -396,10 +422,20 @@ namespace ProjectC.World.NpcPrimum
             // а Camera.main отдаёт статичную MainCamera BootstrapScene в сотнях километров от
             // города. По такой позиции LOD гасит ВСЕХ NPC сразу («толпа пропала»), поэтому в этом
             // состоянии считаем всех видимыми: лучше лишний визуал, чем пустая улица.
+            //
+            // T-CROWD-PERF (10.12.2026): fail-open оставлен ТОЛЬКО визуалу. Аниматор и нейм-плейт
+            // при неизвестной камере — fail-closed: при sqr=0 все заспавненные до рига NPC иначе
+            // считаются «в радиусе» и платят полную анимацию + TMP Layout (замер 06-21-04: спавн
+            // идёт до хоста, т.е. сотни NPC; толпа за меню не видна, поза оживёт с появлением рига).
+            // Плюс гистерезис ×1.15 на включение/выключение: без него NPC на границе радиуса
+            // дёргают renderer.enabled/animator.enabled/SetActive каждый свой тик
+            // (в замере Deactivate нейм-плейтов — 1,34 мс/кадр внутри бюджета тиков директора).
             bool cameraKnown = _director == null || _director.CameraLodValid;
             float sqr = cameraKnown ? (cameraPosition - transform.position).sqrMagnitude : 0f;
 
-            bool showVisual = sqr <= _config.visualRadius * _config.visualRadius;
+            bool showVisual = !cameraKnown
+                ? true
+                : ResolveLodShown(_visualActive, sqr, _config.visualRadius);
             if (showVisual != _visualActive && _renderers != null)
             {
                 using var visibilitySample = (showVisual ? ShowModelMarker : HideModelMarker).Auto();
@@ -410,22 +446,40 @@ namespace ProjectC.World.NpcPrimum
 
             // На больших тирах директор сужает радиус аниматора (10000 → 60 м): анимация — самый дорогой LOD.
             float animatorRadius = _director != null ? _director.AnimatorRadius : _config.animatorRadius;
-            bool showAnimator = sqr <= animatorRadius * animatorRadius;
+            bool showAnimator = cameraKnown && ResolveLodShown(_animatorActive, sqr, animatorRadius);
             if (showAnimator != _animatorActive && _animator != null)
             {
                 _animatorActive = showAnimator;
                 _animator.enabled = showAnimator;
             }
 
-            bool showPlate = sqr <= _config.nameplateRadius * _config.nameplateRadius;
-            if (showPlate != _nameplateActive && _nameplate != null)
+            bool showPlate = cameraKnown && ResolveLodShown(_nameplateActive, sqr, _config.nameplateRadius);
+            if (_nameplate != null)
             {
+                // Источник правды по плейту — фактическая активность объекта (префаб стартует
+                // неактивным), а не кэш-флаг: иначе рассинхрон префаба тихо оставит плейты вкл.
                 _nameplateActive = showPlate;
                 if (_nameplate.gameObject.activeSelf != showPlate) _nameplate.gameObject.SetActive(showPlate);
             }
 
             if (animate && showPlate && _nameplate != null && _director != null && _director.CameraTransform != null)
-                _nameplate.transform.rotation = _director.CameraTransform.rotation;
+            {
+                // Писать поворот каждый тик — грязный трансформ в TransformChangeSystem даже
+                // стоящей камеры; при неподвижной камере пропускаем.
+                var targetRotation = _director.CameraTransform.rotation;
+                if (_nameplate.transform.rotation != targetRotation)
+                    _nameplate.transform.rotation = targetRotation;
+            }
+        }
+
+        /// <summary>
+        /// Гистерезис LOD: включённое состояние гаснет на 1.15× радиуса, выключенное зажигается
+        /// точно на радиусе. Граничные NPC перестают дёргать enabled/SetActive на каждом тике.
+        /// </summary>
+        private static bool ResolveLodShown(bool currentlyShown, float sqrDistance, float radius)
+        {
+            float limit = currentlyShown ? radius * 1.15f : radius;
+            return sqrDistance <= limit * limit;
         }
 
         /// <summary>

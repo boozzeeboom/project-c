@@ -11,14 +11,17 @@ namespace ProjectC.World.NpcPrimum
     /// Директор пилотной толпы PRIMUM.
     ///
     ///  • живёт в сцене на объекте PRIMUM_NPC_CROWD (ребёнок WorldRoot_0_0);
-    ///  • город: собирает дома по HouseMarker (группировка по houseId) и выдаёт резидентов ≤ maxResidentsPerHouse;
+    ///  • город (T-CROWD-PERF, 10.12.2026): дома — только плотность и идентичность (ростер),
+    ///    НЕ слоты. Районы (chunkId HouseMarker) получают квоту ∝ числу домов, точка спавна —
+    ///    навмеш улицы вокруг случайного дома района с минимальной дистанцией между NPC;
+    ///    «дом» NPC = его же точка спавна (wander-якорь), houseId/chunkId — метаданные;
     ///  • фермы (T-FARM-NPC01): якоря-точки на навмешах пяти ферм, ёмкость 1, свой контейнер на ферму;
     ///  • спавнит NPC батчами по бюджету времени и тикает их по фазовому расписанию с кадровым бюджетом;
     ///  • следит за сдвигом WorldRoot_0_0 (Floating Origin) и пере-выдаёт агентам цели.
     ///
     /// Стресс-тест: поле tier переключает размер толпы (100 / 300 / 1000 / 5000 / 10000) прямо в Play Mode —
-    /// толпа пере-спавнится. Домовых мест 362 × maxResidentsPerHouse; всё, что выше, — уличная толпа,
-    /// рассеянная вокруг домов.
+    /// толпа пере-спавнится. Жёсткой ёмкости домов больше нет: число NPC района масштабируется с N,
+    /// при N=10000 спавн упирается в бюджет времени (≈1 мс/NPC, замер 06-21-04), а не в слоты домов.
     ///
     /// Никаких NetworkObject/Rigidbody/CharacterController у NPC нет.
     /// </summary>
@@ -112,10 +115,32 @@ namespace ProjectC.World.NpcPrimum
             public int capacity;
         }
 
+        /// <summary>
+        /// T-CROWD-PERF: район города (chunkId HouseMarker). Квота спавнов района ∝ числу его домов —
+        /// площадь/плотность застройки, а не жёсткие слоты «резидент на дом». Центр — средний по домам
+        /// (локальные координаты WorldRoot_0_0), нужен для логов/будущего AOI-пула, не для спавна.
+        /// </summary>
+        private sealed class DistrictAggregate
+        {
+            public string chunkId = string.Empty;
+            public readonly List<string> houseIds = new List<string>();
+            public Vector3 centerLocal;
+        }
+
+        /// <summary>Ячейка пространственного хэша точек спавна (только сам спавн, локал. координаты корня).</summary>
+        private const float SpawnCellSize = 5f;
+
+        /// <summary>Мин. дистанция между точками спавна: агент Ø1 м + зазор; гасит «кучу в одной точке» при плотных тирах.</summary>
+        private const float SpawnMinSpacing = 2.2f;
+
         private readonly List<PrimumCrowdNpc> _npcs = new List<PrimumCrowdNpc>();
         private readonly List<float> _tickIntervals = new List<float>();
         private readonly Dictionary<string, HouseAggregate> _houses = new Dictionary<string, HouseAggregate>();
         private readonly Dictionary<string, int> _residentsByHouse = new Dictionary<string, int>();
+        private readonly List<DistrictAggregate> _districts = new List<DistrictAggregate>();
+        private readonly List<float> _districtCumulative = new List<float>();
+        private float _districtTotalWeight;
+        private readonly Dictionary<long, List<Vector3>> _spawnCells = new Dictionary<long, List<Vector3>>();
 
         private readonly System.Diagnostics.Stopwatch _tickClock = new System.Diagnostics.Stopwatch();
 
@@ -302,6 +327,7 @@ namespace ProjectC.World.NpcPrimum
             _appliedTier = tier;
             ClearNpcs();
             BuildHouseIndex();
+            _spawnCells.Clear();
 
             // T-JITTER-NPC (29.11): контейнер толпы ставим пивотом к домам ДО спавна. Иначе NPC
             // получают localPosition ~40 км (Floating Origin двигает только корень сцены), и
@@ -339,7 +365,7 @@ namespace ProjectC.World.NpcPrimum
 
             if (logStats)
                 Debug.Log($"[PrimumCrowd] spawn start: target={target} zone={zoneKind} tier={tier} " +
-                          $"anchors={_houses.Count} cap={TotalCapacity()} intervalScale={intervalScale:F2}");
+                          $"anchors={_houses.Count} districts={_districts.Count} cap={TotalCapacity()} intervalScale={intervalScale:F2}");
 
             while (spawned < target)
             {
@@ -414,12 +440,115 @@ namespace ProjectC.World.NpcPrimum
         }
 
         /// <summary>
-        /// Выбор точки спавна: сначала дома со свободной ёмкостью (резиденты), затем уличная толпа —
-        /// рассев вокруг случайного дома (иначе все лишние встают в один центр навмеша).
+        /// Город: распределение по КВОТАМ РАЙОНОВ, а не по слотам домов (T-CROWD-PERF).
+        /// Район выбирается взвешенно по числу домов, дом внутри района — равномерно,
+        /// точка — навмеш улицы вокруг дома с минимальной дистанцией до уже заспавненных.
+        /// Дом остаётся только метаданной (identity/ростер): «дома» NPC — его точка спавна.
+        /// Фермы идут прежним путём ниже (якоря ёмкости 1 + уличный добор вокруг них).
+        /// </summary>
+        private bool TryPlaceCity(out string houseId, out string chunkId,
+                                  out string zoneId, out Vector3 homeCenter, out Vector3 spawnPos)
+        {
+            houseId = string.Empty;
+            chunkId = string.Empty;
+            zoneId = DefaultZoneId;
+            homeCenter = Vector3.zero;
+            spawnPos = Vector3.zero;
+            if (_districts.Count == 0 || _districtTotalWeight <= 0f) return false;
+
+            for (int attempt = 0; attempt < 12; attempt++)
+            {
+                var district = PickDistrictWeighted();
+                if (district == null || district.houseIds.Count == 0) continue;
+                string candidateId = district.houseIds[Random.Range(0, district.houseIds.Count)];
+                if (!_houses.TryGetValue(candidateId, out var aggregate)) continue;
+
+                Vector3 centerWorld = HouseCenterWorld(aggregate.center);
+                if (!TrySampleNear(centerWorld, StreetScatterRadius, out var pos)) continue;
+                if (!IsSpawnPointFree(pos))
+                {
+                    // Тесно у этого дома: ещё пара проб вокруг него, прежде чем перевыбирать район.
+                    bool freed = false;
+                    for (int retry = 0; retry < 3 && !freed; retry++)
+                    {
+                        if (!TrySampleNear(centerWorld, StreetScatterRadius, out var retryPos)) break;
+                        if (IsSpawnPointFree(retryPos)) { pos = retryPos; freed = true; }
+                    }
+                    if (!freed) continue;
+                }
+
+                RegisterSpawnPoint(pos);
+                aggregate.residents++;
+                _houses[candidateId] = aggregate;
+                _residentsByHouse[candidateId] = aggregate.residents;
+                if (aggregate.residents == 1) _housesUsed++;
+
+                houseId = candidateId;
+                chunkId = aggregate.chunkId;
+                // «Дом» NPC — фактически точка, где он стоит: wander крутится вокруг улицы,
+                // а не вокруг центра дома (часто внутри застройки/двора).
+                homeCenter = pos;
+                spawnPos = pos;
+                return true;
+            }
+
+            return false;
+        }
+
+        private DistrictAggregate PickDistrictWeighted()
+        {
+            float roll = Random.value * _districtTotalWeight;
+            for (int i = 0; i < _districtCumulative.Count; i++)
+                if (roll <= _districtCumulative[i]) return _districts[i];
+            return _districts[_districts.Count - 1];
+        }
+
+        private static long SpawnCellKey(int cellX, int cellZ)
+            => ((long)(cellX + 4096) << 32) | (uint)(cellZ + 4096);
+
+        /// <summary>Точка свободна, если в соседних ячейках хэша нет спавнов ближе SpawnMinSpacing (координаты корня сцены).</summary>
+        private bool IsSpawnPointFree(Vector3 worldPos)
+        {
+            if (_spawnCells.Count == 0) return true;
+            Vector3 local = ToWorldRootLocal(worldPos);
+            int cellX = Mathf.FloorToInt(local.x / SpawnCellSize);
+            int cellZ = Mathf.FloorToInt(local.z / SpawnCellSize);
+            float minSqr = SpawnMinSpacing * SpawnMinSpacing;
+            for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+            {
+                if (!_spawnCells.TryGetValue(SpawnCellKey(cellX + dx, cellZ + dz), out var points)) continue;
+                for (int i = 0; i < points.Count; i++)
+                    if ((points[i] - local).sqrMagnitude < minSqr) return false;
+            }
+            return true;
+        }
+
+        private void RegisterSpawnPoint(Vector3 worldPos)
+        {
+            Vector3 local = ToWorldRootLocal(worldPos);
+            long key = SpawnCellKey(
+                Mathf.FloorToInt(local.x / SpawnCellSize),
+                Mathf.FloorToInt(local.z / SpawnCellSize));
+            if (!_spawnCells.TryGetValue(key, out var points))
+            {
+                points = new List<Vector3>();
+                _spawnCells[key] = points;
+            }
+            points.Add(local);
+        }
+
+        /// <summary>
+        /// Выбор точки спавна (фермы): сначала якоря со свободной ёмкостью, затем уличная толпа —
+        /// рассев вокруг случайного якоря (иначе все лишние встают в один центр навмеша).
+        /// Город сюда больше не попадает — см. TryPlaceCity.
         /// </summary>
         private bool TryPlace(ref int houseCursor, List<string> houseOrder, out string houseId, out string chunkId,
                               out string zoneId, out Vector3 homeCenter, out Vector3 spawnPos)
         {
+            if (zoneKind == CrowdZoneKind.City)
+                return TryPlaceCity(out houseId, out chunkId, out zoneId, out homeCenter, out spawnPos);
+
             houseId = string.Empty;
             chunkId = string.Empty;
             zoneId = DefaultZoneId;
@@ -644,8 +773,44 @@ namespace ProjectC.World.NpcPrimum
                 _houses[keys[i]] = a;
             }
 
+            BuildDistricts();
+
             if (logStats)
-                Debug.Log($"[PrimumCrowd] house markers={markers.Length}, уникальных домов={_houses.Count}.");
+                Debug.Log($"[PrimumCrowd] house markers={markers.Length}, уникальных домов={_houses.Count}, районов={_districts.Count}.");
+        }
+
+        /// <summary>
+        /// T-CROWD-PERF: группировка домов города по chunkId в районы с весами = число домов.
+        /// Порядок детерминирован (ordinal по chunkId) — кумулятивная сумма для взвешенного выбора.
+        /// </summary>
+        private void BuildDistricts()
+        {
+            _districts.Clear();
+            _districtCumulative.Clear();
+            _districtTotalWeight = 0f;
+
+            var byChunk = new Dictionary<string, DistrictAggregate>();
+            foreach (var house in _houses.Values)
+            {
+                string chunk = string.IsNullOrEmpty(house.chunkId) ? DefaultZoneId : house.chunkId;
+                if (!byChunk.TryGetValue(chunk, out var district))
+                {
+                    district = new DistrictAggregate { chunkId = chunk };
+                    byChunk[chunk] = district;
+                }
+                district.houseIds.Add(house.houseId);
+                district.centerLocal += house.center;
+            }
+
+            _districts.AddRange(byChunk.Values);
+            _districts.Sort((a, b) => string.CompareOrdinal(a.chunkId, b.chunkId));
+            for (int i = 0; i < _districts.Count; i++)
+            {
+                var district = _districts[i];
+                if (district.houseIds.Count > 0) district.centerLocal /= district.houseIds.Count;
+                _districtTotalWeight += district.houseIds.Count;
+                _districtCumulative.Add(_districtTotalWeight);
+            }
         }
 
         /// <summary>
@@ -658,6 +823,9 @@ namespace ProjectC.World.NpcPrimum
             _houses.Clear();
             _residentsByHouse.Clear();
             _housesUsed = 0;
+            _districts.Clear();
+            _districtCumulative.Clear();
+            _districtTotalWeight = 0f;
 
             if (farmZones == null || farmZones.Length == 0)
             {

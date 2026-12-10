@@ -12,29 +12,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4970d0b2db0ef654c975d4992229cceb, type: 3}
   m_Name: AudioMixProfile
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.AudioMixProfile
-  mixMaster: 0.8
+  mixMaster: 0.6517442
   windBase: 0.33
   windGust: 0.43
   cityBed: 0.07
   portBed: 0.18
-  cityZoneLoop: 1
-  cityZoneOneShot: 1
+  cityZoneLoop: 0.6686047
+  cityZoneOneShot: 0.89534885
   portZoneLoop: 1
-  crowdVolume: 1
+  crowdVolume: 0.9476744
   chimeVolume: 0.4
   dispatcherVolume: 0.5
   clankGain: 1
   screechGain: 1
   engineGain: 0.77
   humGain: 0.13953489
-  thrusterGain: 0.29651165
+  thrusterGain: 0.24418607
   shipAltitudeVoiceVolume: 0.13372093
   shipAltitudeSfxVolume: 0.2093023
-  shipAltitudeGrindVolume: 0.6639535
+  shipAltitudeGrindVolume: 0.5767442
   menuMusicVolume: 0.09302325
   worldMusicVolume: 0.047674414
-  cityLifeVolume: 1
-  farmVolume: 1
+  cityLifeVolume: 0.3139535
+  farmVolume: 0.61627907
   metalCityVolume: 1
   metalShipVolume: 1
   stepsVolume: 0.12209303

@@ -947,6 +947,17 @@ namespace ProjectC.Player
                 }
                 if (nearest != null) return nearest.GetTargetId();
 
+                // T-CROWD-HIT01: толпа PRIMUM — целится через свой реестр прокси (без глобального скана).
+                // Рейкаст выше толпу не видит (триггерный коллайдер + Ignore), поэтому fallback — основной путь.
+                ProjectC.Combat.Core.IDamageTarget nearestCrowd = null;
+                foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+                {
+                    if (proxy == null || !proxy.IsAlive()) continue;
+                    float dSq = (proxy.transform.position - transform.position).sqrMagnitude;
+                    if (dSq < bestSq) { bestSq = dSq; nearestCrowd = proxy; }
+                }
+                if (nearestCrowd != null) return nearestCrowd.GetTargetId();
+
                 return 0UL;  // ничего нет
             };
             svc.Initialize(this, targetFinder);

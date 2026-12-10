@@ -157,6 +157,9 @@ namespace ProjectC.World.NpcPrimum
         private int _housesUsed;
         private int _tickCursor;
 
+        // T-CROWD-HIT01: нужен свип регистрации CrowdHitProxy в CombatServer (хост может стартовать позже спавна).
+        private bool _hitRegistrationSweepNeeded;
+
         private CrowdTier _appliedTier;
         private bool _tierDirty;
 
@@ -308,10 +311,79 @@ namespace ProjectC.World.NpcPrimum
             _spawnFailed = 0;
             _housesUsed = 0;
             _tickCursor = 0;
+            _hitRegistrationSweepNeeded = false;
             _statsTime = 0f;
             _statsTicks = 0;
             _statsFrames = 0;
             _statsTickMs = 0f;
+        }
+
+        /// <summary>
+        /// T-CROWD-HIT01: регистрация прокси толпы в серверном CombatServer. Тела спавнятся
+        /// ДО старта хоста, поэтому одного раза в Initialize мало: свип в LateUpdate, пока
+        /// хост не поднялся (флаг ставит каждый спавн; на чистом клиенте свип — no-op по IsServer).
+        /// </summary>
+        private void SweepHitRegistrations()
+        {
+            if (!_hitRegistrationSweepNeeded) return;
+            bool anyPending = false;
+            for (int i = 0; i < _npcs.Count; i++)
+            {
+                var npc = _npcs[i];
+                if (npc == null) continue;
+                var proxy = npc.HitProxy;
+                if (proxy != null && !proxy.Registered && !proxy.TryRegister()) anyPending = true;
+            }
+            if (!anyPending) _hitRegistrationSweepNeeded = false;
+        }
+
+        /// <summary>T-CROWD-HIT01: тело убито (HP прокси = 0 на хосте) — снять из списков и деспавн.</summary>
+        public void OnCrowdNpcKilled(PrimumCrowdNpc npc)
+        {
+            if (npc == null) return;
+            int index = _npcs.IndexOf(npc);
+            if (index >= 0)
+            {
+                _npcs.RemoveAt(index);
+                if (index < _tickIntervals.Count) _tickIntervals.RemoveAt(index);
+                if (_tickCursor > index) _tickCursor--;
+            }
+            Destroy(npc.gameObject);
+        }
+
+        /// <summary>
+        /// T-CROWD-HIT01: паника соседей жертвы. MVP без промоута в бойцов (H1): два ближайших
+        /// тела в радиусе 15 м разбегаются от угрозы вместе с жертвой. Событийное, не тик — O(N) на удар допустим.
+        /// </summary>
+        public void NotifyCrowdHit(PrimumCrowdNpc victim, Vector3 threatWorldPos)
+        {
+            if (victim == null) return;
+            Vector3 victimPos = victim.transform.position;
+            const float panicRadiusSqr = 15f * 15f;
+            PrimumCrowdNpc nearest = null;
+            float nearestSqr = panicRadiusSqr;
+            PrimumCrowdNpc second = null;
+            float secondSqr = panicRadiusSqr;
+
+            for (int i = 0; i < _npcs.Count; i++)
+            {
+                var npc = _npcs[i];
+                if (npc == null || npc == victim) continue;
+                float sqr = (npc.transform.position - victimPos).sqrMagnitude;
+                if (sqr >= panicRadiusSqr) continue;
+                if (sqr < nearestSqr)
+                {
+                    second = nearest; secondSqr = nearestSqr;
+                    nearest = npc; nearestSqr = sqr;
+                }
+                else if (sqr < secondSqr)
+                {
+                    second = npc; secondSqr = sqr;
+                }
+            }
+
+            if (nearest != null) nearest.ReactToHit(threatWorldPos);
+            if (second != null) second.ReactToHit(threatWorldPos);
         }
 
         [ContextMenu("Primum Crowd / Respawn")]
@@ -358,6 +430,10 @@ namespace ProjectC.World.NpcPrimum
             BuildDefinitionGenderBuckets(defs, catalog, maleDefs, femaleDefs, neutralDefs);
             int maleDefCursor = 0, femaleDefCursor = 0, neutralDefCursor = 0;
 
+            // T-CROWD-ID: уникальный рантайм-id на тело. Базовых определений 100, тел — до 10000:
+            // без уникальности реестр NpcController перезаписывает тела (E-диалог лишь у ~100 из 300).
+            var usedCrowdIds = new HashSet<string>();
+
             // На больших тирах решения принимаем реже: 800 тиков/с суммарно — уже предел кадра.
             float intervalScale = Mathf.Clamp(target / TicksPerSecondTarget, 1f, 4f);
             float spawnBudget = Mathf.Max(0.5f, spawnBudgetMs);
@@ -399,9 +475,8 @@ namespace ProjectC.World.NpcPrimum
                     var controller = ResolveController(model);
 
                     var go = Instantiate(config.npcTemplate, EnsureContainer(zoneId), false);
-                    go.name = definition != null && !string.IsNullOrEmpty(definition.npcId)
-                        ? (spawned < (defs != null ? defs.Length : 0) ? definition.npcId : definition.npcId + "_" + spawned.ToString("D5"))
-                        : "primum_crowd_" + spawned.ToString("D5");
+                    string crowdId = ResolveUniqueCrowdId(definition, spawned, usedCrowdIds);
+                    go.name = crowdId;
 
                     var npc = go.GetComponent<PrimumCrowdNpc>();
                     if (npc == null)
@@ -414,7 +489,8 @@ namespace ProjectC.World.NpcPrimum
 
                     Vector3 homeLocal = _worldRoot.InverseTransformPoint(homeCenter);
                     float phase = (spawned * 0.137f) % 1f;
-                    npc.Initialize(this, config, definition, houseId, chunkId, homeLocal, finalSpawn, model, controller, phase);
+                    npc.Initialize(this, config, definition, crowdId, houseId, chunkId, homeLocal, finalSpawn, model, controller, phase);
+                    _hitRegistrationSweepNeeded = true;
 
                     _npcs.Add(npc);
                     _tickIntervals.Add(Random.Range(config.decisionIntervalMin, config.decisionIntervalMax) * intervalScale);
@@ -691,6 +767,20 @@ namespace ProjectC.World.NpcPrimum
             if (bucket == null || bucket.Count == 0) return null;
             if (cursor >= bucket.Count) cursor = 0;
             return bucket[cursor++];
+        }
+
+        /// <summary>
+        /// T-CROWD-ID: уникальный id тела. Первый проход по базовому npcId как есть;
+        /// повторы (тел больше определений / бакеты разного размера) получают суффикс порядкового номера.
+        /// </summary>
+        private static string ResolveUniqueCrowdId(NpcDefinition definition, int spawned, HashSet<string> used)
+        {
+            string baseId = definition != null && !string.IsNullOrEmpty(definition.npcId)
+                ? definition.npcId
+                : "primum_crowd";
+            string candidate = used.Add(baseId) ? baseId : baseId + "_" + spawned.ToString("D5");
+            used.Add(candidate);
+            return candidate;
         }
 
         private bool TrySampleHouse(Vector3 worldCenter, out Vector3 position)
@@ -989,6 +1079,7 @@ namespace ProjectC.World.NpcPrimum
             }
 
             RefreshCamera();
+            SweepHitRegistrations();
 
             if (_worldRoot != null)
             {

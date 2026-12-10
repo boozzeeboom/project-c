@@ -327,6 +327,21 @@ namespace ProjectC.Combat.Client
                     position = position,
                 });
             }
+
+            // T-CROWD-HIT01: толпа PRIMUM — лок и по ней (реестр прокси без глобального скана).
+            foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+            {
+                if (proxy == null || !proxy.IsAlive()) continue;
+                Vector3 position = proxy.transform.position;
+                if ((position - playerPos).sqrMagnitude > rangeSq) continue;
+                _cachedTargets.Add(new TargetEntry
+                {
+                    targetId = proxy.GetTargetId(),
+                    gameObject = proxy.gameObject,
+                    damageTarget = proxy,
+                    position = position,
+                });
+            }
         }
 
         private static Vector3 GetPlayerPosition()
@@ -347,6 +362,10 @@ namespace ProjectC.Combat.Client
             foreach (var pt in FindObjectsByType<PlayerTarget>())
             {
                 if (pt != null && pt.GetTargetId() == targetId) return pt.gameObject;
+            }
+            foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+            {
+                if (proxy != null && proxy.GetTargetId() == targetId) return proxy.gameObject;
             }
             return null;
         }

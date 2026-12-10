@@ -49,6 +49,7 @@ namespace ProjectC.World.NpcPrimum
 
         private PrimumNpcCrowdDirector _director;
         private PrimumCrowdConfig _config;
+        private CrowdHitProxy _hitProxy;
         private NavMeshAgent _agent;
         private Animator _animator;
         private NpcController _npcController;
@@ -86,6 +87,7 @@ namespace ProjectC.World.NpcPrimum
         public State CurrentState => _state;
         public bool IsInitialized => _initialized;
         public NavMeshAgent Agent => _agent;
+        public CrowdHitProxy HitProxy => _hitProxy;
         public Vector3 HomeLocal => _homeLocal;
 
         /// <summary>Готовит NPC: визуал, аниматор, личность, агент, дом.</summary>
@@ -93,6 +95,7 @@ namespace ProjectC.World.NpcPrimum
             PrimumNpcCrowdDirector director,
             PrimumCrowdConfig config,
             NpcDefinition definition,
+            string crowdId,
             string houseId,
             string chunkId,
             Vector3 homeLocal,
@@ -197,9 +200,10 @@ namespace ProjectC.World.NpcPrimum
             _nextTick = Time.time + phaseOffsetSeconds;
 
             // Личность: NpcController регистрирует NPC в своём реестре → работает E-key пайплайн.
+            // crowdId уникальный на тело (T-CROWD-ID): базовый definition делят много тел.
             if (_npcController != null)
             {
-                _npcController.SetDefinition(definition, _nameplate);
+                _npcController.SetDefinition(definition, _nameplate, crowdId);
                 NpcId = _npcController.NpcId;
             }
             else if (definition != null)
@@ -217,6 +221,12 @@ namespace ProjectC.World.NpcPrimum
                 // Видимостью целиком управляет ApplyVisualLod по nameplateRadius.
                 _nameplateActive = false;
             }
+
+            // T-CROWD-HIT01: цель урона на этом же теле (данные HP без NetworkObject).
+            // Добавляется в рантайме, а не в префабе: префаб под .gitignore, код обязан работать сам.
+            _hitProxy = GetComponent<CrowdHitProxy>();
+            if (_hitProxy == null) _hitProxy = gameObject.AddComponent<CrowdHitProxy>();
+            _hitProxy.Initialize(this, director, 30);
 
             // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
             AlignVisualToGround();
@@ -480,6 +490,41 @@ namespace ProjectC.World.NpcPrimum
         {
             float limit = currentlyShown ? radius * 1.15f : radius;
             return sqrDistance <= limit * limit;
+        }
+
+        /// <summary>
+        /// T-CROWD-HIT01: живой удар получен (серверная сторона прокси уже списала HP).
+        /// MVP-реакция без боевых анимаций (в контроллерах толпы их пока нет):
+        /// немедленное бегство от угрозы; штатный тик сам приведёт тело в Idle по прибытии.
+        /// </summary>
+        public void ReactToHit(Vector3 threatWorldPos)
+        {
+            if (!_initialized || _agent == null || !_agent.isOnNavMesh) return;
+
+            Vector3 away = transform.position - threatWorldPos;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = -transform.forward * 4f;
+            else away = away.normalized * 18f;
+
+            Vector3 candidate = transform.position + away;
+            if (!NavMesh.SamplePosition(candidate, out var hit, 8f, NavMesh.AllAreas)) return;
+
+            _targetLocal = _director != null && _director.WorldRoot != null
+                ? _director.WorldRoot.InverseTransformPoint(hit.position)
+                : hit.position;
+            _agent.speed = _speed;
+            if (_agent.SetDestination(hit.position))
+            {
+                _state = State.Moving;
+                _movingSince = Time.time;
+            }
+        }
+
+        /// <summary>T-CROWD-HIT01: HP прокси исчерпан — смерть тела через директора (список, деспавн).</summary>
+        public void HandleKilled(ulong attackerId)
+        {
+            if (_director != null) _director.OnCrowdNpcKilled(this);
+            else Destroy(gameObject);
         }
 
         /// <summary>

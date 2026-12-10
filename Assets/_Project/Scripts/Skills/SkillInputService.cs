@@ -793,6 +793,13 @@ namespace ProjectC.Skills
                 float dSq = (npc.transform.position - pos).sqrMagnitude;
                 if (dSq < bestSq) { bestSq = dSq; nearest = npc; }
             }
+            // T-CROWD-HIT01: толпа PRIMUM через реестр прокси.
+            foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+            {
+                if (proxy == null || !proxy.IsAlive()) continue;
+                float dSq = (proxy.transform.position - pos).sqrMagnitude;
+                if (dSq < bestSq) { bestSq = dSq; nearest = proxy; }
+            }
             return nearest != null ? nearest.GetTargetId() : 0UL;
         }
 
@@ -817,6 +824,13 @@ namespace ProjectC.Skills
             {
                 if (pt != null && pt.GetTargetId() == targetId)
                     return pt.gameObject;
+            }
+
+            // T-CROWD-HIT01: толпа PRIMUM по реестру прокси.
+            foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+            {
+                if (proxy != null && proxy.GetTargetId() == targetId)
+                    return proxy.gameObject;
             }
 
             return null;

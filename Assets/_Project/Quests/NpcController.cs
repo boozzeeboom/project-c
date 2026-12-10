@@ -50,7 +50,17 @@ namespace ProjectC.Quests
         // Track player proximity (server-side authoritative)
         private bool _playerInRange;
 
-        public string NpcId => definition != null ? definition.npcId : "";
+        // T-CROWD-ID (10.12.2026): рантайм-id толпы. У толпы определений (100) меньше тел —
+        // тела делят базовый definition, но каждое обязано иметь уникальный ключ реестра,
+        // иначе Dictionary перезаписывает тела и E-диалог достаётся лишь ~100 последним.
+        // Базовый id definition при этом не меняется: сервер резолвит его через Definition.
+        private string _runtimeNpcId;
+
+        public string NpcId => !string.IsNullOrEmpty(_runtimeNpcId)
+            ? _runtimeNpcId
+            : (definition != null ? definition.npcId : "");
+        /// <summary>Базовый id определения (без рантайм-суффикса толпы) — ключ для QuestDatabase.</summary>
+        public string BaseNpcId => definition != null ? definition.npcId : "";
         public NpcDefinition Definition => definition;
         public float InteractionDistance => interactionDistance;
 
@@ -59,9 +69,10 @@ namespace ProjectC.Quests
         /// Аддитивно: регистрирует NPC в реестре (E-key пайплайн) и обновляет нейм-плейт.
         /// Поведение scene-placed NPC не меняется.
         /// </summary>
-        public void SetDefinition(NpcDefinition def, TextMeshPro label = null)
+        public void SetDefinition(NpcDefinition def, TextMeshPro label = null, string runtimeNpcId = null)
         {
             definition = def;
+            _runtimeNpcId = runtimeNpcId;
             if (label != null) nameLabel = label;
             if (!string.IsNullOrEmpty(NpcId)) Registry[NpcId] = this;
             if (def != null) NpcNameResolver.Register(def.npcId, def.displayName);

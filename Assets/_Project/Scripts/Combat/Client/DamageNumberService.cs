@@ -164,6 +164,13 @@ namespace ProjectC.Combat.Client
                     return pt.transform.position;
             }
 
+            // T-CROWD-HIT01: толпа PRIMUM по реестру прокси.
+            foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+            {
+                if (proxy != null && proxy.GetTargetId() == targetId)
+                    return proxy.transform.position;
+            }
+
             return Vector3.zero;
         }
 

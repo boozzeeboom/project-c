@@ -169,6 +169,21 @@ namespace ProjectC.Quests
             = new System.Collections.Generic.Dictionary<string, ProjectC.Dialogue.DialogTree>();
 
         /// <summary>
+        /// T-CROWD-ID (10.12.2026): определение по id для диалога. Толпа PRIMUM регистрирует
+        /// тела под УНИКАЛЬНЫМИ рантайм-id (базовый id definition один на много тел), поэтому
+        /// прямой `questDatabase.GetNpc(npcId)` для них null. Резолв: база → тело в реестре → его
+        /// базовый Definition. Для обычных NPC поведение не меняется (первая ветка).
+        /// </summary>
+        private NpcDefinition ResolveNpcDefinition(string npcId)
+        {
+            if (string.IsNullOrEmpty(npcId)) return null;
+            var def = questDatabase != null ? questDatabase.GetNpc(npcId) : null;
+            if (def != null) return def;
+            var ctrl = NpcController.Find(npcId);
+            return ctrl != null ? ctrl.Definition : null;
+        }
+
+        /// <summary>
         /// T-Q28: Get or build a runtime fallback DialogTree for the given NPC.
         /// Returns null only если у NPC нет ни questOffers, ни questTurnIns, ни greetingText
         /// (фактически dead-NPC). Caller must dispose via DestroyFallbackTree on shutdown.
@@ -547,8 +562,8 @@ namespace ProjectC.Quests
                 QuestWorld.Instance.CloseDialog(clientId);
             }
 
-            // Find NpcDefinition
-            var npc = questDatabase.GetNpc(npcId);
+            // Find NpcDefinition (T-CROWD-ID: уникальные рантайм-id толпы резолвятся в базовый def тела)
+            var npc = ResolveNpcDefinition(npcId);
             if (npc == null)
             {
                 if (debugMode) Debug.LogWarning($"[QuestServer] RequestTalkToNpc: npc '{npcId}' not found");
@@ -591,7 +606,9 @@ namespace ProjectC.Quests
             // must not satisfy quest objectives.
             using (TalkKnowledgeMarker.Auto())
             {
-                if (QuestWorld.Instance.MarkNpcTalked(clientId, npcId))
+                // T-CROWD-ID: знание/цели пишем по БАЗОВОМУ id определения (у толпы рантайм-id
+                // уникален на тело, а цели квестов ключируются базовым id). У обычных NPC npc.npcId == npcId.
+                if (QuestWorld.Instance.MarkNpcTalked(clientId, npc.npcId))
                     BroadcastKnowledgeChange(clientId);
             }
 
@@ -1526,7 +1543,7 @@ namespace ProjectC.Quests
                 speakerNpcId = activeSession.npcId;
                 if (questDatabase != null)
                 {
-                    var npcDef = questDatabase.GetNpc(speakerNpcId);
+                    var npcDef = ResolveNpcDefinition(speakerNpcId); // T-CROWD-ID: сессия толпы несёт рантайм-id
                     if (npcDef != null && string.IsNullOrEmpty(speakerDisplayName))
                         speakerDisplayName = ProjectC.Localization.Loc.Get(npcDef.displayName, npcDef.displayName ?? "");
                 }
@@ -1537,7 +1554,7 @@ namespace ProjectC.Quests
                 ? activeSession.npcId
                 : speakerNpcId;
             var merchantNpcDef = questDatabase != null && !string.IsNullOrEmpty(merchantNpcId)
-                ? questDatabase.GetNpc(merchantNpcId)
+                ? ResolveNpcDefinition(merchantNpcId) // T-CROWD-ID
                 : null;
             bool hasMerchant = merchantNpcDef != null && merchantNpcDef.IsMerchant;
             bool hasBlacksmith = merchantNpcDef != null && merchantNpcDef.IsBlacksmith;

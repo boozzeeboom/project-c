@@ -927,36 +927,29 @@ namespace ProjectC.Player
             {
                 // 1) Raycast от персонажа вперёд (character-forward прицеливание)
                 Vector3 origin = transform.position + Vector3.up * 1.5f;
+                ProjectC.Combat.Core.IDamageTarget rayTarget = null;
+                float rayDist = float.MaxValue;
                 if (ProjectC.Combat.Core.TargetingService.TryGetTarget(
                         origin, transform.forward,
                         30f, (UnityEngine.LayerMask)(~0),
-                        out var rayTarget, out _))
+                        out rayTarget, out Vector3 rayHitPoint))
                 {
-                    return rayTarget.GetTargetId();
+                    rayDist = (rayHitPoint - origin).magnitude;
                 }
 
-                // 2) Fallback: ближайший IDamageTarget в 15м (если смотрит в другую сторону)
+                // 2) Ближайшая видимая цель (NPC + толпа вместе) — T-CROWD-HIT09.
+                // Раньше: любой NpcTarget в 15м перекрывал толпу, а цели за стенами сервер резал
+                // по LOS («каких-то могу, каких-то нет»). Теперь: общий ближайший с LOS-фильтром,
+                // а толпа ПЕРЕД целью рейкаста побеждает её (рейкаст сквозь триггер толпы видит фон).
                 const float FALLBACK_RANGE = 15f;
-                ProjectC.Combat.Core.IDamageTarget nearest = null;
-                float bestSq = FALLBACK_RANGE * FALLBACK_RANGE;
-                foreach (var npc in UnityEngine.Object.FindObjectsByType<ProjectC.Combat.NpcTarget>())
-                {
-                    if (npc == null || !npc.IsAlive()) continue;
-                    float dSq = (npc.transform.position - transform.position).sqrMagnitude;
-                    if (dSq < bestSq) { bestSq = dSq; nearest = npc; }
-                }
-                if (nearest != null) return nearest.GetTargetId();
+                var nearTarget = FindNearestVisibleDamageTarget(transform.position, FALLBACK_RANGE, out float nearDist);
 
-                // T-CROWD-HIT01: толпа PRIMUM — целится через свой реестр прокси (без глобального скана).
-                // Рейкаст выше толпу не видит (триггерный коллайдер + Ignore), поэтому fallback — основной путь.
-                ProjectC.Combat.Core.IDamageTarget nearestCrowd = null;
-                foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
-                {
-                    if (proxy == null || !proxy.IsAlive()) continue;
-                    float dSq = (proxy.transform.position - transform.position).sqrMagnitude;
-                    if (dSq < bestSq) { bestSq = dSq; nearestCrowd = proxy; }
-                }
-                if (nearestCrowd != null) return nearestCrowd.GetTargetId();
+                if (nearTarget is ProjectC.World.NpcPrimum.CrowdHitProxy && nearDist < rayDist - 0.5f)
+                    return nearTarget.GetTargetId();
+                if (rayTarget != null)
+                    return rayTarget.GetTargetId();
+                if (nearTarget != null)
+                    return nearTarget.GetTargetId();
 
                 return 0UL;  // ничего нет
             };
@@ -965,6 +958,62 @@ namespace ProjectC.Player
             {
                 Debug.Log("[NetworkPlayer] InitializeSkillInputService: SkillInputService ready (owner-only, T-RTC10 raycast)");
             }
+        }
+
+        /// <summary>
+        /// T-CROWD-HIT09: ближайшая ЖИВАЯ цель (штатные NPC + толпа) с прямой видимостью от ног игрока.
+        /// LOS повторяет серверный (CombatServer: от attacker+1.2 к цели, триггеры игнорируются):
+        /// цели за стенами исключаются итеративно — иначе сервер режет удар, а игрок видит «не бьётся».
+        /// </summary>
+        private ProjectC.Combat.Core.IDamageTarget FindNearestVisibleDamageTarget(Vector3 feet, float maxRange, out float nearestDist)
+        {
+            nearestDist = float.MaxValue;
+            var excluded = new System.Collections.Generic.HashSet<ulong>();
+            float rangeSq0 = maxRange * maxRange;
+
+            for (int iter = 0; iter < 8; iter++)
+            {
+                ProjectC.Combat.Core.IDamageTarget best = null;
+                float bestSq = rangeSq0;
+
+                foreach (var npc in UnityEngine.Object.FindObjectsByType<ProjectC.Combat.NpcTarget>())
+                {
+                    if (npc == null || !npc.IsAlive()) continue;
+                    ulong id = npc.GetTargetId();
+                    if (excluded.Contains(id)) continue;
+                    float dSq = (npc.transform.position - feet).sqrMagnitude;
+                    if (dSq < bestSq) { bestSq = dSq; best = npc; }
+                }
+                foreach (var proxy in ProjectC.World.NpcPrimum.CrowdHitProxy.AliveProxies)
+                {
+                    if (proxy == null || !proxy.IsAlive()) continue;
+                    ulong id = proxy.GetTargetId();
+                    if (excluded.Contains(id)) continue;
+                    float dSq = (proxy.transform.position - feet).sqrMagnitude;
+                    if (dSq < bestSq) { bestSq = dSq; best = proxy; }
+                }
+
+                if (best == null) return null;
+                if (HasLineOfSightToTarget(feet, best))
+                {
+                    nearestDist = Mathf.Sqrt(bestSq);
+                    return best;
+                }
+                excluded.Add(best.GetTargetId());
+            }
+            return null;
+        }
+
+        private static bool HasLineOfSightToTarget(Vector3 feet, ProjectC.Combat.Core.IDamageTarget candidate)
+        {
+            Vector3 from = feet + Vector3.up * 1.2f;
+            Vector3 to = candidate.GetPosition() - from;
+            float dist = to.magnitude;
+            if (dist < 0.01f) return true;
+            if (!Physics.Raycast(from, to.normalized, out RaycastHit hit, dist, ~0, QueryTriggerInteraction.Ignore))
+                return true;
+            var blocker = hit.collider.GetComponentInParent<ProjectC.Combat.Core.IDamageTarget>();
+            return blocker != null && blocker.GetTargetId() == candidate.GetTargetId();
         }
 
         /// <summary>

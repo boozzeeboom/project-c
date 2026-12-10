@@ -79,6 +79,7 @@ namespace ProjectC.World.NpcPrimum
         // (T-CROWD-HIT05: с гейтом по id TickAggro на хосте никогда не запускался — тело только
         // разворачивалось в PromoteToFight и застывало).
         private bool _aggroActive;
+        private Vector3 _aggroOriginWorld;
         private ulong _aggroAttackerId;
         private float _aggroUntil;
         private float _nextAttackAt;
@@ -553,6 +554,7 @@ namespace ProjectC.World.NpcPrimum
             // attackerId==0 допустим: на хосте это локальный игрок (см. CrowdHitProxy.ResolveAttackerPosition).
             if (!_initialized) return;
             _aggroActive = true;
+            _aggroOriginWorld = transform.position;
             _aggroAttackerId = attackerId;
             _aggroUntil = Time.time + AggroLeaseSeconds;
             _nextAttackAt = 0f;
@@ -571,6 +573,7 @@ namespace ProjectC.World.NpcPrimum
         private const float AggroLeaseSeconds = 15f;
         private const float AggroAttackRange = 2.2f;
         private const float AggroLeashMeters = 50f;
+        private const float AggroEngageRange = 25f;
         private const float AggroRepathInterval = 0.5f;
 
         // T-CROWD-HIT06: скорость погони. Игрок ходит 5 м/с, бежит 10 (NetworkPlayer.walkSpeed/runSpeed);
@@ -598,18 +601,19 @@ namespace ProjectC.World.NpcPrimum
             _aggroPrevThreatAt = now;
             _aggroHasPrevThreat = true;
 
-            // Лиш дома: дальше от дома бой не тянемся (иначе толпа утащится через весь город).
-            if (_director != null && _director.WorldRoot != null)
+            // Лиш от ТОЧКИ БОЯ (позиция при промоуте): раньше мерился от дома-спавна — соседи
+            // с разнесёнными домами отваливались раньше жертвы («следуют не все»).
+            if ((threatPos - _aggroOriginWorld).sqrMagnitude > AggroLeashMeters * AggroLeashMeters)
             {
-                Vector3 homeWorld = _director.WorldRoot.TransformPoint(_homeLocal);
-                if ((threatPos - homeWorld).sqrMagnitude > AggroLeashMeters * AggroLeashMeters)
-                {
-                    Demote(now);
-                    return false;
-                }
+                Demote(now);
+                return false;
             }
 
             float distSqr = (threatPos - transform.position).sqrMagnitude;
+
+            // Цель рядом — бой идёт: лиза скользяще продлевается, агро не спадает посреди погони.
+            if (distSqr < AggroEngageRange * AggroEngageRange)
+                _aggroUntil = now + AggroLeaseSeconds;
             if (distSqr > AggroAttackRange * AggroAttackRange)
             {
                 // Погоня: цель — предикт позиции игрока + снэп к навмешу (игрок может стоять вне меша).

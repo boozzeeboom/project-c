@@ -83,6 +83,10 @@ namespace ProjectC.World.NpcPrimum
         private float _aggroUntil;
         private float _nextAttackAt;
         private float _aggroRepathAt;
+        // T-CROWD-HIT08: оценка скорости угрозы для предикта точки погони.
+        private Vector3 _aggroPrevThreatPos;
+        private float _aggroPrevThreatAt;
+        private bool _aggroHasPrevThreat;
         private bool _groundAligned;
         private float _groundAlignAt;
 
@@ -555,6 +559,10 @@ namespace ProjectC.World.NpcPrimum
             _aggroRepathAt = 0f;
             if (_hitProxy != null) _hitProxy.TryRegisterAttacker();
 
+            // T-CROWD-HIT08: в агро диалог недоступен — выключенный NpcController снимается
+            // из реестра (OnDisable), FindNearest/серверный Find его не видят.
+            if (_npcController != null) _npcController.enabled = false;
+
             if (_hasDamageParam && _animator != null && _animator.enabled && _animatorActive)
                 _animator.SetTrigger(DamageParam);
             FaceToward(threatWorldPos);
@@ -562,7 +570,7 @@ namespace ProjectC.World.NpcPrimum
 
         private const float AggroLeaseSeconds = 15f;
         private const float AggroAttackRange = 2.2f;
-        private const float AggroLeashMeters = 35f;
+        private const float AggroLeashMeters = 50f;
         private const float AggroRepathInterval = 0.5f;
 
         // T-CROWD-HIT06: скорость погони. Игрок ходит 5 м/с, бежит 10 (NetworkPlayer.walkSpeed/runSpeed);
@@ -579,6 +587,17 @@ namespace ProjectC.World.NpcPrimum
             Vector3 threatPos = ResolveThreatPosition();
             if (threatPos == Vector3.zero) { Demote(now); return false; }
 
+            // Оценка скорости угрозы по прошлому тику — предикт точки погони на ~0,5 с вперёд.
+            Vector3 threatVel = Vector3.zero;
+            if (_aggroHasPrevThreat && now > _aggroPrevThreatAt)
+            {
+                threatVel = (threatPos - _aggroPrevThreatPos) / (now - _aggroPrevThreatAt);
+                if (threatVel.sqrMagnitude > 144f) threatVel = threatVel.normalized * 12f;
+            }
+            _aggroPrevThreatPos = threatPos;
+            _aggroPrevThreatAt = now;
+            _aggroHasPrevThreat = true;
+
             // Лиш дома: дальше от дома бой не тянемся (иначе толпа утащится через весь город).
             if (_director != null && _director.WorldRoot != null)
             {
@@ -593,14 +612,18 @@ namespace ProjectC.World.NpcPrimum
             float distSqr = (threatPos - transform.position).sqrMagnitude;
             if (distSqr > AggroAttackRange * AggroAttackRange)
             {
-                // Погоня с троттлингом перепостроения пути (SetDestination каждый тик дорог).
-                // Цель снэппится к навмешу: игрок может стоять вне меша (лестница/палуба/крыша).
-                if (now >= _aggroRepathAt || _state != State.Moving)
+                // Погоня: цель — предикт позиции игрока + снэп к навмешу (игрок может стоять вне меша).
+                // Без предикта и с автоторможением у устаревшей точки агент тормозил-стартовал и
+                // отставал от идущего игрока (репорт 10.12.2026 «отстают очень быстро»).
+                bool arrivedAtStaleDest = !_agent.pathPending
+                    && _agent.remainingDistance <= _agent.stoppingDistance + 0.5f;
+                if (now >= _aggroRepathAt || _state != State.Moving || arrivedAtStaleDest)
                 {
                     _aggroRepathAt = now + AggroRepathInterval;
-                    Vector3 dest = NavMesh.SamplePosition(threatPos, out var land, 4f, NavMesh.AllAreas)
+                    Vector3 predicted = threatPos + threatVel * 0.5f;
+                    Vector3 dest = NavMesh.SamplePosition(predicted, out var land, 4f, NavMesh.AllAreas)
                         ? land.position
-                        : threatPos;
+                        : predicted;
                     if (_agent.SetDestination(dest))
                     {
                         _state = State.Moving;
@@ -609,18 +632,21 @@ namespace ProjectC.World.NpcPrimum
                 }
                 _agent.speed = AggroChaseSpeed;
                 _agent.acceleration = AggroChaseAcceleration;
+                _agent.autoBraking = false;
                 return true;
             }
 
             // В радиусе: стоим, смотрим в угрозу, бьём по кулдауну источника (1,5 с в CombatServer).
             if (_state == State.Moving) EnterIdle(now);
             _agent.speed = _speed;
+            _agent.autoBraking = true;
             if (_config != null) _agent.acceleration = _config.acceleration;
             FaceToward(threatPos);
 
             if (now >= _nextAttackAt)
             {
                 _nextAttackAt = now + 1.5f;
+                _aggroUntil = now + AggroLeaseSeconds; // удар продлевает лизу
                 if (_hasAttackParam && _animator != null && _animator.enabled && _animatorActive)
                     _animator.SetTrigger(AttackParam);
                 // Серверный тракт прежний: CombatServer сам проверит кулдаун/дистанцию/LOS.
@@ -639,8 +665,12 @@ namespace ProjectC.World.NpcPrimum
             _aggroActive = false;
             _aggroAttackerId = 0UL;
             _aggroUntil = 0f;
+            // Диалог снова доступен ПОСЛЕ снятия агро-флага (OnEnable вернёт тело в реестр).
+            if (_npcController != null) _npcController.enabled = true;
             if (_hitProxy != null) _hitProxy.UnregisterAttacker();
+            _aggroHasPrevThreat = false;
             _agent.speed = _speed;
+            _agent.autoBraking = true;
             if (_config != null) _agent.acceleration = _config.acceleration;
             EnterIdle(now);
         }
@@ -701,6 +731,8 @@ namespace ProjectC.World.NpcPrimum
             _aggroActive = false;
             _aggroAttackerId = 0UL;
             if (_hitProxy != null) _hitProxy.UnregisterAttacker();
+            // Труп не должен попадать в диалог за 2,5 с лёжки.
+            if (_npcController != null) _npcController.enabled = false;
 
             bool playDeath = _hasDeathParam && _animator != null;
             if (playDeath)

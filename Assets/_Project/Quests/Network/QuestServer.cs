@@ -184,6 +184,18 @@ namespace ProjectC.Quests
         }
 
         /// <summary>
+        /// T-CROWD-ID: сессия и присланный id — одно лицо, если совпали как строки
+        /// или как базовые определения (уникальные рантайм-id толпы vs базовый id спикера ноды).
+        /// </summary>
+        private bool DialogSessionNpcMatches(string sessionNpcId, string talkingToNpcId)
+        {
+            if (string.Equals(sessionNpcId, talkingToNpcId, System.StringComparison.Ordinal)) return true;
+            var a = ResolveNpcDefinition(sessionNpcId);
+            var b = ResolveNpcDefinition(talkingToNpcId);
+            return a != null && b != null && string.Equals(a.npcId, b.npcId, System.StringComparison.Ordinal);
+        }
+
+        /// <summary>
         /// T-Q28: Get or build a runtime fallback DialogTree for the given NPC.
         /// Returns null only если у NPC нет ни questOffers, ни questTurnIns, ни greetingText
         /// (фактически dead-NPC). Caller must dispose via DestroyFallbackTree on shutdown.
@@ -663,9 +675,12 @@ namespace ProjectC.Quests
             if (QuestWorld.Instance == null || questDatabase == null) return;
             if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] RequestAdvanceDialogue client={clientId} tree={dialogTreeId} node={currentNodeId} option={optionIndex}");
 
-            // Validate session
+            // Validate session. T-CROWD-ID: клиент шлёт speakerNpcId ноды (БАЗОВЫЙ id определения),
+            // а сессия толпы открыта под УНИКАЛЬНЫМ рантайм-id тела — строгое равенство резало все
+            // клики опций толпы (в т.ч. «До свидания»: диалог не закрывался, замер 07-41-12/09-31-48).
+            // Совпадение по базовому определению считаем той же сессией.
             var session = QuestWorld.Instance.GetDialogSession(clientId);
-            if (session == null || session.npcId != talkingToNpcId || session.tree.treeId != dialogTreeId)
+            if (session == null || session.tree.treeId != dialogTreeId || !DialogSessionNpcMatches(session.npcId, talkingToNpcId))
             {
                 if (debugMode) Debug.LogWarning($"[QuestServer] RequestAdvanceDialogue: no matching session for client {clientId}");
                 return;

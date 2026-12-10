@@ -45,13 +45,15 @@ namespace ProjectC.World.NpcPrimum
         public bool RegisteredAttacker => _registeredAttacker;
         public bool ProxyAlive => _currentHp > 0;
 
-        public void Initialize(PrimumCrowdNpc owner, PrimumNpcCrowdDirector director, int maxHp)
+        public void Initialize(PrimumCrowdNpc owner, PrimumNpcCrowdDirector director, int maxHp, ulong targetId = 0UL)
         {
             _owner = owner;
             _director = director;
             _maxHp = Mathf.Max(1, maxHp);
             _currentHp = _maxHp;
-            _targetId = s_nextTargetId++;
+            // T-CROWD-DET01: директор передаёт детерминированный id (зона+индекс спавна);
+            // глобальный счётчик — только фолбэк для ручных установок без директора.
+            _targetId = targetId != 0UL ? targetId : s_nextTargetId++;
             _fistSource = new CrowdFistSource();
             _sources = new List<IDamageSource> { _fistSource };
             if (!AliveProxies.Contains(this)) AliveProxies.Add(this);

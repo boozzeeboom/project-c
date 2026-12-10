@@ -118,6 +118,7 @@ namespace ProjectC.World.NpcPrimum
             PrimumCrowdConfig config,
             NpcDefinition definition,
             string crowdId,
+            ulong hitTargetId,
             string houseId,
             string chunkId,
             Vector3 homeLocal,
@@ -261,7 +262,7 @@ namespace ProjectC.World.NpcPrimum
             // Добавляется в рантайме, а не в префабе: префаб под .gitignore, код обязан работать сам.
             _hitProxy = GetComponent<CrowdHitProxy>();
             if (_hitProxy == null) _hitProxy = gameObject.AddComponent<CrowdHitProxy>();
-            _hitProxy.Initialize(this, director, 30);
+            _hitProxy.Initialize(this, director, 30, hitTargetId);
 
             // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
             AlignVisualToGround();

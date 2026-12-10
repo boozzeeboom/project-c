@@ -142,6 +142,15 @@ namespace ProjectC.World.NpcPrimum
         private float _districtTotalWeight;
         private readonly Dictionary<long, List<Vector3>> _spawnCells = new Dictionary<long, List<Vector3>>();
 
+        // T-CROWD-DET01: сидированный PRNG ТОЛЬКО раскладки спавна (районы/дома/точки).
+        // Все клиенты получают одинаковые точки спавна и порядок тел; поведение/wander дальше —
+        // локальный UnityEngine.Random (визуальное расхождение тел допустимо, серверная правда — хост).
+        private System.Random _spawnRandom;
+
+        /// <summary>База синтетических targetId толпы (proxy): город +0, фермы +1 млн (индекс спавна внутри зоны).</summary>
+        private const ulong HitTargetBase = 1UL << 60;
+        private const ulong HitTargetFarmOffset = 1000000UL;
+
         private readonly System.Diagnostics.Stopwatch _tickClock = new System.Diagnostics.Stopwatch();
 
         private Transform _worldRoot;
@@ -469,6 +478,7 @@ namespace ProjectC.World.NpcPrimum
             ClearNpcs();
             BuildHouseIndex();
             _spawnCells.Clear();
+            _spawnRandom = new System.Random(SpawnSeed());
 
             // T-JITTER-NPC (29.11): контейнер толпы ставим пивотом к домам ДО спавна. Иначе NPC
             // получают localPosition ~40 км (Floating Origin двигает только корень сцены), и
@@ -558,7 +568,11 @@ namespace ProjectC.World.NpcPrimum
 
                     Vector3 homeLocal = _worldRoot.InverseTransformPoint(homeCenter);
                     float phase = (spawned * 0.137f) % 1f;
-                    npc.Initialize(this, config, definition, crowdId, houseId, chunkId, homeLocal, finalSpawn, model, controller, phase);
+                    // T-CROWD-DET01: детерминированный targetId (зона + индекс спавна) вместо глобального счётчика.
+                    ulong hitTargetId = HitTargetBase
+                        + (zoneKind == CrowdZoneKind.Farm ? HitTargetFarmOffset : 0UL)
+                        + (ulong)spawned;
+                    npc.Initialize(this, config, definition, crowdId, hitTargetId, houseId, chunkId, homeLocal, finalSpawn, model, controller, phase);
                     _hitRegistrationSweepNeeded = true;
 
                     _npcs.Add(npc);
@@ -605,7 +619,7 @@ namespace ProjectC.World.NpcPrimum
             {
                 var district = PickDistrictWeighted();
                 if (district == null || district.houseIds.Count == 0) continue;
-                string candidateId = district.houseIds[Random.Range(0, district.houseIds.Count)];
+                string candidateId = district.houseIds[EnsureSpawnRandom().Next(district.houseIds.Count)];
                 if (!_houses.TryGetValue(candidateId, out var aggregate)) continue;
 
                 Vector3 centerWorld = HouseCenterWorld(aggregate.center);
@@ -640,9 +654,18 @@ namespace ProjectC.World.NpcPrimum
             return false;
         }
 
+        private int SpawnSeed()
+            => StableHash(zoneKind == CrowdZoneKind.Farm ? "primum_farm_crowd_v1" : "primum_city_crowd_v1") ^ 0x5F356495;
+
+        private System.Random EnsureSpawnRandom()
+        {
+            if (_spawnRandom == null) _spawnRandom = new System.Random(SpawnSeed());
+            return _spawnRandom;
+        }
+
         private DistrictAggregate PickDistrictWeighted()
         {
-            float roll = Random.value * _districtTotalWeight;
+            float roll = (float)EnsureSpawnRandom().NextDouble() * _districtTotalWeight;
             for (int i = 0; i < _districtCumulative.Count; i++)
                 if (roll <= _districtCumulative[i]) return _districts[i];
             return _districts[_districts.Count - 1];
@@ -868,13 +891,18 @@ namespace ProjectC.World.NpcPrimum
             return false;
         }
 
-        /// <summary>Рассев вокруг точки: случайная точка в диске radius, ближайшая к навмешу.</summary>
+        /// <summary>
+        /// Рассев вокруг точки: сидированная точка в диске radius (равномерно по площади),
+        /// ближайшая к навмешу. Сид — T-CROWD-DET01: раскладка одинакова у всех клиентов.
+        /// </summary>
         private bool TrySampleNear(Vector3 worldCenter, float radius, out Vector3 position)
         {
+            var rng = EnsureSpawnRandom();
             for (int i = 0; i < 6; i++)
             {
-                Vector2 disc = Random.insideUnitCircle * radius;
-                Vector3 candidate = worldCenter + new Vector3(disc.x, 0f, disc.y);
+                double angle = rng.NextDouble() * System.Math.PI * 2.0;
+                double discR = radius * System.Math.Sqrt(rng.NextDouble());
+                Vector3 candidate = worldCenter + new Vector3((float)(System.Math.Cos(angle) * discR), 0f, (float)(System.Math.Sin(angle) * discR));
                 if (NavMesh.SamplePosition(candidate, out var hit, 6f, NavMesh.AllAreas))
                 {
                     position = hit.position;

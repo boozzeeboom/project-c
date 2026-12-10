@@ -356,7 +356,7 @@ MonoBehaviour:
         layoutHash: 9a3c9a50617697d73a82773e4c47841cb48a462f75e0669c7a0cb13938659ba5
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       assetPath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
-      dependencyHash: 53384ce12f1358246d0a57b23fde301a
+      dependencyHash: 355cf806b15167add61bf224c3fcdcaa
       inspectedComplete: 1
       saved: 1
       observations:
@@ -369,7 +369,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: be163fb3f8ddc8b32d32b809b46766fe765aad2d64d4a128dbcb15e57c6fc1ba
+        layoutHash: 563323eda14da232597172c0f0f7c4940dcaf786b9ec28b50470be48aeb2eab0
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1177720397:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -399,7 +399,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 993018509c3ab180e5ed6f9cdb662afdb2d7a67c8d06ffea02c609e742b123b6
+        layoutHash: 8fc017ea4c066acafb0781a5cb6830cc57d3fc8ea4e5eaf68691bb800b8bfc4b
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1505408850:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -409,7 +409,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: e238c6724368a28745bb07fc3d141ca91a948253bc380d450511ca97d4bd6db6
+        layoutHash: 46456d4bd3411030bc1fe114346dc2664d058e5f4e789f4e6ce74e5752d039ff
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1631178272:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -434,7 +434,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 759e0a1d16a549df6e2c57d2a238908ee3d7711ffe282a5ee3765faaad2ac71e
+        layoutHash: e8dc9301cd1e143f1ca4e1056014acecf4910e88f68c0441592fcca3f1c4cf74
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1987571259:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -454,7 +454,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 5858a450b736bb501636bed6e136bddfa821498471a561608d0cbcd67c9a4afe
+        layoutHash: a0427aac4bf839d37262657c890264948c53d3a6bdcaf39d6b6dfaefdb757045
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:242449662:0
         parentSourceId: 
         isRoot: 1
@@ -479,12 +479,12 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: d21a7e39ace730eee25fe442deb79d0444a13119909ffc86f6e67b490b21500a
+        layoutHash: 2728798e841625ee9e322f13650752b1469a9ace0171ce3e98299322b4ea81cc
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:409003302271648103:2066362739
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: ac47351c71c515229661d5b6ea44b7c696b506ce83e8ab7eb3cc2f87d15ed19a
+        layoutHash: d514445ae2147b72140f0e6c7ef5f70f792777b35658fd023bf2c1bdea00257d
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:409548021:0
         parentSourceId: 
         isRoot: 1
@@ -499,22 +499,22 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 8c26414927cd23b15ecebc46ef44df5ccd3ce27ea627aa82de155cc445357571
+        layoutHash: 8bf56b4865964dbab5a35e0a8fc148d8a9c54a1c2af7e1f7c9639c433d5b07ed
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:4375928684233543869:1485405139
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: b12b8cadd787765656ce0b659406dce923d4bec3ad1547a253bb280a60a4f143
+        layoutHash: 595446ef56e1642c9e3a40fd726ab4e9b8cf6c251d0fe776ee96d390e994a4a6
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:4794494763504228605:453181472
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: a52c7bbf6b8b8099101479f7c741c8e00958bf30093a086a79daf3958174384c
+        layoutHash: a1bdba63f4c8f9b6cb5b45e9f9b23323771f97cb9cc8e31fe69fd7657d99e07c
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:5280015872767050384:1832724165
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: fe54233f0bf488378ccaedd9b2bdb3dc10e9dc4332866165a9af264c5c7f4ab3
+        layoutHash: 01bb2cb1f9b7a5e02e59a4385bed924fc37985aa4f4e6e6317e146b999199ba0
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:5886009066709116313:1417069060
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:654695914:0
         isRoot: 0
@@ -574,32 +574,32 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 4108d9943691ee18ff4df8a17dffd3e8e56c776f8f0e94211afacd3f83ca3bf5
+        layoutHash: 118a9726415f14d235c3a9c8cf351ddfed64fa07ccd386148cc4b85216f9b0e0
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:5962711429974873311:1526862534
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: f1813c5bf6c800997ae80f9710d5ec8b037f30db993b7ed48feba3ecc4e279d9
+        layoutHash: 367c87d24e8f21485cc4900e3bac53325bf334f21c4b2eaddd10948aa225b524
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:6314410203132540618:744699252
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 1ef2da77a6e244925a6c586e8f8636fe3d2e9a42f12ad7992a47d697996aaf23
+        layoutHash: 3cc571ee648bc6d4b7e9da164ef4806a3f43803a0871686cf460b592d471cffd
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:6321653361273976007:1230577403
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: eb74fb7c7c7626c11d87838d73aa5e5ec20687067c0579220c2f84735bd6781d
+        layoutHash: 2546d72cf111169a46033ba2a4134506ee48c8c6164cc6c07869e3a9cdcb5199
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:6368427781584931994:1961728343
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 91639b0cb35066be19d6aa83522d2eebdb1430d4914405cd6b6b57a0ca5d15bc
+        layoutHash: 178939351afedbe74535bf9b3a57a6f98e7429493bdec180556fd8fbb12694a3
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:6423233993187137997:1961986156
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 4fd3f3a567096e023652b1a3992a4da4314eb1717cb9691bcb7c292f44299d4e
+        layoutHash: 957a51120053a37bd46f56404866b7f307b33509f95e1c06a8c5517c2ba8c039
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:654695914:0
         parentSourceId: 
         isRoot: 1
@@ -614,7 +614,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: c236cdc34b3c864dda967934eaffed552ad008eaad29d0db2410f15ca6eda349
+        layoutHash: d749f64a722b47cdb92c7d818cfaea7ca791be5e2376e11e948819924022e46d
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:698596844:0
         parentSourceId: 
         isRoot: 1
@@ -624,12 +624,12 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: d3f80b20607f45a360b62bb5df1b6648ed2b32615307ef3c6f1ccafc7d9a7054
+        layoutHash: 4157da1ca2c2c3b0e155923f0bd1cd2ea8936325d572d7f249554bc3766d6b2d
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:7136846278023162379:542155640
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 5ec5de24930459902197d3726caa777288cb46fe48c55b265b4b523d056adff9
+        layoutHash: 690881200315b83c8583dd40421d24132a61dc544ba5ee51ef8437664b6f8b93
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:7747837703169966031:1154386615
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1177720397:0
         isRoot: 0
@@ -674,7 +674,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: 2be3efaed5094702c9911ff117f96d7b4cb4e186a9c8a8b85c8d201c2902270c
+        layoutHash: 7da10df9bf4bb2d72caeffd657f0e124c29d709899f1da1ef8bd939639449c39
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:834841855:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -825,11 +825,6 @@ MonoBehaviour:
         isRoot: 0
         isNetworkObject: 1
         layoutHash: 834c14bd0be9e465497c8f4679c64b799d236826cfd8161e1a4884b09c4da9d1
-      - sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:160254273
-        parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
-        isRoot: 0
-        isNetworkObject: 1
-        layoutHash: 6c818ad548b89a2dc599e1149b986abe8098778c644d8e5a47107f85d4398a95
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:1625955771
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:654695914:0
         isRoot: 0
@@ -1004,7 +999,7 @@ MonoBehaviour:
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 01905e088b125cfcce27de6dbfedc3b8b7ba4b8a48cfee34b66cb78204162785
+        layoutHash: 6a82f5ceab223bc6d5993dfebd02f071038f5c9b430346bc3d23a485afbe6fe3
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:26523153
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:412533551:0
         isRoot: 0
@@ -1224,7 +1219,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 1
-        layoutHash: e63af7e77e75cf3e4a7f9e86df5f8a1e48049f5d2604fbf97a2f6c26bd07e2f2
+        layoutHash: 1a61166e68dc024f9a772a988c907bcb5a71145ad23e40afa4dcbfca6ee51f9d
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:4833365537996743480:900438746
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -1239,57 +1234,57 @@ MonoBehaviour:
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 768271b5b019f261cc19343bd4313c92cc42aa884fad9812b6de13913f323262
+        layoutHash: 3adce6c5355c48ba3da636cf12ad29b56db8f4ba653c2b30dc94f21b64b49750
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:311217396:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 0cbce8b99c40221907aedf69b223afcb8e7b06c7bd2cb029fcacd65dd362f28f
+        layoutHash: 13f2408a2bfbbbf242fd8785d10d9d674b01cf10de7be3b094a98fe9a8ed0786
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1146304927:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 9504749f5692fe859bbb1e5dd168cc89ffc1ef123ac4c38399f09825f748b8eb
+        layoutHash: 483588d85298aa6c0e280a4e9534503a2ab40871b5b06d4bfca3ab307482d3b1
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:820853113:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 741271f059300cfc1e96f6c17150d28f1830f81763c966b0941a83bb26b0a8d6
+        layoutHash: 035cd3b7ed4d20bde7d5ed3f6f4563e4cadfaca4ceca341b44920cbfcc179728
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1144172375:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 466969cf8d80715ac9ac2a441ff3d6d27052511662361204f05e1c8963f1fa83
+        layoutHash: 48b7abc4f9e92307629d69a98a09e0df2a822735bc05e8c29a0aef061ce0d219
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:2037876963:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 648905cc66ca317856cb94b08fbaf082947cd39d50ec54b3c0500036944b27c4
+        layoutHash: 1d0764070367d57c696c5bf0ca7afadca20b15fdfb7691afaa6443fb410b8f2f
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1690079152:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 0bb097e292e46839e6fe6a144b7dacaee03a02942fb9ffddc30feae4a6ca206a
+        layoutHash: 059923ca3ed4b7b62d8ff803510bcd120e59f4c355a01406d601547f9053dfb8
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1858663286:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: c97716a6e72549be956c2e37dc7dc2c41035031ffe678e3229ba5de85744f842
+        layoutHash: 3f38a7b115d9eeefc1b60316b67c0aa56920ab7e99e692a6672fc9e7281774d1
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1340172637:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: 5b67dcba60c1f83614f274f138d83bf035640e2389e24dbba106413616754b43
+        layoutHash: 5725811f65593b1d51219b0101b3b6236462f119e60e00049615ffb1f021a4e7
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:889940405:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: d7cee61742a26fce1eb5d33b8445b21a5d370d633384fd823ad0c58ea99367f0
+        layoutHash: 54ad7a00e23ed0ff80daccfd9191898ba6209e8cd40bbb442a51216c7c87b5de
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:4939297689803876411:967661753
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
         isNetworkObject: 1
-        layoutHash: fbeb5b5784d305a7e4527161e67b9f73b04bd9ca93c05f81c4b3ae46bb4b4ac1
+        layoutHash: b1a23217445ca10f16a7f9652a7ac4f69715f572ba4ab76770cc2271890bdcee
     entries:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       sourceId: 336a190646b19bc46b22dd4e78f99800:100000:1757335980
@@ -4118,24 +4113,6 @@ MonoBehaviour:
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
       parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1634285944:0
-    - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
-      sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:160254273
-      reviewNote: 'T-FO06L pilot: reviewed static authored content; the global executor
-        leaves this source exactly as authored and does not place, activate, spawn
-        or retire it.'
-      treatment: 5
-      ownership: 3
-      spatial: 0
-      replacementPrefabHash: 0
-      poseKind: 0
-      worldPosition:
-        X: 0
-        Y: 0
-        Z: 0
-      parentLocalPosition: {x: 0, y: 0, z: 0}
-      rotation: {x: 0, y: 0, z: 0, w: 1}
-      scale: {x: 1, y: 1, z: 1}
-      parentSourceId: 837a3910185f2b9478ce71df025ccc7c:1895139887:0
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       sourceId: 837a3910185f2b9478ce71df025ccc7c:836964523381807351:1625955771
       reviewNote: 'T-FO06L pilot: reviewed static authored content; the global executor

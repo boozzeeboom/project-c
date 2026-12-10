@@ -385,13 +385,21 @@ namespace ProjectC.World.NpcPrimum
             }
         }
 
+        /// <summary>Кап одновременных бойцов толпы на директора (BrainPool MVP, crowd_brains/02).</summary>
+        private const int MaxPromotedCrowdFighters = 8;
+
         /// <summary>
-        /// T-CROWD-HIT01: паника соседей жертвы. MVP без промоута в бойцов (H1): два ближайших
-        /// тела в радиусе 15 м разбегаются от угрозы вместе с жертвой. Событийное, не тик — O(N) на удар допустим.
+        /// T-CROWD-HIT01+03: реакция на живой удар. Жертва и два ближайших соседа (15 м)
+        /// промоутятся в бойцов в пределах бюджета; сверх бюджета и без атакующего — бегство
+        /// (прежняя паника H0). Событийное, не тик — O(N) на удар допустим.
         /// </summary>
-        public void NotifyCrowdHit(PrimumCrowdNpc victim, Vector3 threatWorldPos)
+        public void HandleCrowdHit(PrimumCrowdNpc victim, Vector3 threatWorldPos, ulong attackerId)
         {
             if (victim == null) return;
+            int promoted = CountPromotedFighters();
+
+            promoted = ReactOrPromote(victim, threatWorldPos, attackerId, promoted);
+
             Vector3 victimPos = victim.transform.position;
             const float panicRadiusSqr = 15f * 15f;
             PrimumCrowdNpc nearest = null;
@@ -403,6 +411,7 @@ namespace ProjectC.World.NpcPrimum
             {
                 var npc = _npcs[i];
                 if (npc == null || npc == victim) continue;
+                if (npc.IsAggroActive) continue;
                 float sqr = (npc.transform.position - victimPos).sqrMagnitude;
                 if (sqr >= panicRadiusSqr) continue;
                 if (sqr < nearestSqr)
@@ -416,8 +425,30 @@ namespace ProjectC.World.NpcPrimum
                 }
             }
 
-            if (nearest != null) nearest.ReactToHit(threatWorldPos);
-            if (second != null) second.ReactToHit(threatWorldPos);
+            if (nearest != null) promoted = ReactOrPromote(nearest, threatWorldPos, attackerId, promoted);
+            if (second != null) promoted = ReactOrPromote(second, threatWorldPos, attackerId, promoted);
+        }
+
+        private int CountPromotedFighters()
+        {
+            int count = 0;
+            for (int i = 0; i < _npcs.Count; i++)
+                if (_npcs[i] != null && _npcs[i].IsAggroActive) count++;
+            return count;
+        }
+
+        /// <summary>Промоут в пределах бюджета (повторный удар по уже агро-телу бюджет не ест), иначе бегство.</summary>
+        private int ReactOrPromote(PrimumCrowdNpc npc, Vector3 threatWorldPos, ulong attackerId, int promoted)
+        {
+            if (attackerId != 0UL && (npc.IsAggroActive || promoted < MaxPromotedCrowdFighters))
+            {
+                bool wasActive = npc.IsAggroActive;
+                npc.PromoteToFight(attackerId, threatWorldPos);
+                return wasActive ? promoted : promoted + 1;
+            }
+
+            npc.ReactToHit(threatWorldPos);
+            return promoted;
         }
 
         [ContextMenu("Primum Crowd / Respawn")]

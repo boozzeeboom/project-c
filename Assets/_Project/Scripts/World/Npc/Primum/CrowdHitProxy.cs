@@ -20,7 +20,7 @@ namespace ProjectC.World.NpcPrimum
     /// героев — следующие этапы (crowd_brains/11 §5.2).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CrowdHitProxy : MonoBehaviour, IDamageTarget
+    public sealed class CrowdHitProxy : MonoBehaviour, IDamageTarget, IAttacker
     {
         /// <summary>Все инициализированные прокси (клиентское наведение/лок ищут здесь, без глобальных сканов).</summary>
         public static readonly List<CrowdHitProxy> AliveProxies = new List<CrowdHitProxy>(1024);
@@ -35,9 +35,14 @@ namespace ProjectC.World.NpcPrimum
         private int _currentHp;
         private int _maxHp = 30;
         private bool _registered;
+        private bool _registeredAttacker;
+        private CrowdFistSource _fistSource;
+        private List<IDamageSource> _sources;
+        private Dictionary<ulong, float> _cooldowns;
 
         public PrimumCrowdNpc Owner => _owner;
         public bool Registered => _registered;
+        public bool RegisteredAttacker => _registeredAttacker;
         public bool ProxyAlive => _currentHp > 0;
 
         public void Initialize(PrimumCrowdNpc owner, PrimumNpcCrowdDirector director, int maxHp)
@@ -47,6 +52,8 @@ namespace ProjectC.World.NpcPrimum
             _maxHp = Mathf.Max(1, maxHp);
             _currentHp = _maxHp;
             _targetId = s_nextTargetId++;
+            _fistSource = new CrowdFistSource();
+            _sources = new List<IDamageSource> { _fistSource };
             if (!AliveProxies.Contains(this)) AliveProxies.Add(this);
         }
 
@@ -63,9 +70,28 @@ namespace ProjectC.World.NpcPrimum
             return true;
         }
 
+        /// <summary>T-CROWD-HIT03: регистрация как атакующий на время промоута в бойца (сервер).</summary>
+        public bool TryRegisterAttacker()
+        {
+            if (_registeredAttacker || _targetId == 0UL || !IsServerNow) return _registeredAttacker;
+            if (CombatServer.Instance == null) return false;
+            CombatServer.Instance.RegisterAttacker(_targetId, this);
+            _registeredAttacker = true;
+            return true;
+        }
+
+        public void UnregisterAttacker()
+        {
+            if (!_registeredAttacker) return;
+            _registeredAttacker = false;
+            if (IsServerNow && CombatServer.Instance != null)
+                CombatServer.Instance.UnregisterAttacker(_targetId);
+        }
+
         private void OnDestroy()
         {
             AliveProxies.Remove(this);
+            UnregisterAttacker();
             if (_registered)
             {
                 _registered = false;
@@ -112,10 +138,51 @@ namespace ProjectC.World.NpcPrimum
                 return;
             }
 
-            // Живой удар: реакция тела (бегство от атакующего) + паника ближайших соседей у директора.
+            // Живой удар: директор решает реакцию (промоут в бойца в пределах бюджета или бегство)
+            // для жертвы и двух ближайших соседей.
             Vector3 threatPos = ResolveAttackerPosition(attackerId);
-            _owner.ReactToHit(threatPos);
-            if (_director != null) _director.NotifyCrowdHit(_owner, threatPos);
+            if (_director != null) _director.HandleCrowdHit(_owner, threatPos, attackerId);
+            else _owner.ReactToHit(threatPos);
+        }
+
+        // === IAttacker (T-CROWD-HIT03: гражданский боец на время промоута) ===
+        // Тот же синтетический id, что и у цели: _attackers и _targets — разные словари CombatServer.
+        public ulong GetAttackerId() => _targetId;
+        // STR 5: DamageCalculator прибавляет STR к роллу как есть (штатный NPC tier0 = 10);
+        // гражданский кулак намеренно weaker: d4 + base 1 + STR 5 ≈ 8.5 за попадание.
+        public int GetStrength() => 5;
+        public int GetDexterity() => 10;
+        public int GetIntelligence() => 10;
+
+        public IReadOnlyList<IDamageSource> GetActiveDamageSources() => _sources;
+
+        public IDamageSource GetDamageSource(ulong sourceId)
+            => sourceId == 0UL ? _fistSource : null;
+
+        public bool CanAttack(IDamageSource source, float now)
+        {
+            if (_cooldowns == null) return true;
+            return !_cooldowns.TryGetValue(source.GetSourceId(), out float until) || now >= until;
+        }
+
+        public void SetCooldown(IDamageSource source, float until)
+        {
+            if (_cooldowns == null) _cooldowns = new Dictionary<ulong, float>();
+            _cooldowns[source.GetSourceId()] = until;
+        }
+
+        /// <summary>Кулак гражданского: параметры-зеркало фолбэка NpcDefaultDamageSource, но weaker.</summary>
+        private sealed class CrowdFistSource : IDamageSource
+        {
+            public ulong GetSourceId() => 0UL;
+            public DamageType GetDamageType() => DamageType.Physical;
+            public DamageDice GetDamageDice() => DamageDice.d4;
+            public int GetBaseDamage() => 1;
+            public int GetCritModifier() => 0;
+            public float GetRange() => 2.0f;
+            public float GetCooldownSeconds() => 1.5f;
+            public float GetSkillMultiplier(ulong attackerId) => 1.0f;
+            public string GetDisplayName() => "CrowdFist";
         }
 
         private static Vector3 ResolveAttackerPosition(ulong attackerId)

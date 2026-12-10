@@ -29,15 +29,17 @@ namespace ProjectC.World.NpcPrimum
         private static readonly int SpeedParam = Animator.StringToHash("Speed");
         private static readonly int DamageParam = Animator.StringToHash("Damage");
         private static readonly int DeathParam = Animator.StringToHash("Death");
+        private static readonly int AttackParam = Animator.StringToHash("Attack");
 
         // T-CROWD-PERF (10.12.2026, захват 06-21-04): какие параметры есть в контроллере —
         // кэш на контроллер (их всего два), а не скан animator.parameters на каждого спавна:
         // parameters аллоцирует массив, при 10000 спавнов это чистый GC-шум.
-        // Флаги: 1=Speed, 2=Damage, 4=Death. Контроллеры в репо под .gitignore (*.controller) —
-        // на свежем клоне Damage/Death может не быть: код обязан деградировать без триггеров.
+        // Флаги: 1=Speed, 2=Damage, 4=Death, 8=Attack. Контроллеры в репо под .gitignore (*.controller) —
+        // на свежем клоне Damage/Death/Attack может не быть: код обязан деградировать без триггеров.
         private const int ParamFlagSpeed = 1;
         private const int ParamFlagDamage = 2;
         private const int ParamFlagDeath = 4;
+        private const int ParamFlagAttack = 8;
         private static readonly Dictionary<RuntimeAnimatorController, int> ParamFlagsByController
             = new Dictionary<RuntimeAnimatorController, int>();
 
@@ -70,6 +72,13 @@ namespace ProjectC.World.NpcPrimum
         private bool _hasSpeedParam;
         private bool _hasDamageParam;
         private bool _hasDeathParam;
+        private bool _hasAttackParam;
+
+        // T-CROWD-HIT03: агро-лиз промоута в бойца (директор решает, кто бьётся, а кто бежит).
+        private ulong _aggroAttackerId;
+        private float _aggroUntil;
+        private float _nextAttackAt;
+        private float _aggroRepathAt;
         private bool _groundAligned;
         private float _groundAlignAt;
 
@@ -99,6 +108,8 @@ namespace ProjectC.World.NpcPrimum
         public bool IsInitialized => _initialized;
         public NavMeshAgent Agent => _agent;
         public CrowdHitProxy HitProxy => _hitProxy;
+        /// <summary>T-CROWD-HIT03: тело сейчас в агро-лизе бойца (директор считает бюджет промоута).</summary>
+        public bool IsAggroActive => _aggroAttackerId != 0UL && Time.time < _aggroUntil;
         public Vector3 HomeLocal => _homeLocal;
 
         /// <summary>Готовит NPC: визуал, аниматор, личность, агент, дом.</summary>
@@ -166,6 +177,7 @@ namespace ProjectC.World.NpcPrimum
                     _hasSpeedParam = (cachedFlags & ParamFlagSpeed) != 0;
                     _hasDamageParam = (cachedFlags & ParamFlagDamage) != 0;
                     _hasDeathParam = (cachedFlags & ParamFlagDeath) != 0;
+                    _hasAttackParam = (cachedFlags & ParamFlagAttack) != 0;
                 }
                 else
                 {
@@ -176,10 +188,12 @@ namespace ProjectC.World.NpcPrimum
                         if (pars[i].nameHash == SpeedParam) flags |= ParamFlagSpeed;
                         else if (pars[i].nameHash == DamageParam) flags |= ParamFlagDamage;
                         else if (pars[i].nameHash == DeathParam) flags |= ParamFlagDeath;
+                        else if (pars[i].nameHash == AttackParam) flags |= ParamFlagAttack;
                     }
                     _hasSpeedParam = (flags & ParamFlagSpeed) != 0;
                     _hasDamageParam = (flags & ParamFlagDamage) != 0;
                     _hasDeathParam = (flags & ParamFlagDeath) != 0;
+                    _hasAttackParam = (flags & ParamFlagAttack) != 0;
                     if (cacheKey != null) ParamFlagsByController[cacheKey] = flags;
                 }
                 _animator.SetFloat(SpeedParam, 0f);
@@ -284,11 +298,14 @@ namespace ProjectC.World.NpcPrimum
 
             if (_agent.isOnNavMesh)
             {
-                if (_state == State.Idle)
+                // T-CROWD-HIT03: агро-лиз перехватывает обычную прогулку (TickAggro сам ведёт
+                // тело: погоня/удары/демоушн по TTL и лишу дома).
+                bool aggroHandled = _aggroAttackerId != 0UL && TickAggro(now);
+                if (!aggroHandled && _state == State.Idle)
                 {
                     if (now >= _idleUntil) ChooseTarget(now);
                 }
-                else
+                else if (!aggroHandled)
                 {
                     bool arrived = !_agent.pathPending && _agent.remainingDistance <= _agent.stoppingDistance + 0.2f;
                     if (arrived)
@@ -514,6 +531,110 @@ namespace ProjectC.World.NpcPrimum
         }
 
         /// <summary>
+        /// T-CROWD-HIT03: промоут в бойца на лизу (директор решает по бюджету). Регистрация
+        /// атакующим — на сервере; визуальный флинч Damage — как в ReactToHit.
+        /// </summary>
+        public void PromoteToFight(ulong attackerId, Vector3 threatWorldPos)
+        {
+            if (!_initialized || attackerId == 0UL) return;
+            _aggroAttackerId = attackerId;
+            _aggroUntil = Time.time + AggroLeaseSeconds;
+            _nextAttackAt = 0f;
+            _aggroRepathAt = 0f;
+            if (_hitProxy != null) _hitProxy.TryRegisterAttacker();
+
+            if (_hasDamageParam && _animator != null && _animator.enabled && _animatorActive)
+                _animator.SetTrigger(DamageParam);
+            FaceToward(threatWorldPos);
+        }
+
+        private const float AggroLeaseSeconds = 15f;
+        private const float AggroAttackRange = 2.2f;
+        private const float AggroLeashMeters = 35f;
+        private const float AggroRepathInterval = 0.5f;
+
+        /// <summary>Возвращает true, если агро активно и тик обработан здесь (погоня/стойка/удар).</summary>
+        private bool TickAggro(float now)
+        {
+            if (now >= _aggroUntil) { Demote(now); return false; }
+
+            Vector3 threatPos = ResolveThreatPosition();
+            if (threatPos == Vector3.zero) { Demote(now); return false; }
+
+            // Лиш дома: дальше от дома бой не тянемся (иначе толпа утащится через весь город).
+            if (_director != null && _director.WorldRoot != null)
+            {
+                Vector3 homeWorld = _director.WorldRoot.TransformPoint(_homeLocal);
+                if ((threatPos - homeWorld).sqrMagnitude > AggroLeashMeters * AggroLeashMeters)
+                {
+                    Demote(now);
+                    return false;
+                }
+            }
+
+            float distSqr = (threatPos - transform.position).sqrMagnitude;
+            if (distSqr > AggroAttackRange * AggroAttackRange)
+            {
+                // Погоня с троттлингом перепостроения пути (SetDestination каждый тик дорог).
+                if (now >= _aggroRepathAt || _state != State.Moving)
+                {
+                    _aggroRepathAt = now + AggroRepathInterval;
+                    _agent.speed = _speed * 1.6f;
+                    if (_agent.SetDestination(threatPos))
+                    {
+                        _state = State.Moving;
+                        _movingSince = now;
+                    }
+                }
+                _agent.speed = _speed * 1.6f;
+                return true;
+            }
+
+            // В радиусе: стоим, смотрим в угрозу, бьём по кулдауну источника (1,5 с в CombatServer).
+            if (_state == State.Moving) EnterIdle(now);
+            _agent.speed = _speed;
+            FaceToward(threatPos);
+
+            if (now >= _nextAttackAt)
+            {
+                _nextAttackAt = now + 1.5f;
+                if (_hasAttackParam && _animator != null && _animator.enabled && _animatorActive)
+                    _animator.SetTrigger(AttackParam);
+                // Серверный тракт прежний: CombatServer сам проверит кулдаун/дистанцию/LOS.
+                if (ProjectC.Combat.CombatServer.Instance != null && _hitProxy != null)
+                    ProjectC.Combat.CombatServer.Instance.ResolveAttack(
+                        _hitProxy.GetAttackerId(), _aggroAttackerId, 0UL);
+            }
+            return true;
+        }
+
+        private void Demote(float now)
+        {
+            _aggroAttackerId = 0UL;
+            _aggroUntil = 0f;
+            if (_hitProxy != null) _hitProxy.UnregisterAttacker();
+            _agent.speed = _speed;
+            EnterIdle(now);
+        }
+
+        private Vector3 ResolveThreatPosition()
+        {
+            var network = Unity.Netcode.NetworkManager.Singleton;
+            if (network == null || _aggroAttackerId == 0UL) return Vector3.zero;
+            return network.ConnectedClients.TryGetValue(_aggroAttackerId, out var client) && client.PlayerObject != null
+                ? client.PlayerObject.transform.position
+                : Vector3.zero;
+        }
+
+        private void FaceToward(Vector3 worldPos)
+        {
+            Vector3 to = worldPos - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.LookRotation(to.normalized);
+        }
+
+        /// <summary>
         /// T-CROWD-HIT01: живой удар получен (серверная сторона прокси уже списала HP).
         /// Реакция: флинч-анимация Damage (если контроллер её умеет и аниматор включён LOD'ом —
         /// иначе триггер залипнет и сработает позже) + немедленное бегство от угрозы;
@@ -552,6 +673,9 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         public void HandleKilled(ulong attackerId)
         {
+            _aggroAttackerId = 0UL;
+            if (_hitProxy != null) _hitProxy.UnregisterAttacker();
+
             bool playDeath = _hasDeathParam && _animator != null;
             if (playDeath)
             {

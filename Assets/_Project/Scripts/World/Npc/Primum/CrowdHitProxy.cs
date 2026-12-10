@@ -100,6 +100,12 @@ namespace ProjectC.World.NpcPrimum
 
             if (_owner == null) return;
 
+            // Репутация как у штатных NPC (NpcBrain.OnNpcHpChanged): −2 за удар, −20 за убийство.
+            // Ключ — БАЗОВЫЙ id определения: уникальные рантайм-id тел в снапшот не попадают.
+            if (attackerId != 0UL && ProjectC.Quests.QuestWorld.Instance != null)
+                ProjectC.Quests.QuestWorld.Instance.ModifyNpcAttitude(
+                    attackerId, _owner.BaseNpcId, _currentHp <= 0 ? -20 : -2);
+
             if (_currentHp <= 0)
             {
                 _owner.HandleKilled(attackerId);

@@ -306,6 +306,9 @@ namespace ProjectC.World.NpcPrimum
             for (int i = 0; i < _npcs.Count; i++)
                 if (_npcs[i] != null) Destroy(_npcs[i].gameObject);
             _npcs.Clear();
+            for (int i = 0; i < _corpses.Count; i++)
+                if (_corpses[i].npc != null) Destroy(_corpses[i].npc.gameObject);
+            _corpses.Clear();
             _tickIntervals.Clear();
             _residentsByHouse.Clear();
             _spawnFailed = 0;
@@ -337,8 +340,22 @@ namespace ProjectC.World.NpcPrimum
             if (!anyPending) _hitRegistrationSweepNeeded = false;
         }
 
-        /// <summary>T-CROWD-HIT01: тело убито (HP прокси = 0 на хосте) — снять из списков и деспавн.</summary>
-        public void OnCrowdNpcKilled(PrimumCrowdNpc npc)
+        private struct CorpseEntry
+        {
+            public PrimumCrowdNpc npc;
+            public float destroyAt;
+        }
+
+        private readonly List<CorpseEntry> _corpses = new List<CorpseEntry>();
+
+        /// <summary>Сколько секунд труп лежит до деспавна (Death-анимация успевает отыграть).</summary>
+        private const float CorpseLingerSeconds = 2.5f;
+
+        /// <summary>
+        /// T-CROWD-HIT01: тело убито (HP прокси = 0 на хосте) — снять из тиков сразу;
+        /// GameObject деспавнится с задержкой трупа (или мгновенно без Death-анимации в контроллере).
+        /// </summary>
+        public void OnCrowdNpcKilled(PrimumCrowdNpc npc, bool corpseDelay)
         {
             if (npc == null) return;
             int index = _npcs.IndexOf(npc);
@@ -348,7 +365,24 @@ namespace ProjectC.World.NpcPrimum
                 if (index < _tickIntervals.Count) _tickIntervals.RemoveAt(index);
                 if (_tickCursor > index) _tickCursor--;
             }
-            Destroy(npc.gameObject);
+
+            if (corpseDelay)
+                _corpses.Add(new CorpseEntry { npc = npc, destroyAt = Time.time + CorpseLingerSeconds });
+            else
+                Destroy(npc.gameObject);
+        }
+
+        private void ProcessCorpses()
+        {
+            if (_corpses.Count == 0) return;
+            float now = Time.time;
+            for (int i = _corpses.Count - 1; i >= 0; i--)
+            {
+                if (now < _corpses[i].destroyAt) continue;
+                var npc = _corpses[i].npc;
+                _corpses.RemoveAt(i);
+                if (npc != null) Destroy(npc.gameObject);
+            }
         }
 
         /// <summary>
@@ -1080,6 +1114,7 @@ namespace ProjectC.World.NpcPrimum
 
             RefreshCamera();
             SweepHitRegistrations();
+            ProcessCorpses();
 
             if (_worldRoot != null)
             {

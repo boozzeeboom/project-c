@@ -3983,3 +3983,14 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 **Проверки:** Compile агентом — 0 errors. Play Mode не запускался: E-диалог на разных телах, удар вплотную (resolve без `not registered`, цифры, бегство), смерть тела, Q/E-лок, F8/F9 — чеклист в доке, за пользователем.
 **Документация:** `docs/NPC_others_peacfull/crowd_brains/12_H0_HIT_AND_DIALOG_IDS.md` (+ строка в карте `00`).
 
+---
+
+## 2026-12-10 - T-CROWD-HIT02: H0 подтверждён замером 07-10-08; анимации Damage/Death толпы, труп, репутация
+
+**Замер 07-10-08 (628 кадров, стационар):** RPC-методы без deep profiling не сэмплируются, но косвенные маркеры H0 подтверждают работу в рантайме: `DamageNumberInstance.AnimateRoutine` ×128 (попадания по прокси), `TargetHighlight.Apply` ×3 (наведение нашло цель), `CrowdHitProxy.OnDestroy` ×2, диалог `BuildStep/RecordKnowledge/Typewriter` — беседа открылась; `TMP OnEnable` — 5 за окно. Перф без регрессий (кадр p50 63 мс, игровой CPU ~40 мс, тики толпы 0,22 мс).
+
+**Изменения:** контроллеры `PrimumCrowd_Female/Male` получили состояния Damage (`@CombatDamage01`) и Death (`@Death01`, AnyState) с триггерами — как у штатного `NpcAnimatorController`, на гендерных клипах (файлы `*.controller` под .gitignore: правка локальная, код по флагам параметров деградирует без них); `PrimumCrowdNpc` ставит Damage-триггер во флинче (только при включённом аниматоре) и Death при смерти с принудительным включением аниматора; директор держит труп 2,5 с (`_corpses`); `CrowdHitProxy` пишет репутацию −2/−20 по базовому id (`ModifyNpcAttitude`, как `NpcBrain`).
+
+**Проверки:** Compile агентом — 0 errors; структура контроллеров перечитана после правки. Play Mode не запускался: флинч+бегство, падение и труп 2,5 с, без плейта над трупом, без чисел по трупу, репутация — за пользователем (чеклист в доке).
+**Документация:** `docs/NPC_others_peacfull/crowd_brains/13_H1_HIT_FEEDBACK_AND_CAPTURE_0710.md` (+ строка в карте `00`).
+

@@ -27,12 +27,19 @@ namespace ProjectC.World.NpcPrimum
         }
 
         private static readonly int SpeedParam = Animator.StringToHash("Speed");
+        private static readonly int DamageParam = Animator.StringToHash("Damage");
+        private static readonly int DeathParam = Animator.StringToHash("Death");
 
-        // T-CROWD-PERF (10.12.2026, захват 06-21-04): есть ли параметр Speed в контроллере —
+        // T-CROWD-PERF (10.12.2026, захват 06-21-04): какие параметры есть в контроллере —
         // кэш на контроллер (их всего два), а не скан animator.parameters на каждого спавна:
         // parameters аллоцирует массив, при 10000 спавнов это чистый GC-шум.
-        private static readonly Dictionary<RuntimeAnimatorController, bool> SpeedParamByController
-            = new Dictionary<RuntimeAnimatorController, bool>();
+        // Флаги: 1=Speed, 2=Damage, 4=Death. Контроллеры в репо под .gitignore (*.controller) —
+        // на свежем клоне Damage/Death может не быть: код обязан деградировать без триггеров.
+        private const int ParamFlagSpeed = 1;
+        private const int ParamFlagDamage = 2;
+        private const int ParamFlagDeath = 4;
+        private static readonly Dictionary<RuntimeAnimatorController, int> ParamFlagsByController
+            = new Dictionary<RuntimeAnimatorController, int>();
 
         // Буфер зонда земли под NPC (без аллокаций в Tick/спавне).
         private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
@@ -61,6 +68,8 @@ namespace ProjectC.World.NpcPrimum
         private static readonly ProfilerMarker ShowModelMarker = new("PRIMUM.Crowd.EnableRenderers");
         private static readonly ProfilerMarker HideModelMarker = new("PRIMUM.Crowd.DisableRenderers");
         private bool _hasSpeedParam;
+        private bool _hasDamageParam;
+        private bool _hasDeathParam;
         private bool _groundAligned;
         private float _groundAlignAt;
 
@@ -82,6 +91,8 @@ namespace ProjectC.World.NpcPrimum
         private bool _parkedForRebase;
 
         public string NpcId { get; private set; } = string.Empty;
+        /// <summary>Базовый id определения (для репутации/квестов; NpcId — уникальный на тело).</summary>
+        public string BaseNpcId => _npcController != null ? _npcController.BaseNpcId : NpcId;
         public string HouseId { get; private set; } = string.Empty;
         public string ChunkId { get; private set; } = string.Empty;
         public State CurrentState => _state;
@@ -149,17 +160,27 @@ namespace ProjectC.World.NpcPrimum
                 // только внутри animatorRadius, поэтому AlwaysAnimate не расширяет нагрузку за LOD.
                 _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
-                if (animatorController != null && SpeedParamByController.TryGetValue(animatorController, out bool cachedHasSpeed))
+                var cacheKey = _animator.runtimeAnimatorController;
+                if (cacheKey != null && ParamFlagsByController.TryGetValue(cacheKey, out int cachedFlags))
                 {
-                    _hasSpeedParam = cachedHasSpeed;
+                    _hasSpeedParam = (cachedFlags & ParamFlagSpeed) != 0;
+                    _hasDamageParam = (cachedFlags & ParamFlagDamage) != 0;
+                    _hasDeathParam = (cachedFlags & ParamFlagDeath) != 0;
                 }
                 else
                 {
+                    int flags = 0;
                     var pars = _animator.parameters;
                     for (int i = 0; i < pars.Length; i++)
-                        if (pars[i].nameHash == SpeedParam) { _hasSpeedParam = true; break; }
-                    var cacheKey = _animator.runtimeAnimatorController;
-                    if (cacheKey != null) SpeedParamByController[cacheKey] = _hasSpeedParam;
+                    {
+                        if (pars[i].nameHash == SpeedParam) flags |= ParamFlagSpeed;
+                        else if (pars[i].nameHash == DamageParam) flags |= ParamFlagDamage;
+                        else if (pars[i].nameHash == DeathParam) flags |= ParamFlagDeath;
+                    }
+                    _hasSpeedParam = (flags & ParamFlagSpeed) != 0;
+                    _hasDamageParam = (flags & ParamFlagDamage) != 0;
+                    _hasDeathParam = (flags & ParamFlagDeath) != 0;
+                    if (cacheKey != null) ParamFlagsByController[cacheKey] = flags;
                 }
                 _animator.SetFloat(SpeedParam, 0f);
             }
@@ -494,12 +515,16 @@ namespace ProjectC.World.NpcPrimum
 
         /// <summary>
         /// T-CROWD-HIT01: живой удар получен (серверная сторона прокси уже списала HP).
-        /// MVP-реакция без боевых анимаций (в контроллерах толпы их пока нет):
-        /// немедленное бегство от угрозы; штатный тик сам приведёт тело в Idle по прибытии.
+        /// Реакция: флинч-анимация Damage (если контроллер её умеет и аниматор включён LOD'ом —
+        /// иначе триггер залипнет и сработает позже) + немедленное бегство от угрозы;
+        /// штатный тик сам приведёт тело в Idle по прибытии.
         /// </summary>
         public void ReactToHit(Vector3 threatWorldPos)
         {
             if (!_initialized || _agent == null || !_agent.isOnNavMesh) return;
+
+            if (_hasDamageParam && _animator != null && _animator.enabled && _animatorActive)
+                _animator.SetTrigger(DamageParam);
 
             Vector3 away = transform.position - threatWorldPos;
             away.y = 0f;
@@ -520,10 +545,27 @@ namespace ProjectC.World.NpcPrimum
             }
         }
 
-        /// <summary>T-CROWD-HIT01: HP прокси исчерпан — смерть тела через директора (список, деспавн).</summary>
+        /// <summary>
+        /// T-CROWD-HIT01: HP прокси исчерпан — смерть тела. Если контроллер умеет Death —
+        /// аниматор принудительно включается на время падения, агент останавливается,
+        /// директор деспавнит тело с задержкой (труп). Без Death в контроллере — мгновенный деспавн.
+        /// </summary>
         public void HandleKilled(ulong attackerId)
         {
-            if (_director != null) _director.OnCrowdNpcKilled(this);
+            bool playDeath = _hasDeathParam && _animator != null;
+            if (playDeath)
+            {
+                if (_agent != null && _agent.isOnNavMesh) _agent.ResetPath();
+                _state = State.Idle;
+                _animator.enabled = true;
+                _animatorActive = true;
+                _animator.SetTrigger(DeathParam);
+            }
+            if (_nameplate != null && _nameplate.gameObject.activeSelf)
+                _nameplate.gameObject.SetActive(false);
+            _nameplateActive = false;
+
+            if (_director != null) _director.OnCrowdNpcKilled(this, playDeath);
             else Destroy(gameObject);
         }
 

@@ -153,7 +153,10 @@ namespace ProjectC.EditorTools.Crafting
             foreach (var cfg in new[]
                      {
                          "Station_CraftingTable", "Station_WeaponsmithAnvil", "Station_ArmorsmithBench",
-                         "Station_TechLab", "Station_Shipyard"
+                         "Station_TechLab", "Station_Shipyard",
+                         // T-GT01: GT-станции (появятся на этапе моделей; до тех пор валидатор честно ругается)
+                         "Station_Crusher", "Station_Smelter", "Station_FormingPress",
+                         "Station_Lathe", "Station_Wiremill", "Station_Assembler"
                      })
             {
                 string prefabPath = PrefabDir + "/" + cfg + ".prefab";
@@ -166,6 +169,18 @@ namespace ProjectC.EditorTools.Crafting
                 checkedCount++;
                 var station = prefab.GetComponent<CraftingStation>();
                 if (station == null) problems.Add(cfg + ": нет CraftingStation");
+                else if (station.Config == null) problems.Add(cfg + ": CraftingStation.Config == null");
+                // T-GT01: твёрдый Collision нужен всем FBX-станциям билдера (у CompanionWorkbench его нет — он вне этого списка)
+                var collisionTr = prefab.transform.Find("Collision");
+                if (collisionTr == null || collisionTr.GetComponent<BoxCollider>() == null ||
+                    collisionTr.GetComponent<BoxCollider>().isTrigger)
+                    problems.Add(cfg + ": нет не-trigger BoxCollider на Collision");
+                if (prefab.GetComponentsInChildren<Animator>(true).Length > 0)
+                    problems.Add(cfg + ": есть Animator в детях (билдер должен сносить)");
+                var mech = prefab.GetComponent<StationMechanismAnimator>();
+                if (mech != null && station != null && station.Config != null &&
+                    (int)station.Config.StationType >= 6 && mech.MechPartCount == 0)
+                    problems.Add(cfg + ": StationMechanismAnimator есть, но MECH/MACH-частей не найдено");
                 if (prefab.GetComponent<NetworkObject>() == null) problems.Add(cfg + ": нет NetworkObject");
                 var trigger = prefab.GetComponent<BoxCollider>();
                 if (trigger == null || !trigger.isTrigger) problems.Add(cfg + ": нет trigger BoxCollider на корне");
@@ -321,6 +336,10 @@ namespace ProjectC.EditorTools.Crafting
                     if (cfgProp != null) cfgProp.objectReferenceValue = config;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
+
+                // T-GT01: драйвер движущихся частей (ищет _MECH_/_MACH_ по именам детей;
+                // без этой строки следующую пересборку префаба сотрёт компонент)
+                root.AddComponent<StationMechanismAnimator>();
 
                 // Твёрдый коллайдер по нижней части модели: сквозь станцию не пройти,
                 // но навесы/вывеска на высоте головы не мешают.

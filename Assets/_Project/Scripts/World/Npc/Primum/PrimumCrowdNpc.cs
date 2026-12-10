@@ -560,6 +560,12 @@ namespace ProjectC.World.NpcPrimum
         private const float AggroLeashMeters = 35f;
         private const float AggroRepathInterval = 0.5f;
 
+        // T-CROWD-HIT06: скорость погони. Игрок ходит 5 м/с, бежит 10 (NetworkPlayer.walkSpeed/runSpeed);
+        // прежние _speed*1.6 ≈ 2.2 м/с физически не догоняли даже идущего пешком (репорт «не гонятся»,
+        // при этом в радиусе били исправно). 6 м/с — между ходьбой и бегом: пешком не уйти, спринтом — можно.
+        private const float AggroChaseSpeed = 6.0f;
+        private const float AggroChaseAcceleration = 24f;
+
         /// <summary>Возвращает true, если агро активно и тик обработан здесь (погоня/стойка/удар).</summary>
         private bool TickAggro(float now)
         {
@@ -587,7 +593,6 @@ namespace ProjectC.World.NpcPrimum
                 if (now >= _aggroRepathAt || _state != State.Moving)
                 {
                     _aggroRepathAt = now + AggroRepathInterval;
-                    _agent.speed = _speed * 1.6f;
                     Vector3 dest = NavMesh.SamplePosition(threatPos, out var land, 4f, NavMesh.AllAreas)
                         ? land.position
                         : threatPos;
@@ -597,13 +602,15 @@ namespace ProjectC.World.NpcPrimum
                         _movingSince = now;
                     }
                 }
-                _agent.speed = _speed * 1.6f;
+                _agent.speed = AggroChaseSpeed;
+                _agent.acceleration = AggroChaseAcceleration;
                 return true;
             }
 
             // В радиусе: стоим, смотрим в угрозу, бьём по кулдауну источника (1,5 с в CombatServer).
             if (_state == State.Moving) EnterIdle(now);
             _agent.speed = _speed;
+            if (_config != null) _agent.acceleration = _config.acceleration;
             FaceToward(threatPos);
 
             if (now >= _nextAttackAt)
@@ -629,6 +636,7 @@ namespace ProjectC.World.NpcPrimum
             _aggroUntil = 0f;
             if (_hitProxy != null) _hitProxy.UnregisterAttacker();
             _agent.speed = _speed;
+            if (_config != null) _agent.acceleration = _config.acceleration;
             EnterIdle(now);
         }
 

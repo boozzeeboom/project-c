@@ -327,6 +327,7 @@ namespace ProjectC.EditorTools.Stations.SatelliteDish
                 AddBox(root, "Collider_Yoke", new Vector3(0f, 195f, 0f), new Vector3(96f, 40f, 18f));
                 AddBox(root, "Collider_DishHub", new Vector3(0f, 206f, -12f), new Vector3(18f, 26f, 18f));
 
+                StationLodBaker.BuildOnRoot(root.transform, "SatDish_CommMega_01", problems);
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             catch (Exception ex)

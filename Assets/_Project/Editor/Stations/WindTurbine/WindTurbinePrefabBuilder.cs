@@ -417,6 +417,7 @@ namespace ProjectC.EditorTools.Stations
 
                 AddStaticColliders(root);
 
+                StationLodBaker.BuildOnRoot(root.transform, "WindMill_Mega_01", problems);
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             catch (Exception ex)

@@ -408,6 +408,7 @@ namespace ProjectC.EditorTools.Stations
                 BuildVfx(root, modelRoot, tier, bounds, problems);
                 BuildColliders(root, modelRoot);
 
+                StationLodBaker.BuildOnRoot(root.transform, modelName + "_01", problems);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath(modelName));
                 Debug.Log("[LifeSupport] " + modelName + ": bounds=" + bounds.size +
                           " movers=" + CountMovers(modelRoot) + " fx=" + fxCount);

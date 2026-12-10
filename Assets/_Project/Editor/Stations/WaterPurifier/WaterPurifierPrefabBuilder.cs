@@ -374,6 +374,7 @@ namespace ProjectC.EditorTools.Stations
 
                 BuildWaterRibbons(root, instance, problems);
 
+                StationLodBaker.BuildOnRoot(root.transform, "Purifier_WaterMega_01", problems);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Debug.Log($"[WaterPurifier] Модель: {modelBounds.size} м, " +
                           $"рендереров {instance.GetComponentsInChildren<MeshRenderer>(true).Length}.");

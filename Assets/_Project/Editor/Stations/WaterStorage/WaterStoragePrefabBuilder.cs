@@ -296,6 +296,7 @@ namespace ProjectC.EditorTools.Stations.WaterStorage
                 AddBox(root, "Collider_Tank_BR", new Vector3(4.3f, 11.5f, -4.3f), new Vector3(6.4f, 8.2f, 6.4f));
                 AddBox(root, "Collider_Cabin", new Vector3(12.8f, 8.9f, -4.9f), new Vector3(5.2f, 4.8f, 5.2f));
 
+                StationLodBaker.BuildOnRoot(root.transform, "WaterStorage_Reservoir_01", problems);
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             catch (Exception ex)

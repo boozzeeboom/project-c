@@ -334,6 +334,7 @@ namespace ProjectC.EditorTools.Stations
                 AddBox(root, "Collider_Turbines", new Vector3(0f, 12.4f, 0.6f), new Vector3(14.0f, 5.6f, 5.0f));
                 AddBox(root, "Collider_Catwalk", new Vector3(0f, 4.3f, 5.9f), new Vector3(15.2f, 0.4f, 1.3f));
 
+                StationLodBaker.BuildOnRoot(root.transform, "Purifier_AirMega_01", problems);
                 return PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             catch (Exception ex)

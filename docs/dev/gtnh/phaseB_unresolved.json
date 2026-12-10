@@ -1,0 +1,75 @@
+{
+ "phaseA_fluids": {
+  "top": [
+   [
+    "indigo",
+    3
+   ],
+   [
+    "molten.osmiumelemental",
+    2
+   ],
+   [
+    "squidink",
+    2
+   ],
+   [
+    "molten hsla",
+    1
+   ],
+   [
+    "potion.idunsapplejuice",
+    1
+   ],
+   [
+    "potion.goldenapplejuice",
+    1
+   ],
+   [
+    "goldencarrotjuice",
+    1
+   ]
+  ],
+  "distinct": 7,
+  "scope": "all parsed Phase A recipes before material filter"
+ },
+ "phaseB": {
+  "condition_unresolved_recipes": 0,
+  "byproducts_unparsed_recipes": 98,
+  "duration_unresolved": 1722,
+  "eu_unresolved": 0,
+  "unknown_fluid_names": {}
+ },
+ "templates_skipped_by_map": {
+  "Mortar": 34,
+  "Shredder": 36,
+  "RollFormer": 2,
+  "Welder": 46,
+  "Sharpening": 20,
+  "Autoclave": 12,
+  "Unboxinator": 35,
+  "Boxinator": 55,
+  "Loom": 1,
+  "Cutter": 20,
+  "Polarizer": 3,
+  "Bath": 42,
+  "Sluice": 2,
+  "Freezer": 1,
+  "Generifier": 1
+ },
+ "stage2": {
+  "extruder_generated": 4356,
+  "extruder_cond_fail": 21600,
+  "extruder_inpref_form_skip": 1430,
+  "extruder_pair_skip": 1764,
+  "extruder_calls_form_skip": 36,
+  "hammer_generated": 61,
+  "crusher_generated": 61,
+  "furnace_generated": 9,
+  "crucible_generated": 77,
+  "recycling_smelter": 637,
+  "recycling_melter": 133,
+  "decomp_skip_no_centrifuge_tag": 9,
+  "decomp_generated": 6
+ }
+}

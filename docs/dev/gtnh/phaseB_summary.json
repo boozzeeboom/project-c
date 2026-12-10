@@ -1,0 +1,501 @@
+{
+ "phaseB_count": 5319,
+ "deduped_raw": 5641,
+ "dups_dropped": 322,
+ "by_map_internal": {
+  "gt.recipe.extruder": 4084,
+  "gt.recipe.smelter": 637,
+  "gt.recipe.melter": 133,
+  "gt.recipe.cruciblesmelting": 74,
+  "gt.recipe.lathe": 58,
+  "gt.recipe.hammer": 49,
+  "gt.recipe.crusher": 49,
+  "gt.recipe.wiremill": 48,
+  "gt.recipe.rollbender": 44,
+  "gt.recipe.anvil": 27,
+  "gt.recipe.compressor": 27,
+  "gt.recipe.rollingmill": 27,
+  "gt.recipe.clustermill": 27,
+  "gt.recipe.anvil.bend.big": 22,
+  "mc.recipe.furnacefuel": 7,
+  "gt.recipe.centrifuge": 6
+ },
+ "by_map_field": {
+  "Extruder": 4084,
+  "Smelter": 637,
+  "Melter": 133,
+  "CrucibleSmelting": 74,
+  "Lathe": 58,
+  "Hammer": 49,
+  "Crusher": 49,
+  "Wiremill": 48,
+  "RollBender": 44,
+  "Anvil": 27,
+  "Compressor": 27,
+  "RollingMill": 27,
+  "ClusterMill": 27,
+  "AnvilBendBig": 22,
+  "Furnace": 7,
+  "Centrifuge": 6
+ },
+ "by_generation": {
+  "handler": 4413,
+  "mt_target": 130,
+  "listener": 776
+ },
+ "by_pair_source": {
+  "generator": 5319
+ },
+ "by_fluid_class": {
+  "F0": 4543,
+  "F1": 776
+ },
+ "by_category": {
+  "forming_machining": 4337,
+  "components_machines": 27,
+  "ore_processing": 98,
+  "smelting_alloy": 851,
+  "chem_fluids": 6
+ },
+ "output_prefix_counts": {
+  "ingot": 603,
+  "bolt": 558,
+  "stickLong": 553,
+  "plate": 553,
+  "stick": 553,
+  "gearGtSmall": 526,
+  "ring": 451,
+  "gearGt": 429,
+  "crushed": 364,
+  "wireGt01": 72,
+  "dustDiv72": 58,
+  "wireFine": 46,
+  "spring": 44,
+  "screw": 31,
+  "plateDense": 27,
+  "foil": 27,
+  "dust": 11
+ },
+ "input_prefix_counts": {
+  "null": 4106,
+  "stick": 380,
+  "ingot": 363,
+  "stickLong": 348,
+  "plate": 334,
+  "dust": 316,
+  "bolt": 312,
+  "dustSmall": 281,
+  "dustTiny": 281,
+  "nugget": 281,
+  "screw": 281,
+  "gearGtSmall": 281,
+  "plateDense": 280,
+  "foil": 280,
+  "wireFine": 245,
+  "ring": 229,
+  "spring": 229,
+  "gearGt": 229,
+  "blockRaw": 67,
+  "ore": 38,
+  "wireGt02": 36,
+  "wireGt01": 36,
+  "crushedCentrifuged": 35,
+  "crushedPurifiedTiny": 35,
+  "crushedPurified": 35,
+  "crushedCentrifugedTiny": 35,
+  "ingotHot": 34,
+  "rotor": 27,
+  "crushed": 18
+ },
+ "eu_total_hist_by_map": {
+  "gt.recipe.anvil": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 9,
+   "10001-50000": 18,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.anvil.bend.big": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 6,
+   "10001-50000": 16,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.compressor": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 11,
+   "10001-50000": 0,
+   "50001-250000": 16,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.rollingmill": {
+   "0": 0,
+   "1-500": 11,
+   "501-2000": 0,
+   "2001-10000": 2,
+   "10001-50000": 14,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.wiremill": {
+   "0": 0,
+   "1-500": 20,
+   "501-2000": 0,
+   "2001-10000": 27,
+   "10001-50000": 1,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.rollbender": {
+   "0": 0,
+   "1-500": 16,
+   "501-2000": 0,
+   "2001-10000": 15,
+   "10001-50000": 13,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.clustermill": {
+   "0": 0,
+   "1-500": 11,
+   "501-2000": 0,
+   "2001-10000": 2,
+   "10001-50000": 14,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.lathe": {
+   "0": 0,
+   "1-500": 41,
+   "501-2000": 1,
+   "2001-10000": 16,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.extruder": {
+   "0": 0,
+   "1-500": 122,
+   "501-2000": 2790,
+   "2001-10000": 220,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 952
+  },
+  "gt.recipe.hammer": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 27,
+   "2001-10000": 22,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.crusher": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 17,
+   "10001-50000": 16,
+   "50001-250000": 16,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "mc.recipe.furnacefuel": {
+   "0": 0,
+   "1-500": 7,
+   "501-2000": 0,
+   "2001-10000": 0,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.cruciblesmelting": {
+   "0": 74,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 0,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 0
+  },
+  "gt.recipe.smelter": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 0,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 637
+  },
+  "gt.recipe.melter": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 0,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 0,
+   "unknown": 133
+  },
+  "gt.recipe.centrifuge": {
+   "0": 0,
+   "1-500": 0,
+   "501-2000": 0,
+   "2001-10000": 5,
+   "10001-50000": 0,
+   "50001-250000": 0,
+   ">250000": 1,
+   "unknown": 0
+  }
+ },
+ "eu_total_hist_all": {
+  "0": 74,
+  "1-500": 228,
+  "501-2000": 2818,
+  "2001-10000": 352,
+  "10001-50000": 92,
+  "50001-250000": 32,
+  ">250000": 1,
+  "unknown": 1722
+ },
+ "depth_hist_by_map": {
+  "gt.recipe.anvil": {
+   "2": 14,
+   "1": 12,
+   "3": 1
+  },
+  "gt.recipe.anvil.bend.big": {
+   "2": 13,
+   "1": 8,
+   "3": 1
+  },
+  "gt.recipe.compressor": {
+   "1": 12,
+   "2": 14,
+   "3": 1
+  },
+  "gt.recipe.rollingmill": {
+   "1": 12,
+   "2": 14,
+   "3": 1
+  },
+  "gt.recipe.wiremill": {
+   "1": 19,
+   "2": 27,
+   "3": 2
+  },
+  "gt.recipe.rollbender": {
+   "1": 16,
+   "2": 26,
+   "3": 2
+  },
+  "gt.recipe.clustermill": {
+   "1": 12,
+   "2": 14,
+   "3": 1
+  },
+  "gt.recipe.lathe": {
+   "3": 28,
+   "2": 24,
+   "1": 4,
+   "4": 2
+  },
+  "gt.recipe.extruder": {
+   "2": 2130,
+   "1": 1818,
+   "3": 136
+  },
+  "gt.recipe.hammer": {
+   "1": 49
+  },
+  "gt.recipe.crusher": {
+   "1": 49
+  },
+  "mc.recipe.furnacefuel": {
+   "2": 4,
+   "1": 3
+  },
+  "gt.recipe.cruciblesmelting": {
+   "2": 46,
+   "1": 22,
+   "3": 6
+  },
+  "gt.recipe.smelter": {
+   "3": 355,
+   "2": 236,
+   "4": 46
+  },
+  "gt.recipe.melter": {
+   "2": 67,
+   "3": 66
+  },
+  "gt.recipe.centrifuge": {
+   "1": 2,
+   "2": 4
+  }
+ },
+ "depth_hist_all": {
+  "1": 2038,
+  "2": 2633,
+  "3": 600,
+  "4": 48
+ },
+ "int_hist_all": {
+  "1": 118,
+  "2": 1226,
+  "3": 1788,
+  "4": 1756,
+  "5": 367,
+  "6": 51,
+  "7": 12,
+  "9": 1
+ },
+ "int_hist_pilotAB": {
+  "1": 166,
+  "2": 1274,
+  "3": 1818,
+  "4": 1757,
+  "5": 367,
+  "6": 51,
+  "7": 12,
+  "9": 1
+ },
+ "tier_hist": {
+  "MV": 2886,
+  "LV": 2387,
+  "ULV": 17,
+  "HV": 11,
+  "None": 17,
+  "EV": 1
+ },
+ "tier_confidence": {
+  "medium": 5245,
+  "low": 74
+ },
+ "graph": {
+  "nodes": 766,
+  "scc": 459,
+  "max_depth": 4,
+  "recipes_ab": 5446,
+  "pilotA": 127
+ },
+ "stage1_stats": {
+  "tmpl_stats": {
+   "form_scope_skip_Sifting": 1,
+   "variable_prefix_template": 10,
+   "form_scope_skip_Crusher": 9,
+   "crushing_handler_queued": 1,
+   "skip_map_Mortar": 34,
+   "skip_map_Shredder": 36,
+   "form_scope_skip_Anvil": 43,
+   "pair_not_registered_in": 89,
+   "cond_fail": 611,
+   "generated": 301,
+   "form_scope_skip_AnvilBendBig": 2,
+   "pair_not_registered_out": 49,
+   "form_scope_skip_AnvilBendSmall": 2,
+   "form_scope_skip_Compressor": 22,
+   "form_scope_skip_Press": 11,
+   "form_scope_skip_RollingMill": 20,
+   "form_scope_skip_Wiremill": 2,
+   "form_scope_skip_RollBender": 4,
+   "skip_map_RollFormer": 2,
+   "skip_map_Welder": 46,
+   "form_scope_skip_Lathe": 16,
+   "skip_map_Sharpening": 20,
+   "skip_map_Autoclave": 12,
+   "skip_map_Unboxinator": 35,
+   "skip_map_Boxinator": 55,
+   "skip_map_Loom": 1,
+   "skip_map_Cutter": 20,
+   "skip_map_Polarizer": 3,
+   "skip_map_Bath": 42,
+   "skip_map_Sluice": 2,
+   "skip_map_Freezer": 1,
+   "skip_map_Generifier": 1
+  }
+ },
+ "stage2_stats": {
+  "stage2_stats": {
+   "extruder_generated": 4356,
+   "extruder_cond_fail": 21600,
+   "extruder_inpref_form_skip": 1430,
+   "extruder_pair_skip": 1764,
+   "extruder_calls_form_skip": 36,
+   "hammer_generated": 61,
+   "crusher_generated": 61,
+   "furnace_generated": 9,
+   "crucible_generated": 77,
+   "recycling_smelter": 637,
+   "recycling_melter": 133,
+   "decomp_skip_no_centrifuge_tag": 9,
+   "decomp_generated": 6
+  },
+  "tmpl_stats_stage1": {
+   "tmpl_stats": {
+    "form_scope_skip_Sifting": 1,
+    "variable_prefix_template": 10,
+    "form_scope_skip_Crusher": 9,
+    "crushing_handler_queued": 1,
+    "skip_map_Mortar": 34,
+    "skip_map_Shredder": 36,
+    "form_scope_skip_Anvil": 43,
+    "pair_not_registered_in": 89,
+    "cond_fail": 611,
+    "generated": 301,
+    "form_scope_skip_AnvilBendBig": 2,
+    "pair_not_registered_out": 49,
+    "form_scope_skip_AnvilBendSmall": 2,
+    "form_scope_skip_Compressor": 22,
+    "form_scope_skip_Press": 11,
+    "form_scope_skip_RollingMill": 20,
+    "form_scope_skip_Wiremill": 2,
+    "form_scope_skip_RollBender": 4,
+    "skip_map_RollFormer": 2,
+    "skip_map_Welder": 46,
+    "form_scope_skip_Lathe": 16,
+    "skip_map_Sharpening": 20,
+    "skip_map_Autoclave": 12,
+    "skip_map_Unboxinator": 35,
+    "skip_map_Boxinator": 55,
+    "skip_map_Loom": 1,
+    "skip_map_Cutter": 20,
+    "skip_map_Polarizer": 3,
+    "skip_map_Bath": 42,
+    "skip_map_Sluice": 2,
+    "skip_map_Freezer": 1,
+    "skip_map_Generifier": 1
+   }
+  }
+ },
+ "int_formula": "INT=clamp(eu_pts+depth_pts+tier_pts+fluid_pts+rarity_pts,0,10); eu_pts: 0->1(depth>=1) else 0, <=500:1, <=2000:2, <=10000:3, <=50000:4, <=250000:5, >:6 (None->1); depth_pts: <=1:0,2:1,3:2,>=4:3; tier_pts: idx>=4:2, >=2:1; fluid: F2+1 F3+2; rarity: questionable+1",
+ "tier_rule": "tier by EUt thresholds 8/32/128/512/2048/8192 -> ULV/LV/MV/HV/EV/IV/LuV+; EUt=0 -> by meltingPoint (<1000 ULV,<1600 LV,<2200 MV,else HV) confidence low; EUt from template literal confidence medium. EUt of recipe is power draw, machine tier must be >= tier(EUt) but can be higher (overclock), hence estimate not identity.",
+ "unresolved": {
+  "condition_unresolved_recipes": 0,
+  "byproducts_unparsed_recipes": 98,
+  "duration_unresolved": 1722,
+  "eu_unresolved": 0,
+  "unknown_fluid_names": {}
+ }
+}

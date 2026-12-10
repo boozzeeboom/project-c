@@ -4,7 +4,8 @@
 // корне, по образцу SteamworksLodBaker (T-STEAM52).
 //
 // Отличия от домов Steamworks:
-// - интерьера нет, поэтому запекаем всю статичную геометрию под Model/;
+// - интерьера нет, поэтому запекаем всю статичную геометрию под Model/
+//   и замороженные муверы вне Model (DockCrane: CarriageRoot/...);
 // - роторы/спиннеры механизмов остаются анимированными в LOD1 (их
 //   рендереры входят в оба уровня), позиционные муверы (damper/piston/
 //   slide, тарелка SatDish) запекаются в базовой позе;
@@ -50,6 +51,7 @@ namespace ProjectC.EditorTools.Stations
             "Assets/_Project/Prefabs/Stations/WaterStorage/WaterStorage_Reservoir_01.prefab",
             "Assets/_Project/Prefabs/Stations/WaterPurifier/Purifier_WaterMega_01.prefab",
             "Assets/_Project/Prefabs/Stations/AirPurifier/Purifier_AirMega_01.prefab",
+            "Assets/_Project/Prefabs/Stations/DockCrane/DockCrane_SteamDiesel_01.prefab",
             "Assets/_Project/Prefabs/Stations/LifeSupport/AIR_Scrubber_Small_01.prefab",
             "Assets/_Project/Prefabs/Stations/LifeSupport/AIR_IntakeStack_01.prefab",
             "Assets/_Project/Prefabs/Stations/LifeSupport/AIR_ExhaustStack_01.prefab",
@@ -182,7 +184,7 @@ namespace ProjectC.EditorTools.Stations
             CollectMovers(root, model, animated, frozen);
 
             var stats = new Stats();
-            Mesh baked = BakeMesh(root, model, animated, id, stats);
+            Mesh baked = BakeMesh(root, model, animated, frozen, id, stats);
             if (baked == null || baked.vertexCount == 0)
             {
                 problems.Add(id + ": LOD1 пуст");
@@ -250,7 +252,8 @@ namespace ProjectC.EditorTools.Stations
                         if (go != null) target = go.transform;
                     }
                     if (target == null || target == root) continue;
-                    if (!target.IsChildOf(model)) continue;
+                    // Муверы могут жить вне Model (DockCrane: CarriageRoot/...).
+                    if (!target.IsChildOf(root)) continue;
 
                     string path = it.propertyPath ?? "";
                     if (path.IndexOf("rotor", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -263,7 +266,7 @@ namespace ProjectC.EditorTools.Stations
 
             if (animated.Count == 0 && frozen.Count == 0)
             {
-                foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 {
                     if (t.name.Contains("_Rotor") || t.name.Contains("_Fan_"))
                         animated.Add(t);
@@ -284,7 +287,7 @@ namespace ProjectC.EditorTools.Stations
         }
 
         private static Mesh BakeMesh(Transform root, Transform model,
-            HashSet<Transform> animated, string id, Stats stats)
+            HashSet<Transform> animated, HashSet<Transform> frozen, string id, Stats stats)
         {
             Matrix4x4 rootInv = root.worldToLocalMatrix;
 
@@ -298,12 +301,17 @@ namespace ProjectC.EditorTools.Stations
             var single = new CombineInstance[1];
             try
             {
-                foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true))
+                foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     var filter = renderer.GetComponent<MeshFilter>();
                     if (filter == null || filter.sharedMesh == null) continue;
                     // Анимированные роторы в меш не пекутся — они живут в LOD1 сами.
                     if (IsUnderAny(renderer.transform, animated)) continue;
+                    // Печём геометрию под Model и замороженные муверы вне Model
+                    // (DockCrane). Прочее вне Model (WaterRibbons и т.п.) —
+                    // только LOD0, в меш не попадает.
+                    if (!renderer.transform.IsChildOf(model) &&
+                        !IsUnderAny(renderer.transform, frozen)) continue;
 
                     var source = filter.sharedMesh;
                     var materials = renderer.sharedMaterials;
@@ -509,22 +517,19 @@ namespace ProjectC.EditorTools.Stations
             if (lods.Length == 2)
             {
                 var inLod1 = new HashSet<Renderer>(lods[1].renderers ?? new Renderer[0]);
-                Transform model = prefab.transform.Find("Model");
-                if (model != null)
+                foreach (var r in prefab.GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.transform.IsChildOf(lod.transform)) continue;
+                    // Статика и замороженные муверы (в т.ч. вне Model у DockCrane)
+                    // обязаны быть в LOD0; в LOD1 допустимы только меш и
+                    // анимированные роторы.
+                    bool inLod0 = false;
+                    foreach (var r0 in lods[0].renderers) if (r0 == r) { inLod0 = true; break; }
+                    if (!inLod0)
                     {
-                        if (r.transform.IsChildOf(lod.transform)) continue;
-                        // Статика и замороженные муверы обязаны быть в LOD0;
-                        // в LOD1 допустимы только меш и анимированные роторы.
-                        bool inLod0 = false;
-                        foreach (var r0 in lods[0].renderers) if (r0 == r) { inLod0 = true; break; }
-                        if (!inLod0)
-                        {
-                            problems.Add(id + ": рендерер " + r.name + " не в LOD0");
-                            ok = false;
-                            break;
-                        }
+                        problems.Add(id + ": рендерер " + r.name + " не в LOD0");
+                        ok = false;
+                        break;
                     }
                 }
                 if (!inLod1.Contains(renderer))

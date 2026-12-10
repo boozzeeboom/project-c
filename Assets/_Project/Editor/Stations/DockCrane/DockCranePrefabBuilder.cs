@@ -453,6 +453,7 @@ namespace ProjectC.EditorTools.Stations
                 AddBox(root, "Collider_CrateStack", new Vector3(0f, 1.5f, -8.5f),
                     new Vector3(4.6f, 3.0f, 4.2f));
 
+                StationLodBaker.BuildOnRoot(root.transform, "DockCrane_SteamDiesel_01", problems);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 Bounds bounds = ComputeBounds(root);
                 int rendererCount = root.GetComponentsInChildren<MeshRenderer>(true).Length;

@@ -1,0 +1,47 @@
+{
+ "count": 127,
+ "by_map_internal": {
+  "gt.recipe.mixer": 51,
+  "gt.recipe.sifter": 30,
+  "gt.recipe.extruder": 20,
+  "gt.recipe.hammer": 9,
+  "gt.recipe.crusher": 9,
+  "gt.recipe.compressor": 5,
+  "gt.recipe.smelter": 2,
+  "gt.recipe.centrifuge": 1
+ },
+ "by_map_field": {
+  "Mixer": 51,
+  "Sifting": 30,
+  "Extruder": 20,
+  "Hammer": 9,
+  "Crusher": 9,
+  "Compressor": 5,
+  "Smelter": 2,
+  "Centrifuge": 1
+ },
+ "by_category": {
+  "smelting_alloy": 2,
+  "ore_processing": 48,
+  "forming_machining": 20,
+  "components_machines": 5,
+  "chem_fluids": 52
+ },
+ "by_fluid_class": {
+  "F1": 54,
+  "F0": 73
+ },
+ "by_generation": {
+  "literal": 82,
+  "loop": 45
+ },
+ "by_source": {
+  "Alloys": 2,
+  "Ores": 30,
+  "Extruder": 20,
+  "Vanilla": 24,
+  "Other": 51
+ },
+ "no_material_refs": 74,
+ "unresolved_fluid_recipes": 0
+}

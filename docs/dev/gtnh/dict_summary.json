@@ -1,0 +1,24 @@
+{
+ "materials": 1657,
+ "by_status": {
+  "neutral_real": 215,
+  "excluded": 1185,
+  "real": 34,
+  "real_rare": 5,
+  "questionable": 8,
+  "excluded_oremat": 87,
+  "excluded_invalid": 123
+ },
+ "prefixes": 460,
+ "any_fields": 54,
+ "il_constants": 2272,
+ "pairs_expanded": 228,
+ "pairs_distinct": 57,
+ "pairs_unresolved_lines": {
+  "prefix": 794,
+  "material": 76
+ },
+ "prefix_arrays": 7,
+ "loaderitemdata_od_registrations": 864,
+ "materials_note": "1657 = MT 1248 + STONES 68 + WOODS 110 + OREMATS 87 + UNUSED 123 + TECH 21 (DATA has no OreDictMaterial fields)."
+}

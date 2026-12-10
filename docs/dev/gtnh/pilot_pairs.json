@@ -1,0 +1,125 @@
+{
+ "count": 15,
+ "pairs": [
+  {
+   "prefix": "dust",
+   "material": "Cu",
+   "ore_name": "dustCu",
+   "recipe_count": 8,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustSmall",
+   "material": "Cu",
+   "ore_name": "dustSmallCu",
+   "recipe_count": 8,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustTiny",
+   "material": "Cu",
+   "ore_name": "dustTinyCu",
+   "recipe_count": 10,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "nugget",
+   "material": "Cu",
+   "ore_name": "nuggetCu",
+   "recipe_count": 10,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "scrapGt",
+   "material": "Cu",
+   "ore_name": "scrapGtCu",
+   "recipe_count": 10,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dust",
+   "material": "Sn",
+   "ore_name": "dustSn",
+   "recipe_count": 5,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustSmall",
+   "material": "Sn",
+   "ore_name": "dustSmallSn",
+   "recipe_count": 5,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustTiny",
+   "material": "Sn",
+   "ore_name": "dustTinySn",
+   "recipe_count": 6,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "nugget",
+   "material": "Sn",
+   "ore_name": "nuggetSn",
+   "recipe_count": 6,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "scrapGt",
+   "material": "Sn",
+   "ore_name": "scrapGtSn",
+   "recipe_count": 6,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dust",
+   "material": "Zn",
+   "ore_name": "dustZn",
+   "recipe_count": 4,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustSmall",
+   "material": "Zn",
+   "ore_name": "dustSmallZn",
+   "recipe_count": 4,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "dustTiny",
+   "material": "Zn",
+   "ore_name": "dustTinyZn",
+   "recipe_count": 5,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "nugget",
+   "material": "Zn",
+   "ore_name": "nuggetZn",
+   "recipe_count": 5,
+   "dict_status": "real",
+   "questionable": false
+  },
+  {
+   "prefix": "scrapGt",
+   "material": "Zn",
+   "ore_name": "scrapGtZn",
+   "recipe_count": 5,
+   "dict_status": "real",
+   "questionable": false
+  }
+ ]
+}

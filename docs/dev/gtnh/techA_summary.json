@@ -1,0 +1,230 @@
+{
+ "count": 1319,
+ "by_map_internal": {
+  "gt.recipe.mixer": 811,
+  "gt.recipe.extruder": 179,
+  "minecraft:crafting_manual": 64,
+  "gt.recipe.bath": 58,
+  "gt.recipe.sifter": 52,
+  "gt.recipe.loom": 21,
+  "gt.recipe.shredder": 12,
+  "gt.recipe.mortar": 11,
+  "gt.recipe.compressor": 10,
+  "gt.recipe.freezer": 10,
+  "gt.recipe.press": 10,
+  "gt.recipe.squeezer": 9,
+  "gt.recipe.hammer": 9,
+  "gt.recipe.crusher": 9,
+  "gt.recipe.drying": 9,
+  "gt.recipe.centrifuge": 7,
+  "gt.recipe.magneticseparator": 6,
+  "gt.recipe.slicer": 6,
+  "gt.recipe.lathe": 5,
+  "gt.recipe.rollbender": 4,
+  "gt.recipe.smelter": 2,
+  "gt.recipe.sluice": 2,
+  "gt.recipe.cokeoven": 2,
+  "gt.recipe.sharpener": 2,
+  "gt.recipe.chisel": 2,
+  "gt.recipe.distillery": 2,
+  "gt.recipe.crystallisationcrucible": 2,
+  "gt.recipe.cncmachine": 1,
+  "gt.recipe.injector": 1,
+  "gt.recipe.coagulator": 1
+ },
+ "by_map_field": {
+  "Mixer": 811,
+  "Extruder": 179,
+  "ManualCrafting": 64,
+  "Bath": 58,
+  "Sifting": 52,
+  "Loom": 21,
+  "Shredder": 12,
+  "Mortar": 11,
+  "Compressor": 10,
+  "Freezer": 10,
+  "Press": 10,
+  "Squeezer": 9,
+  "Hammer": 9,
+  "Crusher": 9,
+  "Drying": 9,
+  "Centrifuge": 7,
+  "MagneticSeparator": 6,
+  "Slicer": 6,
+  "Lathe": 5,
+  "RollBender": 4,
+  "Smelter": 2,
+  "Sluice": 2,
+  "CokeOven": 2,
+  "Sharpening": 2,
+  "Chisel": 2,
+  "Distillery": 2,
+  "CrystallisationCrucible": 2,
+  "CNC": 1,
+  "Injector": 1,
+  "Coagulator": 1
+ },
+ "by_category": {
+  "smelting_alloy": 4,
+  "chem_fluids": 888,
+  "ore_processing": 102,
+  "forming_machining": 227,
+  "components_machines": 98
+ },
+ "by_fluid_class": {
+  "F1": 857,
+  "F0": 396,
+  "F2": 66
+ },
+ "by_generation": {
+  "literal": 413,
+  "loop": 906
+ },
+ "by_source": {
+  "Alloys": 11,
+  "Ores": 68,
+  "Extruder": 179,
+  "Handlers": 64,
+  "Woods": 32,
+  "Furnace": 7,
+  "Vanilla": 113,
+  "Other": 845
+ },
+ "no_material_refs": 308,
+ "unresolved_fluid_recipes": 0,
+ "exclusions": {
+  "excluded_material": 1360,
+  "phaseB_template": 35,
+  "excluded_token_Vanilla": 5,
+  "excluded_map_Vanilla_Squeezer": 38,
+  "excluded_map_Vanilla_Juicer": 34,
+  "excluded_token_Other": 36,
+  "excluded_map_Other_Lightning": 3,
+  "excluded_map_Other_Nanofab": 60,
+  "excluded_map_Other_Massfab": 41,
+  "excluded_map_Other_Replicator": 14,
+  "excluded_map_Other_Fusion": 18
+ },
+ "dropped_by_material_top": [
+  [
+   "Redstone",
+   156
+  ],
+  [
+   "Gunpowder",
+   156
+  ],
+  [
+   "H",
+   116
+  ],
+  [
+   "H2SO4",
+   106
+  ],
+  [
+   "Asphalt",
+   62
+  ],
+  [
+   "Cryotheum",
+   57
+  ],
+  [
+   "As",
+   56
+  ],
+  [
+   "Aerotheum",
+   48
+  ],
+  [
+   "WaxRefractory",
+   36
+  ],
+  [
+   "Bi",
+   32
+  ],
+  [
+   "GreenVitriol",
+   32
+  ],
+  [
+   "AquaRegia",
+   32
+  ],
+  [
+   "CoalCoke",
+   32
+  ],
+  [
+   "Pyrotheum",
+   31
+  ],
+  [
+   "Creosote",
+   30
+  ],
+  [
+   "Co",
+   28
+  ],
+  [
+   "NO",
+   28
+  ],
+  [
+   "HF",
+   28
+  ],
+  [
+   "Emerald",
+   28
+  ],
+  [
+   "PlatinumGroupSludge",
+   27
+  ],
+  [
+   "ArsenicCopper",
+   26
+  ],
+  [
+   "Oilshale",
+   26
+  ],
+  [
+   "Porcelain",
+   24
+  ],
+  [
+   "MeteoricIron",
+   23
+  ],
+  [
+   "ChloroplatinicAcid",
+   22
+  ],
+  [
+   "ArcaneCompound",
+   21
+  ],
+  [
+   "Al2O3",
+   19
+  ],
+  [
+   "Asbestos",
+   19
+  ],
+  [
+   "Concrete",
+   19
+  ],
+  [
+   "BlueVitriol",
+   18
+  ]
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "top": [
+  [
+   "indigo",
+   3
+  ],
+  [
+   "molten.osmiumelemental",
+   2
+  ],
+  [
+   "squidink",
+   2
+  ],
+  [
+   "molten hsla",
+   1
+  ],
+  [
+   "potion.idunsapplejuice",
+   1
+  ],
+  [
+   "potion.goldenapplejuice",
+   1
+  ],
+  [
+   "goldencarrotjuice",
+   1
+  ]
+ ],
+ "distinct": 7,
+ "scope": "all parsed Phase A recipes before material filter"
+}

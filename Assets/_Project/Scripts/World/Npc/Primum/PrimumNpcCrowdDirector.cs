@@ -169,6 +169,48 @@ namespace ProjectC.World.NpcPrimum
         // T-CROWD-HIT01: нужен свип регистрации CrowdHitProxy в CombatServer (хост может стартовать позже спавна).
         private bool _hitRegistrationSweepNeeded;
 
+        // T-CROWD-PERF03: бюджет аниматоров толпы. Радиус анимирует всех попавших (на T10000
+        // 62 активных ≈ 9 мс/кадр, замер 06-21-04) — теперь анимируются только N ближайших
+        // к камере тел; остальные стоят в замороженной позе (LOD и так их гасит по радиусу дальше).
+        private const int MaxAnimatedCrowd = 36;
+        private const float AnimatorGrantRefreshSeconds = 1f;
+        private readonly HashSet<PrimumCrowdNpc> _animatorGranted = new HashSet<PrimumCrowdNpc>();
+        private readonly List<(PrimumCrowdNpc npc, float distSqr)> _animatorCandidates = new List<(PrimumCrowdNpc, float)>();
+        private float _nextAnimatorGrantAt;
+
+        /// <summary>Разрешён ли этому телу аниматор по бюджету (пустой грант = ещё не считался → разрешено всем).</summary>
+        public bool AnimatorGranted(PrimumCrowdNpc npc)
+            => _animatorGranted.Count == 0 || _animatorGranted.Contains(npc);
+
+        private void RefreshAnimatorGrants()
+        {
+            float now = Time.unscaledTime;
+            if (now < _nextAnimatorGrantAt) return;
+            _nextAnimatorGrantAt = now + AnimatorGrantRefreshSeconds;
+
+            _animatorGranted.Clear();
+            if (!CameraLodValid || _cameraTransform == null || _npcs.Count == 0) return;
+
+            Vector3 cameraPosition = _cameraTransform.position;
+            float radius = AnimatorRadius * 1.15f;
+            float radiusSqr = radius * radius;
+            _animatorCandidates.Clear();
+            for (int i = 0; i < _npcs.Count; i++)
+            {
+                var npc = _npcs[i];
+                if (npc == null) continue;
+                float sqr = (npc.transform.position - cameraPosition).sqrMagnitude;
+                if (sqr <= radiusSqr) _animatorCandidates.Add((npc, sqr));
+            }
+
+            if (_animatorCandidates.Count > MaxAnimatedCrowd)
+                _animatorCandidates.Sort((a, b) => a.distSqr.CompareTo(b.distSqr));
+
+            int grantCount = Mathf.Min(_animatorCandidates.Count, MaxAnimatedCrowd);
+            for (int i = 0; i < grantCount; i++)
+                _animatorGranted.Add(_animatorCandidates[i].npc);
+        }
+
         private CrowdTier _appliedTier;
         private bool _tierDirty;
 
@@ -912,12 +954,36 @@ namespace ProjectC.World.NpcPrimum
             return TrySampleHouse(worldCenter, out position);
         }
 
+        // T-CROWD-PERF03: индекс домов/якорей строится один раз на сцену (дома статичны,
+        // локальные координаты корня не меняются от FO). Раньше пере-спавн платил глобальный
+        // FindObjectsByType<HouseMarker> (~0.9 с в первом кадре спавна, замер 06-37-39).
+        private bool _houseIndexBuilt;
+
+        private void ResetHouseResidents()
+        {
+            _residentsByHouse.Clear();
+            _housesUsed = 0;
+            var keys = new List<string>(_houses.Keys);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                var a = _houses[keys[i]];
+                a.residents = 0;
+                _houses[keys[i]] = a;
+            }
+        }
+
         /// <summary>Центр дома хранится В ЛОКАЛЬНЫХ координатах WorldRoot_0_0, не в мировых.</summary>
         private void BuildHouseIndex()
         {
             if (zoneKind == CrowdZoneKind.Farm)
             {
                 BuildFarmAnchorIndex();
+                return;
+            }
+
+            if (_houseIndexBuilt && _houses.Count > 0)
+            {
+                ResetHouseResidents();
                 return;
             }
 
@@ -961,6 +1027,7 @@ namespace ProjectC.World.NpcPrimum
             }
 
             BuildDistricts();
+            _houseIndexBuilt = _houses.Count > 0;
 
             if (logStats)
                 Debug.Log($"[PrimumCrowd] house markers={markers.Length}, уникальных домов={_houses.Count}, районов={_districts.Count}.");
@@ -1007,6 +1074,14 @@ namespace ProjectC.World.NpcPrimum
         /// </summary>
         private void BuildFarmAnchorIndex()
         {
+            // T-CROWD-PERF03: якоря ферм тоже кэшируем (сидированы, навмеш статичен);
+            // смена farmZones в инспекторе применится со следующего входа в сцену.
+            if (_houseIndexBuilt && _houses.Count > 0)
+            {
+                ResetHouseResidents();
+                return;
+            }
+
             _houses.Clear();
             _residentsByHouse.Clear();
             _housesUsed = 0;
@@ -1056,6 +1131,8 @@ namespace ProjectC.World.NpcPrimum
                 if (found < target)
                     Debug.LogWarning($"[PrimumCrowd] {zoneId}: якорей {found}/{target} — навмеш фермы не даёт разнести больше.");
             }
+
+            _houseIndexBuilt = _houses.Count > 0;
 
             if (logStats)
                 Debug.Log($"[PrimumCrowd] farm anchors: zones={farmZones.Length} anchors={total} target={TargetCount}.");
@@ -1178,6 +1255,7 @@ namespace ProjectC.World.NpcPrimum
             RefreshCamera();
             SweepHitRegistrations();
             ProcessCorpses();
+            RefreshAnimatorGrants();
 
             if (_worldRoot != null)
             {

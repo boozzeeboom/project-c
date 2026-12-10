@@ -339,7 +339,9 @@ namespace ProjectC.World.NpcPrimum
                     float v = _state == State.Moving ? _agent.velocity.magnitude : 0f;
                     if (v < AnimSpeedDeadZone) v = 0f;
                     _animSpeed = Mathf.Lerp(_animSpeed, v, 1f - Mathf.Exp(-AnimSpeedSmoothing * Time.deltaTime));
-                    _animator.SetFloat(SpeedParam, Mathf.Clamp01(_animSpeed / Mathf.Max(0.1f, _config.walkAnimReferenceSpeed)));
+                    // Не клампим в 1: blendtree толпы теперь Idle@0 / Walk@1 / Run@4.3 (параметр = v/1.4:
+                    // ходьба ≈1, погоня 6 м/с ≈ 4.3). Без Run в контроллере значение >1 экстраполирует Walk — как раньше.
+                    _animator.SetFloat(SpeedParam, Mathf.Clamp(_animSpeed / Mathf.Max(0.1f, _config.walkAnimReferenceSpeed), 0f, 4.3f));
                 }
             }
 
@@ -498,8 +500,11 @@ namespace ProjectC.World.NpcPrimum
             }
 
             // На больших тирах директор сужает радиус аниматора (10000 → 60 м): анимация — самый дорогой LOD.
+            // T-CROWD-PERF03: поверх радиуса — бюджет директора (анимируются только N ближайших тел).
             float animatorRadius = _director != null ? _director.AnimatorRadius : _config.animatorRadius;
-            bool showAnimator = cameraKnown && ResolveLodShown(_animatorActive, sqr, animatorRadius);
+            bool showAnimator = cameraKnown
+                && ResolveLodShown(_animatorActive, sqr, animatorRadius)
+                && (_director == null || _director.AnimatorGranted(this));
             if (showAnimator != _animatorActive && _animator != null)
             {
                 _animatorActive = showAnimator;

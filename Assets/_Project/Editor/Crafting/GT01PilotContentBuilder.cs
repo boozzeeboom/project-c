@@ -1,0 +1,348 @@
+// T-GT01: генератор пилотного GT-контента из docs/dev/gtnh/gt01_spec.json.
+// Идемпотентно: существующие ассеты обновляются по спецификации, reuse-ассеты не трогаются.
+// Меню: ProjectC/Crafting/GT01/Build All Pilot Content (предметы -> рецепты -> станции -> реестр).
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using ProjectC.Crafting;
+using ProjectC.Items;
+using UnityEditor;
+using UnityEngine;
+
+namespace ProjectC.EditorTools.Crafting
+{
+    public static class GT01PilotContentBuilder
+    {
+        private const string SpecRelPath = "docs/dev/gtnh/gt01_spec.json";
+        private const string RecipesDir = "Assets/_Project/Resources/Crafting/Recipes";
+        private const string StationsDir = "Assets/_Project/Resources/Crafting/Stations";
+        private const string PickableDir = "Assets/_Project/Prefabs/Items/PickableModels";
+
+        // ---------- JSON-модель спецификации (подмножество полей gt01_spec.json) ----------
+        [Serializable] private class SpecRoot { public SpecItem[] items; public SpecRecipe[] recipes; public SpecStation[] stations; }
+        [Serializable] private class SpecItem
+        {
+            public string key; public string file; public string itemName; public string enGloss;
+            public string itemType; public int itemTypeId; public int maxStack; public float weightKg;
+            public int basePrice; public string visual; public string reuse_existing;
+            public string prefix; public string material; public string component_ref; public bool questionable;
+        }
+        [Serializable] private class SpecEntry { public string item; public int qty; public int chance; }
+        [Serializable] private class SpecTool { public string tool; public int count; }
+        [Serializable] private class SpecRecipe
+        {
+            public string recipeId; public string station; public SpecEntry[] inputs; public SpecEntry[] outputs;
+            public SpecTool[] tools; public float eu_t; public float duration_ticks; public float eu_total;
+            public string fluid_class; public int @int; public float craftSeconds; public float customIntXp;
+            public string category; public bool byproduct_unresolved; public string notes;
+        }
+        [Serializable] private class SpecStation
+        {
+            public string code; public string displayName; public string stationType;
+            public float craftSpeedMultiplier; public string[] recipeIds;
+        }
+
+        private static readonly Dictionary<string, string> StationAssetNames = new Dictionary<string, string>
+        {
+            { "CR", "Station_Crusher" }, { "SM", "Station_Smelter" }, { "PR", "Station_FormingPress" },
+            { "LT", "Station_Lathe" }, { "WM", "Station_Wiremill" }, { "AS", "Station_Assembler" },
+        };
+
+        private static readonly Dictionary<string, string> StationDescriptions = new Dictionary<string, string>
+        {
+            { "CR", "Дробильная мельница: руда дробится в crushed, затем в пыль (Crusher/Hammer/Mortar)." },
+            { "SM", "Тигельная плавильня: пыль переплавляется в слитки, здесь же сплавы (CrucibleSmelting/Smelter)." },
+            { "PR", "Прокатно-прессовый стан: прокатка пластин, гнутьё plateCurved, пресс платы (RollingMill/Press/Anvil)." },
+            { "LT", "Токарно-экструзионный станок: шестерни, болты, винты, пружины (Extruder/Lathe)." },
+            { "WM", "Проволочный стан: проволока и кабель из стержней и слитков (Wiremill/ClusterMill)." },
+            { "AS", "Сборочный автомат: мотор, поршень, конвейер, ротор и схемы (MIT-сборка/Welder/Bath с припоем)." },
+        };
+
+        private static readonly Dictionary<string, string> StationTitles = new Dictionary<string, string>
+        {
+            { "CR", "Дробильная мельница" }, { "SM", "Тигельная плавильня" },
+            { "PR", "Прокатно-прессовый стан" }, { "LT", "Токарно-экструзионный станок" },
+            { "WM", "Проволочный стан" }, { "AS", "Сборочный автомат" },
+        };
+
+        [MenuItem("ProjectC/Crafting/GT01/Build All Pilot Content", false, 710)]
+        public static void BuildAll()
+        {
+            var spec = LoadSpec();
+            if (spec == null) return;
+            var items = BuildItems(spec);
+            if (items == null) return;
+            var recipes = BuildRecipes(spec, items);
+            BuildStations(spec, recipes);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            // Реестр предметов: существующий инструмент (регистрирует отсутствующие + идемпотентный swap стали компаньонов)
+            RecipeAuditAndRepair.RepairAll();
+            Debug.Log($"[GT01] BuildAll done: items={items.Count}, recipes={recipes.Count}");
+        }
+
+        private static SpecRoot LoadSpec()
+        {
+            string path = Path.Combine(Application.dataPath, "..", SpecRelPath);
+            if (!File.Exists(path))
+            {
+                Debug.LogError($"[GT01] Spec не найден: {path}");
+                return null;
+            }
+            var spec = JsonUtility.FromJson<SpecRoot>(File.ReadAllText(path));
+            if (spec == null || spec.items == null || spec.recipes == null || spec.stations == null)
+            {
+                Debug.LogError("[GT01] Spec не распарсился или неполон.");
+                return null;
+            }
+            return spec;
+        }
+
+        private static Sprite PlaceholderIcon()
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<CraftingStationConfig>(
+                "Assets/_Project/Resources/Crafting/Stations/Station_CraftingTable.asset");
+            return cfg != null ? cfg.Icon : null;
+        }
+
+        private static void EnsureFolder(string assetDir)
+        {
+            if (AssetDatabase.IsValidFolder(assetDir)) return;
+            string parent = Path.GetDirectoryName(assetDir)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parent) && parent != "Assets" && !AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+            string leaf = Path.GetFileName(assetDir);
+            if (!string.IsNullOrEmpty(leaf)) AssetDatabase.CreateFolder(parent, leaf);
+        }
+
+        // ============================================================
+        // Items
+        // ============================================================
+        private static Dictionary<string, ItemData> BuildItems(SpecRoot spec)
+        {
+            var result = new Dictionary<string, ItemData>();
+            var icon = PlaceholderIcon();
+            var missingVisuals = new List<string>();
+            int created = 0, updated = 0, reused = 0;
+
+            foreach (var si in spec.items)
+            {
+                if (!string.IsNullOrEmpty(si.reuse_existing))
+                {
+                    var existing = AssetDatabase.LoadAssetAtPath<ItemData>(si.reuse_existing);
+                    if (existing == null)
+                    {
+                        Debug.LogError($"[GT01] reuse-ассет не найден: {si.reuse_existing} ({si.key})");
+                        return null;
+                    }
+                    result[si.key] = existing;
+                    reused++;
+                    continue;
+                }
+
+                bool isNew = !File.Exists(Path.Combine(Application.dataPath, "..", si.file));
+                var item = AssetDatabase.LoadAssetAtPath<ItemData>(si.file);
+                if (item == null)
+                {
+                    item = ScriptableObject.CreateInstance<ItemData>();
+                    EnsureFolder(Path.GetDirectoryName(si.file)?.Replace('\\', '/'));
+                    AssetDatabase.CreateAsset(item, si.file);
+                    created++;
+                }
+                else updated++;
+
+                item.itemName = si.itemName;
+                item.itemType = (ItemType)si.itemTypeId;
+                item.description = BuildItemDescription(si);
+                item.icon = icon;
+                item.maxStack = Mathf.Max(1, si.maxStack);
+                item.weightKg = Mathf.Max(0.01f, si.weightKg);
+                item.basePrice = Mathf.Max(0, si.basePrice);
+                item.visualPrefab = ResolveVisual(si, missingVisuals);
+                EditorUtility.SetDirty(item);
+                result[si.key] = item;
+            }
+
+            Debug.Log($"[GT01] Items: created={created}, updated={updated}, reused={reused}, total={result.Count}");
+            if (missingVisuals.Count > 0)
+                Debug.LogWarning($"[GT01] Нет visualPrefab (нужны новые модели PF_Item_*): {string.Join(", ", missingVisuals)}");
+            return result;
+        }
+
+        private static string BuildItemDescription(SpecItem si)
+        {
+            var sb = new StringBuilder();
+            sb.Append($"{si.itemName} ({si.enGloss}) — предмет GT-пилота T-GT01.");
+            if (!string.IsNullOrEmpty(si.component_ref)) sb.Append($" Компонент: {si.component_ref}.");
+            else if (!string.IsNullOrEmpty(si.prefix)) sb.Append($" Форма {si.prefix}, материал {si.material}.");
+            if (si.questionable) sb.Append(" Редкий вариант материала (questionable в каталоге GT).");
+            return sb.ToString();
+        }
+
+        private static GameObject ResolveVisual(SpecItem si, List<string> missingVisuals)
+        {
+            string v = si.visual ?? "";
+            if (!v.StartsWith("PF_Item_")) return null; // NEW:... — модели появятся позже, visualPrefab останется null
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PickableDir}/{v}.prefab");
+            if (prefab == null) missingVisuals.Add($"{si.key} -> {v}");
+            return prefab;
+        }
+
+        // ============================================================
+        // Recipes
+        // ============================================================
+        private static Dictionary<string, RecipeData> BuildRecipes(SpecRoot spec, Dictionary<string, ItemData> items)
+        {
+            var result = new Dictionary<string, RecipeData>();
+            int created = 0, updated = 0;
+
+            foreach (var sr in spec.recipes)
+            {
+                var ingredients = ToEntries(sr.inputs, items, sr.recipeId, "вход");
+                var outputs = ToEntriesOut(sr.outputs, items, sr.recipeId, "выход");
+                if (ingredients == null || outputs == null) continue;
+
+                string idNoPrefix = sr.recipeId.StartsWith("recipe_") ? sr.recipeId.Substring("recipe_".Length) : sr.recipeId;
+                string fileName = "Recipe_" + PascalFromId(idNoPrefix) + ".asset";
+                string path = $"{RecipesDir}/{fileName}";
+                var recipe = AssetDatabase.LoadAssetAtPath<RecipeData>(path);
+                if (recipe == null)
+                {
+                    recipe = ScriptableObject.CreateInstance<RecipeData>();
+                    AssetDatabase.CreateAsset(recipe, path);
+                    created++;
+                }
+                else updated++;
+
+                string display = outputs.Length > 0 && outputs[0].item != null ? outputs[0].item.itemName : sr.recipeId;
+                var category = Enum.TryParse<RecipeCategory>(sr.category, true, out var cat) ? cat : RecipeCategory.Material;
+                recipe.ConfigureForEditor(
+                    sr.recipeId,
+                    display,
+                    BuildRecipeDescription(sr, ingredients, outputs),
+                    outputs.Length > 0 && outputs[0].item != null ? outputs[0].item.icon : PlaceholderIcon(),
+                    category,
+                    ingredients,
+                    outputs,
+                    Mathf.Max(1f, sr.craftSeconds),
+                    RecipeKnowledgeUnlockType.None,
+                    "",
+                    "",
+                    Mathf.Clamp(sr.@int, 0, 10),
+                    null,
+                    Mathf.Max(0f, sr.customIntXp));
+                EditorUtility.SetDirty(recipe);
+                result[sr.recipeId] = recipe;
+            }
+
+            Debug.Log($"[GT01] Recipes: created={created}, updated={updated}, total={result.Count}");
+            return result;
+        }
+
+        private static RecipeIngredient[] ToEntries(SpecEntry[] entries, Dictionary<string, ItemData> items, string recipeId, string role)
+        {
+            if (entries == null) entries = Array.Empty<SpecEntry>();
+            var list = new List<RecipeIngredient>();
+            foreach (var e in entries)
+            {
+                if (!items.TryGetValue(e.item, out var item) || item == null)
+                {
+                    Debug.LogError($"[GT01] Рецепт {recipeId}: неизвестный предмет '{e.item}' ({role}) — рецепт пропущен.");
+                    return null;
+                }
+                list.Add(new RecipeIngredient { item = item, quantity = Mathf.Max(1, e.qty) });
+            }
+            return list.ToArray();
+        }
+
+        // RecipeOutput структурно совпадает по полям; chance в RecipeData нет (все шансы пилота = 10000, кроме помеченных)
+        private static RecipeOutput[] ToEntriesOut(SpecEntry[] entries, Dictionary<string, ItemData> items, string recipeId, string role)
+        {
+            if (entries == null) entries = Array.Empty<SpecEntry>();
+            var list = new List<RecipeOutput>();
+            foreach (var e in entries)
+            {
+                if (!items.TryGetValue(e.item, out var item) || item == null)
+                {
+                    Debug.LogError($"[GT01] Рецепт {recipeId}: неизвестный предмет '{e.item}' ({role}) — рецепт пропущен.");
+                    return null;
+                }
+                list.Add(new RecipeOutput { item = item, quantity = Mathf.Max(1, e.qty) });
+            }
+            return list.ToArray();
+        }
+
+        private static string BuildRecipeDescription(SpecRecipe sr, RecipeIngredient[] inputs, RecipeOutput[] outputs)
+        {
+            var sb = new StringBuilder();
+            sb.Append($"GT-пилот T-GT01, станция {sr.station}, карта GT fluid_class={sr.fluid_class}.");
+            sb.Append($" Вход: {JoinEntries(inputs)}; выход: {JoinEntriesOut(outputs)}.");
+            if (sr.tools != null && sr.tools.Length > 0)
+                sb.Append($" Инструмент GT: {string.Join(", ", System.Array.ConvertAll(sr.tools, t => t.tool))} (в пилоте только описание, гейт не активен).");
+            if (sr.byproduct_unresolved)
+                sb.Append(" Побочные выходы GT не распарсены (byproduct_unresolved).");
+            if (!string.IsNullOrEmpty(sr.notes)) sb.Append($" {sr.notes}");
+            return sb.ToString();
+        }
+
+        private static string JoinEntries(RecipeIngredient[] entries) =>
+            string.Join("; ", System.Array.ConvertAll(entries, e => $"{e.item.itemName}x{e.quantity}"));
+
+        private static string JoinEntriesOut(RecipeOutput[] entries) =>
+            string.Join("; ", System.Array.ConvertAll(entries, e => $"{e.item.itemName}x{e.quantity}"));
+
+        private static string PascalFromId(string recipeId)
+        {
+            var sb = new StringBuilder();
+            foreach (var part in recipeId.Split('_', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part.Length == 0) continue;
+                sb.Append(char.ToUpperInvariant(part[0]));
+                if (part.Length > 1) sb.Append(part.Substring(1));
+            }
+            return sb.ToString();
+        }
+
+        // ============================================================
+        // Stations
+        // ============================================================
+        private static void BuildStations(SpecRoot spec, Dictionary<string, RecipeData> recipes)
+        {
+            var icon = PlaceholderIcon();
+            foreach (var ss in spec.stations)
+            {
+                if (!StationAssetNames.TryGetValue(ss.code, out string assetName))
+                {
+                    Debug.LogError($"[GT01] Неизвестный код станции: {ss.code}");
+                    continue;
+                }
+                string path = $"{StationsDir}/{assetName}.asset";
+                var config = AssetDatabase.LoadAssetAtPath<CraftingStationConfig>(path);
+                bool isNew = config == null;
+                if (isNew)
+                {
+                    config = ScriptableObject.CreateInstance<CraftingStationConfig>();
+                    AssetDatabase.CreateAsset(config, path);
+                }
+
+                var allowed = new List<RecipeData>();
+                foreach (var id in ss.recipeIds ?? Array.Empty<string>())
+                {
+                    if (recipes.TryGetValue(id, out var r) && r != null) allowed.Add(r);
+                    else Debug.LogWarning($"[GT01] Станция {ss.code}: рецепт {id} не собран");
+                }
+
+                var type = Enum.TryParse<StationType>(ss.stationType, true, out var st) ? st : StationType.CraftingTable;
+                string display = StationTitles.TryGetValue(ss.code, out var title) ? title : ss.displayName;
+                string desc = StationDescriptions.TryGetValue(ss.code, out var d) ? d : ss.displayName;
+                config.ConfigureForEditor(display, desc, icon, type, allowed,
+                    ss.craftSpeedMultiplier > 0 ? ss.craftSpeedMultiplier : 1f, 4.5f);
+                EditorUtility.SetDirty(config);
+                Debug.Log($"[GT01] Station {assetName}: {(isNew ? "created" : "updated")}, recipes={allowed.Count}");
+            }
+        }
+    }
+}
+#endif

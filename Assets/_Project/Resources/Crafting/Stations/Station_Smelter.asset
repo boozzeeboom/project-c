@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e8ddd39033db24b95b197a15c2908e, type: 3}
+  m_Name: Station_Smelter
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.CraftingStationConfig
+  _displayName: "\u0422\u0438\u0433\u0435\u043B\u044C\u043D\u0430\u044F \u043F\u043B\u0430\u0432\u0438\u043B\u044C\u043D\u044F"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "\u0422\u0438\u0433\u0435\u043B\u044C\u043D\u0430\u044F \u043F\u043B\u0430\u0432\u0438\u043B\u044C\u043D\u044F:
+    \u043F\u044B\u043B\u044C \u043F\u0435\u0440\u0435\u043F\u043B\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F
+    \u0432 \u0441\u043B\u0438\u0442\u043A\u0438, \u0437\u0434\u0435\u0441\u044C \u0436\u0435
+    \u0441\u043F\u043B\u0430\u0432\u044B (CrucibleSmelting/Smelter)."
+  _stationType: 7
+  _allowedRecipes:
+  - {fileID: 11400000, guid: 808f99c1c8d531b47bcdff7fdd4e8378, type: 2}
+  - {fileID: 11400000, guid: b3e4160d38ce98e4185322694ec8c2c7, type: 2}
+  - {fileID: 11400000, guid: 1ab3a8626b29661449325934f5e951c5, type: 2}
+  - {fileID: 11400000, guid: d05a442d1625bd24f8c13f0088d59ee6, type: 2}
+  - {fileID: 11400000, guid: 8b1b97566e86aa940b012280db791cd9, type: 2}
+  - {fileID: 11400000, guid: 6631fbe8a76d65b4f856d0466f79bbff, type: 2}
+  - {fileID: 11400000, guid: ec5eba6399498dd45a784f5cdfdf2300, type: 2}
+  - {fileID: 11400000, guid: d3f566d77e54d8b45bd2108f0d089094, type: 2}
+  - {fileID: 11400000, guid: ce7125675de85d14d88ebd6bb6191571, type: 2}
+  - {fileID: 11400000, guid: c8f5e39df04656c4dbdefa6d1192a744, type: 2}
+  - {fileID: 11400000, guid: 8f42180c182873b4bb327ec516004d47, type: 2}
+  - {fileID: 11400000, guid: 454b4bd60400ee24e93175161965e138, type: 2}
+  - {fileID: 11400000, guid: c96b4bbb4c8a3c34bad73b02f5247294, type: 2}
+  - {fileID: 11400000, guid: 91dddffd02198934eb4705b46b433198, type: 2}
+  - {fileID: 11400000, guid: 0783a78edec19e2499f3895b1e7b5ed0, type: 2}
+  - {fileID: 11400000, guid: 30cb8fca4aeed5f4fb234c1f2a331898, type: 2}
+  - {fileID: 11400000, guid: 853ab42c1edde0a4e87bb364373fc8b9, type: 2}
+  _maxConcurrentJobs: 1
+  _craftSpeedMultiplier: 0.8
+  _interactRadius: 4.5
+  _openSound: {fileID: 0}
+  _workLoopSound: {fileID: 0}

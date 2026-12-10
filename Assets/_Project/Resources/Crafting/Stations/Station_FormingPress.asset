@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e8ddd39033db24b95b197a15c2908e, type: 3}
+  m_Name: Station_FormingPress
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.CraftingStationConfig
+  _displayName: "\u041F\u0440\u043E\u043A\u0430\u0442\u043D\u043E-\u043F\u0440\u0435\u0441\u0441\u043E\u0432\u044B\u0439
+    \u0441\u0442\u0430\u043D"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "\u041F\u0440\u043E\u043A\u0430\u0442\u043D\u043E-\u043F\u0440\u0435\u0441\u0441\u043E\u0432\u044B\u0439
+    \u0441\u0442\u0430\u043D: \u043F\u0440\u043E\u043A\u0430\u0442\u043A\u0430 \u043F\u043B\u0430\u0441\u0442\u0438\u043D,
+    \u0433\u043D\u0443\u0442\u044C\u0451 plateCurved, \u043F\u0440\u0435\u0441\u0441
+    \u043F\u043B\u0430\u0442\u044B (RollingMill/Press/Anvil)."
+  _stationType: 8
+  _allowedRecipes:
+  - {fileID: 11400000, guid: ed8b506790fdc264cbcd8321ffcc1a82, type: 2}
+  - {fileID: 11400000, guid: 6aba5ee03f782d14580ba88b7b7968bf, type: 2}
+  - {fileID: 11400000, guid: eb8537f34456c204dbb8d505abb8584b, type: 2}
+  - {fileID: 11400000, guid: b0626f95fdd2b8b4c85eebe8bc0114c5, type: 2}
+  - {fileID: 11400000, guid: c753e95580ef1e94ab3af13fbaf57842, type: 2}
+  - {fileID: 11400000, guid: 521ecca862a63764a951d8ef30e5a3e8, type: 2}
+  - {fileID: 11400000, guid: 7d95c41630b7acd458b1454c30bc5b6a, type: 2}
+  - {fileID: 11400000, guid: b94e05add1994b54189cebebbaf690ba, type: 2}
+  _maxConcurrentJobs: 1
+  _craftSpeedMultiplier: 1.2
+  _interactRadius: 4.5
+  _openSound: {fileID: 0}
+  _workLoopSound: {fileID: 0}

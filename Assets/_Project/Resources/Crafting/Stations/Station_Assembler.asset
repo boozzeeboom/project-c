@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75e8ddd39033db24b95b197a15c2908e, type: 3}
+  m_Name: Station_Assembler
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.CraftingStationConfig
+  _displayName: "\u0421\u0431\u043E\u0440\u043E\u0447\u043D\u044B\u0439 \u0430\u0432\u0442\u043E\u043C\u0430\u0442"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "\u0421\u0431\u043E\u0440\u043E\u0447\u043D\u044B\u0439 \u0430\u0432\u0442\u043E\u043C\u0430\u0442:
+    \u043C\u043E\u0442\u043E\u0440, \u043F\u043E\u0440\u0448\u0435\u043D\u044C, \u043A\u043E\u043D\u0432\u0435\u0439\u0435\u0440,
+    \u0440\u043E\u0442\u043E\u0440 \u0438 \u0441\u0445\u0435\u043C\u044B (MIT-\u0441\u0431\u043E\u0440\u043A\u0430/Welder/Bath
+    \u0441 \u043F\u0440\u0438\u043F\u043E\u0435\u043C)."
+  _stationType: 11
+  _allowedRecipes:
+  - {fileID: 11400000, guid: d4724990c27d948479e1ee25119c638e, type: 2}
+  - {fileID: 11400000, guid: 3d65345da6fd1a540bff33b4ccf69399, type: 2}
+  - {fileID: 11400000, guid: 0c049acb90868f949b87d8aee2748449, type: 2}
+  - {fileID: 11400000, guid: a752c7e517d40fd42935b13e1d55857c, type: 2}
+  - {fileID: 11400000, guid: 4b730d4ee06df364cb206d97ab7ba659, type: 2}
+  - {fileID: 11400000, guid: 9f959c7c87aad1e48a9ee7fdb0faba5e, type: 2}
+  - {fileID: 11400000, guid: 493cf6724e3ea7644835a2dd31bec667, type: 2}
+  _maxConcurrentJobs: 1
+  _craftSpeedMultiplier: 0.9
+  _interactRadius: 4.5
+  _openSound: {fileID: 0}
+  _workLoopSound: {fileID: 0}

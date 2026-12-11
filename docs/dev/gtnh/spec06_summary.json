@@ -1,0 +1,309 @@
+{
+ "base_items": 614,
+ "base_recipes": 3155,
+ "new_items": 614,
+ "new_recipes": 3139,
+ "merge_groups": 14,
+ "dropped": [
+  {
+   "recipeId": "recipe_gt_wm_wiregt01_sn",
+   "file": "Recipe_GtWmWiregt01Sn.asset",
+   "merged_into": "recipe_gt_wm_wiregt01_cu"
+  },
+  {
+   "recipeId": "recipe_gt_as_bath_circuit_basic_solderingalloy",
+   "file": "Recipe_GtAsBathCircuitBasicSolderingalloy.asset",
+   "merged_into": "recipe_gt_as_bath_circuit_basic_sn"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_basic_bath",
+   "file": "Recipe_GtAsCircuitBasicBath.asset",
+   "merged_into": "recipe_gt_as_bath_circuit_basic_sn"
+  },
+  {
+   "recipeId": "recipe_gt_sm_cast_wroughtiron",
+   "file": "Recipe_GtSmCastWroughtiron.asset",
+   "merged_into": "recipe_gt_sm_cast_fe"
+  },
+  {
+   "recipeId": "recipe_gt_sm_cast_cu",
+   "file": "Recipe_GtSmCastCu.asset",
+   "merged_into": "recipe_gt_sm_cast_annealedcopper"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloys_gt_mixer_00002",
+   "file": "Recipe_GtSmAlloysGtMixer00002.asset",
+   "merged_into": "recipe_gt_sm_alloys_gt_mixer_00001"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloys_gt_mixer_00004",
+   "file": "Recipe_GtSmAlloysGtMixer00004.asset",
+   "merged_into": "recipe_gt_sm_alloys_gt_mixer_00003"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloys_gt_mixer_00006",
+   "file": "Recipe_GtSmAlloysGtMixer00006.asset",
+   "merged_into": "recipe_gt_sm_alloys_gt_mixer_00005"
+  },
+  {
+   "recipeId": "recipe_gt_sm_alloys_gt_mixer_00008",
+   "file": "Recipe_GtSmAlloysGtMixer00008.asset",
+   "merged_into": "recipe_gt_sm_alloys_gt_mixer_00007"
+  },
+  {
+   "recipeId": "recipe_gt_as_bath_circuit_good_solderingalloy",
+   "file": "Recipe_GtAsBathCircuitGoodSolderingalloy.asset",
+   "merged_into": "recipe_gt_as_bath_circuit_good_sn"
+  },
+  {
+   "recipeId": "recipe_gt_as_bath_circuit_signalum_sn",
+   "file": "Recipe_GtAsBathCircuitSignalumSn.asset",
+   "merged_into": "recipe_gt_as_bath_circuit_signalum_pb"
+  },
+  {
+   "recipeId": "recipe_gt_as_bath_circuit_signalum_solderingalloy",
+   "file": "Recipe_GtAsBathCircuitSignalumSolderingalloy.asset",
+   "merged_into": "recipe_gt_as_bath_circuit_signalum_pb"
+  },
+  {
+   "recipeId": "recipe_gt_crx_gt_mixer_00002",
+   "file": "Recipe_GtCrxGtMixer00002.asset",
+   "merged_into": "recipe_gt_crx_gt_mixer_00001"
+  },
+  {
+   "recipeId": "recipe_gt_crx_gt_mixer_00004",
+   "file": "Recipe_GtCrxGtMixer00004.asset",
+   "merged_into": "recipe_gt_crx_gt_mixer_00003"
+  },
+  {
+   "recipeId": "recipe_gt_crx_gt_mixer_00006",
+   "file": "Recipe_GtCrxGtMixer00006.asset",
+   "merged_into": "recipe_gt_crx_gt_mixer_00005"
+  },
+  {
+   "recipeId": "recipe_gt_crx_gt_mixer_00008",
+   "file": "Recipe_GtCrxGtMixer00008.asset",
+   "merged_into": "recipe_gt_crx_gt_mixer_00007"
+  }
+ ],
+ "removed_items": {},
+ "wholepath_groups": 366,
+ "by_station_before": {
+  "CR": 81,
+  "SM": 250,
+  "PR": 78,
+  "LT": 2316,
+  "WM": 58,
+  "AS": 257,
+  "CRX": 115
+ },
+ "by_station_after": {
+  "CR": 81,
+  "SM": 244,
+  "PR": 78,
+  "LT": 2316,
+  "WM": 57,
+  "AS": 252,
+  "CRX": 111
+ },
+ "audit_top_groups": [
+  {
+   "n": 3,
+   "station": "AS",
+   "outputs": [
+    [
+     "gt_comp_circuit_basic",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_as_bath_circuit_basic_sn",
+    "recipe_gt_as_bath_circuit_basic_solderingalloy",
+    "recipe_gt_as_circuit_basic_bath"
+   ]
+  },
+  {
+   "n": 3,
+   "station": "AS",
+   "outputs": [
+    [
+     "gt_comp_circuit_signalum",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_as_bath_circuit_signalum_pb",
+    "recipe_gt_as_bath_circuit_signalum_sn",
+    "recipe_gt_as_bath_circuit_signalum_solderingalloy"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "WM",
+   "outputs": [
+    [
+     "gt_wiregt01_cu",
+     2
+    ]
+   ],
+   "ids": [
+    "recipe_gt_wm_wiregt01_cu",
+    "recipe_gt_wm_wiregt01_sn"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_ingot_fe",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_cast_fe",
+    "recipe_gt_sm_cast_wroughtiron"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_ingot_cu",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_cast_annealedcopper",
+    "recipe_gt_sm_cast_cu"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_fluid_molten_constantan",
+     2
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_alloys_gt_mixer_00001",
+    "recipe_gt_sm_alloys_gt_mixer_00002"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_fluid_molten_bronze",
+     4
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_alloys_gt_mixer_00003",
+    "recipe_gt_sm_alloys_gt_mixer_00004"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_fluid_molten_brass",
+     4
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_alloys_gt_mixer_00005",
+    "recipe_gt_sm_alloys_gt_mixer_00006"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "SM",
+   "outputs": [
+    [
+     "gt_fluid_molten_stainlesssteel",
+     9
+    ]
+   ],
+   "ids": [
+    "recipe_gt_sm_alloys_gt_mixer_00007",
+    "recipe_gt_sm_alloys_gt_mixer_00008"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "AS",
+   "outputs": [
+    [
+     "gt_comp_circuit_good",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_as_bath_circuit_good_sn",
+    "recipe_gt_as_bath_circuit_good_solderingalloy"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "CRX",
+   "outputs": [
+    [
+     "gt_fluid_molten_constantan",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_crx_gt_mixer_00001",
+    "recipe_gt_crx_gt_mixer_00002"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "CRX",
+   "outputs": [
+    [
+     "gt_fluid_molten_bronze",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_crx_gt_mixer_00003",
+    "recipe_gt_crx_gt_mixer_00004"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "CRX",
+   "outputs": [
+    [
+     "gt_fluid_molten_brass",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_crx_gt_mixer_00005",
+    "recipe_gt_crx_gt_mixer_00006"
+   ]
+  },
+  {
+   "n": 2,
+   "station": "CRX",
+   "outputs": [
+    [
+     "gt_fluid_molten_stainlesssteel",
+     1
+    ]
+   ],
+   "ids": [
+    "recipe_gt_crx_gt_mixer_00007",
+    "recipe_gt_crx_gt_mixer_00008"
+   ]
+  }
+ ]
+}

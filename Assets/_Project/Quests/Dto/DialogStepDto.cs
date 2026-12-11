@@ -42,7 +42,9 @@ namespace ProjectC.Quests.Dto
             // T-DCN01 P2: контекст всегда сериализуем (пустой struct при hasContext=false —
             // writer/reader пустая строка, чтобы не ломать позиционную схему).
             s.SerializeValue(ref hasContext);
-            context.NetworkSerialize(s);
+            var ctx = context; // T-DCN01 P5: тот же local-var паттерн, что у полей выше (struct semantics)
+            ctx.NetworkSerialize(s);
+            if (s.IsReader) context = ctx;
             SerializeOptions(ref options, s);
         }
 

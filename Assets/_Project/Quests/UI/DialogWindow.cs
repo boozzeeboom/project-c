@@ -871,7 +871,7 @@ StartTypewriter(locText ?? "");
  case 3: status = q.turnsInHere ? "Готов к сдаче здесь" : "Выполнен"; break;
  case 4: status = "Провален"; break;
  case 5: status = "Сдан"; break;
- default: status = locked ? "🔒 " + q.lockedReason : "Можно взять в диалоге"; break;
+ default: status = locked ? "🔒 " + q.lockedReason : (q.offersHere ? "Можно взять в диалоге" : "Не в журнале"); break;
  }
  string roleStatus = string.IsNullOrEmpty(role) ? status : (string.IsNullOrEmpty(status) ? role : role + " · " + status);
  if (!string.IsNullOrEmpty(roleStatus))

@@ -42,6 +42,10 @@
           <ui:Label name="recipe-empty" class="crafting-recipe-empty" style="display: none;" />
           <ui:ListView name="recipe-list" class="crafting-recipe-list" style="flex-grow: 1;" />
           <ui:ScrollView name="recipe-scroll" class="crafting-recipe-scroll" style="display: none;" />
+          <ui:Label text="ИМЕЮ К РЕЦЕПТУ" class="crafting-section-title" />
+          <ui:ScrollView name="have-scroll" class="crafting-have-scroll">
+            <ui:VisualElement name="have-container" />
+          </ui:ScrollView>
         </ui:VisualElement>
 
         <!-- CENTER: чертёж → компоненты → камера сборки -->
@@ -58,7 +62,10 @@
             <ui:Label name="recipe-description" text="" class="crafting-recipe-desc" />
             <ui:Label name="recipe-stats-preview" text="" class="crafting-recipe-stats" style="display: none;" />
             <ui:Label name="recipe-unlock-hint" text="" class="crafting-recipe-unlock-hint" />
+            <ui:VisualElement name="recipe-outputs" class="crafting-outputs-row" />
           </ui:VisualElement>
+
+          <ui:VisualElement name="recipe-variant-bar" class="crafting-variant-bar" style="display: none;" />
 
           <ui:VisualElement name="ingredients-header-row" class="crafting-row-between">
             <ui:Label name="ingredients-title" text="ТРЕБУЕМЫЕ КОМПОНЕНТЫ" class="crafting-section-title" />
@@ -68,6 +75,11 @@
             <ui:VisualElement name="ingredients-container" class="crafting-ingredients" />
           </ui:ScrollView>
 
+          <!-- T-GT01 UI фаза2: буфер/job переехали в правую колонку -->
+        </ui:VisualElement>
+
+        <!-- RIGHT: буфер, работа, шаги этой станции -->
+        <ui:VisualElement name="right-pane" class="crafting-right-pane">
           <ui:VisualElement name="buffer-section" class="crafting-buffer-section">
             <ui:VisualElement name="buffer-header-row" class="crafting-row-between">
               <ui:Label name="buffer-title" text="🧺 КАМЕРА СБОРКИ" class="crafting-section-title" />
@@ -83,8 +95,21 @@
           </ui:VisualElement>
 
           <ui:ProgressBar name="crafting-progress-bar" low-value="0" high-value="1" value="0" class="crafting-progress" />
+
+          <ui:Label text="ШАГИ ЗДЕСЬ" class="crafting-section-title" />
+          <ui:VisualElement name="station-steps" class="crafting-steps-here" />
         </ui:VisualElement>
 
+      </ui:VisualElement>
+
+      <!-- T-GT01 UI фаза2: постоянная полоса цепочки -->
+      <ui:VisualElement name="chain-strip" class="crafting-chain-strip">
+        <ui:Label text="⛓ Цепочка:" class="crafting-section-title" />
+        <ui:ScrollView name="chain-strip-scroll" style="flex-grow: 1; height: 34px;">
+          <ui:VisualElement name="chain-steps-row" style="flex-direction: row;" />
+        </ui:ScrollView>
+        <ui:Label name="chain-raw-label" text="" class="crafting-recipe-empty" style="flex-shrink: 0;" />
+        <ui:Button name="chain-tree-btn" text="Дерево цели" class="crafting-mini-action-btn" />
       </ui:VisualElement>
 
       <!-- BOTTOM: сообщение + кнопки -->

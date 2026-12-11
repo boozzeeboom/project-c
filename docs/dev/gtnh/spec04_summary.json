@@ -1,0 +1,227 @@
+{
+ "base_items": 558,
+ "base_recipes": 3222,
+ "new_items": 58,
+ "new_recipes": 115,
+ "total_items": 616,
+ "total_recipes": 3337,
+ "dups_dropped": 22,
+ "by_station_new": {
+  "CRX": 115
+ },
+ "by_gt_map": {
+  "Mixer": 53,
+  "Electrolyzer": 23,
+  "Lightning": 3,
+  "HeatMixer": 5,
+  "Bath": 5,
+  "BurnMixer": 9,
+  "SteamCracking": 2,
+  "CatalyticCracking": 2,
+  "Roasting": 10,
+  "Drying": 3
+ },
+ "int_hist_new": {
+  "1": 80,
+  "2": 35
+ },
+ "fluid_inventory": {
+  "gt_fluid_air": {
+   "in": 4,
+   "out": 0
+  },
+  "gt_fluid_butane": {
+   "in": 1,
+   "out": 0
+  },
+  "gt_fluid_carbondioxide": {
+   "in": 7,
+   "out": 31
+  },
+  "gt_fluid_carbonmonoxide": {
+   "in": 0,
+   "out": 4
+  },
+  "gt_fluid_chlorine": {
+   "in": 3,
+   "out": 6
+  },
+  "gt_fluid_distilledwater": {
+   "in": 15,
+   "out": 4
+  },
+  "gt_fluid_ethylene": {
+   "in": 0,
+   "out": 4
+  },
+  "gt_fluid_fluorine": {
+   "in": 3,
+   "out": 14
+  },
+  "gt_fluid_fuel": {
+   "in": 1,
+   "out": 0
+  },
+  "gt_fluid_h2sif6": {
+   "in": 2,
+   "out": 1
+  },
+  "gt_fluid_hydrochloricacid": {
+   "in": 3,
+   "out": 6
+  },
+  "gt_fluid_hydrofluoricacid": {
+   "in": 4,
+   "out": 1
+  },
+  "gt_fluid_hydrogen": {
+   "in": 5,
+   "out": 19
+  },
+  "gt_fluid_hydrogenperoxide": {
+   "in": 3,
+   "out": 2
+  },
+  "gt_fluid_hydrogensulfide": {
+   "in": 3,
+   "out": 1
+  },
+  "gt_fluid_methane": {
+   "in": 0,
+   "out": 2
+  },
+  "gt_fluid_na3alf6": {
+   "in": 28,
+   "out": 5
+  },
+  "gt_fluid_nitricacid": {
+   "in": 4,
+   "out": 3
+  },
+  "gt_fluid_nitricoxide": {
+   "in": 1,
+   "out": 7
+  },
+  "gt_fluid_nitrogen": {
+   "in": 1,
+   "out": 0
+  },
+  "gt_fluid_nitrogendioxide": {
+   "in": 3,
+   "out": 1
+  },
+  "gt_fluid_oxygen": {
+   "in": 13,
+   "out": 10
+  },
+  "gt_fluid_petrol": {
+   "in": 1,
+   "out": 0
+  },
+  "gt_fluid_propane": {
+   "in": 1,
+   "out": 0
+  },
+  "gt_fluid_propylene": {
+   "in": 0,
+   "out": 4
+  },
+  "gt_fluid_saltedwater": {
+   "in": 4,
+   "out": 5
+  },
+  "gt_fluid_saltwater": {
+   "in": 4,
+   "out": 5
+  },
+  "gt_fluid_steam": {
+   "in": 2,
+   "out": 0
+  },
+  "gt_fluid_sulfurdioxide": {
+   "in": 7,
+   "out": 2
+  },
+  "gt_fluid_sulfuricacid": {
+   "in": 0,
+   "out": 2
+  },
+  "gt_fluid_sulfurtrioxide": {
+   "in": 2,
+   "out": 2
+  },
+  "gt_fluid_water": {
+   "in": 16,
+   "out": 16
+  }
+ },
+ "stats": {
+  "excluded_fluid_h2s2o7": 3,
+  "excluded_fluid_bluevitriol": 2,
+  "excluded_fluid_redvitriol": 2,
+  "excluded_fluid_pinkvitriol": 2,
+  "excluded_fluid_cyanvitriol": 2,
+  "excluded_fluid_whitevitriol": 2,
+  "excluded_fluid_grayvitriol": 2,
+  "excluded_fluid_greenvitriol": 2,
+  "excluded_fluid_martianvitriol": 2,
+  "excluded_fluid_vitriolofclay": 2,
+  "excluded_fluid_chloroauricacid": 2,
+  "excluded_fluid_chloroplatinicacid": 2,
+  "excluded_fluid_stannicchloride": 2,
+  "excluded_fluid_fe2o3": 1,
+  "excluded_fluid_glyceryl": 1,
+  "excluded_fluid_reikygen": 1,
+  "excluded_fluid_s": 1,
+  "excluded_fluid_uf6": 2,
+  "excluded_fluid_u238f6": 1,
+  "excluded_fluid_u235f6": 1,
+  "excluded_fluid_ca": 3,
+  "excluded_fluid_caco3": 1,
+  "excluded_fluid_mgco3": 1,
+  "excluded_fluid_br": 1,
+  "excluded_fluid_hg": 1,
+  "excluded_fluid_liquid_reikygen": 1,
+  "excluded_fluid_liquid_oxygen": 1,
+  "excluded_fluid_t": 1,
+  "excluded_fluid_na2co3": 4,
+  "excluded_fluid_ticl4": 4,
+  "excluded_fluid_fuel": 1,
+  "excluded_fluid_aquaregia": 1,
+  "excluded_fluid_he": 1,
+  "excluded_fluid_cacl2": 1,
+  "excluded_fluid_mgcl2": 1,
+  "excluded_fluid_mncl2": 1,
+  "excluded_fluid_liclo3": 1,
+  "excluded_fluid_d2o": 2,
+  "excluded_fluid_t2o": 1,
+  "excluded_fluid_tropics_water": 2,
+  "excluded_fluid_oceangrc": 2,
+  "excluded_fluid_ocean": 2,
+  "excluded_fluid_brine": 2,
+  "excluded_fluid_biomass": 4,
+  "excluded_fluid_biomassic2": 4,
+  "unresolved_fluid": 35,
+  "excluded_fluid_oil_soulsand": 2,
+  "excluded_fluid_air": 1,
+  "excluded_fluid_air_nether": 1,
+  "excluded_fluid_air_end": 1,
+  "excluded_fluid_reikanol": 1,
+  "excluded_fluid_bioethanol": 1,
+  "excluded_fluid_heavy_reiker": 1,
+  "excluded_fluid_hdo": 6,
+  "excluded_fluid_spdew": 2,
+  "excluded_fluid_mnwtr": 2,
+  "excluded_fluid_dirty_water": 1,
+  "excluded_fluid_swampwater": 1,
+  "excluded_fluid_stagnant_water": 1,
+  "excluded_fluid_molten.pigiron": 1,
+  "excluded_fluid_lava": 1,
+  "excluded_fluid_lava_pahoehoe": 1,
+  "excluded_fluid_lava_volcanic": 1,
+  "excluded_fluid_resin": 1,
+  "excluded_fluid_resin_spruce": 1,
+  "excluded_fluid_concrete": 4,
+  "excluded_fluid_latex": 1
+ }
+}

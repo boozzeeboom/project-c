@@ -26,6 +26,59 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6c33eafec7d03414889b0a75486680ef, type: 2}
   - {fileID: 11400000, guid: e44954628909e1c488dedfb628d15430, type: 2}
   - {fileID: 11400000, guid: 9b0143dc469c8c34d8d7000a38118055, type: 2}
+  - {fileID: 11400000, guid: 1470070b883b27648977e24a7179bcd2, type: 2}
+  - {fileID: 11400000, guid: 8788428564827254fa1ce17d6844b05a, type: 2}
+  - {fileID: 11400000, guid: 35cc6ab0ccba25d43a4ec9fddf412458, type: 2}
+  - {fileID: 11400000, guid: 7f02a886f1649f74aabce06966039b68, type: 2}
+  - {fileID: 11400000, guid: 289e7ee3e3451ee459c5a56d0b156dbd, type: 2}
+  - {fileID: 11400000, guid: 891e1f6c82420f440bae44a2e374c84a, type: 2}
+  - {fileID: 11400000, guid: bbc362b5e76f2c147be39a75fd555c7b, type: 2}
+  - {fileID: 11400000, guid: ca4f83fd481a41b4b8de12bc32765a36, type: 2}
+  - {fileID: 11400000, guid: 690488346093cd8448907fe532370776, type: 2}
+  - {fileID: 11400000, guid: 9c72dbac4386c7247be0a80bba78ab51, type: 2}
+  - {fileID: 11400000, guid: 34aeecb5aced7af4db49b153702d3106, type: 2}
+  - {fileID: 11400000, guid: c21fc52de93b65d4a8802dd85a0b7dd6, type: 2}
+  - {fileID: 11400000, guid: c1c47bb4f1979ac4d98820d4920eb761, type: 2}
+  - {fileID: 11400000, guid: 2f8c4ba9186a02c4a8218fc4a155efd3, type: 2}
+  - {fileID: 11400000, guid: a10a68a0fc3bcdc4da9ff622f66a05c9, type: 2}
+  - {fileID: 11400000, guid: c42fad3f50157b54999955bc49764269, type: 2}
+  - {fileID: 11400000, guid: 2b0f7dd3d9a50a248a640ac93a629c1d, type: 2}
+  - {fileID: 11400000, guid: e2cf3ed121ef05a4db59a203d6de1e18, type: 2}
+  - {fileID: 11400000, guid: 9c0f2484164b08a499e10ce5be50e06a, type: 2}
+  - {fileID: 11400000, guid: 96b01b7911019e64287da961623603b3, type: 2}
+  - {fileID: 11400000, guid: 64c22a7769849154288a99827d8b58da, type: 2}
+  - {fileID: 11400000, guid: ce6102266d033e143b7411ad931785f8, type: 2}
+  - {fileID: 11400000, guid: 79aac1ecc127e004db6f78919df6d07b, type: 2}
+  - {fileID: 11400000, guid: 9050860c3f002a341a9f865b85290b54, type: 2}
+  - {fileID: 11400000, guid: 2eaf6793dcd730b4dbbf5e8d7458eb0b, type: 2}
+  - {fileID: 11400000, guid: 5434f7ce733715a45bf208b7939ae66e, type: 2}
+  - {fileID: 11400000, guid: 61904d8a48f7a3c4fb2296695a087eb9, type: 2}
+  - {fileID: 11400000, guid: aa5e6c8e72de12b43942e92102b0e699, type: 2}
+  - {fileID: 11400000, guid: 7557a21859d913d48869a7dcdd11ff87, type: 2}
+  - {fileID: 11400000, guid: e921eabfe2d4d584288d555fb9d2d9c9, type: 2}
+  - {fileID: 11400000, guid: 53486c9e74770ad4bb2de9a8da6b5eb2, type: 2}
+  - {fileID: 11400000, guid: 0915a1658299ddf4aa31107df64b0e32, type: 2}
+  - {fileID: 11400000, guid: 5a76ebbdf8441cc4eb488106ff5d04d7, type: 2}
+  - {fileID: 11400000, guid: 92e87820aa268c541b06c786fcf155aa, type: 2}
+  - {fileID: 11400000, guid: 1e8cd9662d02fcd428af1dff42e7f087, type: 2}
+  - {fileID: 11400000, guid: ee0cb1a24eb5c5b45981691489495309, type: 2}
+  - {fileID: 11400000, guid: e131214e7726a3644bdbe3e9f1d2a16f, type: 2}
+  - {fileID: 11400000, guid: 2bbfcbc5d443545479e7a936d4b7ecc6, type: 2}
+  - {fileID: 11400000, guid: 0b822689bf21a2b43b62edea3d1bb20a, type: 2}
+  - {fileID: 11400000, guid: e05dcb7d9e64d9f4c8d93753b2f443a9, type: 2}
+  - {fileID: 11400000, guid: 8ed698b50428e114cbe3e8075fea0f96, type: 2}
+  - {fileID: 11400000, guid: 46bbf0485744f1249ad7d1047afad9b7, type: 2}
+  - {fileID: 11400000, guid: f0f6d8ac068813c44bf3c9f61b5ddc62, type: 2}
+  - {fileID: 11400000, guid: 88c2c3a5aff71754584c5866a8b41574, type: 2}
+  - {fileID: 11400000, guid: be2dd174afbb3e44898250a21c17bed6, type: 2}
+  - {fileID: 11400000, guid: 9f0c935d2d029b74e9e2e748f803117e, type: 2}
+  - {fileID: 11400000, guid: f0c8831874bf2b940a008dc9e318a241, type: 2}
+  - {fileID: 11400000, guid: cccf73fbb033311478191390c685f0df, type: 2}
+  - {fileID: 11400000, guid: 0f0e053fd57d4ff41ada07dc2d1818f0, type: 2}
+  - {fileID: 11400000, guid: 26886b81590b1fd4ca421741415826c5, type: 2}
+  - {fileID: 11400000, guid: d0763625a406fae4fba24635450677cd, type: 2}
+  - {fileID: 11400000, guid: e60394d5e446f984d9bbcc3412b65308, type: 2}
+  - {fileID: 11400000, guid: fcfba7b68f9ec4344909b60892b89ae2, type: 2}
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 1
   _interactRadius: 4.5

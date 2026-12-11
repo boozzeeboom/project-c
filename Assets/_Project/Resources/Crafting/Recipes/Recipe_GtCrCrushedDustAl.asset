@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtCrCrushedDustAl
+  m_Name: Recipe_GtCrCrushedDustAl
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: "\u0410\u043B\u044E\u043C\u0438\u043D\u0438\u0435\u0432\u044B\u0439
     \u043F\u044B\u043B\u044C"

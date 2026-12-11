@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtLtGearsmallFe
+  m_Name: Recipe_GtLtGearsmallFe
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: "\u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439 \u043C\u0430\u043B\u0430\u044F
     \u0448\u0435\u0441\u0442\u0435\u0440\u043D\u044F"

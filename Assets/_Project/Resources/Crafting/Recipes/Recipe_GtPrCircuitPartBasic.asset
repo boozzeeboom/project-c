@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtPrCircuitPartBasic
+  m_Name: Recipe_GtPrCircuitPartBasic
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: "\u042D\u043B\u0435\u043C\u0435\u043D\u0442 \u0441\u0445\u0435\u043C\u044B
     T1"

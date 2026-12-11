@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtWmWiregt01Sn
+  m_Name: Recipe_GtWmWiregt01Sn
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: Copper Wire
   _icon: {fileID: 21300000, guid: 2c5bf090e320f5142a49f6d92f8ce359, type: 3}

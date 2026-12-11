@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtAsCircuitWireCopper
+  m_Name: Recipe_GtAsCircuitWireCopper
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: "\u041C\u0435\u0434\u043D\u0430\u044F \u043F\u0435\u0447\u0430\u0442\u043D\u0430\u044F
     \u0434\u043E\u0440\u043E\u0436\u043A\u0430"

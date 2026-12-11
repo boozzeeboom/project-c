@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
-  m_Name: Recipe_RecipeGtSmSmeltDustStainlesssteel
+  m_Name: Recipe_GtSmSmeltDustStainlesssteel
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: "\u041D\u0435\u0440\u0436\u0430\u0432\u0435\u044E\u0449\u0438\u0439
     \u0441\u043B\u0438\u0442\u043E\u043A"

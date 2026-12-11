@@ -1044,7 +1044,7 @@
     top: 8px;
     bottom: 8px;
     width: 380px;
-    background-color: rgba(14, 18, 26, 0.98);
+    background-color: rgb(13, 17, 25);
     border-width: 1px;
     border-color: rgba(190, 150, 90, 0.55);
     border-radius: 8px;
@@ -1315,10 +1315,19 @@
 /* T-GT01 UI полировка окон: кнопки в оверлеях — контурные, не зелёные пилюли */
 .crafting-item-card .crafting-mini-action-btn,
 .crafting-chain-panel .crafting-mini-action-btn {
-    background-color: transparent;
+    background-color: rgba(255, 255, 255, 0.05);
     border-width: 1px;
     border-color: var(--cn-line);
     color: var(--cn-muted);
+    height: 32px;
+    min-width: 32px;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 14px;
+    border-radius: 8px;
+    -unity-text-align: middle-center;
+    margin-left: 6px;
+    flex-shrink: 0;
 }
 
 .crafting-chain-panel .unity-toggle__checkmark {
@@ -1427,7 +1436,7 @@
     top: 8px;
     bottom: 8px;
     width: 620px;
-    background-color: rgba(14, 18, 26, 0.98);
+    background-color: rgb(13, 17, 25);
     border-width: 1px;
     border-color: rgba(190, 150, 90, 0.55);
     border-radius: 8px;
@@ -1447,4 +1456,79 @@
     white-space: normal;
     margin-top: 6px;
     padding-top: 6px;
+}
+
+/* T-GT01 UI полировка окон: сводка цепочки блоками, чипы сырья, иконки узлов */
+.crafting-chain-summary-box {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top-width: 1px;
+    border-top-color: rgba(120, 140, 170, 0.25);
+    flex-shrink: 0;
+}
+
+.crafting-summary-head {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgba(240, 210, 150, 0.98);
+    margin-bottom: 4px;
+}
+
+.crafting-summary-subhead {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: rgba(190, 200, 215, 0.95);
+    margin-bottom: 4px;
+}
+
+.crafting-summary-line {
+    font-size: 11px;
+    color: rgba(170, 182, 200, 0.92);
+    margin-top: 6px;
+    margin-bottom: 4px;
+}
+
+.crafting-summary-station {
+    font-size: 11px;
+    color: rgba(150, 164, 184, 0.92);
+    white-space: normal;
+    margin-bottom: 2px;
+}
+
+.crafting-chain-chip {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-width: 1px;
+    border-color: rgba(120, 140, 170, 0.30);
+    border-radius: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+}
+
+.crafting-chain-chip-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.crafting-chain-icon {
+    width: 28px;
+    height: 28px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+}
+
+.crafting-card-row-icon {
+    width: 26px;
+    height: 26px;
+    margin-left: 8px;
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
 }

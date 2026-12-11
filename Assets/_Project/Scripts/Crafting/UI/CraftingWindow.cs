@@ -123,7 +123,7 @@ namespace ProjectC.Crafting.UI
         // T-GT01 UI фаза3: цепочка цели (дерево + план, клиентский расчёт)
         private VisualElement _chainPanel;
         private VisualElement _chainBody;
-        private Label _chainSummaryLabel;
+        private VisualElement _chainSummaryBox;
         private Label _chainTitleLabel;
         private TextField _chainQtyField;
         private Toggle _chainNettingToggle;
@@ -1018,7 +1018,7 @@ private void SubscribeLocale()
                     el.style.paddingLeft = 20;
                     var r = row.Recipe;
                     if (title != null)
-                        title.text = row.IsKnown ? r.DisplayName : $"🔒 {r.DisplayName}";
+                        title.text = row.IsKnown ? r.DisplayName : $"{r.DisplayName} — нет знания";
                     if (sub != null)
                     {
                         float speedMult = _currentConfig != null ? Mathf.Max(0.1f, _currentConfig.CraftSpeedMultiplier) : 1f;
@@ -1255,7 +1255,7 @@ private void SubscribeLocale()
                     string q = _searchField != null ? (_searchField.value ?? "") : "";
                     _recipeEmptyLabel.text = !string.IsNullOrEmpty(q.Trim())
                         ? $"Ничего не найдено по запросу «{q}».\nПопробуйте другое название предмета или ингредиента."
-                        : "🔒 Нет открытых знаний рецептов на этом столе.\nИзучайте чертежи у мастеров, в квестах и в мире — или включите «Скрытые» выше, чтобы посмотреть закрытые.";
+                        : "Нет открытых знаний рецептов на этом столе.\nИзучайте чертежи у мастеров, в квестах и в мире — или включите «Скрытые» выше, чтобы посмотреть закрытые.";
                 }
                 else
                 {
@@ -1300,7 +1300,7 @@ private void SubscribeLocale()
             _itemCardTitle.AddToClassList("crafting-item-card-title");
             header.Add(_itemCardTitle);
 
-            _itemCardChainBtn = new Button(() => { if (_itemCardCurrentItem != null) OpenChain(_itemCardCurrentItem); }) { text = "⛓" };
+            _itemCardChainBtn = new Button(() => { if (_itemCardCurrentItem != null) OpenChain(_itemCardCurrentItem); }) { text = "Цепочка" };
             _itemCardChainBtn.tooltip = "Спланировать цепочку для этого предмета";
             _itemCardChainBtn.AddToClassList("crafting-mini-action-btn");
             header.Add(_itemCardChainBtn);
@@ -1367,7 +1367,7 @@ private void SubscribeLocale()
             return _recipeStationNames;
         }
 
-        private Button MakeCardButton(string text, System.Action onClick)
+        private Button MakeCardButton(string text, System.Action onClick, Sprite icon = null)
         {
             var btn = new Button(onClick) { text = text };
             btn.AddToClassList("crafting-item-card-row");
@@ -1380,14 +1380,27 @@ private void SubscribeLocale()
             btn.style.unityTextAlign = TextAnchor.MiddleLeft;
             btn.style.justifyContent = Justify.FlexStart;
             btn.style.whiteSpace = WhiteSpace.Normal;
-            var lbl = btn.Q<Label>();
             btn.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
+            var lbl = btn.Q<Label>();
             if (lbl != null)
             {
                 lbl.style.whiteSpace = WhiteSpace.Normal;
                 lbl.style.unityTextAlign = TextAnchor.MiddleLeft;
                 lbl.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
                 lbl.style.fontSize = 12;
+                lbl.style.flexGrow = 1;
+                lbl.style.flexShrink = 1;
+                lbl.style.minWidth = 0;
+            }
+            // T-GT01 UI полировка окон: иконка предмета справа в строке рецепта
+            if (icon != null)
+            {
+                btn.style.flexDirection = FlexDirection.Row;
+                btn.style.alignItems = Align.Center;
+                var ic = new VisualElement { pickingMode = PickingMode.Ignore };
+                ic.AddToClassList("crafting-card-row-icon");
+                ic.style.backgroundImage = new StyleBackground(icon);
+                btn.Add(ic);
             }
             return btn;
         }
@@ -1452,24 +1465,24 @@ private void SubscribeLocale()
                 string rid = r.RecipeId;
                 bool known = IsKnownClientId(rid);
                 string station = stationNames.TryGetValue(rid, out var sn) ? sn : "—";
-                string inputsShort = "";
+                // T-GT01 UI полировка окон: заголовок строки различается входом, статус знания — суффиксом (эмодзи-замок налезал на первую букву)
+                string firstInput = "";
+                int extraInputs = 0;
                 if (r.Ingredients != null && r.Ingredients.Length > 0)
                 {
-                    var parts = new List<string>();
-                    foreach (var ing in r.Ingredients)
-                    {
-                        if (ing.item == null) continue;
-                        if (parts.Count >= 3) break;
-                        parts.Add($"{ing.item.itemName ?? ing.item.name} ×{ing.quantity}");
-                    }
-                    inputsShort = " • ← " + string.Join(", ", parts) + (r.Ingredients.Length > 3 ? "…" : "");
+                    var first = r.Ingredients[0];
+                    if (first.item != null)
+                        firstInput = $" ← {first.item.itemName ?? first.item.name} ×{first.quantity}";
+                    extraInputs = Mathf.Max(0, r.Ingredients.Length - 1);
                 }
-                string sub = $"Станция: {station} • ИНТ T{r.RequiredIntelligenceTier}+ • {r.CraftSeconds:0.#}с{inputsShort}";
-                var btn = MakeCardButton((known ? "" : "🔒 ") + (r.DisplayName ?? rid) + "\n" + sub, () =>
+                string sub = $"Станция: {station} • ИНТ T{r.RequiredIntelligenceTier}+ • {r.CraftSeconds:0.#}с" +
+                    (extraInputs > 0 ? $" • ещё входов: {extraInputs}" : "") +
+                    (known ? "" : " • нет знания");
+                var btn = MakeCardButton((r.DisplayName ?? rid) + firstInput + "\n" + sub, () =>
                 {
                     CloseItemCard();
                     SelectRecipe(rid);
-                });
+                }, item.icon);
                 _itemCardBody.Add(btn);
             }
             if (makeRecipes.Count > shownMake)
@@ -1499,8 +1512,9 @@ private void SubscribeLocale()
                 if (outFirst == null) continue;
                 string station = stationNames.TryGetValue(r.RecipeId, out var sn2) ? sn2 : "—";
                 var capturedOut = outFirst;
-                var btn = MakeCardButton($"{outFirst.itemName ?? outFirst.name}\nСтанция: {station} • ИНТ T{r.RequiredIntelligenceTier}+",
-                    () => OpenItemCard(capturedOut));
+                bool knownUse = IsKnownClientId(r.RecipeId);
+                var btn = MakeCardButton($"{outFirst.itemName ?? outFirst.name}" + (knownUse ? "" : " — нет знания") + $"\nСтанция: {station} • ИНТ T{r.RequiredIntelligenceTier}+",
+                    () => OpenItemCard(capturedOut), outFirst.icon);
                 _itemCardBody.Add(btn);
             }
             if (useRecipes.Count > shownUse)
@@ -1570,6 +1584,7 @@ private void SubscribeLocale()
 
             _chainNettingToggle = new Toggle("Рюкзак/буфер") { value = true };
             _chainNettingToggle.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
+            _chainNettingToggle.style.flexShrink = 0;
             _chainNettingToggle.RegisterValueChangedCallback(_ => { if (_chainGoalItem != null) RebuildChain(); });
             header.Add(_chainNettingToggle);
 
@@ -1584,9 +1599,9 @@ private void SubscribeLocale()
             scroll.Add(_chainBody);
             _chainPanel.Add(scroll);
 
-            _chainSummaryLabel = new Label { pickingMode = PickingMode.Ignore };
-            _chainSummaryLabel.AddToClassList("crafting-chain-summary");
-            _chainPanel.Add(_chainSummaryLabel);
+            _chainSummaryBox = new VisualElement();
+            _chainSummaryBox.AddToClassList("crafting-chain-summary-box");
+            _chainPanel.Add(_chainSummaryBox);
 
             OverlayParent().Add(_chainPanel);
         }
@@ -1792,8 +1807,38 @@ private void SubscribeLocale()
             btn.style.borderBottomLeftRadius = 5; btn.style.borderBottomRightRadius = 5;
             btn.style.color = new StyleColor(new Color(0.70f, 0.76f, 0.85f));
             btn.style.fontSize = 11;
-            btn.style.paddingLeft = 6; btn.style.paddingRight = 6;
-            btn.style.paddingTop = 2; btn.style.paddingBottom = 2;
+            btn.style.unityFontStyleAndWeight = FontStyle.Bold;
+            btn.style.minWidth = 72;
+            btn.style.paddingLeft = 8; btn.style.paddingRight = 8;
+            btn.style.paddingTop = 4; btn.style.paddingBottom = 4;
+            btn.style.unityTextAlign = TextAnchor.MiddleCenter;
+            return btn;
+        }
+
+        // T-GT01 UI полировка окон: экспандер ветки — крупная квадратная кнопка +/- (глифы ▸/▾ шрифт не тянет)
+        private Button MakeChainExpander(bool expanded, System.Action onClick)
+        {
+            var btn = new Button(onClick) { text = expanded ? "-" : "+" };
+            btn.tooltip = expanded ? "Свернуть ветку" : "Развернуть ветку";
+            btn.style.width = 28;
+            btn.style.height = 28;
+            btn.style.flexShrink = 0;
+            btn.style.marginRight = 6;
+            btn.style.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            btn.style.borderTopWidth = 1; btn.style.borderBottomWidth = 1;
+            btn.style.borderLeftWidth = 1; btn.style.borderRightWidth = 1;
+            btn.style.borderTopColor = new Color(0.35f, 0.44f, 0.55f);
+            btn.style.borderBottomColor = new Color(0.35f, 0.44f, 0.55f);
+            btn.style.borderLeftColor = new Color(0.35f, 0.44f, 0.55f);
+            btn.style.borderRightColor = new Color(0.35f, 0.44f, 0.55f);
+            btn.style.borderTopLeftRadius = 6; btn.style.borderTopRightRadius = 6;
+            btn.style.borderBottomLeftRadius = 6; btn.style.borderBottomRightRadius = 6;
+            btn.style.color = new StyleColor(new Color(0.85f, 0.89f, 0.95f));
+            btn.style.fontSize = 16;
+            btn.style.unityFontStyleAndWeight = FontStyle.Bold;
+            btn.style.unityTextAlign = TextAnchor.MiddleCenter;
+            btn.style.paddingLeft = 0; btn.style.paddingRight = 0;
+            btn.style.paddingTop = 0; btn.style.paddingBottom = 0;
             return btn;
         }
 
@@ -1809,16 +1854,20 @@ private void SubscribeLocale()
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
-                row.style.paddingLeft = 4 + node.Depth * 16;
-                row.style.paddingTop = 2;
-                row.style.paddingBottom = 2;
-                row.style.marginBottom = 1;
-                if (node.Depth % 2 == 0) row.style.backgroundColor = new Color(0.10f, 0.13f, 0.19f, 0.65f);
+                row.style.paddingLeft = 6 + node.Depth * 16;
+                row.style.paddingRight = 8;
+                row.style.paddingTop = 5;
+                row.style.paddingBottom = 5;
+                row.style.marginBottom = 0;
+                // T-GT01 UI полировка окон: единые полосы-группы вместо блоков разной темноты по глубине
+                row.style.backgroundColor = new Color(1f, 1f, 1f, 0.03f);
+                row.style.borderBottomWidth = 1;
+                row.style.borderBottomColor = new Color(0.47f, 0.55f, 0.67f, 0.12f);
 
                 if (node.Children.Count > 0)
                 {
                     var captured = node;
-                    var exp = MakeChainSmallButton(node.Expanded ? "▾" : "▸", () =>
+                    var exp = MakeChainExpander(node.Expanded, () =>
                     {
                         captured.Expanded = !captured.Expanded;
                         RenderChainRows();
@@ -1828,7 +1877,7 @@ private void SubscribeLocale()
                 else
                 {
                     var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
-                    spacer.style.width = 24;
+                    spacer.style.width = 34;
                     spacer.style.flexShrink = 0;
                     row.Add(spacer);
                 }
@@ -1836,7 +1885,7 @@ private void SubscribeLocale()
                 if (node.Item != null && node.Item.icon != null)
                 {
                     var nodeIcon = new VisualElement { pickingMode = PickingMode.Ignore };
-                    nodeIcon.AddToClassList("crafting-ingredient-icon");
+                    nodeIcon.AddToClassList("crafting-chain-icon");
                     nodeIcon.style.backgroundImage = new StyleBackground(node.Item.icon);
                     row.Add(nodeIcon);
                 }
@@ -1844,6 +1893,8 @@ private void SubscribeLocale()
                 var texts = new VisualElement();
                 texts.style.flexDirection = FlexDirection.Column;
                 texts.style.flexGrow = 1;
+                texts.style.flexShrink = 1;
+                texts.style.minWidth = 0;
                 string titleText = $"{node.Item.itemName ?? node.Item.name} ×{node.NeedQty}";
                 var titleLbl = new Label(titleText) { pickingMode = PickingMode.Position };
                 titleLbl.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
@@ -1856,9 +1907,11 @@ private void SubscribeLocale()
                 var sub = new Label { pickingMode = PickingMode.Ignore };
                 sub.style.fontSize = 10;
                 sub.style.whiteSpace = WhiteSpace.Normal;
+                sub.style.flexShrink = 1;
+                sub.style.minWidth = 0;
                 if (node.IsCycle)
                 {
-                    sub.text = "↺ цикл в цепочке";
+                    sub.text = "цикл в цепочке";
                     sub.style.color = new StyleColor(new Color(0.88f, 0.54f, 0.45f));
                 }
                 else if (node.IsRaw)
@@ -1891,7 +1944,7 @@ private void SubscribeLocale()
                     if (accepted.Count > 1)
                     {
                         var capturedNode = node;
-                        var varBtn = MakeChainSmallButton($"вариант: {node.Item.itemName ?? node.Item.name} ▸", () =>
+                        var varBtn = MakeChainSmallButton($"вариант: {node.Item.itemName ?? node.Item.name} >", () =>
                         {
                             int idx = accepted.IndexOf(capturedNode.Item);
                             var next = accepted[(idx + 1) % accepted.Count];
@@ -1914,7 +1967,7 @@ private void SubscribeLocale()
                     int curIdx = 0;
                     for (int i = 0; i < capturedCands.Count; i++)
                         if (capturedCands[i] == capturedNode2.Recipe) curIdx = i;
-                    var recBtn = MakeChainSmallButton($"рецепт {curIdx + 1}/{capturedCands.Count} ▸", () =>
+                    var recBtn = MakeChainSmallButton($"рецепт {curIdx + 1}/{capturedCands.Count} >", () =>
                     {
                         int idx = capturedCands.IndexOf(capturedNode2.Recipe);
                         var next = capturedCands[(idx + 1) % capturedCands.Count];
@@ -1935,7 +1988,7 @@ private void SubscribeLocale()
                     node.Recipe.RecipeId != null && _chainCurrentStationIds.Contains(node.Recipe.RecipeId))
                 {
                     var capturedRecipe = node.Recipe;
-                    row.Add(MakeChainSmallButton("⚒ Здесь", () =>
+                    row.Add(MakeChainSmallButton("Здесь", () =>
                     {
                         CloseChain();
                         SelectRecipe(capturedRecipe.RecipeId);
@@ -1947,7 +2000,7 @@ private void SubscribeLocale()
 
             if (_chainVisibleRows.Count >= 400)
             {
-                var cap = new Label("⚠ Дерево обрезано на 400 узлах — уменьшите количество цели или сверните ветки.") { pickingMode = PickingMode.Ignore };
+                var cap = new Label("Дерево обрезано на 400 узлах — уменьшите количество цели или сверните ветки.") { pickingMode = PickingMode.Ignore };
                 cap.AddToClassList("crafting-item-card-meta");
                 _chainBody.Add(cap);
             }
@@ -1994,29 +2047,58 @@ private void SubscribeLocale()
             _chainRoot = BuildChainNode(_chainGoalItem, qty, default, null, 0, new HashSet<ItemData>());
             RenderChainRows();
 
-            if (_chainSummaryLabel != null)
+            if (_chainSummaryBox != null)
             {
+                _chainSummaryBox.Clear();
                 var raw = new Dictionary<ItemData, int>();
                 var byStation = new Dictionary<string, List<string>>();
                 float totalSeconds = 0f;
                 CollectChainStats(_chainRoot, raw, byStation, ref totalSeconds);
 
-                var sb = new StringBuilder();
-                sb.Append("Сырьё к добыче: ");
-                if (raw.Count == 0) sb.Append("ничего (всё закрыто запасами)");
-                else
+                // T-GT01 UI полировка окон: сводка блоками с чипами вместо стены текста
+                var head = new Label("Сводка плана") { pickingMode = PickingMode.Ignore };
+                head.AddToClassList("crafting-summary-head");
+                _chainSummaryBox.Add(head);
+
+                var rawHead = new Label(raw.Count == 0 ? "Сырьё к добыче: ничего (всё закрыто запасами)" : $"Сырьё к добыче ({raw.Count}):") { pickingMode = PickingMode.Ignore };
+                rawHead.AddToClassList("crafting-summary-subhead");
+                _chainSummaryBox.Add(rawHead);
+                if (raw.Count > 0)
                 {
-                    var parts = new List<string>();
-                    foreach (var kv in raw) parts.Add($"{kv.Key.itemName ?? kv.Key.name} ×{kv.Value}");
-                    sb.Append(string.Join(", ", parts));
+                    var chipsWrap = new VisualElement();
+                    chipsWrap.style.flexDirection = FlexDirection.Row;
+                    chipsWrap.style.flexWrap = Wrap.Wrap;
+                    foreach (var kv in raw)
+                    {
+                        var def = kv.Key;
+                        if (def == null) continue;
+                        var chip = new VisualElement();
+                        chip.AddToClassList("crafting-chain-chip");
+                        chip.style.flexDirection = FlexDirection.Row;
+                        chip.style.alignItems = Align.Center;
+                        if (def.icon != null)
+                        {
+                            var ic = new VisualElement { pickingMode = PickingMode.Ignore };
+                            ic.AddToClassList("crafting-chain-chip-icon");
+                            ic.style.backgroundImage = new StyleBackground(def.icon);
+                            chip.Add(ic);
+                        }
+                        chip.Add(new Label($"{def.itemName ?? def.name} ×{kv.Value}") { pickingMode = PickingMode.Ignore });
+                        chipsWrap.Add(chip);
+                    }
+                    _chainSummaryBox.Add(chipsWrap);
                 }
-                sb.Append($"\n≈ времени крафта всего: {totalSeconds:0.#}с (без модулей/навыков)");
+
+                var timeLbl = new Label($"~ времени крафта всего: {totalSeconds:0.#}с (без модулей/навыков)") { pickingMode = PickingMode.Ignore };
+                timeLbl.AddToClassList("crafting-summary-line");
+                _chainSummaryBox.Add(timeLbl);
+
                 foreach (var kv in byStation)
                 {
-                    sb.Append($"\n{kv.Key}: ");
-                    sb.Append(string.Join("; ", kv.Value));
+                    var stLbl = new Label($"{kv.Key}: {string.Join("; ", kv.Value)}") { pickingMode = PickingMode.Ignore };
+                    stLbl.AddToClassList("crafting-summary-station");
+                    _chainSummaryBox.Add(stLbl);
                 }
-                _chainSummaryLabel.text = sb.ToString();
             }
             RefreshChainStrip();
         }
@@ -2109,7 +2191,7 @@ private void SubscribeLocale()
             var card = CraftingTipCard.Make(r.DisplayName ?? r.RecipeId, station, outItem != null ? outItem.icon : null);
             card.Row("ИНТ", $"T{r.RequiredIntelligenceTier}+ (у вас T{intTier})");
             card.Row("Время", $"{r.CraftSeconds:0.#}с");
-            card.Row("Знание", known ? "известно" : "🔒 закрыто");
+            card.Row("Знание", known ? "известно" : "закрыто (нет знания)");
             bool allHave = true;
             if (r.Ingredients != null)
             {
@@ -2189,7 +2271,7 @@ private void SubscribeLocale()
             var r = ResolveRecipe(_selectedRecipeKey);
             if (r != null)
             {
-                card.Row("Выбранный рецепт", IsKnownClientId(r.RecipeId) ? "известен" : "🔒 закрыт");
+                card.Row("Выбранный рецепт", IsKnownClientId(r.RecipeId) ? "известен" : "закрыт (нет знания)");
                 if (!IsKnownClientId(r.RecipeId) && !string.IsNullOrEmpty(r.KnowledgeUnlockDescription))
                     card.FootText(r.KnowledgeUnlockDescription, 1);
             }
@@ -2360,7 +2442,7 @@ private void SubscribeLocale()
 
             if (_chainRoot == null)
             {
-                if (_chainRawLabel != null) _chainRawLabel.text = "не построена — откройте ⛓ у предмета";
+                if (_chainRawLabel != null) _chainRawLabel.text = "не построена — откройте цепочку у предмета";
                 if (_stationStepsContainer != null)
                 {
                     var none = new Label("Нет плана цепочки") { pickingMode = PickingMode.Ignore };
@@ -2398,6 +2480,16 @@ private void SubscribeLocale()
                 chip.AddToClassList("crafting-chain-step");
                 if (_recipeStationTypes != null && _recipeStationTypes.TryGetValue(rid, out var st2))
                     chip.AddToClassList(StationIdentityClass(st2));
+                // T-GT01 UI полировка окон: иконка шага в чипе полосы цепочки
+                if (node.Item != null && node.Item.icon != null)
+                {
+                    chip.style.flexDirection = FlexDirection.Row;
+                    chip.style.alignItems = Align.Center;
+                    var chipIc = new VisualElement { pickingMode = PickingMode.Ignore };
+                    chipIc.AddToClassList("crafting-chain-chip-icon");
+                    chipIc.style.backgroundImage = new StyleBackground(node.Item.icon);
+                    chip.Add(chipIc);
+                }
                 if (_tip != null) _tip.Hover(chip, () => BuildRecipeTip(capturedNode.Recipe), 0.35f);
                 _chainStepsRow.Add(chip);
 
@@ -2407,6 +2499,15 @@ private void SubscribeLocale()
                     var stepBtn = new Button(selectStep) { text = $"{node.Item.itemName ?? node.Item.name} ×{node.Batches}" };
                     stepBtn.AddToClassList("crafting-chain-step");
                     stepBtn.style.marginBottom = 3;
+                    if (node.Item != null && node.Item.icon != null)
+                    {
+                        stepBtn.style.flexDirection = FlexDirection.Row;
+                        stepBtn.style.alignItems = Align.Center;
+                        var stepIc = new VisualElement { pickingMode = PickingMode.Ignore };
+                        stepIc.AddToClassList("crafting-chain-chip-icon");
+                        stepIc.style.backgroundImage = new StyleBackground(node.Item.icon);
+                        stepBtn.Add(stepIc);
+                    }
                     if (_tip != null) _tip.Hover(stepBtn, () => BuildRecipeTip(capturedNode.Recipe), 0.35f);
                     _stationStepsContainer.Add(stepBtn);
                 }
@@ -2697,7 +2798,7 @@ private void SubscribeLocale()
             bool isKnown = IsKnownClientId(recipe.RecipeId);
             if (!isKnown)
             {
-                SetFooterMessage($"🔒 Чертёж «{recipe.DisplayName}» не изучен — сначала откройте это знание", true);
+                SetFooterMessage($"Чертёж «{recipe.DisplayName}» не изучен — сначала откройте это знание", true);
                 return;
             }
 
@@ -2745,7 +2846,7 @@ private void SubscribeLocale()
             var forecast = CraftingQualityEngine.CalculateForecast(effInt, intTier);
             InspectRecipeIngredients(recipe, out bool allOnTable, out bool canCraftWithBag, out bool canPullAnyFromBag, out bool hasExtraItemsOnTable, out string missingText);
 
-            _recipeTitleLabel.text = isKnown ? recipe.DisplayName : $"🔒 {recipe.DisplayName} [Знание не открыто]";
+            _recipeTitleLabel.text = isKnown ? recipe.DisplayName : $"{recipe.DisplayName} — нет знания";
             _recipeDescLabel.text = recipe.Description ?? "";
 
             var outItem = (recipe.Outputs != null && recipe.Outputs.Length > 0) ? recipe.Outputs[0].item : null;
@@ -3091,7 +3192,7 @@ private void SubscribeLocale()
                     _progressBar.style.display = DisplayStyle.Flex;
                     _progressBar.value = p;
                     string itemTitle = !string.IsNullOrEmpty(snap.resultItemName) ? snap.resultItemName : "Изделие";
-                    _progressBar.title = $"⚒ Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
+                    _progressBar.title = $"Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
                     if (_recipeTitleLabel != null && !string.IsNullOrEmpty(snap.resultItemName))
                         _recipeTitleLabel.text = snap.resultItemName;
                 }
@@ -3100,7 +3201,7 @@ private void SubscribeLocale()
                     _progressBar.style.display = DisplayStyle.Flex;
                     _progressBar.value = 1f;
                     string itemTitle = !string.IsNullOrEmpty(snap.resultItemName) ? snap.resultItemName : "Изделие";
-                    _progressBar.title = $"✨ Готово к выдаче: {itemTitle} (100%)";
+                    _progressBar.title = $"Готово к выдаче: {itemTitle} (100%)";
                 }
                 else
                 {
@@ -3166,7 +3267,7 @@ private void SubscribeLocale()
                 _progressBar.style.display = DisplayStyle.Flex;
                 _progressBar.value = p;
                 string itemTitle = !string.IsNullOrEmpty(resultItemName) ? resultItemName : "Изделие";
-                _progressBar.title = $"⚒ Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
+                _progressBar.title = $"Сборка: {itemTitle} — {Mathf.RoundToInt(p * 100f)}%";
             }
             SetFooterMessage($"⚒ Идёт сборка «{resultItemName}» ({Mathf.RoundToInt(p * 100f)}%)…", false);
             // FIX T-C07: обновляем название рецепта при каждом тике прогресса
@@ -3182,7 +3283,7 @@ private void SubscribeLocale()
             {
                 _progressBar.style.display = DisplayStyle.Flex;
                 _progressBar.value = 1f;
-                _progressBar.title = $"✨ Готово к выдаче: {resultItemName} (100%)";
+                _progressBar.title = $"Готово к выдаче: {resultItemName} (100%)";
             }
         }
 
@@ -3268,7 +3369,7 @@ private void SubscribeLocale()
             bool canActuallyStart = isSelectedKnown && intOk && hasIngredients && !hasExtraOnTable;
             _startBtn.style.opacity = canActuallyStart ? 1f : 0.55f;
             // T-GT01 UI фаза4: контекстный главный CTA + класс состояния окна
-            _startBtn.text = recipe != null && !isSelectedKnown ? "🔒 Нет знания"
+            _startBtn.text = recipe != null && !isSelectedKnown ? "Нет знания"
                 : recipe != null && !intOk ? $"🧠 Нужен INT T{recipe.RequiredIntelligenceTier}+"
                 : "⚒ Начать сборку";
             ApplyWindowStateClass(state, recipe, isSelectedKnown, intOk, hasIngredients, hasExtraOnTable);

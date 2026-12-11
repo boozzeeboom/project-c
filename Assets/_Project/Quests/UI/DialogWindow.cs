@@ -161,6 +161,18 @@ namespace ProjectC.Quests.UI
 
  public bool IsOpen { get; private set; }
 
+ // T-DCN01 P1: диалог в стеке UIManager (как CloudyNavigatorHost) — Esc закрывает только
+ // верхнее окно, курсор и input-lock ведёт единый менеджер. Приоритет 70: выше CN (60),
+ // ниже EscMenu (100). Имя CN-панели — строковый контракт с ProjectCCloudyNavigator.
+ public const string PanelName = "NpcDialog";
+ public const int PanelPriority = 70;
+ private const string CnPanelName = "CloudyNavigator";
+ private bool _panelRegistered;
+ private bool _endSentForSession; // защита от двойного RequestEndConversation при реентрантной Close()
+
+ /// <summary>T-DCN01: текущий собеседник (base npcId сессии; пусто — разговора нет).</summary>
+ public string CurrentNpcId => _currentStep.speakerNpcId ?? "";
+
 
  private void Awake()
  {
@@ -203,6 +215,13 @@ namespace ProjectC.Quests.UI
  }
  private void OnDestroy()
  {
+ // T-DCN01 P1: не оставлять висящую панель в стеке UIManager.
+ if (_panelRegistered)
+ {
+ _panelRegistered = false;
+ var ui = ProjectC.UI.UIManager.Instance;
+ if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+ }
  TryUnsubscribe();
  TryUnsubscribeAttitude(); // T-Q13
  if (Instance == this) Instance = null;
@@ -561,6 +580,13 @@ namespace ProjectC.Quests.UI
  public void Show()
  {
      IsOpen = true;
+     _endSentForSession = false; // T-DCN01 P1: новая сессия разговора — EndConversation снова разрешён
+
+     // T-DCN01 P1: CN и диалог не открыты одновременно. Сервер прислал шаг, поверх CN диалог
+     // невидим, но жив — сначала закрываем CN из стека (его onClose = Host.Hide), потом показываемся.
+     var uiEarly = ProjectC.UI.UIManager.Instance;
+     if (uiEarly != null && uiEarly.IsPanelOpen(CnPanelName)) uiEarly.ClosePanel(CnPanelName);
+
      if (_root != null)
      {
          _root.style.display = DisplayStyle.Flex;
@@ -572,6 +598,27 @@ namespace ProjectC.Quests.UI
      // mouse events не доходят до UIDocument panel. Same fix as MarketWindow.cs:1084.
      UnityEngine.Cursor.lockState = CursorLockMode.None;
      UnityEngine.Cursor.visible = true;
+
+     RegisterPanel(); // T-DCN01 P1: Esc/курсор/input — через стек UIManager
+ }
+
+ // T-DCN01 P1: зарегистрироваться в стеке UIManager один раз на сессию показа.
+ // Если UIManager недоступен — НЕ регистрируемся: сработает фолбэк-Esc в Update().
+ private void RegisterPanel()
+ {
+ if (_panelRegistered) return;
+ var ui = ProjectC.UI.UIManager.Instance ?? ProjectC.UI.UIManager.EnsureExists();
+ if (ui == null) return;
+ ui.OpenPanel(PanelName, PanelPriority, OnPanelCloseRequested, gameObject);
+ _panelRegistered = ui.IsPanelOpen(PanelName);
+ }
+
+ // T-DCN01 P1: стек закрыл нас по Esc/CloseAllPanels. ClosePanel уже снял панель до колбэка,
+ // поэтому просто завершаем разговор (Close внутри EndConversation увидит _panelRegistered=false).
+ private void OnPanelCloseRequested()
+ {
+ _panelRegistered = false;
+ EndConversation();
  }
 
  public void Close()
@@ -586,12 +633,25 @@ namespace ProjectC.Quests.UI
          _root.style.display = DisplayStyle.None;
          _root.pickingMode = PickingMode.Ignore; // невидимое окно не должно ловить клики
      }
+     // T-DCN01 P1: снять панель из стека UIManager, если закрываемся не из самого стека.
+     // ClosePanel вызовет OnPanelCloseRequested → EndConversation → повторный Close() (идемпотентен,
+     // _panelRegistered к тому моменту уже false); серверный RequestEndConversation без сессии — no-op.
+     if (_panelRegistered)
+     {
+         _panelRegistered = false;
+         var ui = ProjectC.UI.UIManager.Instance;
+         if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+     }
+
      // T-Q11c-fix: вернуть курсор в locked mode если сеть запущена (player in-game).
     // T-COMM-01: если при этом открыта бортовая рация (CommPanelWindow), оставляем курсор свободным.
+    // T-DCN01 P1: и если открыт Cloud Navigator — тоже не запираем курсор поверх него.
      var nm = Unity.Netcode.NetworkManager.Singleton;
     bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
                     && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
-    if (nm != null && nm.IsListening && !commOpen)
+    var uiNow = ProjectC.UI.UIManager.Instance;
+    bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
+    if (nm != null && nm.IsListening && !commOpen && !cnOpen)
      {
          UnityEngine.Cursor.lockState = CursorLockMode.Locked;
          UnityEngine.Cursor.visible = false;
@@ -1925,7 +1985,10 @@ StartTypewriter(locText ?? "");
  if (!_subscribed) TrySubscribe();
  // T-Q13: lazy-subscribe NpcAttitudeClientState (тот же race-condition pattern).
  if (!_attitudeSubscribed) TrySubscribeAttitude();
- if (IsOpen && UnityEngine.InputSystem.Keyboard.current != null
+ // T-DCN01 P1: Esc основного пути — стек UIManager (HandleGlobalInput → CloseTopPanel →
+ // OnPanelCloseRequested). Собственный поллинг — только фолбэк, если панель не зарегистрирована
+ // (UIManager был недоступен при Show). Иначе Esc срабатывал дважды: закрывал и CN, и диалог.
+ if (IsOpen && !_panelRegistered && UnityEngine.InputSystem.Keyboard.current != null
  && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
  {
  EndConversation();
@@ -1939,6 +2002,10 @@ StartTypewriter(locText ?? "");
 
  private void EndConversation()
  {
+ // T-DCN01 P1: Close() может реентрантно вызвать нас через OnPanelCloseRequested стека —
+ // запрос серверу шлём один раз на сессию (сбрасывается в Show()).
+ if (_endSentForSession) { Close(); return; }
+ _endSentForSession = true;
  Close();
  var localPlayer = GetLocal();
  if (localPlayer != null) localPlayer.RequestEndConversation();

@@ -50,6 +50,11 @@ namespace ProjectCCloudyNavigator
             if (nm == null || !nm.IsListening) return false;
             if (nm.LocalClient == null || nm.LocalClient.PlayerObject == null) return false;
 
+            // T-DCN01 P1: во время разговора с NPC навигатор поверх диалога не открываем
+            // (Esc закрывал бы оба окна; диалог — серверная сессия, а не локальная панель).
+            var dialog = ProjectC.Quests.UI.DialogWindow.Instance;
+            if (dialog != null && dialog.IsOpen) return false;
+
             return !IsTypingInField();
         }
 

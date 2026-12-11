@@ -85,6 +85,15 @@ namespace ProjectCCloudyNavigator
                 return;
             }
 
+            // T-DCN01 P1: та же защита для диалога NPC — если он показался поверх нас
+            // (серверный шаг), закрываемся сами, как в случае легаси-окна выше.
+            var dialog = ProjectC.Quests.UI.DialogWindow.Instance;
+            if (dialog != null && dialog.IsOpen)
+            {
+                Hide();
+                return;
+            }
+
             if (_window == null) return;
             if (document == null || document.rootVisualElement == null) return;
             if (document.rootVisualElement.panel == null) return;
@@ -95,6 +104,13 @@ namespace ProjectCCloudyNavigator
         public void Show()
         {
             if (_open) return;
+
+            // T-DCN01 P1: диалог NPC и навигатор не открыты одновременно. Диалог идёт серверным
+            // разговором (сессия на сервере); CN поверх него = невидимый живой диалог под вуалью.
+            // Серверный шаг диалога сам закроет CN из стека при показе (DialogWindow.RegisterPanel).
+            var dialog = ProjectC.Quests.UI.DialogWindow.Instance;
+            if (dialog != null && dialog.IsOpen) return;
+
             if (!EnsureMounted()) return;
 
             var legacy = CharacterWindow.Instance;

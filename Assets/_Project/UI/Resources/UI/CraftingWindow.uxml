@@ -34,9 +34,12 @@
             <ui:Label text="ЧЕРТЕЖИ И ЗНАНИЯ" class="crafting-section-title" />
             <ui:Button name="toggle-locked-btn" text="Скрытые: ВЫКЛ" class="crafting-chip-btn" />
           </ui:VisualElement>
+          <ui:TextField name="recipe-search" class="crafting-recipe-search" />
+          <ui:VisualElement name="search-mode-chips" class="crafting-category-chips" />
           <ui:VisualElement name="category-chips" class="crafting-category-chips" />
-          <ui:ScrollView name="recipe-scroll" class="crafting-recipe-scroll" />
-          <ui:ListView name="recipe-list" class="crafting-recipe-list" style="display: none;" />
+          <ui:Label name="recipe-empty" class="crafting-recipe-empty" style="display: none;" />
+          <ui:ListView name="recipe-list" class="crafting-recipe-list" style="flex-grow: 1;" />
+          <ui:ScrollView name="recipe-scroll" class="crafting-recipe-scroll" style="display: none;" />
         </ui:VisualElement>
 
         <!-- CENTER: чертёж → компоненты → камера сборки -->

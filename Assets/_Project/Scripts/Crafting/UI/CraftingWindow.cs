@@ -60,6 +60,27 @@ namespace ProjectC.Crafting.UI
         private Button _closeBtn;
         private ListView _recipeList;
 
+        // T-GT01 UI фаза1: браузер рецептов (поиск/фильтры/группировка по выходу, виртуализация)
+        private TextField _searchField;
+        private VisualElement _searchModeChipsContainer;
+        private Label _recipeEmptyLabel;
+        private int _searchMode; // 0 = Сделать (выход), 1 = Используется для (вход), 2 = Везде
+        private readonly List<BrowserRow> _browserRows = new List<BrowserRow>();
+        private bool _suppressBrowserSelection;
+
+        private sealed class BrowserRow
+        {
+            public bool IsGroup;
+            public ItemData Output;
+            public RecipeData Recipe;
+            public string RecipeId;
+            public int VariantsCount;
+            public int KnownInGroup;
+            public bool IsKnown;
+            public bool IntOk;
+            public bool HasMaterials;
+        }
+
         // T-CRAFT-UI02: адаптивный размер панели, появление с анимацией, камера сборки со скроллом
         private ScrollView _ingredientsScroll;
         private Label _ingredientsTitle;
@@ -349,6 +370,14 @@ private void SubscribeLocale()
             _collectBtn = _root.Q<Button>("collect-btn");
             _closeBtn = _root.Q<Button>("close-btn");
             _recipeList = _root.Q<ListView>("recipe-list");
+            _searchField = _root.Q<TextField>("recipe-search");
+            _searchModeChipsContainer = _root.Q<VisualElement>("search-mode-chips");
+            _recipeEmptyLabel = _root.Q<Label>("recipe-empty");
+            if (_searchField != null)
+            {
+                _searchField.label = "";
+                _searchField.RegisterValueChangedCallback(_ => BuildRecipeList());
+            }
             _ingredientsScroll = _root.Q<ScrollView>("ingredients-scroll");
             _ingredientsTitle = _root.Q<Label>("ingredients-title");
             _bufferTitle = _root.Q<Label>("buffer-title");
@@ -368,6 +397,8 @@ private void SubscribeLocale()
                 _recipeStatsPreviewLabel.style.display = _detailsOpen ? DisplayStyle.Flex : DisplayStyle.None;
 
             BuildCategoryChips();
+            SetupBrowserListView();
+            BuildSearchModeChips();
             LocalizeStaticTexts();
 
             // T-CRAFT-UI02: панель подстраивается под размер экрана
@@ -575,12 +606,12 @@ private void SubscribeLocale()
         {
             if (_categoryChipsContainer == null) return;
             _categoryChipsContainer.Clear();
-            AddCategoryChip(-1, "Все");
-            AddCategoryChip(1, "⚔ Оружие");
-            AddCategoryChip(2, "🛡 Броня");
-            AddCategoryChip(3, "⚙ Модули/Гаджеты");
-            AddCategoryChip(4, "🧱 Сплавы/Прочее");
-            AddCategoryChip(5, "🤖 Компаньоны");
+            AddCategoryChip(0, "Все");
+            AddCategoryChip(1, "📖 Известные");
+            AddCategoryChip(2, "🧠 По INT");
+            AddCategoryChip(3, "✓ Хватает");
+            // T-GT01 UI фаза1: старые category-чипы (Оружие/Броня/...) заменены браузерными фильтрами;
+            // _selectedCategoryFilter теперь хранит _browserFilter (0..3)
         }
 
         private void AddCategoryChip(int filterCode, string label)
@@ -626,9 +657,309 @@ private void SubscribeLocale()
             };
         }
 
+        // ==========================================================
+        // T-GT01 UI фаза1: браузер рецептов
+        // Поиск (сделать/используется/везде) + фильтры (все/известные/по INT/хватает),
+        // виртуализированный ListView, группировка по выходному предмету.
+        // ==========================================================
+        private void SetupBrowserListView()
+        {
+            if (_recipeList == null) return;
+            _recipeList.selectionType = SelectionType.Single;
+            _recipeList.fixedItemHeight = 52f;
+            _recipeList.makeItem = () =>
+            {
+                var root = new VisualElement();
+                root.AddToClassList("crafting-browser-row");
+                var icon = new VisualElement();
+                icon.name = "b-icon";
+                icon.AddToClassList("crafting-browser-icon");
+                var texts = new VisualElement();
+                texts.AddToClassList("crafting-browser-texts");
+                var title = new Label { pickingMode = PickingMode.Ignore, name = "b-title" };
+                title.AddToClassList("crafting-browser-title");
+                var sub = new Label { pickingMode = PickingMode.Ignore, name = "b-sub" };
+                sub.AddToClassList("crafting-browser-sub");
+                texts.Add(title);
+                texts.Add(sub);
+                var badge = new Label { pickingMode = PickingMode.Ignore, name = "b-badge" };
+                badge.AddToClassList("crafting-browser-badge");
+                root.Add(icon);
+                root.Add(texts);
+                root.Add(badge);
+                return root;
+            };
+            _recipeList.bindItem = (el, index) =>
+            {
+                if (index < 0 || index >= _browserRows.Count) return;
+                var row = _browserRows[index];
+                var icon = el.Q<VisualElement>("b-icon");
+                var title = el.Q<Label>("b-title");
+                var sub = el.Q<Label>("b-sub");
+                var badge = el.Q<Label>("b-badge");
+                var sprite = row.Output != null ? row.Output.icon : null;
+                if (icon != null) icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : null;
+                if (row.IsGroup)
+                {
+                    el.style.paddingLeft = 6;
+                    if (title != null) title.text = row.Output != null ? (row.Output.itemName ?? row.Output.name) : "?";
+                    if (sub != null) sub.text = $"{row.KnownInGroup}/{row.VariantsCount} известно";
+                    if (badge != null) badge.text = $"×{row.VariantsCount}";
+                }
+                else
+                {
+                    el.style.paddingLeft = 20;
+                    var r = row.Recipe;
+                    if (title != null)
+                        title.text = row.IsKnown ? r.DisplayName : $"🔒 {r.DisplayName}";
+                    if (sub != null)
+                    {
+                        float speedMult = _currentConfig != null ? Mathf.Max(0.1f, _currentConfig.CraftSpeedMultiplier) : 1f;
+                        GetLocalPlayerInt(out float effInt, out _);
+                        float intSpeed = 1f + Mathf.Clamp((effInt - 10f) * 0.01f, 0f, 1f);
+                        float adjSec = Mathf.Max(0.5f, r.CraftSeconds / (speedMult * intSpeed));
+                        sub.text = row.IntOk
+                            ? $"ИНТ T{r.RequiredIntelligenceTier}+ • {adjSec:0.#}с" + (row.HasMaterials ? " • ✓ есть" : " • не хватает")
+                            : $"Нужен ИНТ T{r.RequiredIntelligenceTier}+ • {adjSec:0.#}с";
+                    }
+                    if (badge != null) badge.text = row.IsKnown ? "" : "🔒";
+                }
+            };
+            _recipeList.selectionChanged += items =>
+            {
+                if (_suppressBrowserSelection) return;
+                foreach (var obj in items)
+                {
+                    if (obj is BrowserRow row)
+                    {
+                        if (row.IsGroup)
+                        {
+                            foreach (var cand in _browserRows)
+                            {
+                                if (!cand.IsGroup && cand.Output == row.Output && !string.IsNullOrEmpty(cand.RecipeId))
+                                {
+                                    SelectRecipe(cand.RecipeId);
+                                    break;
+                                }
+                            }
+                        }
+                        else if (!string.IsNullOrEmpty(row.RecipeId))
+                        {
+                            SelectRecipe(row.RecipeId);
+                        }
+                        break;
+                    }
+                }
+            };
+            if (_recipeScroll != null) _recipeScroll.style.display = DisplayStyle.None;
+        }
+
+        private void BuildSearchModeChips()
+        {
+            if (_searchModeChipsContainer == null) return;
+            _searchModeChipsContainer.Clear();
+            var modes = new (int code, string label)[] { (0, "Сделать"), (1, "Используется для"), (2, "Везде") };
+            foreach (var (code, label) in modes)
+            {
+                int captured = code;
+                var btn = new Button(() =>
+                {
+                    _searchMode = captured;
+                    BuildSearchModeChips();
+                    BuildRecipeList();
+                }) { text = label };
+                btn.AddToClassList("crafting-chip-btn");
+                if (_searchMode == code) btn.AddToClassList("crafting-chip-btn-active");
+                _searchModeChipsContainer.Add(btn);
+            }
+        }
+
+        private Dictionary<int, int> BuildCountCache(bool buffer)
+        {
+            var dict = new Dictionary<int, int>();
+            if (buffer)
+            {
+                var snap = _currentStationNetId != 0 && CraftingClientState.Instance != null
+                    ? CraftingClientState.Instance.GetSnapshot(_currentStationNetId) : default;
+                if (snap.buffer != null)
+                    foreach (var b in snap.buffer) dict[b.itemId] = (dict.TryGetValue(b.itemId, out var c) ? c : 0) + b.quantity;
+            }
+            else
+            {
+                var invClient = InventoryClientState.Instance;
+                if (invClient != null && invClient.CurrentSnapshot.HasValue && invClient.CurrentSnapshot.Value.items != null)
+                {
+                    foreach (var it in invClient.CurrentSnapshot.Value.items)
+                        dict[it.itemId] = (dict.TryGetValue(it.itemId, out var c) ? c : 0) + Mathf.Max(1, it.quantity);
+                }
+            }
+            return dict;
+        }
+
+        private bool HasMaterialsCached(RecipeData r, Dictionary<int, int> bagCache, Dictionary<int, int> bufCache, Dictionary<ItemData, int> idCache)
+        {
+            if (r.Ingredients == null) return true;
+            foreach (var ing in r.Ingredients)
+            {
+                if (ing.item == null || ing.quantity <= 0) continue;
+                int have = 0;
+                foreach (var def in AcceptedItemsOf(ing))
+                {
+                    if (!idCache.TryGetValue(def, out int id))
+                    {
+                        id = CraftingClientState.Instance != null ? CraftingClientState.Instance.GetItemId(def) : -1;
+                        idCache[def] = id;
+                    }
+                    if (id <= 0) continue;
+                    if (bagCache.TryGetValue(id, out var bq)) have += bq;
+                    if (bufCache.TryGetValue(id, out var uq)) have += uq;
+                }
+                if (have < ing.quantity) return false;
+            }
+            return true;
+        }
+
+        private bool MatchesSearch(RecipeData r, string query, ItemData outItem)
+        {
+            if (string.IsNullOrEmpty(query)) return true;
+            bool outMatch =
+                (outItem != null && ((outItem.itemName ?? "").IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0 || (outItem.name ?? "").IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0)) ||
+                ((r.DisplayName ?? "").IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
+            if (_searchMode == 0) return outMatch;
+            bool inMatch = false;
+            if (r.Ingredients != null)
+            {
+                foreach (var ing in r.Ingredients)
+                {
+                    foreach (var def in AcceptedItemsOf(ing))
+                    {
+                        if (((def.itemName ?? "").IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            ((def.name ?? "").IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0))
+                        { inMatch = true; break; }
+                    }
+                    if (inMatch) break;
+                }
+            }
+            return _searchMode == 1 ? inMatch : (outMatch || inMatch);
+        }
+
+        private void BuildRecipeBrowserList()
+        {
+            if (_recipeList == null) return;
+            _browserRows.Clear();
+
+            if (_currentConfig != null && _currentConfig.AllowedRecipes != null)
+            {
+                var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
+                GetLocalPlayerInt(out _, out int intTier);
+                string query = _searchField != null && _searchField.value != null ? _searchField.value.Trim().ToLowerInvariant() : "";
+                var bagCache = BuildCountCache(false);
+                var bufCache = BuildCountCache(true);
+                var idCache = new Dictionary<ItemData, int>();
+
+                var groups = new Dictionary<ItemData, List<RecipeData>>();
+                var groupOrder = new List<ItemData>();
+                foreach (var r in _currentConfig.AllowedRecipes)
+                {
+                    if (r == null) continue;
+                    string recipeId = !string.IsNullOrEmpty(r.RecipeId) ? r.RecipeId : RecipeClientRegistry.GetRecipeId(r);
+                    if (string.IsNullOrEmpty(recipeId)) continue;
+                    bool isKnown = known != null && known.Contains(recipeId);
+                    if (!isKnown && !_showLockedRecipes) continue;
+                    if (_selectedCategoryFilter == 1 && !isKnown) continue;
+                    if (_selectedCategoryFilter == 2 && intTier < r.RequiredIntelligenceTier) continue;
+                    if (_selectedCategoryFilter == 3 && !HasMaterialsCached(r, bagCache, bufCache, idCache)) continue;
+                    var outItem = (r.Outputs != null && r.Outputs.Length > 0) ? r.Outputs[0].item : null;
+                    if (outItem == null) continue;
+                    if (!MatchesSearch(r, query, outItem)) continue;
+                    if (!groups.TryGetValue(outItem, out var list))
+                    {
+                        list = new List<RecipeData>();
+                        groups[outItem] = list;
+                        groupOrder.Add(outItem);
+                    }
+                    list.Add(r);
+                }
+
+                groupOrder.Sort((a, b) => string.Compare(
+                    !string.IsNullOrEmpty(a.itemName) ? a.itemName : a.name,
+                    !string.IsNullOrEmpty(b.itemName) ? b.itemName : b.name,
+                    System.StringComparison.CurrentCultureIgnoreCase));
+
+                string firstRecipeId = null;
+                foreach (var outItem in groupOrder)
+                {
+                    var variants = groups[outItem];
+                    variants.Sort((a, b) => string.Compare(a.RecipeId ?? "", b.RecipeId ?? "", System.StringComparison.Ordinal));
+                    int knownInGroup = 0;
+                    foreach (var v in variants)
+                    {
+                        string vid = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
+                        if (known != null && vid != null && known.Contains(vid)) knownInGroup++;
+                    }
+                    _browserRows.Add(new BrowserRow { IsGroup = true, Output = outItem, VariantsCount = variants.Count, KnownInGroup = knownInGroup });
+                    foreach (var v in variants)
+                    {
+                        string vid = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
+                        bool vKnown = known != null && vid != null && known.Contains(vid);
+                        _browserRows.Add(new BrowserRow
+                        {
+                            IsGroup = false,
+                            Output = outItem,
+                            Recipe = v,
+                            RecipeId = vid,
+                            IsKnown = vKnown,
+                            IntOk = intTier >= v.RequiredIntelligenceTier,
+                            HasMaterials = HasMaterialsCached(v, bagCache, bufCache, idCache),
+                        });
+                        if (string.IsNullOrEmpty(firstRecipeId)) firstRecipeId = vid;
+                    }
+                }
+
+                _recipeList.itemsSource = new List<BrowserRow>(_browserRows);
+                _recipeList.RefreshItems();
+                // (сохранение скролла ListView пропущено: SetSelection ниже сам подматывает к выбранному)
+
+                // Синхронизация выбора с уже выбранным рецептом / автовыбор первого
+                int selIdx = -1;
+                for (int i = 0; i < _browserRows.Count; i++)
+                    if (!_browserRows[i].IsGroup && _browserRows[i].RecipeId == _selectedRecipeKey) { selIdx = i; break; }
+                if (selIdx >= 0)
+                {
+                    _suppressBrowserSelection = true;
+                    _recipeList.SetSelection(selIdx);
+                    _suppressBrowserSelection = false;
+                }
+                else if (string.IsNullOrEmpty(_selectedRecipeKey) && !string.IsNullOrEmpty(firstRecipeId))
+                {
+                    SelectRecipe(firstRecipeId);
+                }
+            }
+
+            if (_recipeEmptyLabel != null)
+            {
+                if (_browserRows.Count == 0)
+                {
+                    _recipeEmptyLabel.style.display = DisplayStyle.Flex;
+                    string q = _searchField != null ? (_searchField.value ?? "") : "";
+                    _recipeEmptyLabel.text = !string.IsNullOrEmpty(q.Trim())
+                        ? $"Ничего не найдено по запросу «{q}».\nПопробуйте другое название предмета или ингредиента."
+                        : "🔒 Нет открытых знаний рецептов на этом столе.\nИзучайте чертежи у мастеров, в квестах и в мире — или включите «Скрытые» выше, чтобы посмотреть закрытые.";
+                }
+                else
+                {
+                    _recipeEmptyLabel.style.display = DisplayStyle.None;
+                }
+            }
+        }
+
         private void BuildRecipeList()
         {
             RefreshHeaderBadgesAndForecast();
+            // T-GT01 UI фаза1: браузер вместо плоского списка (legacy-путь ниже сохранён для отката)
+            BuildRecipeBrowserList();
+            return;
+#pragma warning disable CS0162
             if (_recipeScroll == null) return;
             _recipeScroll.Clear();
             if (_currentConfig == null || _currentConfig.AllowedRecipes == null) return;
@@ -702,6 +1033,7 @@ private void SubscribeLocale()
             {
                 SelectRecipe(firstKnownKey);
             }
+#pragma warning restore CS0162
         }
 
         private VisualElement CreateRecipeCardElement(RecipeData r, string recipeId, bool isKnown, int playerIntTier, float effInt)

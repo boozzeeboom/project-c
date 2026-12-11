@@ -34,6 +34,23 @@ namespace ProjectC.Crafting
         // client subscriptions: clientId -> set of stationNetIds (множественные подписки — разные станции)
         private readonly Dictionary<ulong, System.Collections.Generic.HashSet<ulong>> _subscribers = new Dictionary<ulong, System.Collections.Generic.HashSet<ulong>>();
 
+        // T-GT01: троттлинг тик-пуша снапшотов — не шлём неизменные состояния каждый тик (спам в консоль + ребилды UI)
+        private readonly Dictionary<string, string> _lastPushedSnapshots = new Dictionary<string, string>();
+
+        private static string SnapshotSignature(CraftingSnapshotDto snap)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(snap.stationNetId).Append('|').Append(snap.jobState).Append('|').Append(snap.ownerClientId)
+              .Append('|').Append(snap.activeRecipeId ?? "").Append('|').Append(Mathf.RoundToInt(snap.progress * 100f))
+              .Append('|').Append(snap.resultItemName ?? "").Append('|').Append(snap.craftedItemSummary ?? "");
+            if (snap.buffer != null)
+                foreach (var b in snap.buffer) sb.Append('|').Append(b.itemId).Append('x').Append(b.quantity).Append(':').Append(b.source);
+            sb.Append('#');
+            if (snap.committed != null)
+                foreach (var c in snap.committed) sb.Append('|').Append(c.itemId).Append('x').Append(c.quantity);
+            return sb.ToString();
+        }
+
         // ==========================================================
         // NetworkBehaviour lifecycle
         // ==========================================================
@@ -109,6 +126,11 @@ namespace ProjectC.Crafting
                     foreach (var sn in stations)
                     {
                         var snap = BuildSnapshot(sn);
+                        // T-GT01: пропускаем неизменные снапшоты (иначе 1Гц спам в консоль и ребилды UI)
+                        string sigKey = clientId + ":" + sn;
+                        string sig = SnapshotSignature(snap);
+                        if (_lastPushedSnapshots.TryGetValue(sigKey, out var prev) && prev == sig) continue;
+                        _lastPushedSnapshots[sigKey] = sig;
                         SendSnapshotToClient(clientId, snap);
                     }
                 }

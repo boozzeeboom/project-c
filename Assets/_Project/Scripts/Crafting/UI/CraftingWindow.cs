@@ -75,6 +75,7 @@ namespace ProjectC.Crafting.UI
         private ItemData _hoverSubjectItem;
         private readonly List<(VisualElement row, RecipeIngredient ing)> _ingredientHoverRows = new List<(VisualElement, RecipeIngredient)>();
         private readonly List<(VisualElement chip, ItemData item)> _bufferHoverChips = new List<(VisualElement, ItemData)>();
+        private string _lastSnapshotSignature; // T-GT01: guard от ребилдов UI по неизменным снапшотам
 
         // T-GT01 UI фаза2: one-screen зоны (Имею / выходы / вариант / шаги / полоса цепочки)
         private VisualElement _haveContainer;
@@ -3006,20 +3007,23 @@ private void SubscribeLocale()
         // ==========================================================
         // Event handlers
         // ==========================================================
-        private void HandleSnapshotUpdated(CraftingSnapshotDto snap)
+        // T-GT01: сигнатура снапшота без сырого float-прогресса (только проценты)
+        private static string SnapshotSignature(CraftingSnapshotDto snap)
         {
-            if (!_built) EnsureBuilt();
-            if (snap.stationNetId != _currentStationNetId) return;
-            BuildBufferPanel(snap);
-            RecipeData selRecipe = null;
-            if (!string.IsNullOrEmpty(_selectedRecipeKey))
-            {
-                selRecipe = ResolveRecipe(_selectedRecipeKey);
-                if (selRecipe != null) BuildIngredientsPanel(selRecipe);
-            }
-            BuildRecipeList();
-            UpdateButtonsVisibility((CraftingJobState)snap.jobState);
-            // FIX T-C07: показать что крафтится + прогресс
+            var sb = new StringBuilder();
+            sb.Append(snap.stationNetId).Append('|').Append(snap.jobState).Append('|').Append(snap.ownerClientId)
+              .Append('|').Append(snap.activeRecipeId ?? "").Append('|').Append(Mathf.RoundToInt(snap.progress * 100f))
+              .Append('|').Append(snap.resultItemName ?? "").Append('|').Append(snap.craftedItemSummary ?? "");
+            if (snap.buffer != null)
+                foreach (var b in snap.buffer) sb.Append('|').Append(b.itemId).Append('x').Append(b.quantity).Append(':').Append(b.source);
+            sb.Append('#');
+            if (snap.committed != null)
+                foreach (var c in snap.committed) sb.Append('|').Append(c.itemId).Append('x').Append(c.quantity);
+            return sb.ToString();
+        }
+
+        private void UpdateProgressOnly(CraftingSnapshotDto snap)
+        {
             var state = (CraftingJobState)snap.jobState;
             if (_progressBar != null)
             {
@@ -3047,6 +3051,32 @@ private void SubscribeLocale()
                     _progressBar.style.display = DisplayStyle.None;
                 }
             }
+        }
+
+        private void HandleSnapshotUpdated(CraftingSnapshotDto snap)
+        {
+            if (!_built) EnsureBuilt();
+            if (snap.stationNetId != _currentStationNetId) return;
+            // T-GT01: неизменный снапшот — только прогресс, без пересборок (иначе мигание и срыв hover)
+            string sig = SnapshotSignature(snap);
+            if (sig == _lastSnapshotSignature)
+            {
+                UpdateProgressOnly(snap);
+                return;
+            }
+            _lastSnapshotSignature = sig;
+            BuildBufferPanel(snap);
+            RecipeData selRecipe = null;
+            if (!string.IsNullOrEmpty(_selectedRecipeKey))
+            {
+                selRecipe = ResolveRecipe(_selectedRecipeKey);
+                if (selRecipe != null) BuildIngredientsPanel(selRecipe);
+            }
+            BuildRecipeList();
+            UpdateButtonsVisibility((CraftingJobState)snap.jobState);
+            // FIX T-C07: показать что крафтится + прогресс
+            var state = (CraftingJobState)snap.jobState;
+            UpdateProgressOnly(snap);
             // T-C07: прячем чек-лист компонентов при InProgress (сервер блокирует добавление)
             if (_ingredientsScroll != null)
             {

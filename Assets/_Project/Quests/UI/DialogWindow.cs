@@ -113,6 +113,12 @@ namespace ProjectC.Quests.UI
  private Button _contextOpenCnBtn;
  private string _contextSignature = "";
 
+ // T-DCN01 P7: анимации окна (CnMotion-подобные): open 0.24с, смена опций 0.18с, close 0.16с.
+ private VisualElement _workspace;
+ private float _animOpenStart = -1f;
+ private float _animOptionsStart = -1f;
+ private float _animCloseStart = -1f;
+
  private enum ServiceLayoutMode : byte
  {
      Both          = 0,
@@ -394,6 +400,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  _doc.rootVisualElement.Add(_root);
 
  _panel = _root.Q<VisualElement>("panel");
+ _workspace = _root.Q<VisualElement>("workspace"); // T-DCN01 P7: корень анимаций окна
  _npcNameLabel = _root.Q<Label>("npc-name");
  _npcAttitudeLabel = _root.Q<Label>("npc-attitude"); // T-Q13
  _textLabel = _root.Q<Label>("text");
@@ -604,6 +611,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
 
  public void Show()
  {
+     bool wasOpen = IsOpen; // T-DCN01 P7: первый показ — open-анимация, следующие шаги — смена опций
      IsOpen = true;
      _endSentForSession = false; // T-DCN01 P1: новая сессия разговора — EndConversation снова разрешён
 
@@ -625,6 +633,12 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      UnityEngine.Cursor.visible = true;
 
      RegisterPanel(); // T-DCN01 P1: Esc/курсор/input — через стек UIManager
+
+     // T-DCN01 P7: анимации (тики — в Update). Показ отменяет идущее закрытие.
+     _animCloseStart = -1f;
+     if (_workspace != null) _workspace.pickingMode = PickingMode.Position;
+     if (!wasOpen) _animOpenStart = Time.unscaledTime;
+     else _animOptionsStart = Time.unscaledTime;
  }
 
  // T-DCN01 P1: зарегистрироваться в стеке UIManager один раз на сессию показа.
@@ -656,8 +670,13 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      SetMerchantPanelVisible(false);
      if (_root != null)
      {
-         _root.style.display = DisplayStyle.None;
-         _root.pickingMode = PickingMode.Ignore; // невидимое окно не должно ловить клики
+         // T-DCN01 P7: визуальное закрытие — fade+slide 0.16с через TickDialogAnimations.
+         // Логика (IsOpen=false, панель стека, курсор) завершается сразу ниже; на время анимации
+         // workspace непикабелен (кнопки не кликабельны), backdrop ловит клики сам root.
+         _root.pickingMode = PickingMode.Position;
+         if (_workspace != null) _workspace.pickingMode = PickingMode.Ignore;
+         if (_workspace == null || AnimDuration(0.16f) <= 0.011f) FinishCloseVisualNow();
+         else if (_animCloseStart < 0f) _animCloseStart = Time.unscaledTime;
      }
      // T-DCN01 P1: снять панель из стека UIManager, если закрываемся не из самого стека.
      // ClosePanel вызовет OnPanelCloseRequested → EndConversation → повторный Close() (идемпотентен,
@@ -2251,8 +2270,88 @@ StartTypewriter(locText ?? "");
      return false;
  }
 
+ // T-DCN01 P7: тики анимаций окна (образец — CnMotion.Reveal: opacity+translate, easeOut).
+ private void TickDialogAnimations()
+ {
+ float now = Time.unscaledTime;
+
+ if (_animCloseStart >= 0f)
+ {
+ float dur = AnimDuration(0.16f);
+ float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animCloseStart) / dur);
+ float e = 1f - (1f - t) * (1f - t);
+ if (_workspace != null)
+ {
+ _workspace.style.opacity = 1f - e;
+ _workspace.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(e * 10f)));
+ }
+ if (t >= 1f) FinishCloseVisualNow();
+ return; // во время закрытия прочие анимации не нужны
+ }
+
+ if (_animOpenStart >= 0f && _workspace != null)
+ {
+ float dur = AnimDuration(0.24f);
+ float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animOpenStart) / dur);
+ float e = 1f - (1f - t) * (1f - t);
+ _workspace.style.opacity = e;
+ _workspace.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels((1f - e) * 16f)));
+ if (t >= 1f)
+ {
+ _animOpenStart = -1f;
+ _workspace.style.opacity = 1f;
+ _workspace.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(0f)));
+ }
+ }
+
+ if (_animOptionsStart >= 0f && _optionsContainer != null)
+ {
+ float dur = AnimDuration(0.18f);
+ float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animOptionsStart) / dur);
+ float e = 1f - (1f - t) * (1f - t);
+ _optionsContainer.style.opacity = e;
+ _optionsContainer.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels((1f - e) * 6f)));
+ if (t >= 1f)
+ {
+ _animOptionsStart = -1f;
+ _optionsContainer.style.opacity = 1f;
+ _optionsContainer.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(0f)));
+ }
+ }
+ }
+
+ private void FinishCloseVisualNow()
+ {
+ _animCloseStart = -1f;
+ _animOpenStart = -1f;
+ _animOptionsStart = -1f;
+ if (_root != null)
+ {
+ _root.style.display = DisplayStyle.None;
+ _root.pickingMode = PickingMode.Ignore; // невидимое окно не должно ловить клики
+ }
+ if (_workspace != null)
+ {
+ _workspace.style.opacity = 1f;
+ _workspace.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(0f)));
+ _workspace.pickingMode = PickingMode.Position;
+ }
+ if (_optionsContainer != null)
+ {
+ _optionsContainer.style.opacity = 1f;
+ _optionsContainer.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(0f)));
+ }
+ }
+
+ private static float AnimDuration(float baseDuration)
+ {
+ // T-DCN01 P7: тот же PlayerPrefs-флаг reduced-motion, что у CnMotion в Cloud Navigator.
+ return PlayerPrefs.GetInt("ProjectC.CloudyNavigator.ReducedMotion", 0) == 1 ? 0.01f : baseDuration;
+ }
+
  private void Update()
  {
+ TickDialogAnimations(); // T-DCN01 P7
  if (IsOpen && _serviceDisplayFrame >= 0 && Time.frameCount >= _serviceDisplayFrame)
  {
      _serviceDisplayFrame = -1;

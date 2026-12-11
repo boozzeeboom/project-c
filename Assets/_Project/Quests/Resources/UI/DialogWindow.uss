@@ -912,3 +912,399 @@
     border-radius: 6px !important;
     font-size: 13px !important;
 }
+
+.dialog-context-btn:hover {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-brass-bright) !important;
+}
+
+.dialog-context-accept-btn:hover {
+    background-color: var(--dcn-gas) !important;
+}
+
+/* ============================================================
+   T-DCN01 P7: полный CN-редизайн окна диалога (оверрайды в конце файла —
+   каскад: те же !important, позже = побеждает). Палитра 1-в-1 с CnStyle PAL.
+   Раскладку/размеры не трогаем — только поверхности, рамки, состояния.
+   ============================================================ */
+
+.dialog-root {
+    --dcn-brass-bright: #e6bd7e;
+    --dcn-danger-ink: #e08a72;
+    --dcn-warn: #c98a4b;
+    background-color: rgba(7, 13, 24, 0.62) !important;
+}
+
+.dialog-panel {
+    background-color: var(--dcn-veil-mid) !important;
+    border-color: var(--dcn-brass) !important;
+    border-width: 1px !important;
+    border-radius: 10px !important;
+}
+
+.dialog-header {
+    border-bottom-width: 1px !important;
+    border-bottom-color: var(--dcn-line) !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 8px !important;
+}
+
+.dialog-npc-name {
+    color: var(--dcn-ink) !important;
+}
+
+.dialog-npc-attitude {
+    color: var(--dcn-danger-ink) !important;
+}
+
+.dialog-text-scroll {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+}
+
+.dialog-text {
+    color: var(--dcn-ink) !important;
+}
+
+.dialog-button {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    height: 40px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.dialog-button:hover {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.dialog-button:active {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-brass-bright) !important;
+}
+
+.dialog-button-disabled {
+    background-color: var(--dcn-veil) !important;
+    color: var(--dcn-dim) !important;
+    border-color: var(--dcn-line) !important;
+    opacity: 0.75 !important;
+}
+
+.dialog-button-disabled:hover {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+}
+
+.dialog-toast {
+    color: var(--dcn-ice) !important;
+}
+
+.service-switch-btn {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.service-switch-btn:hover {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.service-switch-btn-active {
+    background-color: var(--dcn-gas) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+}
+
+.merchant-panel {
+    background-color: var(--dcn-veil-mid) !important;
+    border-color: var(--dcn-brass) !important;
+    border-width: 1px !important;
+    border-radius: 10px !important;
+}
+
+.blacksmith-panel {
+    background-color: var(--dcn-veil-mid) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 10px !important;
+}
+
+.merchant-title {
+    color: var(--dcn-ink) !important;
+}
+
+.blacksmith-title {
+    color: var(--dcn-ink) !important;
+}
+
+.merchant-test-badge {
+    background-color: rgb(74, 52, 25) !important;
+    color: var(--dcn-brass-bright) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.merchant-stat-credits {
+    color: var(--dcn-brass-bright) !important;
+}
+
+.merchant-stat-rep {
+    color: var(--dcn-muted) !important;
+}
+
+.blacksmith-section-caption {
+    color: var(--dcn-brass) !important;
+}
+
+.merchant-tab-button {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.merchant-tab-button:hover {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.merchant-tab-active {
+    background-color: var(--dcn-gas) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+}
+
+.merchant-search > .unity-base-field__input {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    color: var(--dcn-ink) !important;
+    border-radius: 6px !important;
+}
+
+.merchant-cat-chip {
+    background-color: var(--dcn-veil-soft) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.merchant-cat-chip:hover {
+    background-color: var(--dcn-veil-hi) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.merchant-cat-chip-active {
+    background-color: var(--dcn-veil-hi) !important;
+    border-color: var(--dcn-brass) !important;
+    color: var(--dcn-ink) !important;
+}
+
+.merchant-item-row {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-line) !important;
+}
+
+.merchant-item-row:hover {
+    background-color: var(--dcn-veil-hi) !important;
+}
+
+.merchant-item-row-selected {
+    border-color: var(--dcn-brass) !important;
+    background-color: var(--dcn-veil-hi) !important;
+}
+
+.merchant-item-name {
+    color: var(--dcn-ink) !important;
+}
+
+.merchant-item-meta {
+    color: var(--dcn-dim) !important;
+}
+
+.merchant-item-price {
+    color: var(--dcn-brass-bright) !important;
+}
+
+.merchant-detail-box {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+}
+
+.merchant-detail-title {
+    color: var(--dcn-ink) !important;
+}
+
+.merchant-detail-specs {
+    color: var(--dcn-muted) !important;
+}
+
+.merchant-detail-desc {
+    color: var(--dcn-dim) !important;
+}
+
+.merchant-qty-btn {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-line) !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.merchant-qty-btn:hover {
+    border-color: var(--dcn-brass) !important;
+}
+
+.merchant-qty-preset {
+    background-color: var(--dcn-veil-soft) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.merchant-qty-preset:hover {
+    border-color: var(--dcn-brass) !important;
+    color: var(--dcn-ink) !important;
+}
+
+.merchant-trade-summary {
+    color: var(--dcn-muted) !important;
+}
+
+.merchant-action-btn {
+    background-color: var(--dcn-gas) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.merchant-action-btn:hover {
+    background-color: var(--dcn-gas-accent) !important;
+}
+
+.merchant-action-btn-sell {
+    background-color: var(--dcn-veil-hi) !important;
+    border-color: var(--dcn-brass) !important;
+}
+
+.merchant-action-btn-sell:hover {
+    background-color: var(--dcn-veil-soft) !important;
+}
+
+.merchant-status {
+    color: var(--dcn-ice) !important;
+}
+
+.blacksmith-tier-btn {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.blacksmith-tier-btn:hover {
+    border-color: var(--dcn-brass) !important;
+    color: var(--dcn-ink) !important;
+}
+
+.blacksmith-tier-btn-selected {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-brass) !important;
+    color: var(--dcn-ink) !important;
+}
+
+.blacksmith-pay-btn {
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-muted) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.blacksmith-pay-btn:hover {
+    border-color: var(--dcn-brass) !important;
+    color: var(--dcn-ink) !important;
+}
+
+.blacksmith-pay-btn-active {
+    background-color: var(--dcn-gas) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+}
+
+.blacksmith-preview-box {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 6px !important;
+}
+
+.blacksmith-preview-title {
+    color: var(--dcn-ice) !important;
+}
+
+.blacksmith-preview-diff {
+    color: var(--dcn-accent) !important;
+}
+
+.blacksmith-preview-req {
+    color: var(--dcn-warn) !important;
+}
+
+.blacksmith-upgrade-btn {
+    background-color: var(--dcn-gas) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.12s !important;
+}
+
+.blacksmith-upgrade-btn:hover {
+    background-color: var(--dcn-gas-accent) !important;
+}
+
+.merchant-items-scroll {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+}
+
+.blacksmith-items-scroll {
+    background-color: var(--dcn-veil) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+}
+
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
+}
+
+.dialog-context-panel {
+    border-radius: 10px !important;
+}

@@ -69,6 +69,14 @@ namespace ProjectC.Crafting.UI
         private readonly List<BrowserRow> _browserRows = new List<BrowserRow>();
         private bool _suppressBrowserSelection;
 
+        // T-GT01 UI фаза0: идентичность станции (акцент/глиф/machine-rail)
+        private Label _stationGlyphLabel;
+        private VisualElement _machineRail;
+        private readonly List<VisualElement> _machineRailSegments = new List<VisualElement>();
+        private IVisualElementScheduledItem _machineRailSchedule;
+        private StationType _machineRailType;
+        private float _machineRailSpeedMul = 1f;
+
         private sealed class BrowserRow
         {
             public bool IsGroup;
@@ -388,6 +396,8 @@ private void SubscribeLocale()
 
             _panel = _root.Q<VisualElement>("crafting-panel");
             _stationNameLabel = _root.Q<Label>("station-name");
+            _stationGlyphLabel = _root.Q<Label>("station-glyph");
+            _machineRail = _root.Q<VisualElement>("machine-rail");
             _stationSubtitleLabel = _root.Q<Label>("station-subtitle");
             _stationDescriptionLabel = _root.Q<Label>("station-desc");
             _stationKnowledgeBadge = _root.Q<Label>("station-knowledge-badge");
@@ -518,6 +528,7 @@ private void SubscribeLocale()
             if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
             if (_chainPanel != null) _chainPanel.style.display = DisplayStyle.None;
             _itemCardHistory.Clear();
+            _machineRailSchedule?.Pause();
             IsOpen = false;
         }
 
@@ -574,8 +585,8 @@ private void SubscribeLocale()
         {
             if (_stationNameLabel != null)
                 _stationNameLabel.text = _currentConfig != null && !string.IsNullOrEmpty(_currentConfig.DisplayName)
-                    ? $"⚒ {_currentConfig.DisplayName}"
-                    : "⚒ Ремесленная станция";
+                    ? $"{_currentConfig.DisplayName}"
+                    : "Ремесленная станция";
             if (_stationSubtitleLabel != null)
             {
                 string stType = _currentConfig != null ? GetStationTypeTitle(_currentConfig.StationType) : "ВЕРСТАК";
@@ -590,6 +601,121 @@ private void SubscribeLocale()
                 _stationDescriptionLabel.text = string.IsNullOrEmpty(desc) ? "" : desc;
                 _stationDescriptionLabel.style.display = string.IsNullOrEmpty(desc)
                     ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            ApplyStationIdentity();
+        }
+
+        // T-GT01 UI фаза0: идентичность станции — класс акцента на панели + глиф-плашка + machine-rail
+        private static string StationIdentityClass(StationType type) => type switch
+        {
+            StationType.Shipyard => "st-shipyard",
+            StationType.Forge => "st-forge",
+            StationType.Loom => "st-loom",
+            StationType.Alchemy => "st-alchemy",
+            StationType.CompanionBench => "st-companion",
+            StationType.Crusher => "st-crusher",
+            StationType.Smelter => "st-smelter",
+            StationType.FormingPress => "st-press",
+            StationType.Lathe => "st-lathe",
+            StationType.Wiremill => "st-wiremill",
+            StationType.Assembler => "st-assembler",
+            StationType.ChemicalReactor => "st-reactor",
+            _ => "st-crafting-table",
+        };
+
+        private static string StationGlyphCode(StationType type) => type switch
+        {
+            StationType.Shipyard => "SY",
+            StationType.Forge => "WA",
+            StationType.Loom => "AB",
+            StationType.Alchemy => "TL",
+            StationType.CompanionBench => "CB",
+            StationType.Crusher => "CR",
+            StationType.Smelter => "SM",
+            StationType.FormingPress => "PR",
+            StationType.Lathe => "LT",
+            StationType.Wiremill => "WM",
+            StationType.Assembler => "AS",
+            StationType.ChemicalReactor => "RX",
+            _ => "CT",
+        };
+
+        private static readonly string[] AllStationIdentityClasses =
+        {
+            "st-crafting-table", "st-shipyard", "st-forge", "st-loom", "st-alchemy", "st-companion",
+            "st-crusher", "st-smelter", "st-press", "st-lathe", "st-wiremill", "st-assembler", "st-reactor",
+        };
+
+        private void ApplyStationIdentity()
+        {
+            if (_panel == null) return;
+            foreach (var cls in AllStationIdentityClasses) _panel.RemoveFromClassList(cls);
+            var type = _currentConfig != null ? _currentConfig.StationType : StationType.CraftingTable;
+            _panel.AddToClassList(StationIdentityClass(type));
+            if (_stationGlyphLabel != null) _stationGlyphLabel.text = StationGlyphCode(type);
+            _machineRailType = type;
+            RebuildMachineRail();
+        }
+
+        private void RebuildMachineRail()
+        {
+            if (_machineRail == null) return;
+            _machineRailSchedule?.Pause();
+            _machineRail.Clear();
+            _machineRailSegments.Clear();
+            for (int i = 0; i < 7; i++)
+            {
+                var seg = new VisualElement { pickingMode = PickingMode.Ignore };
+                seg.AddToClassList("crafting-machine-seg");
+                _machineRail.Add(seg);
+                _machineRailSegments.Add(seg);
+            }
+            _machineRailSchedule = _machineRail.schedule.Execute(() => TickMachineRail()).Every(50);
+        }
+
+        private void TickMachineRail()
+        {
+            if (_machineRailSegments.Count == 0) return;
+            float t = (float)Time.realtimeSinceStartupAsDouble * _machineRailSpeedMul;
+            for (int i = 0; i < _machineRailSegments.Count; i++)
+            {
+                var seg = _machineRailSegments[i];
+                float ph = t * 2f + i * 0.9f;
+                float tx = 0f, ty = 0f, op = 1f;
+                switch (_machineRailType)
+                {
+                    case StationType.Crusher:
+                        ty = Mathf.Sin(ph * 3f) * 1.5f;
+                        break;
+                    case StationType.Smelter:
+                    case StationType.Forge:
+                        ty = -((t * 0.35f + i * 0.17f) % 1f) * 7f;
+                        op = 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(ph));
+                        break;
+                    case StationType.FormingPress:
+                        float squeeze = Mathf.Sin(ph * 1.4f) * 2.5f;
+                        ty = i < 3 ? -squeeze : squeeze;
+                        break;
+                    case StationType.Lathe:
+                        tx = Mathf.Sin(ph) * 2.5f;
+                        ty = Mathf.Cos(ph) * 1.8f;
+                        break;
+                    case StationType.Wiremill:
+                        tx = ((t * 9f + i * 7f) % 28f) - 14f;
+                        break;
+                    case StationType.Assembler:
+                        op = ((int)(t * 3f) % 7) == i ? 1f : 0.3f;
+                        break;
+                    case StationType.ChemicalReactor:
+                        ty = -((t * 0.3f + i * 0.21f) % 1f) * 7f;
+                        op = 0.5f + 0.5f * Mathf.Sin(ph * 1.7f);
+                        break;
+                    default:
+                        op = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(ph));
+                        break;
+                }
+                seg.style.translate = new StyleTranslate(new Translate(tx, ty, 0f));
+                seg.style.opacity = op;
             }
         }
 
@@ -2658,6 +2784,9 @@ private void SubscribeLocale()
         private void UpdateButtonsVisibility(CraftingJobState state)
         {
             if (_startBtn == null || _cancelBtn == null || _collectBtn == null) return;
+            // T-GT01 UI фаза0: machine-rail ускоряется на ходу станции
+            _machineRailSpeedMul = state == CraftingJobState.InProgress ? 2f
+                : state == CraftingJobState.Completed ? 1.5f : 1f;
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
             bool isSelectedKnown = !string.IsNullOrEmpty(_selectedRecipeKey) && IsKnownClientId(_selectedRecipeKey);
             var recipe = ResolveRecipe(_selectedRecipeKey);

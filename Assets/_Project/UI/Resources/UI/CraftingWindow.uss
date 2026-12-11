@@ -11,6 +11,25 @@
 /* === ROOT / PANEL =============================================== */
 
 .crafting-root {
+    /* T-GT01 UI фаза0: токены CN (единый набор C#-уровня CnStyle) */
+    --cn-veil: #0c1420;
+    --cn-veil-mid: #142031;
+    --cn-veil-soft: #1c2a3e;
+    --cn-veil-hi: #26374e;
+    --cn-line: #465970;
+    --cn-ink: #edf3fb;
+    --cn-muted: #b2c2d8;
+    --cn-dim: #8fa4bf;
+    --cn-accent: #78b891;
+    --cn-gas: #2f7c50;
+    --cn-gas-accent: #54a373;
+    --cn-brass: #b9915a;
+    --cn-brass-bright: #e6bd7e;
+    --cn-brass-deep: #8d7a4e;
+    --cn-warn: #c98a4b;
+    --cn-danger-line: #c25b45;
+    --cn-danger: #7a2420;
+    --station-accent: var(--cn-brass);
     position: absolute;
     left: 0;
     top: 0;
@@ -18,7 +37,7 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(6, 11, 19, 0.82);
+    background-color: rgba(4, 10, 16, 0.55);
 }
 
 .crafting-panel {
@@ -26,7 +45,7 @@
     height: 680px;
     flex-direction: column;
     flex-shrink: 0;
-    background-color: rgb(12, 20, 32);
+    background-color: rgba(11, 24, 32, 0.94);
     border-width: 1px;
     border-color: rgb(58, 78, 102);
     border-radius: 12px;
@@ -37,7 +56,7 @@
 .crafting-brass-cap {
     height: 2px;
     flex-shrink: 0;
-    background-color: rgb(185, 145, 90);
+    background-color: var(--cn-brass);
 }
 
 /* === HEADER ===================================================== */
@@ -49,7 +68,7 @@
     padding-bottom: 8px;
     padding-left: 18px;
     padding-right: 14px;
-    background-color: rgb(20, 32, 49);
+    background-color: var(--cn-veil-mid);
     border-bottom-width: 1px;
     border-bottom-color: rgb(46, 63, 84);
 }
@@ -62,7 +81,7 @@
 }
 
 .crafting-title {
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     font-size: 18px;
     -unity-font-style: bold;
     white-space: nowrap;
@@ -82,7 +101,7 @@
 }
 
 .crafting-subtitle {
-    color: rgb(143, 164, 191);
+    color: var(--cn-dim);
     font-size: 10px;
     letter-spacing: 1px;
     -unity-font-style: bold;
@@ -117,7 +136,7 @@
 .crafting-badge-knowledge {
     background-color: rgba(185, 145, 90, 0.14);
     border-color: rgba(185, 145, 90, 0.75);
-    color: rgb(230, 189, 126);
+    color: var(--cn-brass-bright);
 }
 
 .crafting-badge-int {
@@ -145,14 +164,14 @@
     -unity-font-style: bold;
     border-radius: 14px;
     background-color: rgba(28, 42, 62, 0.9);
-    color: rgb(178, 194, 216);
+    color: var(--cn-muted);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
 }
 
 .crafting-close-btn:hover {
-    background-color: rgb(122, 36, 32);
-    border-color: rgb(194, 91, 69);
+    background-color: var(--cn-danger);
+    border-color: var(--cn-danger-line);
     color: rgb(255, 220, 210);
     scale: 1.06 1.06;
 }
@@ -167,7 +186,7 @@
     padding-right: 18px;
     background-color: rgb(15, 24, 38);
     border-bottom-width: 1px;
-    border-bottom-color: rgb(38, 55, 78);
+    border-bottom-color: var(--cn-veil-hi);
 }
 
 .crafting-forecast-text {
@@ -212,7 +231,7 @@
 }
 
 .crafting-section-title {
-    color: rgb(143, 164, 191);
+    color: var(--cn-dim);
     font-size: 10px;
     letter-spacing: 1px;
     -unity-font-style: bold;
@@ -244,15 +263,15 @@
     border-width: 1px;
     border-color: rgba(54, 72, 95, 0.9);
     border-radius: 11px;
-    color: rgb(178, 194, 216);
+    color: var(--cn-muted);
     font-size: 10px;
     white-space: nowrap;
 }
 
 .crafting-chip-btn:hover {
-    background-color: rgb(38, 55, 78);
+    background-color: var(--cn-veil-hi);
     border-color: rgb(96, 120, 150);
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     scale: 1.04 1.04;
 }
 
@@ -262,7 +281,7 @@
 
 .crafting-chip-btn-active {
     background-color: rgba(185, 145, 90, 0.22);
-    border-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
     color: rgb(240, 208, 158);
     -unity-font-style: bold;
 }
@@ -295,7 +314,7 @@
     border-width: 1px;
     border-color: rgb(44, 61, 82);
     border-left-width: 3px;
-    border-left-color: rgb(84, 163, 115);
+    border-left-color: var(--cn-gas-accent);
     border-radius: 7px;
 }
 
@@ -311,8 +330,8 @@
 
 .crafting-recipe-row-selected {
     background-color: rgb(35, 54, 78);
-    border-color: rgb(230, 189, 126);
-    border-left-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
+    border-left-color: var(--cn-brass-bright);
     border-left-width: 4px;
 }
 
@@ -327,11 +346,11 @@
     flex-shrink: 0;
     padding: 10px;
     margin-bottom: 8px;
-    background-color: rgb(20, 32, 49);
+    background-color: var(--cn-veil-mid);
     border-width: 1px;
     border-color: rgb(54, 72, 95);
     border-top-width: 2px;
-    border-top-color: rgb(185, 145, 90);
+    border-top-color: var(--cn-brass);
     border-radius: 8px;
 }
 
@@ -346,9 +365,9 @@
     height: 40px;
     flex-shrink: 0;
     margin-right: 10px;
-    background-color: rgb(12, 20, 32);
+    background-color: var(--cn-veil);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
     border-radius: 7px;
     -unity-background-scale-mode: scale-and-crop;
 }
@@ -361,7 +380,7 @@
 }
 
 .crafting-recipe-title {
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     font-size: 15px;
     -unity-font-style: bold;
     white-space: nowrap;
@@ -370,7 +389,7 @@
 }
 
 .crafting-recipe-meta {
-    color: rgb(230, 189, 126);
+    color: var(--cn-brass-bright);
     font-size: 10px;
     white-space: nowrap;
     overflow: hidden;
@@ -388,25 +407,25 @@
     -unity-font-style: bold;
     background-color: rgba(28, 42, 62, 0.85);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
     border-radius: 12px;
     color: rgb(160, 182, 208);
 }
 
 .crafting-icon-btn:hover {
-    background-color: rgb(38, 55, 78);
-    color: rgb(237, 243, 251);
+    background-color: var(--cn-veil-hi);
+    color: var(--cn-ink);
     scale: 1.08 1.08;
 }
 
 .crafting-icon-btn-active {
     background-color: rgba(185, 145, 90, 0.28);
-    border-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
     color: rgb(240, 208, 158);
 }
 
 .crafting-recipe-desc {
-    color: rgb(178, 194, 216);
+    color: var(--cn-muted);
     font-size: 11px;
     white-space: normal;
     overflow: hidden;
@@ -434,7 +453,7 @@
 }
 
 .crafting-recipe-unlock-hint {
-    color: rgb(201, 138, 75);
+    color: var(--cn-warn);
     font-size: 10px;
     white-space: normal;
     overflow: hidden;
@@ -509,19 +528,19 @@
 
 .crafting-ingredient-state-ok {
     background-color: rgba(47, 124, 80, 0.45);
-    border-color: rgb(84, 163, 115);
+    border-color: var(--cn-gas-accent);
     color: rgb(150, 224, 180);
 }
 
 .crafting-ingredient-state-part {
     background-color: rgba(185, 145, 90, 0.28);
-    border-color: rgb(185, 145, 90);
+    border-color: var(--cn-brass);
     color: rgb(240, 208, 158);
 }
 
 .crafting-ingredient-state-bad {
     background-color: rgba(194, 91, 69, 0.25);
-    border-color: rgb(194, 91, 69);
+    border-color: var(--cn-danger-line);
     color: rgb(230, 148, 128);
 }
 
@@ -529,7 +548,7 @@
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
@@ -564,15 +583,15 @@
     -unity-font-style: bold;
     border-radius: 5px;
     background-color: rgba(28, 42, 62, 0.9);
-    color: rgb(178, 194, 216);
+    color: var(--cn-muted);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
 }
 
 .crafting-step-btn:hover {
-    background-color: rgb(38, 55, 78);
+    background-color: var(--cn-veil-hi);
     border-color: rgb(120, 148, 180);
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     scale: 1.06 1.06;
 }
 
@@ -590,7 +609,7 @@
 
 .crafting-step-btn-strong:hover {
     background-color: rgba(47, 124, 80, 0.5);
-    border-color: rgb(120, 184, 145);
+    border-color: var(--cn-accent);
 }
 
 /* === CENTER: камера сборки ====================================== */
@@ -633,7 +652,7 @@
 
 .crafting-buffer-chip:hover {
     background-color: rgba(47, 124, 80, 0.4);
-    border-color: rgb(120, 184, 145);
+    border-color: var(--cn-accent);
 }
 
 .crafting-buffer-chip-label {
@@ -657,7 +676,7 @@
 
 .crafting-buffer-chip-committed:hover {
     background-color: rgba(185, 145, 90, 0.32);
-    border-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
 }
 
 .crafting-buffer-chip-committed .crafting-buffer-chip-label {
@@ -665,7 +684,7 @@
 }
 
 .crafting-buffer-chip-committed .crafting-buffer-chip-qty {
-    color: rgb(230, 189, 126);
+    color: var(--cn-brass-bright);
 }
 
 .crafting-buffer-empty {
@@ -683,12 +702,12 @@
     margin-bottom: 6px;
     background-color: rgba(185, 145, 90, 0.16);
     border-width: 1px;
-    border-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
     border-radius: 7px;
 }
 
 .crafting-result-text {
-    color: rgb(230, 189, 126);
+    color: var(--cn-brass-bright);
     font-size: 11px;
     -unity-font-style: bold;
     white-space: normal;
@@ -708,12 +727,12 @@
 .crafting-progress .unity-progress-bar__background {
     background-color: rgb(15, 24, 38);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
     border-radius: 12px;
 }
 
 .crafting-progress .unity-progress-bar__progress {
-    background-color: rgb(185, 145, 90);
+    background-color: var(--cn-brass);
     border-radius: 10px;
     margin: 2px;
     transition-property: width;
@@ -722,7 +741,7 @@
 }
 
 .crafting-progress .unity-progress-bar__title {
-    color: rgb(237, 243, 251);
+    color: var(--cn-ink);
     font-size: 10px;
     -unity-font-style: bold;
 }
@@ -738,13 +757,13 @@
     padding-bottom: 9px;
     padding-left: 18px;
     padding-right: 14px;
-    background-color: rgb(20, 32, 49);
+    background-color: var(--cn-veil-mid);
     border-top-width: 1px;
     border-top-color: rgb(46, 63, 84);
 }
 
 .crafting-message {
-    color: rgb(230, 189, 126);
+    color: var(--cn-brass-bright);
     font-size: 11px;
     flex-grow: 1;
     flex-shrink: 1;
@@ -780,27 +799,27 @@
 }
 
 .crafting-btn-primary {
-    background-color: rgb(141, 122, 78);
+    background-color: var(--cn-brass-deep);
     color: rgb(245, 240, 230);
     border-width: 1px;
-    border-color: rgb(230, 189, 126);
+    border-color: var(--cn-brass-bright);
 }
 
 .crafting-btn-primary:hover {
-    background-color: rgb(185, 145, 90);
+    background-color: var(--cn-brass);
 }
 
 .crafting-btn-primary:disabled {
-    background-color: rgb(28, 42, 62);
+    background-color: var(--cn-veil-soft);
     border-color: rgb(54, 72, 95);
     color: rgb(100, 116, 138);
 }
 
 .crafting-btn-collect {
-    background-color: rgb(47, 124, 80);
+    background-color: var(--cn-gas);
     color: rgb(240, 250, 244);
     border-width: 1px;
-    border-color: rgb(120, 184, 145);
+    border-color: var(--cn-accent);
 }
 
 .crafting-btn-collect:hover {
@@ -808,15 +827,15 @@
 }
 
 .crafting-btn-secondary {
-    background-color: rgb(28, 42, 62);
-    color: rgb(178, 194, 216);
+    background-color: var(--cn-veil-soft);
+    color: var(--cn-muted);
     border-width: 1px;
-    border-color: rgb(70, 89, 112);
+    border-color: var(--cn-line);
 }
 
 .crafting-btn-secondary:hover {
-    background-color: rgb(38, 55, 78);
-    color: rgb(237, 243, 251);
+    background-color: var(--cn-veil-hi);
+    color: var(--cn-ink);
 }
 
 .crafting-btn-secondary:disabled {
@@ -1059,6 +1078,66 @@
     min-width: 30px;
     padding: 2px 4px;
 }
+
+/* T-GT01 UI фаза0: идентичность станций (акцент) + глиф-плашка + machine-rail */
+.crafting-brass-cap {
+    background-color: var(--station-accent);
+}
+
+.crafting-station-glyph {
+    width: 44px;
+    height: 44px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: var(--station-accent);
+    border-radius: 5px;
+    background-color: var(--cn-veil-mid);
+    color: var(--station-accent);
+    font-size: 15px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.crafting-machine-rail {
+    width: 180px;
+    height: 18px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.crafting-machine-seg {
+    width: 14px;
+    height: 8px;
+    margin-right: 4px;
+    border-radius: 2px;
+    background-color: var(--station-accent);
+}
+
+.unity-listview-item--selected {
+    border-left-width: 3px;
+    border-left-color: var(--station-accent);
+}
+
+.unity-progress-bar__progress {
+    background-color: var(--station-accent);
+}
+
+.st-crafting-table { --station-accent: #d9a45b; }
+.st-shipyard { --station-accent: #7fb4c7; }
+.st-forge { --station-accent: #e07a45; }
+.st-loom { --station-accent: #c17a4a; }
+.st-alchemy { --station-accent: #7eb6ff; }
+.st-companion { --station-accent: #b49fe0; }
+.st-crusher { --station-accent: #9db08c; }
+.st-smelter { --station-accent: #ff7a45; }
+.st-press { --station-accent: #7aa7d9; }
+.st-lathe { --station-accent: #58b7c7; }
+.st-wiremill { --station-accent: #d98e56; }
+.st-assembler { --station-accent: #76c893; }
+.st-reactor { --station-accent: #6fe3a5; }
 
 /* T-GT01 UI фаза3: цепочка (дерево цели + план) */
 .crafting-chain-panel {

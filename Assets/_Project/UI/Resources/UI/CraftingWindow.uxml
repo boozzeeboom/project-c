@@ -7,6 +7,7 @@
       <!-- HEADER: три независимые строки — заголовок, мета-строка (тип/скорость + бейджи), описание станции. -->
       <ui:VisualElement name="header" class="crafting-header">
         <ui:VisualElement name="header-top-row" class="crafting-header-top">
+          <ui:Label name="station-glyph" text="CT" class="crafting-station-glyph" picking-mode="Ignore" />
           <ui:Label name="station-name" text="Станция" class="crafting-title" />
           <ui:Button name="close-btn" text="✕" class="crafting-close-btn" />
         </ui:VisualElement>
@@ -17,6 +18,7 @@
             <ui:Label name="station-knowledge-badge" text="📖 Знания: 0 / 0" class="crafting-badge crafting-badge-knowledge" />
             <ui:Label name="station-int-badge" text="🧠 ИНТ: 10.0 (T0)" class="crafting-badge crafting-badge-int" />
           </ui:VisualElement>
+          <ui:VisualElement name="machine-rail" class="crafting-machine-rail" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <ui:Label name="station-desc" text="" class="crafting-station-desc" />

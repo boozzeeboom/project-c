@@ -1,4 +1,20 @@
 .dialog-root {
+    /* T-DCN01 P3: токены палитры Cloud Navigator (CnStyle PAL мода) — диалог в языке CN.
+       Значения 1-в-1 с CraftingWindow.uss (--cn-*) и CnStyle.cs. */
+    --dcn-veil: #0c1420;
+    --dcn-veil-mid: #142031;
+    --dcn-veil-soft: #1c2a3e;
+    --dcn-veil-hi: #26374e;
+    --dcn-line: #465970;
+    --dcn-ink: #edf3fb;
+    --dcn-muted: #b2c2d8;
+    --dcn-dim: #8fa4bf;
+    --dcn-accent: #78b891;
+    --dcn-gas: #2f7c50;
+    --dcn-gas-accent: #54a373;
+    --dcn-brass: #b9915a;
+    --dcn-ice: #98c8e1;
+
     /* T-Q11c-fix: НЕ задаём display: none !important — иначе inline style.display = Flex
        в Show() не сможет переключить на visible. Вместо этого: initial state = hidden
        через inline style в InitUI; Show()/Close() toggle inline display. */
@@ -750,4 +766,149 @@
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
+}
+
+/* T-DCN01 P3: контекстная рамка собеседника — правая колонка единого экрана разговора
+   (фракция · репутация · отношение · квесты NPC). Строится кодом в RefreshContextPanel(). */
+.dialog-context-panel {
+    width: 320px !important;
+    margin-left: 12px !important;
+    background-color: var(--dcn-veil-mid) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 8px !important;
+    padding: 12px !important;
+    flex-direction: column !important;
+}
+
+.dialog-context-scroll {
+    flex-grow: 1 !important;
+    flex-shrink: 1 !important;
+    min-height: 0 !important;
+}
+
+.dialog-context-content {
+    flex-direction: column !important;
+}
+
+.dialog-context-title {
+    color: var(--dcn-ink) !important;
+    font-size: 16px !important;
+    -unity-font-style: bold !important;
+    white-space: normal !important;
+    margin-bottom: 4px !important;
+}
+
+.dialog-context-caption {
+    color: var(--dcn-brass) !important;
+    font-size: 11px !important;
+    -unity-font-style: bold !important;
+    margin-top: 10px !important;
+    margin-bottom: 4px !important;
+}
+
+.dialog-context-line {
+    color: var(--dcn-muted) !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+}
+
+.dialog-context-faction-row {
+    flex-direction: row !important;
+    align-items: center !important;
+    margin-bottom: 4px !important;
+}
+
+.dialog-context-faction-dot {
+    width: 10px !important;
+    height: 10px !important;
+    border-radius: 5px !important;
+    margin-right: 6px !important;
+    background-color: rgb(128, 128, 128) !important;
+}
+
+.dialog-context-faction-name {
+    color: var(--dcn-muted) !important;
+    font-size: 13px !important;
+    white-space: normal !important;
+}
+
+.dialog-context-rep-bg {
+    height: 6px !important;
+    background-color: var(--dcn-veil-hi) !important;
+    border-radius: 3px !important;
+    margin-top: 2px !important;
+    margin-bottom: 6px !important;
+}
+
+.dialog-context-rep-fill {
+    height: 6px !important;
+    border-radius: 3px !important;
+    background-color: var(--dcn-accent) !important;
+}
+
+.dialog-context-quest {
+    background-color: var(--dcn-veil-soft) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    padding: 8px !important;
+    margin-bottom: 6px !important;
+    flex-direction: column !important;
+}
+
+.dialog-context-quest-locked {
+    opacity: 0.72 !important;
+}
+
+.dialog-context-quest-title {
+    color: var(--dcn-ink) !important;
+    font-size: 14px !important;
+    -unity-font-style: bold !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+}
+
+.dialog-context-quest-status {
+    color: var(--dcn-ice) !important;
+    font-size: 12px !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+}
+
+.dialog-context-quest-muted {
+    color: var(--dcn-dim) !important;
+    font-size: 12px !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+}
+
+.dialog-context-quest-desc {
+    color: var(--dcn-muted) !important;
+    font-size: 12px !important;
+    white-space: normal !important;
+    margin-bottom: 2px !important;
+}
+
+.dialog-context-accept-btn {
+    height: 28px !important;
+    margin-top: 6px !important;
+    background-color: rgb(22, 65, 44) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-gas-accent) !important;
+    border-width: 1px !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+}
+
+.dialog-context-btn {
+    height: 34px !important;
+    margin-top: 8px !important;
+    background-color: var(--dcn-veil-hi) !important;
+    color: var(--dcn-ink) !important;
+    border-color: var(--dcn-brass) !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
 }

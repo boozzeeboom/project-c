@@ -107,6 +107,12 @@ namespace ProjectC.Quests.UI
  private Button _blacksmithUpgradeBtn;
  private Label _blacksmithStatusLabel;
 
+ // T-DCN01 P3: контекстная рамка собеседника (правая колонка единого экрана разговора).
+ private VisualElement _contextPanel;
+ private VisualElement _contextContent;
+ private Button _contextOpenCnBtn;
+ private string _contextSignature = "";
+
  private enum ServiceLayoutMode : byte
  {
      Both          = 0,
@@ -261,6 +267,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  if (QuestClientState.Instance == null) return;
  QuestClientState.Instance.OnDialogStepReceived += HandleStepReceived;
  QuestClientState.Instance.OnDialogActionResultReceived += HandleActionResultReceived;
+ QuestClientState.Instance.OnSnapshotUpdated += OnQuestSnapshotForContext; // T-DCN01 P3: рамка живьём за снапшотом квестов
  QuestClientState.Instance.OnMerchantShopReceived += HandleMerchantShopReceived;
  QuestClientState.Instance.OnMerchantTradeResultReceived += HandleMerchantTradeResultReceived;
  QuestClientState.Instance.OnBlacksmithShopReceived += HandleBlacksmithShopReceived;
@@ -273,6 +280,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  if (QuestClientState.Instance == null) { _subscribed = false; return; }
  QuestClientState.Instance.OnDialogStepReceived -= HandleStepReceived;
  QuestClientState.Instance.OnDialogActionResultReceived -= HandleActionResultReceived;
+ QuestClientState.Instance.OnSnapshotUpdated -= OnQuestSnapshotForContext; // T-DCN01 P3
  QuestClientState.Instance.OnMerchantShopReceived -= HandleMerchantShopReceived;
  QuestClientState.Instance.OnMerchantTradeResultReceived -= HandleMerchantTradeResultReceived;
  QuestClientState.Instance.OnBlacksmithShopReceived -= HandleBlacksmithShopReceived;
@@ -300,6 +308,13 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  private void OnNpcAttitudeChanged(NpcAttitudeSnapshotDto snapshot)
  {
  UpdateNpcAttitudeBadge();
+ if (IsOpen) RefreshContextPanel(); // T-DCN01 P3: рамка показывает живое отношение
+ }
+
+ // T-DCN01 P3: снапшот квестов обновился (accept/прогресс) — перестроить рамку (сигнатура отсечёт дубли).
+ private void OnQuestSnapshotForContext(QuestSnapshotDto snapshot)
+ {
+ if (IsOpen) RefreshContextPanel();
  }
 
  // T-Q13: показать "❤ +N" / "❤ -N" / "" (если 0 или нет snapshot) для текущего NPC.
@@ -436,6 +451,13 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  _blacksmithSummaryLabel = _root.Q<Label>("blacksmith-summary");
  _blacksmithUpgradeBtn = _root.Q<Button>("blacksmith-upgrade-btn");
  _blacksmithStatusLabel = _root.Q<Label>("blacksmith-status");
+
+ // T-DCN01 P3: контекстная рамка (содержимое строит RefreshContextPanel).
+ _contextPanel = _root.Q<VisualElement>("context-panel");
+ _contextContent = _root.Q<VisualElement>("context-content");
+ _contextOpenCnBtn = _root.Q<Button>("context-open-cn-btn");
+ if (_contextOpenCnBtn != null) _contextOpenCnBtn.clicked += OnContextOpenInNavigatorClicked;
+ if (_contextPanel != null) _contextPanel.style.display = DisplayStyle.None;
 
  BindMerchantCallbacks();
  BindBlacksmithCallbacks();
@@ -627,6 +649,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  public void Close()
  {
      _serviceDisplayFrame = -1;
+     _contextSignature = ""; // T-DCN01 P3: следующее открытие перестроит рамку
      IsOpen = false;
      _hasShopSnapshot = false;
      _hasBlacksmithSnapshot = false;
@@ -714,7 +737,258 @@ StartTypewriter(locText ?? "");
  StyleButton(btn, true);
  _optionsContainer.Add(btn);
  }
+ RefreshContextPanel(); // T-DCN01 P3: рамка по контексту шага
  UpdateToast();
+ }
+
+ // ============================================================
+ // T-DCN01 P3: контекстная рамка собеседника (CN-стиль).
+ // Источник: серверный NpcDialogContextDto шага + живые клиентские снапшоты
+ // (QuestClientState.CurrentSnapshot, ReputationClientState, NpcAttitudeClientState).
+ // ============================================================
+
+ private void RefreshContextPanel()
+ {
+ if (_contextPanel == null || _contextContent == null) return;
+ var ctxNullable = CurrentContext;
+ if (!IsOpen || !ctxNullable.HasValue) { _contextPanel.style.display = DisplayStyle.None; return; }
+
+ // Рамка скрыта, когда одновременно показаны магазин и кузница (место занято услугами) —
+ // та же матрица, что в UpdateServicePanelsLayout.
+ bool hasShop = _currentStep.hasMerchant || (_hasShopSnapshot && _currentShopSnapshot.isMerchant && _currentShopSnapshot.npcId == _currentStep.speakerNpcId);
+ bool hasSmith = _currentStep.hasBlacksmith || (_hasBlacksmithSnapshot && _currentBlacksmithSnapshot.isBlacksmith && _currentBlacksmithSnapshot.npcId == _currentStep.speakerNpcId);
+ bool bothAvailable = hasShop && hasSmith;
+ bool showShop = hasShop && (!bothAvailable || _serviceLayoutMode == ServiceLayoutMode.Both || _serviceLayoutMode == ServiceLayoutMode.MerchantOnly);
+ bool showSmith = hasSmith && (!bothAvailable || _serviceLayoutMode == ServiceLayoutMode.Both || _serviceLayoutMode == ServiceLayoutMode.BlacksmithOnly);
+ if (showShop && showSmith) { _contextPanel.style.display = DisplayStyle.None; return; }
+
+ var ctx = ctxNullable.Value;
+ string sig = BuildContextSignature(ctx);
+ _contextPanel.style.display = DisplayStyle.Flex;
+ if (sig == _contextSignature) return;
+ _contextSignature = sig;
+ RebuildContextPanel(ctx);
+ }
+
+ private string BuildContextSignature(NpcDialogContextDto ctx)
+ {
+ var sb = new System.Text.StringBuilder();
+ sb.Append(ctx.npcId).Append('|').Append(ctx.factionWireId).Append('|');
+ sb.Append(ResolveLiveFactionReputation(ctx)).Append('|').Append(ResolveLiveAttitude(ctx));
+ if (ctx.quests != null)
+ {
+ for (int i = 0; i < ctx.quests.Length; i++)
+ {
+ var q = ctx.quests[i];
+ var live = FindLiveQuest(q.questId);
+ int st = live.HasValue ? live.Value.state : q.state;
+ sb.Append('|').Append(q.questId).Append(':').Append(st);
+ if (live.HasValue && live.Value.objectives != null)
+ {
+ for (int j = 0; j < live.Value.objectives.Length; j++)
+ {
+ var o = live.Value.objectives[j];
+ sb.Append(',').Append(o.completed ? 1 : 0).Append('/').Append(o.currentValue).Append('/').Append(o.requiredQuantity);
+ }
+ }
+ }
+ }
+ return sb.ToString();
+ }
+
+ private void RebuildContextPanel(NpcDialogContextDto ctx)
+ {
+ _contextContent.Clear();
+ int rep = ResolveLiveFactionReputation(ctx);
+ int att = ResolveLiveAttitude(ctx);
+ var fDef = ctx.factionWireId > 0 ? ResolveFactionDef(ctx.factionWireId) : null;
+ Color facColor = fDef != null ? fDef.color : new Color(0.5f, 0.5f, 0.5f);
+
+ AddCtxLabel(string.IsNullOrEmpty(ctx.displayName) ? ctx.npcId : ctx.displayName, "dialog-context-title");
+
+ // Фракция: точка фирменного цвета + имя (имя — с сервера, цвет/тир — клиентский FactionCatalog).
+ var frow = new VisualElement();
+ frow.AddToClassList("dialog-context-faction-row");
+ var dot = new VisualElement();
+ dot.AddToClassList("dialog-context-faction-dot");
+ dot.style.backgroundColor = facColor;
+ frow.Add(dot);
+ string facName = ctx.factionWireId > 0 && !string.IsNullOrEmpty(ctx.factionDisplayName) ? ctx.factionDisplayName : "Без фракции";
+ frow.Add(CtxLabel(facName, "dialog-context-faction-name"));
+ _contextContent.Add(frow);
+
+ if (ctx.factionWireId > 0)
+ {
+ string tierName = null;
+ try { tierName = fDef != null ? fDef.GetTier(rep)?.tier : null; } catch { tierName = null; }
+ AddCtxLabel("Репутация: " + rep + (string.IsNullOrEmpty(tierName) ? "" : " · " + tierName), "dialog-context-line");
+ var bg = new VisualElement();
+ bg.AddToClassList("dialog-context-rep-bg");
+ var fill = new VisualElement();
+ fill.AddToClassList("dialog-context-rep-fill");
+ float pct = Mathf.Clamp01((rep + 100f) / 200f) * 100f;
+ fill.style.width = new Length(pct, LengthUnit.Percent);
+ if (fDef != null) fill.style.backgroundColor = facColor;
+ bg.Add(fill);
+ _contextContent.Add(bg);
+ }
+
+ AddCtxLabel("❤ Отношение: " + (att > 0 ? "+" : "") + att, "dialog-context-line");
+
+ AddCtxLabel("КВЕСТЫ СОБЕСЕДНИКА", "dialog-context-caption");
+ if (ctx.quests == null || ctx.quests.Length == 0)
+ {
+ AddCtxLabel("У этого собеседника нет заданий.", "dialog-context-quest-muted");
+ }
+ else
+ {
+ for (int i = 0; i < ctx.quests.Length; i++)
+ BuildContextQuestRow(ctx, ctx.quests[i]);
+ }
+ }
+
+ private void BuildContextQuestRow(NpcDialogContextDto ctx, NpcDialogQuestDto q)
+ {
+ var box = new VisualElement();
+ box.AddToClassList("dialog-context-quest");
+
+ var live = FindLiveQuest(q.questId);
+ int state = live.HasValue ? live.Value.state : q.state; // живой снапшот свежее шага
+ bool locked = state == 255 && !string.IsNullOrEmpty(q.lockedReason);
+ if (locked) box.AddToClassList("dialog-context-quest-locked");
+
+ box.Add(CtxLabel(string.IsNullOrEmpty(q.displayName) ? q.questId : q.displayName, "dialog-context-quest-title"));
+
+ string role = q.offersHere && q.turnsInHere ? "Выдаёт и принимает"
+     : q.offersHere ? "Выдаёт"
+     : q.turnsInHere ? "Принимает" : "";
+ string status;
+ switch (state)
+ {
+ case 0: status = "В журнале — не принят"; break;
+ case 1: status = "Предложен"; break;
+ case 2: status = "В работе"; break;
+ case 3: status = q.turnsInHere ? "Готов к сдаче здесь" : "Выполнен"; break;
+ case 4: status = "Провален"; break;
+ case 5: status = "Сдан"; break;
+ default: status = locked ? "🔒 " + q.lockedReason : "Можно взять в диалоге"; break;
+ }
+ string roleStatus = string.IsNullOrEmpty(role) ? status : (string.IsNullOrEmpty(status) ? role : role + " · " + status);
+ if (!string.IsNullOrEmpty(roleStatus))
+ box.Add(CtxLabel(roleStatus, "dialog-context-quest-status"));
+
+ if (!string.IsNullOrEmpty(q.description))
+ box.Add(CtxLabel(q.description, "dialog-context-quest-desc"));
+
+ if (live.HasValue && (state == 1 || state == 2 || state == 3))
+ {
+ string objLine = BuildObjectivesLine(live.Value);
+ if (!string.IsNullOrEmpty(objLine))
+ box.Add(CtxLabel(objLine, "dialog-context-quest-muted"));
+ }
+
+ if (!string.IsNullOrEmpty(q.rewardsSummary))
+ box.Add(CtxLabel("Награда: " + q.rewardsSummary, "dialog-context-quest-muted"));
+
+ // Discovered + выдаёт здесь → принять можно прямо из рамки (сервер валидирует как обычно).
+ if (state == 0 && q.offersHere)
+ {
+ string questId = q.questId;
+ string fromNpcId = ctx.npcId;
+ var acceptBtn = new Button(() => QuestClientState.Instance?.RequestAcceptQuest(questId, fromNpcId));
+ acceptBtn.text = "Принять квест";
+ acceptBtn.AddToClassList("dialog-context-accept-btn");
+ ProjectC.UI.GameplayUiFont.Apply(acceptBtn);
+ box.Add(acceptBtn);
+ }
+
+ _contextContent.Add(box);
+ }
+
+ private static string BuildObjectivesLine(QuestProgressDto prog)
+ {
+ if (prog.objectives == null || prog.objectives.Length == 0) return "";
+ var parts = new List<string>();
+ for (int i = 0; i < prog.objectives.Length; i++)
+ {
+ var o = prog.objectives[i];
+ if (o.completed) continue;
+ string desc = !string.IsNullOrEmpty(o.description) ? o.description : o.objectiveId;
+ parts.Add(desc + " " + o.currentValue + "/" + o.requiredQuantity);
+ }
+ if (parts.Count == 0) return "Все цели выполнены";
+ return string.Join(" · ", parts);
+ }
+
+ private static QuestProgressDto? FindLiveQuest(string questId)
+ {
+ if (string.IsNullOrEmpty(questId)) return null;
+ var state = QuestClientState.Instance;
+ if (state == null || !state.CurrentSnapshot.HasValue) return null;
+ var quests = state.CurrentSnapshot.Value.quests;
+ if (quests == null) return null;
+ for (int i = 0; i < quests.Length; i++)
+ {
+ if (quests[i].questId == questId) return quests[i];
+ }
+ return null;
+ }
+
+ private static int ResolveLiveFactionReputation(NpcDialogContextDto ctx)
+ {
+ int fallback = ctx.factionReputation;
+ if (ctx.factionWireId <= 0 || ctx.factionWireId > 255) return fallback;
+ var rep = ReputationClientState.Instance;
+ if (rep == null || !rep.CurrentReputation.HasValue) return fallback;
+ if (!rep.KnownFactionIds.Contains((byte)ctx.factionWireId)) return fallback;
+ var entries = rep.CurrentReputation.Value.entries;
+ if (entries == null) return fallback;
+ for (int i = 0; i < entries.Length; i++)
+ {
+ if (entries[i].faction == (byte)ctx.factionWireId) return entries[i].value;
+ }
+ return fallback;
+ }
+
+ private static int ResolveLiveAttitude(NpcDialogContextDto ctx)
+ {
+ var att = NpcAttitudeClientState.Instance;
+ if (att == null || string.IsNullOrEmpty(ctx.npcId)) return ctx.npcAttitude;
+ if (!att.KnownNpcIds.Contains(ctx.npcId)) return ctx.npcAttitude;
+ return att.GetAttitudeForNpc(ctx.npcId);
+ }
+
+ private static ProjectC.Factions.FactionDefinition ResolveFactionDef(int wireId)
+ {
+ try
+ {
+ var cat = ProjectC.Knowledge.FactionCatalog.Instance ?? new ProjectC.Knowledge.FactionCatalog();
+ return cat != null ? cat.GetByWireId(wireId) : null;
+ }
+ catch { return null; }
+ }
+
+ private static Label CtxLabel(string text, string className)
+ {
+ var lbl = new Label();
+ lbl.AddToClassList(className);
+ ProjectC.UI.GameplayUiFont.SetText(lbl, text ?? "");
+ return lbl;
+ }
+
+ private void AddCtxLabel(string text, string className)
+ {
+ _contextContent.Add(CtxLabel(text, className));
+ }
+
+ // T-DCN01 P3: «В навигаторе» — разговор серверный, поэтому сначала честно завершаем его
+ // (Next: P4 открывает CN сразу на секции «Диалог» через OpenDialogSection).
+ private void OnContextOpenInNavigatorClicked()
+ {
+ EndConversation();
+ var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
+ if (host == null) return;
+ host.Show();
  }
 
  // ============================================================
@@ -977,6 +1251,9 @@ StartTypewriter(locText ?? "");
          _panel.EnableInClassList("dialog-panel-narrow", showSingleService);
          _panel.EnableInClassList("dialog-panel-compact", showBothSideBySide);
      }
+
+     // T-DCN01 P3: рамка скрыта при одновременно показанных магазине+кузнице (их место и так заполнено).
+     RefreshContextPanel();
  }
 
  private void SwitchMerchantTab(bool isBuy)

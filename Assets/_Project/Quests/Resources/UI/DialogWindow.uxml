@@ -125,6 +125,15 @@
                     <ui:Label name="blacksmith-status" class="merchant-status" text="" />
                 </ui:VisualElement>
             </ui:VisualElement>
+
+            <!-- T-DCN01 P3: контекстная рамка собеседника (CN-стиль): фракция/реп/отношение/квесты.
+                 Содержимое строит DialogWindow.RefreshContextPanel(); скрыта при открытых обеих услугах. -->
+            <ui:VisualElement name="context-panel" class="dialog-context-panel">
+                <ui:ScrollView class="dialog-context-scroll">
+                    <ui:VisualElement name="context-content" class="dialog-context-content" />
+                </ui:ScrollView>
+                <ui:Button name="context-open-cn-btn" class="dialog-context-btn" text="В навигаторе" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

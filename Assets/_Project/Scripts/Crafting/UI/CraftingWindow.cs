@@ -105,6 +105,7 @@ namespace ProjectC.Crafting.UI
             public bool IsKnown;
             public bool IntOk;
             public bool HasMaterials;
+            public string BestRecipeId; // T-GT01 UI фаза3: лучший вариант группы (знание>INT>время)
         }
 
         // T-GT01 UI фаза2: карточка предмета (оверлей)
@@ -967,7 +968,6 @@ private void SubscribeLocale()
                     {
                         if (chainBtn.worldBound.Contains(evt.position))
                         {
-                            Debug.Log("[CraftingWindow] Browser chain zone click");
                             OpenChain(rrow.Output);
                             evt.StopPropagation();
                         }
@@ -1031,14 +1031,8 @@ private void SubscribeLocale()
                     {
                         if (row.IsGroup)
                         {
-                            foreach (var cand in _browserRows)
-                            {
-                                if (!cand.IsGroup && cand.Output == row.Output && !string.IsNullOrEmpty(cand.RecipeId))
-                                {
-                                    SelectRecipe(cand.RecipeId);
-                                    break;
-                                }
-                            }
+                            if (!string.IsNullOrEmpty(row.BestRecipeId))
+                                SelectRecipe(row.BestRecipeId);
                         }
                         else if (!string.IsNullOrEmpty(row.RecipeId))
                         {
@@ -1195,22 +1189,26 @@ private void SubscribeLocale()
                         if (vid != null && IsKnownClientId(vid)) knownInGroup++;
                     }
                     _browserRows.Add(new BrowserRow { IsGroup = true, Output = outItem, VariantsCount = variants.Count, KnownInGroup = knownInGroup });
-                    foreach (var v in variants)
+                    // T-GT01 UI фаза3: в списке только выходы; вариант выбирается полосой в центре.
+                    // BestRecipeId — вариант по умолчанию (известен > INT-проходим > быстрее).
+                    string bestId = null;
                     {
-                        string vid = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
-                        bool vKnown = vid != null && IsKnownClientId(vid);
-                        _browserRows.Add(new BrowserRow
+                        int bestScore = -1;
+                        float bestSec = float.MaxValue;
+                        foreach (var v in variants)
                         {
-                            IsGroup = false,
-                            Output = outItem,
-                            Recipe = v,
-                            RecipeId = vid,
-                            IsKnown = vKnown,
-                            IntOk = intTier >= v.RequiredIntelligenceTier,
-                            HasMaterials = HasMaterialsCached(v, bagCache, bufCache, idCache),
-                        });
-                        if (string.IsNullOrEmpty(firstRecipeId)) firstRecipeId = vid;
+                            string vid0 = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
+                            int score = (vid0 != null && IsKnownClientId(vid0) ? 2 : 0) + (intTier >= v.RequiredIntelligenceTier ? 1 : 0);
+                            if (score > bestScore || (score == bestScore && v.CraftSeconds < bestSec))
+                            {
+                                bestScore = score;
+                                bestSec = v.CraftSeconds;
+                                bestId = vid0;
+                            }
+                        }
                     }
+                    _browserRows[_browserRows.Count - 1].BestRecipeId = bestId;
+                    if (string.IsNullOrEmpty(firstRecipeId)) firstRecipeId = bestId;
                 }
 
                 _recipeList.itemsSource = new List<BrowserRow>(_browserRows);
@@ -1218,9 +1216,13 @@ private void SubscribeLocale()
                 // (сохранение скролла ListView пропущено: SetSelection ниже сам подматывает к выбранному)
 
                 // Синхронизация выбора с уже выбранным рецептом / автовыбор первого
+                ItemData selOut = null;
+                var selRec = ResolveRecipe(_selectedRecipeKey);
+                if (selRec != null && selRec.Outputs != null && selRec.Outputs.Length > 0) selOut = selRec.Outputs[0].item;
                 int selIdx = -1;
-                for (int i = 0; i < _browserRows.Count; i++)
-                    if (!_browserRows[i].IsGroup && _browserRows[i].RecipeId == _selectedRecipeKey) { selIdx = i; break; }
+                if (selOut != null)
+                    for (int i = 0; i < _browserRows.Count; i++)
+                        if (_browserRows[i].IsGroup && _browserRows[i].Output == selOut) { selIdx = i; break; }
                 if (selIdx >= 0)
                 {
                     _suppressBrowserSelection = true;
@@ -1306,7 +1308,6 @@ private void SubscribeLocale()
         private void OpenItemCard(ItemData item)
         {
             if (item == null) return;
-            Debug.Log($"[CraftingWindow] OpenItemCard: {item.itemName ?? item.name}");
             EnsureItemCard();
             if (_itemCard == null) return;
             if (_itemCardHistory.Count == 0 || _itemCardHistory[_itemCardHistory.Count - 1] != item)
@@ -1326,8 +1327,6 @@ private void SubscribeLocale()
             }
             _itemCard.style.display = DisplayStyle.Flex;
             _itemCard.BringToFront();
-            _itemCard.schedule.Execute(() =>
-                Debug.Log($"[CraftingWindow] ItemCard shown parent={_itemCard.parent?.name} w={_itemCard.resolvedStyle.width:0} h={_itemCard.resolvedStyle.height:0}"));
         }
 
         private void CloseItemCard()
@@ -1556,7 +1555,6 @@ private void SubscribeLocale()
         private void OpenChain(ItemData goal)
         {
             if (goal == null) return;
-            Debug.Log($"[CraftingWindow] OpenChain: {goal.itemName ?? goal.name}");
             try { EnsureChainPanel(); }
             catch (System.Exception ex)
             {
@@ -1582,8 +1580,6 @@ private void SubscribeLocale()
                     _chainBody.Add(new Label($"Ошибка цепочки: {ex.Message}"));
                 }
             }
-            _chainPanel.schedule.Execute(() =>
-                Debug.Log($"[CraftingWindow] Chain shown parent={_chainPanel.parent?.name} w={_chainPanel.resolvedStyle.width:0} h={_chainPanel.resolvedStyle.height:0} display={_chainPanel.style.display} goal={_chainGoalItem?.itemName}"));
         }
 
         private void CloseChain()
@@ -2380,153 +2376,6 @@ private void SubscribeLocale()
             // T-GT01 UI фаза1: браузер вместо плоского списка (legacy-путь ниже сохранён для отката)
             BuildRecipeBrowserList();
             return;
-#pragma warning disable CS0162
-            if (_recipeScroll == null) return;
-            _recipeScroll.Clear();
-            if (_currentConfig == null || _currentConfig.AllowedRecipes == null) return;
-
-            var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
-            GetLocalPlayerInt(out float effInt, out int intTier);
-
-            int shownCount = 0;
-            int totalAllowed = _currentConfig.AllowedRecipes.Count;
-            string firstKnownKey = null;
-
-            for (int i = 0; i < totalAllowed; i++)
-            {
-                var r = _currentConfig.AllowedRecipes[i];
-                if (r == null) continue;
-                string recipeId = !string.IsNullOrEmpty(r.RecipeId) ? r.RecipeId : RecipeClientRegistry.GetRecipeId(r);
-                if (string.IsNullOrEmpty(recipeId)) continue;
-                if (!MatchesCategoryFilter(r)) continue;
-
-                // По умолчанию все рецепты закрыты, пока их recipeId не попал в KnownRecipeIds игрока
-                bool isKnown = IsKnownClientId(recipeId);
-                if (!isKnown && !_showLockedRecipes)
-                    continue;
-
-                if (isKnown && firstKnownKey == null)
-                    firstKnownKey = recipeId;
-
-                shownCount++;
-                var card = CreateRecipeCardElement(r, recipeId, isKnown, intTier, effInt);
-                _recipeScroll.Add(card);
-            }
-
-            if (shownCount == 0)
-            {
-                var emptyBox = new VisualElement();
-                emptyBox.style.paddingTop = 14;
-                emptyBox.style.paddingBottom = 14;
-                emptyBox.style.paddingLeft = 10;
-                emptyBox.style.paddingRight = 10;
-
-                var emptyTitle = new Label("🔒 Нет открытых знаний рецептов");
-                emptyTitle.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
-                emptyTitle.style.fontSize = 13;
-                emptyTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-                emptyTitle.style.whiteSpace = WhiteSpace.Normal;
-                emptyTitle.style.marginBottom = 6;
-
-                var emptyDesc = new Label(
-                    "По умолчанию все рецепты закрыты.\n\n" +
-                    "Чтобы изучить чертежи:\n" +
-                    "• Поговорите с Мастером Игнатием рядом с Мирой\n" +
-                    "• Выполняйте квесты с наградой-знанием\n" +
-                    "• Исследуйте зоны или подбирайте предметы с чертежами");
-                emptyDesc.style.color = new StyleColor(new Color(0.70f, 0.76f, 0.85f));
-                emptyDesc.style.fontSize = 11;
-                emptyDesc.style.whiteSpace = WhiteSpace.Normal;
-                emptyDesc.style.marginBottom = 10;
-
-                var showLockedAction = new Button(() => OnToggleLockedClicked())
-                {
-                    text = "👁 Показать закрытые чертежи стола"
-                };
-                showLockedAction.AddToClassList("crafting-mini-action-btn");
-
-                emptyBox.Add(emptyTitle);
-                emptyBox.Add(emptyDesc);
-                emptyBox.Add(showLockedAction);
-                _recipeScroll.Add(emptyBox);
-            }
-            else if (string.IsNullOrEmpty(_selectedRecipeKey) && !string.IsNullOrEmpty(firstKnownKey))
-            {
-                SelectRecipe(firstKnownKey);
-            }
-#pragma warning restore CS0162
-        }
-
-        private VisualElement CreateRecipeCardElement(RecipeData r, string recipeId, bool isKnown, int playerIntTier, float effInt)
-        {
-            var row = new VisualElement();
-            row.AddToClassList("crafting-recipe-row");
-            if (_selectedRecipeKey == recipeId)
-                row.AddToClassList("crafting-recipe-row-selected");
-            if (!isKnown)
-                row.AddToClassList("crafting-recipe-row-locked");
-
-            var topLine = new VisualElement();
-            topLine.style.flexDirection = FlexDirection.Row;
-            topLine.style.justifyContent = Justify.SpaceBetween;
-            topLine.style.alignItems = Align.Center;
-
-            string titleStr = isKnown ? r.DisplayName : $"🔒 {r.DisplayName}";
-            var nameLbl = new Label(titleStr) { pickingMode = PickingMode.Ignore };
-            nameLbl.style.color = isKnown
-                ? new StyleColor(new Color(0.93f, 0.95f, 0.98f))
-                : new StyleColor(new Color(0.62f, 0.68f, 0.76f));
-            nameLbl.style.fontSize = 13;
-            nameLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
-            nameLbl.style.whiteSpace = WhiteSpace.Normal;
-            nameLbl.style.flexGrow = 1;
-
-            float speedMult = _currentConfig != null ? Mathf.Max(0.1f, _currentConfig.CraftSpeedMultiplier) : 1f;
-            float intSpeed = 1f + Mathf.Clamp((effInt - 10f) * 0.01f, 0f, 1f);
-            float adjSec = Mathf.Max(0.5f, r.CraftSeconds / (speedMult * intSpeed));
-
-            var timeLbl = new Label($"{adjSec:0.#}с") { pickingMode = PickingMode.Ignore };
-            timeLbl.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
-            timeLbl.style.fontSize = 12;
-            timeLbl.style.flexShrink = 0f;
-            timeLbl.style.whiteSpace = WhiteSpace.NoWrap;
-            timeLbl.style.marginLeft = 8;
-
-            topLine.Add(nameLbl);
-            topLine.Add(timeLbl);
-
-            var subLine = new Label { pickingMode = PickingMode.Ignore };
-            subLine.style.fontSize = 11;
-            subLine.style.whiteSpace = WhiteSpace.Normal;
-            subLine.style.marginTop = 2;
-
-            if (!isKnown)
-            {
-                subLine.text = !string.IsNullOrEmpty(r.KnowledgeUnlockDescription)
-                    ? $"Знание закрыто • {r.KnowledgeUnlockDescription}"
-                    : "Знание закрыто • Изучите у мастера или в мире";
-                subLine.style.color = new StyleColor(new Color(0.85f, 0.54f, 0.45f));
-            }
-            else
-            {
-                InspectRecipeIngredients(r, out bool allOnTable, out bool hasMaterials, out _, out _, out string missingShort);
-                bool intOk = playerIntTier >= r.RequiredIntelligenceTier;
-                string intReqStr = r.RequiredIntelligenceTier > 0 ? $"ИНТ T{r.RequiredIntelligenceTier}+ • " : "ИНТ T0+ • ";
-                string matStr = !intOk
-                    ? $"Нужен ИНТ T{r.RequiredIntelligenceTier}"
-                    : (allOnTable ? "✓ На столе (готово)" : (hasMaterials ? "✓ В рюкзаке (можно собрать)" : $"Не хватает: {missingShort}"));
-                subLine.text = intReqStr + matStr;
-                subLine.style.color = (!intOk)
-                    ? new StyleColor(new Color(0.88f, 0.54f, 0.45f))
-                    : (hasMaterials ? new StyleColor(new Color(0.47f, 0.72f, 0.57f)) : new StyleColor(new Color(0.88f, 0.52f, 0.45f)));
-            }
-
-            row.Add(topLine);
-            row.Add(subLine);
-
-            string capturedId = recipeId;
-            row.RegisterCallback<ClickEvent>(_ => SelectRecipe(capturedId));
-            return row;
         }
 
         private void SelectRecipe(string recipeId)

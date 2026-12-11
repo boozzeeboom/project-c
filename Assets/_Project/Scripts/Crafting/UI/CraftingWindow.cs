@@ -81,6 +81,14 @@ namespace ProjectC.Crafting.UI
             public bool HasMaterials;
         }
 
+        // T-GT01 UI фаза2: карточка предмета (оверлей)
+        private VisualElement _itemCard;
+        private VisualElement _itemCardBody;
+        private Label _itemCardTitle;
+        private Button _itemCardBackBtn;
+        private readonly List<ItemData> _itemCardHistory = new List<ItemData>();
+        private Dictionary<string, string> _recipeStationNames;
+
         // T-CRAFT-UI02: адаптивный размер панели, появление с анимацией, камера сборки со скроллом
         private ScrollView _ingredientsScroll;
         private Label _ingredientsTitle;
@@ -393,6 +401,19 @@ private void SubscribeLocale()
             if (_progressBar != null) _progressBar.style.display = DisplayStyle.None;
 
             if (_detailsBtn != null) _detailsBtn.clicked += OnDetailsClicked;
+
+            // T-GT01 UI фаза2: карточка предмета + клик по иконке рецепта
+            EnsureItemCard();
+            if (_recipeIcon != null)
+            {
+                _recipeIcon.pickingMode = PickingMode.Position;
+                _recipeIcon.RegisterCallback<ClickEvent>(_ =>
+                {
+                    var cur = ResolveRecipe(_selectedRecipeKey);
+                    var outItem = (cur != null && cur.Outputs != null && cur.Outputs.Length > 0) ? cur.Outputs[0].item : null;
+                    if (outItem != null) OpenItemCard(outItem);
+                });
+            }
             if (_recipeStatsPreviewLabel != null)
                 _recipeStatsPreviewLabel.style.display = _detailsOpen ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -457,6 +478,8 @@ private void SubscribeLocale()
             _currentStationNetId = 0;
             _currentConfig = null;
             _selectedRecipeKey = null;
+            if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
+            _itemCardHistory.Clear();
             IsOpen = false;
         }
 
@@ -682,8 +705,13 @@ private void SubscribeLocale()
                 sub.AddToClassList("crafting-browser-sub");
                 texts.Add(title);
                 texts.Add(sub);
-                var badge = new Label { pickingMode = PickingMode.Ignore, name = "b-badge" };
-                badge.AddToClassList("crafting-browser-badge");
+                var badge = new Button { name = "b-badge" };
+                badge.AddToClassList("crafting-browser-badge-btn");
+                badge.clicked += () =>
+                {
+                    if (badge.userData is BrowserRow brow && brow.Output != null)
+                        OpenItemCard(brow.Output);
+                };
                 root.Add(icon);
                 root.Add(texts);
                 root.Add(badge);
@@ -696,7 +724,7 @@ private void SubscribeLocale()
                 var icon = el.Q<VisualElement>("b-icon");
                 var title = el.Q<Label>("b-title");
                 var sub = el.Q<Label>("b-sub");
-                var badge = el.Q<Label>("b-badge");
+                var badge = el.Q<Button>("b-badge");
                 var sprite = row.Output != null ? row.Output.icon : null;
                 if (icon != null) icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : null;
                 if (row.IsGroup)
@@ -704,7 +732,7 @@ private void SubscribeLocale()
                     el.style.paddingLeft = 6;
                     if (title != null) title.text = row.Output != null ? (row.Output.itemName ?? row.Output.name) : "?";
                     if (sub != null) sub.text = $"{row.KnownInGroup}/{row.VariantsCount} известно";
-                    if (badge != null) badge.text = $"×{row.VariantsCount}";
+                    if (badge != null) { badge.text = $"ⓘ ×{row.VariantsCount}"; badge.style.display = DisplayStyle.Flex; badge.userData = row; }
                 }
                 else
                 {
@@ -722,7 +750,7 @@ private void SubscribeLocale()
                             ? $"ИНТ T{r.RequiredIntelligenceTier}+ • {adjSec:0.#}с" + (row.HasMaterials ? " • ✓ есть" : " • не хватает")
                             : $"Нужен ИНТ T{r.RequiredIntelligenceTier}+ • {adjSec:0.#}с";
                     }
-                    if (badge != null) badge.text = row.IsKnown ? "" : "🔒";
+                    if (badge != null) badge.style.display = DisplayStyle.None;
                 }
             };
             _recipeList.selectionChanged += items =>
@@ -950,6 +978,204 @@ private void SubscribeLocale()
                 {
                     _recipeEmptyLabel.style.display = DisplayStyle.None;
                 }
+            }
+        }
+
+        // ==========================================================
+        // T-GT01 UI фаза2: карточка предмета (оверлей «Как сделать / Где используется»)
+        // ==========================================================
+        private void EnsureItemCard()
+        {
+            if (_itemCard != null || _root == null) return;
+            _itemCard = new VisualElement();
+            _itemCard.AddToClassList("crafting-item-card");
+            _itemCard.style.display = DisplayStyle.None;
+
+            var header = new VisualElement();
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
+            header.style.marginBottom = 6;
+
+            _itemCardBackBtn = new Button(() =>
+            {
+                if (_itemCardHistory.Count > 1)
+                {
+                    _itemCardHistory.RemoveAt(_itemCardHistory.Count - 1);
+                    RebuildItemCard(_itemCardHistory[_itemCardHistory.Count - 1]);
+                }
+            }) { text = "←" };
+            _itemCardBackBtn.AddToClassList("crafting-mini-action-btn");
+            header.Add(_itemCardBackBtn);
+
+            _itemCardTitle = new Label { pickingMode = PickingMode.Ignore };
+            _itemCardTitle.AddToClassList("crafting-item-card-title");
+            header.Add(_itemCardTitle);
+
+            var closeBtn = new Button(CloseItemCard) { text = "✕" };
+            closeBtn.AddToClassList("crafting-mini-action-btn");
+            header.Add(closeBtn);
+            _itemCard.Add(header);
+
+            var scroll = new ScrollView();
+            scroll.style.flexGrow = 1;
+            _itemCardBody = new VisualElement();
+            scroll.Add(_itemCardBody);
+            _itemCard.Add(scroll);
+            _root.Add(_itemCard);
+        }
+
+        private void OpenItemCard(ItemData item)
+        {
+            if (item == null) return;
+            EnsureItemCard();
+            if (_itemCard == null) return;
+            if (_itemCardHistory.Count == 0 || _itemCardHistory[_itemCardHistory.Count - 1] != item)
+                _itemCardHistory.Add(item);
+            RebuildItemCard(item);
+            _itemCard.style.display = DisplayStyle.Flex;
+        }
+
+        private void CloseItemCard()
+        {
+            if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
+            _itemCardHistory.Clear();
+        }
+
+        private Dictionary<string, string> RecipeStationNames()
+        {
+            if (_recipeStationNames != null) return _recipeStationNames;
+            _recipeStationNames = new Dictionary<string, string>();
+            var configs = Resources.LoadAll<CraftingStationConfig>("Crafting/Stations");
+            foreach (var cfg in configs)
+            {
+                if (cfg == null || cfg.AllowedRecipes == null) continue;
+                foreach (var r in cfg.AllowedRecipes)
+                    if (r != null && !string.IsNullOrEmpty(r.RecipeId) && !_recipeStationNames.ContainsKey(r.RecipeId))
+                        _recipeStationNames[r.RecipeId] = cfg.DisplayName;
+            }
+            return _recipeStationNames;
+        }
+
+        private Button MakeCardButton(string text, System.Action onClick)
+        {
+            var btn = new Button(onClick) { text = text };
+            btn.AddToClassList("crafting-item-card-row");
+            btn.style.backgroundColor = new Color(0.13f, 0.17f, 0.24f);
+            btn.style.borderTopWidth = 0; btn.style.borderBottomWidth = 0;
+            btn.style.borderLeftWidth = 0; btn.style.borderRightWidth = 0;
+            btn.style.paddingLeft = 8; btn.style.paddingRight = 8;
+            btn.style.paddingTop = 5; btn.style.paddingBottom = 5;
+            btn.style.marginBottom = 3;
+            var lbl = btn.Q<Label>();
+            if (lbl != null)
+            {
+                lbl.style.whiteSpace = WhiteSpace.Normal;
+                lbl.style.unityTextAlign = TextAnchor.MiddleLeft;
+                lbl.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
+                lbl.style.fontSize = 12;
+            }
+            return btn;
+        }
+
+        private void RebuildItemCard(ItemData item)
+        {
+            if (_itemCardBody == null || item == null) return;
+            if (_itemCardTitle != null) _itemCardTitle.text = item.itemName ?? item.name;
+            if (_itemCardBackBtn != null) _itemCardBackBtn.SetEnabled(_itemCardHistory.Count > 1);
+            _itemCardBody.Clear();
+
+            var meta = new Label($"Тип: {item.itemType} • Вес: {item.weightKg:0.##} кг • Стек: x{item.maxStack} • Цена: {item.basePrice} CR")
+            { pickingMode = PickingMode.Ignore };
+            meta.AddToClassList("crafting-item-card-meta");
+            _itemCardBody.Add(meta);
+            if (!string.IsNullOrEmpty(item.description))
+            {
+                var desc = new Label(item.description) { pickingMode = PickingMode.Ignore };
+                desc.AddToClassList("crafting-item-card-meta");
+                _itemCardBody.Add(desc);
+            }
+
+            var stationNames = RecipeStationNames();
+            var all = RecipeClientRegistry.GetAllRecipes();
+            GetLocalPlayerInt(out _, out int intTier);
+
+            // --- Как сделать ---
+            var makeRecipes = new List<RecipeData>();
+            var useRecipes = new List<RecipeData>();
+            foreach (var r in all)
+            {
+                if (r == null) continue;
+                bool makes = false, uses = false;
+                if (r.Outputs != null)
+                    foreach (var o in r.Outputs) if (o.item == item) { makes = true; break; }
+                if (r.Ingredients != null)
+                    foreach (var ing in r.Ingredients)
+                        foreach (var def in AcceptedItemsOf(ing))
+                            if (def == item) { uses = true; break; }
+                if (makes) makeRecipes.Add(r);
+                if (uses) useRecipes.Add(r);
+            }
+
+            var makeTitle = new Label($"⚒ Как сделать ({makeRecipes.Count})") { pickingMode = PickingMode.Ignore };
+            makeTitle.AddToClassList("crafting-item-card-section");
+            _itemCardBody.Add(makeTitle);
+            if (makeRecipes.Count == 0)
+            {
+                var none = new Label("Нет рецептов: предмет только добывается/продаётся.") { pickingMode = PickingMode.Ignore };
+                none.AddToClassList("crafting-item-card-meta");
+                _itemCardBody.Add(none);
+            }
+            int shownMake = 0;
+            foreach (var r in makeRecipes)
+            {
+                if (shownMake >= 30) break;
+                shownMake++;
+                string rid = r.RecipeId;
+                bool known = IsKnownClientId(rid);
+                string station = stationNames.TryGetValue(rid, out var sn) ? sn : "—";
+                string sub = $"Станция: {station} • ИНТ T{r.RequiredIntelligenceTier}+ • {r.CraftSeconds:0.#}с";
+                var btn = MakeCardButton((known ? "" : "🔒 ") + (r.DisplayName ?? rid) + "\n" + sub, () =>
+                {
+                    CloseItemCard();
+                    SelectRecipe(rid);
+                });
+                _itemCardBody.Add(btn);
+            }
+            if (makeRecipes.Count > shownMake)
+            {
+                var more = new Label($"+ ещё {makeRecipes.Count - shownMake} рецептов — уточните запрос в браузере") { pickingMode = PickingMode.Ignore };
+                more.AddToClassList("crafting-item-card-meta");
+                _itemCardBody.Add(more);
+            }
+
+            // --- Где используется ---
+            var useTitle = new Label($"🧩 Где используется ({useRecipes.Count})") { pickingMode = PickingMode.Ignore };
+            useTitle.AddToClassList("crafting-item-card-section");
+            _itemCardBody.Add(useTitle);
+            if (useRecipes.Count == 0)
+            {
+                var none = new Label("Не встречается как ингредиент в известных рецептах.") { pickingMode = PickingMode.Ignore };
+                none.AddToClassList("crafting-item-card-meta");
+                _itemCardBody.Add(none);
+            }
+            int shownUse = 0;
+            foreach (var r in useRecipes)
+            {
+                if (shownUse >= 30) break;
+                shownUse++;
+                var outFirst = (r.Outputs != null && r.Outputs.Length > 0) ? r.Outputs[0].item : null;
+                if (outFirst == null) continue;
+                string station = stationNames.TryGetValue(r.RecipeId, out var sn2) ? sn2 : "—";
+                var capturedOut = outFirst;
+                var btn = MakeCardButton($"{outFirst.itemName ?? outFirst.name}\nСтанция: {station} • ИНТ T{r.RequiredIntelligenceTier}+",
+                    () => OpenItemCard(capturedOut));
+                _itemCardBody.Add(btn);
+            }
+            if (useRecipes.Count > shownUse)
+            {
+                var more = new Label($"+ ещё {useRecipes.Count - shownUse} использований") { pickingMode = PickingMode.Ignore };
+                more.AddToClassList("crafting-item-card-meta");
+                _itemCardBody.Add(more);
             }
         }
 
@@ -1500,8 +1726,10 @@ private void SubscribeLocale()
                 row.Add(stateLbl);
 
                 // T-GT01: сразу видно варианты ИЛИ
-                var nameLbl = new Label { text = (ing.item.itemName ?? ing.item.name) + AltHintOf(ing), pickingMode = PickingMode.Ignore };
+                var nameLbl = new Label { text = (ing.item.itemName ?? ing.item.name) + AltHintOf(ing), pickingMode = PickingMode.Position };
                 nameLbl.AddToClassList("crafting-ingredient-name");
+                var nameDef = ing.item;
+                nameLbl.RegisterCallback<ClickEvent>(_ => OpenItemCard(nameDef));
                 row.Add(nameLbl);
 
                 var qtyLbl = new Label { text = $"{inBuf}/{ing.quantity}", pickingMode = PickingMode.Ignore };

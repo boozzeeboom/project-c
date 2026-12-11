@@ -1009,3 +1009,52 @@
     margin-left: 6px;
     flex-shrink: 0;
 }
+
+/* T-GT01 UI фаза2: карточка предмета (оверлей справа) */
+.crafting-item-card {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    bottom: 8px;
+    width: 380px;
+    background-color: rgba(14, 18, 26, 0.98);
+    border-width: 1px;
+    border-color: rgba(190, 150, 90, 0.55);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.crafting-item-card-title {
+    font-size: 15px;
+    color: rgba(240, 210, 150, 0.98);
+    flex-grow: 1;
+    white-space: normal;
+}
+
+.crafting-item-card-meta {
+    font-size: 11px;
+    color: rgba(170, 182, 200, 0.92);
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.crafting-item-card-section {
+    font-size: 12px;
+    color: rgba(240, 200, 120, 0.98);
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+.crafting-item-card-row {
+    margin-bottom: 3px;
+}
+
+.crafting-browser-badge-btn {
+    background-color: transparent;
+    border-width: 0;
+    color: rgba(240, 200, 120, 0.95);
+    font-size: 11px;
+    margin-left: 6px;
+    flex-shrink: 0;
+    padding: 2px 4px;
+}

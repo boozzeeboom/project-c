@@ -564,9 +564,42 @@ namespace ProjectC.Quests
                 standingScore = standingScore,
                 isTradeRefused = isRefused,
                 tradeRefusedReason = refusedReason ?? "",
-                shopItems = shopList.ToArray(),
+                shopItems = TruncateShopItemsForRpc(shopList, npc.npcId),
                 playerSellableItems = sellList.ToArray()
             };
+        }
+
+        /// <summary>
+        /// T-DCN01 P6 (фикс overflow у Миры): NGO RPC-писатель жёстко ограничен 64 КБ
+        /// (NetworkBehaviour.k_RpcMessageMaximumSize). Тестовый «продаёт всё» каталог Миры
+        /// целиком не влезал — OverflowException при сериализации снимка, диалог не открывался.
+        /// Обрезаем список под бюджет с запасом (клиент и так показывает ≤120 строк);
+        /// обычные таблицы торговцев под лимит не попадают и не режутся.
+        /// </summary>
+        private static MerchantItemDto[] TruncateShopItemsForRpc(List<MerchantItemDto> items, string npcId)
+        {
+            if (items == null || items.Count == 0) return Array.Empty<MerchantItemDto>();
+            const int budgetBytes = 44000;
+            const int maxItems = 600;
+            int est = 0;
+            int kept = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var it = items[i];
+                int cost = 26
+                    + (it.itemName != null ? it.itemName.Length : 0) * 2
+                    + (it.lockedReason != null ? it.lockedReason.Length : 0) * 2;
+                if (kept > 0 && (est + cost > budgetBytes || kept >= maxItems)) break;
+                est += cost;
+                kept++;
+            }
+            if (kept < items.Count)
+            {
+                Debug.LogWarning($"[QuestWorld] T-DCN01: магазин NPC '{npcId}' обрезан {items.Count}→{kept} " +
+                    $"под лимит RPC 64КБ (оценка {est} байт). Покупка доступна только по показанным позициям.");
+                return items.GetRange(0, kept).ToArray();
+            }
+            return items.ToArray();
         }
 
         private (bool unlocked, string reason) CheckMerchantEntryUnlocked(ulong clientId, NpcDefinition npc, NpcMerchantItemEntry entry)

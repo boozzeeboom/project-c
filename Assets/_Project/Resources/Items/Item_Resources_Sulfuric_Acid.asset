@@ -22,7 +22,7 @@ MonoBehaviour:
   equipSlot: 0
   maxStack: 50
   weightKg: 1
-  basePrice: 45
+  basePrice: 80
   visualPrefab: {fileID: 8334345151507772306, guid: 6c750857832afb841836f25e2445eed1, type: 3}
   attachBoneOverride: 55
   attachPositionOffset: {x: 0, y: 0, z: 0}

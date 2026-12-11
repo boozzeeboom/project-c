@@ -16,7 +16,7 @@ MonoBehaviour:
     1000 \u043C\u043B)"
   itemType: 7
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: butane."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: 3b0e7296f0724114384d3d46f907f5f4, type: 3}
   equipSlot: 0
   maxStack: 10
   weightKg: 0.3

@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: "\u0410\u043B\u044E\u043C\u0438\u043D\u0438\u0435\u0432\u044B\u0439 \u0441\u043B\u0438\u0442\u043E\u043A"
   itemType: 0
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: Al."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: d69e6984049b22646be16f4af9292fec, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 0.238

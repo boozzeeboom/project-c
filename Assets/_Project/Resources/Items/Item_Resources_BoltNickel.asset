@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: "\u041D\u0438\u043A\u0435\u043B\u0435\u0432\u044B\u0439 \u0431\u043E\u043B\u0442"
   itemType: 0
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: Ni."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: 4c20d5b896627dd458d34dd3b693d356, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 0.098

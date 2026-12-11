@@ -16,7 +16,7 @@ MonoBehaviour:
     \u043C\u0430\u043B\u0430\u044F \u0448\u0435\u0441\u0442\u0435\u0440\u043D\u044F"
   itemType: 0
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: Cupronickel."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: fda4dd922811af74294a04dff1ccbb80, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 0.784

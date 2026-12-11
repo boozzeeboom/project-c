@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: "\u041B\u0430\u0442\u0443\u043D\u043D\u044B\u0439 \u0440\u043E\u0442\u043E\u0440"
   itemType: 0
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: Brass."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: a09e8c60df51cd7459468d7665f02983, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 3.154

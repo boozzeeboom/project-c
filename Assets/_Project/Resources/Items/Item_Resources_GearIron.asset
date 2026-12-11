@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: "\u0416\u0435\u043B\u0435\u0437\u043D\u0430\u044F \u0448\u0435\u0441\u0442\u0435\u0440\u043D\u044F"
   itemType: 0
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: Fe."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: 5c28bdcdca6bb55489b82c53f401df32, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 2.8

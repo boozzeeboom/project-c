@@ -135802,6 +135802,66 @@
    "byproduct_unresolved": false,
    "notes": "T-GT01R1: пропан из бензина",
    "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_lt_stick_c",
+   "station": "LT",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_stick_c",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: углеродный стержень из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_lt_stick_graphite",
+   "station": "LT",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_graphite",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_stick_graphite",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: графитовый стержень из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
   }
  ],
  "stations": [
@@ -138687,7 +138747,9 @@
     "recipe_gt_lt_bolt_tinalloy",
     "recipe_gt_lt_geargtsmall_c",
     "recipe_gt_lt_geargtsmall_steelgalvanized",
-    "recipe_gt_lt_geargtsmall_tinalloy"
+    "recipe_gt_lt_geargtsmall_tinalloy",
+    "recipe_gt_lt_stick_c",
+    "recipe_gt_lt_stick_graphite"
    ]
   },
   {

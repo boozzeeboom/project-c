@@ -179,48 +179,6 @@ namespace ProjectC.EditorTools.Crafting
                 // ================= СТОЛ 1: ИНЖЕНЕРНЫЙ ВЕРСТАК И ПЛАВИЛЬНЯ =================
                 new RecipeSpec
                 {
-                    AssetFileName = "Recipe_CopperIngot.asset",
-                    RecipeId = "recipe_copper_ingot",
-                    DisplayName = "Медный слиток",
-                    Description = "Выплавка очищенного медного слитка для проводки, латунных листов и бронзового литья.",
-                    Category = RecipeCategory.Material,
-                    OutputItemPath = "Assets/_Project/Resources/Crafting/Recipes/Item_Медный_слиток.asset",
-                    OutputQty = 1,
-                    Ingredients = new[]
-                    {
-                        ("Assets/_Project/Resources/Items/Item_Resources_Медный_слиток.asset", 2),
-                    },
-                    CraftSeconds = 6f,
-                    RequiredIntTier = 0,
-                    CustomIntXp = 15f,
-                    UnlockType = RecipeKnowledgeUnlockType.NpcTeach,
-                    UnlockId = "npc_recipe_master_ignatius",
-                    UnlockDesc = "Изучить у Мастера Игнатия рядом с Мирой или у исследовательского стенда",
-                    StationGroup = "workbench"
-                },
-                new RecipeSpec
-                {
-                    AssetFileName = "Recipe_IronIngot.asset",
-                    RecipeId = "recipe_iron_ingot",
-                    DisplayName = "Железный слиток",
-                    Description = "Переплавка чернового железа в конструкционный слиток для кузнечных и слесарных работ.",
-                    Category = RecipeCategory.Material,
-                    OutputItemPath = "Assets/_Project/Resources/Crafting/Recipes/Item_Железный_слиток.asset",
-                    OutputQty = 1,
-                    Ingredients = new[]
-                    {
-                        ("Assets/_Project/Resources/Items/Item_Resources_Железный_слиток.asset", 2),
-                    },
-                    CraftSeconds = 6f,
-                    RequiredIntTier = 0,
-                    CustomIntXp = 15f,
-                    UnlockType = RecipeKnowledgeUnlockType.NpcTeach,
-                    UnlockId = "npc_recipe_master_ignatius",
-                    UnlockDesc = "Изучить у Мастера Игнатия рядом с Мирой или у исследовательского стенда",
-                    StationGroup = "workbench"
-                },
-                new RecipeSpec
-                {
                     AssetFileName = "Recipe_BronzeIngot.asset",
                     RecipeId = "recipe_bronze_ingot",
                     DisplayName = "Бронзовый кузнечный слиток",
@@ -1513,8 +1471,7 @@ namespace ProjectC.EditorTools.Crafting
             if (trigger == null) trigger = stand.AddComponent<KnowledgeRevealTrigger>();
 
             var revealList = new List<RecipeData>();
-            if (recipes.TryGetValue("recipe_copper_ingot", out var r1)) revealList.Add(r1);
-            if (recipes.TryGetValue("recipe_iron_ingot", out var r2)) revealList.Add(r2);
+            // T-GT01R1: self-loop рецепты copper/iron ingot удалены (2->1 XP-эксплойт), в стенде их больше нет
             if (recipes.TryGetValue("recipe_wpn_knife_steel", out var r3)) revealList.Add(r3);
             if (recipes.TryGetValue("recipe_arm_mining_helmet", out var r4)) revealList.Add(r4);
             trigger.recipesToReveal = revealList.ToArray();

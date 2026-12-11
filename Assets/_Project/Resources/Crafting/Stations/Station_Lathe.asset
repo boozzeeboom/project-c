@@ -2348,6 +2348,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 45d95895e64fc214bbb2cf035c4730fc, type: 2}
   - {fileID: 11400000, guid: 915ce2870f7982b409888182310e744a, type: 2}
   - {fileID: 11400000, guid: af5290e42ac608f46827a886dd2773fc, type: 2}
+  - {fileID: 11400000, guid: e2d7904dd68af284fa3da09012a431cb, type: 2}
+  - {fileID: 11400000, guid: 6358732b4e9b75046800eda44b021c3f, type: 2}
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 1.15
   _interactRadius: 4.5

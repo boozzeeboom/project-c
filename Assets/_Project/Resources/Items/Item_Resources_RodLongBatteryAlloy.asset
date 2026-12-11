@@ -20,7 +20,7 @@ MonoBehaviour:
     \u0432\u0430\u0440\u0438\u0430\u043D\u0442 \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u0430
     \u2014 \u0432\u0441\u0442\u0440\u0435\u0447\u0430\u0435\u0442\u0441\u044F \u043D\u0435
     \u0432\u0435\u0437\u0434\u0435."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: 1b1a0095f75c4334597fe80cdbcdf4d3, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 0.98

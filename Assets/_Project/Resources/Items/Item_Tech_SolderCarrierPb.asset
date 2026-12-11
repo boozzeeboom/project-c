@@ -17,7 +17,7 @@ MonoBehaviour:
   itemType: 7
   description: "\u041F\u0440\u0435\u0434\u043C\u0435\u0442 \u0434\u043B\u044F \u043A\u0440\u0430\u0444\u0442\u0430
     \u0438 \u0441\u0442\u0440\u043E\u0438\u0442\u0435\u043B\u044C\u0441\u0442\u0432\u0430."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: cb43e807bbda94f49bab579fb179f42a, type: 3}
   equipSlot: 0
   maxStack: 20
   weightKg: 1

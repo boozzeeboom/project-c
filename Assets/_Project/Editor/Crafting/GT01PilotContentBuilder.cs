@@ -180,6 +180,12 @@ namespace ProjectC.EditorTools.Crafting
                 item.weightKg = Mathf.Max(0.01f, si.weightKg);
                 item.basePrice = Mathf.Max(0, si.basePrice);
                 item.visualPrefab = ResolveVisual(si, missingVisuals);
+                // T-GT01R1: форменная иконка из Generated (рендер префаба) переживает перегенерации
+                if (item.visualPrefab != null)
+                {
+                    var formSpr = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/_Project/UI/Icons/Generated/{item.visualPrefab.name}.png");
+                    if (formSpr != null) item.icon = formSpr;
+                }
                 EditorUtility.SetDirty(item);
                 result[si.key] = item;
             }

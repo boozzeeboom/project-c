@@ -16,7 +16,7 @@ MonoBehaviour:
     Annealed Copper (144 \u043C\u043B)"
   itemType: 7
   description: "\u041C\u0430\u0442\u0435\u0440\u0438\u0430\u043B: AnnealedCopper."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: cb43e807bbda94f49bab579fb179f42a, type: 3}
   equipSlot: 0
   maxStack: 5
   weightKg: 1.2

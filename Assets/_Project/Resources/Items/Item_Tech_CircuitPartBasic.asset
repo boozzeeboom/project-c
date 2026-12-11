@@ -16,7 +16,7 @@ MonoBehaviour:
     T1"
   itemType: 7
   description: "\u041A\u043E\u043C\u043F\u043E\u043D\u0435\u043D\u0442: comp_circuit_part_basic."
-  icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  icon: {fileID: 21300000, guid: 5b35e093ac7aa5b45b57bd1e6446111a, type: 3}
   equipSlot: 0
   maxStack: 20
   weightKg: 0.1

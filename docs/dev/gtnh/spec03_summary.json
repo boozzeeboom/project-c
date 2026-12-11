@@ -1,0 +1,86 @@
+{
+ "base_items": 495,
+ "base_recipes": 2985,
+ "new_items": 63,
+ "new_recipes": 237,
+ "total_items": 558,
+ "total_recipes": 3222,
+ "by_station_new": {
+  "SM": 202,
+  "AS": 35
+ },
+ "by_station_total": {
+  "CR": 81,
+  "SM": 272,
+  "PR": 78,
+  "LT": 2476,
+  "WM": 58,
+  "AS": 257
+ },
+ "int_hist_new": {
+  "1": 196,
+  "2": 32,
+  "3": 3,
+  "4": 5,
+  "5": 1
+ },
+ "int_hist_total": {
+  "0": 438,
+  "1": 1635,
+  "2": 1140,
+  "3": 3,
+  "4": 5,
+  "5": 1
+ },
+ "carriers": [
+  "gt_fluid_molten_ag",
+  "gt_fluid_molten_al",
+  "gt_fluid_molten_annealedcopper",
+  "gt_fluid_molten_au",
+  "gt_fluid_molten_brass",
+  "gt_fluid_molten_bronze",
+  "gt_fluid_molten_c",
+  "gt_fluid_molten_constantan",
+  "gt_fluid_molten_cr",
+  "gt_fluid_molten_cu",
+  "gt_fluid_molten_fe",
+  "gt_fluid_molten_mn",
+  "gt_fluid_molten_ni",
+  "gt_fluid_molten_pb",
+  "gt_fluid_molten_si",
+  "gt_fluid_molten_sn",
+  "gt_fluid_molten_solderingalloy",
+  "gt_fluid_molten_stainlesssteel",
+  "gt_fluid_molten_steel",
+  "gt_fluid_molten_w",
+  "gt_fluid_molten_wroughtiron",
+  "gt_fluid_molten_zn"
+ ],
+ "stock_no_casting": [
+  "gt_fluid_molten_c"
+ ],
+ "stats": {
+  "recycling_notdiv144_deferred": 403,
+  "recycling_group_skip": 115,
+  "recycling_input_item_missing": 37,
+  "casting_no_ingot_C": 1,
+  "alloys_fluid_group_skip": 16,
+  "pump_tier5_mat_skip": 1,
+  "pump_tier6_mat_skip": 1,
+  "pump_tier7_mat_skip": 1,
+  "pump_tier8_mat_skip": 1,
+  "pump_tier9_mat_skip": 1
+ },
+ "chem_nonmolten_recipes": 5,
+ "chem_nonmolten_top": [
+  [
+   "liquid.au",
+   3
+  ],
+  [
+   "liquid.si",
+   2
+  ]
+ ],
+ "dups_dropped": 49
+}

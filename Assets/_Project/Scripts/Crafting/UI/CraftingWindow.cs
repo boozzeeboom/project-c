@@ -1046,6 +1046,10 @@ private void SubscribeLocale()
         // ==========================================================
         // T-GT01 UI фаза2: карточка предмета (оверлей «Как сделать / Где используется»)
         // ==========================================================
+        // Оверлеи (карточка предмета/цепочка) живут внутри центровой панели, а не fullscreen-root:
+        // иначе absolute right:8 уезжает к краю экрана за пределы панели и не виден.
+        private VisualElement OverlayParent() => _panel != null ? _panel : _root;
+
         private void EnsureItemCard()
         {
             if (_itemCard != null || _root == null) return;
@@ -1088,7 +1092,7 @@ private void SubscribeLocale()
             _itemCardBody = new VisualElement();
             scroll.Add(_itemCardBody);
             _itemCard.Add(scroll);
-            _root.Add(_itemCard);
+            OverlayParent().Add(_itemCard);
         }
 
         private void OpenItemCard(ItemData item)
@@ -1319,7 +1323,7 @@ private void SubscribeLocale()
             _chainSummaryLabel.AddToClassList("crafting-chain-summary");
             _chainPanel.Add(_chainSummaryLabel);
 
-            _root.Add(_chainPanel);
+            OverlayParent().Add(_chainPanel);
         }
 
         private void OpenChain(ItemData goal)

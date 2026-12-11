@@ -106,6 +106,7 @@ namespace ProjectC.Crafting.UI
             public bool IntOk;
             public bool HasMaterials;
             public string BestRecipeId; // T-GT01 UI фаза3: лучший вариант группы (знание>INT>время)
+            public string Title; // T-GT01 UI фикс: человеческое имя группы (DisplayName первого рецепта)
         }
 
         // T-GT01 UI фаза2: карточка предмета (оверлей)
@@ -822,7 +823,7 @@ private void SubscribeLocale()
 
             if (_stationIntBadge != null)
             {
-                _stationIntBadge.text = $"🧠 ИНТ: {effInt:F1} (T{intTier}) • Скор. +{forecast.speedBonusPercent:0}% • Мощь +{forecast.statPowerBonusPercent:0}%";
+                _stationIntBadge.text = $"🧠 ИНТ {effInt:F1} (T{intTier})";
             }
 
             if (_intForecastLabel != null)
@@ -834,10 +835,10 @@ private void SubscribeLocale()
             }
 
             // T-GT01 фаза2: forecast одной строкой в подзаголовке шапки (отдельная полоса скрыта)
-            if (_stationSubtitleLabel != null && !_stationSubtitleLabel.text.Contains("Обычн."))
+            if (_stationSubtitleLabel != null && !_stationSubtitleLabel.text.Contains("Легенд."))
             {
                 _stationSubtitleLabel.text +=
-                    $" • Обычн. {forecast.chanceCommonPercent:0}% • Редк. {forecast.chanceRarePercent:0}% • Легенд. {forecast.chanceLegendaryPercent:0}%";
+                    $" • Редк. {forecast.chanceRarePercent:0}% • Легенд. {forecast.chanceLegendaryPercent:0}%";
             }
 
             if (_stationKnowledgeBadge != null)
@@ -854,7 +855,7 @@ private void SubscribeLocale()
                             knownCount++;
                     }
                 }
-                _stationKnowledgeBadge.text = $"📖 Знания стола: {knownCount} / {total}";
+                _stationKnowledgeBadge.text = $"📖 {knownCount}/{total}";
             }
         }
 
@@ -1009,7 +1010,7 @@ private void SubscribeLocale()
                 if (row.IsGroup)
                 {
                     el.style.paddingLeft = 6;
-                    if (title != null) title.text = row.Output != null ? (row.Output.itemName ?? row.Output.name) : "?";
+                    if (title != null) title.text = !string.IsNullOrEmpty(row.Title) ? row.Title : (row.Output != null ? (row.Output.itemName ?? row.Output.name) : "?");
                     if (sub != null) sub.text = $"{row.KnownInGroup}/{row.VariantsCount} известно";
                     if (badge != null) { badge.text = $"ⓘ ×{row.VariantsCount}"; badge.style.display = DisplayStyle.Flex; badge.userData = row; }
                     if (chainBtnEl != null) { chainBtnEl.style.display = DisplayStyle.Flex; chainBtnEl.userData = row; }
@@ -1220,6 +1221,7 @@ private void SubscribeLocale()
                         }
                     }
                     _browserRows[_browserRows.Count - 1].BestRecipeId = bestId;
+                    _browserRows[_browserRows.Count - 1].Title = variants.Count > 0 ? variants[0].DisplayName : null;
                     if (string.IsNullOrEmpty(firstRecipeId)) firstRecipeId = bestId;
                 }
 
@@ -1277,6 +1279,7 @@ private void SubscribeLocale()
             if (_itemCard != null || _root == null) return;
             _itemCard = new VisualElement();
             _itemCard.AddToClassList("crafting-item-card");
+            _itemCard.style.backgroundColor = new Color(0.08f, 0.13f, 0.20f, 0.98f);
             _itemCard.style.display = DisplayStyle.None;
 
             var header = new VisualElement();
@@ -1377,11 +1380,12 @@ private void SubscribeLocale()
             btn.style.paddingTop = 5; btn.style.paddingBottom = 5;
             btn.style.marginBottom = 3;
             var lbl = btn.Q<Label>();
+            btn.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
             if (lbl != null)
             {
                 lbl.style.whiteSpace = WhiteSpace.Normal;
                 lbl.style.unityTextAlign = TextAnchor.MiddleLeft;
-                lbl.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
+                lbl.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
                 lbl.style.fontSize = 12;
             }
             return btn;
@@ -1398,11 +1402,13 @@ private void SubscribeLocale()
             var meta = new Label($"Тип: {item.itemType} • Вес: {item.weightKg:0.##} кг • Стек: x{item.maxStack} • Цена: {item.basePrice} CR")
             { pickingMode = PickingMode.Ignore };
             meta.AddToClassList("crafting-item-card-meta");
+            meta.style.color = new StyleColor(new Color(0.78f, 0.84f, 0.92f));
             _itemCardBody.Add(meta);
             if (!string.IsNullOrEmpty(item.description))
             {
                 var desc = new Label(item.description) { pickingMode = PickingMode.Ignore };
                 desc.AddToClassList("crafting-item-card-meta");
+                desc.style.color = new StyleColor(new Color(0.78f, 0.84f, 0.92f));
                 _itemCardBody.Add(desc);
             }
 
@@ -1429,6 +1435,7 @@ private void SubscribeLocale()
 
             var makeTitle = new Label($"⚒ Как сделать ({makeRecipes.Count})") { pickingMode = PickingMode.Ignore };
             makeTitle.AddToClassList("crafting-item-card-section");
+            makeTitle.style.color = new StyleColor(new Color(0.94f, 0.78f, 0.48f));
             _itemCardBody.Add(makeTitle);
             if (makeRecipes.Count == 0)
             {
@@ -1462,6 +1469,7 @@ private void SubscribeLocale()
             // --- Где используется ---
             var useTitle = new Label($"🧩 Где используется ({useRecipes.Count})") { pickingMode = PickingMode.Ignore };
             useTitle.AddToClassList("crafting-item-card-section");
+            useTitle.style.color = new StyleColor(new Color(0.94f, 0.78f, 0.48f));
             _itemCardBody.Add(useTitle);
             if (useRecipes.Count == 0)
             {

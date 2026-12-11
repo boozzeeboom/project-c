@@ -51,6 +51,14 @@ namespace ProjectC.Crafting.UI
             if (_card != null || root == null) return;
             _card = new VisualElement { pickingMode = PickingMode.Ignore };
             _card.AddToClassList("crafting-tip-card");
+            // Инлайн-стили поверх USS: гарантия читаемости независимо от переменных/темы
+            _card.style.backgroundColor = new Color(0.11f, 0.18f, 0.27f, 1f);
+            _card.style.borderTopWidth = 1; _card.style.borderBottomWidth = 1; _card.style.borderRightWidth = 1;
+            _card.style.borderLeftWidth = 3;
+            _card.style.borderTopColor = new Color(0.73f, 0.57f, 0.35f);
+            _card.style.borderBottomColor = new Color(0.73f, 0.57f, 0.35f);
+            _card.style.borderRightColor = new Color(0.73f, 0.57f, 0.35f);
+            _card.style.borderLeftColor = new Color(0.73f, 0.57f, 0.35f);
             _card.style.display = DisplayStyle.None;
             root.Add(_card);
         }
@@ -141,11 +149,15 @@ namespace ProjectC.Crafting.UI
             texts.style.flexGrow = 1;
             var title = new Label(data.Title ?? "") { pickingMode = PickingMode.Ignore };
             title.AddToClassList("crafting-tip-title");
+            title.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
+            title.style.fontSize = 13;
+            title.style.whiteSpace = WhiteSpace.Normal;
             texts.Add(title);
             if (!string.IsNullOrEmpty(data.Sub))
             {
                 var sub = new Label(data.Sub) { pickingMode = PickingMode.Ignore };
                 sub.AddToClassList("crafting-tip-sub");
+                sub.style.color = new StyleColor(new Color(0.72f, 0.79f, 0.88f));
                 texts.Add(sub);
             }
             header.Add(texts);
@@ -157,8 +169,10 @@ namespace ProjectC.Crafting.UI
                 row.AddToClassList("crafting-tip-row");
                 var k = new Label(kv.Key) { pickingMode = PickingMode.Ignore };
                 k.AddToClassList("crafting-tip-k");
+                k.style.color = new StyleColor(new Color(0.64f, 0.72f, 0.84f));
                 var v = new Label(kv.Value) { pickingMode = PickingMode.Ignore };
                 v.AddToClassList("crafting-tip-v");
+                v.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
                 row.Add(k);
                 row.Add(v);
                 _card.Add(row);
@@ -168,6 +182,10 @@ namespace ProjectC.Crafting.UI
             {
                 var foot = new Label(data.Foot) { pickingMode = PickingMode.Ignore };
                 foot.AddToClassList("crafting-tip-foot");
+                foot.style.fontSize = 12;
+                foot.style.color = new StyleColor(data.FootTone == 1 ? new Color(0.88f, 0.66f, 0.38f)
+                    : data.FootTone >= 2 ? new Color(0.92f, 0.56f, 0.46f)
+                    : new Color(0.78f, 0.84f, 0.92f));
                 if (data.FootTone == 1) foot.AddToClassList("crafting-tip-foot-warn");
                 else if (data.FootTone >= 2) foot.AddToClassList("crafting-tip-foot-danger");
                 _card.Add(foot);

@@ -102,8 +102,8 @@
 
 .crafting-subtitle {
     color: var(--cn-dim);
-    font-size: 10px;
-    letter-spacing: 1px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
     -unity-font-style: bold;
     white-space: nowrap;
     overflow: hidden;
@@ -1309,6 +1309,28 @@
 .crafting-steps-here {
     flex-direction: column;
     margin-top: 8px;
+}
+
+/* T-GT01 UI фикс читаемости: тёмное поле поиска + компактные бейджи */
+.crafting-recipe-search .unity-text-field__input {
+    background-color: var(--cn-veil-soft);
+    color: var(--cn-ink);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 5px;
+    padding: 4px 8px;
+}
+
+.crafting-badge {
+    font-size: 10px;
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.crafting-browser-sub {
+    font-size: 11px;
 }
 
 /* T-GT01 UI фаза4: состояния окна (сетка не меняется, только акценты/CTA) */

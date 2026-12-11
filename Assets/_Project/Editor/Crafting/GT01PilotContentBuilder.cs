@@ -177,11 +177,12 @@ namespace ProjectC.EditorTools.Crafting
 
         private static string BuildItemDescription(SpecItem si)
         {
+            // T-GT01R1: короткое человеческое описание без английского глоссария и пилотного жаргона
             var sb = new StringBuilder();
-            sb.Append($"{si.itemName} ({si.enGloss}) — предмет из пилотного набора.");
-            if (!string.IsNullOrEmpty(si.component_ref)) sb.Append($" Компонент: {si.component_ref}.");
-            else if (!string.IsNullOrEmpty(si.prefix)) sb.Append($" Форма {si.prefix}, материал {si.material}.");
-            if (si.questionable) sb.Append(" Редкий вариант материала (questionable в каталоге).");
+            if (!string.IsNullOrEmpty(si.component_ref)) sb.Append($"Компонент: {si.component_ref}.");
+            else if (!string.IsNullOrEmpty(si.material)) sb.Append($"Материал: {si.material}.");
+            if (si.questionable) sb.Append(" Редкий вариант материала — встречается не везде.");
+            if (sb.Length == 0) sb.Append("Предмет для крафта и строительства.");
             return sb.ToString()
                 .Replace("wireGt02", "wire2")
                 .Replace("gt_comp_", "comp_");
@@ -300,14 +301,17 @@ namespace ProjectC.EditorTools.Crafting
 
         private static string BuildRecipeDescription(SpecRecipe sr, RecipeIngredient[] inputs, RecipeOutput[] outputs)
         {
+            // T-GT01R1: человекочитаемое описание для игрока (без заметок спеки и технического жаргона)
             var sb = new StringBuilder();
-            sb.Append($"Сложный рецепт, станция {sr.station}, класс жидкости {sr.fluid_class}.");
-            sb.Append($" Вход: {JoinEntries(inputs)}; выход: {JoinEntriesOut(outputs)}.");
+            string stationName = StationTitles.TryGetValue(sr.station, out var title) ? title : sr.station;
+            sb.Append($"Делается на станции: {stationName}.");
+            sb.Append($" Нужно: {JoinEntries(inputs)}. Получите: {JoinEntriesOut(outputs)}.");
+            if (sr.@int > 0)
+                sb.Append($" Требуется Интеллект T{sr.@int}+.");
             if (sr.tools != null && sr.tools.Length > 0)
-                sb.Append($" Инструмент: {string.Join(", ", System.Array.ConvertAll(sr.tools, t => t.tool))} (в пилоте только описание, гейт не активен).");
+                sb.Append($" Нужен инструмент: {string.Join(", ", System.Array.ConvertAll(sr.tools, t => t.tool))}.");
             if (sr.byproduct_unresolved)
-                sb.Append(" Побочные выходы не распарсены (byproduct_unresolved).");
-            if (!string.IsNullOrEmpty(sr.notes)) sb.Append($" {sr.notes}");
+                sb.Append(" Возможны побочные выходы.");
             return sb.ToString()
                 .Replace("GT casting", "casting")
                 .Replace("recipe_gt_", "recipe_")

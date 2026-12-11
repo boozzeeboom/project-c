@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
+  m_Name: Recipe_GtLtBoltSteelmagnetic
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
+  _displayName: "\u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u043C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u0439
+    \u0431\u043E\u043B\u0442"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "\u0414\u0435\u043B\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0441\u0442\u0430\u043D\u0446\u0438\u0438:
+    \u0422\u043E\u043A\u0430\u0440\u043D\u043E-\u044D\u043A\u0441\u0442\u0440\u0443\u0437\u0438\u043E\u043D\u043D\u044B\u0439
+    \u0441\u0442\u0430\u043D\u043E\u043A. \u041D\u0443\u0436\u043D\u043E: \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439
+    \u043F\u044B\u043B\u044Cx1. \u041F\u043E\u043B\u0443\u0447\u0438\u0442\u0435:
+    \u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u043C\u0430\u0433\u043D\u0438\u0442\u043D\u044B\u0439
+    \u0431\u043E\u043B\u0442x8. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F
+    \u0418\u043D\u0442\u0435\u043B\u043B\u0435\u043A\u0442 T2+. \u041D\u0443\u0436\u0435\u043D
+    \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442: IL.Shape_Extruder_Bolt."
+  _category: 0
+  _ingredients:
+  - item: {fileID: 11400000, guid: 4788f55844883e94c86d6f68f6587c7e, type: 2}
+    quantity: 1
+    alternatives: []
+  _outputs:
+  - item: {fileID: 11400000, guid: 9e51a17402029804dbe070a2c41da9fb, type: 2}
+    quantity: 8
+  _craftSeconds: 6
+  _recipeId: recipe_gt_lt_bolt_steelmagnetic
+  _knowledgeUnlockType: 1
+  _knowledgeUnlockId: gt_lt
+  _knowledgeUnlockDescription: "\u0427\u0435\u0440\u0442\u0451\u0436: \u0432\u044B\u0434\u0430\u0451\u0442\u0441\u044F
+    \u043F\u043E \u043C\u0435\u0440\u0435 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0430."
+  _knowledgeUnlockItem: {fileID: 0}
+  _requiredIntelligenceTier: 2
+  _customIntXpReward: 43
+  _requiredSkillLevel: 0
+  _requiredSkill: 0

@@ -9683,6 +9683,22 @@
    "prefix": "ingot",
    "material": "Al2O3",
    "questionable": false
+  },
+  {
+   "key": "gt_dust_rubber",
+   "file": "Assets/_Project/Resources/Items/Item_Resources_DustRubber.asset",
+   "itemName": "Каучуковая пыль",
+   "enGloss": "Rubber Dust",
+   "itemType": "Resources",
+   "itemTypeId": 0,
+   "maxStack": 50,
+   "weightKg": 0.196,
+   "basePrice": 18,
+   "visual": "PF_Item_Sack",
+   "reuse_existing": null,
+   "prefix": "dust",
+   "material": "Rubber",
+   "questionable": false
   }
  ],
  "recipes": [
@@ -130346,6 +130362,5327 @@
    "merged_from": [
     "recipe_gt_crx_gt_mixer_00008"
    ]
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_good",
+   "station": "AS",
+   "category": "Module",
+   "int": 0,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_cu",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_good",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_advanced",
+   "station": "AS",
+   "category": "Module",
+   "int": 0,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_al",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_al",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_cu",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_advanced",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_elite",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_steel",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_steel",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_elite",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_master",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 16,
+   "customIntXp": 26,
+   "duration_ticks": 256,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_stainlesssteel",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_au",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_au",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_master",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_ultimate",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 16,
+   "customIntXp": 26,
+   "duration_ticks": 256,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_w",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_ag",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_ag",
+     "qty": 1
+    },
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_ultimate",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_redstone",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    },
+    {
+     "item": "gt_wirefine_cu",
+     "qty": 2
+    },
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_redstone",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_iron",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_fe",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_fe",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_iron",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_gold",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_au",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_au",
+     "qty": 1
+    },
+    {
+     "item": "gt_wirefine_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_gold",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_diamond",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    },
+    {
+     "item": "gt_dust_c",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_diamond",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_emerald",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cr",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_cr",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_emerald",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_ender",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_w",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_w",
+     "qty": 2
+    },
+    {
+     "item": "gt_stick_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_ender",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_quartz",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_si",
+     "qty": 2
+    },
+    {
+     "item": "gt_stick_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_quartz",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_bc_comparator",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 9,
+   "customIntXp": 26,
+   "duration_ticks": 144,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_constantan",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_constantan",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_bc_comparator",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_magic",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_ag",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_magic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_signalum",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cupronickel",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_cupronickel",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_signalum",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_circuit_board_enderium",
+   "station": "AS",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_stainlesssteel",
+     "qty": 1
+    },
+    {
+     "item": "gt_foil_ni",
+     "qty": 2
+    },
+    {
+     "item": "gt_wirefine_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_board_enderium",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плата из дизайн-дока",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_sm_pour_solder_carrier_pb",
+   "station": "SM",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_solder_carrier_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: носитель припоя из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_sm_pour_solder_carrier_sn",
+   "station": "SM",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_solder_carrier_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: носитель припоя из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_sm_pour_solder_carrier_solderingalloy",
+   "station": "SM",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_solderingalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_solder_carrier_solderingalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: носитель припоя из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_entry_saltwater",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_dust_na",
+     "qty": 1
+    },
+    {
+     "item": "gt_fluid_steam",
+     "qty": 3
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_saltwater",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: E1 вход в Cl-цикл",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_entry_sulfur",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_fuel",
+     "qty": 1
+    },
+    {
+     "item": "gt_fluid_air",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_s",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: E2 вход серы",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_entry_fluorine",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 60,
+   "customIntXp": 26,
+   "duration_ticks": 960,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_dust_al2o3",
+     "qty": 10
+    },
+    {
+     "item": "gt_dust_charcoal",
+     "qty": 3
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_fluorine",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: E3 вход фтора",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_steam",
+   "station": "CRX",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_water",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_steam",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пар из воды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_air",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_steam",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_air",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: воздух из пара (сепарация)",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_fuel",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_dust_coal",
+     "qty": 2
+    },
+    {
+     "item": "gt_fluid_steam",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_fuel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: топливо из угля",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_na_from_nacl",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_nacl",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_na",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: натрий из соли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_ca_from_brine",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_saltwater",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_ca",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: кальций из рассола",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_charcoal_dust",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_blockraw_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_charcoal",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: угольная пыль из блока углерода",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_coal_dust",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_blockraw_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_coal",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: каменноугольная пыль из блока углерода",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fe2o3",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_dust_fe",
+     "qty": 1
+    },
+    {
+     "item": "gt_fluid_steam",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_fe2o3",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: оксид железа",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_sm_smelt_dust_al2o3",
+   "station": "SM",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_al2o3",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ingot_al2o3",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: слиток глинозёма",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_cr",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_cr",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_mn",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_mn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_mn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_wroughtiron",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_wroughtiron",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_wroughtiron",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_ag",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_ag",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_au",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_au",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_cupronickel",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_cupronickel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_cupronickel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_si",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_si",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_w",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_w",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_solderingalloy",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_solderingalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_solderingalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_crushed_dust_graphite",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_crushed_graphite",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_graphite",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пыль из дроблёной руды",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_circuit_plate_empty",
+   "station": "PR",
+   "category": "Module",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_circuit_plate_empty",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: заготовка печатной платы",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plategemtiny_si",
+   "station": "PR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plategemtiny_si",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: кремниевая микропластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_motor_ulv",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 2
+    },
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 4
+    },
+    {
+     "item": "gt_stick_steelgalvanized",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_ironmagnetic",
+     "qty": 1
+    },
+    {
+     "item": "gt_platecurved_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_electric_motor_ulv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: мотор ULV",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_rubber_dust",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_dust_coal",
+     "qty": 2
+    },
+    {
+     "item": "gt_fluid_steam",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dust_rubber",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: синтетический каучук",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_rubber",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_rubber",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_rubber",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: резиновая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_lt_ring_rubber",
+   "station": "LT",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_rubber",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ring_rubber",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: резиновое кольцо",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_ag",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_ag",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_al",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_al",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_au",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_au",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_brass",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_brass",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_brass",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_bronze",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_bronze",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_bronze",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_c",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_c",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_charcoal",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_charcoal",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_charcoal",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_coal",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_coal",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_coal",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_constantan",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_constantan",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_cr",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_cr",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_cu",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_cu",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_cupronickel",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_cupronickel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_cupronickel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_fe",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_fe",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_mn",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_mn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_mn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_ni",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_ni",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_pb",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_pb",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_si",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_si",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_sn",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_sn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_solderingalloy",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_solderingalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_solderingalloy",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_stainlesssteel",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_stainlesssteel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_steel",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_steel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_w",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_w",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_wroughtiron",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_wroughtiron",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_wroughtiron",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_cr_dusttiny_zn",
+   "station": "CR",
+   "category": "Material",
+   "int": 0,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_dust_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_dusttiny_zn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: микропыль из пыли",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_ag",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_ag",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_al",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_al",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_au",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_au",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_brass",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_brass",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_brass",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_bronze",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_bronze",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_bronze",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_constantan",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_constantan",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_cr",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_cr",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_cu",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_cu",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_cupronickel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_cupronickel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_cupronickel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_fe",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_fe",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_mn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_mn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_mn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_ni",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_ni",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_pb",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_pb",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_si",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_si",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_sn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_sn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_solderingalloy",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_solderingalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_solderingalloy",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_stainlesssteel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_stainlesssteel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_steel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_steel",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_w",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_w",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_wroughtiron",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_wroughtiron",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_wroughtiron",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_nugget_zn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_ingot_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_nugget_zn",
+     "qty": 9,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: самородки из слитка",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_ag",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_ag",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_al",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_al",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_au",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_au",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_brass",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_brass",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_brass",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_bronze",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_bronze",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_bronze",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_constantan",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_constantan",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_cr",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_cr",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_cu",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_cupronickel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cupronickel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_cupronickel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_fe",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_fe",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_fe",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_mn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_mn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_mn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_ni",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_ni",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_ni",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_pb",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_si",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_si",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_si",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_sn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_solderingalloy",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_solderingalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_solderingalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_stainlesssteel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_stainlesssteel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_steel",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_steel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_w",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_w",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_wroughtiron",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_wroughtiron",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_wroughtiron",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platedense_zn",
+   "station": "PR",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_zn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platedense_zn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: плотная пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_ag",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_ag",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_ag",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_al",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_al",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_al",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_au",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_au",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_au",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_brass",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_brass",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_brass",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_bronze",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_bronze",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_bronze",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_constantan",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_constantan",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_constantan",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_cr",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cr",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_cr",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_cu",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cu",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_cupronickel",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_cupronickel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_cupronickel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_ironmagnetic",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_ironmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_ironmagnetic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_pb",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_pb",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_pb",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_sn",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_sn",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_stainlesssteel",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_stainlesssteel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_steel",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_steel",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_steelgalvanized",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_steelgalvanized",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_steelmagnetic",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_steelmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_steelmagnetic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_tinalloy",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_tinalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_tinalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_w",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_w",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_w",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_wroughtiron",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_plate_wroughtiron",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_wroughtiron",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_wm_wiregt02_cu",
+   "station": "WM",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wiregt02_cu",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: провод GT02 связкой",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_wm_wiregt02_solderingalloy",
+   "station": "WM",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_wiregt01_solderingalloy",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_wiregt02_solderingalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: провод GT02 связкой",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_batteryalloy",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_batteryalloy",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_c",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_c",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_graphite",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_graphite",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_graphite",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_ironmagnetic",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_ironmagnetic",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_steelgalvanized",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_steelgalvanized",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_steelmagnetic",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_steelmagnetic",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_lt_bolt_tinalloy",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_bolt_tinalloy",
+     "qty": 8,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Bolt",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b01795 Loader_Recipes_Handlers.java:702 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b01795"
+  },
+  {
+   "recipeId": "recipe_gt_as_screw_steelgalvanized",
+   "station": "AS",
+   "inputs": [
+    {
+     "item": "gt_bolt_steelgalvanized",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_screw_steelgalvanized",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "craftingToolFile",
+     "count": 1
+    }
+   ],
+   "eu_t": null,
+   "duration_ticks": null,
+   "eu_total": null,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_manualcrafting_b2_00233 Loader_OreProcessing.java:205 gen=listener",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_as_gt_manualcrafting_b2_00233"
+  },
+  {
+   "recipeId": "recipe_gt_pr_ring_ironmagnetic",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_ironmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ring_ironmagnetic",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 384,
+   "eu_total": 6144,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 24,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollbender_b00012 Loader_Recipes_Handlers.java:298 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_rollbender_b00012"
+  },
+  {
+   "recipeId": "recipe_gt_pr_ring_steelgalvanized",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ring_steelgalvanized",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 384,
+   "eu_total": 6144,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 24,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollbender_b00012 Loader_Recipes_Handlers.java:298 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_rollbender_b00012"
+  },
+  {
+   "recipeId": "recipe_gt_pr_ring_steelmagnetic",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_steelmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ring_steelmagnetic",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 384,
+   "eu_total": 6144,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 24,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollbender_b00012 Loader_Recipes_Handlers.java:298 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_rollbender_b00012"
+  },
+  {
+   "recipeId": "recipe_gt_pr_ring_tinalloy",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_tinalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_ring_tinalloy",
+     "qty": 2,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 384,
+   "eu_total": 6144,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 24,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollbender_b00012 Loader_Recipes_Handlers.java:298 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_rollbender_b00012"
+  },
+  {
+   "recipeId": "recipe_gt_wm_foil_ironmagnetic",
+   "station": "WM",
+   "inputs": [
+    {
+     "item": "gt_plate_ironmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_foil_ironmagnetic",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 48,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_clustermill_b00014 Loader_Recipes_Handlers.java:305 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_wm_gt_clustermill_b00014"
+  },
+  {
+   "recipeId": "recipe_gt_wm_foil_steelmagnetic",
+   "station": "WM",
+   "inputs": [
+    {
+     "item": "gt_plate_steelmagnetic",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_foil_steelmagnetic",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 48,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_clustermill_b00014 Loader_Recipes_Handlers.java:305 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_wm_gt_clustermill_b00014"
+  },
+  {
+   "recipeId": "recipe_gt_wm_foil_tinalloy",
+   "station": "WM",
+   "inputs": [
+    {
+     "item": "gt_plate_tinalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_foil_tinalloy",
+     "qty": 4,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 48,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_clustermill_b00014 Loader_Recipes_Handlers.java:305 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_wm_gt_clustermill_b00014"
+  },
+  {
+   "recipeId": "recipe_gt_lt_geargtsmall_c",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargtsmall_c",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Gear_Small",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b03026 Loader_Recipes_Handlers.java:720 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b03026"
+  },
+  {
+   "recipeId": "recipe_gt_lt_geargtsmall_steelgalvanized",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargtsmall_steelgalvanized",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Gear_Small",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b03026 Loader_Recipes_Handlers.java:720 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b03026"
+  },
+  {
+   "recipeId": "recipe_gt_lt_geargtsmall_tinalloy",
+   "station": "LT",
+   "inputs": [
+    {
+     "item": "gt_dust_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_geargtsmall_tinalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [
+    {
+     "tool": "IL.Shape_Extruder_Gear_Small",
+     "count": 1
+    }
+   ],
+   "eu_t": 96,
+   "duration_ticks": 16,
+   "eu_total": 1536,
+   "fluid_class": "F0",
+   "int": 2,
+   "craftSeconds": 6,
+   "customIntXp": 43,
+   "category": "Module",
+   "knowledge": null,
+   "catalog_ref": "gt_extruder_b03026 Loader_Recipes_Handlers.java:720 addExtruderRecipe(Normal) gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_lt_gt_extruder_b03026"
+  },
+  {
+   "recipeId": "recipe_gt_pr_sticklong_c",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_c",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_c",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_sticklong_c",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 64,
+   "duration_ticks": 192,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_anvil_b00024 Loader_Recipes_Handlers.java:199 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_anvil_b00024"
+  },
+  {
+   "recipeId": "recipe_gt_pr_sticklong_graphite",
+   "station": "PR",
+   "inputs": [
+    {
+     "item": "gt_stick_graphite",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_graphite",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_sticklong_graphite",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 64,
+   "duration_ticks": 192,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_anvil_b00024 Loader_Recipes_Handlers.java:199 gen=handler",
+   "byproduct_unresolved": false,
+   "fluid_output_removed": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_gt_anvil_b00024"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_ironmagnetic",
+   "station": "PR",
+   "slot": "plate_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_ironmagnetic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00014 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_plate_steel"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_steelgalvanized",
+   "station": "PR",
+   "slot": "plate_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_steelgalvanized",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00014 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_plate_steel"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_steelmagnetic",
+   "station": "PR",
+   "slot": "plate_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_steelmagnetic",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00014 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_plate_steel"
+  },
+  {
+   "recipeId": "recipe_gt_pr_plate_tinalloy",
+   "station": "PR",
+   "slot": "plate_Steel",
+   "inputs": [
+    {
+     "item": "gt_ingot_steel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_plate_tinalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "eu_t": 16,
+   "duration_ticks": 768,
+   "eu_total": 12288,
+   "fluid_class": "F0",
+   "int": 1,
+   "int_note": "recal2",
+   "craftSeconds": 48,
+   "customIntXp": 26,
+   "category": "Material",
+   "knowledge": null,
+   "catalog_ref": "gt_rollingmill_b00014 Loader_Recipes_Handlers.java:269 gen=handler",
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: паттерн-клон recipe_gt_pr_plate_steel"
+  },
+  {
+   "recipeId": "recipe_gt_wm_cablegt01_sn",
+   "station": "WM",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_stick_sn",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: кабель GT01 связкой стержней",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_motor_mv",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 2
+    },
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 6
+    },
+    {
+     "item": "gt_stick_steelgalvanized",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_ironmagnetic",
+     "qty": 1
+    },
+    {
+     "item": "gt_platecurved_steelgalvanized",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_electric_motor_mv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: мотор MV",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_motor_hv",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 3
+    },
+    {
+     "item": "gt_wiregt01_cu",
+     "qty": 8
+    },
+    {
+     "item": "gt_stick_stainlesssteel",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_steelmagnetic",
+     "qty": 1
+    },
+    {
+     "item": "gt_platecurved_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_electric_motor_hv",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: мотор HV",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_as_motor_ev",
+   "station": "AS",
+   "category": "Module",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_cablegt01_sn",
+     "qty": 4
+    },
+    {
+     "item": "gt_wiregt02_cu",
+     "qty": 4
+    },
+    {
+     "item": "gt_stick_stainlesssteel",
+     "qty": 1
+    },
+    {
+     "item": "gt_stick_steelmagnetic",
+     "qty": 1
+    },
+    {
+     "item": "gt_platecurved_stainlesssteel",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_comp_electric_motor_ev",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: мотор EV",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_pr_platecurved_batteryalloy",
+   "station": "PR",
+   "category": "Material",
+   "int": 2,
+   "craftSeconds": 12,
+   "customIntXp": 26,
+   "duration_ticks": 192,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F0",
+   "inputs": [
+    {
+     "item": "gt_sticklong_batteryalloy",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_platecurved_batteryalloy",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: гнутая пластина из длинного стержня",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_nitrogen",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_air",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_nitrogen",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: азот из воздуха",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_petrol",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_fuel",
+     "qty": 2
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_petrol",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: бензин из топлива",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_butane",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_petrol",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_butane",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: бутан из бензина",
+   "catalog_ref": "T-GT01R1 unified producer"
+  },
+  {
+   "recipeId": "recipe_gt_crx_fluid_propane",
+   "station": "CRX",
+   "category": "Material",
+   "int": 1,
+   "craftSeconds": 6,
+   "customIntXp": 26,
+   "duration_ticks": 96,
+   "eu_t": 0,
+   "eu_total": 0,
+   "fluid_class": "F1",
+   "inputs": [
+    {
+     "item": "gt_fluid_petrol",
+     "qty": 1
+    }
+   ],
+   "outputs": [
+    {
+     "item": "gt_fluid_propane",
+     "qty": 1,
+     "chance": 10000
+    }
+   ],
+   "tools": [],
+   "knowledge": null,
+   "byproduct_unresolved": false,
+   "notes": "T-GT01R1: пропан из бензина",
+   "catalog_ref": "T-GT01R1 unified producer"
   }
  ],
  "stations": [

@@ -105,6 +105,12 @@ namespace ProjectCCloudyNavigator
             _popups.OpenCraft(focusItemName);
         }
 
+        /// <summary>T-DCN01 P4: открыть навигатор сразу на секции «Диалог» (диплинк из окна диалога, кнопка «В навигаторе»).</summary>
+        public void OpenDialogSection(string focusNpcId)
+        {
+            _popups.OpenDialog(focusNpcId);
+        }
+
         public void Mount(VisualElement parent)
         {
             if (parent == null) return;

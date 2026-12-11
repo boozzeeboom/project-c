@@ -981,14 +981,16 @@ StartTypewriter(locText ?? "");
  _contextContent.Add(CtxLabel(text, className));
  }
 
- // T-DCN01 P3: «В навигаторе» — разговор серверный, поэтому сначала честно завершаем его
- // (Next: P4 открывает CN сразу на секции «Диалог» через OpenDialogSection).
+ // T-DCN01 P4: «В навигаторе» — разговор серверный, поэтому сначала честно завершаем его,
+ // затем открываем CN сразу на секции «Диалог» с фокусом на собеседнике (паттерн OpenNavigatorCraft).
  private void OnContextOpenInNavigatorClicked()
  {
+ string npcId = CurrentNpcId;
  EndConversation();
  var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
  if (host == null) return;
  host.Show();
+ if (host.Window != null) host.Window.OpenDialogSection(npcId);
  }
 
  // ============================================================

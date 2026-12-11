@@ -30,7 +30,8 @@ namespace ProjectCCloudyNavigator.UI
             Rel = 7,
             Courses = 8,
             Customisation = 9,
-            Craft = 10
+            Craft = 10,
+            Dialog = 11
         }
 
         private readonly CnPopup _popup;
@@ -50,6 +51,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnCurrentRose _rose;
         private CnCustomisationPanel _customisation;
         private CnCraftPanel _craft;
+        private CnDialogPanel _dialog;
 
         private Section _section = Section.None;
 
@@ -97,6 +99,7 @@ namespace ProjectCCloudyNavigator.UI
                     case Section.Calendar: OpenCalendar(); break;
                     case Section.Rel: OpenRel(); break;
                     case Section.Craft: OpenCraft(null); break;
+                    case Section.Dialog: OpenDialog(null); break;
                 }
             });
             _section = Section.Courses;
@@ -186,6 +189,16 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Крафт", "Чертежи · станции · где скрафтить", _craft.Build(), ResetSection, 8);
         }
 
+        /// <summary>T-DCN01 P4: окно «Диалог» — контекст последнего собеседника (фракция/квесты/переходы).</summary>
+        public void OpenDialog(string focusNpcId = null)
+        {
+            _dialog ??= new CnDialogPanel(_actions, Report, _tip, _motion,
+                focusQuest => OpenQuests(focusQuest, false), OpenRel);
+            _section = Section.Dialog;
+            _dialog.Open(focusNpcId);
+            _popup.Show("Диалог", "Собеседник · фракция · задания", _dialog.Build(), ResetSection, 9);
+        }
+
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
@@ -204,6 +217,7 @@ namespace ProjectCCloudyNavigator.UI
             else if (_section == Section.Bag) _bag.Refresh(feed);
             else if (_section == Section.Customisation) _customisation.Refresh();
             else if (_section == Section.Craft) _craft.Refresh(feed);
+            else if (_section == Section.Dialog) _dialog.Refresh(feed);
         }
 
         public void Close() => _popup.Close();

@@ -89,7 +89,24 @@ namespace ProjectC.Crafting
             _timeService.OnServerStarted();
             _timeService.onCraftingTick.AddListener(OnCraftingTick);
 
+            // T-GT01 review P3: чистка серверных словарей при дисконнекте клиента
+            if (NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+
             Debug.Log($"[CraftingServer] Server init done: recipes={baseRecipes?.Count ?? 0}, rateLimit={_maxOpsPerMinute}/min, timeService={(CraftingTimeService.Instance!=null)}");
+        }
+
+        // T-GT01 review P3: при отключении клиента чистим подписки/сигнатуры/рейтлимит/админ-флаг
+        private void OnClientDisconnected(ulong clientId)
+        {
+            _subscribers.Remove(clientId);
+            _opTimestamps.Remove(clientId);
+            _adminOpenAllRecipeClients.Remove(clientId);
+            string prefix = clientId + ":";
+            var staleKeys = new List<string>();
+            foreach (var k in _lastPushedSnapshots.Keys)
+                if (k.StartsWith(prefix)) staleKeys.Add(k);
+            foreach (var k in staleKeys) _lastPushedSnapshots.Remove(k);
         }
 
         public override void OnNetworkDespawn()
@@ -97,7 +114,9 @@ namespace ProjectC.Crafting
             base.OnNetworkDespawn();
             if (IsServer)
             {
-                if (_timeService != null) _timeService.onCraftingTick.RemoveListener(OnCraftingTick);
+                if (NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+            if (_timeService != null) _timeService.onCraftingTick.RemoveListener(OnCraftingTick);
                 CraftingWorld.Shutdown();
                 _opTimestamps.Clear();
                 _subscribers.Clear();
@@ -130,8 +149,9 @@ namespace ProjectC.Crafting
                         string sigKey = clientId + ":" + sn;
                         string sig = SnapshotSignature(snap);
                         if (_lastPushedSnapshots.TryGetValue(sigKey, out var prev) && prev == sig) continue;
-                        _lastPushedSnapshots[sigKey] = sig;
-                        SendSnapshotToClient(clientId, snap);
+                        // T-GT01 review P3: сигнатуру фиксируем только после успешной доставки
+                        if (SendSnapshotToClient(clientId, snap))
+                            _lastPushedSnapshots[sigKey] = sig;
                     }
                 }
             }
@@ -662,7 +682,9 @@ namespace ProjectC.Crafting
             netPlayer.ReceiveCraftingResultTargetRpc(result);
         }
 
-        private void SendSnapshotToClient(ulong clientId, CraftingSnapshotDto snap)
+        // T-GT01 review P3: возвращает false, если игрок ещё не заспавнен (снапшот не доставлен —
+        // вызывающий тик НЕ должен записывать сигнатуру, иначе сообщение потеряется до смены состояния)
+        private bool SendSnapshotToClient(ulong clientId, CraftingSnapshotDto snap)
         {
             var netPlayer = FindNetworkPlayer(clientId);
             if (netPlayer == null)
@@ -671,10 +693,11 @@ namespace ProjectC.Crafting
                 // Повторим через 1 кадр — к тому моменту NetworkPlayerSpawner уже заспавнит player object.
                 Debug.LogWarning($"[CraftingServer] SendSnapshotToClient: NetworkPlayer for client {clientId} not spawned yet — scheduling retry in 1 frame");
                 StartCoroutine(RetrySendSnapshotNextFrame(clientId, snap));
-                return;
+                return false;
             }
             if (_debugMode) Debug.Log($"[CraftingServer] SendSnapshotToClient: station={snap.stationNetId} state={snap.jobState} → client={clientId}");
             netPlayer.ReceiveCraftingSnapshotTargetRpc(snap);
+            return true;
         }
 
         private System.Collections.IEnumerator RetrySendSnapshotNextFrame(ulong clientId, CraftingSnapshotDto snap)

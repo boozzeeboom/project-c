@@ -272,21 +272,6 @@ namespace ProjectC.Crafting
         }
 
         /// <summary>
-        /// T-GT01: забыть только GT-рецепты (recipe_gt_*) — откат админского «открыть все»
-        /// без стирания знаний основной игры, полученных геймплеем.
-        /// </summary>
-        public static int LockGtRecipes(ulong clientId)
-        {
-            var set = GetKnownRecipeSet(clientId);
-            var toRemove = new List<string>();
-            foreach (var id in set)
-                if (id != null && id.StartsWith("recipe_gt_")) toRemove.Add(id);
-            foreach (var id in toRemove) set.Remove(id);
-            if (toRemove.Count > 0) PersistRecipeKnowledge(clientId);
-            return toRemove.Count;
-        }
-
-        /// <summary>
         /// T-CRAFT-REV01: при подборе или получении предмета проверить, не открывает ли он знание о рецепте
         /// (через RecipeData.KnowledgeUnlockItem или совпадение KnowledgeUnlockId с именем/id предмета).
         /// </summary>

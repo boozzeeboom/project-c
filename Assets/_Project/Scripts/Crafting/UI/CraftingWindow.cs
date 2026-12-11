@@ -897,21 +897,6 @@ private void SubscribeLocale()
             BuildRecipeList();
         }
 
-        private bool MatchesCategoryFilter(RecipeData r)
-        {
-            if (r == null || _selectedCategoryFilter < 0) return true;
-            var outItem = (r.Outputs != null && r.Outputs.Length > 0) ? r.Outputs[0].item : null;
-            return _selectedCategoryFilter switch
-            {
-                1 => r.Category == RecipeCategory.Weapon || outItem is WeaponItemData,
-                2 => r.Category == RecipeCategory.Armor || outItem is ClothingItemData,
-                3 => r.Category == RecipeCategory.Module || r.Category == RecipeCategory.Gadget || outItem is ModuleItemData,
-                4 => r.Category == RecipeCategory.Material || r.Category == RecipeCategory.Ship || r.Category == RecipeCategory.Consumable || r.Category == RecipeCategory.Misc,
-                5 => r.Category == RecipeCategory.Companion || outItem is ProjectC.Companions.CompanionItemData,
-                _ => true
-            };
-        }
-
         // ==========================================================
         // T-GT01 UI фаза1: браузер рецептов
         // Поиск (сделать/используется/везде) + фильтры (все/известные/по INT/хватает),
@@ -1219,7 +1204,14 @@ private void SubscribeLocale()
                         }
                     }
                     _browserRows[_browserRows.Count - 1].BestRecipeId = bestId;
-                    _browserRows[_browserRows.Count - 1].Title = variants.Count > 0 ? variants[0].DisplayName : null;
+                    // T-GT01 review UI: заголовок группы — от ТОГО ЖЕ рецепта, что откроется по клику (BestRecipeId)
+                    string bestTitle = null;
+                    foreach (var v in variants)
+                    {
+                        string vidT = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
+                        if (vidT != null && vidT == bestId) { bestTitle = v.DisplayName; break; }
+                    }
+                    _browserRows[_browserRows.Count - 1].Title = bestTitle ?? (variants.Count > 0 ? variants[0].DisplayName : null);
                     if (string.IsNullOrEmpty(firstRecipeId)) firstRecipeId = bestId;
                 }
 
@@ -3202,12 +3194,13 @@ private void SubscribeLocale()
         // ==========================================================
         // Event handlers
         // ==========================================================
-        // T-GT01: сигнатура снапшота без сырого float-прогресса (только проценты)
+        // T-GT01: сигнатура снапшота для РЕБИЛДОВ — прогресс сюда НЕ входит (иначе полный ребилд
+        // списка на каждый процент); прогресс обновляется progress-only путём в HandleSnapshotUpdated
         private static string SnapshotSignature(CraftingSnapshotDto snap)
         {
             var sb = new StringBuilder();
             sb.Append(snap.stationNetId).Append('|').Append(snap.jobState).Append('|').Append(snap.ownerClientId)
-              .Append('|').Append(snap.activeRecipeId ?? "").Append('|').Append(Mathf.RoundToInt(snap.progress * 100f))
+              .Append('|').Append(snap.activeRecipeId ?? "")
               .Append('|').Append(snap.resultItemName ?? "").Append('|').Append(snap.craftedItemSummary ?? "");
             if (snap.buffer != null)
                 foreach (var b in snap.buffer) sb.Append('|').Append(b.itemId).Append('x').Append(b.quantity).Append(':').Append(b.source);

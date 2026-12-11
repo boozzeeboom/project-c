@@ -15,8 +15,8 @@
         <ui:VisualElement name="header-meta-row" class="crafting-header-meta">
           <ui:Label name="station-subtitle" text="РЕМЕСЛЕННЫЙ КОНТУР PRIMUM" class="crafting-subtitle" />
           <ui:VisualElement name="header-badges" class="crafting-header-badges">
-            <ui:Label name="station-knowledge-badge" text="📖 Знания: 0 / 0" class="crafting-badge crafting-badge-knowledge" />
-            <ui:Label name="station-int-badge" text="🧠 ИНТ: 10.0 (T0)" class="crafting-badge crafting-badge-int" />
+            <ui:Label name="station-knowledge-badge" text="Знания: 0 / 0" class="crafting-badge crafting-badge-knowledge" />
+            <ui:Label name="station-int-badge" text="ИНТ: 10.0 (T0)" class="crafting-badge crafting-badge-int" />
           </ui:VisualElement>
           <ui:VisualElement name="machine-rail" class="crafting-machine-rail" picking-mode="Ignore" />
         </ui:VisualElement>

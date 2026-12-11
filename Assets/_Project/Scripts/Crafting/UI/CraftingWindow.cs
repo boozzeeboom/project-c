@@ -4,6 +4,7 @@
 //   - OnCraftingDenied -> show message in MessageLabel
 // MVP: no drag-and-drop. +1/+All buttons рядом с каждым ингредиентом.
 
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
@@ -68,6 +69,12 @@ namespace ProjectC.Crafting.UI
         private int _searchMode; // 0 = Сделать (выход), 1 = Используется для (вход), 2 = Везде
         private readonly List<BrowserRow> _browserRows = new List<BrowserRow>();
         private bool _suppressBrowserSelection;
+
+        // T-GT01 UI фаза1: hover-слой (CraftingTip) + шина подсветки связей
+        private CraftingTip _tip;
+        private ItemData _hoverSubjectItem;
+        private readonly List<(VisualElement row, RecipeIngredient ing)> _ingredientHoverRows = new List<(VisualElement, RecipeIngredient)>();
+        private readonly List<(VisualElement chip, ItemData item)> _bufferHoverChips = new List<(VisualElement, ItemData)>();
 
         // T-GT01 UI фаза0: идентичность станции (акцент/глиф/machine-rail)
         private Label _stationGlyphLabel;
@@ -330,6 +337,7 @@ private void SubscribeLocale()
         private void Update()
         {
             if (!_built) EnsureBuilt();
+            _tip?.Tick(UnityEngine.Time.deltaTime);
             if (!_subscribed) TrySubscribe();
             if (!_knowledgeSubscribed) TrySubscribeKnowledge();
             if (!_statsSubscribed || !_inventorySubscribed) TrySubscribeStatsAndInventory();
@@ -393,6 +401,8 @@ private void SubscribeLocale()
             _root.pickingMode = PickingMode.Ignore; // пока скрыто — клики пробрасываются в game
             GameplayUiFont.Apply(_root);
             _doc.rootVisualElement.Add(_root);
+            _tip = new CraftingTip();
+            _tip.Mount(_root);
 
             _panel = _root.Q<VisualElement>("crafting-panel");
             _stationNameLabel = _root.Q<Label>("station-name");
@@ -461,6 +471,13 @@ private void SubscribeLocale()
                     if (outItem != null) OpenItemCard(outItem);
                 });
             }
+            if (_tip != null)
+            {
+                _tip.Hover(_recipeIcon, BuildOutputTip, 0.35f);
+                _tip.Hover(_stationIntBadge, BuildIntTip, 0.25f);
+                _tip.Hover(_stationKnowledgeBadge, BuildKnowledgeTip, 0.25f);
+                _tip.Hover(_stationNameLabel, BuildStationTip, 0.45f);
+            }
             if (_recipeStatsPreviewLabel != null)
                 _recipeStatsPreviewLabel.style.display = _detailsOpen ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -528,6 +545,8 @@ private void SubscribeLocale()
             if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
             if (_chainPanel != null) _chainPanel.style.display = DisplayStyle.None;
             _itemCardHistory.Clear();
+            _tip?.Hide();
+            SetHoverSubject(null);
             _machineRailSchedule?.Pause();
             IsOpen = false;
         }
@@ -922,6 +941,8 @@ private void SubscribeLocale()
                         }
                     }
                 });
+                _tip?.Hover(root, () => root.userData is BrowserRow br ? BuildBrowserRowTip(br) : null, 0.35f);
+                TrackHoverSubject(root, () => (root.userData as BrowserRow)?.Output);
                 return root;
             };
             _recipeList.bindItem = (el, index) =>
@@ -1900,6 +1921,211 @@ private void SubscribeLocale()
             }
         }
 
+        // ==========================================================
+        // T-GT01 UI фаза1: hover-шина подсветки + билдеры tip-карточек
+        // ==========================================================
+        private void TrackHoverSubject(VisualElement el, ItemData item) => TrackHoverSubject(el, () => item);
+
+        private void TrackHoverSubject(VisualElement el, Func<ItemData> getItem)
+        {
+            if (el == null || getItem == null) return;
+            el.RegisterCallback<PointerEnterEvent>(_ => SetHoverSubject(getItem()));
+            el.RegisterCallback<PointerLeaveEvent>(_ => SetHoverSubject(null));
+        }
+
+        private void SetHoverSubject(ItemData item)
+        {
+            if (_hoverSubjectItem == item) return;
+            _hoverSubjectItem = item;
+            ApplyHoverHighlights();
+        }
+
+        private void ApplyHoverHighlights()
+        {
+            foreach (var (row, ing) in _ingredientHoverRows)
+            {
+                bool hl = _hoverSubjectItem != null && AcceptedItemsOf(ing).Contains(_hoverSubjectItem);
+                row.EnableInClassList("is-hl", hl);
+                row.EnableInClassList("is-dim", _hoverSubjectItem != null && !hl);
+            }
+            foreach (var (chip, chipItem) in _bufferHoverChips)
+            {
+                bool hl = _hoverSubjectItem != null && chipItem == _hoverSubjectItem;
+                chip.EnableInClassList("is-hl", hl);
+                chip.EnableInClassList("is-dim", _hoverSubjectItem != null && !hl);
+            }
+        }
+
+        private CraftingTipCard BuildItemTip(ItemData item, string sub)
+        {
+            if (item == null) return null;
+            return CraftingTipCard.Make(item.itemName ?? item.name, sub, item.icon)
+                .Row("Тип", item.itemType.ToString())
+                .Row("Вес", $"{item.weightKg:0.##} кг")
+                .Row("Стек", $"×{item.maxStack}")
+                .Row("Цена", $"{item.basePrice} CR");
+        }
+
+        private CraftingTipCard BuildSlotTip(RecipeIngredient ing)
+        {
+            var primary = ing.item;
+            if (primary == null) return null;
+            var accepted = AcceptedItemsOf(ing);
+            var card = CraftingTipCard.Make(primary.itemName ?? primary.name,
+                $"Слот ×{ing.quantity}" + (accepted.Count > 1 ? $" • вариантов: {accepted.Count}" : ""), primary.icon);
+            int buf = GetAcceptedBufferCount(ing);
+            int bag = GetAcceptedBagCount(ing);
+            card.Row("На столе", $"{Mathf.Min(buf, ing.quantity)}/{ing.quantity}");
+            card.Row("В рюкзаке", bag.ToString());
+            if (accepted.Count > 1)
+            {
+                int shown = 0;
+                foreach (var def in accepted)
+                {
+                    if (def == primary || shown >= 5) continue;
+                    shown++;
+                    card.Row(def.itemName ?? def.name, $"буф {GetBufferCount(def)} • рюкзак {GetBagCount(def)}");
+                }
+            }
+            if (buf >= ing.quantity) card.FootText("На столе достаточно", 0);
+            else if (buf + bag >= ing.quantity) card.FootText("Можно загрузить из рюкзака", 0);
+            else card.FootText($"Не хватает: {(primary.itemName ?? primary.name)} ×{ing.quantity - buf - bag}", 2);
+            return card;
+        }
+
+        private CraftingTipCard BuildRecipeTip(RecipeData r)
+        {
+            if (r == null) return null;
+            bool known = IsKnownClientId(r.RecipeId);
+            GetLocalPlayerInt(out _, out int intTier);
+            var outItem = (r.Outputs != null && r.Outputs.Length > 0) ? r.Outputs[0].item : null;
+            string station = RecipeStationNames().TryGetValue(r.RecipeId, out var sn) ? sn : "—";
+            var card = CraftingTipCard.Make(r.DisplayName ?? r.RecipeId, station, outItem != null ? outItem.icon : null);
+            card.Row("ИНТ", $"T{r.RequiredIntelligenceTier}+ (у вас T{intTier})");
+            card.Row("Время", $"{r.CraftSeconds:0.#}с");
+            card.Row("Знание", known ? "известно" : "🔒 закрыто");
+            bool allHave = true;
+            if (r.Ingredients != null)
+            {
+                int shown = 0;
+                foreach (var ing in r.Ingredients)
+                {
+                    if (ing.item == null) continue;
+                    int have = GetAcceptedBufferCount(ing) + GetAcceptedBagCount(ing);
+                    if (have < ing.quantity) allHave = false;
+                    if (shown < 5)
+                    {
+                        card.Row($"Вход: {ing.item.itemName ?? ing.item.name}", $"{have}/{ing.quantity}");
+                        shown++;
+                    }
+                }
+            }
+            if (!known) card.FootText("Сначала изучите знание этого чертежа", 1);
+            else if (intTier < r.RequiredIntelligenceTier) card.FootText($"Нужен ИНТ T{r.RequiredIntelligenceTier}+", 2);
+            else if (allHave) card.FootText("Можно собрать", 0);
+            else card.FootText("Не хватает материалов", 2);
+            return card;
+        }
+
+        private CraftingTipCard BuildBrowserRowTip(BrowserRow row)
+        {
+            if (row == null) return null;
+            if (row.IsGroup)
+            {
+                var card = BuildItemTip(row.Output, "Выход");
+                if (card != null)
+                {
+                    card.Row("Рецептов", row.VariantsCount.ToString());
+                    card.Row("Известно", row.KnownInGroup.ToString());
+                }
+                return card;
+            }
+            return BuildRecipeTip(row.Recipe);
+        }
+
+        private CraftingTipCard BuildOutputTip()
+        {
+            var r = ResolveRecipe(_selectedRecipeKey);
+            if (r == null || r.Outputs == null || r.Outputs.Length == 0) return null;
+            var outItem = r.Outputs[0].item;
+            var card = BuildItemTip(outItem, "Выход рецепта");
+            if (card == null) return null;
+            card.Row("Рецепт", r.DisplayName ?? r.RecipeId);
+            if (RecipeStationNames().TryGetValue(r.RecipeId, out var sn)) card.Row("Станция", sn);
+            return card;
+        }
+
+        private CraftingTipCard BuildIntTip()
+        {
+            GetLocalPlayerInt(out float effInt, out int intTier);
+            var forecast = CraftingQualityEngine.CalculateForecast(effInt, intTier);
+            var card = CraftingTipCard.Make("Интеллект", $"T{intTier} • effective {effInt:0.#}", null);
+            card.Row("Чистый тир", $"T{intTier}");
+            var r = ResolveRecipe(_selectedRecipeKey);
+            if (r != null) card.Row("Для рецепта нужно", $"T{r.RequiredIntelligenceTier}+");
+            card.Row("Скорость крафта", $"+{forecast.speedBonusPercent:0}%");
+            card.Row("Качество", $"{forecast.minQuality}–{forecast.maxQuality}%");
+            card.Row("Шанс легендарного", $"{forecast.chanceLegendaryPercent:0}%");
+            if (r != null && intTier < r.RequiredIntelligenceTier)
+                card.FootText($"Нужен тир {r.RequiredIntelligenceTier}+ для выбранного рецепта", 2);
+            return card;
+        }
+
+        private CraftingTipCard BuildKnowledgeTip()
+        {
+            int total = _currentConfig != null && _currentConfig.AllowedRecipes != null ? _currentConfig.AllowedRecipes.Count : 0;
+            int knownCount = 0;
+            if (_currentConfig != null && _currentConfig.AllowedRecipes != null)
+                foreach (var rr in _currentConfig.AllowedRecipes)
+                    if (rr != null && IsKnownClientId(rr.RecipeId)) knownCount++;
+            var card = CraftingTipCard.Make("Знания рецептов", _currentConfig != null ? _currentConfig.DisplayName : null, null);
+            card.Row("На столе", $"{knownCount}/{total}");
+            var r = ResolveRecipe(_selectedRecipeKey);
+            if (r != null)
+            {
+                card.Row("Выбранный рецепт", IsKnownClientId(r.RecipeId) ? "известен" : "🔒 закрыт");
+                if (!IsKnownClientId(r.RecipeId) && !string.IsNullOrEmpty(r.KnowledgeUnlockDescription))
+                    card.FootText(r.KnowledgeUnlockDescription, 1);
+            }
+            return card;
+        }
+
+        private CraftingTipCard BuildStationTip()
+        {
+            if (_currentConfig == null) return null;
+            int knownCount = 0;
+            if (_currentConfig.AllowedRecipes != null)
+                foreach (var rr in _currentConfig.AllowedRecipes)
+                    if (rr != null && IsKnownClientId(rr.RecipeId)) knownCount++;
+            return CraftingTipCard.Make(_currentConfig.DisplayName, GetStationTypeTitle(_currentConfig.StationType), _currentConfig.Icon)
+                .Row("Скорость", $"×{_currentConfig.CraftSpeedMultiplier:0.##}")
+                .Row("Рецептов", (_currentConfig.AllowedRecipes != null ? _currentConfig.AllowedRecipes.Count : 0).ToString())
+                .Row("Известно", knownCount.ToString());
+        }
+
+        private CraftingTipCard BuildBufferChipTip(ItemData item, int qty, bool committed)
+        {
+            if (item == null) return null;
+            var card = CraftingTipCard.Make(item.itemName ?? item.name, committed ? "В работе (committed)" : "На столе (буфер)", item.icon);
+            card.Row("Количество", $"×{qty}");
+            var recipe = ResolveRecipe(_selectedRecipeKey);
+            string slotName = null;
+            if (recipe != null && recipe.Ingredients != null)
+            {
+                foreach (var ing in recipe.Ingredients)
+                {
+                    if (ing.item != null && AcceptedItemsOf(ing).Contains(item))
+                    {
+                        slotName = $"{ing.item.itemName ?? ing.item.name} ×{ing.quantity}";
+                        break;
+                    }
+                }
+            }
+            if (slotName != null) card.Row("Слот", slotName);
+            else card.FootText("Лишний — не входит в выбранный рецепт", 2);
+            return card;
+        }
+
         private void BuildRecipeList()
         {
             RefreshHeaderBadgesAndForecast();
@@ -2338,6 +2564,7 @@ private void SubscribeLocale()
         {
             if (_ingredientsContainer == null || _recipeTitleLabel == null) return;
             _ingredientsContainer.Clear();
+            _ingredientHoverRows.Clear();
 
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
             bool isKnown = IsKnownClientId(recipe.RecipeId);
@@ -2464,13 +2691,7 @@ private void SubscribeLocale()
                 bagLbl.AddToClassList("crafting-ingredient-sub");
                 row.Add(bagLbl);
 
-                if (ing.alternatives != null && ing.alternatives.Length > 0)
-                {
-                    var allNames = new List<string>();
-                    foreach (var def in AcceptedItemsOf(ing))
-                        allNames.Add(!string.IsNullOrEmpty(def.itemName) ? def.itemName : def.name);
-                    row.tooltip = $"Можно любой вариант: {string.Join(", ", allNames)}";
-                }
+                // T-GT01 UI фаза1: alternatives показывает CraftingTip слота (BuildSlotTip), не нативный tooltip
 
                 // T-GT01: кнопки кладут лучший доступный вариант слота (пересчёт в момент клика)
                 var plusBtn = new Button(() => { var v = PickBestBagVariant(ing); if (v != null) OnAddIngredientClicked(v, 1); }) { text = "+1" };
@@ -2487,6 +2708,9 @@ private void SubscribeLocale()
                 allBtn.SetEnabled(inBag > 0 && needed > 0);
                 row.Add(allBtn);
 
+                _ingredientHoverRows.Add((row, ing));
+                if (_tip != null) _tip.Hover(row, () => BuildSlotTip(ing), 0.35f);
+                TrackHoverSubject(row, ing.item);
                 _ingredientsContainer.Add(row);
             }
 
@@ -2573,6 +2797,7 @@ private void SubscribeLocale()
         {
             if (_bufferGrid == null) return;
             _bufferGrid.Clear();
+            _bufferHoverChips.Clear();
             int chipCount = 0;
             if (snap.buffer != null)
             {
@@ -2581,7 +2806,7 @@ private void SubscribeLocale()
                     var b = snap.buffer[i];
                     // T3: используем CraftingClientState (InventoryWorld через него)
                     var item = CraftingClientState.Instance?.GetItem(b.itemId);
-                    AddBufferChip(item?.itemName ?? "?", b.quantity, false, chipCount);
+                    AddBufferChip(item, b.quantity, false, chipCount);
                     chipCount++;
                 }
             }
@@ -2591,7 +2816,7 @@ private void SubscribeLocale()
                 {
                     var c = snap.committed[i];
                     var item = CraftingClientState.Instance?.GetItem(c.itemId);
-                    AddBufferChip(item?.itemName ?? "?", c.quantity, true, chipCount);
+                    AddBufferChip(item, c.quantity, true, chipCount);
                     chipCount++;
                 }
             }
@@ -2610,11 +2835,12 @@ private void SubscribeLocale()
         }
 
         /// <summary>T-CRAFT-UI02: компактная фишка содержимого камеры; новые появляются плавно.</summary>
-        private void AddBufferChip(string itemName, int qty, bool committed, int index)
+        private void AddBufferChip(ItemData item, int qty, bool committed, int index)
         {
+            string itemName = item != null ? (item.itemName ?? item.name) : "?";
             bool isNew = _lastBufferChipCount >= 0 && index >= _lastBufferChipCount;
 
-            var chip = new VisualElement { pickingMode = PickingMode.Ignore };
+            var chip = new VisualElement { pickingMode = PickingMode.Position };
             chip.AddToClassList("crafting-buffer-chip");
             if (committed) chip.AddToClassList("crafting-buffer-chip-committed");
 
@@ -2630,6 +2856,14 @@ private void SubscribeLocale()
             {
                 chip.style.opacity = 0f;
                 chip.style.translate = new StyleTranslate(new Translate(0f, 6f, 0f));
+            }
+
+            // T-GT01 UI фаза1: hover по фишке буфера + подсветка связанного слота
+            if (item != null)
+            {
+                _bufferHoverChips.Add((chip, item));
+                if (_tip != null) _tip.Hover(chip, () => BuildBufferChipTip(item, qty, committed), 0.35f);
+                TrackHoverSubject(chip, item);
             }
 
             _bufferGrid.Add(chip);

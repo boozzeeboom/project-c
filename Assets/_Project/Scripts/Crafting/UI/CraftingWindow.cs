@@ -356,6 +356,7 @@ private void SubscribeLocale()
 
         private void EnsureBuilt()
         {
+            if (_built) return; // без guard второй вызов (OnEnable+Start) пересоздавал дерево и уносил оверлеи в detached
             if (_doc == null) _doc = GetComponent<UIDocument>();
             if (_doc == null) return;
             if (_doc.rootVisualElement == null) return;
@@ -374,6 +375,8 @@ private void SubscribeLocale()
             }
 
             _doc.rootVisualElement.Clear();
+            _itemCard = null; // дерево пересоздано — старые оверлеи detached, создадим заново
+            _chainPanel = null;
             if (craftingWindowUss != null) _doc.rootVisualElement.styleSheets.Add(craftingWindowUss);
 
             _root = craftingWindowUxml.CloneTree();
@@ -1052,6 +1055,7 @@ private void SubscribeLocale()
 
         private void EnsureItemCard()
         {
+            if (_itemCard != null && _itemCard.panel == null) _itemCard = null;
             if (_itemCard != null || _root == null) return;
             _itemCard = new VisualElement();
             _itemCard.AddToClassList("crafting-item-card");
@@ -1103,9 +1107,23 @@ private void SubscribeLocale()
             if (_itemCard == null) return;
             if (_itemCardHistory.Count == 0 || _itemCardHistory[_itemCardHistory.Count - 1] != item)
                 _itemCardHistory.Add(item);
-            RebuildItemCard(item);
+            try
+            {
+                RebuildItemCard(item);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[CraftingWindow] OpenItemCard failed for {item.itemName}: {ex}");
+                if (_itemCardBody != null)
+                {
+                    _itemCardBody.Clear();
+                    _itemCardBody.Add(new Label($"Ошибка карточки: {ex.Message}"));
+                }
+            }
             _itemCard.style.display = DisplayStyle.Flex;
             _itemCard.BringToFront();
+            _itemCard.schedule.Execute(() =>
+                Debug.Log($"[CraftingWindow] ItemCard shown parent={_itemCard.parent?.name} w={_itemCard.resolvedStyle.width:0} h={_itemCard.resolvedStyle.height:0}"));
         }
 
         private void CloseItemCard()
@@ -1285,6 +1303,7 @@ private void SubscribeLocale()
 
         private void EnsureChainPanel()
         {
+            if (_chainPanel != null && _chainPanel.panel == null) _chainPanel = null;
             if (_chainPanel != null || _root == null) return;
             _chainPanel = new VisualElement();
             _chainPanel.AddToClassList("crafting-chain-panel");

@@ -39,6 +39,7 @@ namespace ProjectC.Crafting
         Lathe = 9,
         Wiremill = 10,
         Assembler = 11,
+        ChemicalReactor = 12, // T-GT01 batch4: химия (бутыли 1000мл)
     }
 
     [CreateAssetMenu(menuName = "Project C/Crafting/Station Config", fileName = "CraftingStation_", order = 10)]

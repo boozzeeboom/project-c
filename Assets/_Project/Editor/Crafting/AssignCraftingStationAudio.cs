@@ -87,6 +87,7 @@ public static class AssignCraftingStationAudio
             case StationType.Lathe: return "Lathe";
             case StationType.Wiremill: return "Wiremill";
             case StationType.Assembler: return "Assembler";
+            case StationType.ChemicalReactor: return "ChemicalReactor";
             default: return "Workbench";
         }
     }

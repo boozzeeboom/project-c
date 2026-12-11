@@ -36,7 +36,9 @@ namespace ProjectC.Crafting
         {
             get
             {
-                if (!_collected) CollectParts();
+                // На префаб-ассете несериализуемые поля (_parts/_collected) могут
+                // приехать от сценовой инстанции билдера пустыми при _collected=true.
+                if (_parts.Count == 0) CollectParts();
                 return _parts.Count;
             }
         }

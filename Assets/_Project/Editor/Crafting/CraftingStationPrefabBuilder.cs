@@ -156,7 +156,7 @@ namespace ProjectC.EditorTools.Crafting
                          "Station_TechLab", "Station_Shipyard",
                          // T-GT01: GT-станции (появятся на этапе моделей; до тех пор валидатор честно ругается)
                          "Station_Crusher", "Station_Smelter", "Station_FormingPress",
-                         "Station_Lathe", "Station_Wiremill", "Station_Assembler"
+                         "Station_Lathe", "Station_Wiremill", "Station_Assembler", "Station_ChemicalReactor"
                      })
             {
                 string prefabPath = PrefabDir + "/" + cfg + ".prefab";

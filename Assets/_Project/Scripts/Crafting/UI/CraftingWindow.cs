@@ -517,6 +517,7 @@ private void SubscribeLocale()
                 StationType.Lathe => "ТОКАРНО-ЭКСТРУЗИОННЫЙ СТАНОК",
                 StationType.Wiremill => "ПРОВОЛОЧНЫЙ СТАН",
                 StationType.Assembler => "СБОРОЧНЫЙ АВТОМАТ",
+                StationType.ChemicalReactor => "ХИМИЧЕСКИЙ РЕАКТОР",
                 _ => "ИНЖЕНЕРНЫЙ ВЕРСТАК И ПЛАВИЛЬНЯ"
             };
         }

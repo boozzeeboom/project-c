@@ -275,8 +275,8 @@ namespace ProjectC.Crafting
             var recipe = CraftingWorld.GetRecipe(recipeId);
             if (recipe == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Рецепт не найден", stationNetId)); return; }
 
-            // T-KNOWLEDGE-V2: проверка знания рецепта (серверный гейт)
-            if (!CraftingWorld.IsRecipeKnown(clientId, recipeId))
+            // T-KNOWLEDGE-V2: проверка знания рецепта (серверный гейт); T-GT01: админ-сессия F12 обходит только знание, не INT
+            if (!CraftingWorld.IsRecipeKnown(clientId, recipeId) && !_adminOpenAllRecipeClients.Contains(clientId))
             {
                 SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.MetaReqDenied, "Рецепт неизвестен — сначала изучите знание этого чертежа", stationNetId));
                 return;
@@ -695,19 +695,25 @@ namespace ProjectC.Crafting
         }
 
         /// <summary>
-        /// T-GT01: F12-панель «Открыть все рецепты» — серверный unlock всех рецептов игрока
-        /// (true) или обратный lock только GT-рецептов (false). Паттерн как AdminSetStatTierRpc.
+        /// T-GT01: F12 «Открыть все рецепты» — сессионный серверный флаг обхода гейта знаний.
+        /// Без записи в сейв и без DTO на 3000+ id: клиентский флаг OpenAllRecipes рисует UI,
+        /// сервер пропускает проверку знания только для этих clientId. INT-гейт не обходится.
         /// </summary>
+        private static readonly System.Collections.Generic.HashSet<ulong> _adminOpenAllRecipeClients = new System.Collections.Generic.HashSet<ulong>();
+
+        public void AdminSetAllRecipesKnown(ulong clientId, bool unlockAll)
+        {
+            if (!IsServer) return;
+            if (unlockAll) _adminOpenAllRecipeClients.Add(clientId);
+            else _adminOpenAllRecipeClients.Remove(clientId);
+            Debug.Log($"[CraftingServer] ADMIN setAllRecipesKnown={unlockAll} client={clientId}");
+        }
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         public void AdminSetAllRecipesKnownRpc(bool unlockAll, RpcParams rpcParams = default)
         {
             if (!IsServer) return;
-            ulong clientId = rpcParams.Receive.SenderClientId;
-            int changed = unlockAll
-                ? CraftingWorld.UnlockAllRecipes(clientId)
-                : CraftingWorld.LockGtRecipes(clientId);
-            SendRecipeKnowledgeToClient(clientId);
-            Debug.Log($"[CraftingServer] ADMIN setAllRecipesKnown={unlockAll} client={clientId} changed={changed}");
+            AdminSetAllRecipesKnown(rpcParams.Receive.SenderClientId, unlockAll);
         }
 
         private System.Collections.IEnumerator RetrySendRecipeKnowledgeNextFrame(ulong clientId)

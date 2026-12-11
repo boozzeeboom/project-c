@@ -82,10 +82,23 @@ namespace ProjectC.Admin
         public bool IsVisible { get; private set; }
 
         /// <summary>
-        /// T-CN-REL-NOTES: административный показ всех знаний и связей в Cloudy Navigator.
+        /// T-GT01: административный показ всех знаний и связей в Cloudy Navigator.
         /// Переключатель живёт во вкладке «Мир» F12-панели, состояние переживает закрытие панели.
         /// </summary>
         public static bool ShowAllKnowledge { get; private set; }
+
+        /// <summary>
+        /// T-GT01: F12 «Открыть все рецепты крафта» — сессионный клиентский флаг:
+        /// CraftingWindow считает все рецепты известными, серверный гейт знания
+        /// обходится по RPC-флагу (без DTO на 3000+ id и без записи в сейв).
+        /// </summary>
+        public static bool OpenAllRecipes { get; private set; }
+
+        public static void SetOpenAllRecipes(bool value)
+        {
+            OpenAllRecipes = value;
+            if (Debug.isDebugBuild) Debug.Log($"[AdminRuntimeWindow] OpenAllRecipes={value}");
+        }
 
         public static void SetShowAllKnowledge(bool value)
         {
@@ -1033,12 +1046,15 @@ namespace ProjectC.Admin
         {
             AddToggle("Открыть все знания и связи", ShowAllKnowledge, SetShowAllKnowledge);
             AddLabel("Cloudy Navigator: показывать всех NPC и фракции, а не только известных игроку.", 12);
-            // T-GT01: админ-доступ ко всем рецептам крафта (серверный unlock; выкл — закрыть GT-обратно)
-            AddToggle("Открыть все рецепты крафта (админ)", _allRecipesKnown, v =>
+            // T-GT01: админ-доступ ко всем рецептам крафта (сессионный флаг + серверный байпас гейта;
+            // НЕ путать с «Открыть все знания и связи» выше — та про Cloudy Navigator)
+            AddToggle("🔓 Открыть все рецепты крафта (админ, сессия)", _allRecipesKnown, v =>
             {
                 _allRecipesKnown = v;
+                SetOpenAllRecipes(v);
                 Facade().AdminSetAllRecipesKnown(v);
             });
+            AddLabel("Включает: все рецепты видны и крафтятся без знаний (INT-гейт остаётся). Выключение закрывает обратно.", 12);
 
             var slice = FindAnyObjectByType<ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice>();
             AddLabel(slice != null

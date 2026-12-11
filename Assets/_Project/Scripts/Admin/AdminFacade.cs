@@ -585,11 +585,8 @@ namespace ProjectC.Admin
             var nm = NetworkManager.Singleton;
             if (server != null && nm != null && nm.IsServer)
             {
-                int changed = unlockAll
-                    ? CraftingWorld.UnlockAllRecipes(player.OwnerClientId)
-                    : CraftingWorld.LockGtRecipes(player.OwnerClientId);
-                server.SendRecipeKnowledgeToClient(player.OwnerClientId);
-                return unlockAll ? $"Открыто рецептов: +{changed}" : $"Закрыто GT-рецептов: {changed}";
+                server.AdminSetAllRecipesKnown(player.OwnerClientId, unlockAll);
+                return unlockAll ? "Все рецепты открыты на эту сессию (админ)" : "Админ-открытие рецептов выключено";
             }
 
             var remote = FindAnyObjectByType<CraftingServer>();

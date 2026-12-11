@@ -594,7 +594,7 @@ private void SubscribeLocale()
                     for (int i = 0; i < _currentConfig.AllowedRecipes.Count; i++)
                     {
                         var r = _currentConfig.AllowedRecipes[i];
-                        if (r != null && !string.IsNullOrEmpty(r.RecipeId) && knownSet.Contains(r.RecipeId))
+                        if (r != null && !string.IsNullOrEmpty(r.RecipeId) && IsKnownClientId(r.RecipeId))
                             knownCount++;
                     }
                 }
@@ -864,7 +864,7 @@ private void SubscribeLocale()
                     if (r == null) continue;
                     string recipeId = !string.IsNullOrEmpty(r.RecipeId) ? r.RecipeId : RecipeClientRegistry.GetRecipeId(r);
                     if (string.IsNullOrEmpty(recipeId)) continue;
-                    bool isKnown = known != null && known.Contains(recipeId);
+                    bool isKnown = IsKnownClientId(recipeId);
                     if (!isKnown && !_showLockedRecipes) continue;
                     if (_selectedCategoryFilter == 1 && !isKnown) continue;
                     if (_selectedCategoryFilter == 2 && intTier < r.RequiredIntelligenceTier) continue;
@@ -895,13 +895,13 @@ private void SubscribeLocale()
                     foreach (var v in variants)
                     {
                         string vid = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
-                        if (known != null && vid != null && known.Contains(vid)) knownInGroup++;
+                        if (vid != null && IsKnownClientId(vid)) knownInGroup++;
                     }
                     _browserRows.Add(new BrowserRow { IsGroup = true, Output = outItem, VariantsCount = variants.Count, KnownInGroup = knownInGroup });
                     foreach (var v in variants)
                     {
                         string vid = !string.IsNullOrEmpty(v.RecipeId) ? v.RecipeId : RecipeClientRegistry.GetRecipeId(v);
-                        bool vKnown = known != null && vid != null && known.Contains(vid);
+                        bool vKnown = vid != null && IsKnownClientId(vid);
                         _browserRows.Add(new BrowserRow
                         {
                             IsGroup = false,
@@ -980,7 +980,7 @@ private void SubscribeLocale()
                 if (!MatchesCategoryFilter(r)) continue;
 
                 // По умолчанию все рецепты закрыты, пока их recipeId не попал в KnownRecipeIds игрока
-                bool isKnown = known != null && known.Contains(recipeId);
+                bool isKnown = IsKnownClientId(recipeId);
                 if (!isKnown && !_showLockedRecipes)
                     continue;
 
@@ -1203,6 +1203,15 @@ private void SubscribeLocale()
             return names.Count > 0 ? $" — или: {string.Join(", ", names)}" : "";
         }
 
+        // T-GT01: знание рецепта на клиенте = серверный KnownRecipeIds ИЛИ админ-сессия F12
+        private static bool IsKnownClientId(string recipeId)
+        {
+            if (string.IsNullOrEmpty(recipeId)) return false;
+            if (ProjectC.Admin.AdminRuntimeWindow.OpenAllRecipes) return true;
+            var ks = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
+            return ks != null && ks.Contains(recipeId);
+        }
+
         private int GetAcceptedBagCount(RecipeIngredient ing)
         {
             int sum = 0;
@@ -1343,7 +1352,7 @@ private void SubscribeLocale()
             }
 
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
-            bool isKnown = known != null && known.Contains(recipe.RecipeId);
+            bool isKnown = IsKnownClientId(recipe.RecipeId);
             if (!isKnown)
             {
                 SetFooterMessage($"🔒 Чертёж «{recipe.DisplayName}» не изучен — сначала откройте это знание", true);
@@ -1384,7 +1393,7 @@ private void SubscribeLocale()
             _ingredientsContainer.Clear();
 
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
-            bool isKnown = known != null && known.Contains(recipe.RecipeId);
+            bool isKnown = IsKnownClientId(recipe.RecipeId);
             GetLocalPlayerInt(out float effInt, out int intTier);
             var forecast = CraftingQualityEngine.CalculateForecast(effInt, intTier);
             InspectRecipeIngredients(recipe, out bool allOnTable, out bool canCraftWithBag, out bool canPullAnyFromBag, out bool hasExtraItemsOnTable, out string missingText);
@@ -1827,7 +1836,7 @@ private void SubscribeLocale()
         {
             if (_startBtn == null || _cancelBtn == null || _collectBtn == null) return;
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
-            bool isSelectedKnown = !string.IsNullOrEmpty(_selectedRecipeKey) && known != null && known.Contains(_selectedRecipeKey);
+            bool isSelectedKnown = !string.IsNullOrEmpty(_selectedRecipeKey) && IsKnownClientId(_selectedRecipeKey);
             var recipe = ResolveRecipe(_selectedRecipeKey);
             GetLocalPlayerInt(out _, out int intTier);
             bool intOk = recipe == null || intTier >= recipe.RequiredIntelligenceTier;
@@ -1995,7 +2004,7 @@ private void SubscribeLocale()
             }
 
             var known = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
-            bool isKnown = known != null && known.Contains(recipe.RecipeId);
+            bool isKnown = IsKnownClientId(recipe.RecipeId);
             if (!isKnown)
             {
                 SetFooterMessage($"❌ Невозможно начать сборку: знание чертежа «{recipe.DisplayName}» ещё не изучено", true);

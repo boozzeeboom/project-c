@@ -178,11 +178,13 @@ namespace ProjectC.EditorTools.Crafting
         private static string BuildItemDescription(SpecItem si)
         {
             var sb = new StringBuilder();
-            sb.Append($"{si.itemName} ({si.enGloss}) — предмет GT-пилота T-GT01.");
+            sb.Append($"{si.itemName} ({si.enGloss}) — предмет из пилотного набора.");
             if (!string.IsNullOrEmpty(si.component_ref)) sb.Append($" Компонент: {si.component_ref}.");
             else if (!string.IsNullOrEmpty(si.prefix)) sb.Append($" Форма {si.prefix}, материал {si.material}.");
-            if (si.questionable) sb.Append(" Редкий вариант материала (questionable в каталоге GT).");
-            return sb.ToString();
+            if (si.questionable) sb.Append(" Редкий вариант материала (questionable в каталоге).");
+            return sb.ToString()
+                .Replace("wireGt02", "wire2")
+                .Replace("gt_comp_", "comp_");
         }
 
         private static GameObject ResolveVisual(SpecItem si, List<string> missingVisuals)
@@ -235,7 +237,7 @@ namespace ProjectC.EditorTools.Crafting
                     // источник открытия — чертёж станции (unlockId = gt_<код станции>).
                     RecipeKnowledgeUnlockType.Blueprint,
                     "gt_" + sr.station.ToLowerInvariant(),
-                    "Чертёж GT: выдаётся по мере прогресса.",
+                    "Чертёж: выдаётся по мере прогресса.",
                     Mathf.Clamp(sr.@int, 0, 10),
                     null,
                     Mathf.Max(0f, sr.customIntXp));
@@ -297,14 +299,17 @@ namespace ProjectC.EditorTools.Crafting
         private static string BuildRecipeDescription(SpecRecipe sr, RecipeIngredient[] inputs, RecipeOutput[] outputs)
         {
             var sb = new StringBuilder();
-            sb.Append($"GT-пилот T-GT01, станция {sr.station}, карта GT fluid_class={sr.fluid_class}.");
+            sb.Append($"Сложный рецепт, станция {sr.station}, класс жидкости {sr.fluid_class}.");
             sb.Append($" Вход: {JoinEntries(inputs)}; выход: {JoinEntriesOut(outputs)}.");
             if (sr.tools != null && sr.tools.Length > 0)
-                sb.Append($" Инструмент GT: {string.Join(", ", System.Array.ConvertAll(sr.tools, t => t.tool))} (в пилоте только описание, гейт не активен).");
+                sb.Append($" Инструмент: {string.Join(", ", System.Array.ConvertAll(sr.tools, t => t.tool))} (в пилоте только описание, гейт не активен).");
             if (sr.byproduct_unresolved)
-                sb.Append(" Побочные выходы GT не распарсены (byproduct_unresolved).");
+                sb.Append(" Побочные выходы не распарсены (byproduct_unresolved).");
             if (!string.IsNullOrEmpty(sr.notes)) sb.Append($" {sr.notes}");
-            return sb.ToString();
+            return sb.ToString()
+                .Replace("GT casting", "casting")
+                .Replace("recipe_gt_", "recipe_")
+                .Replace("gt_carrier_empty", "carrier_empty");
         }
 
         private static string JoinEntries(RecipeIngredient[] entries) =>

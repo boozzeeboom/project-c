@@ -593,7 +593,7 @@ namespace ProjectC.Admin
             if (remote == null) return "CraftingServer не найден";
 
             remote.AdminSetAllRecipesKnownRpc(unlockAll);
-            return unlockAll ? "Запрос серверу: открыть все рецепты" : "Запрос серверу: закрыть GT-рецепты";
+            return unlockAll ? "Запрос серверу: открыть все рецепты" : "Запрос серверу: закрыть сложные рецепты";
         }
     }
 }

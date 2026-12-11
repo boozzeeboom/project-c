@@ -14,13 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
   _displayName: Sulfuric Acid
   _icon: {fileID: 21300000, guid: c873dfffcecc95a4e8621793fb76b201, type: 3}
-  _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
-    CRX, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F1. \u0412\u0445\u043E\u0434:
-    \u0414\u0438\u0441\u0442\u0438\u043B\u043B\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u0430\u044F
-    \u0432\u043E\u0434\u0430 (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x3;
-    \u0421\u0435\u0440\u043D\u044B\u0439 \u0430\u043D\u0433\u0438\u0434\u0440\u0438\u0434
-    (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x4; \u0432\u044B\u0445\u043E\u0434:
-    Sulfuric Acidx7. bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up"
+  _description: "\u0421\u043b\u043e\u0436\u043d\u044b\u0439 \u0440\u0435\u0446\u0435\u043f\u0442, \u0441\u0442\u0430\u043d\u0446\u0438\u044f CRX, \u043a\u043b\u0430\u0441\u0441 \u0436\u0438\u0434\u043a\u043e\u0441\u0442\u0438 F1. \u0412\u0445\u043e\u0434: \u0414\u0438\u0441\u0442\u0438\u043b\u043b\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u0430\u044f \u0432\u043e\u0434\u0430 (\u0431\u0443\u0442\u044b\u043b\u044c 1000 \u043c\u043b)x3; \u0421\u0435\u0440\u043d\u044b\u0439 \u0430\u043d\u0433\u0438\u0434\u0440\u0438\u0434 (\u0431\u0443\u0442\u044b\u043b\u044c 1000 \u043c\u043b)x4; \u0432\u044b\u0445\u043e\u0434: Sulfuric Acidx7. bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up"
   _category: 3
   _ingredients:
   - item: {fileID: 11400000, guid: f8655e762bf9c3e4f8bf3257c26e75f8, type: 2}
@@ -36,8 +30,7 @@ MonoBehaviour:
   _recipeId: recipe_gt_crx_rec_20
   _knowledgeUnlockType: 1
   _knowledgeUnlockId: gt_crx
-  _knowledgeUnlockDescription: "\u0427\u0435\u0440\u0442\u0451\u0436 GT: \u0432\u044B\u0434\u0430\u0451\u0442\u0441\u044F
-    \u043F\u043E \u043C\u0435\u0440\u0435 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0430."
+  _knowledgeUnlockDescription: "\u0427\u0435\u0440\u0442\u0451\u0436: \u0432\u044b\u0434\u0430\u0451\u0442\u0441\u044f \u043f\u043e \u043c\u0435\u0440\u0435 \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441\u0430."
   _knowledgeUnlockItem: {fileID: 0}
   _requiredIntelligenceTier: 2
   _customIntXpReward: 43

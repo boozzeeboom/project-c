@@ -27,6 +27,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly TextField _search;
         private readonly Button _knownToggle;
         private readonly Label _hint;
+        private readonly VisualElement _stationChips;
+        private string _stationFilter = string.Empty;
         private readonly VisualElement _rows;
         private readonly VisualElement _detail;
 
@@ -71,6 +73,9 @@ namespace ProjectCCloudyNavigator.UI
             _hint = CnStyle.Label(string.Empty, "cn-craft__hint");
             _root.Add(_hint);
 
+            _stationChips = CnStyle.Row("cn-craft__stations");
+            _root.Add(_stationChips);
+
             var cols = CnStyle.Row("cn-craft__cols");
             cols.style.alignItems = Align.Stretch;
 
@@ -81,8 +86,13 @@ namespace ProjectCCloudyNavigator.UI
             list.Add(_rows);
             cols.Add(list);
 
+            // T-CN01 фикс: деталь — в скролле (без него блоки вариантов сжимались flex-shrink друг на друга)
+            var detScroll = new ScrollView(ScrollViewMode.Vertical);
+            detScroll.AddToClassList("cn-craft__detscroll");
+            detScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _detail = CnStyle.Box("cn-craft__det");
-            cols.Add(_detail);
+            detScroll.Add(_detail);
+            cols.Add(detScroll);
 
             _root.Add(cols);
         }
@@ -115,6 +125,7 @@ namespace ProjectCCloudyNavigator.UI
             var sb = new StringBuilder();
             sb.Append(_search != null ? _search.value : string.Empty).Append('|')
               .Append(_knownOnly ? '1' : '0').Append('|')
+              .Append(_stationFilter ?? string.Empty).Append('|')
               .Append(feed.knownRecipeCount).Append('|')
               .Append(feed.intelligenceTier).Append('|');
             if (feed.craftStations != null)
@@ -262,6 +273,33 @@ namespace ProjectCCloudyNavigator.UI
             }
             groups.Sort((a, b) => string.Compare(a.Key.itemName ?? a.Key.name, b.Key.itemName ?? b.Key.name, StringComparison.OrdinalIgnoreCase));
 
+            // T-CN01 волна 2: чипы станций по типам из текущей выдачи + фильтр по типу
+            var presentTypes = new List<string>();
+            foreach (var kv in groups)
+            {
+                var c0 = kv.Value.Count > 0 ? ConfigOf(kv.Value[0]) : null;
+                if (c0 != null && !presentTypes.Contains(c0.StationType.ToString())) presentTypes.Add(c0.StationType.ToString());
+            }
+            _stationChips.Clear();
+            if (presentTypes.Count > 1)
+            {
+                _stationChips.style.display = DisplayStyle.Flex;
+                BuildStationChip("Все", string.Empty);
+                foreach (var tn in presentTypes) BuildStationChip(tn, tn);
+            }
+            else
+            {
+                _stationChips.style.display = DisplayStyle.None;
+            }
+            if (!string.IsNullOrEmpty(_stationFilter))
+            {
+                groups = groups.FindAll(kv =>
+                {
+                    var c0 = kv.Value.Count > 0 ? ConfigOf(kv.Value[0]) : null;
+                    return c0 != null && c0.StationType.ToString() == _stationFilter;
+                });
+            }
+
             if (groups.Count == 0)
             {
                 var empty = CnStyle.Label(
@@ -283,6 +321,21 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             BuildDetail();
+        }
+
+        private void BuildStationChip(string label, string typeName)
+        {
+            string glyph = string.Empty;
+            if (!string.IsNullOrEmpty(typeName) && _cfgByTypeName != null && _cfgByTypeName.TryGetValue(typeName, out var c0))
+                glyph = GlyphOf(c0);
+            string text = string.IsNullOrEmpty(typeName) ? label : glyph + " " + label;
+            var chip = CnStyle.Control(text, "cn-craft__chip" + (typeName == _stationFilter ? " cn-craft__chip--on" : string.Empty), () =>
+            {
+                _stationFilter = typeName;
+                _signature = string.Empty;
+                Rebuild();
+            });
+            _stationChips.Add(chip);
         }
 
         private VisualElement BuildGroupRow(ItemData output, List<RecipeData> recipes)
@@ -424,7 +477,10 @@ namespace ProjectCCloudyNavigator.UI
             var cfg = ConfigOf(r);
             var nearest = NearestStation(cfg);
 
-            var titleLbl = CnStyle.Label(r.DisplayName ?? r.RecipeId, "cn-craft-rec__title");
+            block.style.flexShrink = 0;
+            var titleLbl = CnStyle.Label(
+                (r.DisplayName ?? r.RecipeId) + (cfg != null ? " · " + GlyphOf(cfg) + " " + cfg.DisplayName : string.Empty),
+                "cn-craft-rec__title");
             block.Add(titleLbl);
 
             // Станция
@@ -520,6 +576,16 @@ namespace ProjectCCloudyNavigator.UI
                     acts.Add(Tag("МЕТКА", Mathf.RoundToInt(Mathf.Max(0f, stRow.distance)) + " м", null, null,
                         () => _actions.MarkCraftingStation(capturedStation.stationNetId)));
                 }
+            }
+            // T-CN01 волна 2: поставить рецепт целью в ленту главного окна
+            {
+                var capturedRecipe2 = r;
+                string glyphVal = cfg != null ? GlyphOf(cfg) : null;
+                acts.Add(Tag("ЦЕЛЬ", glyphVal, null, null, () =>
+                {
+                    if (_feed != null) _feed.CraftTargetRecipeId = capturedRecipe2.RecipeId;
+                    return CnActionResult.Ok("цель: " + (capturedRecipe2.DisplayName ?? capturedRecipe2.RecipeId));
+                }));
             }
             if (acts.childCount > 0) block.Add(acts);
 

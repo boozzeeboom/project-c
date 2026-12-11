@@ -11,6 +11,8 @@
 // Подписи состояний — Derived-перевод членов QuestState / ContractState / ContractType (D18).
 using System.Collections.Generic;
 using System.Text;
+using ProjectC.Crafting;
+using ProjectC.Items;
 using ProjectC.Quests;
 using ProjectC.Trade;
 using ProjectCCloudyNavigator.Actions;
@@ -53,6 +55,7 @@ namespace ProjectCCloudyNavigator.UI
         private float _messageTimer;
         private float _modelTimer;
         private List<CnLineModel> _models = new List<CnLineModel>();
+        private CnDataFeed _lastFeed; // T-CN01: для подсказки новичку в пустом состоянии ленты
 
         // Последние числа раскладки дока. Пишутся в FitDock, читаются только пробником Probe():
         // по ним видно, из чего сложилась высота дока, и можно сравнить с dockLimits() мода.
@@ -174,6 +177,7 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (feed == null) return;
+            _lastFeed = feed;
             if (!_popups.IsOpen) _ribbon.Tick(dt);
 
             bool refreshNow = false;
@@ -232,7 +236,10 @@ namespace ProjectCCloudyNavigator.UI
 
             if (_models.Count == 0)
             {
-                _now.text = "нет задач";
+                // T-CN01 C5: новичку без единого знания — подсказка первого пути вместо голого «нет задач»
+                _now.text = (_lastFeed != null && _lastFeed.knowledgeReady && _lastFeed.knownRecipeCount == 0)
+                    ? "нет задач · чертежи — Роза: Крафт"
+                    : "нет задач";
                 _nowTail.text = string.Empty;
                 return;
             }
@@ -308,7 +315,160 @@ namespace ProjectCCloudyNavigator.UI
             for (int i = 0; i < feed.contracts.Length; i++)
                 if (!feed.contracts[i].isActive && CanAcceptHere(feed.contracts[i])) list.Add(ContractLine(feed.contracts[i]));
 
+            // T-CN01 C3: выбранная цель крафта — первой строкой ленты (шаги Чертёж → Сырьё → Станция → Сборка)
+            var craftLine = BuildCraftLine(feed);
+            if (craftLine != null) list.Insert(0, craftLine);
+
             return list;
+        }
+
+        private static System.Collections.Generic.Dictionary<string, CraftingStationConfig> _craftCfgByRecipe;
+
+        private static System.Collections.Generic.Dictionary<string, CraftingStationConfig> CraftCfgByRecipe()
+        {
+            if (_craftCfgByRecipe != null) return _craftCfgByRecipe;
+            _craftCfgByRecipe = new System.Collections.Generic.Dictionary<string, CraftingStationConfig>();
+            var cfgs = UnityEngine.Resources.LoadAll<CraftingStationConfig>("Crafting/Stations");
+            foreach (var cfg in cfgs)
+            {
+                if (cfg == null || cfg.AllowedRecipes == null) continue;
+                foreach (var r in cfg.AllowedRecipes)
+                {
+                    if (r != null && !string.IsNullOrEmpty(r.RecipeId) && !_craftCfgByRecipe.ContainsKey(r.RecipeId))
+                        _craftCfgByRecipe[r.RecipeId] = cfg;
+                }
+            }
+            return _craftCfgByRecipe;
+        }
+
+        private CnLineModel BuildCraftLine(CnDataFeed feed)
+        {
+            string rid = feed.CraftTargetRecipeId;
+            if (string.IsNullOrEmpty(rid)) return null;
+            var recipe = RecipeClientRegistry.GetRecipe(rid);
+            if (recipe == null) return null;
+
+            var cfgMap = CraftCfgByRecipe();
+            CraftingStationConfig cfg = cfgMap.TryGetValue(rid, out var c) ? c : null;
+            var outItem = recipe.Outputs != null && recipe.Outputs.Length > 0 ? recipe.Outputs[0].item : null;
+            bool known = feed.knownRecipeIds != null && feed.knownRecipeIds.Contains(rid);
+            bool intOk = feed.intelligenceTier >= recipe.RequiredIntelligenceTier;
+
+            var bag = new System.Collections.Generic.Dictionary<int, int>();
+            if (feed.bagItems != null)
+                foreach (var b in feed.bagItems)
+                    bag[b.itemId] = (bag.TryGetValue(b.itemId, out var cc) ? cc : 0) + b.quantity;
+            var cst = CraftingClientState.Instance;
+            var missingList = new System.Collections.Generic.List<string>();
+            bool allHave = true;
+            if (recipe.Ingredients != null)
+            {
+                foreach (var ing in recipe.Ingredients)
+                {
+                    int have = 0;
+                    if (cst != null)
+                    {
+                        var acc = new System.Collections.Generic.List<ItemData>();
+                        if (ing.item != null) acc.Add(ing.item);
+                        if (ing.alternatives != null) acc.AddRange(ing.alternatives);
+                        foreach (var a in acc)
+                        {
+                            if (a == null) continue;
+                            int id = cst.GetItemId(a);
+                            if (id > 0 && bag.TryGetValue(id, out var cc2)) have += cc2;
+                        }
+                    }
+                    if (have < ing.quantity)
+                    {
+                        allHave = false;
+                        if (missingList.Count < 3 && ing.item != null)
+                            missingList.Add((ing.item.itemName ?? ing.item.name) + " ×" + (ing.quantity - have));
+                    }
+                }
+            }
+
+            CnCraftStationRow? nearest = null;
+            if (cfg != null && feed.craftStations != null)
+            {
+                string tn = cfg.StationType.ToString();
+                foreach (var s in feed.craftStations)
+                {
+                    if (s.stationType != tn) continue;
+                    if (nearest == null) { nearest = s; continue; }
+                    if (s.inRadius && !nearest.Value.inRadius) { nearest = s; continue; }
+                    if (!s.inRadius && nearest.Value.inRadius) continue;
+                    if (s.distance >= 0f && (nearest.Value.distance < 0f || s.distance < nearest.Value.distance)) nearest = s;
+                }
+            }
+            bool stationHere = nearest != null && nearest.Value.inRadius;
+
+            var line = new CnLineModel
+            {
+                id = "k:" + rid,
+                title = "Скрафтить: " + (recipe.DisplayName ?? rid),
+                tag = "КРАФТ" + (cfg != null ? " · " + cfg.StationType : string.Empty),
+                color = CnStyle.Brass,
+                tracked = true,
+                itemName = outItem != null ? (outItem.itemName ?? outItem.name) : recipe.DisplayName,
+                rewardBig = outItem != null && recipe.Outputs != null && recipe.Outputs.Length > 0 ? "×" + recipe.Outputs[0].quantity : string.Empty,
+                rewardSmall = cfg != null ? cfg.DisplayName : string.Empty,
+            };
+
+            string bpFrom = known ? "—"
+                : recipe.KnowledgeUnlockItem != null
+                    ? "чертёж «" + recipe.KnowledgeUnlockItem.itemName + "» · рынок Примума " + recipe.KnowledgeUnlockItem.basePrice + " CR"
+                    : (!string.IsNullOrEmpty(recipe.KnowledgeUnlockDescription) ? recipe.KnowledgeUnlockDescription : "чертежа пока не выдаётся");
+            line.steps.Add(new CnStep
+            {
+                label = "Чертёж", sub = known ? "известно" : "нет", done = known,
+                need = "знание рецепта", have = known ? "известно" : "нет", from = bpFrom,
+                gives = known ? "можно крафтить" : "доступ к рецепту"
+            });
+            line.steps.Add(new CnStep
+            {
+                label = "Сырьё", sub = allHave ? "готово" : "не хватает", done = allHave,
+                need = allHave ? "все ингредиенты" : string.Join(", ", missingList),
+                have = allHave ? "в рюкзаке" : "частично", from = "рюкзак", gives = "компоненты на столе"
+            });
+            string stSub = nearest == null ? "нет в зоне" : (stationHere ? "ты рядом" : "в " + Mathf.RoundToInt(Mathf.Max(0f, nearest.Value.distance)) + " м");
+            line.steps.Add(new CnStep
+            {
+                label = "Станция", sub = stSub, done = stationHere,
+                need = cfg != null ? cfg.DisplayName : "станция", have = stSub, from = "карта · метка", gives = "стол для сборки"
+            });
+            line.steps.Add(new CnStep
+            {
+                label = "Сборка", sub = intOk ? "можно" : "нужен ИНТ T" + recipe.RequiredIntelligenceTier + "+", done = false,
+                need = recipe.DisplayName ?? rid,
+                have = intOk ? "ИНТ хватает" : "ИНТ T" + feed.intelligenceTier,
+                from = cfg != null ? cfg.DisplayName : string.Empty,
+                gives = outItem != null ? (outItem.itemName ?? outItem.name) : string.Empty
+            });
+
+            int cur = line.steps.Count - 1;
+            for (int i = 0; i < line.steps.Count; i++)
+                if (!line.steps[i].done) { cur = i; break; }
+            line.cur = cur;
+
+            if (known && intOk && nearest != null)
+            {
+                var stRow = nearest.Value;
+                if (stRow.inRadius)
+                    line.action = new CnLineAction { verb = "ОТКРЫТЬ СТОЛ", value = stRow.glyph, modifier = "cn-tag--brass", run = () => _actions.OpenCraftingStation(stRow.stationNetId, rid) };
+                else
+                    line.action = new CnLineAction { verb = "МЕТКА", value = Mathf.RoundToInt(Mathf.Max(0f, stRow.distance)) + " м", run = () => _actions.MarkCraftingStation(stRow.stationNetId) };
+            }
+            else if (!known)
+            {
+                line.action = new CnLineAction { verb = "ЧЕРТЁЖ", disabled = "сначала открой знание рецепта (шаг «Чертёж»)" };
+            }
+            else if (!intOk)
+            {
+                line.action = new CnLineAction { verb = "ИНТ", disabled = "нужен ИНТ T" + recipe.RequiredIntelligenceTier + "+ (у тебя T" + feed.intelligenceTier + ")" };
+            }
+
+            line.signature = rid + "|" + known + "|" + allHave + "|" + (nearest != null ? nearest.Value.stationNetId + ":" + nearest.Value.inRadius : "-") + "|" + feed.knownRecipeCount;
+            return line;
         }
 
         private void AddQuests(CnDataFeed feed, List<CnLineModel> list, QuestState state)

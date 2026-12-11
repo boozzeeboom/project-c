@@ -339,6 +339,9 @@ namespace ProjectCCloudyNavigator.Data
         public int intelligenceTier { get; private set; }
         public int knownRecipeCount => knownRecipeIds != null ? knownRecipeIds.Count : 0;
 
+        /// <summary>T-CN01: выбранная цель крафта для линии ленты (ставит CnCraftPanel биркой «ЦЕЛЬ»).</summary>
+        public string CraftTargetRecipeId { get; set; } = string.Empty;
+
         public CnShipRow[] ships { get; private set; }
 
         public CnFactionRow[] factions { get; private set; }

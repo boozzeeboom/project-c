@@ -138,7 +138,7 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public void OpenBag(int focusShip, int filter = CnViewState.FilterAll)
         {
-            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover, _drag);
+            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover, _drag, itemName => OpenCraft(itemName));
             _view.bagFocus = focusShip;
             _view.bagFilter = filter;
             _section = Section.Bag;

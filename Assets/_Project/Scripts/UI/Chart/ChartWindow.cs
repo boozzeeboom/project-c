@@ -697,6 +697,21 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             evt.StopPropagation();
         }
 
+        /// <summary>T-CN01: центрировать карту на мировой точке (свободный режим; слежение за собой выключается).</summary>
+        public void FocusWorld(Vector3 worldPos)
+        {
+            _freeX = worldPos.x;
+            _freeZ = worldPos.z;
+            _hasFree = true;
+            if (_follow)
+            {
+                _follow = false;
+                if (_followButton != null) _followButton.text = "◎ Слежение: выкл";
+            }
+            UpdateReadout();
+            _canvas?.MarkDirtyRepaint();
+        }
+
         private void ToggleFollow()
         {
             _follow = true;

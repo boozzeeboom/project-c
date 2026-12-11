@@ -5166,12 +5166,17 @@
     padding-top: 6px;
 }
 
-.cn-craft__det {
-    flex-direction: column;
+.cn-craft__detscroll {
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
-    overflow: hidden;
+}
+
+.cn-craft__det {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 0;
+    min-width: 0;
 }
 
 .cn-craft__det-hint {
@@ -5258,6 +5263,16 @@
 .cn-craft-rec__acts {
     flex-direction: row;
     margin-top: 6px;
+}
+
+.cn-craft__stations {
+    flex-direction: row;
+    margin-top: 6px;
+    margin-bottom: 2px;
+}
+
+.cn-craft__stations .cn-craft__chip {
+    margin-right: 6px;
 }
 
 .cn-craft__ok { color: #8fce9f; }

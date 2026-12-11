@@ -137,7 +137,12 @@ namespace ProjectCCloudyNavigator.Actions
             if (mm == null) return CnActionResult.Fail("карта недоступна");
             string label = station.Config.DisplayName;
             mm.AddMark(station.transform.position, ProjectC.World.ChartMarkType.Destination, label);
-            ProjectC.UI.Chart.ChartWindow.Instance?.SetOpen(true);
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null)
+            {
+                chart.FocusWorld(station.transform.position);
+                chart.SetOpen(true);
+            }
             return CnActionResult.Ok("метка: " + label);
         }
 

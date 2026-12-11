@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Text;
 using ProjectC.Items;
 using ProjectC.Items.Client;
+using ProjectC.Crafting;
 using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using UnityEngine;
@@ -29,6 +30,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private readonly CnItemDrag _drag;
+        private readonly Action<string> _onOpenCraft; // T-CN01 волна 2: переход в «Крафт» по R
+        private string _hoverEntryName; // T-CN01 волна 2: предмет под курсором (для клавиши R)
 
         private readonly VisualElement _root;
         private readonly VisualElement _focus;
@@ -69,7 +72,7 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         public CnBagPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, CnTip tip, CnHover hover,
-            CnItemDrag drag)
+            CnItemDrag drag, Action<string> onOpenCraft = null)
         {
             _actions = actions;
             _view = view;
@@ -77,8 +80,19 @@ namespace ProjectCCloudyNavigator.UI
             _tip = tip;
             _hover = hover;
             _drag = drag;
+            _onOpenCraft = onOpenCraft;
 
             _root = CnStyle.Box("cn-bgp");
+
+            // T-CN01 волна 2: R по наведённому предмету — открыть секцию «Крафт» с фокусом на нём
+            _root.RegisterCallback<KeyDownEvent>(evt =>
+            {
+                if (evt.keyCode == KeyCode.R && !string.IsNullOrEmpty(_hoverEntryName))
+                {
+                    evt.StopPropagation();
+                    _onOpenCraft?.Invoke(_hoverEntryName);
+                }
+            });
 
             _focus = CnStyle.Row("cn-bgp__focus");
             _root.Add(_focus);
@@ -642,10 +656,49 @@ namespace ProjectCCloudyNavigator.UI
 
             // Наведение на предмет — субъект «предмет»: лента подсвечивает линии, которым он нужен.
             string hoverName = entry.name;
-            row.RegisterCallback<PointerEnterEvent>(_ => _hover?.SetItem(hoverName));
-            row.RegisterCallback<PointerLeaveEvent>(_ => _hover?.Clear());
+            row.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                _hoverEntryName = hoverName;
+                _hover?.SetItem(hoverName);
+            });
+            row.RegisterCallback<PointerLeaveEvent>(_ =>
+            {
+                _hoverEntryName = null;
+                _hover?.Clear();
+            });
 
             return row;
+        }
+
+        // T-CN01 волна 2: имена предметов, участвующих в рецептах (выходы и входы) — для R-подсказки
+        private static HashSet<string> _craftItemNames;
+
+        private static HashSet<string> CraftItemNames()
+        {
+            if (_craftItemNames != null) return _craftItemNames;
+            _craftItemNames = new HashSet<string>();
+            var all = RecipeClientRegistry.GetAllRecipes();
+            if (all != null)
+            {
+                foreach (var r in all)
+                {
+                    if (r == null) continue;
+                    if (r.Outputs != null)
+                        foreach (var o in r.Outputs)
+                            if (o.item != null) _craftItemNames.Add(o.item.itemName ?? o.item.name);
+                    if (r.Ingredients != null)
+                    {
+                        foreach (var ing in r.Ingredients)
+                        {
+                            if (ing.item != null) _craftItemNames.Add(ing.item.itemName ?? ing.item.name);
+                            if (ing.alternatives != null)
+                                foreach (var a in ing.alternatives)
+                                    if (a != null) _craftItemNames.Add(a.itemName ?? a.name);
+                        }
+                    }
+                }
+            }
+            return _craftItemNames;
         }
 
         /// <summary>Карточка строки: для надеваемого — сравнение с надетым плюс строки обмена и сброса.</summary>
@@ -659,6 +712,8 @@ namespace ProjectCCloudyNavigator.UI
             if (!string.IsNullOrEmpty(entry.typeLabel)) card.Row("тип", entry.typeLabel);
             if (entry.dangerous) card.Row("свойство", "опасный ⚠");
             if (entry.fragile) card.Row("свойство", "хрупкий ❄");
+            // T-CN01 волна 2: предмет участвует в крафте — подсказка перехода по R
+            if (CraftItemNames().Contains(entry.name)) card.Row("крафт", "R — как сделать");
             card.Row("курс", string.IsNullOrEmpty(entry.rate) ? "обмена нет" : entry.rate + " · упаковок: " + entry.packs);
             if (!entry.fromShip) card.Row("на землю", "Alt+ЛКМ — 1 шт. · Alt+Shift — весь стак");
             if (canSplit) card.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");

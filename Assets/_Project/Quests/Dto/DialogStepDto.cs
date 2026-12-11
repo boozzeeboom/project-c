@@ -16,6 +16,10 @@ namespace ProjectC.Quests.Dto
         public bool isEnd;              // true → close dialog window
         public bool hasMerchant;        // T-MERCH01: true если у NPC активен правый блок магазина
         public bool hasBlacksmith;      // T-SMITH01: true если у NPC активен блок кузницы
+        // T-DCN01 P2: серверный контекст собеседника (фракция/реп/отношение/квесты) — клиентский
+        // каталог QuestDatabase на чистом клиенте недоступен, поэтому контекст едет в каждом шаге.
+        public bool hasContext;
+        public NpcDialogContextDto context;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -35,6 +39,10 @@ namespace ProjectC.Quests.Dto
             s.SerializeValue(ref isEnd);
             s.SerializeValue(ref hasMerchant);
             s.SerializeValue(ref hasBlacksmith);
+            // T-DCN01 P2: контекст всегда сериализуем (пустой struct при hasContext=false —
+            // writer/reader пустая строка, чтобы не ломать позиционную схему).
+            s.SerializeValue(ref hasContext);
+            context.NetworkSerialize(s);
             SerializeOptions(ref options, s);
         }
 
@@ -96,6 +104,96 @@ namespace ProjectC.Quests.Dto
             s.SerializeValue(ref actionType);
             s.SerializeValue(ref success);
             s.SerializeValue(ref intParam);
+        }
+    }
+
+    // T-DCN01 P2: контекст собеседника для шага диалога. Собирается сервером (QuestServer.BuildNpcDialogContext):
+    // клиент не имеет QuestDatabase-каталога на удалённой сессии, поэтому имена и награды резолвятся здесь.
+    // Цвет/тир фракции клиент берёт из FactionCatalog по factionWireId (Resources — доступен клиенту).
+    public struct NpcDialogContextDto : INetworkSerializable
+    {
+        public string npcId;               // базовый id NPC (не рантайм-id толпы)
+        public string displayName;         // локализованное на сервере имя
+        public int factionWireId;          // 0 = без фракции
+        public string factionDisplayName;  // локализованное имя фракции ("" при wireId=0)
+        public int factionReputation;      // репутация игрока во фракции NPC (-100..100)
+        public int npcAttitude;            // личное отношение к NPC (кламп def.personalAttitudeMin/Max)
+        public bool hasMerchant;
+        public bool hasBlacksmith;
+        public NpcDialogQuestDto[] quests; // offer/turnIn квесты этого NPC (может быть пусто)
+
+        public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
+        {
+            var npc = npcId;
+            var name = displayName;
+            var facName = factionDisplayName;
+            if (s.IsWriter) { npc = npcId ?? ""; name = displayName ?? ""; facName = factionDisplayName ?? ""; }
+            s.SerializeValue(ref npc);
+            s.SerializeValue(ref name);
+            s.SerializeValue(ref facName);
+            if (s.IsReader) { npcId = npc ?? ""; displayName = name ?? ""; factionDisplayName = facName ?? ""; }
+            s.SerializeValue(ref factionWireId);
+            s.SerializeValue(ref factionReputation);
+            s.SerializeValue(ref npcAttitude);
+            s.SerializeValue(ref hasMerchant);
+            s.SerializeValue(ref hasBlacksmith);
+            SerializeQuests(ref quests, s);
+        }
+
+        private static void SerializeQuests<T>(ref NpcDialogQuestDto[] arr, BufferSerializer<T> s) where T : IReaderWriter
+        {
+            int len = arr?.Length ?? 0;
+            s.SerializeValue(ref len);
+            if (s.IsReader) arr = len > 0 ? new NpcDialogQuestDto[len] : null;
+            for (int i = 0; i < len; i++)
+            {
+                var item = arr != null && i < arr.Length ? arr[i] : default;
+                item.NetworkSerialize(s);
+                if (arr != null) arr[i] = item;
+            }
+        }
+    }
+
+    // T-DCN01 P2: одна строка квеста NPC в контексте диалога.
+    // state: QuestState byte (0 Discovered … 5 TurnedIn); 255 = квеста нет в журнале игрока.
+    // lockedReason: человекочитаемая причина из QuestWorld.ArePrerequisitesMet (пусто — доступно или уже в журнале).
+    // rewardsSummary: строка наград, собранная на сервере (только то, что реально выдаётся в TryTurnIn).
+    public struct NpcDialogQuestDto : INetworkSerializable
+    {
+        public string questId;
+        public string displayName;
+        public string description;
+        public byte state;
+        public bool offersHere;   // NPC выдаёт квест (GetQuestOfferIds)
+        public bool turnsInHere;  // NPC принимает квест (GetQuestTurnInIds)
+        public string lockedReason;
+        public string rewardsSummary;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
+        {
+            var qid = questId;
+            var name = displayName;
+            var desc = description;
+            var reason = lockedReason;
+            var rewards = rewardsSummary;
+            if (s.IsWriter)
+            {
+                qid = questId ?? ""; name = displayName ?? ""; desc = description ?? "";
+                reason = lockedReason ?? ""; rewards = rewardsSummary ?? "";
+            }
+            s.SerializeValue(ref qid);
+            s.SerializeValue(ref name);
+            s.SerializeValue(ref desc);
+            s.SerializeValue(ref reason);
+            s.SerializeValue(ref rewards);
+            if (s.IsReader)
+            {
+                questId = qid ?? ""; displayName = name ?? ""; description = desc ?? "";
+                lockedReason = reason ?? ""; rewardsSummary = rewards ?? "";
+            }
+            s.SerializeValue(ref state);
+            s.SerializeValue(ref offersHere);
+            s.SerializeValue(ref turnsInHere);
         }
     }
 }

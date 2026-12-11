@@ -173,6 +173,9 @@ namespace ProjectC.Quests.UI
  /// <summary>T-DCN01: текущий собеседник (base npcId сессии; пусто — разговора нет).</summary>
  public string CurrentNpcId => _currentStep.speakerNpcId ?? "";
 
+ /// <summary>T-DCN01 P2: серверный контекст текущего шага (null — шаг без контекста / нет разговора).</summary>
+public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _currentStep.context : (NpcDialogContextDto?)null;
+
 
  private void Awake()
  {

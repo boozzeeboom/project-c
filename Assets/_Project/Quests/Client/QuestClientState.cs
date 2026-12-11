@@ -29,6 +29,11 @@ namespace ProjectC.Quests.Client
         public MerchantShopSnapshotDto? CurrentMerchantShop { get; private set; }
         public BlacksmithShopSnapshotDto? CurrentBlacksmithShop { get; private set; }
 
+        // T-DCN01 P2: контекст последнего собеседника (фракция/реп/отношение/квесты из шага диалога).
+        // Живёт дольше открытого окна — секция «Диалог» в Cloud Navigator читает его после закрытия.
+        public NpcDialogContextDto? LastDialogContext { get; private set; }
+        public bool HasLastDialogContext { get; private set; }
+
         // ============ Last action result (для UI feedback) ============
         public QuestResultDto? LastResult { get; private set; }
         public ReputationResultDto? LastReputationResult { get; private set; }
@@ -45,6 +50,8 @@ namespace ProjectC.Quests.Client
         public event Action<DialogStepDto> OnDialogStepReceived;
         /// <summary>T-Q10: server pushed dialog action result (e.g. "quest offered: find_artifact").</summary>
         public event Action<DialogActionResultDto> OnDialogActionResultReceived;
+        /// <summary>T-DCN01 P2: шаг диалога принёс контекст собеседника (NpcDialogContextDto).</summary>
+        public event Action<NpcDialogContextDto> OnDialogContextUpdated;
         /// <summary>T-MERCH01: server pushed merchant shop snapshot for the right panel of DialogWindow.</summary>
         public event Action<MerchantShopSnapshotDto> OnMerchantShopReceived;
         /// <summary>T-MERCH01: server pushed merchant trade buy/sell result.</summary>
@@ -110,6 +117,13 @@ namespace ProjectC.Quests.Client
         /// <summary>Public raiser for OnDialogStepReceived (T-Q10). Вызывается из NetworkPlayer.ReceiveDialogStepTargetRpc.</summary>
         public void RaiseOnDialogStepReceived(DialogStepDto step)
         {
+            // T-DCN01 P2: запоминаем контекст собеседника (для CN-секции «Диалог» после закрытия окна).
+            if (step.hasContext)
+            {
+                LastDialogContext = step.context;
+                HasLastDialogContext = true;
+                OnDialogContextUpdated?.Invoke(step.context);
+            }
             OnDialogStepReceived?.Invoke(step);
             if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestClientState] RaiseOnDialogStepReceived: tree={step.treeId} node={step.nodeId} isEnd={step.isEnd}");
         }

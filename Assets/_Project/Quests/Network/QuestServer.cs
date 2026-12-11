@@ -444,6 +444,158 @@ namespace ProjectC.Quests
             return questId;
         }
 
+        // ============================================================
+        // T-DCN01 P2: серверный контекст собеседника для шага диалога.
+        // Клиент не имеет каталога QuestDatabase (удалённая сессия), поэтому фракция,
+        // репутация, отношение и квесты NPC с наградами собираются здесь и едут в DTO.
+        // ============================================================
+
+        /// <summary>Собрать контекст NPC для шага. def может быть null (тогда контекст не строится).</summary>
+        private NpcDialogContextDto BuildNpcDialogContext(NpcDefinition def, ulong clientId)
+        {
+            var ctx = new NpcDialogContextDto { quests = Array.Empty<NpcDialogQuestDto>() };
+            if (def == null) return ctx;
+
+            var w = QuestWorld.Instance;
+            string baseNpcId = !string.IsNullOrEmpty(def.npcId) ? def.npcId : "";
+            ctx.npcId = baseNpcId;
+            ctx.displayName = ProjectC.Localization.Loc.Get(def.displayName ?? "", def.displayName ?? "");
+            ctx.hasMerchant = def.IsMerchant;
+            ctx.hasBlacksmith = def.IsBlacksmith;
+
+            int wireId = def.EffectiveFactionWireId;
+            ctx.factionWireId = wireId;
+            if (wireId > 0)
+            {
+                var fDef = questDatabase != null ? questDatabase.GetFactionByWireId(wireId) : null;
+                string fname = fDef != null && !string.IsNullOrEmpty(fDef.displayName)
+                    ? fDef.displayName
+                    : (def.factionRef != null && !string.IsNullOrEmpty(def.factionRef.displayName)
+                        ? def.factionRef.displayName
+                        : def.faction.ToString());
+                ctx.factionDisplayName = ProjectC.Localization.Loc.Get(fname, fname);
+                if (w != null) ctx.factionReputation = w.GetReputation(clientId, wireId);
+            }
+            if (w != null && !string.IsNullOrEmpty(baseNpcId))
+                ctx.npcAttitude = w.GetNpcAttitude(clientId, baseNpcId);
+
+            // Квесты NPC: выдача + приём (объединение без дублей, порядок: сначала выдача).
+            var rows = new List<NpcDialogQuestDto>();
+            var seen = new HashSet<string>();
+            AppendNpcQuests(rows, seen, def.GetQuestOfferIds(), true, false, clientId);
+            AppendNpcQuests(rows, seen, def.GetQuestTurnInIds(), false, true, clientId);
+            ctx.quests = rows.ToArray();
+            return ctx;
+        }
+
+        private void AppendNpcQuests(List<NpcDialogQuestDto> rows, HashSet<string> seen,
+            string[] questIds, bool offersHere, bool turnsInHere, ulong clientId)
+        {
+            if (questIds == null) return;
+            var w = QuestWorld.Instance;
+            for (int i = 0; i < questIds.Length; i++)
+            {
+                string questId = questIds[i];
+                if (string.IsNullOrEmpty(questId)) continue;
+                bool isNew = seen.Add(questId);
+                if (!isNew)
+                {
+                    // Уже добавили строкой выдачи — просто поднимаем флаг приёма.
+                    for (int j = 0; j < rows.Count; j++)
+                    {
+                        if (rows[j].questId == questId && turnsInHere)
+                        {
+                            var row = rows[j];
+                            row.turnsInHere = true;
+                            rows[j] = row;
+                        }
+                    }
+                    continue;
+                }
+
+                var qdef = w != null ? w.GetQuest(questId) : null;
+                if (qdef == null && questDatabase != null) qdef = questDatabase.GetQuest(questId);
+                if (qdef == null) continue; // мёртвая ссылка в данных NPC — строку не показываем
+
+                var st = w != null ? w.GetPlayerQuestState(clientId, questId) : null;
+                string lockedReason = "";
+                if (!st.HasValue && w != null)
+                {
+                    var (met, reason) = w.ArePrerequisitesMet(clientId, qdef);
+                    if (!met) lockedReason = reason ?? "Недоступно";
+                }
+
+                string qname = ResolveQuestDisplayName(questId);
+                string qdesc = qdef.description ?? "";
+                rows.Add(new NpcDialogQuestDto
+                {
+                    questId = questId,
+                    displayName = ProjectC.Localization.Loc.Get(qname, qname),
+                    description = ProjectC.Localization.Loc.Get(qdesc, qdesc),
+                    state = st.HasValue ? (byte)st.Value : (byte)255,
+                    offersHere = offersHere,
+                    turnsInHere = turnsInHere,
+                    lockedReason = lockedReason,
+                    rewardsSummary = BuildQuestRewardsSummary(qdef)
+                });
+            }
+        }
+
+        /// <summary>
+        /// Строка наград квеста для UI. Честно только то, что реально выдаёт TryTurnIn → ApplyQuestRewards:
+        /// кредиты, pickup-предметы, репутация, рецепт-анлоки. Cargo-награды сервер пропускает с варнингом —
+        /// не показываем. DialogTree/Zone анлоки только логируются — не показываем.
+        /// </summary>
+        private string BuildQuestRewardsSummary(QuestDefinition def)
+        {
+            if (def == null || def.rewards == null) return "";
+            var parts = new List<string>();
+            var r = def.rewards;
+            if (r.credits > 0) parts.Add($"{r.credits} CR");
+
+            if (r.items != null)
+            {
+                for (int i = 0; i < r.items.Length; i++)
+                {
+                    var item = r.items[i];
+                    if (item == null) continue;
+                    string iname = item.pickupItem != null && !string.IsNullOrEmpty(item.pickupItem.itemName)
+                        ? item.pickupItem.itemName
+                        : item.tradeItemId;
+                    if (string.IsNullOrEmpty(iname)) continue;
+                    parts.Add(item.count > 1 ? $"{iname} ×{item.count}" : iname);
+                }
+            }
+
+            if (r.reputation != null)
+            {
+                for (int i = 0; i < r.reputation.Length; i++)
+                {
+                    var rep = r.reputation[i];
+                    if (rep == null || rep.value == 0) continue;
+                    var fDef = questDatabase != null ? questDatabase.GetFactionByWireId(rep.EffectiveFactionWireId) : null;
+                    string fname = fDef != null && !string.IsNullOrEmpty(fDef.displayName)
+                        ? fDef.displayName
+                        : rep.faction.ToString();
+                    string signed = rep.value > 0 ? $"+{rep.value}" : rep.value.ToString();
+                    parts.Add($"Репутация «{fname}» {signed}");
+                }
+            }
+
+            if (r.unlocks != null)
+            {
+                for (int i = 0; i < r.unlocks.Length; i++)
+                {
+                    var u = r.unlocks[i];
+                    if (u == null) continue;
+                    if (u.unlockType == QuestUnlockType.Recipe && u.unlockRecipe != null)
+                        parts.Add($"Рецепт: {u.unlockRecipe.name}");
+                }
+            }
+
+            return string.Join(" · ", parts);
+        }
+
         /// <summary>T-Q28: cleanup all runtime fallback trees (called from OnNetworkDespawn).</summary>
         private void DestroyFallbackTrees()
         {
@@ -1574,6 +1726,12 @@ namespace ProjectC.Quests
             bool hasMerchant = merchantNpcDef != null && merchantNpcDef.IsMerchant;
             bool hasBlacksmith = merchantNpcDef != null && merchantNpcDef.IsBlacksmith;
 
+            // T-DCN01 P2: контекст собеседника (фракция/реп/отношение/квесты) — для рамки диалога и CN.
+            bool hasContext = merchantNpcDef != null;
+            var dialogContext = hasContext
+                ? BuildNpcDialogContext(merchantNpcDef, clientId)
+                : default(NpcDialogContextDto);
+
             return new DialogStepDto
             {
                 treeId = tree.treeId,
@@ -1584,7 +1742,9 @@ namespace ProjectC.Quests
                 options = options,
                 isEnd = false,
                 hasMerchant = hasMerchant,
-                hasBlacksmith = hasBlacksmith
+                hasBlacksmith = hasBlacksmith,
+                hasContext = hasContext,
+                context = dialogContext
             };
             }
             catch (System.Exception e)

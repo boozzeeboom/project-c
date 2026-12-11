@@ -48,6 +48,8 @@ namespace ProjectC.Crafting.UI
         private Label _recipeDescLabel;
         private Label _recipeStatsPreviewLabel;
         private Label _recipeUnlockHintLabel;
+        private Button _unlockNavBtn; // T-CN01 K4: переход в навигатор при «нет знания»
+        private string _unlockNavFocusName;
         private Button _fillAllBtn;
         private Button _clearBufferBtn;
         private VisualElement _ingredientsContainer;
@@ -448,6 +450,15 @@ private void SubscribeLocale()
             _recipeDescLabel = _root.Q<Label>("recipe-description");
             _recipeStatsPreviewLabel = _root.Q<Label>("recipe-stats-preview");
             _recipeUnlockHintLabel = _root.Q<Label>("recipe-unlock-hint");
+            // T-CN01 K4: кнопка перехода в навигатор (видна при «нет знания»)
+            _unlockNavBtn = new Button(() => OpenNavigatorCraft(_unlockNavFocusName)) { text = "В навигаторе" };
+            _unlockNavBtn.AddToClassList("crafting-mini-action-btn");
+            _unlockNavBtn.style.display = DisplayStyle.None;
+            _unlockNavBtn.style.marginTop = 4;
+            _unlockNavBtn.style.alignSelf = Align.FlexStart;
+            var hintParent = _recipeUnlockHintLabel != null ? _recipeUnlockHintLabel.parent : null;
+            if (hintParent != null && _recipeUnlockHintLabel != null)
+                hintParent.Insert(hintParent.IndexOf(_recipeUnlockHintLabel) + 1, _unlockNavBtn);
             _fillAllBtn = _root.Q<Button>("fill-all-btn");
             _clearBufferBtn = _root.Q<Button>("clear-buffer-btn");
             _ingredientsContainer = _root.Q<VisualElement>("ingredients-container");
@@ -603,6 +614,46 @@ private void SubscribeLocale()
 
             CraftingClientState.Instance?.RequestSubscribe(stationNetId);
             if (!string.IsNullOrEmpty(recipeId)) SelectRecipe(recipeId);
+        }
+
+        // T-CN01: открыть Cloud Navigator сразу на секции «Крафт» с фокусом на предмете
+        private void OpenNavigatorCraft(string focusItemName)
+        {
+            var host = FindObjectOfType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
+            if (host == null)
+            {
+                SetFooterMessage("Навигатор недоступен в этой сцене", true);
+                return;
+            }
+            host.Show();
+            host.Window?.OpenCraftSection(focusItemName);
+        }
+
+        // T-CN01: метка станции на карте неба по имени конфига (живая станция из загруженных сцен)
+        private void MarkStationByName(string stationDisplayName)
+        {
+            CraftingStation found = null;
+            var list = ProjectC.Core.InteractableManager.GetCraftingStations();
+            if (list != null)
+            {
+                foreach (var s in list)
+                {
+                    if (s != null && s.Config != null && s.Config.DisplayName == stationDisplayName) { found = s; break; }
+                }
+            }
+            if (found == null)
+            {
+                SetFooterMessage($"Станции «{stationDisplayName}» в этой зоне нет — она не загружена", true);
+                return;
+            }
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            if (mm == null)
+            {
+                SetFooterMessage("Карта недоступна", true);
+                return;
+            }
+            mm.AddMark(found.transform.position, ProjectC.World.ChartMarkType.Destination, found.Config.DisplayName);
+            ProjectC.UI.Chart.ChartWindow.Instance?.SetOpen(true);
         }
 
         public void Close()
@@ -1511,7 +1562,26 @@ private void SubscribeLocale()
                     CloseItemCard();
                     SelectRecipe(rid);
                 }, item.icon);
-                _itemCardBody.Add(btn);
+                // T-CN01 K1: чужая станция — кнопка «карта» рядом со строкой рецепта
+                if (!string.IsNullOrEmpty(station) && (_currentConfig == null || station != _currentConfig.DisplayName))
+                {
+                    var wrap = new VisualElement();
+                    wrap.style.flexDirection = FlexDirection.Row;
+                    wrap.style.alignItems = Align.FlexStart;
+                    btn.style.flexGrow = 1;
+                    btn.style.flexShrink = 1;
+                    btn.style.minWidth = 0;
+                    wrap.Add(btn);
+                    string capturedStation = station;
+                    var mapBtn = MakeChainSmallButton("карта", () => MarkStationByName(capturedStation));
+                    mapBtn.tooltip = "Показать станцию «" + capturedStation + "» на карте";
+                    wrap.Add(mapBtn);
+                    _itemCardBody.Add(wrap);
+                }
+                else
+                {
+                    _itemCardBody.Add(btn);
+                }
             }
             if (makeRecipes.Count > shownMake)
             {
@@ -2956,6 +3026,13 @@ private void SubscribeLocale()
                 {
                     _recipeUnlockHintLabel.text = "📦 Все компоненты есть в рюкзаке — нажмите «⚡ Загрузить всё по рецепту» или «⚒ Начать сборку».";
                     _recipeUnlockHintLabel.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
+                }
+                // T-CN01 K4: при «нет знания» — переход в навигатор за подсказкой, где брать чертёж/стол
+                if (_unlockNavBtn != null)
+                {
+                    bool showNav = !isKnown;
+                    _unlockNavBtn.style.display = showNav ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (showNav && outItem != null) _unlockNavFocusName = outItem.itemName ?? outItem.name;
                 }
             }
 

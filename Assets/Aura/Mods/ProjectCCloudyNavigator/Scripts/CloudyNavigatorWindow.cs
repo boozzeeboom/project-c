@@ -99,6 +99,12 @@ namespace ProjectCCloudyNavigator
         /// <summary>Корень окна. null до Mount.</summary>
         public VisualElement Root => _root;
 
+        /// <summary>T-CN01: открыть навигатор сразу на секции «Крафт» (диплинк из окна крафта).</summary>
+        public void OpenCraftSection(string focusItemName)
+        {
+            _popups.OpenCraft(focusItemName);
+        }
+
         public void Mount(VisualElement parent)
         {
             if (parent == null) return;

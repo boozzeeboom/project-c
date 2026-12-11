@@ -139,6 +139,9 @@ Packages/packages-lock.json
 # Lore VCS local state
 .lore/
 Assets/_Project/Scenes/World/WorldScene_0_0.zip
+# WorldScene_0_0.unity — не храним в git: выросла >100 MB (лимит GitHub на файл), копии — в Яндекс.Бэкапе.
+# (и так покрыта общим *.unity ниже, но путь указан явно; файл выведен из истории main)
+Assets/_Project/Scenes/World/WorldScene_0_0.unity
 Assets/_Project/Prefabs/Ships/DONT-DELETE-NPC REFERENCE SHIP*
 Assets/_Project/Prefabs/NPC/\[Mira] - DON`T DELETE DEFOULT.zip
 Assets/Graphy - Ultimate Stats Monitor*

@@ -15,8 +15,8 @@ namespace ProjectC.EditorTools.Crafting
 {
     public static class GT01PilotContentBuilder
     {
-        // T-GT01 batch2: merged-спецификация (пилот + все real-материалы)
-        private const string SpecRelPath = "docs/dev/gtnh/gt02_spec.json";
+        // T-GT01 batch3: merged-спецификация (батч2 + molten-носители + IL-тиры)
+        private const string SpecRelPath = "docs/dev/gtnh/gt03_spec.json";
         private const string RecipesDir = "Assets/_Project/Resources/Crafting/Recipes";
         private const string StationsDir = "Assets/_Project/Resources/Crafting/Stations";
         private const string PickableDir = "Assets/_Project/Prefabs/Items/PickableModels";

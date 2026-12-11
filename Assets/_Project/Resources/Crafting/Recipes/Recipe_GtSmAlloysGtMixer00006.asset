@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
+  m_Name: Recipe_GtSmAlloysGtMixer00006
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
+  _displayName: "\u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
+    Brass (144 \u043C\u043B)"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
+    SM, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F2. \u0412\u0445\u043E\u0434:
+    \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432 
+    (144 \u043C\u043B)x3; \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
+    Zinc (144 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434: \u0422\u0438\u0433\u0435\u043B\u044C:
+    \u0440\u0430\u0441\u043F\u043B\u0430\u0432 Brass (144 \u043C\u043B)x4."
+  _category: 3
+  _ingredients:
+  - item: {fileID: 11400000, guid: 613bf11aeec132642a47823839dd9390, type: 2}
+    quantity: 3
+  - item: {fileID: 11400000, guid: b5f2800ccc3d88d4fa47a6c0ffb77de7, type: 2}
+    quantity: 1
+  _outputs:
+  - item: {fileID: 11400000, guid: 32af64eb54b69aa46886589a6609e948, type: 2}
+    quantity: 4
+  _craftSeconds: 6
+  _recipeId: recipe_gt_sm_alloys_gt_mixer_00006
+  _knowledgeUnlockType: 0
+  _knowledgeUnlockId: 
+  _knowledgeUnlockDescription: 
+  _knowledgeUnlockItem: {fileID: 0}
+  _requiredIntelligenceTier: 2
+  _customIntXpReward: 43
+  _requiredSkillLevel: 0
+  _requiredSkill: 0

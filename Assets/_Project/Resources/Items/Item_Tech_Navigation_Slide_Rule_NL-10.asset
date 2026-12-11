@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Tech_Navigation_Slide_Rule_NL-10
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Navigation Slide Rule NL-10
+  itemType: 7
+  description: "\u041A\u0440\u0443\u0433\u043B\u0430\u044F \u043B\u043E\u0433\u0430\u0440\u0438\u0444\u043C\u0438\u0447\u0435\u0441\u043A\u0430\u044F
+    \u0434\u043B\u044F \u0440\u0430\u0441\u0447\u0451\u0442\u0430 \u043A\u0443\u0440\u0441\u0430."
+  icon: {fileID: 21300000, guid: c79cdafa515e794439fab36694784f5d, type: 3}
+  equipSlot: 0
+  maxStack: 5
+  weightKg: 0.5
+  basePrice: 200
+  visualPrefab: {fileID: 1530618886079024580, guid: ca5bbd2e79bf5ae409a9398cbb84a216, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

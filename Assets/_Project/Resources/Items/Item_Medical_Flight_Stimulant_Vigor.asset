@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Medical_Flight_Stimulant_Vigor
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Flight Stimulant Vigor
+  itemType: 6
+  description: "\u0422\u0430\u0431\u043B\u0435\u0442\u043A\u0438 \u043A\u043E\u0444\u0435\u0438\u043D
+    + \u044D\u043A\u0441\u0442\u0440\u0430\u043A\u0442 \u0433\u0443\u0430\u0440\u0430\u043D\u044B.
+    12 \u0448\u0442."
+  icon: {fileID: 21300000, guid: 5488de871ce2a1c4f843f03ec2672c3d, type: 3}
+  equipSlot: 0
+  maxStack: 10
+  weightKg: 0.1
+  basePrice: 100
+  visualPrefab: {fileID: 7860748188559467961, guid: 6214bce86433bbd47a8d9701dd1f7932, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

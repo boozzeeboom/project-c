@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Food_Open_Apple_Pie
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Open Apple Pie
+  itemType: 2
+  description: "\u0421 \u043A\u043E\u0440\u0438\u0446\u0435\u0439. \u041F\u043E\u0434\u0430\u0451\u0442\u0441\u044F
+    \u0442\u0451\u043F\u043B\u044B\u043C."
+  icon: {fileID: 21300000, guid: 0dd514084c48a9c439aa979722b23b23, type: 3}
+  equipSlot: 0
+  maxStack: 10
+  weightKg: 0.3
+  basePrice: 30
+  visualPrefab: {fileID: 2924616257870695393, guid: abd036824b90cfe4ea6ef5804dc5e070, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

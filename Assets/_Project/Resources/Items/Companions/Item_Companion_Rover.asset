@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be286a9d55c37cf47862bba240028362, type: 3}
+  m_Name: Item_Companion_Rover
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Companions.CompanionItemData
+  itemName: "\u0420\u043E\u0431\u043E\u0442 \xAB\u0420\u043E\u0432\u0435\u0440\xBB"
+  itemType: 7
+  description: "\u0427\u0435\u0442\u044B\u0440\u0451\u0445\u043A\u043E\u043B\u0451\u0441\u043D\u044B\u0439
+    \u0440\u043E\u0432\u0435\u0440 \u0441 \u0441\u0435\u043D\u0441\u043E\u0440\u043D\u043E\u0439
+    \u043C\u0430\u0447\u0442\u043E\u0439 \u0438 \u0433\u0440\u0443\u0437\u043E\u0432\u044B\u043C
+    \u043E\u0442\u0441\u0435\u043A\u043E\u043C."
+  icon: {fileID: 21300000, guid: 2c5bf090e320f5142a49f6d92f8ce359, type: 3}
+  equipSlot: 0
+  maxStack: 1
+  weightKg: 12
+  basePrice: 1520
+  visualPrefab: {fileID: 919132149155446097, guid: 20775a294ad565a4d918bfae8090b6a7, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []
+  companionKind: 1
+  companionPrefab: {fileID: 8576661109498104690, guid: 46299a246c6942642afda7735dd816e7, type: 3}
+  followDistance: 3
+  sideOffset: -1
+  heightOffset: 0
+  stopDistance: 0.7
+  maxSpeed: 8
+  acceleration: 20
+  teleportDistance: 45
+  groundOffset: 0.03

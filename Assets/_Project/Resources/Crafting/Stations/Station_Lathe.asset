@@ -2337,6 +2337,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 29eeed2a448bbfa40a4d88ccf5849b14, type: 2}
   - {fileID: 11400000, guid: fdc7e8f1f19be6d44927ba987066a24c, type: 2}
   - {fileID: 11400000, guid: c963a6dc0b0221d458899c2fa489cc40, type: 2}
+  - {fileID: 11400000, guid: 585673b4a5d615d44953d4076fa5fdd1, type: 2}
+  - {fileID: 11400000, guid: 1a2192e1b67ef294dad7ea66c7340235, type: 2}
+  - {fileID: 11400000, guid: 1cbb5b77a4b0a344eaf0481126edd46c, type: 2}
+  - {fileID: 11400000, guid: 0498be18824949f49ae3a6f8f61ed4c5, type: 2}
+  - {fileID: 11400000, guid: 0e0d725f7208e4b46aaec8594e621944, type: 2}
+  - {fileID: 11400000, guid: cf1ec106a70e26548aaa3b09a77a7967, type: 2}
+  - {fileID: 11400000, guid: 0dd0d73d1232ce8459a66b6908a09217, type: 2}
+  - {fileID: 11400000, guid: 4047a7a3eb3e82248994434d26bef74d, type: 2}
+  - {fileID: 11400000, guid: 45d95895e64fc214bbb2cf035c4730fc, type: 2}
+  - {fileID: 11400000, guid: 915ce2870f7982b409888182310e744a, type: 2}
+  - {fileID: 11400000, guid: af5290e42ac608f46827a886dd2773fc, type: 2}
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 1.15
   _interactRadius: 4.5

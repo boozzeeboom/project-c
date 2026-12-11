@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Equipment_Corrugated_Cardboard_Box
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Corrugated Cardboard Box
+  itemType: 1
+  description: "60\xD740\xD730 \u0441\u043C. \u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0430\u044F."
+  icon: {fileID: 21300000, guid: 0fd7e502d49147f4b94ce701615bfdc8, type: 3}
+  equipSlot: 0
+  maxStack: 20
+  weightKg: 1
+  basePrice: 150
+  visualPrefab: {fileID: 8575506402925109080, guid: 8ba780af791e0a94f83ebed9b49ee265, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Equipment_Stearin_Candle
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Stearin Candle
+  itemType: 1
+  description: "\u0412 \u0436\u0435\u0441\u0442\u044F\u043D\u043E\u0439 \u043F\u043E\u0434\u0441\u0442\u0430\u0432\u043A\u0435.
+    8 \u0448\u0442\u0443\u043A \u0432 \u0443\u043F\u0430\u043A\u043E\u0432\u043A\u0435."
+  icon: {fileID: 21300000, guid: 5488de871ce2a1c4f843f03ec2672c3d, type: 3}
+  equipSlot: 0
+  maxStack: 5
+  weightKg: 0.5
+  basePrice: 150
+  visualPrefab: {fileID: 7860748188559467961, guid: 6214bce86433bbd47a8d9701dd1f7932, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

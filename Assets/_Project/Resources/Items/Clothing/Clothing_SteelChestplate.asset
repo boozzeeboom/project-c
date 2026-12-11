@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
+  m_Name: Clothing_SteelChestplate
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
+  itemName: "\u0421\u0442\u0430\u043B\u044C\u043D\u043E\u0439 \u043D\u0430\u0433\u0440\u0443\u0434\u043D\u0438\u043A"
+  itemType: 1
+  description: "\u0422\u044F\u0436\u0451\u043B\u0430\u044F \u0437\u0430\u0449\u0438\u0442\u0430.
+    \u0417\u0430\u043C\u0435\u0434\u043B\u044F\u0435\u0442, \u0434\u0430\u0451\u0442
+    \u0441\u0438\u043B\u0443."
+  icon: {fileID: 21300000, guid: 0fd7e502d49147f4b94ce701615bfdc8, type: 3}
+  equipSlot: 0
+  maxStack: 1
+  weightKg: 0.1
+  basePrice: 150
+  visualPrefab: {fileID: 8575506402925109080, guid: 8ba780af791e0a94f83ebed9b49ee265, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 1514252301089483123, guid: a2c327304fb082b4489937e3032a9bab, type: 3}
+  unlocksKnowledgeOnPickup: []
+  slot: 2
+  tier: 2
+  strengthBonus: 3
+  dexterityBonus: -1
+  intelligenceBonus: 0
+  strengthMultiplier: 0.1
+  dexterityMultiplier: 0
+  intelligenceMultiplier: 0
+  armorDefense: 8
+  requiredSkills: []

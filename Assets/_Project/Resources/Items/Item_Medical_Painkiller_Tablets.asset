@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Medical_Painkiller_Tablets
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Painkiller Tablets
+  itemType: 6
+  description: "\u0412 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u043C \u0431\u043B\u0438\u0441\u0442\u0435\u0440\u0435.
+    10 \u0448\u0442."
+  icon: {fileID: 21300000, guid: 70adc768acdb4cf4a96299d0b51b5979, type: 3}
+  equipSlot: 0
+  maxStack: 10
+  weightKg: 0.1
+  basePrice: 100
+  visualPrefab: {fileID: 1369459732716465522, guid: 104e54f26a7e2b64494873c511c1208b, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

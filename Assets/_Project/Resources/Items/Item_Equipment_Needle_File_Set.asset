@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc6870a8389fd0740996fd002c22ffb2, type: 3}
+  m_Name: Item_Equipment_Needle_File_Set
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Items.ItemData
+  itemName: Needle File Set
+  itemType: 1
+  description: "12 \u0448\u0442. \u0420\u0430\u0437\u043D\u043E\u0433\u043E \u043F\u0440\u043E\u0444\u0438\u043B\u044F.
+    \u0414\u043B\u044F \u043C\u0435\u043B\u043A\u0438\u0445 \u0440\u0430\u0431\u043E\u0442."
+  icon: {fileID: 21300000, guid: 0c2b8154a176ce64eae2ed6f53cf8e87, type: 3}
+  equipSlot: 0
+  maxStack: 5
+  weightKg: 0.5
+  basePrice: 150
+  visualPrefab: {fileID: 6091465397397651451, guid: 6849c2b0d195e344ca9762d823f7d6e5, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

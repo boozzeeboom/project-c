@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be286a9d55c37cf47862bba240028362, type: 3}
+  m_Name: Item_Companion_Blyudtse
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Companions.CompanionItemData
+  itemName: "\u0414\u0440\u043E\u043D \xAB\u0411\u043B\u044E\u0434\u0446\u0435\xBB"
+  itemType: 7
+  description: "\u041A\u043B\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043A\u0430\u044F
+    \u043B\u0435\u0442\u0430\u044E\u0449\u0430\u044F \u0442\u0430\u0440\u0435\u043B\u043A\u0430
+    \u0441 \u043A\u0443\u043F\u043E\u043B\u043E\u043C \u0438 \u0442\u0440\u0435\u043C\u044F
+    \u043F\u043E\u0441\u0430\u0434\u043E\u0447\u043D\u044B\u043C\u0438 \u043E\u043F\u043E\u0440\u0430\u043C\u0438."
+  icon: {fileID: 21300000, guid: 2c5bf090e320f5142a49f6d92f8ce359, type: 3}
+  equipSlot: 0
+  maxStack: 1
+  weightKg: 8
+  basePrice: 2120
+  visualPrefab: {fileID: 919132149155446097, guid: b2947fb5e9b17bf4da1dfff88d6f1a55, type: 3}
+  attachBoneOverride: 55
+  attachPositionOffset: {x: 0, y: 0, z: 0}
+  attachRotationOffset: {x: 0, y: 0, z: 0}
+  attachScale: {x: 1, y: 1, z: 1}
+  equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []
+  companionKind: 0
+  companionPrefab: {fileID: 3973465944532415268, guid: 237f2a205d1a860458fff1ec82bd255a, type: 3}
+  followDistance: 3.5
+  sideOffset: 1.2
+  heightOffset: 1.6
+  stopDistance: 0.8
+  maxSpeed: 8.2
+  acceleration: 16
+  teleportDistance: 45
+  groundOffset: 0

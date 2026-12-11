@@ -12,15 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
   m_Name: Recipe_GtCrxRec19
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
-  _displayName: Sulfuric Acid
-  _icon: {fileID: 21300000, guid: c873dfffcecc95a4e8621793fb76b201, type: 3}
+  _displayName: "\u0421\u0435\u0440\u043D\u0430\u044F \u043A\u0438\u0441\u043B\u043E\u0442\u0430
+    (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)"
+  _icon: {fileID: 21300000, guid: 3b0e7296f0724114384d3d46f907f5f4, type: 3}
   _description: "\u0414\u0435\u043B\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0441\u0442\u0430\u043D\u0446\u0438\u0438:
     \u0425\u0438\u043C\u0438\u0447\u0435\u0441\u043A\u0438\u0439 \u0440\u0435\u0430\u043A\u0442\u043E\u0440.
     \u041D\u0443\u0436\u043D\u043E: \u0412\u043E\u0434\u0430 (\u0431\u0443\u0442\u044B\u043B\u044C
     1000 \u043C\u043B)x3; \u0421\u0435\u0440\u043D\u044B\u0439 \u0430\u043D\u0433\u0438\u0434\u0440\u0438\u0434
     (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x4. \u041F\u043E\u043B\u0443\u0447\u0438\u0442\u0435:
-    Sulfuric Acidx7. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0418\u043D\u0442\u0435\u043B\u043B\u0435\u043A\u0442
-    T2+."
+    \u0421\u0435\u0440\u043D\u0430\u044F \u043A\u0438\u0441\u043B\u043E\u0442\u0430
+    (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x7. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F
+    \u0418\u043D\u0442\u0435\u043B\u043B\u0435\u043A\u0442 T2+."
   _category: 3
   _ingredients:
   - item: {fileID: 11400000, guid: e04cd35eae582644eabc434a354b7d4e, type: 2}

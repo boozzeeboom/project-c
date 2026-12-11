@@ -132,6 +132,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fe36db14f8323544a995a4ecefbae9e8, type: 2}
   - {fileID: 11400000, guid: 92c65dd7f393546479943def798e7c9c, type: 2}
   - {fileID: 11400000, guid: 29527b4859b03c84ebbeb6fc2c9dd520, type: 2}
+  - {fileID: 11400000, guid: 647bfc878397ae54ead419b10f471daf, type: 2}
+  - {fileID: 11400000, guid: 0413137f5df3fe648bfa45399200d898, type: 2}
+  - {fileID: 11400000, guid: 0a4045a996028a045a218cb4de358288, type: 2}
+  - {fileID: 11400000, guid: 8ca59bc1683c4b2409eb5ab1e7ba898a, type: 2}
+  - {fileID: 11400000, guid: 5877a631db3dcb04e99328db34bd468c, type: 2}
+  - {fileID: 11400000, guid: 008bd68bf18a4ce468568b52c660ab53, type: 2}
+  - {fileID: 11400000, guid: 2d06011b20584fb4b89071181cbd38e2, type: 2}
+  - {fileID: 11400000, guid: 7af584a3821c10743ab8a7858a914efc, type: 2}
+  - {fileID: 11400000, guid: 58aca6ac4c8fb97419dc5deb642efada, type: 2}
+  - {fileID: 11400000, guid: c99c3b8b88f166a46b19596f97b32e59, type: 2}
+  - {fileID: 11400000, guid: f5054008ed8cd0743a9ce9073ab511ef, type: 2}
+  - {fileID: 11400000, guid: a8560f65858cecd4cbc3f1e32ad938cd, type: 2}
+  - {fileID: 11400000, guid: 0558ec3d6a2370a46af61350814c75cf, type: 2}
+  - {fileID: 11400000, guid: 680d28d9c56204648a987b210fe82de9, type: 2}
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 0.85
   _interactRadius: 4.5

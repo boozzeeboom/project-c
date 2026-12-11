@@ -1,0 +1,1295 @@
+{
+ "base_items": 616,
+ "base_recipes": 3337,
+ "new_items": 614,
+ "new_recipes": 3155,
+ "changed_recipes": 53,
+ "dropped_recipes": 182,
+ "removed_items": {
+  "gt_carrier_empty": {
+   "file": "Assets/_Project/Resources/Items/Item_Tech_CarrierEmpty.asset",
+   "itemName": "Пустой носитель"
+  },
+  "gt_dustdiv72_fe": {
+   "file": "Assets/_Project/Resources/Items/Item_Resources_Dustdiv72Iron.asset",
+   "itemName": "Железный микропыль"
+  }
+ },
+ "newly_unused_removed": [],
+ "audit": {
+  "carrier_empty_recipes": 52,
+  "carrier_empty_by_station": {
+   "AS": 31,
+   "SM": 21
+  },
+  "paired_recipes": 182,
+  "paired_by_item": {
+   "gt_ingot_ag": 2,
+   "gt_ingot_al": 2,
+   "gt_ingot_au": 2,
+   "gt_ingot_constantan": 2,
+   "gt_ingot_cr": 2,
+   "gt_ingot_cupronickel": 2,
+   "gt_ingot_fe": 2,
+   "gt_ingot_mn": 2,
+   "gt_ingot_ni": 2,
+   "gt_ingot_pb": 2,
+   "gt_ingot_sn": 2,
+   "gt_ingot_stainlesssteel": 2,
+   "gt_ingot_steel": 2,
+   "gt_ingot_w": 2,
+   "gt_ingot_wroughtiron": 2,
+   "gt_ingot_zn": 2,
+   "gt_ingot_cu": 2,
+   "gt_ingot_brass": 2,
+   "gt_ingot_bronze": 2,
+   "gt_ingot_si": 2,
+   "gt_ingot_solderingalloy": 2,
+   "gt_plate_ag": 1,
+   "gt_plate_al": 1,
+   "gt_plate_au": 1,
+   "gt_plate_constantan": 1,
+   "gt_plate_cr": 1,
+   "gt_plate_cupronickel": 1,
+   "gt_plate_fe": 1,
+   "gt_plate_mn": 1,
+   "gt_plate_ni": 1,
+   "gt_plate_pb": 1,
+   "gt_plate_sn": 1,
+   "gt_plate_stainlesssteel": 1,
+   "gt_plate_steel": 1,
+   "gt_plate_w": 1,
+   "gt_plate_wroughtiron": 1,
+   "gt_plate_zn": 1,
+   "gt_plate_cu": 1,
+   "gt_plate_brass": 1,
+   "gt_plate_bronze": 1,
+   "gt_plate_si": 1,
+   "gt_plate_solderingalloy": 1,
+   "gt_stick_ag": 1,
+   "gt_stick_al": 1,
+   "gt_stick_au": 1,
+   "gt_stick_constantan": 1,
+   "gt_stick_cr": 1,
+   "gt_stick_cupronickel": 1,
+   "gt_stick_fe": 1,
+   "gt_stick_mn": 1,
+   "gt_stick_ni": 1,
+   "gt_stick_pb": 1,
+   "gt_stick_sn": 1,
+   "gt_stick_stainlesssteel": 1,
+   "gt_stick_steel": 1,
+   "gt_stick_w": 1,
+   "gt_stick_wroughtiron": 1,
+   "gt_stick_zn": 1,
+   "gt_stick_cu": 1,
+   "gt_stick_brass": 1,
+   "gt_stick_bronze": 1,
+   "gt_stick_si": 1,
+   "gt_stick_solderingalloy": 1,
+   "gt_sticklong_ag": 1,
+   "gt_sticklong_al": 1,
+   "gt_sticklong_au": 1,
+   "gt_sticklong_constantan": 1,
+   "gt_sticklong_cr": 1,
+   "gt_sticklong_cupronickel": 1,
+   "gt_sticklong_fe": 1,
+   "gt_sticklong_mn": 1,
+   "gt_sticklong_ni": 1,
+   "gt_sticklong_pb": 1,
+   "gt_sticklong_sn": 1,
+   "gt_sticklong_stainlesssteel": 1,
+   "gt_sticklong_steel": 1,
+   "gt_sticklong_w": 1,
+   "gt_sticklong_wroughtiron": 1,
+   "gt_sticklong_zn": 1,
+   "gt_sticklong_cu": 1,
+   "gt_sticklong_brass": 1,
+   "gt_sticklong_bronze": 1,
+   "gt_sticklong_si": 1,
+   "gt_sticklong_solderingalloy": 1,
+   "gt_bolt_ag": 1,
+   "gt_bolt_al": 1,
+   "gt_bolt_au": 1,
+   "gt_bolt_constantan": 1,
+   "gt_bolt_cr": 1,
+   "gt_bolt_cupronickel": 1,
+   "gt_bolt_fe": 1,
+   "gt_bolt_mn": 1,
+   "gt_bolt_ni": 1,
+   "gt_bolt_pb": 1,
+   "gt_bolt_sn": 1,
+   "gt_bolt_stainlesssteel": 1,
+   "gt_bolt_steel": 1,
+   "gt_bolt_w": 1,
+   "gt_bolt_wroughtiron": 1,
+   "gt_bolt_zn": 1,
+   "gt_bolt_cu": 1,
+   "gt_bolt_brass": 1,
+   "gt_bolt_bronze": 1,
+   "gt_bolt_si": 1,
+   "gt_bolt_solderingalloy": 1,
+   "gt_ring_ag": 1,
+   "gt_ring_al": 1,
+   "gt_ring_au": 1,
+   "gt_ring_constantan": 1,
+   "gt_ring_cr": 1,
+   "gt_ring_cupronickel": 1,
+   "gt_ring_fe": 1,
+   "gt_ring_pb": 1,
+   "gt_ring_sn": 1,
+   "gt_ring_stainlesssteel": 1,
+   "gt_ring_steel": 1,
+   "gt_ring_w": 1,
+   "gt_ring_wroughtiron": 1,
+   "gt_ring_cu": 1,
+   "gt_ring_brass": 1,
+   "gt_ring_bronze": 1,
+   "gt_wiregt01_cu": 1,
+   "gt_wiregt01_solderingalloy": 1,
+   "gt_geargt_ag": 1,
+   "gt_geargt_al": 1,
+   "gt_geargt_au": 1,
+   "gt_geargt_constantan": 1,
+   "gt_geargt_cr": 1,
+   "gt_geargt_cupronickel": 1,
+   "gt_geargt_fe": 1,
+   "gt_geargt_pb": 1,
+   "gt_geargt_sn": 1,
+   "gt_geargt_stainlesssteel": 1,
+   "gt_geargt_steel": 1,
+   "gt_geargt_w": 1,
+   "gt_geargt_wroughtiron": 1,
+   "gt_geargt_cu": 1,
+   "gt_geargt_brass": 1,
+   "gt_geargt_bronze": 1,
+   "gt_geargtsmall_ag": 1,
+   "gt_geargtsmall_al": 1,
+   "gt_geargtsmall_au": 1,
+   "gt_geargtsmall_constantan": 1,
+   "gt_geargtsmall_cr": 1,
+   "gt_geargtsmall_cupronickel": 1,
+   "gt_geargtsmall_fe": 1,
+   "gt_geargtsmall_mn": 1,
+   "gt_geargtsmall_ni": 1,
+   "gt_geargtsmall_pb": 1,
+   "gt_geargtsmall_sn": 1,
+   "gt_geargtsmall_stainlesssteel": 1,
+   "gt_geargtsmall_steel": 1,
+   "gt_geargtsmall_w": 1,
+   "gt_geargtsmall_wroughtiron": 1,
+   "gt_geargtsmall_zn": 1,
+   "gt_geargtsmall_cu": 1,
+   "gt_geargtsmall_brass": 1,
+   "gt_geargtsmall_bronze": 1,
+   "gt_geargtsmall_si": 1,
+   "gt_geargtsmall_solderingalloy": 1,
+   "gt_dust_c": 1
+  },
+  "dustdiv_items": [
+   "gt_dustdiv72_fe"
+  ],
+  "scrap_items": [],
+  "dusttiny_items_count": 24,
+  "unused_before": [],
+  "empty_named_items": [
+   "gt_carrier_empty",
+   "gt_comp_battery_lead_cell_empty",
+   "gt_comp_circuit_plate_empty"
+  ]
+ },
+ "dropped_list": [
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00082",
+   "file": "Recipe_GtLtGtExtruderB00082.asset",
+   "reason": "identity_pair(gt_ingot_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00083",
+   "file": "Recipe_GtLtGtExtruderB00083.asset",
+   "reason": "identity_pair(gt_ingot_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00084",
+   "file": "Recipe_GtLtGtExtruderB00084.asset",
+   "reason": "identity_pair(gt_ingot_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00086",
+   "file": "Recipe_GtLtGtExtruderB00086.asset",
+   "reason": "identity_pair(gt_ingot_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00087",
+   "file": "Recipe_GtLtGtExtruderB00087.asset",
+   "reason": "identity_pair(gt_ingot_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00088",
+   "file": "Recipe_GtLtGtExtruderB00088.asset",
+   "reason": "identity_pair(gt_ingot_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00090",
+   "file": "Recipe_GtLtGtExtruderB00090.asset",
+   "reason": "identity_pair(gt_ingot_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00093",
+   "file": "Recipe_GtLtGtExtruderB00093.asset",
+   "reason": "identity_pair(gt_ingot_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00094",
+   "file": "Recipe_GtLtGtExtruderB00094.asset",
+   "reason": "identity_pair(gt_ingot_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00096",
+   "file": "Recipe_GtLtGtExtruderB00096.asset",
+   "reason": "identity_pair(gt_ingot_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00098",
+   "file": "Recipe_GtLtGtExtruderB00098.asset",
+   "reason": "identity_pair(gt_ingot_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00099",
+   "file": "Recipe_GtLtGtExtruderB00099.asset",
+   "reason": "identity_pair(gt_ingot_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00100",
+   "file": "Recipe_GtLtGtExtruderB00100.asset",
+   "reason": "identity_pair(gt_ingot_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00101",
+   "file": "Recipe_GtLtGtExtruderB00101.asset",
+   "reason": "identity_pair(gt_ingot_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00102",
+   "file": "Recipe_GtLtGtExtruderB00102.asset",
+   "reason": "identity_pair(gt_ingot_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00103",
+   "file": "Recipe_GtLtGtExtruderB00103.asset",
+   "reason": "identity_pair(gt_ingot_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00104",
+   "file": "Recipe_GtLtGtExtruderB00104.asset",
+   "reason": "identity_pair(gt_ingot_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00105",
+   "file": "Recipe_GtLtGtExtruderB00105.asset",
+   "reason": "identity_pair(gt_ingot_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00106",
+   "file": "Recipe_GtLtGtExtruderB00106.asset",
+   "reason": "identity_pair(gt_ingot_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00107",
+   "file": "Recipe_GtLtGtExtruderB00107.asset",
+   "reason": "identity_pair(gt_ingot_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00108",
+   "file": "Recipe_GtLtGtExtruderB00108.asset",
+   "reason": "identity_pair(gt_ingot_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00607",
+   "file": "Recipe_GtLtGtExtruderB00607.asset",
+   "reason": "identity_pair(gt_plate_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00608",
+   "file": "Recipe_GtLtGtExtruderB00608.asset",
+   "reason": "identity_pair(gt_plate_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00609",
+   "file": "Recipe_GtLtGtExtruderB00609.asset",
+   "reason": "identity_pair(gt_plate_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00611",
+   "file": "Recipe_GtLtGtExtruderB00611.asset",
+   "reason": "identity_pair(gt_plate_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00612",
+   "file": "Recipe_GtLtGtExtruderB00612.asset",
+   "reason": "identity_pair(gt_plate_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00613",
+   "file": "Recipe_GtLtGtExtruderB00613.asset",
+   "reason": "identity_pair(gt_plate_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00615",
+   "file": "Recipe_GtLtGtExtruderB00615.asset",
+   "reason": "identity_pair(gt_plate_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00618",
+   "file": "Recipe_GtLtGtExtruderB00618.asset",
+   "reason": "identity_pair(gt_plate_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00619",
+   "file": "Recipe_GtLtGtExtruderB00619.asset",
+   "reason": "identity_pair(gt_plate_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00621",
+   "file": "Recipe_GtLtGtExtruderB00621.asset",
+   "reason": "identity_pair(gt_plate_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00623",
+   "file": "Recipe_GtLtGtExtruderB00623.asset",
+   "reason": "identity_pair(gt_plate_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00624",
+   "file": "Recipe_GtLtGtExtruderB00624.asset",
+   "reason": "identity_pair(gt_plate_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00625",
+   "file": "Recipe_GtLtGtExtruderB00625.asset",
+   "reason": "identity_pair(gt_plate_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00626",
+   "file": "Recipe_GtLtGtExtruderB00626.asset",
+   "reason": "identity_pair(gt_plate_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00627",
+   "file": "Recipe_GtLtGtExtruderB00627.asset",
+   "reason": "identity_pair(gt_plate_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00628",
+   "file": "Recipe_GtLtGtExtruderB00628.asset",
+   "reason": "identity_pair(gt_plate_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00629",
+   "file": "Recipe_GtLtGtExtruderB00629.asset",
+   "reason": "identity_pair(gt_plate_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00630",
+   "file": "Recipe_GtLtGtExtruderB00630.asset",
+   "reason": "identity_pair(gt_plate_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00631",
+   "file": "Recipe_GtLtGtExtruderB00631.asset",
+   "reason": "identity_pair(gt_plate_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00632",
+   "file": "Recipe_GtLtGtExtruderB00632.asset",
+   "reason": "identity_pair(gt_plate_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b00633",
+   "file": "Recipe_GtLtGtExtruderB00633.asset",
+   "reason": "identity_pair(gt_plate_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01105",
+   "file": "Recipe_GtLtGtExtruderB01105.asset",
+   "reason": "identity_pair(gt_stick_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01106",
+   "file": "Recipe_GtLtGtExtruderB01106.asset",
+   "reason": "identity_pair(gt_stick_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01107",
+   "file": "Recipe_GtLtGtExtruderB01107.asset",
+   "reason": "identity_pair(gt_stick_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01109",
+   "file": "Recipe_GtLtGtExtruderB01109.asset",
+   "reason": "identity_pair(gt_stick_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01110",
+   "file": "Recipe_GtLtGtExtruderB01110.asset",
+   "reason": "identity_pair(gt_stick_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01111",
+   "file": "Recipe_GtLtGtExtruderB01111.asset",
+   "reason": "identity_pair(gt_stick_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01113",
+   "file": "Recipe_GtLtGtExtruderB01113.asset",
+   "reason": "identity_pair(gt_stick_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01116",
+   "file": "Recipe_GtLtGtExtruderB01116.asset",
+   "reason": "identity_pair(gt_stick_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01117",
+   "file": "Recipe_GtLtGtExtruderB01117.asset",
+   "reason": "identity_pair(gt_stick_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01119",
+   "file": "Recipe_GtLtGtExtruderB01119.asset",
+   "reason": "identity_pair(gt_stick_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01121",
+   "file": "Recipe_GtLtGtExtruderB01121.asset",
+   "reason": "identity_pair(gt_stick_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01122",
+   "file": "Recipe_GtLtGtExtruderB01122.asset",
+   "reason": "identity_pair(gt_stick_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01123",
+   "file": "Recipe_GtLtGtExtruderB01123.asset",
+   "reason": "identity_pair(gt_stick_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01124",
+   "file": "Recipe_GtLtGtExtruderB01124.asset",
+   "reason": "identity_pair(gt_stick_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01125",
+   "file": "Recipe_GtLtGtExtruderB01125.asset",
+   "reason": "identity_pair(gt_stick_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01126",
+   "file": "Recipe_GtLtGtExtruderB01126.asset",
+   "reason": "identity_pair(gt_stick_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01127",
+   "file": "Recipe_GtLtGtExtruderB01127.asset",
+   "reason": "identity_pair(gt_stick_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01128",
+   "file": "Recipe_GtLtGtExtruderB01128.asset",
+   "reason": "identity_pair(gt_stick_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01129",
+   "file": "Recipe_GtLtGtExtruderB01129.asset",
+   "reason": "identity_pair(gt_stick_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01130",
+   "file": "Recipe_GtLtGtExtruderB01130.asset",
+   "reason": "identity_pair(gt_stick_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01131",
+   "file": "Recipe_GtLtGtExtruderB01131.asset",
+   "reason": "identity_pair(gt_stick_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01576",
+   "file": "Recipe_GtLtGtExtruderB01576.asset",
+   "reason": "identity_pair(gt_sticklong_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01577",
+   "file": "Recipe_GtLtGtExtruderB01577.asset",
+   "reason": "identity_pair(gt_sticklong_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01578",
+   "file": "Recipe_GtLtGtExtruderB01578.asset",
+   "reason": "identity_pair(gt_sticklong_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01580",
+   "file": "Recipe_GtLtGtExtruderB01580.asset",
+   "reason": "identity_pair(gt_sticklong_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01581",
+   "file": "Recipe_GtLtGtExtruderB01581.asset",
+   "reason": "identity_pair(gt_sticklong_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01582",
+   "file": "Recipe_GtLtGtExtruderB01582.asset",
+   "reason": "identity_pair(gt_sticklong_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01584",
+   "file": "Recipe_GtLtGtExtruderB01584.asset",
+   "reason": "identity_pair(gt_sticklong_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01587",
+   "file": "Recipe_GtLtGtExtruderB01587.asset",
+   "reason": "identity_pair(gt_sticklong_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01588",
+   "file": "Recipe_GtLtGtExtruderB01588.asset",
+   "reason": "identity_pair(gt_sticklong_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01590",
+   "file": "Recipe_GtLtGtExtruderB01590.asset",
+   "reason": "identity_pair(gt_sticklong_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01592",
+   "file": "Recipe_GtLtGtExtruderB01592.asset",
+   "reason": "identity_pair(gt_sticklong_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01593",
+   "file": "Recipe_GtLtGtExtruderB01593.asset",
+   "reason": "identity_pair(gt_sticklong_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01594",
+   "file": "Recipe_GtLtGtExtruderB01594.asset",
+   "reason": "identity_pair(gt_sticklong_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01595",
+   "file": "Recipe_GtLtGtExtruderB01595.asset",
+   "reason": "identity_pair(gt_sticklong_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01596",
+   "file": "Recipe_GtLtGtExtruderB01596.asset",
+   "reason": "identity_pair(gt_sticklong_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01597",
+   "file": "Recipe_GtLtGtExtruderB01597.asset",
+   "reason": "identity_pair(gt_sticklong_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01598",
+   "file": "Recipe_GtLtGtExtruderB01598.asset",
+   "reason": "identity_pair(gt_sticklong_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01599",
+   "file": "Recipe_GtLtGtExtruderB01599.asset",
+   "reason": "identity_pair(gt_sticklong_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01600",
+   "file": "Recipe_GtLtGtExtruderB01600.asset",
+   "reason": "identity_pair(gt_sticklong_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01601",
+   "file": "Recipe_GtLtGtExtruderB01601.asset",
+   "reason": "identity_pair(gt_sticklong_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b01602",
+   "file": "Recipe_GtLtGtExtruderB01602.asset",
+   "reason": "identity_pair(gt_sticklong_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02047",
+   "file": "Recipe_GtLtGtExtruderB02047.asset",
+   "reason": "identity_pair(gt_bolt_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02048",
+   "file": "Recipe_GtLtGtExtruderB02048.asset",
+   "reason": "identity_pair(gt_bolt_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02049",
+   "file": "Recipe_GtLtGtExtruderB02049.asset",
+   "reason": "identity_pair(gt_bolt_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02051",
+   "file": "Recipe_GtLtGtExtruderB02051.asset",
+   "reason": "identity_pair(gt_bolt_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02052",
+   "file": "Recipe_GtLtGtExtruderB02052.asset",
+   "reason": "identity_pair(gt_bolt_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02053",
+   "file": "Recipe_GtLtGtExtruderB02053.asset",
+   "reason": "identity_pair(gt_bolt_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02055",
+   "file": "Recipe_GtLtGtExtruderB02055.asset",
+   "reason": "identity_pair(gt_bolt_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02058",
+   "file": "Recipe_GtLtGtExtruderB02058.asset",
+   "reason": "identity_pair(gt_bolt_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02059",
+   "file": "Recipe_GtLtGtExtruderB02059.asset",
+   "reason": "identity_pair(gt_bolt_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02061",
+   "file": "Recipe_GtLtGtExtruderB02061.asset",
+   "reason": "identity_pair(gt_bolt_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02063",
+   "file": "Recipe_GtLtGtExtruderB02063.asset",
+   "reason": "identity_pair(gt_bolt_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02064",
+   "file": "Recipe_GtLtGtExtruderB02064.asset",
+   "reason": "identity_pair(gt_bolt_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02065",
+   "file": "Recipe_GtLtGtExtruderB02065.asset",
+   "reason": "identity_pair(gt_bolt_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02066",
+   "file": "Recipe_GtLtGtExtruderB02066.asset",
+   "reason": "identity_pair(gt_bolt_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02067",
+   "file": "Recipe_GtLtGtExtruderB02067.asset",
+   "reason": "identity_pair(gt_bolt_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02068",
+   "file": "Recipe_GtLtGtExtruderB02068.asset",
+   "reason": "identity_pair(gt_bolt_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02069",
+   "file": "Recipe_GtLtGtExtruderB02069.asset",
+   "reason": "identity_pair(gt_bolt_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02070",
+   "file": "Recipe_GtLtGtExtruderB02070.asset",
+   "reason": "identity_pair(gt_bolt_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02071",
+   "file": "Recipe_GtLtGtExtruderB02071.asset",
+   "reason": "identity_pair(gt_bolt_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02072",
+   "file": "Recipe_GtLtGtExtruderB02072.asset",
+   "reason": "identity_pair(gt_bolt_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02073",
+   "file": "Recipe_GtLtGtExtruderB02073.asset",
+   "reason": "identity_pair(gt_bolt_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02485",
+   "file": "Recipe_GtLtGtExtruderB02485.asset",
+   "reason": "identity_pair(gt_ring_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02486",
+   "file": "Recipe_GtLtGtExtruderB02486.asset",
+   "reason": "identity_pair(gt_ring_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02487",
+   "file": "Recipe_GtLtGtExtruderB02487.asset",
+   "reason": "identity_pair(gt_ring_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02489",
+   "file": "Recipe_GtLtGtExtruderB02489.asset",
+   "reason": "identity_pair(gt_ring_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02490",
+   "file": "Recipe_GtLtGtExtruderB02490.asset",
+   "reason": "identity_pair(gt_ring_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02491",
+   "file": "Recipe_GtLtGtExtruderB02491.asset",
+   "reason": "identity_pair(gt_ring_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02493",
+   "file": "Recipe_GtLtGtExtruderB02493.asset",
+   "reason": "identity_pair(gt_ring_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02497",
+   "file": "Recipe_GtLtGtExtruderB02497.asset",
+   "reason": "identity_pair(gt_ring_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02499",
+   "file": "Recipe_GtLtGtExtruderB02499.asset",
+   "reason": "identity_pair(gt_ring_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02500",
+   "file": "Recipe_GtLtGtExtruderB02500.asset",
+   "reason": "identity_pair(gt_ring_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02501",
+   "file": "Recipe_GtLtGtExtruderB02501.asset",
+   "reason": "identity_pair(gt_ring_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02502",
+   "file": "Recipe_GtLtGtExtruderB02502.asset",
+   "reason": "identity_pair(gt_ring_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02503",
+   "file": "Recipe_GtLtGtExtruderB02503.asset",
+   "reason": "identity_pair(gt_ring_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02504",
+   "file": "Recipe_GtLtGtExtruderB02504.asset",
+   "reason": "identity_pair(gt_ring_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02505",
+   "file": "Recipe_GtLtGtExtruderB02505.asset",
+   "reason": "identity_pair(gt_ring_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02506",
+   "file": "Recipe_GtLtGtExtruderB02506.asset",
+   "reason": "identity_pair(gt_ring_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02630",
+   "file": "Recipe_GtLtGtExtruderB02630.asset",
+   "reason": "identity_pair(gt_wiregt01_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02631",
+   "file": "Recipe_GtLtGtExtruderB02631.asset",
+   "reason": "identity_pair(gt_wiregt01_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02962",
+   "file": "Recipe_GtLtGtExtruderB02962.asset",
+   "reason": "identity_pair(gt_geargt_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02963",
+   "file": "Recipe_GtLtGtExtruderB02963.asset",
+   "reason": "identity_pair(gt_geargt_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02964",
+   "file": "Recipe_GtLtGtExtruderB02964.asset",
+   "reason": "identity_pair(gt_geargt_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02966",
+   "file": "Recipe_GtLtGtExtruderB02966.asset",
+   "reason": "identity_pair(gt_geargt_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02967",
+   "file": "Recipe_GtLtGtExtruderB02967.asset",
+   "reason": "identity_pair(gt_geargt_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02968",
+   "file": "Recipe_GtLtGtExtruderB02968.asset",
+   "reason": "identity_pair(gt_geargt_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02970",
+   "file": "Recipe_GtLtGtExtruderB02970.asset",
+   "reason": "identity_pair(gt_geargt_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02974",
+   "file": "Recipe_GtLtGtExtruderB02974.asset",
+   "reason": "identity_pair(gt_geargt_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02976",
+   "file": "Recipe_GtLtGtExtruderB02976.asset",
+   "reason": "identity_pair(gt_geargt_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02977",
+   "file": "Recipe_GtLtGtExtruderB02977.asset",
+   "reason": "identity_pair(gt_geargt_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02978",
+   "file": "Recipe_GtLtGtExtruderB02978.asset",
+   "reason": "identity_pair(gt_geargt_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02979",
+   "file": "Recipe_GtLtGtExtruderB02979.asset",
+   "reason": "identity_pair(gt_geargt_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02980",
+   "file": "Recipe_GtLtGtExtruderB02980.asset",
+   "reason": "identity_pair(gt_geargt_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02981",
+   "file": "Recipe_GtLtGtExtruderB02981.asset",
+   "reason": "identity_pair(gt_geargt_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02982",
+   "file": "Recipe_GtLtGtExtruderB02982.asset",
+   "reason": "identity_pair(gt_geargt_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b02983",
+   "file": "Recipe_GtLtGtExtruderB02983.asset",
+   "reason": "identity_pair(gt_geargt_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03421",
+   "file": "Recipe_GtLtGtExtruderB03421.asset",
+   "reason": "identity_pair(gt_geargtsmall_ag: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03422",
+   "file": "Recipe_GtLtGtExtruderB03422.asset",
+   "reason": "identity_pair(gt_geargtsmall_al: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03423",
+   "file": "Recipe_GtLtGtExtruderB03423.asset",
+   "reason": "identity_pair(gt_geargtsmall_au: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03425",
+   "file": "Recipe_GtLtGtExtruderB03425.asset",
+   "reason": "identity_pair(gt_geargtsmall_constantan: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03426",
+   "file": "Recipe_GtLtGtExtruderB03426.asset",
+   "reason": "identity_pair(gt_geargtsmall_cr: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03427",
+   "file": "Recipe_GtLtGtExtruderB03427.asset",
+   "reason": "identity_pair(gt_geargtsmall_cupronickel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03429",
+   "file": "Recipe_GtLtGtExtruderB03429.asset",
+   "reason": "identity_pair(gt_geargtsmall_fe: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03432",
+   "file": "Recipe_GtLtGtExtruderB03432.asset",
+   "reason": "identity_pair(gt_geargtsmall_mn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03433",
+   "file": "Recipe_GtLtGtExtruderB03433.asset",
+   "reason": "identity_pair(gt_geargtsmall_ni: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03435",
+   "file": "Recipe_GtLtGtExtruderB03435.asset",
+   "reason": "identity_pair(gt_geargtsmall_pb: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03437",
+   "file": "Recipe_GtLtGtExtruderB03437.asset",
+   "reason": "identity_pair(gt_geargtsmall_sn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03438",
+   "file": "Recipe_GtLtGtExtruderB03438.asset",
+   "reason": "identity_pair(gt_geargtsmall_stainlesssteel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03439",
+   "file": "Recipe_GtLtGtExtruderB03439.asset",
+   "reason": "identity_pair(gt_geargtsmall_steel: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03440",
+   "file": "Recipe_GtLtGtExtruderB03440.asset",
+   "reason": "identity_pair(gt_geargtsmall_w: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03441",
+   "file": "Recipe_GtLtGtExtruderB03441.asset",
+   "reason": "identity_pair(gt_geargtsmall_wroughtiron: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03442",
+   "file": "Recipe_GtLtGtExtruderB03442.asset",
+   "reason": "identity_pair(gt_geargtsmall_zn: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03443",
+   "file": "Recipe_GtLtGtExtruderB03443.asset",
+   "reason": "identity_pair(gt_geargtsmall_cu: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03444",
+   "file": "Recipe_GtLtGtExtruderB03444.asset",
+   "reason": "identity_pair(gt_geargtsmall_brass: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03445",
+   "file": "Recipe_GtLtGtExtruderB03445.asset",
+   "reason": "identity_pair(gt_geargtsmall_bronze: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03446",
+   "file": "Recipe_GtLtGtExtruderB03446.asset",
+   "reason": "identity_pair(gt_geargtsmall_si: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_lt_gt_extruder_b03447",
+   "file": "Recipe_GtLtGtExtruderB03447.asset",
+   "reason": "identity_pair(gt_geargtsmall_solderingalloy: form=station)",
+   "station": "LT"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00002",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00002.asset",
+   "reason": "identity_pair(gt_ingot_ag: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00005",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00005.asset",
+   "reason": "identity_pair(gt_ingot_al: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00008",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00008.asset",
+   "reason": "identity_pair(gt_ingot_cu: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00011",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00011.asset",
+   "reason": "identity_pair(gt_ingot_au: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00016",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00016.asset",
+   "reason": "identity_pair(gt_ingot_brass: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00018",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00018.asset",
+   "reason": "identity_pair(gt_ingot_bronze: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00019",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00019.asset",
+   "reason": "identity_pair(gt_dust_c: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00022",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00022.asset",
+   "reason": "identity_pair(gt_ingot_constantan: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00024",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00024.asset",
+   "reason": "identity_pair(gt_ingot_cr: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00027",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00027.asset",
+   "reason": "identity_pair(gt_ingot_cupronickel: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00031",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00031.asset",
+   "reason": "identity_pair(gt_ingot_fe: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00042",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00042.asset",
+   "reason": "identity_pair(gt_ingot_mn: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00044",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00044.asset",
+   "reason": "identity_pair(gt_ingot_ni: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00049",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00049.asset",
+   "reason": "identity_pair(gt_ingot_pb: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00055",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00055.asset",
+   "reason": "identity_pair(gt_ingot_si: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00058",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00058.asset",
+   "reason": "identity_pair(gt_ingot_sn: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00061",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00061.asset",
+   "reason": "identity_pair(gt_ingot_solderingalloy: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00063",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00063.asset",
+   "reason": "identity_pair(gt_ingot_stainlesssteel: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00065",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00065.asset",
+   "reason": "identity_pair(gt_ingot_steel: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00068",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00068.asset",
+   "reason": "identity_pair(gt_ingot_w: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00071",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00071.asset",
+   "reason": "identity_pair(gt_ingot_wroughtiron: form=station)",
+   "station": "SM"
+  },
+  {
+   "recipeId": "recipe_gt_sm_gt_cruciblesmelting_b00074",
+   "file": "Recipe_GtSmGtCruciblesmeltingB00074.asset",
+   "reason": "identity_pair(gt_ingot_zn: form=station)",
+   "station": "SM"
+  }
+ ]
+}

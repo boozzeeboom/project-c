@@ -15,8 +15,8 @@ namespace ProjectC.EditorTools.Crafting
 {
     public static class GT01PilotContentBuilder
     {
-        // T-GT01 batch3: merged-спецификация (батч2 + molten-носители + IL-тиры)
-        private const string SpecRelPath = "docs/dev/gtnh/gt03_spec.json";
+        // T-GT01 batch4: merged-спецификация (батч3 + химия-бутыли)
+        private const string SpecRelPath = "docs/dev/gtnh/gt04_spec.json";
         private const string RecipesDir = "Assets/_Project/Resources/Crafting/Recipes";
         private const string StationsDir = "Assets/_Project/Resources/Crafting/Stations";
         private const string PickableDir = "Assets/_Project/Prefabs/Items/PickableModels";
@@ -49,6 +49,7 @@ namespace ProjectC.EditorTools.Crafting
         {
             { "CR", "Station_Crusher" }, { "SM", "Station_Smelter" }, { "PR", "Station_FormingPress" },
             { "LT", "Station_Lathe" }, { "WM", "Station_Wiremill" }, { "AS", "Station_Assembler" },
+            { "CRX", "Station_ChemicalReactor" },
         };
 
         private static readonly Dictionary<string, string> StationDescriptions = new Dictionary<string, string>
@@ -59,6 +60,7 @@ namespace ProjectC.EditorTools.Crafting
             { "LT", "Токарно-экструзионный станок: шестерни, болты, винты, пружины (Extruder/Lathe)." },
             { "WM", "Проволочный стан: проволока и кабель из стержней и слитков (Wiremill/ClusterMill)." },
             { "AS", "Сборочный автомат: мотор, поршень, конвейер, ротор и схемы (MIT-сборка/Welder/Bath с припоем)." },
+            { "CRX", "Химический реактор: жидкости-бутыли 1000 мл, кислоты, электролиз, дистилляция (Mixer/Bath/Distillery/Autoclave). Тара не используется." },
         };
 
         private static readonly Dictionary<string, string> StationTitles = new Dictionary<string, string>
@@ -66,6 +68,7 @@ namespace ProjectC.EditorTools.Crafting
             { "CR", "Дробильная мельница" }, { "SM", "Тигельная плавильня" },
             { "PR", "Прокатно-прессовый стан" }, { "LT", "Токарно-экструзионный станок" },
             { "WM", "Проволочный стан" }, { "AS", "Сборочный автомат" },
+            { "CRX", "Химический реактор" },
         };
 
         [MenuItem("ProjectC/Crafting/GT01/Build All Pilot Content", false, 710)]

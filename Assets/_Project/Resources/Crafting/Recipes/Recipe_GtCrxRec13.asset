@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b48ce019ea4ade43829203fc1cc6444, type: 3}
+  m_Name: Recipe_GtCrxRec13
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Crafting.RecipeData
+  _displayName: "\u0415\u0434\u043A\u0438\u0439 \u043D\u0430\u0442\u0440 \u043F\u044B\u043B\u044C"
+  _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
+  _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
+    CRX, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F1. \u0412\u0445\u043E\u0434:
+    \u041D\u0430\u0442\u0440\u0438\u0435\u0432\u044B\u0439 \u043F\u044B\u043B\u044Cx1;
+    \u0412\u043E\u0434\u0430 (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x3;
+    \u0432\u044B\u0445\u043E\u0434: \u0415\u0434\u043A\u0438\u0439 \u043D\u0430\u0442\u0440
+    \u043F\u044B\u043B\u044Cx3; \u0412\u043E\u0434\u043E\u0440\u043E\u0434 (\u0431\u0443\u0442\u044B\u043B\u044C
+    1000 \u043C\u043B)x1. bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up"
+  _category: 3
+  _ingredients:
+  - item: {fileID: 11400000, guid: 7479cc47849b67f41b926dc7c5efbf32, type: 2}
+    quantity: 1
+  - item: {fileID: 11400000, guid: e04cd35eae582644eabc434a354b7d4e, type: 2}
+    quantity: 3
+  _outputs:
+  - item: {fileID: 11400000, guid: e97797778357a3d458d0724e3ded8f12, type: 2}
+    quantity: 3
+  - item: {fileID: 11400000, guid: a70222a93d415a9499c7c78daa779bc5, type: 2}
+    quantity: 1
+  _craftSeconds: 6
+  _recipeId: recipe_gt_crx_rec_13
+  _knowledgeUnlockType: 0
+  _knowledgeUnlockId: 
+  _knowledgeUnlockDescription: 
+  _knowledgeUnlockItem: {fileID: 0}
+  _requiredIntelligenceTier: 1
+  _customIntXpReward: 26
+  _requiredSkillLevel: 0
+  _requiredSkill: 0

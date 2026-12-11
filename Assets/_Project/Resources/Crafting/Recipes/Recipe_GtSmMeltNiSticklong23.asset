@@ -26,6 +26,7 @@ MonoBehaviour:
   _ingredients:
   - item: {fileID: 11400000, guid: 71d3ee7efc93cf94d9da2935f77d2ee8, type: 2}
     quantity: 1
+    alternatives: []
   _outputs:
   - item: {fileID: 11400000, guid: 138634320a67f4d4e8a66815195d1f85, type: 2}
     quantity: 1

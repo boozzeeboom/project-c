@@ -17,14 +17,19 @@ MonoBehaviour:
   _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
     AS, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F2. \u0412\u0445\u043E\u0434:
     Circuit Board Goodx1; \u041D\u043E\u0441\u0438\u0442\u0435\u043B\u044C \u043F\u0440\u0438\u043F\u043E\u044F
-    Tin (72 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434: Circuit Goodx1.  UNIFY05:
-    \u0443\u0431\u0440\u0430\u043D\u043E gt_carrier_empty(out)"
+    Tin (72 \u043C\u043B)x1 (\u0438\u043B\u0438: \u041D\u043E\u0441\u0438\u0442\u0435\u043B\u044C
+    \u043F\u0440\u0438\u043F\u043E\u044F Soldering Alloy (72 \u043C\u043B)); \u0432\u044B\u0445\u043E\u0434:
+    Circuit Goodx1.  UNIFY05: \u0443\u0431\u0440\u0430\u043D\u043E gt_carrier_empty(out)
+    UNIFY06: merged 2 variants ['recipe_gt_as_bath_circuit_good_sn', 'recipe_gt_as_bath_circuit_good_solderingalloy']"
   _category: 0
   _ingredients:
   - item: {fileID: 11400000, guid: 5aa9b52e5252de64680bb9d1a64f319a, type: 2}
     quantity: 1
+    alternatives: []
   - item: {fileID: 11400000, guid: 5398d07aa917e7d429b606be1a528905, type: 2}
     quantity: 1
+    alternatives:
+    - {fileID: 11400000, guid: e881534b3dfdad541b666d81694b2789, type: 2}
   _outputs:
   - item: {fileID: 11400000, guid: ea743a4558b985d44a0fa240da60ea18, type: 2}
     quantity: 1

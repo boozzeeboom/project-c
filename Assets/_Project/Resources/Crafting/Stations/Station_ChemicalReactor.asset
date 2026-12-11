@@ -129,13 +129,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 20156c93048a7544b8a711701b48bd05, type: 2}
   - {fileID: 11400000, guid: 289437ba39f1abf48a55274c28c145c3, type: 2}
   - {fileID: 11400000, guid: ae0fbe30454872349b523ec9d3c5af7d, type: 2}
-  - {fileID: 11400000, guid: f269793dce3daf140aa1f4c8771ca23c, type: 2}
   - {fileID: 11400000, guid: fe36db14f8323544a995a4ecefbae9e8, type: 2}
-  - {fileID: 11400000, guid: d025710cb2bdd3f47907f70529a83508, type: 2}
   - {fileID: 11400000, guid: 92c65dd7f393546479943def798e7c9c, type: 2}
-  - {fileID: 11400000, guid: 9045969088616cd4b92622a7739d9b27, type: 2}
   - {fileID: 11400000, guid: 29527b4859b03c84ebbeb6fc2c9dd520, type: 2}
-  - {fileID: 11400000, guid: 0ffc0303bfb692a45818aca92dc6f9f6, type: 2}
   _maxConcurrentJobs: 1
   _craftSpeedMultiplier: 0.85
   _interactRadius: 4.5

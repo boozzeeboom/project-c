@@ -74,6 +74,11 @@ namespace ProjectC.Crafting
 
         [Tooltip("Сколько штук.")]
         public int quantity;
+
+        // T-GT01 (§9): ИЛИ-слоты. Любой предмет из {item} ∪ alternatives засчитывается в quantity.
+        // null/пусто = старое поведение (только item). Старые ассеты без поля десериализуются как null.
+        [Tooltip("Альтернативные предметы этого слота (ИЛИ): любой из item + alternatives подходит.")]
+        public ItemData[] alternatives;
     }
 
     /// <summary>Один output рецепта (что выдаётся после крафта).</summary>
@@ -149,6 +154,8 @@ namespace ProjectC.Crafting
         // ---------- Server-resolved item ids (кеш, выставляется при старте) ----------
         private int[] _ingredientItemIds;
         private int[] _outputItemIds;
+        // T-GT01: id альтернатив по слотам (параллельно _ingredients); null = альтернатив нет
+        private int[][] _ingredientAlternativeItemIds;
 
         // ---------- Публичный API ----------
 
@@ -172,6 +179,8 @@ namespace ProjectC.Crafting
 
         public int[] IngredientItemIds => _ingredientItemIds;
         public int[] OutputItemIds => _outputItemIds;
+        /// <summary>T-GT01: резолвнутые id альтернатив слота (null если альтернатив нет).</summary>
+        public int[][] IngredientAlternativeItemIds => _ingredientAlternativeItemIds;
 
         /// <summary>
         /// Резолвит ItemData -> int id через InventoryWorld.
@@ -189,11 +198,25 @@ namespace ProjectC.Crafting
             if (_ingredients != null)
             {
                 _ingredientItemIds = new int[_ingredients.Length];
+                _ingredientAlternativeItemIds = new int[_ingredients.Length][];
                 for (int i = 0; i < _ingredients.Length; i++)
                 {
                     _ingredientItemIds[i] = _ingredients[i].item != null
                         ? InventoryWorld.Instance.GetOrRegisterItemId(_ingredients[i].item)
                         : -1;
+                    // T-GT01: альтернативы слота регистрируем тем же реестром
+                    var alts = _ingredients[i].alternatives;
+                    if (alts != null && alts.Length > 0)
+                    {
+                        var altIds = new int[alts.Length];
+                        for (int j = 0; j < alts.Length; j++)
+                            altIds[j] = alts[j] != null ? InventoryWorld.Instance.GetOrRegisterItemId(alts[j]) : -1;
+                        _ingredientAlternativeItemIds[i] = altIds;
+                    }
+                    else
+                    {
+                        _ingredientAlternativeItemIds[i] = null;
+                    }
                 }
             }
 
@@ -242,6 +265,7 @@ namespace ProjectC.Crafting
             _customIntXpReward = Mathf.Max(0f, customIntXp);
             _ingredientItemIds = null;
             _outputItemIds = null;
+            _ingredientAlternativeItemIds = null;
         }
 
         private void OnValidate()
@@ -280,6 +304,7 @@ namespace ProjectC.Crafting
             // Сбрасываем кеш id — пере-ResolveItemIds будет на сервере
             _ingredientItemIds = null;
             _outputItemIds = null;
+            _ingredientAlternativeItemIds = null;
         }
 #endif
     }

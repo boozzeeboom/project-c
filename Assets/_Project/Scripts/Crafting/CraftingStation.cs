@@ -66,7 +66,14 @@ namespace ProjectC.Crafting
                     if (r == null) continue;
                     CraftingWorld.RegisterRecipe(r);
                     // T2: регистрируем itemId через InventoryWorld (единый реестр)
-                    foreach (var ing in r.Ingredients) { if (ing.item != null) InventoryWorld.Instance?.GetOrRegisterItemId(ing.item); }
+                    foreach (var ing in r.Ingredients)
+                    {
+                        if (ing.item != null) InventoryWorld.Instance?.GetOrRegisterItemId(ing.item);
+                        // T-GT01: альтернативы ИЛИ-слотов регистрируем тем же реестром
+                        if (ing.alternatives != null)
+                            foreach (var alt in ing.alternatives)
+                                if (alt != null) InventoryWorld.Instance?.GetOrRegisterItemId(alt);
+                    }
                     foreach (var outItem in r.Outputs) { if (outItem.item != null) InventoryWorld.Instance?.GetOrRegisterItemId(outItem.item); }
                 }
             }

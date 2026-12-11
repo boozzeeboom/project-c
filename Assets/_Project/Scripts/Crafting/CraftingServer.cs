@@ -750,6 +750,26 @@ namespace ProjectC.Crafting
         /// автоматически добирает недостающие из инвентаря игрока. Если ресурсов не хватает —
         /// возвращает false и подробный список недостающих предметов.
         /// </summary>
+        // T-GT01 (§9): принятые предметы ИЛИ-слота = primary + alternatives (без дублей и null)
+        private static List<ItemData> AcceptedItemsOf(RecipeIngredient ing)
+        {
+            var list = new List<ItemData>();
+            if (ing.item != null) list.Add(ing.item);
+            if (ing.alternatives != null)
+                foreach (var a in ing.alternatives)
+                    if (a != null && !list.Contains(a)) list.Add(a);
+            return list;
+        }
+
+        private static string AltHintOf(RecipeIngredient ing)
+        {
+            if (ing.alternatives == null || ing.alternatives.Length == 0) return "";
+            var names = new List<string>();
+            foreach (var a in ing.alternatives)
+                if (a != null) names.Add(!string.IsNullOrEmpty(a.itemName) ? a.itemName : a.name);
+            return names.Count > 0 ? $" (или: {string.Join(", ", names)})" : "";
+        }
+
         private bool TryEnsureRecipeIngredientsInBuffer(ulong clientId, CraftingJob job, RecipeData recipe, out string reason)
         {
             reason = null;
@@ -774,64 +794,107 @@ namespace ProjectC.Crafting
                 bufferLookup[b.itemId] = cur + b.quantity;
             }
 
-            var requiredByItemId = new Dictionary<int, (ItemData item, int reqQty)>();
+            // T-GT01: слоты с ИЛИ-альтернативами
+            var slots = new List<(List<ItemData> items, List<int> ids, int qty, RecipeIngredient ing)>();
+            var unionIds = new HashSet<int>();
             for (int i = 0; i < recipe.Ingredients.Length; i++)
             {
                 var ing = recipe.Ingredients[i];
                 if (ing.item == null || ing.quantity <= 0) continue;
-                int itemId = invWorld.GetOrRegisterItemId(ing.item);
-                if (itemId <= 0)
+                var items = AcceptedItemsOf(ing);
+                var ids = new List<int>();
+                foreach (var itemDef in items)
                 {
-                    reason = $"Предмет «{ing.item.itemName ?? ing.item.name}» не зарегистрирован в базе предметов";
-                    return false;
+                    int itemId = invWorld.GetOrRegisterItemId(itemDef);
+                    if (itemId <= 0)
+                    {
+                        reason = $"Предмет «{itemDef.itemName ?? itemDef.name}» не зарегистрирован в базе предметов";
+                        return false;
+                    }
+                    ids.Add(itemId);
+                    unionIds.Add(itemId);
                 }
-                if (requiredByItemId.TryGetValue(itemId, out var prev))
-                    requiredByItemId[itemId] = (ing.item, prev.reqQty + ing.quantity);
-                else
-                    requiredByItemId[itemId] = (ing.item, ing.quantity);
+                slots.Add((items, ids, ing.quantity, ing));
             }
 
-            // Проверяем, нет ли в буфере посторонних предметов или перебора
+            // Проверяем, нет ли в буфере посторонних предметов (не входят ни в один слот)
             foreach (var kv in bufferLookup)
             {
-                if (!requiredByItemId.TryGetValue(kv.Key, out var reqInfo))
+                if (!unionIds.Contains(kv.Key))
                 {
                     var extraDef = invWorld.GetItemDefinition(kv.Key);
                     string extraName = extraDef != null ? (extraDef.itemName ?? extraDef.name) : $"ID {kv.Key}";
                     reason = $"На столе лежит лишний компонент «{extraName}» (не входит в рецепт) — нажмите «Вернуть в рюкзак»";
                     return false;
                 }
-                if (kv.Value > reqInfo.reqQty)
+            }
+
+            // T-GT01: резервирование буфера по слотам (primary-first), проверка избытка по остатку
+            var remaining = new Dictionary<int, int>(bufferLookup);
+            var slotFromBuffer = new int[slots.Count];
+            for (int s = 0; s < slots.Count; s++)
+            {
+                int need = slots[s].qty;
+                foreach (int id in slots[s].ids)
                 {
-                    string itemName = reqInfo.item.itemName ?? reqInfo.item.name;
-                    reason = $"На столе избыток «{itemName}» ({kv.Value} шт. вместо {reqInfo.reqQty}) — нажмите «Вернуть в рюкзак»";
-                    return false;
+                    if (need <= 0) break;
+                    if (!remaining.TryGetValue(id, out int avail) || avail <= 0) continue;
+                    int take = Mathf.Min(avail, need);
+                    remaining[id] = avail - take;
+                    need -= take;
                 }
+                slotFromBuffer[s] = slots[s].qty - need;
+            }
+            foreach (var kv in remaining)
+            {
+                if (kv.Value <= 0) continue;
+                var extraDef = invWorld.GetItemDefinition(kv.Key);
+                string extraName = extraDef != null ? (extraDef.itemName ?? extraDef.name) : $"ID {kv.Key}";
+                reason = $"На столе избыток «{extraName}» — нажмите «Вернуть в рюкзак»";
+                return false;
             }
 
             // Проверяем, хватает ли суммарно (на столе + в рюкзаке) каждого компонента
             var missingList = new List<string>();
             var toPullFromBag = new List<(int itemId, ItemData item, int pullQty)>();
 
-            foreach (var kv in requiredByItemId)
+            // T-GT01: нехватку по слотам добираем из рюкзака любым принятым вариантом
+            var bagRemaining = new Dictionary<int, int>();
+            int BagLeft(int id)
             {
-                int itemId = kv.Key;
-                ItemData itemDef = kv.Value.item;
-                int reqQty = kv.Value.reqQty;
-                bufferLookup.TryGetValue(itemId, out int inBuf);
-                int needed = reqQty - inBuf;
-                if (needed <= 0) continue;
-
-                int inBag = invWorld.CountOf(clientId, itemId);
-                if (inBag < needed)
+                if (!bagRemaining.TryGetValue(id, out int left))
                 {
-                    int totalHave = inBuf + inBag;
-                    string itemName = !string.IsNullOrEmpty(itemDef.itemName) ? itemDef.itemName : itemDef.name;
-                    missingList.Add($"{itemName} ({totalHave}/{reqQty})");
+                    left = invWorld.CountOf(clientId, id);
+                    bagRemaining[id] = left;
+                }
+                return left;
+            }
+
+            for (int s = 0; s < slots.Count; s++)
+            {
+                int deficit = slots[s].qty - slotFromBuffer[s];
+                if (deficit <= 0) continue;
+
+                int haveBag = 0;
+                foreach (int id in slots[s].ids) haveBag += BagLeft(id);
+
+                if (haveBag < deficit)
+                {
+                    var ing = slots[s].ing;
+                    string itemName = !string.IsNullOrEmpty(ing.item.itemName) ? ing.item.itemName : ing.item.name;
+                    missingList.Add($"{itemName}{AltHintOf(ing)} ({slotFromBuffer[s] + haveBag}/{slots[s].qty})");
                 }
                 else
                 {
-                    toPullFromBag.Add((itemId, itemDef, needed));
+                    int need = deficit;
+                    for (int k = 0; k < slots[s].ids.Count && need > 0; k++)
+                    {
+                        int take = Mathf.Min(BagLeft(slots[s].ids[k]), need);
+                        if (take <= 0) continue;
+                        toPullFromBag.Add((slots[s].ids[k], slots[s].items[k], take));
+                        bagRemaining[slots[s].ids[k]] -= take;
+                        need -= take;
+                    }
                 }
             }
 
@@ -906,8 +969,14 @@ namespace ProjectC.Crafting
                 bufferLookup[b.itemId] = cur + b.quantity;
             }
 
+            // T-GT01: проверка по ИЛИ-слотам с резервированием (primary-first)
+            if (InventoryWorld.Instance == null)
+            {
+                reason = "Инвентарь ещё не инициализирован";
+                return false;
+            }
+            var remaining = new Dictionary<int, int>(bufferLookup);
             var missing = new List<string>();
-            // Сверяем с каждым ингредиентом рецепта
             foreach (var ing in recipe.Ingredients)
             {
                 if (ing.item == null)
@@ -915,16 +984,39 @@ namespace ProjectC.Crafting
                     reason = "Рецепт содержит пустой ингредиент";
                     return false;
                 }
-                int itemId = InventoryWorld.Instance != null ? InventoryWorld.Instance.GetOrRegisterItemId(ing.item) : -1;
-                if (itemId <= 0)
+                var items = AcceptedItemsOf(ing);
+                var ids = new List<int>();
+                foreach (var itemDef in items)
                 {
-                    reason = $"Предмет '{ing.item.itemName}' не зарегистрирован в CraftingWorld";
-                    return false;
+                    int itemId = InventoryWorld.Instance.GetOrRegisterItemId(itemDef);
+                    if (itemId <= 0)
+                    {
+                        reason = $"Предмет '{itemDef.itemName}' не зарегистрирован в CraftingWorld";
+                        return false;
+                    }
+                    ids.Add(itemId);
                 }
-                if (!bufferLookup.TryGetValue(itemId, out var qty) || qty < ing.quantity)
+
+                int avail = 0;
+                foreach (int id in ids)
+                    if (remaining.TryGetValue(id, out var q)) avail += q;
+
+                if (avail < ing.quantity)
                 {
                     string itemName = !string.IsNullOrEmpty(ing.item.itemName) ? ing.item.itemName : ing.item.name;
-                    missing.Add($"{itemName} ({qty}/{ing.quantity})");
+                    missing.Add($"{itemName}{AltHintOf(ing)} ({avail}/{ing.quantity})");
+                }
+                else
+                {
+                    int need = ing.quantity;
+                    foreach (int id in ids)
+                    {
+                        if (need <= 0) break;
+                        if (!remaining.TryGetValue(id, out var q) || q <= 0) continue;
+                        int take = Mathf.Min(q, need);
+                        remaining[id] = q - take;
+                        need -= take;
+                    }
                 }
             }
 
@@ -934,10 +1026,13 @@ namespace ProjectC.Crafting
                 return false;
             }
 
-            if (bufferLookup.Count != recipe.Ingredients.Length)
+            foreach (var kv in remaining)
             {
-                reason = $"На столе лежат лишние компоненты (требуется видов: {recipe.Ingredients.Length}, на столе: {bufferLookup.Count})";
-                return false;
+                if (kv.Value > 0)
+                {
+                    reason = "На столе лежат лишние компоненты — нажмите «Вернуть в рюкзак»";
+                    return false;
+                }
             }
 
             return true;

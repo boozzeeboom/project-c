@@ -23,7 +23,6 @@ MonoBehaviour:
   _allowedRecipes:
   - {fileID: 11400000, guid: b67ed5b26a8092646b84e41579914224, type: 2}
   - {fileID: 11400000, guid: a9fafe59fb9f1bc429a401e751815802, type: 2}
-  - {fileID: 11400000, guid: 6c33eafec7d03414889b0a75486680ef, type: 2}
   - {fileID: 11400000, guid: e44954628909e1c488dedfb628d15430, type: 2}
   - {fileID: 11400000, guid: 9b0143dc469c8c34d8d7000a38118055, type: 2}
   - {fileID: 11400000, guid: 1470070b883b27648977e24a7179bcd2, type: 2}

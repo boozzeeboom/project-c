@@ -15,8 +15,8 @@ namespace ProjectC.EditorTools.Crafting
 {
     public static class GT01PilotContentBuilder
     {
-        // T-GT01 batch5: merged-спецификация после унификации
-        private const string SpecRelPath = "docs/dev/gtnh/gt05_spec.json";
+        // T-GT01 batch6: + ИЛИ-альтернативы слотов
+        private const string SpecRelPath = "docs/dev/gtnh/gt06_spec.json";
         private const string RecipesDir = "Assets/_Project/Resources/Crafting/Recipes";
         private const string StationsDir = "Assets/_Project/Resources/Crafting/Stations";
         private const string PickableDir = "Assets/_Project/Prefabs/Items/PickableModels";
@@ -30,7 +30,7 @@ namespace ProjectC.EditorTools.Crafting
             public int basePrice; public string visual; public string reuse_existing;
             public string prefix; public string material; public string component_ref; public bool questionable;
         }
-        [Serializable] private class SpecEntry { public string item; public int qty; public int chance; }
+        [Serializable] private class SpecEntry { public string item; public int qty; public int chance; public string[] alternatives; }
         [Serializable] private class SpecTool { public string tool; public int count; }
         [Serializable] private class SpecRecipe
         {
@@ -256,7 +256,21 @@ namespace ProjectC.EditorTools.Crafting
                     Debug.LogError($"[GT01] Рецепт {recipeId}: неизвестный предмет '{e.item}' ({role}) — рецепт пропущен.");
                     return null;
                 }
-                list.Add(new RecipeIngredient { item = item, quantity = Mathf.Max(1, e.qty) });
+                var entry = new RecipeIngredient { item = item, quantity = Mathf.Max(1, e.qty) };
+                // T-GT01 §9: ИЛИ-альтернативы слота из спецификации
+                if (e.alternatives != null && e.alternatives.Length > 0)
+                {
+                    var alts = new List<ItemData>();
+                    foreach (var altKey in e.alternatives)
+                    {
+                        if (items.TryGetValue(altKey, out var altItem) && altItem != null && altItem != item && !alts.Contains(altItem))
+                            alts.Add(altItem);
+                        else
+                            Debug.LogWarning($"[GT01] Рецепт {recipeId}: альтернатива '{altKey}' не разрешилась (слот {item.itemName})");
+                    }
+                    if (alts.Count > 0) entry.alternatives = alts.ToArray();
+                }
+                list.Add(entry);
             }
             return list.ToArray();
         }
@@ -292,7 +306,11 @@ namespace ProjectC.EditorTools.Crafting
         }
 
         private static string JoinEntries(RecipeIngredient[] entries) =>
-            string.Join("; ", System.Array.ConvertAll(entries, e => $"{e.item.itemName}x{e.quantity}"));
+            string.Join("; ", System.Array.ConvertAll(entries, e =>
+                $"{e.item.itemName}x{e.quantity}" +
+                (e.alternatives != null && e.alternatives.Length > 0
+                    ? $" (или: {string.Join(", ", System.Array.ConvertAll(e.alternatives, a => a != null ? a.itemName : "?"))})"
+                    : "")));
 
         private static string JoinEntriesOut(RecipeOutput[] entries) =>
             string.Join("; ", System.Array.ConvertAll(entries, e => $"{e.item.itemName}x{e.quantity}"));

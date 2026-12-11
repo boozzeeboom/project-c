@@ -17,14 +17,18 @@ MonoBehaviour:
   _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
     SM, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F2. \u0412\u0445\u043E\u0434:
     \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
-    Iron (144 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434: \u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439
+    Iron (144 \u043C\u043B)x1 (\u0438\u043B\u0438: \u0422\u0438\u0433\u0435\u043B\u044C:
+    \u0440\u0430\u0441\u043F\u043B\u0430\u0432 Wrought Iron (144 \u043C\u043B));
+    \u0432\u044B\u0445\u043E\u0434: \u0416\u0435\u043B\u0435\u0437\u043D\u044B\u0439
     \u0441\u043B\u0438\u0442\u043E\u043Ax1. synthesized: GT casting via Crucible/Smelter
     fluid-in not in catalogs as such recipe UNIFY05: \u0443\u0431\u0440\u0430\u043D\u043E
-    gt_carrier_empty(out)"
+    gt_carrier_empty(out) UNIFY06: merged 2 variants ['recipe_gt_sm_cast_fe', 'recipe_gt_sm_cast_wroughtiron']"
   _category: 3
   _ingredients:
   - item: {fileID: 11400000, guid: 5680bd8168dd8354e87b8613943158d8, type: 2}
     quantity: 1
+    alternatives:
+    - {fileID: 11400000, guid: 0c9161d13babbf0409a41eff03185cd4, type: 2}
   _outputs:
   - item: {fileID: 11400000, guid: 7234a95bf60a4cb49bc1569125a11614, type: 2}
     quantity: 1

@@ -29,14 +29,19 @@ MonoBehaviour:
   _ingredients:
   - item: {fileID: 11400000, guid: 9de3e4cc56873fb44be2585f52ed7612, type: 2}
     quantity: 2
+    alternatives: []
   - item: {fileID: 11400000, guid: e7aa28f229fbbe74d8141e75569f3ddd, type: 2}
     quantity: 4
+    alternatives: []
   - item: {fileID: 11400000, guid: 3819db404505044488fcc119cef4dcc3, type: 2}
     quantity: 1
+    alternatives: []
   - item: {fileID: 11400000, guid: 14d66ba46225625469e90deb071d99fa, type: 2}
     quantity: 1
+    alternatives: []
   - item: {fileID: 11400000, guid: 713f05919fc669a49800baceb59be146, type: 2}
     quantity: 1
+    alternatives: []
   _outputs:
   - item: {fileID: 11400000, guid: 6f9df8911cdce8f478f0f91500c36ee2, type: 2}
     quantity: 1

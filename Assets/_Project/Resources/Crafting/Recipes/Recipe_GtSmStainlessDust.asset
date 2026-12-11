@@ -27,12 +27,16 @@ MonoBehaviour:
   _ingredients:
   - item: {fileID: 11400000, guid: dcd7b53d881041d4894a352a518077de, type: 2}
     quantity: 6
+    alternatives: []
   - item: {fileID: 11400000, guid: 1316f2b11e4dae74cab6c651c1b0248c, type: 2}
     quantity: 1
+    alternatives: []
   - item: {fileID: 11400000, guid: 130a6b259caf30a4ea1d5442c6464363, type: 2}
     quantity: 1
+    alternatives: []
   - item: {fileID: 11400000, guid: 0fb40b54af0552f4b8b1b07676ccbd76, type: 2}
     quantity: 1
+    alternatives: []
   _outputs:
   - item: {fileID: 11400000, guid: 38482aa5bb7776f448a21e11d2ee4c85, type: 2}
     quantity: 9

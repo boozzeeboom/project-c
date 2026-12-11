@@ -851,6 +851,53 @@ private void SubscribeLocale()
             return count;
         }
 
+        // T-GT01 (§9): ИЛИ-слоты — принятые варианты и суммы по ним
+        private static List<ItemData> AcceptedItemsOf(RecipeIngredient ing)
+        {
+            var list = new List<ItemData>();
+            if (ing.item != null) list.Add(ing.item);
+            if (ing.alternatives != null)
+                foreach (var a in ing.alternatives)
+                    if (a != null && !list.Contains(a)) list.Add(a);
+            return list;
+        }
+
+        private static string AltHintOf(RecipeIngredient ing)
+        {
+            if (ing.alternatives == null || ing.alternatives.Length == 0) return "";
+            var names = new List<string>();
+            foreach (var a in ing.alternatives)
+                if (a != null) names.Add(!string.IsNullOrEmpty(a.itemName) ? a.itemName : a.name);
+            return names.Count > 0 ? $" — или: {string.Join(", ", names)}" : "";
+        }
+
+        private int GetAcceptedBagCount(RecipeIngredient ing)
+        {
+            int sum = 0;
+            foreach (var def in AcceptedItemsOf(ing)) sum += GetBagCount(def);
+            return sum;
+        }
+
+        private int GetAcceptedBufferCount(RecipeIngredient ing)
+        {
+            int sum = 0;
+            foreach (var def in AcceptedItemsOf(ing)) sum += GetBufferCount(def);
+            return sum;
+        }
+
+        // Лучший вариант для кнопок +1/▸: максимум в рюкзаке, при равенстве — основной предмет слота
+        private ItemData PickBestBagVariant(RecipeIngredient ing)
+        {
+            ItemData best = null;
+            int bestCount = -1;
+            foreach (var def in AcceptedItemsOf(ing))
+            {
+                int c = GetBagCount(def);
+                if (c > bestCount) { best = def; bestCount = c; }
+            }
+            return best;
+        }
+
         private bool CanCraftFromBagOrBuffer(RecipeData recipe)
         {
             if (recipe == null || recipe.Ingredients == null) return false;
@@ -858,7 +905,7 @@ private void SubscribeLocale()
             {
                 var ing = recipe.Ingredients[i];
                 if (ing.item == null) continue;
-                int totalHave = GetBagCount(ing.item) + GetBufferCount(ing.item);
+                int totalHave = GetAcceptedBagCount(ing) + GetAcceptedBufferCount(ing);
                 if (totalHave < ing.quantity) return false;
             }
             return true;
@@ -891,15 +938,19 @@ private void SubscribeLocale()
                 var ing = recipe.Ingredients[i];
                 if (ing.item == null || ing.quantity <= 0) continue;
 
-                int itemId = CraftingClientState.Instance != null ? CraftingClientState.Instance.GetItemId(ing.item) : -1;
-                if (itemId > 0)
+                // T-GT01: потребность по каждому принятому варианту слота (для UI-подсказки о лишнем на столе)
+                foreach (var def in AcceptedItemsOf(ing))
                 {
-                    requiredByItemId.TryGetValue(itemId, out int prevReq);
-                    requiredByItemId[itemId] = prevReq + ing.quantity;
+                    int aid = CraftingClientState.Instance != null ? CraftingClientState.Instance.GetItemId(def) : -1;
+                    if (aid > 0)
+                    {
+                        requiredByItemId.TryGetValue(aid, out int prevReq);
+                        requiredByItemId[aid] = prevReq + ing.quantity;
+                    }
                 }
 
-                int inBuf = GetBufferCount(ing.item);
-                int inBag = GetBagCount(ing.item);
+                int inBuf = GetAcceptedBufferCount(ing);
+                int inBag = GetAcceptedBagCount(ing);
                 int totalHave = inBuf + inBag;
                 int neededOnTable = Mathf.Max(0, ing.quantity - inBuf);
 
@@ -914,7 +965,7 @@ private void SubscribeLocale()
                 {
                     canCraftWithBag = false;
                     string itemName = !string.IsNullOrEmpty(ing.item.itemName) ? ing.item.itemName : ing.item.name;
-                    missingParts.Add($"{itemName} ({totalHave}/{ing.quantity})");
+                    missingParts.Add($"{itemName}{AltHintOf(ing)} ({totalHave}/{ing.quantity})");
                 }
             }
 
@@ -1085,8 +1136,8 @@ private void SubscribeLocale()
                 var row = new VisualElement();
                 row.AddToClassList("crafting-ingredient-row");
 
-                int inBuf = GetBufferCount(ing.item);
-                int inBag = GetBagCount(ing.item);
+                int inBuf = GetAcceptedBufferCount(ing);
+                int inBag = GetAcceptedBagCount(ing);
                 int needed = Mathf.Max(0, ing.quantity - inBuf);
                 bool onTable = inBuf >= ing.quantity;
                 bool canLoad = !onTable && inBuf + inBag >= ing.quantity;
@@ -1107,7 +1158,8 @@ private void SubscribeLocale()
                     : (canLoad ? "crafting-ingredient-state-part" : "crafting-ingredient-state-bad"));
                 row.Add(stateLbl);
 
-                var nameLbl = new Label { text = ing.item.itemName ?? ing.item.name, pickingMode = PickingMode.Ignore };
+                // T-GT01: сразу видно варианты ИЛИ
+                var nameLbl = new Label { text = (ing.item.itemName ?? ing.item.name) + AltHintOf(ing), pickingMode = PickingMode.Ignore };
                 nameLbl.AddToClassList("crafting-ingredient-name");
                 row.Add(nameLbl);
 
@@ -1122,15 +1174,21 @@ private void SubscribeLocale()
                 bagLbl.AddToClassList("crafting-ingredient-sub");
                 row.Add(bagLbl);
 
-                var capturedItem = ing.item;
-                int capturedNeed = needed;
+                if (ing.alternatives != null && ing.alternatives.Length > 0)
+                {
+                    var allNames = new List<string>();
+                    foreach (var def in AcceptedItemsOf(ing))
+                        allNames.Add(!string.IsNullOrEmpty(def.itemName) ? def.itemName : def.name);
+                    row.tooltip = $"Можно любой вариант: {string.Join(", ", allNames)}";
+                }
 
-                var plusBtn = new Button(() => OnAddIngredientClicked(capturedItem, 1)) { text = "+1" };
+                // T-GT01: кнопки кладут лучший доступный вариант слота (пересчёт в момент клика)
+                var plusBtn = new Button(() => { var v = PickBestBagVariant(ing); if (v != null) OnAddIngredientClicked(v, 1); }) { text = "+1" };
                 plusBtn.AddToClassList("crafting-step-btn");
                 plusBtn.SetEnabled(inBag >= 1 && needed > 0);
                 row.Add(plusBtn);
 
-                var allBtn = new Button(() => OnAddIngredientClicked(capturedItem, Mathf.Min(inBag, Mathf.Max(1, capturedNeed))))
+                var allBtn = new Button(() => { var v = PickBestBagVariant(ing); if (v != null) OnAddIngredientClicked(v, Mathf.Min(GetBagCount(v), Mathf.Max(1, needed))); })
                 {
                     text = needed > 0 ? $"▸{needed}" : "✓"
                 };
@@ -1181,15 +1239,21 @@ private void SubscribeLocale()
             {
                 var ing = recipe.Ingredients[i];
                 if (ing.item == null) continue;
-                int inBuf = GetBufferCount(ing.item);
+                int inBuf = GetAcceptedBufferCount(ing);
                 int needed = ing.quantity - inBuf;
                 if (needed <= 0) continue;
-                int inBag = GetBagCount(ing.item);
-                int toAdd = Mathf.Min(needed, inBag);
-                if (toAdd > 0)
+                // T-GT01: добираем по любому доступному варианту слота, основной первым
+                int remainingNeed = needed;
+                foreach (var variant in AcceptedItemsOf(ing))
                 {
-                    OnAddIngredientClicked(ing.item, toAdd);
-                    sent++;
+                    if (remainingNeed <= 0) break;
+                    int take = Mathf.Min(remainingNeed, GetBagCount(variant));
+                    if (take > 0)
+                    {
+                        OnAddIngredientClicked(variant, take);
+                        sent++;
+                        remainingNeed -= take;
+                    }
                 }
             }
             if (sent == 0 && _messageLabel != null)

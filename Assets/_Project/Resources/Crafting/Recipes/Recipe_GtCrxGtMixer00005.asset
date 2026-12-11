@@ -18,16 +18,21 @@ MonoBehaviour:
   _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
     CRX, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F1. \u0412\u0445\u043E\u0434:
     \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
-    Copper (144 \u043C\u043B)x1; \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
-    Zinc (144 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434: \u0422\u0438\u0433\u0435\u043B\u044C:
-    \u0440\u0430\u0441\u043F\u043B\u0430\u0432 Brass (144 \u043C\u043B)x1. bottle
-    rule: in ceil(amb/1000)x1000>=orig, out round_half_up"
+    Copper (144 \u043C\u043B)x1 (\u0438\u043B\u0438: \u0422\u0438\u0433\u0435\u043B\u044C:
+    \u0440\u0430\u0441\u043F\u043B\u0430\u0432  (144 \u043C\u043B)); \u0422\u0438\u0433\u0435\u043B\u044C:
+    \u0440\u0430\u0441\u043F\u043B\u0430\u0432 Zinc (144 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434:
+    \u0422\u0438\u0433\u0435\u043B\u044C: \u0440\u0430\u0441\u043F\u043B\u0430\u0432
+    Brass (144 \u043C\u043B)x1. bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up
+    UNIFY06: merged 2 variants ['recipe_gt_crx_gt_mixer_00005', 'recipe_gt_crx_gt_mixer_00006']"
   _category: 3
   _ingredients:
   - item: {fileID: 11400000, guid: fcd36e22d2b0f8c44a341b61a08e4ade, type: 2}
     quantity: 1
+    alternatives:
+    - {fileID: 11400000, guid: 613bf11aeec132642a47823839dd9390, type: 2}
   - item: {fileID: 11400000, guid: b5f2800ccc3d88d4fa47a6c0ffb77de7, type: 2}
     quantity: 1
+    alternatives: []
   _outputs:
   - item: {fileID: 11400000, guid: 32af64eb54b69aa46886589a6609e948, type: 2}
     quantity: 1

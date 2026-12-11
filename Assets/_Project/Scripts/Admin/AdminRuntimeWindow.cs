@@ -1027,10 +1027,18 @@ namespace ProjectC.Admin
             AddLabel(Facade().GetNgoSummary(), 12);
         }
 
+        private bool _allRecipesKnown;
+
         private void BuildWorldTab()
         {
             AddToggle("Открыть все знания и связи", ShowAllKnowledge, SetShowAllKnowledge);
             AddLabel("Cloudy Navigator: показывать всех NPC и фракции, а не только известных игроку.", 12);
+            // T-GT01: админ-доступ ко всем рецептам крафта (серверный unlock; выкл — закрыть GT-обратно)
+            AddToggle("Открыть все рецепты крафта (админ)", _allRecipesKnown, v =>
+            {
+                _allRecipesKnown = v;
+                Facade().AdminSetAllRecipesKnown(v);
+            });
 
             var slice = FindAnyObjectByType<ProjectC.World.FloatingOrigin.Network.GlobalMotionControlledRebaseSlice>();
             AddLabel(slice != null

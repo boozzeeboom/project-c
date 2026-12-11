@@ -231,9 +231,11 @@ namespace ProjectC.EditorTools.Crafting
                     ingredients,
                     outputs,
                     Mathf.Max(1f, sr.craftSeconds),
-                    RecipeKnowledgeUnlockType.None,
-                    "",
-                    "",
+                    // T-GT01: GT-рецепты закрыты знаниями на старте (выдача — будущий контент);
+                    // источник открытия — чертёж станции (unlockId = gt_<код станции>).
+                    RecipeKnowledgeUnlockType.Blueprint,
+                    "gt_" + sr.station.ToLowerInvariant(),
+                    "Чертёж GT: выдаётся по мере прогресса.",
                     Mathf.Clamp(sr.@int, 0, 10),
                     null,
                     Mathf.Max(0f, sr.customIntXp));

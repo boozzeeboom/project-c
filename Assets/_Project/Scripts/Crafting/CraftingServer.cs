@@ -694,6 +694,22 @@ namespace ProjectC.Crafting
             if (_debugMode) Debug.Log($"[CraftingServer] SendRecipeKnowledge: client={clientId} known={dto.knownRecipeIds.Length}");
         }
 
+        /// <summary>
+        /// T-GT01: F12-панель «Открыть все рецепты» — серверный unlock всех рецептов игрока
+        /// (true) или обратный lock только GT-рецептов (false). Паттерн как AdminSetStatTierRpc.
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void AdminSetAllRecipesKnownRpc(bool unlockAll, RpcParams rpcParams = default)
+        {
+            if (!IsServer) return;
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            int changed = unlockAll
+                ? CraftingWorld.UnlockAllRecipes(clientId)
+                : CraftingWorld.LockGtRecipes(clientId);
+            SendRecipeKnowledgeToClient(clientId);
+            Debug.Log($"[CraftingServer] ADMIN setAllRecipesKnown={unlockAll} client={clientId} changed={changed}");
+        }
+
         private System.Collections.IEnumerator RetrySendRecipeKnowledgeNextFrame(ulong clientId)
         {
             yield return null;

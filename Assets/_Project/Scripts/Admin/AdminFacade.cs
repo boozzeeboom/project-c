@@ -3,6 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using ProjectC.AI;
 using ProjectC.Combat;
+using ProjectC.Crafting;
 using ProjectC.Core;
 using ProjectC.Core.ShipPosition;
 using ProjectC.Items;
@@ -569,6 +570,33 @@ namespace ProjectC.Admin
 
             remote.AdminSetStatTierRpc((int)stat, tier);
             return $"Запрос серверу: {label}";
+        }
+
+        /// <summary>
+        /// T-GT01: F12 «Открыть все рецепты крафта» — серверный unlock всех рецептов
+        /// локального игрока (true) или lock только GT-рецептов (false).
+        /// </summary>
+        public string AdminSetAllRecipesKnown(bool unlockAll)
+        {
+            var player = LocalPlayer();
+            if (player == null) return "Нет локального игрока";
+
+            var server = CraftingServer.Instance;
+            var nm = NetworkManager.Singleton;
+            if (server != null && nm != null && nm.IsServer)
+            {
+                int changed = unlockAll
+                    ? CraftingWorld.UnlockAllRecipes(player.OwnerClientId)
+                    : CraftingWorld.LockGtRecipes(player.OwnerClientId);
+                server.SendRecipeKnowledgeToClient(player.OwnerClientId);
+                return unlockAll ? $"Открыто рецептов: +{changed}" : $"Закрыто GT-рецептов: {changed}";
+            }
+
+            var remote = FindAnyObjectByType<CraftingServer>();
+            if (remote == null) return "CraftingServer не найден";
+
+            remote.AdminSetAllRecipesKnownRpc(unlockAll);
+            return unlockAll ? "Запрос серверу: открыть все рецепты" : "Запрос серверу: закрыть GT-рецепты";
         }
     }
 }

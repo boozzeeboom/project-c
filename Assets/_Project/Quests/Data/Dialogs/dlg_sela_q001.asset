@@ -285,7 +285,7 @@ MonoBehaviour:
         questStateParam: 2
       conditions:
       - type: 10
-        stringParam: item_q001_fragment_dock
+        stringParam: Фрагмент журнала из дока
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 2e5c9bb98eeed9b44bf2752667c3b893, type: 2}
@@ -295,7 +295,7 @@ MonoBehaviour:
         factionParam: 0
         questStateParam: 2
       - type: 10
-        stringParam: item_q001_fragment_archive
+        stringParam: Фрагмент журнала из архива
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: d433cec1ee88a0b4bb3e219f4061fe87, type: 2}
@@ -306,7 +306,7 @@ MonoBehaviour:
         questStateParam: 2
       action:
         type: 20
-        stringParam: item_q001_fragment_sela
+        stringParam: Повреждённый протокол Селы
         questRef: {fileID: 0}
         npcRef: {fileID: 0}
         dialogTreeRef: {fileID: 0}
@@ -385,7 +385,7 @@ MonoBehaviour:
       hideIfUnavailable: 1
     onEnterActions:
     - type: 20
-      stringParam: item_q001_vault_key
+      stringParam: Ключ карантинного хранилища
       questRef: {fileID: 0}
       npcRef: {fileID: 0}
       dialogTreeRef: {fileID: 0}

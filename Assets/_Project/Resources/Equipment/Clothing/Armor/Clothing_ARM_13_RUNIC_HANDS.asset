@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_13_RUNIC_HANDS
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_13_RUNIC_HANDS
+  itemName: Рунические перчатки
   itemType: 1
   description: Armor set 13_RUNIC (HANDS), Tier 7.
   icon: {fileID: 21300000, guid: 9f477572626b74b47b0f16825174de0d, type: 3}

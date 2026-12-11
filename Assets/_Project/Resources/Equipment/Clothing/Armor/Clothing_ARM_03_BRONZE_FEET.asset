@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_03_BRONZE_FEET
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_03_BRONZE_FEET
+  itemName: Бронзовые сапоги
   itemType: 1
   description: Armor set 03_BRONZE (FEET), Tier 3.
   icon: {fileID: 21300000, guid: b4b5a491b4505974096d8025a6a2d4bf, type: 3}

@@ -444,7 +444,7 @@ MonoBehaviour:
         questStateParam: 2
       conditions:
       - type: 10
-        stringParam: item_q001_blackbox_core
+        stringParam: Чёрный ящик экспедиции
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
@@ -519,7 +519,7 @@ MonoBehaviour:
         questStateParam: 2
       conditions:
       - type: 10
-        stringParam: item_q001_blackbox_core
+        stringParam: Чёрный ящик экспедиции
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
@@ -530,7 +530,7 @@ MonoBehaviour:
         questStateParam: 2
       action:
         type: 21
-        stringParam: item_q001_blackbox_core
+        stringParam: Чёрный ящик экспедиции
         questRef: {fileID: 0}
         npcRef: {fileID: 0}
         dialogTreeRef: {fileID: 0}

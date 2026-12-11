@@ -71,7 +71,7 @@ MonoBehaviour:
       description: quest.q001b.objective.have_blackbox
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_blackbox_core
+      itemTradeItemId: Чёрный ящик экспедиции
       pickupItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -140,7 +140,7 @@ MonoBehaviour:
       description: quest.q001b.objective.deliver_blackbox
       targetNpcId: npc_bram_01
       targetNpc: {fileID: 11400000, guid: 330eb3202adcb4f44a661611316e9be6, type: 2}
-      itemTradeItemId: item_q001_blackbox_core
+      itemTradeItemId: Чёрный ящик экспедиции
       pickupItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
       requiredQuantity: 1
       targetSceneId: 

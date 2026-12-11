@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_02_COMPOSITE_HEAD
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_02_COMPOSITE_HEAD
+  itemName: Композитный шлем
   itemType: 1
   description: Armor set 02_COMPOSITE (HEAD), Tier 2.
   icon: {fileID: 21300000, guid: a0c09653d76e37643892f418b1e282bc, type: 3}

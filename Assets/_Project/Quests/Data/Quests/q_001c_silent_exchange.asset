@@ -71,7 +71,7 @@ MonoBehaviour:
       description: quest.q001c.objective.have_blackbox
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_blackbox_core
+      itemTradeItemId: Чёрный ящик экспедиции
       pickupItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -115,7 +115,7 @@ MonoBehaviour:
       description: quest.q001c.objective.deliver_blackbox
       targetNpcId: npc_kael_01
       targetNpc: {fileID: 11400000, guid: 6670f5e2933cf4a49a7b943f66329fb3, type: 2}
-      itemTradeItemId: item_q001_blackbox_core
+      itemTradeItemId: Чёрный ящик экспедиции
       pickupItem: {fileID: 11400000, guid: 1a6eb74d7532bc444b46bea4bbe6c8df, type: 2}
       requiredQuantity: 1
       targetSceneId: 

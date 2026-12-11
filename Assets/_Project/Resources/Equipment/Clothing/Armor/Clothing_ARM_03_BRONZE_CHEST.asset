@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_03_BRONZE_CHEST
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_03_BRONZE_CHEST
+  itemName: Бронзовый нагрудник
   itemType: 1
   description: Armor set 03_BRONZE (CHEST), Tier 3.
   icon: {fileID: 21300000, guid: 1b67feb9ff1ef3e4eaa08f2ab027b5ef, type: 3}

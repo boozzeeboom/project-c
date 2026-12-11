@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_10_TANK_LEGS
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_10_TANK_LEGS
+  itemName: Танковые поножи
   itemType: 1
   description: Armor set 10_TANK (LEGS), Tier 9.
   icon: {fileID: 21300000, guid: 95365eccae2cf9541afdf893e703cf0c, type: 3}

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f381f5728773757488d4897968570c57, type: 3}
   m_Name: Clothing_ARM_07_THOUGHTS_ENGINEER_SHOULDERS
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Equipment.ClothingItemData
-  itemName: Clothing_ARM_07_THOUGHTS_ENGINEER_SHOULDERS
+  itemName: Наплечники инженера мысли
   itemType: 1
   description: Armor set 07_THOUGHTS_ENGINEER (SHOULDERS), Tier 5.
   icon: {fileID: 21300000, guid: 5224f0d5e99b42e448afd028a3a35d96, type: 3}

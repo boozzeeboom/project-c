@@ -82,7 +82,7 @@ namespace ProjectC.EditorTools.Npc
             Row("letuchiy", "Летучий", "Male_VioletJacket", false),
             Row("lorein", "Лорейн", "Female_VioletJacket", true),
             Row("mastodont", "Мастодонт", "Winter_Male_Andean", false),
-            Row("npc_reference_ship", "NPC Reference Ship", "Male_Stripped", false, "Key_Ship_Medium"),
+            Row("npc_reference_ship", "NPC Reference Ship", "Male_Stripped", false, "Ключ корабля «Ship_Medium»"),
             Row("olimp", "Олимп", "Male_Composite", false),
             Row("peshchera", "Пещера", "Male_SteelFull", false),
             Row("reka", "Река", "Male_Stripped", false),

@@ -213,7 +213,7 @@
   {
    "key": "gt_crushed_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreAluminium.asset",
-   "itemName": "Алюминиевый дроблёная руда",
+   "itemName": "Алюминиевая дроблёная руда",
    "enGloss": "Crushed Ore Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -229,7 +229,7 @@
   {
    "key": "gt_crushed_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreCopper.asset",
-   "itemName": "Медный дроблёная руда",
+   "itemName": "Медная дроблёная руда",
    "enGloss": "Crushed Ore Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -245,7 +245,7 @@
   {
    "key": "gt_crushed_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreIron.asset",
-   "itemName": "Железный дроблёная руда",
+   "itemName": "Железная дроблёная руда",
    "enGloss": "Crushed Ore Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -261,7 +261,7 @@
   {
    "key": "gt_crushed_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreNickel.asset",
-   "itemName": "Никелевый дроблёная руда",
+   "itemName": "Никелевая дроблёная руда",
    "enGloss": "Crushed Ore Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -277,7 +277,7 @@
   {
    "key": "gt_crushed_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreLead.asset",
-   "itemName": "Свинцовый дроблёная руда",
+   "itemName": "Свинцовая дроблёная руда",
    "enGloss": "Crushed Ore Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -293,7 +293,7 @@
   {
    "key": "gt_crushed_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreTin.asset",
-   "itemName": "Оловянный дроблёная руда",
+   "itemName": "Оловянная дроблёная руда",
    "enGloss": "Crushed Ore Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -309,7 +309,7 @@
   {
    "key": "gt_crushed_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreZinc.asset",
-   "itemName": "Цинковый дроблёная руда",
+   "itemName": "Цинковая дроблёная руда",
    "enGloss": "Crushed Ore Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -325,7 +325,7 @@
   {
    "key": "gt_dust_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustAluminium.asset",
-   "itemName": "Алюминиевый пыль",
+   "itemName": "Алюминиевая пыль",
    "enGloss": "Dust Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -341,7 +341,7 @@
   {
    "key": "gt_dust_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustBrass.asset",
-   "itemName": "Латунный пыль",
+   "itemName": "Латунная пыль",
    "enGloss": "Dust Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -357,7 +357,7 @@
   {
    "key": "gt_dust_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustBronze.asset",
-   "itemName": "Бронзовый пыль",
+   "itemName": "Бронзовая пыль",
    "enGloss": "Dust Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -373,7 +373,7 @@
   {
    "key": "gt_dust_c",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCarbon.asset",
-   "itemName": "Углеродный пыль",
+   "itemName": "Углеродная пыль",
    "enGloss": "Dust Carbon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -389,7 +389,7 @@
   {
    "key": "gt_dust_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustConstantan.asset",
-   "itemName": "Константановый пыль",
+   "itemName": "Константановая пыль",
    "enGloss": "Dust Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -405,7 +405,7 @@
   {
    "key": "gt_dust_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustChromium.asset",
-   "itemName": "Хромовый пыль",
+   "itemName": "Хромовая пыль",
    "enGloss": "Dust Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -421,7 +421,7 @@
   {
    "key": "gt_dust_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCopper.asset",
-   "itemName": "Медный пыль",
+   "itemName": "Медная пыль",
    "enGloss": "Dust Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -437,7 +437,7 @@
   {
    "key": "gt_dust_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustIron.asset",
-   "itemName": "Железный пыль",
+   "itemName": "Железная пыль",
    "enGloss": "Dust Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -453,7 +453,7 @@
   {
    "key": "gt_dust_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustManganese.asset",
-   "itemName": "Марганцевый пыль",
+   "itemName": "Марганцевая пыль",
    "enGloss": "Dust Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -469,7 +469,7 @@
   {
    "key": "gt_dust_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustNickel.asset",
-   "itemName": "Никелевый пыль",
+   "itemName": "Никелевая пыль",
    "enGloss": "Dust Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -485,7 +485,7 @@
   {
    "key": "gt_dust_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustLead.asset",
-   "itemName": "Свинцовый пыль",
+   "itemName": "Свинцовая пыль",
    "enGloss": "Dust Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -501,7 +501,7 @@
   {
    "key": "gt_dust_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTin.asset",
-   "itemName": "Оловянный пыль",
+   "itemName": "Оловянная пыль",
    "enGloss": "Dust Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -517,7 +517,7 @@
   {
    "key": "gt_dust_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustStainlessSteel.asset",
-   "itemName": "Нержавеющий пыль",
+   "itemName": "Нержавеющая пыль",
    "enGloss": "Dust Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -533,7 +533,7 @@
   {
    "key": "gt_dust_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSteel.asset",
-   "itemName": "Стальной пыль",
+   "itemName": "Стальная пыль",
    "enGloss": "Dust Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -549,7 +549,7 @@
   {
    "key": "gt_dust_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustWroughtIron.asset",
-   "itemName": "Ковкое железо пыль",
+   "itemName": "Пыль из ковкого железа",
    "enGloss": "Dust Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -565,7 +565,7 @@
   {
    "key": "gt_dust_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustZinc.asset",
-   "itemName": "Цинковый пыль",
+   "itemName": "Цинковая пыль",
    "enGloss": "Dust Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -581,7 +581,7 @@
   {
    "key": "gt_dusttiny_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCopper.asset",
-   "itemName": "Медный мелкая пыль",
+   "itemName": "Медная мелкая пыль",
    "enGloss": "Tiny Dust Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -597,7 +597,7 @@
   {
    "key": "gt_foil_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilCopper.asset",
-   "itemName": "Медный фольга",
+   "itemName": "Медная фольга",
    "enGloss": "Foil Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -613,7 +613,7 @@
   {
    "key": "gt_foil_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilLead.asset",
-   "itemName": "Свинцовый фольга",
+   "itemName": "Свинцовая фольга",
    "enGloss": "Foil Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -629,7 +629,7 @@
   {
    "key": "gt_geargt_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearIron.asset",
-   "itemName": "Железный шестерня",
+   "itemName": "Железная шестерня",
    "enGloss": "Gear Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -645,7 +645,7 @@
   {
    "key": "gt_geargt_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSteel.asset",
-   "itemName": "Стальной шестерня",
+   "itemName": "Стальная шестерня",
    "enGloss": "Gear Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -661,7 +661,7 @@
   {
    "key": "gt_geargtsmall_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallIron.asset",
-   "itemName": "Железный малая шестерня",
+   "itemName": "Железная малая шестерня",
    "enGloss": "Small Gear Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -677,7 +677,7 @@
   {
    "key": "gt_geargtsmall_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь малая шестерня",
+   "itemName": "Малая шестерня из оцинкованной стали",
    "enGloss": "Small Gear Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -885,7 +885,7 @@
   {
    "key": "gt_ore_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreAluminium.asset",
-   "itemName": "Алюминиевый руда",
+   "itemName": "Алюминиевая руда",
    "enGloss": "Ore Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -901,7 +901,7 @@
   {
    "key": "gt_ore_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreCopper.asset",
-   "itemName": "Медный руда",
+   "itemName": "Медная руда",
    "enGloss": "Ore Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -917,7 +917,7 @@
   {
    "key": "gt_ore_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreIron.asset",
-   "itemName": "Железный руда",
+   "itemName": "Железная руда",
    "enGloss": "Ore Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -933,7 +933,7 @@
   {
    "key": "gt_ore_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreLead.asset",
-   "itemName": "Свинцовый руда",
+   "itemName": "Свинцовая руда",
    "enGloss": "Ore Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -949,7 +949,7 @@
   {
    "key": "gt_ore_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreTin.asset",
-   "itemName": "Оловянный руда",
+   "itemName": "Оловянная руда",
    "enGloss": "Ore Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -965,7 +965,7 @@
   {
    "key": "gt_plate_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCopper.asset",
-   "itemName": "Медный пластина",
+   "itemName": "Медная пластина",
    "enGloss": "Plate Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -981,7 +981,7 @@
   {
    "key": "gt_plate_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateIron.asset",
-   "itemName": "Железный пластина",
+   "itemName": "Железная пластина",
    "enGloss": "Plate Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -997,7 +997,7 @@
   {
    "key": "gt_plate_rubber",
    "file": "Assets/_Project/Resources/Items/Item_Resources_Technical_Rubber.asset",
-   "itemName": "Резиновый пластина",
+   "itemName": "Резиновая пластина",
    "enGloss": "Plate Rubber",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1013,7 +1013,7 @@
   {
    "key": "gt_plate_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateSteel.asset",
-   "itemName": "Стальной пластина",
+   "itemName": "Стальная пластина",
    "enGloss": "Plate Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1029,7 +1029,7 @@
   {
    "key": "gt_plate_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь пластина",
+   "itemName": "Пластина из оцинкованной стали",
    "enGloss": "Plate Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1045,7 +1045,7 @@
   {
    "key": "gt_platecurved_batteryalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedBatteryAlloy.asset",
-   "itemName": "Аккумуляторный сплав изогнутая пластина",
+   "itemName": "Изогнутая пластина из аккумуляторного сплава",
    "enGloss": "Curved Plate Battery Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1061,7 +1061,7 @@
   {
    "key": "gt_platecurved_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedIron.asset",
-   "itemName": "Железный изогнутая пластина",
+   "itemName": "Железная изогнутая пластина",
    "enGloss": "Curved Plate Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1077,7 +1077,7 @@
   {
    "key": "gt_platecurved_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь изогнутая пластина",
+   "itemName": "Изогнутая пластина из оцинкованной стали",
    "enGloss": "Curved Plate Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1093,7 +1093,7 @@
   {
    "key": "gt_plategemtiny_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateGemTinySilicon.asset",
-   "itemName": "Кремниевый микропластина самоцвета",
+   "itemName": "Кремниевая микропластина самоцвета",
    "enGloss": "Gem Plate Tiny Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1109,7 +1109,7 @@
   {
    "key": "gt_ring_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingIron.asset",
-   "itemName": "Железный кольцо",
+   "itemName": "Железное кольцо",
    "enGloss": "Ring Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1157,7 +1157,7 @@
   {
    "key": "gt_screw_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь винт",
+   "itemName": "Винт из оцинкованной стали",
    "enGloss": "Screw Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1186,7 +1186,7 @@
   {
    "key": "gt_spring_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringIron.asset",
-   "itemName": "Железный пружина",
+   "itemName": "Железная пружина",
    "enGloss": "Spring Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1250,7 +1250,7 @@
   {
    "key": "gt_stick_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь стержень",
+   "itemName": "Стержень из оцинкованной стали",
    "enGloss": "Rod Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1282,7 +1282,7 @@
   {
    "key": "gt_wirefine_cu",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineCopper.asset",
-   "itemName": "Медный тонкая проволока",
+   "itemName": "Медная тонкая проволока",
    "enGloss": "Fine Wire Copper",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -1298,7 +1298,7 @@
   {
    "key": "gt_wirefine_fe",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineIron.asset",
-   "itemName": "Железный тонкая проволока",
+   "itemName": "Железная тонкая проволока",
    "enGloss": "Fine Wire Iron",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -1650,7 +1650,7 @@
   {
    "key": "gt_blockraw_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_BlockRawWroughtIron.asset",
-   "itemName": "Ковкое железо блок руды",
+   "itemName": "Блок руды из ковкого железа",
    "enGloss": "Raw Block Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -1714,7 +1714,7 @@
   {
    "key": "gt_bolt_batteryalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_BoltBatteryAlloy.asset",
-   "itemName": "Аккумуляторный сплав болт",
+   "itemName": "Болт из аккумуляторного сплава",
    "enGloss": "Bolt Battery Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2002,7 +2002,7 @@
   {
    "key": "gt_bolt_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_BoltGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь болт",
+   "itemName": "Болт из оцинкованной стали",
    "enGloss": "Bolt Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2034,7 +2034,7 @@
   {
    "key": "gt_bolt_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_BoltTinAlloy.asset",
-   "itemName": "Оловянный сплав болт",
+   "itemName": "Болт из оловянного сплава",
    "enGloss": "Bolt Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2066,7 +2066,7 @@
   {
    "key": "gt_bolt_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_BoltWroughtIron.asset",
-   "itemName": "Ковкое железо болт",
+   "itemName": "Болт из ковкого железа",
    "enGloss": "Bolt Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2112,8 +2112,8 @@
   {
    "key": "gt_comp_electric_motor_hv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricMotorHv.asset",
-   "itemName": "Compact Electric Motor ( [tier3]",
-   "enGloss": "Compact Electric Motor ( [tier3]",
+   "itemName": "Compact Electric Motor (HV)",
+   "enGloss": "Compact Electric Motor (HV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2126,8 +2126,8 @@
   {
    "key": "gt_comp_electric_motor_mv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricMotorMv.asset",
-   "itemName": "Compact Electric Motor ( [tier2]",
-   "enGloss": "Compact Electric Motor ( [tier2]",
+   "itemName": "Compact Electric Motor (MV)",
+   "enGloss": "Compact Electric Motor (MV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2140,8 +2140,8 @@
   {
    "key": "gt_comp_electric_motor_ulv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricMotorUlv.asset",
-   "itemName": "Compact Electric Motor ( [tier0]",
-   "enGloss": "Compact Electric Motor ( [tier0]",
+   "itemName": "Compact Electric Motor (ULV)",
+   "enGloss": "Compact Electric Motor (ULV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2154,8 +2154,8 @@
   {
    "key": "gt_comp_electric_piston_ev",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricPistonEv.asset",
-   "itemName": "Compact Electric Piston ( [tier4]",
-   "enGloss": "Compact Electric Piston ( [tier4]",
+   "itemName": "Compact Electric Piston (EV)",
+   "enGloss": "Compact Electric Piston (EV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2168,8 +2168,8 @@
   {
    "key": "gt_comp_electric_piston_hv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricPistonHv.asset",
-   "itemName": "Compact Electric Piston ( [tier3]",
-   "enGloss": "Compact Electric Piston ( [tier3]",
+   "itemName": "Compact Electric Piston (HV)",
+   "enGloss": "Compact Electric Piston (HV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2182,8 +2182,8 @@
   {
    "key": "gt_comp_electric_piston_mv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricPistonMv.asset",
-   "itemName": "Compact Electric Piston ( [tier2]",
-   "enGloss": "Compact Electric Piston ( [tier2]",
+   "itemName": "Compact Electric Piston (MV)",
+   "enGloss": "Compact Electric Piston (MV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2196,8 +2196,8 @@
   {
    "key": "gt_comp_electric_piston_ulv",
    "file": "Assets/_Project/Resources/Items/Item_Tech_ElectricPistonUlv.asset",
-   "itemName": "Compact Electric Piston ( [tier0]",
-   "enGloss": "Compact Electric Piston ( [tier0]",
+   "itemName": "Compact Electric Piston (ULV)",
+   "enGloss": "Compact Electric Piston (ULV)",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 20,
@@ -2210,7 +2210,7 @@
   {
    "key": "gt_crushed_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreAg.asset",
-   "itemName": "Серебряный дроблёная руда",
+   "itemName": "Серебряная дроблёная руда",
    "enGloss": "Crushed Ore Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2226,7 +2226,7 @@
   {
    "key": "gt_crushed_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreAu.asset",
-   "itemName": "Золотой дроблёная руда",
+   "itemName": "Золотая дроблёная руда",
    "enGloss": "Crushed Ore Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2242,7 +2242,7 @@
   {
    "key": "gt_crushed_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreBrass.asset",
-   "itemName": "Латунный дроблёная руда",
+   "itemName": "Латунная дроблёная руда",
    "enGloss": "Crushed Ore Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2258,7 +2258,7 @@
   {
    "key": "gt_crushed_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreBronze.asset",
-   "itemName": "Бронзовый дроблёная руда",
+   "itemName": "Бронзовая дроблёная руда",
    "enGloss": "Crushed Ore Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2274,7 +2274,7 @@
   {
    "key": "gt_crushed_c",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreCarbon.asset",
-   "itemName": "Углеродный дроблёная руда",
+   "itemName": "Углеродная дроблёная руда",
    "enGloss": "Crushed Ore Carbon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2290,7 +2290,7 @@
   {
    "key": "gt_crushed_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreConstantan.asset",
-   "itemName": "Константановый дроблёная руда",
+   "itemName": "Константановая дроблёная руда",
    "enGloss": "Crushed Ore Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2306,7 +2306,7 @@
   {
    "key": "gt_crushed_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreChromium.asset",
-   "itemName": "Хромовый дроблёная руда",
+   "itemName": "Хромовая дроблёная руда",
    "enGloss": "Crushed Ore Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2322,7 +2322,7 @@
   {
    "key": "gt_crushed_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreCupronickel.asset",
-   "itemName": "Медно-никелевый дроблёная руда",
+   "itemName": "Медно-никелевая дроблёная руда",
    "enGloss": "Crushed Ore Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2338,7 +2338,7 @@
   {
    "key": "gt_crushed_graphite",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreGraphite.asset",
-   "itemName": "Графитовый дроблёная руда",
+   "itemName": "Графитовая дроблёная руда",
    "enGloss": "Crushed Ore Graphite",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2354,7 +2354,7 @@
   {
    "key": "gt_crushed_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreManganese.asset",
-   "itemName": "Марганцевый дроблёная руда",
+   "itemName": "Марганцевая дроблёная руда",
    "enGloss": "Crushed Ore Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2370,7 +2370,7 @@
   {
    "key": "gt_crushed_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreSilicon.asset",
-   "itemName": "Кремниевый дроблёная руда",
+   "itemName": "Кремниевая дроблёная руда",
    "enGloss": "Crushed Ore Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2386,7 +2386,7 @@
   {
    "key": "gt_crushed_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreSolderingAlloy.asset",
-   "itemName": "Припойный дроблёная руда",
+   "itemName": "Припойная дроблёная руда",
    "enGloss": "Crushed Ore Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2402,7 +2402,7 @@
   {
    "key": "gt_crushed_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreStainlessSteel.asset",
-   "itemName": "Нержавеющий дроблёная руда",
+   "itemName": "Нержавеющая дроблёная руда",
    "enGloss": "Crushed Ore Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2418,7 +2418,7 @@
   {
    "key": "gt_crushed_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreSteel.asset",
-   "itemName": "Стальной дроблёная руда",
+   "itemName": "Стальная дроблёная руда",
    "enGloss": "Crushed Ore Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2434,7 +2434,7 @@
   {
    "key": "gt_crushed_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreW.asset",
-   "itemName": "Вольфрамовый дроблёная руда",
+   "itemName": "Вольфрамовая дроблёная руда",
    "enGloss": "Crushed Ore Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2450,7 +2450,7 @@
   {
    "key": "gt_crushed_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_CrushedOreWroughtIron.asset",
-   "itemName": "Ковкое железо дроблёная руда",
+   "itemName": "Дроблёная руда из ковкого железа",
    "enGloss": "Crushed Ore Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2466,7 +2466,7 @@
   {
    "key": "gt_dust_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustAg.asset",
-   "itemName": "Серебряный пыль",
+   "itemName": "Серебряная пыль",
    "enGloss": "Dust Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2482,7 +2482,7 @@
   {
    "key": "gt_dust_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustAu.asset",
-   "itemName": "Золотой пыль",
+   "itemName": "Золотая пыль",
    "enGloss": "Dust Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2498,7 +2498,7 @@
   {
    "key": "gt_dust_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCupronickel.asset",
-   "itemName": "Медно-никелевый пыль",
+   "itemName": "Медно-никелевая пыль",
    "enGloss": "Dust Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2514,7 +2514,7 @@
   {
    "key": "gt_dust_graphite",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustGraphite.asset",
-   "itemName": "Графитовый пыль",
+   "itemName": "Графитовая пыль",
    "enGloss": "Dust Graphite",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2530,7 +2530,7 @@
   {
    "key": "gt_dust_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSilicon.asset",
-   "itemName": "Кремниевый пыль",
+   "itemName": "Кремниевая пыль",
    "enGloss": "Dust Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2546,7 +2546,7 @@
   {
    "key": "gt_dust_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSolderingAlloy.asset",
-   "itemName": "Припойный пыль",
+   "itemName": "Припойная пыль",
    "enGloss": "Dust Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2562,7 +2562,7 @@
   {
    "key": "gt_dust_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustW.asset",
-   "itemName": "Вольфрамовый пыль",
+   "itemName": "Вольфрамовая пыль",
    "enGloss": "Dust Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2578,7 +2578,7 @@
   {
    "key": "gt_dusttiny_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyAg.asset",
-   "itemName": "Серебряный мелкая пыль",
+   "itemName": "Серебряная мелкая пыль",
    "enGloss": "Tiny Dust Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2594,7 +2594,7 @@
   {
    "key": "gt_dusttiny_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyAluminium.asset",
-   "itemName": "Алюминиевый мелкая пыль",
+   "itemName": "Алюминиевая мелкая пыль",
    "enGloss": "Tiny Dust Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2610,7 +2610,7 @@
   {
    "key": "gt_dusttiny_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyAu.asset",
-   "itemName": "Золотой мелкая пыль",
+   "itemName": "Золотая мелкая пыль",
    "enGloss": "Tiny Dust Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2626,7 +2626,7 @@
   {
    "key": "gt_dusttiny_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyBrass.asset",
-   "itemName": "Латунный мелкая пыль",
+   "itemName": "Латунная мелкая пыль",
    "enGloss": "Tiny Dust Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2642,7 +2642,7 @@
   {
    "key": "gt_dusttiny_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyBronze.asset",
-   "itemName": "Бронзовый мелкая пыль",
+   "itemName": "Бронзовая мелкая пыль",
    "enGloss": "Tiny Dust Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2658,7 +2658,7 @@
   {
    "key": "gt_dusttiny_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyConstantan.asset",
-   "itemName": "Константановый мелкая пыль",
+   "itemName": "Константановая мелкая пыль",
    "enGloss": "Tiny Dust Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2674,7 +2674,7 @@
   {
    "key": "gt_dusttiny_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyChromium.asset",
-   "itemName": "Хромовый мелкая пыль",
+   "itemName": "Хромовая мелкая пыль",
    "enGloss": "Tiny Dust Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2690,7 +2690,7 @@
   {
    "key": "gt_dusttiny_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCupronickel.asset",
-   "itemName": "Медно-никелевый мелкая пыль",
+   "itemName": "Медно-никелевая мелкая пыль",
    "enGloss": "Tiny Dust Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2706,7 +2706,7 @@
   {
    "key": "gt_dusttiny_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyIron.asset",
-   "itemName": "Железный мелкая пыль",
+   "itemName": "Железная мелкая пыль",
    "enGloss": "Tiny Dust Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2722,7 +2722,7 @@
   {
    "key": "gt_dusttiny_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyManganese.asset",
-   "itemName": "Марганцевый мелкая пыль",
+   "itemName": "Марганцевая мелкая пыль",
    "enGloss": "Tiny Dust Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2738,7 +2738,7 @@
   {
    "key": "gt_dusttiny_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyNickel.asset",
-   "itemName": "Никелевый мелкая пыль",
+   "itemName": "Никелевая мелкая пыль",
    "enGloss": "Tiny Dust Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2754,7 +2754,7 @@
   {
    "key": "gt_dusttiny_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyLead.asset",
-   "itemName": "Свинцовый мелкая пыль",
+   "itemName": "Свинцовая мелкая пыль",
    "enGloss": "Tiny Dust Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2770,7 +2770,7 @@
   {
    "key": "gt_dusttiny_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinySilicon.asset",
-   "itemName": "Кремниевый мелкая пыль",
+   "itemName": "Кремниевая мелкая пыль",
    "enGloss": "Tiny Dust Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2786,7 +2786,7 @@
   {
    "key": "gt_dusttiny_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyTin.asset",
-   "itemName": "Оловянный мелкая пыль",
+   "itemName": "Оловянная мелкая пыль",
    "enGloss": "Tiny Dust Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2802,7 +2802,7 @@
   {
    "key": "gt_dusttiny_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinySolderingAlloy.asset",
-   "itemName": "Припойный мелкая пыль",
+   "itemName": "Припойная мелкая пыль",
    "enGloss": "Tiny Dust Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2818,7 +2818,7 @@
   {
    "key": "gt_dusttiny_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyStainlessSteel.asset",
-   "itemName": "Нержавеющий мелкая пыль",
+   "itemName": "Нержавеющая мелкая пыль",
    "enGloss": "Tiny Dust Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2834,7 +2834,7 @@
   {
    "key": "gt_dusttiny_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinySteel.asset",
-   "itemName": "Стальной мелкая пыль",
+   "itemName": "Стальная мелкая пыль",
    "enGloss": "Tiny Dust Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2850,7 +2850,7 @@
   {
    "key": "gt_dusttiny_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyW.asset",
-   "itemName": "Вольфрамовый мелкая пыль",
+   "itemName": "Вольфрамовая мелкая пыль",
    "enGloss": "Tiny Dust Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2866,7 +2866,7 @@
   {
    "key": "gt_dusttiny_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyWroughtIron.asset",
-   "itemName": "Ковкое железо мелкая пыль",
+   "itemName": "Мелкая пыль из ковкого железа",
    "enGloss": "Tiny Dust Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2882,7 +2882,7 @@
   {
    "key": "gt_dusttiny_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyZinc.asset",
-   "itemName": "Цинковый мелкая пыль",
+   "itemName": "Цинковая мелкая пыль",
    "enGloss": "Tiny Dust Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2898,7 +2898,7 @@
   {
    "key": "gt_foil_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilAg.asset",
-   "itemName": "Серебряный фольга",
+   "itemName": "Серебряная фольга",
    "enGloss": "Foil Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2914,7 +2914,7 @@
   {
    "key": "gt_foil_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilAluminium.asset",
-   "itemName": "Алюминиевый фольга",
+   "itemName": "Алюминиевая фольга",
    "enGloss": "Foil Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2930,7 +2930,7 @@
   {
    "key": "gt_foil_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilAu.asset",
-   "itemName": "Золотой фольга",
+   "itemName": "Золотая фольга",
    "enGloss": "Foil Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2946,7 +2946,7 @@
   {
    "key": "gt_foil_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilBrass.asset",
-   "itemName": "Латунный фольга",
+   "itemName": "Латунная фольга",
    "enGloss": "Foil Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2962,7 +2962,7 @@
   {
    "key": "gt_foil_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilBronze.asset",
-   "itemName": "Бронзовый фольга",
+   "itemName": "Бронзовая фольга",
    "enGloss": "Foil Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2978,7 +2978,7 @@
   {
    "key": "gt_foil_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilConstantan.asset",
-   "itemName": "Константановый фольга",
+   "itemName": "Константановая фольга",
    "enGloss": "Foil Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -2994,7 +2994,7 @@
   {
    "key": "gt_foil_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilChromium.asset",
-   "itemName": "Хромовый фольга",
+   "itemName": "Хромовая фольга",
    "enGloss": "Foil Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3010,7 +3010,7 @@
   {
    "key": "gt_foil_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilCupronickel.asset",
-   "itemName": "Медно-никелевый фольга",
+   "itemName": "Медно-никелевая фольга",
    "enGloss": "Foil Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3026,7 +3026,7 @@
   {
    "key": "gt_foil_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilIron.asset",
-   "itemName": "Железный фольга",
+   "itemName": "Железная фольга",
    "enGloss": "Foil Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3042,7 +3042,7 @@
   {
    "key": "gt_foil_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilIronMagnetic.asset",
-   "itemName": "Железный магнитный фольга",
+   "itemName": "Железная магнитная фольга",
    "enGloss": "Foil Iron Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3058,7 +3058,7 @@
   {
    "key": "gt_foil_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilManganese.asset",
-   "itemName": "Марганцевый фольга",
+   "itemName": "Марганцевая фольга",
    "enGloss": "Foil Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3074,7 +3074,7 @@
   {
    "key": "gt_foil_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilNickel.asset",
-   "itemName": "Никелевый фольга",
+   "itemName": "Никелевая фольга",
    "enGloss": "Foil Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3090,7 +3090,7 @@
   {
    "key": "gt_foil_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilSilicon.asset",
-   "itemName": "Кремниевый фольга",
+   "itemName": "Кремниевая фольга",
    "enGloss": "Foil Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3106,7 +3106,7 @@
   {
    "key": "gt_foil_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilTin.asset",
-   "itemName": "Оловянный фольга",
+   "itemName": "Оловянная фольга",
    "enGloss": "Foil Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3122,7 +3122,7 @@
   {
    "key": "gt_foil_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilSolderingAlloy.asset",
-   "itemName": "Припойный фольга",
+   "itemName": "Припойная фольга",
    "enGloss": "Foil Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3138,7 +3138,7 @@
   {
    "key": "gt_foil_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilStainlessSteel.asset",
-   "itemName": "Нержавеющий фольга",
+   "itemName": "Нержавеющая фольга",
    "enGloss": "Foil Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3154,7 +3154,7 @@
   {
    "key": "gt_foil_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilSteel.asset",
-   "itemName": "Стальной фольга",
+   "itemName": "Стальная фольга",
    "enGloss": "Foil Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3170,7 +3170,7 @@
   {
    "key": "gt_foil_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilSteelMagnetic.asset",
-   "itemName": "Стальной магнитный фольга",
+   "itemName": "Стальная магнитная фольга",
    "enGloss": "Foil Steel Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3186,7 +3186,7 @@
   {
    "key": "gt_foil_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilTinAlloy.asset",
-   "itemName": "Оловянный сплав фольга",
+   "itemName": "Фольга из оловянного сплава",
    "enGloss": "Foil Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3202,7 +3202,7 @@
   {
    "key": "gt_foil_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilW.asset",
-   "itemName": "Вольфрамовый фольга",
+   "itemName": "Вольфрамовая фольга",
    "enGloss": "Foil Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3218,7 +3218,7 @@
   {
    "key": "gt_foil_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilWroughtIron.asset",
-   "itemName": "Ковкое железо фольга",
+   "itemName": "Фольга из ковкого железа",
    "enGloss": "Foil Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3234,7 +3234,7 @@
   {
    "key": "gt_foil_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_FoilZinc.asset",
-   "itemName": "Цинковый фольга",
+   "itemName": "Цинковая фольга",
    "enGloss": "Foil Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3250,7 +3250,7 @@
   {
    "key": "gt_geargt_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearAg.asset",
-   "itemName": "Серебряный шестерня",
+   "itemName": "Серебряная шестерня",
    "enGloss": "Gear Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3266,7 +3266,7 @@
   {
    "key": "gt_geargt_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearAluminium.asset",
-   "itemName": "Алюминиевый шестерня",
+   "itemName": "Алюминиевая шестерня",
    "enGloss": "Gear Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3282,7 +3282,7 @@
   {
    "key": "gt_geargt_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearAu.asset",
-   "itemName": "Золотой шестерня",
+   "itemName": "Золотая шестерня",
    "enGloss": "Gear Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3298,7 +3298,7 @@
   {
    "key": "gt_geargt_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearBrass.asset",
-   "itemName": "Латунный шестерня",
+   "itemName": "Латунная шестерня",
    "enGloss": "Gear Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3314,7 +3314,7 @@
   {
    "key": "gt_geargt_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearBronze.asset",
-   "itemName": "Бронзовый шестерня",
+   "itemName": "Бронзовая шестерня",
    "enGloss": "Gear Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3330,7 +3330,7 @@
   {
    "key": "gt_geargt_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearConstantan.asset",
-   "itemName": "Константановый шестерня",
+   "itemName": "Константановая шестерня",
    "enGloss": "Gear Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3346,7 +3346,7 @@
   {
    "key": "gt_geargt_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearChromium.asset",
-   "itemName": "Хромовый шестерня",
+   "itemName": "Хромовая шестерня",
    "enGloss": "Gear Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3362,7 +3362,7 @@
   {
    "key": "gt_geargt_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearCopper.asset",
-   "itemName": "Медный шестерня",
+   "itemName": "Медная шестерня",
    "enGloss": "Gear Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3378,7 +3378,7 @@
   {
    "key": "gt_geargt_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearCupronickel.asset",
-   "itemName": "Медно-никелевый шестерня",
+   "itemName": "Медно-никелевая шестерня",
    "enGloss": "Gear Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3394,7 +3394,7 @@
   {
    "key": "gt_geargt_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearIronMagnetic.asset",
-   "itemName": "Железный магнитный шестерня",
+   "itemName": "Железная магнитная шестерня",
    "enGloss": "Gear Iron Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3410,7 +3410,7 @@
   {
    "key": "gt_geargt_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearLead.asset",
-   "itemName": "Свинцовый шестерня",
+   "itemName": "Свинцовая шестерня",
    "enGloss": "Gear Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3426,7 +3426,7 @@
   {
    "key": "gt_geargt_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearTin.asset",
-   "itemName": "Оловянный шестерня",
+   "itemName": "Оловянная шестерня",
    "enGloss": "Gear Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3442,7 +3442,7 @@
   {
    "key": "gt_geargt_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearStainlessSteel.asset",
-   "itemName": "Нержавеющий шестерня",
+   "itemName": "Нержавеющая шестерня",
    "enGloss": "Gear Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3458,7 +3458,7 @@
   {
    "key": "gt_geargt_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSteelMagnetic.asset",
-   "itemName": "Стальной магнитный шестерня",
+   "itemName": "Стальная магнитная шестерня",
    "enGloss": "Gear Steel Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3474,7 +3474,7 @@
   {
    "key": "gt_geargt_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearTinAlloy.asset",
-   "itemName": "Оловянный сплав шестерня",
+   "itemName": "Шестерня из оловянного сплава",
    "enGloss": "Gear Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3490,7 +3490,7 @@
   {
    "key": "gt_geargt_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearW.asset",
-   "itemName": "Вольфрамовый шестерня",
+   "itemName": "Вольфрамовая шестерня",
    "enGloss": "Gear Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3506,7 +3506,7 @@
   {
    "key": "gt_geargt_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearWroughtIron.asset",
-   "itemName": "Ковкое железо шестерня",
+   "itemName": "Шестерня из ковкого железа",
    "enGloss": "Gear Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3522,7 +3522,7 @@
   {
    "key": "gt_geargtsmall_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallAg.asset",
-   "itemName": "Серебряный малая шестерня",
+   "itemName": "Серебряная малая шестерня",
    "enGloss": "Small Gear Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3538,7 +3538,7 @@
   {
    "key": "gt_geargtsmall_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallAluminium.asset",
-   "itemName": "Алюминиевый малая шестерня",
+   "itemName": "Алюминиевая малая шестерня",
    "enGloss": "Small Gear Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3554,7 +3554,7 @@
   {
    "key": "gt_geargtsmall_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallAu.asset",
-   "itemName": "Золотой малая шестерня",
+   "itemName": "Золотая малая шестерня",
    "enGloss": "Small Gear Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3570,7 +3570,7 @@
   {
    "key": "gt_geargtsmall_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallBrass.asset",
-   "itemName": "Латунный малая шестерня",
+   "itemName": "Латунная малая шестерня",
    "enGloss": "Small Gear Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3586,7 +3586,7 @@
   {
    "key": "gt_geargtsmall_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallBronze.asset",
-   "itemName": "Бронзовый малая шестерня",
+   "itemName": "Бронзовая малая шестерня",
    "enGloss": "Small Gear Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3602,7 +3602,7 @@
   {
    "key": "gt_geargtsmall_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallConstantan.asset",
-   "itemName": "Константановый малая шестерня",
+   "itemName": "Константановая малая шестерня",
    "enGloss": "Small Gear Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3618,7 +3618,7 @@
   {
    "key": "gt_geargtsmall_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallChromium.asset",
-   "itemName": "Хромовый малая шестерня",
+   "itemName": "Хромовая малая шестерня",
    "enGloss": "Small Gear Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3634,7 +3634,7 @@
   {
    "key": "gt_geargtsmall_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallCopper.asset",
-   "itemName": "Медный малая шестерня",
+   "itemName": "Медная малая шестерня",
    "enGloss": "Small Gear Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3650,7 +3650,7 @@
   {
    "key": "gt_geargtsmall_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallCupronickel.asset",
-   "itemName": "Медно-никелевый малая шестерня",
+   "itemName": "Медно-никелевая малая шестерня",
    "enGloss": "Small Gear Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3666,7 +3666,7 @@
   {
    "key": "gt_geargtsmall_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallManganese.asset",
-   "itemName": "Марганцевый малая шестерня",
+   "itemName": "Марганцевая малая шестерня",
    "enGloss": "Small Gear Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3682,7 +3682,7 @@
   {
    "key": "gt_geargtsmall_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallNickel.asset",
-   "itemName": "Никелевый малая шестерня",
+   "itemName": "Никелевая малая шестерня",
    "enGloss": "Small Gear Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3698,7 +3698,7 @@
   {
    "key": "gt_geargtsmall_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallLead.asset",
-   "itemName": "Свинцовый малая шестерня",
+   "itemName": "Свинцовая малая шестерня",
    "enGloss": "Small Gear Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3714,7 +3714,7 @@
   {
    "key": "gt_geargtsmall_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallSilicon.asset",
-   "itemName": "Кремниевый малая шестерня",
+   "itemName": "Кремниевая малая шестерня",
    "enGloss": "Small Gear Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3730,7 +3730,7 @@
   {
    "key": "gt_geargtsmall_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallTin.asset",
-   "itemName": "Оловянный малая шестерня",
+   "itemName": "Оловянная малая шестерня",
    "enGloss": "Small Gear Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3746,7 +3746,7 @@
   {
    "key": "gt_geargtsmall_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallSolderingAlloy.asset",
-   "itemName": "Припойный малая шестерня",
+   "itemName": "Припойная малая шестерня",
    "enGloss": "Small Gear Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3762,7 +3762,7 @@
   {
    "key": "gt_geargtsmall_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallStainlessSteel.asset",
-   "itemName": "Нержавеющий малая шестерня",
+   "itemName": "Нержавеющая малая шестерня",
    "enGloss": "Small Gear Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3778,7 +3778,7 @@
   {
    "key": "gt_geargtsmall_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallSteel.asset",
-   "itemName": "Стальной малая шестерня",
+   "itemName": "Стальная малая шестерня",
    "enGloss": "Small Gear Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3794,7 +3794,7 @@
   {
    "key": "gt_geargtsmall_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallTinAlloy.asset",
-   "itemName": "Оловянный сплав малая шестерня",
+   "itemName": "Малая шестерня из оловянного сплава",
    "enGloss": "Small Gear Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3810,7 +3810,7 @@
   {
    "key": "gt_geargtsmall_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallW.asset",
-   "itemName": "Вольфрамовый малая шестерня",
+   "itemName": "Вольфрамовая малая шестерня",
    "enGloss": "Small Gear Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3826,7 +3826,7 @@
   {
    "key": "gt_geargtsmall_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallWroughtIron.asset",
-   "itemName": "Ковкое железо малая шестерня",
+   "itemName": "Малая шестерня из ковкого железа",
    "enGloss": "Small Gear Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3842,7 +3842,7 @@
   {
    "key": "gt_geargtsmall_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallZinc.asset",
-   "itemName": "Цинковый малая шестерня",
+   "itemName": "Цинковая малая шестерня",
    "enGloss": "Small Gear Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -3986,7 +3986,7 @@
   {
    "key": "gt_ingot_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_IngotWroughtIron.asset",
-   "itemName": "Ковкое железо слиток",
+   "itemName": "Слиток из ковкого железа",
    "enGloss": "Ingot Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4338,7 +4338,7 @@
   {
    "key": "gt_ore_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreAg.asset",
-   "itemName": "Серебряный руда",
+   "itemName": "Серебряная руда",
    "enGloss": "Ore Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4354,7 +4354,7 @@
   {
    "key": "gt_ore_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreAu.asset",
-   "itemName": "Золотой руда",
+   "itemName": "Золотая руда",
    "enGloss": "Ore Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4370,7 +4370,7 @@
   {
    "key": "gt_ore_c",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreCarbon.asset",
-   "itemName": "Углеродный руда",
+   "itemName": "Углеродная руда",
    "enGloss": "Ore Carbon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4386,7 +4386,7 @@
   {
    "key": "gt_ore_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreChromium.asset",
-   "itemName": "Хромовый руда",
+   "itemName": "Хромовая руда",
    "enGloss": "Ore Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4402,7 +4402,7 @@
   {
    "key": "gt_ore_graphite",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreGraphite.asset",
-   "itemName": "Графитовый руда",
+   "itemName": "Графитовая руда",
    "enGloss": "Ore Graphite",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4418,7 +4418,7 @@
   {
    "key": "gt_ore_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreSilicon.asset",
-   "itemName": "Кремниевый руда",
+   "itemName": "Кремниевая руда",
    "enGloss": "Ore Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4434,7 +4434,7 @@
   {
    "key": "gt_ore_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreSteel.asset",
-   "itemName": "Стальной руда",
+   "itemName": "Стальная руда",
    "enGloss": "Ore Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4450,7 +4450,7 @@
   {
    "key": "gt_ore_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreW.asset",
-   "itemName": "Вольфрамовый руда",
+   "itemName": "Вольфрамовая руда",
    "enGloss": "Ore Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4466,7 +4466,7 @@
   {
    "key": "gt_ore_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_OreWroughtIron.asset",
-   "itemName": "Ковкое железо руда",
+   "itemName": "Руда из ковкого железа",
    "enGloss": "Ore Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4482,7 +4482,7 @@
   {
    "key": "gt_plate_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateAg.asset",
-   "itemName": "Серебряный пластина",
+   "itemName": "Серебряная пластина",
    "enGloss": "Plate Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4498,7 +4498,7 @@
   {
    "key": "gt_plate_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateAluminium.asset",
-   "itemName": "Алюминиевый пластина",
+   "itemName": "Алюминиевая пластина",
    "enGloss": "Plate Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4514,7 +4514,7 @@
   {
    "key": "gt_plate_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateAu.asset",
-   "itemName": "Золотой пластина",
+   "itemName": "Золотая пластина",
    "enGloss": "Plate Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4530,7 +4530,7 @@
   {
    "key": "gt_plate_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateBrass.asset",
-   "itemName": "Латунный пластина",
+   "itemName": "Латунная пластина",
    "enGloss": "Plate Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4546,7 +4546,7 @@
   {
    "key": "gt_plate_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateBronze.asset",
-   "itemName": "Бронзовый пластина",
+   "itemName": "Бронзовая пластина",
    "enGloss": "Plate Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4562,7 +4562,7 @@
   {
    "key": "gt_plate_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateConstantan.asset",
-   "itemName": "Константановый пластина",
+   "itemName": "Константановая пластина",
    "enGloss": "Plate Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4578,7 +4578,7 @@
   {
    "key": "gt_plate_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateChromium.asset",
-   "itemName": "Хромовый пластина",
+   "itemName": "Хромовая пластина",
    "enGloss": "Plate Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4594,7 +4594,7 @@
   {
    "key": "gt_plate_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCupronickel.asset",
-   "itemName": "Медно-никелевый пластина",
+   "itemName": "Медно-никелевая пластина",
    "enGloss": "Plate Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4610,7 +4610,7 @@
   {
    "key": "gt_plate_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateIronMagnetic.asset",
-   "itemName": "Железный магнитный пластина",
+   "itemName": "Железная магнитная пластина",
    "enGloss": "Plate Iron Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4626,7 +4626,7 @@
   {
    "key": "gt_plate_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateManganese.asset",
-   "itemName": "Марганцевый пластина",
+   "itemName": "Марганцевая пластина",
    "enGloss": "Plate Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4642,7 +4642,7 @@
   {
    "key": "gt_plate_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateNickel.asset",
-   "itemName": "Никелевый пластина",
+   "itemName": "Никелевая пластина",
    "enGloss": "Plate Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4658,7 +4658,7 @@
   {
    "key": "gt_plate_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateLead.asset",
-   "itemName": "Свинцовый пластина",
+   "itemName": "Свинцовая пластина",
    "enGloss": "Plate Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4674,7 +4674,7 @@
   {
    "key": "gt_plate_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateSilicon.asset",
-   "itemName": "Кремниевый пластина",
+   "itemName": "Кремниевая пластина",
    "enGloss": "Plate Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4690,7 +4690,7 @@
   {
    "key": "gt_plate_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateTin.asset",
-   "itemName": "Оловянный пластина",
+   "itemName": "Оловянная пластина",
    "enGloss": "Plate Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4706,7 +4706,7 @@
   {
    "key": "gt_plate_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateSolderingAlloy.asset",
-   "itemName": "Припойный пластина",
+   "itemName": "Припойная пластина",
    "enGloss": "Plate Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4722,7 +4722,7 @@
   {
    "key": "gt_plate_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateStainlessSteel.asset",
-   "itemName": "Нержавеющий пластина",
+   "itemName": "Нержавеющая пластина",
    "enGloss": "Plate Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4738,7 +4738,7 @@
   {
    "key": "gt_plate_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateSteelMagnetic.asset",
-   "itemName": "Стальной магнитный пластина",
+   "itemName": "Стальная магнитная пластина",
    "enGloss": "Plate Steel Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4754,7 +4754,7 @@
   {
    "key": "gt_plate_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateTinAlloy.asset",
-   "itemName": "Оловянный сплав пластина",
+   "itemName": "Пластина из оловянного сплава",
    "enGloss": "Plate Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4770,7 +4770,7 @@
   {
    "key": "gt_plate_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateW.asset",
-   "itemName": "Вольфрамовый пластина",
+   "itemName": "Вольфрамовая пластина",
    "enGloss": "Plate Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4786,7 +4786,7 @@
   {
    "key": "gt_plate_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateWroughtIron.asset",
-   "itemName": "Ковкое железо пластина",
+   "itemName": "Пластина из ковкого железа",
    "enGloss": "Plate Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4802,7 +4802,7 @@
   {
    "key": "gt_plate_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateZinc.asset",
-   "itemName": "Цинковый пластина",
+   "itemName": "Цинковая пластина",
    "enGloss": "Plate Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4818,7 +4818,7 @@
   {
    "key": "gt_platecurved_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedAg.asset",
-   "itemName": "Серебряный изогнутая пластина",
+   "itemName": "Серебряная изогнутая пластина",
    "enGloss": "Curved Plate Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4834,7 +4834,7 @@
   {
    "key": "gt_platecurved_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedAluminium.asset",
-   "itemName": "Алюминиевый изогнутая пластина",
+   "itemName": "Алюминиевая изогнутая пластина",
    "enGloss": "Curved Plate Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4850,7 +4850,7 @@
   {
    "key": "gt_platecurved_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedAu.asset",
-   "itemName": "Золотой изогнутая пластина",
+   "itemName": "Золотая изогнутая пластина",
    "enGloss": "Curved Plate Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4866,7 +4866,7 @@
   {
    "key": "gt_platecurved_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedBrass.asset",
-   "itemName": "Латунный изогнутая пластина",
+   "itemName": "Латунная изогнутая пластина",
    "enGloss": "Curved Plate Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4882,7 +4882,7 @@
   {
    "key": "gt_platecurved_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedBronze.asset",
-   "itemName": "Бронзовый изогнутая пластина",
+   "itemName": "Бронзовая изогнутая пластина",
    "enGloss": "Curved Plate Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4898,7 +4898,7 @@
   {
    "key": "gt_platecurved_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedConstantan.asset",
-   "itemName": "Константановый изогнутая пластина",
+   "itemName": "Константановая изогнутая пластина",
    "enGloss": "Curved Plate Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4914,7 +4914,7 @@
   {
    "key": "gt_platecurved_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedChromium.asset",
-   "itemName": "Хромовый изогнутая пластина",
+   "itemName": "Хромовая изогнутая пластина",
    "enGloss": "Curved Plate Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4930,7 +4930,7 @@
   {
    "key": "gt_platecurved_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedCopper.asset",
-   "itemName": "Медный изогнутая пластина",
+   "itemName": "Медная изогнутая пластина",
    "enGloss": "Curved Plate Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4946,7 +4946,7 @@
   {
    "key": "gt_platecurved_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedCupronickel.asset",
-   "itemName": "Медно-никелевый изогнутая пластина",
+   "itemName": "Медно-никелевая изогнутая пластина",
    "enGloss": "Curved Plate Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4962,7 +4962,7 @@
   {
    "key": "gt_platecurved_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedIronMagnetic.asset",
-   "itemName": "Железный магнитный изогнутая пластина",
+   "itemName": "Железная магнитная изогнутая пластина",
    "enGloss": "Curved Plate Iron Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4978,7 +4978,7 @@
   {
    "key": "gt_platecurved_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedLead.asset",
-   "itemName": "Свинцовый изогнутая пластина",
+   "itemName": "Свинцовая изогнутая пластина",
    "enGloss": "Curved Plate Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -4994,7 +4994,7 @@
   {
    "key": "gt_platecurved_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedTin.asset",
-   "itemName": "Оловянный изогнутая пластина",
+   "itemName": "Оловянная изогнутая пластина",
    "enGloss": "Curved Plate Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5010,7 +5010,7 @@
   {
    "key": "gt_platecurved_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedStainlessSteel.asset",
-   "itemName": "Нержавеющий изогнутая пластина",
+   "itemName": "Нержавеющая изогнутая пластина",
    "enGloss": "Curved Plate Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5026,7 +5026,7 @@
   {
    "key": "gt_platecurved_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedSteel.asset",
-   "itemName": "Стальной изогнутая пластина",
+   "itemName": "Стальная изогнутая пластина",
    "enGloss": "Curved Plate Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5042,7 +5042,7 @@
   {
    "key": "gt_platecurved_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedSteelMagnetic.asset",
-   "itemName": "Стальной магнитный изогнутая пластина",
+   "itemName": "Стальная магнитная изогнутая пластина",
    "enGloss": "Curved Plate Steel Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5058,7 +5058,7 @@
   {
    "key": "gt_platecurved_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedTinAlloy.asset",
-   "itemName": "Оловянный сплав изогнутая пластина",
+   "itemName": "Изогнутая пластина из оловянного сплава",
    "enGloss": "Curved Plate Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5074,7 +5074,7 @@
   {
    "key": "gt_platecurved_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedW.asset",
-   "itemName": "Вольфрамовый изогнутая пластина",
+   "itemName": "Вольфрамовая изогнутая пластина",
    "enGloss": "Curved Plate Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5090,7 +5090,7 @@
   {
    "key": "gt_platecurved_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlateCurvedWroughtIron.asset",
-   "itemName": "Ковкое железо изогнутая пластина",
+   "itemName": "Изогнутая пластина из ковкого железа",
    "enGloss": "Curved Plate Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5106,7 +5106,7 @@
   {
    "key": "gt_platedense_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseAg.asset",
-   "itemName": "Серебряный плотная пластина",
+   "itemName": "Серебряная плотная пластина",
    "enGloss": "Dense Plate Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5122,7 +5122,7 @@
   {
    "key": "gt_platedense_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseAluminium.asset",
-   "itemName": "Алюминиевый плотная пластина",
+   "itemName": "Алюминиевая плотная пластина",
    "enGloss": "Dense Plate Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5138,7 +5138,7 @@
   {
    "key": "gt_platedense_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseAu.asset",
-   "itemName": "Золотой плотная пластина",
+   "itemName": "Золотая плотная пластина",
    "enGloss": "Dense Plate Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5154,7 +5154,7 @@
   {
    "key": "gt_platedense_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseBrass.asset",
-   "itemName": "Латунный плотная пластина",
+   "itemName": "Латунная плотная пластина",
    "enGloss": "Dense Plate Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5170,7 +5170,7 @@
   {
    "key": "gt_platedense_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseBronze.asset",
-   "itemName": "Бронзовый плотная пластина",
+   "itemName": "Бронзовая плотная пластина",
    "enGloss": "Dense Plate Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5186,7 +5186,7 @@
   {
    "key": "gt_platedense_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseConstantan.asset",
-   "itemName": "Константановый плотная пластина",
+   "itemName": "Константановая плотная пластина",
    "enGloss": "Dense Plate Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5202,7 +5202,7 @@
   {
    "key": "gt_platedense_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseChromium.asset",
-   "itemName": "Хромовый плотная пластина",
+   "itemName": "Хромовая плотная пластина",
    "enGloss": "Dense Plate Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5218,7 +5218,7 @@
   {
    "key": "gt_platedense_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseCopper.asset",
-   "itemName": "Медный плотная пластина",
+   "itemName": "Медная плотная пластина",
    "enGloss": "Dense Plate Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5234,7 +5234,7 @@
   {
    "key": "gt_platedense_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseCupronickel.asset",
-   "itemName": "Медно-никелевый плотная пластина",
+   "itemName": "Медно-никелевая плотная пластина",
    "enGloss": "Dense Plate Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5250,7 +5250,7 @@
   {
    "key": "gt_platedense_fe",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseIron.asset",
-   "itemName": "Железный плотная пластина",
+   "itemName": "Железная плотная пластина",
    "enGloss": "Dense Plate Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5266,7 +5266,7 @@
   {
    "key": "gt_platedense_mn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseManganese.asset",
-   "itemName": "Марганцевый плотная пластина",
+   "itemName": "Марганцевая плотная пластина",
    "enGloss": "Dense Plate Manganese",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5282,7 +5282,7 @@
   {
    "key": "gt_platedense_ni",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseNickel.asset",
-   "itemName": "Никелевый плотная пластина",
+   "itemName": "Никелевая плотная пластина",
    "enGloss": "Dense Plate Nickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5298,7 +5298,7 @@
   {
    "key": "gt_platedense_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseLead.asset",
-   "itemName": "Свинцовый плотная пластина",
+   "itemName": "Свинцовая плотная пластина",
    "enGloss": "Dense Plate Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5314,7 +5314,7 @@
   {
    "key": "gt_platedense_si",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseSilicon.asset",
-   "itemName": "Кремниевый плотная пластина",
+   "itemName": "Кремниевая плотная пластина",
    "enGloss": "Dense Plate Silicon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5330,7 +5330,7 @@
   {
    "key": "gt_platedense_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseTin.asset",
-   "itemName": "Оловянный плотная пластина",
+   "itemName": "Оловянная плотная пластина",
    "enGloss": "Dense Plate Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5346,7 +5346,7 @@
   {
    "key": "gt_platedense_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseSolderingAlloy.asset",
-   "itemName": "Припойный плотная пластина",
+   "itemName": "Припойная плотная пластина",
    "enGloss": "Dense Plate Soldering Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5362,7 +5362,7 @@
   {
    "key": "gt_platedense_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseStainlessSteel.asset",
-   "itemName": "Нержавеющий плотная пластина",
+   "itemName": "Нержавеющая плотная пластина",
    "enGloss": "Dense Plate Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5378,7 +5378,7 @@
   {
    "key": "gt_platedense_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseSteel.asset",
-   "itemName": "Стальной плотная пластина",
+   "itemName": "Стальная плотная пластина",
    "enGloss": "Dense Plate Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5394,7 +5394,7 @@
   {
    "key": "gt_platedense_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseW.asset",
-   "itemName": "Вольфрамовый плотная пластина",
+   "itemName": "Вольфрамовая плотная пластина",
    "enGloss": "Dense Plate Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5410,7 +5410,7 @@
   {
    "key": "gt_platedense_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseWroughtIron.asset",
-   "itemName": "Ковкое железо плотная пластина",
+   "itemName": "Плотная пластина из ковкого железа",
    "enGloss": "Dense Plate Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5426,7 +5426,7 @@
   {
    "key": "gt_platedense_zn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_PlatedenseZinc.asset",
-   "itemName": "Цинковый плотная пластина",
+   "itemName": "Цинковая плотная пластина",
    "enGloss": "Dense Plate Zinc",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5442,7 +5442,7 @@
   {
    "key": "gt_ring_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingAg.asset",
-   "itemName": "Серебряный кольцо",
+   "itemName": "Серебряное кольцо",
    "enGloss": "Ring Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5458,7 +5458,7 @@
   {
    "key": "gt_ring_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingAluminium.asset",
-   "itemName": "Алюминиевый кольцо",
+   "itemName": "Алюминиевое кольцо",
    "enGloss": "Ring Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5474,7 +5474,7 @@
   {
    "key": "gt_ring_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingAu.asset",
-   "itemName": "Золотой кольцо",
+   "itemName": "Золотое кольцо",
    "enGloss": "Ring Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5490,7 +5490,7 @@
   {
    "key": "gt_ring_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingBrass.asset",
-   "itemName": "Латунный кольцо",
+   "itemName": "Латунное кольцо",
    "enGloss": "Ring Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5506,7 +5506,7 @@
   {
    "key": "gt_ring_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingBronze.asset",
-   "itemName": "Бронзовый кольцо",
+   "itemName": "Бронзовое кольцо",
    "enGloss": "Ring Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5522,7 +5522,7 @@
   {
    "key": "gt_ring_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingConstantan.asset",
-   "itemName": "Константановый кольцо",
+   "itemName": "Константановое кольцо",
    "enGloss": "Ring Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5538,7 +5538,7 @@
   {
    "key": "gt_ring_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingChromium.asset",
-   "itemName": "Хромовый кольцо",
+   "itemName": "Хромовое кольцо",
    "enGloss": "Ring Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5554,7 +5554,7 @@
   {
    "key": "gt_ring_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingCopper.asset",
-   "itemName": "Медный кольцо",
+   "itemName": "Медное кольцо",
    "enGloss": "Ring Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5570,7 +5570,7 @@
   {
    "key": "gt_ring_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingCupronickel.asset",
-   "itemName": "Медно-никелевый кольцо",
+   "itemName": "Медно-никелевое кольцо",
    "enGloss": "Ring Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5586,7 +5586,7 @@
   {
    "key": "gt_ring_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingIronMagnetic.asset",
-   "itemName": "Железный магнитный кольцо",
+   "itemName": "Железное магнитное кольцо",
    "enGloss": "Ring Iron Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5602,7 +5602,7 @@
   {
    "key": "gt_ring_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingLead.asset",
-   "itemName": "Свинцовый кольцо",
+   "itemName": "Свинцовое кольцо",
    "enGloss": "Ring Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5618,7 +5618,7 @@
   {
    "key": "gt_ring_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingTin.asset",
-   "itemName": "Оловянный кольцо",
+   "itemName": "Оловянное кольцо",
    "enGloss": "Ring Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5634,7 +5634,7 @@
   {
    "key": "gt_ring_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingStainlessSteel.asset",
-   "itemName": "Нержавеющий кольцо",
+   "itemName": "Нержавеющое кольцо",
    "enGloss": "Ring Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5650,7 +5650,7 @@
   {
    "key": "gt_ring_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingSteel.asset",
-   "itemName": "Стальной кольцо",
+   "itemName": "Стальное кольцо",
    "enGloss": "Ring Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5666,7 +5666,7 @@
   {
    "key": "gt_ring_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь кольцо",
+   "itemName": "Кольцо из оцинкованной стали",
    "enGloss": "Ring Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5682,7 +5682,7 @@
   {
    "key": "gt_ring_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingSteelMagnetic.asset",
-   "itemName": "Стальной магнитный кольцо",
+   "itemName": "Стальное магнитное кольцо",
    "enGloss": "Ring Steel Magnetic",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5698,7 +5698,7 @@
   {
    "key": "gt_ring_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingTinAlloy.asset",
-   "itemName": "Оловянный сплав кольцо",
+   "itemName": "Кольцо из оловянного сплава",
    "enGloss": "Ring Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5714,7 +5714,7 @@
   {
    "key": "gt_ring_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingW.asset",
-   "itemName": "Вольфрамовый кольцо",
+   "itemName": "Вольфрамовое кольцо",
    "enGloss": "Ring Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5730,7 +5730,7 @@
   {
    "key": "gt_ring_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingWroughtIron.asset",
-   "itemName": "Ковкое железо кольцо",
+   "itemName": "Кольцо из ковкого железа",
    "enGloss": "Ring Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -5970,7 +5970,7 @@
   {
    "key": "gt_rotor_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RotorGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь ротор",
+   "itemName": "Ротор из оцинкованной стали",
    "enGloss": "Rotor Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6002,7 +6002,7 @@
   {
    "key": "gt_rotor_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RotorTinAlloy.asset",
-   "itemName": "Оловянный сплав ротор",
+   "itemName": "Ротор из оловянного сплава",
    "enGloss": "Rotor Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6034,7 +6034,7 @@
   {
    "key": "gt_rotor_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RotorWroughtIron.asset",
-   "itemName": "Ковкое железо ротор",
+   "itemName": "Ротор из ковкого железа",
    "enGloss": "Rotor Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6098,7 +6098,7 @@
   {
    "key": "gt_screw_batteryalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewBatteryAlloy.asset",
-   "itemName": "Аккумуляторный сплав винт",
+   "itemName": "Винт из аккумуляторного сплава",
    "enGloss": "Screw Battery Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6402,7 +6402,7 @@
   {
    "key": "gt_screw_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewTinAlloy.asset",
-   "itemName": "Оловянный сплав винт",
+   "itemName": "Винт из оловянного сплава",
    "enGloss": "Screw Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6434,7 +6434,7 @@
   {
    "key": "gt_screw_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_ScrewWroughtIron.asset",
-   "itemName": "Ковкое железо винт",
+   "itemName": "Винт из ковкого железа",
    "enGloss": "Screw Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6466,7 +6466,7 @@
   {
    "key": "gt_spring_ag",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringAg.asset",
-   "itemName": "Серебряный пружина",
+   "itemName": "Серебряная пружина",
    "enGloss": "Spring Silver",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6482,7 +6482,7 @@
   {
    "key": "gt_spring_al",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringAluminium.asset",
-   "itemName": "Алюминиевый пружина",
+   "itemName": "Алюминиевая пружина",
    "enGloss": "Spring Aluminium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6498,7 +6498,7 @@
   {
    "key": "gt_spring_au",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringAu.asset",
-   "itemName": "Золотой пружина",
+   "itemName": "Золотая пружина",
    "enGloss": "Spring Gold",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6514,7 +6514,7 @@
   {
    "key": "gt_spring_brass",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringBrass.asset",
-   "itemName": "Латунный пружина",
+   "itemName": "Латунная пружина",
    "enGloss": "Spring Brass",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6530,7 +6530,7 @@
   {
    "key": "gt_spring_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringBronze.asset",
-   "itemName": "Бронзовый пружина",
+   "itemName": "Бронзовая пружина",
    "enGloss": "Spring Bronze",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6546,7 +6546,7 @@
   {
    "key": "gt_spring_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringConstantan.asset",
-   "itemName": "Константановый пружина",
+   "itemName": "Константановая пружина",
    "enGloss": "Spring Constantan",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6562,7 +6562,7 @@
   {
    "key": "gt_spring_cr",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringChromium.asset",
-   "itemName": "Хромовый пружина",
+   "itemName": "Хромовая пружина",
    "enGloss": "Spring Chromium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6578,7 +6578,7 @@
   {
    "key": "gt_spring_cu",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringCopper.asset",
-   "itemName": "Медный пружина",
+   "itemName": "Медная пружина",
    "enGloss": "Spring Copper",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6594,7 +6594,7 @@
   {
    "key": "gt_spring_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringCupronickel.asset",
-   "itemName": "Медно-никелевый пружина",
+   "itemName": "Медно-никелевая пружина",
    "enGloss": "Spring Cupronickel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6610,7 +6610,7 @@
   {
    "key": "gt_spring_pb",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringLead.asset",
-   "itemName": "Свинцовый пружина",
+   "itemName": "Свинцовая пружина",
    "enGloss": "Spring Lead",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6626,7 +6626,7 @@
   {
    "key": "gt_spring_sn",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringTin.asset",
-   "itemName": "Оловянный пружина",
+   "itemName": "Оловянная пружина",
    "enGloss": "Spring Tin",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6642,7 +6642,7 @@
   {
    "key": "gt_spring_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringStainlessSteel.asset",
-   "itemName": "Нержавеющий пружина",
+   "itemName": "Нержавеющая пружина",
    "enGloss": "Spring Stainless Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6658,7 +6658,7 @@
   {
    "key": "gt_spring_steel",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringSteel.asset",
-   "itemName": "Стальной пружина",
+   "itemName": "Стальная пружина",
    "enGloss": "Spring Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6674,7 +6674,7 @@
   {
    "key": "gt_spring_w",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringW.asset",
-   "itemName": "Вольфрамовый пружина",
+   "itemName": "Вольфрамовая пружина",
    "enGloss": "Spring Tungsten",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6690,7 +6690,7 @@
   {
    "key": "gt_spring_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_SpringWroughtIron.asset",
-   "itemName": "Ковкое железо пружина",
+   "itemName": "Пружина из ковкого железа",
    "enGloss": "Spring Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -6754,7 +6754,7 @@
   {
    "key": "gt_stick_batteryalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodBatteryAlloy.asset",
-   "itemName": "Аккумуляторный сплав стержень",
+   "itemName": "Стержень из аккумуляторного сплава",
    "enGloss": "Rod Battery Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7026,7 +7026,7 @@
   {
    "key": "gt_stick_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodTinAlloy.asset",
-   "itemName": "Оловянный сплав стержень",
+   "itemName": "Стержень из оловянного сплава",
    "enGloss": "Rod Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7058,7 +7058,7 @@
   {
    "key": "gt_stick_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodWroughtIron.asset",
-   "itemName": "Ковкое железо стержень",
+   "itemName": "Стержень из ковкого железа",
    "enGloss": "Rod Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7138,7 +7138,7 @@
   {
    "key": "gt_sticklong_batteryalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodLongBatteryAlloy.asset",
-   "itemName": "Аккумуляторный сплав длинный стержень",
+   "itemName": "Длинный стержень из аккумуляторного сплава",
    "enGloss": "Long Rod Battery Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7426,7 +7426,7 @@
   {
    "key": "gt_sticklong_steelgalvanized",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodLongGalvanizedSteel.asset",
-   "itemName": "Оцинкованная сталь длинный стержень",
+   "itemName": "Длинный стержень из оцинкованной стали",
    "enGloss": "Long Rod Galvanized Steel",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7458,7 +7458,7 @@
   {
    "key": "gt_sticklong_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodLongTinAlloy.asset",
-   "itemName": "Оловянный сплав длинный стержень",
+   "itemName": "Длинный стержень из оловянного сплава",
    "enGloss": "Long Rod Tin Alloy",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7490,7 +7490,7 @@
   {
    "key": "gt_sticklong_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RodLongWroughtIron.asset",
-   "itemName": "Ковкое железо длинный стержень",
+   "itemName": "Длинный стержень из ковкого железа",
    "enGloss": "Long Rod Wrought Iron",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -7522,7 +7522,7 @@
   {
    "key": "gt_wirefine_ag",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineAg.asset",
-   "itemName": "Серебряный тонкая проволока",
+   "itemName": "Серебряная тонкая проволока",
    "enGloss": "Fine Wire Silver",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7538,7 +7538,7 @@
   {
    "key": "gt_wirefine_al",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineAluminium.asset",
-   "itemName": "Алюминиевый тонкая проволока",
+   "itemName": "Алюминиевая тонкая проволока",
    "enGloss": "Fine Wire Aluminium",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7554,7 +7554,7 @@
   {
    "key": "gt_wirefine_au",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineAu.asset",
-   "itemName": "Золотой тонкая проволока",
+   "itemName": "Золотая тонкая проволока",
    "enGloss": "Fine Wire Gold",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7570,7 +7570,7 @@
   {
    "key": "gt_wirefine_brass",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineBrass.asset",
-   "itemName": "Латунный тонкая проволока",
+   "itemName": "Латунная тонкая проволока",
    "enGloss": "Fine Wire Brass",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7586,7 +7586,7 @@
   {
    "key": "gt_wirefine_bronze",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineBronze.asset",
-   "itemName": "Бронзовый тонкая проволока",
+   "itemName": "Бронзовая тонкая проволока",
    "enGloss": "Fine Wire Bronze",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7602,7 +7602,7 @@
   {
    "key": "gt_wirefine_constantan",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineConstantan.asset",
-   "itemName": "Константановый тонкая проволока",
+   "itemName": "Константановая тонкая проволока",
    "enGloss": "Fine Wire Constantan",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7618,7 +7618,7 @@
   {
    "key": "gt_wirefine_cr",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineChromium.asset",
-   "itemName": "Хромовый тонкая проволока",
+   "itemName": "Хромовая тонкая проволока",
    "enGloss": "Fine Wire Chromium",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7634,7 +7634,7 @@
   {
    "key": "gt_wirefine_cupronickel",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineCupronickel.asset",
-   "itemName": "Медно-никелевый тонкая проволока",
+   "itemName": "Медно-никелевая тонкая проволока",
    "enGloss": "Fine Wire Cupronickel",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7650,7 +7650,7 @@
   {
    "key": "gt_wirefine_ironmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineIronMagnetic.asset",
-   "itemName": "Железный магнитный тонкая проволока",
+   "itemName": "Железная магнитная тонкая проволока",
    "enGloss": "Fine Wire Iron Magnetic",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7666,7 +7666,7 @@
   {
    "key": "gt_wirefine_pb",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineLead.asset",
-   "itemName": "Свинцовый тонкая проволока",
+   "itemName": "Свинцовая тонкая проволока",
    "enGloss": "Fine Wire Lead",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7682,7 +7682,7 @@
   {
    "key": "gt_wirefine_sn",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineTin.asset",
-   "itemName": "Оловянный тонкая проволока",
+   "itemName": "Оловянная тонкая проволока",
    "enGloss": "Fine Wire Tin",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7698,7 +7698,7 @@
   {
    "key": "gt_wirefine_solderingalloy",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineSolderingAlloy.asset",
-   "itemName": "Припойный тонкая проволока",
+   "itemName": "Припойная тонкая проволока",
    "enGloss": "Fine Wire Soldering Alloy",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7714,7 +7714,7 @@
   {
    "key": "gt_wirefine_stainlesssteel",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineStainlessSteel.asset",
-   "itemName": "Нержавеющий тонкая проволока",
+   "itemName": "Нержавеющая тонкая проволока",
    "enGloss": "Fine Wire Stainless Steel",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7730,7 +7730,7 @@
   {
    "key": "gt_wirefine_steel",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineSteel.asset",
-   "itemName": "Стальной тонкая проволока",
+   "itemName": "Стальная тонкая проволока",
    "enGloss": "Fine Wire Steel",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7746,7 +7746,7 @@
   {
    "key": "gt_wirefine_steelmagnetic",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineSteelMagnetic.asset",
-   "itemName": "Стальной магнитный тонкая проволока",
+   "itemName": "Стальная магнитная тонкая проволока",
    "enGloss": "Fine Wire Steel Magnetic",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7762,7 +7762,7 @@
   {
    "key": "gt_wirefine_tinalloy",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineTinAlloy.asset",
-   "itemName": "Оловянный сплав тонкая проволока",
+   "itemName": "Тонкая проволока из оловянного сплава",
    "enGloss": "Fine Wire Tin Alloy",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7778,7 +7778,7 @@
   {
    "key": "gt_wirefine_w",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineW.asset",
-   "itemName": "Вольфрамовый тонкая проволока",
+   "itemName": "Вольфрамовая тонкая проволока",
    "enGloss": "Fine Wire Tungsten",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -7794,7 +7794,7 @@
   {
    "key": "gt_wirefine_wroughtiron",
    "file": "Assets/_Project/Resources/Items/Item_Tech_WireFineWroughtIron.asset",
-   "itemName": "Ковкое железо тонкая проволока",
+   "itemName": "Тонкая проволока из ковкого железа",
    "enGloss": "Fine Wire Wrought Iron",
    "itemType": "Tech",
    "itemTypeId": 7,
@@ -8408,8 +8408,8 @@
   {
    "key": "gt_fluid_molten_annealedcopper",
    "file": "Assets/_Project/Resources/Items/Item_Tech_FluidMoltenAnnealedCopper.asset",
-   "itemName": "Тигель: расплав  (144 мл)",
-   "enGloss": "Molten  Carrier 144ml",
+   "itemName": "Тигель: расплав Annealed Copper (144 мл)",
+   "enGloss": "Molten Annealed Copper Carrier 144ml",
    "itemType": "Tech",
    "itemTypeId": 7,
    "maxStack": 5,
@@ -8728,7 +8728,7 @@
   {
    "key": "gt_geargtsmall_c",
    "file": "Assets/_Project/Resources/Items/Item_Resources_GearSmallCarbon.asset",
-   "itemName": "Углеродный малая шестерня",
+   "itemName": "Углеродная малая шестерня",
    "enGloss": "Small Gear Carbon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8744,7 +8744,7 @@
   {
    "key": "gt_ring_rubber",
    "file": "Assets/_Project/Resources/Items/Item_Resources_RingRubber.asset",
-   "itemName": "Резиновый кольцо",
+   "itemName": "Резиновое кольцо",
    "enGloss": "Ring Rubber",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8790,7 +8790,7 @@
   {
    "key": "gt_dust_al2o3",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustAlumina.asset",
-   "itemName": "Оксид алюминия пыль",
+   "itemName": "Пыль из оксида алюминия",
    "enGloss": "Dust Alumina",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8806,7 +8806,7 @@
   {
    "key": "gt_dust_ca",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCalcium.asset",
-   "itemName": "Кальциевый пыль",
+   "itemName": "Кальциевая пыль",
    "enGloss": "Dust Calcium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8822,7 +8822,7 @@
   {
    "key": "gt_dust_caco3",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustLimestone.asset",
-   "itemName": "Известняк пыль",
+   "itemName": "Пыль из известняка",
    "enGloss": "Dust Limestone",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8838,7 +8838,7 @@
   {
    "key": "gt_dust_caf2",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustFluorite.asset",
-   "itemName": "Флюорит пыль",
+   "itemName": "Пыль из флюорита",
    "enGloss": "Dust Fluorite",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8854,7 +8854,7 @@
   {
    "key": "gt_dust_charcoal",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCharcoal.asset",
-   "itemName": "Древесный уголь пыль",
+   "itemName": "Пыль из древесного угля",
    "enGloss": "Dust Charcoal",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8870,7 +8870,7 @@
   {
    "key": "gt_dust_coal",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustCoal.asset",
-   "itemName": "Угольный пыль",
+   "itemName": "Угольная пыль",
    "enGloss": "Dust Coal",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8886,7 +8886,7 @@
   {
    "key": "gt_dust_fe2o3",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustIronOxide.asset",
-   "itemName": "Оксид железа пыль",
+   "itemName": "Пыль из оксида железа",
    "enGloss": "Dust Iron Oxide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8902,7 +8902,7 @@
   {
    "key": "gt_dust_k2s",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustPotassiumSulfide.asset",
-   "itemName": "Сульфид калия пыль",
+   "itemName": "Пыль из сульфида калия",
    "enGloss": "Dust Potassium Sulfide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8918,7 +8918,7 @@
   {
    "key": "gt_dust_k2so4",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustPotassiumSulfate.asset",
-   "itemName": "Сульфат калия пыль",
+   "itemName": "Пыль из сульфата калия",
    "enGloss": "Dust Potassium Sulfate",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8934,7 +8934,7 @@
   {
    "key": "gt_dust_kcl",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustPotassiumChloride.asset",
-   "itemName": "Калийная соль пыль",
+   "itemName": "Пыль из калийной соли",
    "enGloss": "Dust Potassium Chloride",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8950,7 +8950,7 @@
   {
    "key": "gt_dust_koh",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustPotassiumHydroxide.asset",
-   "itemName": "Едкий кали пыль",
+   "itemName": "Пыль из едкого калия",
    "enGloss": "Dust Potassium Hydroxide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8966,7 +8966,7 @@
   {
    "key": "gt_dust_mg",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustMagnesium.asset",
-   "itemName": "Магниевый пыль",
+   "itemName": "Магниевая пыль",
    "enGloss": "Dust Magnesium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8982,7 +8982,7 @@
   {
    "key": "gt_dust_mgcl2",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustMagnesiumChloride.asset",
-   "itemName": "Хлорид магния пыль",
+   "itemName": "Пыль из хлорида магния",
    "enGloss": "Dust Magnesium Chloride",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -8998,7 +8998,7 @@
   {
    "key": "gt_dust_mno2",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustManganeseDioxide.asset",
-   "itemName": "Оксид марганца пыль",
+   "itemName": "Пыль из оксида марганца",
    "enGloss": "Dust Manganese Dioxide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9014,7 +9014,7 @@
   {
    "key": "gt_dust_na",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSodium.asset",
-   "itemName": "Натриевый пыль",
+   "itemName": "Натриевая пыль",
    "enGloss": "Dust Sodium",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9030,7 +9030,7 @@
   {
    "key": "gt_dust_na2co3",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSodaAsh.asset",
-   "itemName": "Сода пыль",
+   "itemName": "Пыль из соды",
    "enGloss": "Dust Soda Ash",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9046,7 +9046,7 @@
   {
    "key": "gt_dust_na2s",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSodiumSulfide.asset",
-   "itemName": "Сульфид натрия пыль",
+   "itemName": "Пыль из сульфида натрия",
    "enGloss": "Dust Sodium Sulfide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9062,7 +9062,7 @@
   {
    "key": "gt_dust_na2so4",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSodiumSulfate.asset",
-   "itemName": "Сульфат натрия пыль",
+   "itemName": "Пыль из сульфата натрия",
    "enGloss": "Dust Sodium Sulfate",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9078,7 +9078,7 @@
   {
    "key": "gt_dust_nacl",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSalt.asset",
-   "itemName": "Соль поваренная пыль",
+   "itemName": "Пыль из поваренной соли",
    "enGloss": "Dust Salt",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9094,7 +9094,7 @@
   {
    "key": "gt_dust_naoh",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSodiumHydroxide.asset",
-   "itemName": "Едкий натр пыль",
+   "itemName": "Пыль из едкого натра",
    "enGloss": "Dust Sodium Hydroxide",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9110,7 +9110,7 @@
   {
    "key": "gt_dust_s",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSulfur.asset",
-   "itemName": "Серный пыль",
+   "itemName": "Серная пыль",
    "enGloss": "Dust Sulfur",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9126,7 +9126,7 @@
   {
    "key": "gt_dust_sio2",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustSilica.asset",
-   "itemName": "Диоксид кремния пыль",
+   "itemName": "Пыль из диоксида кремния",
    "enGloss": "Dust Silica",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9142,7 +9142,7 @@
   {
    "key": "gt_dusttiny_c",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCarbon.asset",
-   "itemName": "Углеродный мелкая пыль",
+   "itemName": "Углеродная мелкая пыль",
    "enGloss": "Tiny Dust Carbon",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9158,7 +9158,7 @@
   {
    "key": "gt_dusttiny_charcoal",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCharcoal.asset",
-   "itemName": "Древесный уголь мелкая пыль",
+   "itemName": "Мелкая пыль из древесного угля",
    "enGloss": "Tiny Dust Charcoal",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9174,7 +9174,7 @@
   {
    "key": "gt_dusttiny_coal",
    "file": "Assets/_Project/Resources/Items/Item_Resources_DustTinyCoal.asset",
-   "itemName": "Угольный мелкая пыль",
+   "itemName": "Угольная мелкая пыль",
    "enGloss": "Tiny Dust Coal",
    "itemType": "Resources",
    "itemTypeId": 0,
@@ -9671,7 +9671,7 @@
   {
    "key": "gt_ingot_al2o3",
    "file": "Assets/_Project/Resources/Items/Item_Resources_IngotAlumina.asset",
-   "itemName": "Оксид алюминия слиток",
+   "itemName": "Слиток из оксида алюминия",
    "enGloss": "Ingot Alumina",
    "itemType": "Resources",
    "itemTypeId": 0,

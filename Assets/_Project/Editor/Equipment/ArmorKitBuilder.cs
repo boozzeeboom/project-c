@@ -15,6 +15,101 @@ namespace ProjectC.Editor.Equipment
 {
     public static class ArmorKitBuilder
     {
+        // T-GT01R1: человеческие имена брони (словарь из T-GT01_NAMES_FIX §1.3.1; ключ = код Clothing_ARM_*)
+        private static readonly System.Collections.Generic.Dictionary<string, string> HumanArmorNames = new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["Clothing_ARM_01_STEEL_BACK"] = "Стальная наспинная пластина",
+            ["Clothing_ARM_01_STEEL_BELT"] = "Стальной пояс",
+            ["Clothing_ARM_01_STEEL_CHEST"] = "Стальной нагрудник",
+            ["Clothing_ARM_01_STEEL_FEET"] = "Стальные сапоги",
+            ["Clothing_ARM_01_STEEL_HEAD"] = "Стальной шлем",
+            ["Clothing_ARM_01_STEEL_LEGS"] = "Стальные поножи",
+            ["Clothing_ARM_01_STEEL_SHOULDERS"] = "Стальные наплечники",
+            ["Clothing_ARM_02_COMPOSITE_BACK"] = "Композитная наспинная пластина",
+            ["Clothing_ARM_02_COMPOSITE_BELT"] = "Композитный пояс",
+            ["Clothing_ARM_02_COMPOSITE_CHEST"] = "Композитный нагрудник",
+            ["Clothing_ARM_02_COMPOSITE_FEET"] = "Композитные сапоги",
+            ["Clothing_ARM_02_COMPOSITE_HEAD"] = "Композитный шлем",
+            ["Clothing_ARM_02_COMPOSITE_LEGS"] = "Композитные поножи",
+            ["Clothing_ARM_02_COMPOSITE_SHOULDERS"] = "Композитные наплечники",
+            ["Clothing_ARM_03_BRONZE_BACK"] = "Бронзовая наспинная пластина",
+            ["Clothing_ARM_03_BRONZE_BELT"] = "Бронзовый пояс",
+            ["Clothing_ARM_03_BRONZE_CHEST"] = "Бронзовый нагрудник",
+            ["Clothing_ARM_03_BRONZE_FEET"] = "Бронзовые сапоги",
+            ["Clothing_ARM_03_BRONZE_HEAD"] = "Бронзовый шлем",
+            ["Clothing_ARM_03_BRONZE_LEGS"] = "Бронзовые поножи",
+            ["Clothing_ARM_03_BRONZE_SHOULDERS"] = "Бронзовые наплечники",
+            ["Clothing_ARM_04_AGRAV_BACK"] = "Антигравитационная наспинная пластина",
+            ["Clothing_ARM_04_AGRAV_BELT"] = "Антигравитационный пояс",
+            ["Clothing_ARM_04_AGRAV_CHEST"] = "Антигравитационный нагрудник",
+            ["Clothing_ARM_04_AGRAV_FEET"] = "Антигравитационные сапоги",
+            ["Clothing_ARM_04_AGRAV_HEAD"] = "Антигравитационный шлем",
+            ["Clothing_ARM_04_AGRAV_LEGS"] = "Антигравитационные поножи",
+            ["Clothing_ARM_04_AGRAV_SHOULDERS"] = "Антигравитационные наплечники",
+            ["Clothing_ARM_05_MEDICAL_BACK"] = "Медицинская наспинная пластина",
+            ["Clothing_ARM_05_MEDICAL_BELT"] = "Медицинский пояс",
+            ["Clothing_ARM_05_MEDICAL_CHEST"] = "Медицинский нагрудник",
+            ["Clothing_ARM_05_MEDICAL_FEET"] = "Медицинские сапоги",
+            ["Clothing_ARM_05_MEDICAL_FIELD_CHEST"] = "Полевой медицинский нагрудник",
+            ["Clothing_ARM_05_MEDICAL_FIELD_FEET"] = "Полевые медицинские сапоги",
+            ["Clothing_ARM_05_MEDICAL_FIELD_LEGS"] = "Полевые медицинские поножи",
+            ["Clothing_ARM_05_MEDICAL_FIELD_SHOULDERS"] = "Полевые медицинские наплечники",
+            ["Clothing_ARM_05_MEDICAL_LEGS"] = "Медицинские поножи",
+            ["Clothing_ARM_05_MEDICAL_SHOULDERS"] = "Медицинские наплечники",
+            ["Clothing_ARM_06_CHEMICAL_BACK"] = "Химическая наспинная пластина",
+            ["Clothing_ARM_06_CHEMICAL_BELT"] = "Химический пояс",
+            ["Clothing_ARM_07_ENGINEER_BACK"] = "Инженерная наспинная пластина",
+            ["Clothing_ARM_07_ENGINEER_BELT"] = "Инженерный пояс",
+            ["Clothing_ARM_07_THOUGHTS_ENGINEER_CHEST"] = "Нагрудник инженера мысли",
+            ["Clothing_ARM_07_THOUGHTS_ENGINEER_FEET"] = "Сапоги инженера мысли",
+            ["Clothing_ARM_07_THOUGHTS_ENGINEER_LEGS"] = "Поножи инженера мысли",
+            ["Clothing_ARM_07_THOUGHTS_ENGINEER_SHOULDERS"] = "Наплечники инженера мысли",
+            ["Clothing_ARM_08_RESEARCH_BACK"] = "Исследовательская наспинная пластина",
+            ["Clothing_ARM_08_RESEARCH_BELT"] = "Исследовательский пояс",
+            ["Clothing_ARM_09_SUPERHEAVY_CHEST"] = "Сверхтяжёлый нагрудник",
+            ["Clothing_ARM_09_SUPERHEAVY_FEET"] = "Сверхтяжёлые сапоги",
+            ["Clothing_ARM_09_SUPERHEAVY_HANDS"] = "Сверхтяжёлые перчатки",
+            ["Clothing_ARM_09_SUPERHEAVY_LAMES_CHEST"] = "Сверхтяжёлый ламеллярный нагрудник",
+            ["Clothing_ARM_09_SUPERHEAVY_LEGS"] = "Сверхтяжёлые поножи",
+            ["Clothing_ARM_09_SUPERHEAVY_SHOULDERS"] = "Сверхтяжёлые наплечники",
+            ["Clothing_ARM_10_TANK_CHEST"] = "Танковый нагрудник",
+            ["Clothing_ARM_10_TANK_FEET"] = "Танковые сапоги",
+            ["Clothing_ARM_10_TANK_HANDS"] = "Танковые перчатки",
+            ["Clothing_ARM_10_TANK_LAMES_CHEST"] = "Танковый ламеллярный нагрудник",
+            ["Clothing_ARM_10_TANK_LEGS"] = "Танковые поножи",
+            ["Clothing_ARM_10_TANK_SHOULDERS"] = "Танковые наплечники",
+            ["Clothing_ARM_11_RANGER_BELT"] = "Рейнджерский пояс",
+            ["Clothing_ARM_11_RANGER_CHEST"] = "Рейнджерский нагрудник",
+            ["Clothing_ARM_11_RANGER_FEET"] = "Рейнджерские сапоги",
+            ["Clothing_ARM_11_RANGER_HANDS"] = "Рейнджерские перчатки",
+            ["Clothing_ARM_11_RANGER_LEGS"] = "Рейнджерские поножи",
+            ["Clothing_ARM_11_RANGER_SHOULDERS"] = "Рейнджерские наплечники",
+            ["Clothing_ARM_12_CHROME_BELT"] = "Хромовый пояс",
+            ["Clothing_ARM_12_CHROME_CHEST"] = "Хромовый нагрудник",
+            ["Clothing_ARM_12_CHROME_FEET"] = "Хромовые сапоги",
+            ["Clothing_ARM_12_CHROME_HANDS"] = "Хромовые перчатки",
+            ["Clothing_ARM_12_CHROME_LEGS"] = "Хромовые поножи",
+            ["Clothing_ARM_12_CHROME_SHOULDERS"] = "Хромовые наплечники",
+            ["Clothing_ARM_13_RUNIC_BELT"] = "Рунический пояс",
+            ["Clothing_ARM_13_RUNIC_CHEST"] = "Рунический нагрудник",
+            ["Clothing_ARM_13_RUNIC_FEET"] = "Рунические сапоги",
+            ["Clothing_ARM_13_RUNIC_HANDS"] = "Рунические перчатки",
+            ["Clothing_ARM_13_RUNIC_LEGS"] = "Рунические поножи",
+            ["Clothing_ARM_13_RUNIC_SHOULDERS"] = "Рунические наплечники",
+            ["Clothing_ARM_14_KORU_BELT"] = "Корундовый пояс",
+            ["Clothing_ARM_14_KORU_CHEST"] = "Корундовый нагрудник",
+            ["Clothing_ARM_14_KORU_FEET"] = "Корундовые сапоги",
+            ["Clothing_ARM_14_KORU_HANDS"] = "Корундовые перчатки",
+            ["Clothing_ARM_14_KORU_LEGS"] = "Корундовые поножи",
+            ["Clothing_ARM_14_KORU_SHOULDERS"] = "Корундовые наплечники"
+        };
+
+        private static string HumanArmorName(string line, string slot)
+        {
+            string armorKey = $"Clothing_ARM_{line}_{slot}";
+            return HumanArmorNames.TryGetValue(armorKey, out var humanName) ? humanName : armorKey;
+        }
+
         private const string ArmorSourceRoot = "Assets/Generated_Models_Rebaked_Decimated/02_Armor";
         private const string MirrorMeshDir = "Assets/_Project/Generated/Armor/Mirror";
         private const string SkinnedMeshDir = "Assets/_Project/Generated/Armor/Skinned";
@@ -2095,7 +2190,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = h.line,
                     slotTag = "HEAD",
-                    displayName = $"Clothing_ARM_{h.line}_HEAD",
+                    displayName = HumanArmorName(h.line, "HEAD"),
                     equipSlot = EquipSlot.Head,
                     tier = GetTier(h.line),
                     baseDef = 4,
@@ -2143,7 +2238,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = c.line,
                     slotTag = "CHEST",
-                    displayName = $"Clothing_ARM_{c.line}_CHEST",
+                    displayName = HumanArmorName(c.line, "CHEST"),
                     equipSlot = EquipSlot.Chest,
                     tier = GetTier(c.line),
                     baseDef = 9,
@@ -2192,7 +2287,7 @@ namespace ProjectC.Editor.Equipment
                     {
                         line = s.line,
                         slotTag = "SHOULDERS",
-                        displayName = $"Clothing_ARM_{s.line}_SHOULDERS",
+                        displayName = HumanArmorName(s.line, "SHOULDERS"),
                         equipSlot = EquipSlot.Accessory1,
                         tier = GetTier(s.line),
                         baseDef = 2,
@@ -2219,7 +2314,7 @@ namespace ProjectC.Editor.Equipment
                     {
                         line = s.line,
                         slotTag = "SHOULDERS",
-                        displayName = $"Clothing_ARM_{s.line}_SHOULDERS",
+                        displayName = HumanArmorName(s.line, "SHOULDERS"),
                         equipSlot = EquipSlot.Accessory1,
                         tier = GetTier(s.line),
                         baseDef = 2,
@@ -2263,7 +2358,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = h.line,
                     slotTag = "HANDS",
-                    displayName = $"Clothing_ARM_{h.line}_HANDS",
+                    displayName = HumanArmorName(h.line, "HANDS"),
                     equipSlot = EquipSlot.Hands,
                     tier = GetTier(h.line),
                     baseDef = 2,
@@ -2315,7 +2410,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = f.line,
                     slotTag = "FEET",
-                    displayName = $"Clothing_ARM_{f.line}_FEET",
+                    displayName = HumanArmorName(f.line, "FEET"),
                     equipSlot = EquipSlot.Feet,
                     tier = GetTier(f.line),
                     baseDef = 3,
@@ -2358,7 +2453,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = b.line,
                     slotTag = "BACK",
-                    displayName = $"Clothing_ARM_{b.line}_BACK",
+                    displayName = HumanArmorName(b.line, "BACK"),
                     equipSlot = EquipSlot.Back,
                     tier = GetTier(b.line),
                     baseDef = 2,
@@ -2393,7 +2488,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = ub.line,
                     slotTag = "BELT",
-                    displayName = $"Clothing_ARM_{ub.line}_BELT",
+                    displayName = HumanArmorName(ub.line, "BELT"),
                     equipSlot = EquipSlot.Accessory2,
                     tier = GetTier(ub.line),
                     baseDef = 1,
@@ -2433,7 +2528,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = lb.line,
                     slotTag = "BELT",
-                    displayName = $"Clothing_ARM_{lb.line}_BELT",
+                    displayName = HumanArmorName(lb.line, "BELT"),
                     equipSlot = EquipSlot.Accessory2,
                     tier = GetTier(lb.line),
                     baseDef = 1,
@@ -2478,7 +2573,7 @@ namespace ProjectC.Editor.Equipment
                 {
                     line = lg.line,
                     slotTag = "LEGS",
-                    displayName = $"Clothing_ARM_{lg.line}_LEGS",
+                    displayName = HumanArmorName(lg.line, "LEGS"),
                     equipSlot = EquipSlot.Legs,
                     tier = GetTier(lg.line),
                     baseDef = 7,

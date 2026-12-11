@@ -46,7 +46,7 @@ MonoBehaviour:
       description: quest.q001a.objective.lighthouse_have_lens
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_resonance_lens
+      itemTradeItemId: Резонансная линза
       pickupItem: {fileID: 11400000, guid: b3d38cf51b2505a49905dc4718c3a334, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -62,7 +62,7 @@ MonoBehaviour:
       required: 1
     onEnterActions:
     - type: 20
-      stringParam: item_q001_resonance_lens
+      stringParam: Резонансная линза
       questRef: {fileID: 0}
       npcRef: {fileID: 0}
       dialogTreeRef: {fileID: 0}
@@ -102,7 +102,7 @@ MonoBehaviour:
       description: quest.q001a.objective.have_lens
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_resonance_lens
+      itemTradeItemId: Резонансная линза
       pickupItem: {fileID: 11400000, guid: b3d38cf51b2505a49905dc4718c3a334, type: 2}
       requiredQuantity: 1
       targetSceneId: 

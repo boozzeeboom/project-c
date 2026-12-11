@@ -367,7 +367,7 @@ MonoBehaviour:
         factionParam: 0
         questStateParam: 2
       - type: 10
-        stringParam: item_q001_false_seal
+        stringParam: Поддельная печать хранилища
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 471c157230eb1f34692bfa3119aab4a9, type: 2}
@@ -708,7 +708,7 @@ MonoBehaviour:
       hideIfUnavailable: 1
     onEnterActions:
     - type: 20
-      stringParam: item_q001_truth_packet
+      stringParam: Подтверждённый пакет доказательств
       questRef: {fileID: 0}
       npcRef: {fileID: 0}
       dialogTreeRef: {fileID: 0}
@@ -742,7 +742,7 @@ MonoBehaviour:
         questStateParam: 2
       conditions:
       - type: 10
-        stringParam: item_q001_false_seal
+        stringParam: Поддельная печать хранилища
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 471c157230eb1f34692bfa3119aab4a9, type: 2}
@@ -753,7 +753,7 @@ MonoBehaviour:
         questStateParam: 2
       action:
         type: 21
-        stringParam: item_q001_false_seal
+        stringParam: Поддельная печать хранилища
         questRef: {fileID: 0}
         npcRef: {fileID: 0}
         dialogTreeRef: {fileID: 0}

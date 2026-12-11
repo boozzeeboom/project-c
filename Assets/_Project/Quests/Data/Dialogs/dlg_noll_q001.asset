@@ -107,7 +107,7 @@ MonoBehaviour:
         factionParam: 0
         questStateParam: 2
       - type: 10
-        stringParam: item_q001_false_manifest
+        stringParam: Фальшивый манифест перевозки
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 9c1e32bf3a4714344975388e57d85653, type: 2}
@@ -248,7 +248,7 @@ MonoBehaviour:
       conditions: []
       action:
         type: 20
-        stringParam: item_q001_false_manifest
+        stringParam: Фальшивый манифест перевозки
         questRef: {fileID: 0}
         npcRef: {fileID: 0}
         dialogTreeRef: {fileID: 0}
@@ -360,7 +360,7 @@ MonoBehaviour:
         factionParam: 0
         questStateParam: 2
       - type: 10
-        stringParam: item_q001_false_manifest
+        stringParam: Фальшивый манифест перевозки
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 9c1e32bf3a4714344975388e57d85653, type: 2}
@@ -435,7 +435,7 @@ MonoBehaviour:
         questStateParam: 2
       conditions:
       - type: 10
-        stringParam: item_q001_false_manifest
+        stringParam: Фальшивый манифест перевозки
         requiredQuest: {fileID: 0}
         requiredNpc: {fileID: 0}
         requiredItem: {fileID: 11400000, guid: 9c1e32bf3a4714344975388e57d85653, type: 2}
@@ -446,7 +446,7 @@ MonoBehaviour:
         questStateParam: 2
       action:
         type: 21
-        stringParam: item_q001_false_manifest
+        stringParam: Фальшивый манифест перевозки
         questRef: {fileID: 0}
         npcRef: {fileID: 0}
         dialogTreeRef: {fileID: 0}

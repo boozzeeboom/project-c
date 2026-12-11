@@ -43,7 +43,7 @@ MonoBehaviour:
       required: 1
     onEnterActions:
     - type: 20
-      stringParam: item_q001_sealed_note
+      stringParam: Запечатанная записка Лиры
       questRef: {fileID: 0}
       npcRef: {fileID: 0}
       dialogTreeRef: {fileID: 0}
@@ -83,7 +83,7 @@ MonoBehaviour:
       description: quest.q001.objective.fragment_dock
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_fragment_dock
+      itemTradeItemId: Фрагмент журнала из дока
       pickupItem: {fileID: 11400000, guid: 2e5c9bb98eeed9b44bf2752667c3b893, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -102,7 +102,7 @@ MonoBehaviour:
       description: quest.q001.objective.fragment_archive
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_fragment_archive
+      itemTradeItemId: Фрагмент журнала из архива
       pickupItem: {fileID: 11400000, guid: d433cec1ee88a0b4bb3e219f4061fe87, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -165,7 +165,7 @@ MonoBehaviour:
       description: quest.q001.objective.fragment_sela
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_fragment_sela
+      itemTradeItemId: Повреждённый протокол Селы
       pickupItem: {fileID: 11400000, guid: 22d7fb5782edbb641a0b78211c6d4a25, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -190,7 +190,7 @@ MonoBehaviour:
       description: quest.q001.objective.have_vault_key
       targetNpcId: 
       targetNpc: {fileID: 0}
-      itemTradeItemId: item_q001_vault_key
+      itemTradeItemId: Ключ карантинного хранилища
       pickupItem: {fileID: 11400000, guid: 5f25f42968cf3c845a6ba99da143a632, type: 2}
       requiredQuantity: 1
       targetSceneId: 
@@ -323,7 +323,7 @@ MonoBehaviour:
   rewards:
     credits: 800
     items:
-    - tradeItemId: item_q001_archive_shard
+    - tradeItemId: Осколок архивного ядра
       pickupItem: {fileID: 11400000, guid: a032415708b1a484bb5e67f7eeb7b691, type: 2}
       cargoItem: {fileID: 0}
       count: 1

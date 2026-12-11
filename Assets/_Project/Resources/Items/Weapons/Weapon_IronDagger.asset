@@ -20,13 +20,14 @@ MonoBehaviour:
   equipSlot: 9
   maxStack: 1
   weightKg: 0.1
-  basePrice: 0
+  basePrice: 150
   visualPrefab: {fileID: 4237732231930428130, guid: 15a28eb0124c6c746a9c2a3e922ee510, type: 3}
   attachBoneOverride: 18
   attachPositionOffset: {x: -0.09, y: 0.08, z: 0.03}
   attachRotationOffset: {x: 0, y: 0, z: 90}
   attachScale: {x: 1, y: 1, z: 1}
   equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []
   weaponClass: 1
   handling: 0
   damageDice: 4

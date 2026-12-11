@@ -2,6 +2,15 @@ using ProjectC.Player;
 using ProjectC.Audio.Tools;
 using ProjectC.Crafting;
 using ProjectC.UI;
+using ProjectC.World.AirPurifier;
+using ProjectC.World.CommTowers;
+using ProjectC.World.Communications;
+using ProjectC.World.DockCrane;
+using ProjectC.World.LifeSupport;
+using ProjectC.World.VeilFactory;
+using ProjectC.World.WaterPurifier;
+using ProjectC.World.WaterStorage;
+using ProjectC.World.WindTurbine;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -31,6 +40,7 @@ namespace ProjectC.Audio
         private bool _vocalsApplied;
         private bool _altitudeApplied;
         private bool _craftingApplied;
+        private bool _stationsApplied;
         private float _nextScan;
         // T-PERF42: FindAnyObjectByType по managed-типам стоит ~10 мс на 150k объектов.
         // Altitude/Crafting-компоненты появляются позже (посадка в корабль, станция),
@@ -78,6 +88,7 @@ namespace ProjectC.Audio
             ApplyPlayer();
             ApplyAltitude();
             ApplyCrafting();
+            ApplyStations();
         }
 
         private void ApplyDirector()
@@ -229,6 +240,23 @@ namespace ProjectC.Audio
             _crafting.LoopVolume = _profile.craftingLoopVolume;
             _crafting.DoneVolume = _profile.craftingDoneVolume;
             _craftingApplied = true;
+        }
+
+        // T-SOUND17: статические множители станций — искать экземпляры не надо,
+        // живые подхватят через реестр, будущие прочитают при старте.
+        private void ApplyStations()
+        {
+            if (_stationsApplied) return;
+            WindTurbineAudio.GlobalVolume = _profile.stationWindVolume;
+            VeilFactoryAudio.GlobalVolume = _profile.stationVeilVolume;
+            AirPurifierAudio.GlobalVolume = _profile.stationAirVolume;
+            WaterPurifierAudio.GlobalVolume = _profile.stationWaterPurifierVolume;
+            WaterStorageAudio.GlobalVolume = _profile.stationWaterStorageVolume;
+            SatelliteDishAudio.GlobalVolume = _profile.stationSatelliteVolume;
+            CommTowerAudio.GlobalVolume = _profile.stationCommTowerVolume;
+            DockCraneAudio.GlobalVolume = _profile.stationDockCraneVolume;
+            LifeSupportAudio.GlobalVolume = _profile.stationLifeSupportVolume;
+            _stationsApplied = true;
         }
 
         private static FootstepAudioController FindLocalFootsteps()

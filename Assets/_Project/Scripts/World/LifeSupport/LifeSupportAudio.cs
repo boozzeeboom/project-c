@@ -3,6 +3,7 @@
 // одноразовые акценты (клапан, сброс пара, скрип, храповик). Все источники
 // пространственные, линейный спад: слышно у сооружения, не через полкарты.
 
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.LifeSupport
@@ -39,7 +40,46 @@ namespace ProjectC.World.LifeSupport
         private Transform _listener;
         private bool _started;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых сооружений и общий множитель из F11 («Город»).
+        private static readonly HashSet<LifeSupportAudio> Live = new HashSet<LifeSupportAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости жизнеобеспечения из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            if (_primarySource != null)
+                _primarySource.volume = Mathf.Clamp01(_primaryTarget * _fade * EffectiveVolume);
+            if (_secondarySource != null)
+                _secondarySource.volume = Mathf.Clamp01(_secondaryTarget * _fade * EffectiveVolume);
+        }
 
         public bool HasAllClips =>
             _primaryLoop != null && _secondaryLoop != null &&
@@ -70,12 +110,18 @@ namespace ProjectC.World.LifeSupport
 
         private void OnEnable()
         {
+            Live.Add(this);
             ResolveSources();
             _primaryTarget = _primaryVolume;
             _secondaryTarget = _secondaryVolume;
             _fade = 0f;
             _nextAccent = Random.Range(_accentInterval.x, _accentInterval.y);
             StartLoops();
+        }
+
+        private void OnDisable()
+        {
+            Live.Remove(this);
         }
 
         private void StartLoops()
@@ -122,9 +168,9 @@ namespace ProjectC.World.LifeSupport
             float dt = Time.deltaTime;
             _fade = Mathf.MoveTowards(_fade, 1f, dt / Mathf.Max(0.1f, _fadeIn));
             if (_primarySource != null)
-                _primarySource.volume = _primaryTarget * _fade * MasterVolume;
+                _primarySource.volume = Mathf.Clamp01(_primaryTarget * _fade * EffectiveVolume);
             if (_secondarySource != null)
-                _secondarySource.volume = _secondaryTarget * _fade * MasterVolume;
+                _secondarySource.volume = Mathf.Clamp01(_secondaryTarget * _fade * EffectiveVolume);
 
             _nextAccent -= dt;
             if (_nextAccent > 0f) return;
@@ -137,7 +183,7 @@ namespace ProjectC.World.LifeSupport
             AudioClip clip = _accentClips[Random.Range(0, _accentClips.Length)];
             if (clip == null) return;
             _accentSource.pitch = Random.Range(0.94f, 1.06f);
-            _accentSource.PlayOneShot(clip, _accentVolume * MasterVolume);
+            _accentSource.PlayOneShot(clip, Mathf.Clamp01(_accentVolume * EffectiveVolume));
         }
 
         private bool WithinAccentRange()

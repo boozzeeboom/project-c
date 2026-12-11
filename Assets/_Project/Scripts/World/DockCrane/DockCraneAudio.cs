@@ -5,6 +5,7 @@
 // рельсы — при движении базы. Дальность линейная, слышно у крана.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.DockCrane
@@ -72,7 +73,43 @@ namespace ProjectC.World.DockCrane
         private bool _subscribed;
         private bool _started;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых кранов и общий множитель из F11 («Город»).
+        private static readonly HashSet<DockCraneAudio> Live = new HashSet<DockCraneAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости доковых кранов из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            UpdateLoopVolumes();
+        }
 
         public bool HasAllClips =>
             _dieselLoop != null && _winchLoop != null && _hydraulicLoop != null &&
@@ -154,6 +191,7 @@ namespace ProjectC.World.DockCrane
 
         private void OnEnable()
         {
+            Live.Add(this);
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.Pickup += HandlePickup;
@@ -168,6 +206,7 @@ namespace ProjectC.World.DockCrane
 
         private void OnDisable()
         {
+            Live.Remove(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.Pickup -= HandlePickup;
@@ -250,7 +289,7 @@ namespace ProjectC.World.DockCrane
             if (source == null || source.clip == null) return;
             if (!IsAudible(source)) return;
             source.pitch = Random.Range(pitchMin, pitchMax);
-            source.volume = Mathf.Clamp01(volume * MasterVolume * Random.Range(0.82f, 1.0f));
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume * Random.Range(0.82f, 1.0f));
             source.Play();
         }
 
@@ -275,30 +314,34 @@ namespace ProjectC.World.DockCrane
         private void StartLoop(AudioSource source, float volume)
         {
             if (source == null || source.clip == null) return;
-            float target = Mathf.Clamp01(volume * MasterVolume);
+            float target = Mathf.Clamp01(volume * EffectiveVolume);
             source.volume = _loopFadeIn > 0.05f ? 0f : target;
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.08f);
             source.Play();
             if (_loopFadeIn > 0.05f && target > 0.001f)
-                StartCoroutine(FadeIn(source, target, _loopFadeIn));
+                StartCoroutine(FadeIn(source, volume, _loopFadeIn));
         }
 
-        private System.Collections.IEnumerator FadeIn(AudioSource source, float target, float seconds)
+        // T-SOUND17: цель fade-in идёт от базовой громкости через EffectiveVolume,
+        // чтобы F11-множитель действовал и пока петля ещё входит. Модуляцию
+        // активности при этом держит UpdateLoopVolumes каждый кадр.
+        private System.Collections.IEnumerator FadeIn(AudioSource source, float baseVolume, float seconds)
         {
             float elapsed = 0f;
             while (elapsed < seconds && source != null)
             {
                 elapsed += Time.deltaTime;
+                float target = Mathf.Clamp01(baseVolume * EffectiveVolume);
                 source.volume = Mathf.Lerp(0f, target, Mathf.Clamp01(elapsed / seconds));
                 yield return null;
             }
-            if (source != null) source.volume = target;
+            if (source != null) source.volume = Mathf.Clamp01(baseVolume * EffectiveVolume);
         }
 
         private void SetVolume(AudioSource source, float linear)
         {
             if (source == null || !source.isPlaying) return;
-            source.volume = Mathf.Clamp01(linear * MasterVolume);
+            source.volume = Mathf.Clamp01(linear * EffectiveVolume);
         }
 
         private bool IsAudible(AudioSource source)

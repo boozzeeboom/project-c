@@ -4,6 +4,7 @@
 // линейная: у сооружения слышно вблизи, к 40–55 м звук уходит в фон.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.WaterStorage
@@ -59,7 +60,49 @@ namespace ProjectC.World.WaterStorage
         private float _lastDamper;
         private bool _subscribed;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых накопителей и общий множитель из F11 («Город»).
+        private static readonly HashSet<WaterStorageAudio> Live = new HashSet<WaterStorageAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости водонакопителей из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            if (_pumpSource != null) _pumpSource.volume = Mathf.Clamp01(_pumpVolume * EffectiveVolume);
+            if (_waterSource != null) _waterSource.volume = Mathf.Clamp01(_waterVolume * EffectiveVolume);
+            if (_rumbleSource != null) _rumbleSource.volume = Mathf.Clamp01(_rumbleVolume * EffectiveVolume);
+            if (_hissSource != null) _hissSource.volume = Mathf.Clamp01(_hissVolume * EffectiveVolume);
+            if (_knockSource != null) _knockSource.volume = Mathf.Clamp01(_knockVolume * EffectiveVolume);
+            if (_creakSource != null) _creakSource.volume = Mathf.Clamp01(_creakVolume * EffectiveVolume);
+            if (_clankSource != null) _clankSource.volume = Mathf.Clamp01(_clankVolume * EffectiveVolume);
+        }
 
         public bool HasAllClips => _pumpHumLoop != null && _waterTrickleLoop != null &&
                                    _reservoirRumbleLoop != null && _valveHiss != null &&
@@ -92,6 +135,7 @@ namespace ProjectC.World.WaterStorage
 
         private void OnEnable()
         {
+            Live.Add(this);
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperCreak += HandleDamperCreak;
@@ -102,6 +146,7 @@ namespace ProjectC.World.WaterStorage
 
         private void OnDisable()
         {
+            Live.Remove(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperCreak -= HandleDamperCreak;
@@ -148,10 +193,10 @@ namespace ProjectC.World.WaterStorage
             PlayRandom(_clankSource, _clankVolume, 0.94f, 1.03f);
         }
 
-        private static void PlayRandom(AudioSource source, float volume, float pitchMin, float pitchMax)
+        private void PlayRandom(AudioSource source, float volume, float pitchMin, float pitchMax)
         {
             if (source == null || source.clip == null) return;
-            source.volume = volume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.Play();
         }
@@ -159,7 +204,7 @@ namespace ProjectC.World.WaterStorage
         private void StartLoop(AudioSource source, float volume)
         {
             if (source == null || source.clip == null) return;
-            source.volume = volume * MasterVolume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();
         }

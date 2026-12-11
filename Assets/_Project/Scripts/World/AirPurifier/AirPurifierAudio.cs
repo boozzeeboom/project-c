@@ -4,6 +4,7 @@
 // гул вблизи и он уходит в фон на 40–55 м. Микшер — общий SFX проекта.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.AirPurifier
@@ -46,7 +47,47 @@ namespace ProjectC.World.AirPurifier
         private float _lastDamper;
         private bool _subscribed;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых очистителей и общий множитель из F11 («Город»).
+        private static readonly HashSet<AirPurifierAudio> Live = new HashSet<AirPurifierAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости воздухоочистителей из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            if (_intakeSource != null) _intakeSource.volume = Mathf.Clamp01(_intakeVolume * EffectiveVolume);
+            if (_filterSource != null) _filterSource.volume = Mathf.Clamp01(_filterVolume * EffectiveVolume);
+            if (_turbineSource != null) _turbineSource.volume = Mathf.Clamp01(_turbineVolume * EffectiveVolume);
+            if (_damperSource != null) _damperSource.volume = Mathf.Clamp01(_damperVolume * EffectiveVolume);
+            if (_ventSource != null) _ventSource.volume = Mathf.Clamp01(_ventVolume * EffectiveVolume);
+        }
         public bool HasAllClips => _intakeLoop != null && _filterLoop != null && _turbineLoop != null &&
                                    _damperClank != null && _ventRelease != null;
         public bool HasAllSources => _intakeSource != null && _filterSource != null && _turbineSource != null &&
@@ -66,12 +107,13 @@ namespace ProjectC.World.AirPurifier
             ApplyClip(_turbineSource, _turbineLoop, true);
             ApplyClip(_damperSource, _damperClank, false);
             ApplyClip(_ventSource, _ventRelease, false);
-            if (_damperSource != null) _damperSource.volume = _damperVolume * MasterVolume;
-            if (_ventSource != null) _ventSource.volume = _ventVolume * MasterVolume;
+            if (_damperSource != null) _damperSource.volume = Mathf.Clamp01(_damperVolume * EffectiveVolume);
+            if (_ventSource != null) _ventSource.volume = Mathf.Clamp01(_ventVolume * EffectiveVolume);
         }
 
         private void OnEnable()
         {
+            Live.Add(this);
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperClosed += HandleDamperClosed;
@@ -81,6 +123,7 @@ namespace ProjectC.World.AirPurifier
 
         private void OnDisable()
         {
+            Live.Remove(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperClosed -= HandleDamperClosed;
@@ -152,7 +195,7 @@ namespace ProjectC.World.AirPurifier
         private void StartLoop(AudioSource source)
         {
             if (source == null || source.clip == null) return;
-            source.volume = VolumeFor(source) * MasterVolume;
+            source.volume = Mathf.Clamp01(VolumeFor(source) * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();
         }

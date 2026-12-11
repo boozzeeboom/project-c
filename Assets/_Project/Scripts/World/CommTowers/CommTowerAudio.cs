@@ -4,6 +4,7 @@
 // Дальности 60-120 м: у основания слышно отчётливо, с 200 м звук уходит в фон.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.CommTowers
@@ -56,7 +57,45 @@ namespace ProjectC.World.CommTowers
         [Tooltip("Дальше этой дистанции акценты не планируются, м.")]
         [Min(40f)] [SerializeField] private float _accentDistance = 260f;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых башен и общий множитель из F11 («Город»).
+        private static readonly HashSet<CommTowerAudio> Live = new HashSet<CommTowerAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости башен связи из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            if (_humSource != null) _humSource.volume = Mathf.Clamp01(_humVolume * EffectiveVolume);
+            if (_dieselSource != null) _dieselSource.volume = Mathf.Clamp01(_dieselVolume * EffectiveVolume);
+            if (_servoSource != null) _servoSource.volume = Mathf.Clamp01(_servoVolume * EffectiveVolume);
+        }
 
         private Camera _camera;
         private float _nextRelay;
@@ -97,6 +136,16 @@ namespace ProjectC.World.CommTowers
             ApplyClip(_steamSource, _steamHiss, false);
             ApplyClip(_creakSource, _mastCreak, false);
             ApplyClip(_radioSource, _radioStatic, false);
+        }
+
+        private void OnEnable()
+        {
+            Live.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            Live.Remove(this);
         }
 
         private void Start()
@@ -188,7 +237,7 @@ namespace ProjectC.World.CommTowers
         private void PlayOneShot(AudioSource source, float volume, float pitchMin, float pitchMax)
         {
             if (source == null || source.clip == null) return;
-            source.volume = volume * MasterVolume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.Play();
         }
@@ -196,7 +245,7 @@ namespace ProjectC.World.CommTowers
         private void StartLoop(AudioSource source, float volume)
         {
             if (source == null || source.clip == null) return;
-            source.volume = volume * MasterVolume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(0.94f, 1.06f);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();

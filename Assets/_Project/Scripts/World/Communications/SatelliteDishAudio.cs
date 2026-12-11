@@ -5,6 +5,7 @@
 // поворотного узла слышно отчётливо, к 120–170 м звук уходит в фон.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.Communications
@@ -57,7 +58,45 @@ namespace ProjectC.World.Communications
         private int _ventAlternate;
         private bool _subscribed;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых тарелок и общий множитель из F11 («Город»).
+        private static readonly HashSet<SatelliteDishAudio> Live = new HashSet<SatelliteDishAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости тарелки спутника из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            if (_servoSource != null) _servoSource.volume = Mathf.Clamp01(_servoVolume * EffectiveVolume);
+            if (_machinerySource != null) _machinerySource.volume = Mathf.Clamp01(_machineryVolume * EffectiveVolume);
+            if (_steamSource != null) _steamSource.volume = Mathf.Clamp01(_steamVolume * EffectiveVolume);
+        }
 
         public bool HasAllClips => _servoLoop != null && _machineryLoop != null && _steamLoop != null &&
                                    _gearClank != null && _steamVent != null && _radioStatic != null &&
@@ -90,6 +129,7 @@ namespace ProjectC.World.Communications
 
         private void OnEnable()
         {
+            Live.Add(this);
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DirectionReversed += HandleDirectionReversed;
@@ -101,6 +141,7 @@ namespace ProjectC.World.Communications
 
         private void OnDisable()
         {
+            Live.Remove(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DirectionReversed -= HandleDirectionReversed;
@@ -152,7 +193,7 @@ namespace ProjectC.World.Communications
         private void PlayOneShot(AudioSource source, float volume, float pitchMin, float pitchMax)
         {
             if (source == null || source.clip == null) return;
-            source.volume = volume * MasterVolume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.Play();
         }
@@ -196,7 +237,7 @@ namespace ProjectC.World.Communications
         private void StartLoop(AudioSource source)
         {
             if (source == null || source.clip == null) return;
-            source.volume = VolumeFor(source) * MasterVolume;
+            source.volume = Mathf.Clamp01(VolumeFor(source) * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();
         }

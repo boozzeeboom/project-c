@@ -1,5 +1,16 @@
 # Iterations
 
+## 11 декабря 2026
+
+**Тикет:** T-SOUND17 — звуки станций (пул `Prefabs/Stations`) в F11 «Город».
+
+- Станционных аудио в `RuntimeAudioTuner` (F11) не было: громкости жили только в префабах (`[Header("Громкость (F11)")]` врал — `MasterVolume` на станциях никто не выставлял, а у мельниц/водонакопителей акценты его и не учитывали).
+- В 9 классов (`WindTurbine/VeilFactory/AirPurifier/WaterPurifier/WaterStorage/SatelliteDish/CommTower/DockCrane/LifeSupport`Audio) добавлен статический `GlobalVolume` + реестр живых экземпляров по образцу `SteamworksAmbientAudio`: сеттер сразу переприменяет громкости играющих петель; fade-in петель пересчитывает цель каждый кадр; акценты умножаются на месте. Эффективная громкость = префабная × инстансный `MasterVolume` × `GlobalVolume`, дефолт 1 = прежнее поведение.
+- F11, раздел «ГОРОД»: 9 ползунков «Станции: … ×» (0…2) + строка живых счётчиков по типам. Значения едут обычным путём: PlayerPrefs-пресет тюнера, «Сохранить пресет» пишет поля `station*Volume` в `AudioMixProfile`, в релизе их применяет `AudioMixDefaultsApplier`.
+- Крафт-столы в F11 уже были (T-CRAFT-AUDIO01); у `ParomStation` своего звука нет; префабы станций не трогались.
+- Проверка: компиляция 0 errors (консоль — только прежние предупреждения и шум MCP-моста), профиль в редакторе отдаёт все `station*Volume = 1`. Play Mode **NOT RUN** — за пользователем: F11 → «ГОРОД» → «Станции: мельницы ×» убавить к мельнице на слух.
+- Документация: `docs/dev/T-SOUND17_STATION_AUDIO_F11.md`.
+
 ## 7 декабря 2026
 
 **Тикет:** T-UI21 — тосты в языке Liquid Clouds.
@@ -637,3 +648,4 @@
 - `zoomActiveWindow` (0.2 с) / `zoomActiveFollowScale` (0.35): follow дистанции ускоряется, пока колесо крутится; `UpdateZoom` перенесён перед `UpdateModeTransition`.
 - Нота: `docs/dev/T-CAM26_CAMERA_ZOOM_FIX.md`; секция в `docs/Character/ThirdpersonCamera/CHANGELOG.md`. Префаб не тронут (новые поля — код-дефолты).
 - Проверка Unity: `validate_script` — 0 errors / 0 warnings. Play Mode агентом не запускался; ручная проверка зума — за пользователем.
+

@@ -65,6 +65,17 @@ namespace ProjectC.Audio
         public float craftingLoopVolume = 0.45f;
         public float craftingDoneVolume = 0.7f;
 
+        [Header("Станции (F11 «Город», T-SOUND17)")]
+        public float stationWindVolume = 1f;
+        public float stationVeilVolume = 1f;
+        public float stationAirVolume = 1f;
+        public float stationWaterPurifierVolume = 1f;
+        public float stationWaterStorageVolume = 1f;
+        public float stationSatelliteVolume = 1f;
+        public float stationCommTowerVolume = 1f;
+        public float stationDockCraneVolume = 1f;
+        public float stationLifeSupportVolume = 1f;
+
         [Header("Интерфейс")]
         public float uiVolume = 0.5f;
         public float hoverGain = 0.5f;

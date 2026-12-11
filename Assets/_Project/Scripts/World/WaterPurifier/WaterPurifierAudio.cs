@@ -4,6 +4,7 @@
 // слышен гул вблизи, к 40–70 м он уходит в фон. Микшер — общий SFX проекта.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.WaterPurifier
@@ -62,7 +63,51 @@ namespace ProjectC.World.WaterPurifier
         private bool _subscribed;
         private bool _started;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых очистителей и общий множитель из F11 («Город»).
+        private static readonly HashSet<WaterPurifierAudio> Live = new HashSet<WaterPurifierAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости водоочистителей из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
+
+        private void ApplyVolumes()
+        {
+            SetLoopVolume(_waterSource, _waterVolume);
+            SetLoopVolume(_filterSource, _filterVolume);
+            SetLoopVolume(_turbineSource, _turbineVolume);
+            SetLoopVolume(_steamSource, _steamVolume);
+        }
+
+        private void SetLoopVolume(AudioSource source, float volume)
+        {
+            if (source != null) source.volume = Mathf.Clamp01(volume * EffectiveVolume);
+        }
 
         public bool HasAllClips =>
             _waterLoop != null && _filterLoop != null && _turbineLoop != null &&
@@ -122,6 +167,7 @@ namespace ProjectC.World.WaterPurifier
 
         private void OnEnable()
         {
+            Live.Add(this);
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperClosed += HandleDamperClosed;
@@ -133,6 +179,7 @@ namespace ProjectC.World.WaterPurifier
 
         private void OnDisable()
         {
+            Live.Remove(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperClosed -= HandleDamperClosed;
@@ -163,7 +210,7 @@ namespace ProjectC.World.WaterPurifier
             if (!IsAudible(_damperSource)) return;
             _lastDamper = Time.time;
             _damperSource.pitch = Random.Range(0.90f, 1.06f);
-            _damperSource.volume = _damperVolume * MasterVolume * Random.Range(0.82f, 1.0f);
+            _damperSource.volume = Mathf.Clamp01(_damperVolume * EffectiveVolume) * Random.Range(0.82f, 1.0f);
             _damperSource.Play();
         }
 
@@ -175,7 +222,7 @@ namespace ProjectC.World.WaterPurifier
             if (clip == null) return;
             _valveSource.clip = clip;
             _valveSource.pitch = Random.Range(0.92f, 1.08f);
-            _valveSource.volume = _valveVolume * MasterVolume * Random.Range(0.70f, 1.0f);
+            _valveSource.volume = Mathf.Clamp01(_valveVolume * EffectiveVolume) * Random.Range(0.70f, 1.0f);
             _valveSource.Play();
         }
 
@@ -184,7 +231,7 @@ namespace ProjectC.World.WaterPurifier
             if (_steamReleaseSource == null || _steamReleaseSource.clip == null) return;
             if (!IsAudible(_steamReleaseSource)) return;
             _steamReleaseSource.pitch = Random.Range(0.94f, 1.05f);
-            _steamReleaseSource.volume = _steamReleaseVolume * MasterVolume * Random.Range(0.75f, 1.0f);
+            _steamReleaseSource.volume = Mathf.Clamp01(_steamReleaseVolume * EffectiveVolume) * Random.Range(0.75f, 1.0f);
             _steamReleaseSource.Play();
         }
 
@@ -207,24 +254,27 @@ namespace ProjectC.World.WaterPurifier
         private void StartLoop(AudioSource source, float volume)
         {
             if (source == null || source.clip == null) return;
-            float target = Mathf.Clamp01(volume * MasterVolume);
+            float target = Mathf.Clamp01(volume * EffectiveVolume);
             source.volume = _loopFadeIn > 0.05f ? 0f : target;
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.08f);
             source.Play();
             if (_loopFadeIn > 0.05f && target > 0.001f)
-                StartCoroutine(FadeIn(source, target, _loopFadeIn));
+                StartCoroutine(FadeIn(source, volume, _loopFadeIn));
         }
 
-        private System.Collections.IEnumerator FadeIn(AudioSource source, float target, float seconds)
+        // T-SOUND17: цель fade-in пересчитывается каждый кадр, чтобы F11-множитель
+        // действовал и пока петля ещё входит.
+        private System.Collections.IEnumerator FadeIn(AudioSource source, float baseVolume, float seconds)
         {
             float elapsed = 0f;
             while (elapsed < seconds && source != null)
             {
                 elapsed += Time.deltaTime;
+                float target = Mathf.Clamp01(baseVolume * EffectiveVolume);
                 source.volume = Mathf.Lerp(0f, target, Mathf.Clamp01(elapsed / seconds));
                 yield return null;
             }
-            if (source != null) source.volume = target;
+            if (source != null) source.volume = Mathf.Clamp01(baseVolume * EffectiveVolume);
         }
 
         private bool IsAudible(AudioSource source)

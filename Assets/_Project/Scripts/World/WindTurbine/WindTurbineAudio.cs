@@ -4,6 +4,7 @@
 // у машины слышно гул и лопасти вблизи, к 40–75 м звук уходит в фон.
 
 using ProjectC.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ProjectC.World.WindTurbine
@@ -50,7 +51,38 @@ namespace ProjectC.World.WindTurbine
         private float _nextGroan;
         private float _nextRelay;
 
-        public float MasterVolume { get; set; } = 1f;
+        // T-SOUND17: реестр живых мельниц и общий множитель из F11 («Город»).
+        private static readonly HashSet<WindTurbineAudio> Live = new HashSet<WindTurbineAudio>();
+        private static float _globalVolume = 1f;
+        private float _masterVolume = 1f;
+
+        public float MasterVolume
+        {
+            get => _masterVolume;
+            set
+            {
+                _masterVolume = Mathf.Max(0f, value);
+                ApplyVolumes();
+            }
+        }
+
+        /// <summary>T-SOUND17: общий множитель громкости ветряков из F11.</summary>
+        public static float GlobalVolume
+        {
+            get => _globalVolume;
+            set
+            {
+                float clamped = Mathf.Max(0f, value);
+                if (Mathf.Approximately(clamped, _globalVolume)) return;
+                _globalVolume = clamped;
+                foreach (var audio in Live)
+                    if (audio != null) audio.ApplyVolumes();
+            }
+        }
+
+        public static int LiveCount => Live.Count;
+
+        private float EffectiveVolume => _masterVolume * _globalVolume;
 
         public bool HasAllClips =>
             _rotorLoop != null && _generatorLoop != null && _electricalLoop != null &&
@@ -61,6 +93,17 @@ namespace ProjectC.World.WindTurbine
         public bool HasAllSources =>
             _rotorSource != null && _generatorSource != null && _electricalSource != null &&
             _gearSource != null && _groanSource != null && _relaySource != null;
+
+        private void OnEnable()
+        {
+            Live.Add(this);
+            ApplyVolumes();
+        }
+
+        private void OnDisable()
+        {
+            Live.Remove(this);
+        }
 
         private void Awake()
         {
@@ -131,12 +174,12 @@ namespace ProjectC.World.WindTurbine
 
         private void ApplyVolumes()
         {
-            if (_rotorSource != null) _rotorSource.volume = _rotorVolume * MasterVolume;
-            if (_generatorSource != null) _generatorSource.volume = _generatorVolume * MasterVolume;
-            if (_electricalSource != null) _electricalSource.volume = _electricalVolume * MasterVolume;
-            if (_gearSource != null) _gearSource.volume = _gearVolume * MasterVolume;
-            if (_groanSource != null) _groanSource.volume = _groanVolume * MasterVolume;
-            if (_relaySource != null) _relaySource.volume = _relayVolume * MasterVolume;
+            if (_rotorSource != null) _rotorSource.volume = Mathf.Clamp01(_rotorVolume * EffectiveVolume);
+            if (_generatorSource != null) _generatorSource.volume = Mathf.Clamp01(_generatorVolume * EffectiveVolume);
+            if (_electricalSource != null) _electricalSource.volume = Mathf.Clamp01(_electricalVolume * EffectiveVolume);
+            if (_gearSource != null) _gearSource.volume = Mathf.Clamp01(_gearVolume * EffectiveVolume);
+            if (_groanSource != null) _groanSource.volume = Mathf.Clamp01(_groanVolume * EffectiveVolume);
+            if (_relaySource != null) _relaySource.volume = Mathf.Clamp01(_relayVolume * EffectiveVolume);
         }
 
         private static void StartLoop(AudioSource source)
@@ -146,13 +189,13 @@ namespace ProjectC.World.WindTurbine
             source.Play();
         }
 
-        private static void PlayRandom(AudioSource source, AudioClip[] clips, float volume)
+        private void PlayRandom(AudioSource source, AudioClip[] clips, float volume)
         {
             if (source == null || clips == null || clips.Length == 0) return;
             AudioClip clip = clips[Random.Range(0, clips.Length)];
             if (clip == null) return;
             source.clip = clip;
-            source.volume = volume;
+            source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(0.94f, 1.06f);
             source.Play();
         }

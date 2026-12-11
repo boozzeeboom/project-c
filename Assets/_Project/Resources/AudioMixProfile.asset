@@ -56,3 +56,12 @@ MonoBehaviour:
   sliderGain: 0.5
   toggleGain: 0.9
   errorGain: 1.2
+  stationWindVolume: 1
+  stationVeilVolume: 1
+  stationAirVolume: 1
+  stationWaterPurifierVolume: 1
+  stationWaterStorageVolume: 1
+  stationSatelliteVolume: 1
+  stationCommTowerVolume: 1
+  stationDockCraneVolume: 1
+  stationLifeSupportVolume: 1

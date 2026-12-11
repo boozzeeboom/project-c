@@ -2,6 +2,15 @@ using ProjectC.Core;
 using ProjectC.Player;
 using ProjectC.UI;
 using ProjectC.Crafting;
+using ProjectC.World.AirPurifier;
+using ProjectC.World.CommTowers;
+using ProjectC.World.Communications;
+using ProjectC.World.DockCrane;
+using ProjectC.World.LifeSupport;
+using ProjectC.World.VeilFactory;
+using ProjectC.World.WaterPurifier;
+using ProjectC.World.WaterStorage;
+using ProjectC.World.WindTurbine;
 using Unity.Netcode;
 using Unity.Profiling;
 using UnityEngine;
@@ -72,6 +81,17 @@ namespace ProjectC.Audio.Tools
         private float _metalCityVolume = 1f;
         private float _metalShipVolume = 1f;
 
+        // T-SOUND17: станции (пул Prefabs/Stations), раздел «Город».
+        private float _stationWindVolume = 1f;
+        private float _stationVeilVolume = 1f;
+        private float _stationAirVolume = 1f;
+        private float _stationWaterPurifierVolume = 1f;
+        private float _stationWaterStorageVolume = 1f;
+        private float _stationSatelliteVolume = 1f;
+        private float _stationCommTowerVolume = 1f;
+        private float _stationDockCraneVolume = 1f;
+        private float _stationLifeSupportVolume = 1f;
+
         // Шаги.
         private float _stepsVolume = 0.25f;
         private bool _stepsCaptured;
@@ -136,6 +156,7 @@ namespace ProjectC.Audio.Tools
         private string _musicReadout = "музыка: ждём WorldAmbience";
         private string _cityReadout = "быт: ждём мир";
         private string _metalReadout = "металл: ждём мир";
+        private string _stationReadout = "станции: ждём мир";
         private string _shipAltitudeReadout = "высота: ждём корабль";
         private string _directorReadout = "director: <нет>";
         private string _profileReadout = "билд-профиль: <нет>";
@@ -174,6 +195,7 @@ namespace ProjectC.Audio.Tools
             }
             RefreshProfileReadout();
             LoadPreset(false);
+            ApplyStations();
         }
 
         private void Update()
@@ -271,6 +293,7 @@ namespace ProjectC.Audio.Tools
                     _captured = true;
                 }
                 ApplyDirector();
+                ApplyStations();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
             }
             _wasReady = ready;
@@ -311,6 +334,15 @@ namespace ProjectC.Audio.Tools
                 ? "клипов: город " + _director.MetalCityClipCount + ", корабли " + _director.MetalShipClipCount +
                   "  ·  якорей " + _director.MetalAnchorCount
                 : "металл: ждём мир";
+            _stationReadout = "станций живых: мельницы " + WindTurbineAudio.LiveCount +
+                ", VEIL " + VeilFactoryAudio.LiveCount +
+                ", воздух " + AirPurifierAudio.LiveCount +
+                ", вода-оч. " + WaterPurifierAudio.LiveCount +
+                ", вода-нак. " + WaterStorageAudio.LiveCount +
+                ", тарелка " + SatelliteDishAudio.LiveCount +
+                ", башни " + CommTowerAudio.LiveCount +
+                ", краны " + DockCraneAudio.LiveCount +
+                ", жизнеобесп. " + LifeSupportAudio.LiveCount;
             _shipAltitudeReadout = _shipAltitude != null
                 ? "клипов " + _shipAltitude.LoadedClipCount + ", статус " + _shipAltitude.StatusText +
                   ", grind " + (_shipAltitude.IsGrindActive ? "on" : "off")
@@ -500,6 +532,21 @@ namespace ProjectC.Audio.Tools
             _craftingAudio.DoneVolume = _craftingDoneVolume;
         }
 
+        // T-SOUND17: статические множители станций — живые экземпляры подхватят
+        // через свои реестры, будущие прочитают при старте петель.
+        private void ApplyStations()
+        {
+            WindTurbineAudio.GlobalVolume = _stationWindVolume;
+            VeilFactoryAudio.GlobalVolume = _stationVeilVolume;
+            AirPurifierAudio.GlobalVolume = _stationAirVolume;
+            WaterPurifierAudio.GlobalVolume = _stationWaterPurifierVolume;
+            WaterStorageAudio.GlobalVolume = _stationWaterStorageVolume;
+            SatelliteDishAudio.GlobalVolume = _stationSatelliteVolume;
+            CommTowerAudio.GlobalVolume = _stationCommTowerVolume;
+            DockCraneAudio.GlobalVolume = _stationDockCraneVolume;
+            LifeSupportAudio.GlobalVolume = _stationLifeSupportVolume;
+        }
+
         private void OnGUI()
         {
             if (!_visible)
@@ -556,6 +603,17 @@ namespace ProjectC.Audio.Tools
             _cityZoneOneShot = Slider("Зоны: разговоры ×", _cityZoneOneShot, 0f, 3f);
             _crowdVolume = Slider("Реплики NPC ×", _crowdVolume, 0f, 3f);
             GUILayout.Label(_cityReadout, _hintStyle);
+            // T-SOUND17: станции из пула Prefabs/Stations.
+            _stationWindVolume = Slider("Станции: мельницы ×", _stationWindVolume, 0f, 2f);
+            _stationVeilVolume = Slider("Станции: заводы VEIL ×", _stationVeilVolume, 0f, 2f);
+            _stationAirVolume = Slider("Станции: воздухоочистители ×", _stationAirVolume, 0f, 2f);
+            _stationWaterPurifierVolume = Slider("Станции: водоочистители ×", _stationWaterPurifierVolume, 0f, 2f);
+            _stationWaterStorageVolume = Slider("Станции: водонакопители ×", _stationWaterStorageVolume, 0f, 2f);
+            _stationSatelliteVolume = Slider("Станции: тарелка спутника ×", _stationSatelliteVolume, 0f, 2f);
+            _stationCommTowerVolume = Slider("Станции: башни связи ×", _stationCommTowerVolume, 0f, 2f);
+            _stationDockCraneVolume = Slider("Станции: доковые краны ×", _stationDockCraneVolume, 0f, 2f);
+            _stationLifeSupportVolume = Slider("Станции: жизнеобеспечение ×", _stationLifeSupportVolume, 0f, 2f);
+            GUILayout.Label(_stationReadout, _hintStyle);
 
             Section("ПОРТ");
             _portBed = Slider("Постель 2D", _portBed, 0f, 1f);
@@ -697,6 +755,7 @@ namespace ProjectC.Audio.Tools
                 ApplyPlayerAudio();
                 ApplyShipAltitude();
                 ApplyCraftingAudio();
+                ApplyStations();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
             }
@@ -789,6 +848,15 @@ namespace ProjectC.Audio.Tools
             Set("farmVolume", _farmVolume);
             Set("metalCityVolume", _metalCityVolume);
             Set("metalShipVolume", _metalShipVolume);
+            Set("stationWindVolume", _stationWindVolume);
+            Set("stationVeilVolume", _stationVeilVolume);
+            Set("stationAirVolume", _stationAirVolume);
+            Set("stationWaterPurifierVolume", _stationWaterPurifierVolume);
+            Set("stationWaterStorageVolume", _stationWaterStorageVolume);
+            Set("stationSatelliteVolume", _stationSatelliteVolume);
+            Set("stationCommTowerVolume", _stationCommTowerVolume);
+            Set("stationDockCraneVolume", _stationDockCraneVolume);
+            Set("stationLifeSupportVolume", _stationLifeSupportVolume);
             Set("stepsVolume", _stepsVolume);
             Set("playerEffortVolume", _playerEffortVolume);
             Set("playerDamageVolume", _playerDamageVolume);
@@ -848,6 +916,15 @@ namespace ProjectC.Audio.Tools
             _farmVolume = Get("farmVolume", _farmVolume);
             _metalCityVolume = Get("metalCityVolume", _metalCityVolume);
             _metalShipVolume = Get("metalShipVolume", _metalShipVolume);
+            _stationWindVolume = Get("stationWindVolume", _stationWindVolume);
+            _stationVeilVolume = Get("stationVeilVolume", _stationVeilVolume);
+            _stationAirVolume = Get("stationAirVolume", _stationAirVolume);
+            _stationWaterPurifierVolume = Get("stationWaterPurifierVolume", _stationWaterPurifierVolume);
+            _stationWaterStorageVolume = Get("stationWaterStorageVolume", _stationWaterStorageVolume);
+            _stationSatelliteVolume = Get("stationSatelliteVolume", _stationSatelliteVolume);
+            _stationCommTowerVolume = Get("stationCommTowerVolume", _stationCommTowerVolume);
+            _stationDockCraneVolume = Get("stationDockCraneVolume", _stationDockCraneVolume);
+            _stationLifeSupportVolume = Get("stationLifeSupportVolume", _stationLifeSupportVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _playerEffortVolume = Get("playerEffortVolume", Get("playerVoiceVolume", _playerEffortVolume));
             _playerDamageVolume = Get("playerDamageVolume", Get("playerVoiceVolume", _playerDamageVolume));
@@ -879,6 +956,7 @@ namespace ProjectC.Audio.Tools
                 ApplyShipAltitude();
                 _craftingCaptured = true;
                 ApplyCraftingAudio();
+                ApplyStations();
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -920,6 +998,15 @@ namespace ProjectC.Audio.Tools
                 _farmVolume = 1f;
                 _metalCityVolume = 1f;
                 _metalShipVolume = 1f;
+                _stationWindVolume = 1f;
+                _stationVeilVolume = 1f;
+                _stationAirVolume = 1f;
+                _stationWaterPurifierVolume = 1f;
+                _stationWaterStorageVolume = 1f;
+                _stationSatelliteVolume = 1f;
+                _stationCommTowerVolume = 1f;
+                _stationDockCraneVolume = 1f;
+                _stationLifeSupportVolume = 1f;
                 _stepsVolume = 0.2544f;
                 _playerEffortVolume = 0.42f;
                 _playerDamageVolume = 0.5f;
@@ -947,6 +1034,7 @@ namespace ProjectC.Audio.Tools
             ApplyShipAltitude();
             _craftingCaptured = true;
             ApplyCraftingAudio();
+            ApplyStations();
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -981,6 +1069,15 @@ namespace ProjectC.Audio.Tools
             _farmVolume = profile.farmVolume;
             _metalCityVolume = profile.metalCityVolume;
             _metalShipVolume = profile.metalShipVolume;
+            _stationWindVolume = profile.stationWindVolume;
+            _stationVeilVolume = profile.stationVeilVolume;
+            _stationAirVolume = profile.stationAirVolume;
+            _stationWaterPurifierVolume = profile.stationWaterPurifierVolume;
+            _stationWaterStorageVolume = profile.stationWaterStorageVolume;
+            _stationSatelliteVolume = profile.stationSatelliteVolume;
+            _stationCommTowerVolume = profile.stationCommTowerVolume;
+            _stationDockCraneVolume = profile.stationDockCraneVolume;
+            _stationLifeSupportVolume = profile.stationLifeSupportVolume;
             _stepsVolume = profile.stepsVolume;
             _playerEffortVolume = profile.playerEffortVolume;
             _playerDamageVolume = profile.playerDamageVolume;
@@ -1029,6 +1126,15 @@ namespace ProjectC.Audio.Tools
             profile.farmVolume = _farmVolume;
             profile.metalCityVolume = _metalCityVolume;
             profile.metalShipVolume = _metalShipVolume;
+            profile.stationWindVolume = _stationWindVolume;
+            profile.stationVeilVolume = _stationVeilVolume;
+            profile.stationAirVolume = _stationAirVolume;
+            profile.stationWaterPurifierVolume = _stationWaterPurifierVolume;
+            profile.stationWaterStorageVolume = _stationWaterStorageVolume;
+            profile.stationSatelliteVolume = _stationSatelliteVolume;
+            profile.stationCommTowerVolume = _stationCommTowerVolume;
+            profile.stationDockCraneVolume = _stationDockCraneVolume;
+            profile.stationLifeSupportVolume = _stationLifeSupportVolume;
             profile.stepsVolume = _stepsVolume;
             profile.playerEffortVolume = _playerEffortVolume;
             profile.playerDamageVolume = _playerDamageVolume;

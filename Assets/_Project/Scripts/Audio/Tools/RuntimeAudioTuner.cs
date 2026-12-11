@@ -127,6 +127,8 @@ namespace ProjectC.Audio.Tools
         private bool _visible;
         private bool _muteAmbience;
         private bool _hasPreset;
+        // T-SOUND18: были несохранённые правки ползунков — автосейв при закрытии/уничтожении.
+        private bool _presetDirty;
         private bool _captured;
         private bool _wasReady;
         private float _nextFind;
@@ -371,6 +373,8 @@ namespace ProjectC.Audio.Tools
             }
             else
             {
+                // T-SOUND18: закрытие F11 не должно терять несохранённые правки.
+                if (_presetDirty) WritePlayerPreset();
                 bool panelOpen = _ui != null && _ui.GetTopPanel() != null;
                 Cursor.lockState = panelOpen ? CursorLockMode.None : _cursorLockBefore;
                 Cursor.visible = panelOpen || _cursorVisibleBefore;
@@ -378,6 +382,13 @@ namespace ProjectC.Audio.Tools
                 PlayerPrefs.SetFloat(Prefix + "winY", _windowRect.y);
                 PlayerPrefs.Save();
             }
+        }
+
+        // T-SOUND18: выход из Play Mode / перезагрузка редактора не теряют правки.
+        // SettingsManager при teardown не трогаем — мастер уже лежит в пресете тюнера.
+        private void OnDestroy()
+        {
+            if (_presetDirty) WritePlayerPreset(false);
         }
 
         private void CaptureFromRuntime()
@@ -739,6 +750,7 @@ namespace ProjectC.Audio.Tools
             if (GUILayout.Button("Сброс")) ResetDefaults();
             GUILayout.EndHorizontal();
             GUILayout.Label(_hasPreset ? "Пресет: сохранён в PlayerPrefs" : "Пресет: используется текущий", _hintStyle);
+            GUILayout.Label("Закрытие F11 автосохраняет пресет игрока. В билд значения пишет только «Сохранить пресет» (редактор → билд-профиль).", _hintStyle);
             GUILayout.Label(_profileReadout, _hintStyle);
 
             if (!string.IsNullOrEmpty(_toast) && Time.unscaledTime < _toastUntil)
@@ -750,6 +762,7 @@ namespace ProjectC.Audio.Tools
 
             if (_controlsChanged)
             {
+                _presetDirty = true;
                 ApplyDirector();
                 ApplyUi();
                 ApplyPlayerAudio();
@@ -819,7 +832,8 @@ namespace ProjectC.Audio.Tools
             };
         }
 
-        private void SavePreset()
+        // T-SOUND18: запись пресета игрока (PlayerPrefs). Билд-профиль пишет только SavePreset.
+        private void WritePlayerPreset(bool includeSettingsMaster = true)
         {
             PlayerPrefs.SetInt(Prefix + "exists", 1);
             Set("masterListener", _masterListener);
@@ -876,8 +890,14 @@ namespace ProjectC.Audio.Tools
             Set("toggleGain", _toggleGain);
             Set("errorGain", _errorGain);
             PlayerPrefs.Save();
-            SettingsManager.SetMasterVolume(_masterListener);
+            if (includeSettingsMaster) SettingsManager.SetMasterVolume(_masterListener);
             _hasPreset = true;
+            _presetDirty = false;
+        }
+
+        private void SavePreset()
+        {
+            WritePlayerPreset();
             bool baked = BakeBuildProfile();
             Toast(baked ? "Сохранено: пресет игрока + билд-профиль" : "Пресет сохранён (только игрок)");
         }
@@ -960,6 +980,7 @@ namespace ProjectC.Audio.Tools
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
+                _presetDirty = false;
                 Toast("Пресет загружен");
             }
         }
@@ -1038,12 +1059,15 @@ namespace ProjectC.Audio.Tools
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);
+            // T-SOUND18: иначе следующий запуск снова поднимет старый PlayerPrefs-пресет поверх сброса.
+            _presetDirty = true;
             Toast(_profile != null ? "Сброшено к билд-профилю" : "Сброшено к значениям проекта");
         }
 
         private void LoadFromProfile(AudioMixProfile profile)
         {
             if (profile == null) return;
+            if (profile.masterListenerVolume >= 0f) _masterListener = Mathf.Clamp01(profile.masterListenerVolume);
             _mixMaster = profile.mixMaster;
             _windBase = profile.windBase;
             _windGust = profile.windGust;
@@ -1101,6 +1125,7 @@ namespace ProjectC.Audio.Tools
         private void StoreToProfile(AudioMixProfile profile)
         {
             if (profile == null) return;
+            profile.masterListenerVolume = _masterListener;
             profile.mixMaster = _mixMaster;
             profile.windBase = _windBase;
             profile.windGust = _windGust;

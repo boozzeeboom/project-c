@@ -15,6 +15,8 @@ namespace ProjectC.Audio
         private const string ResourcesFolder = "Assets/_Project/Resources";
 
         [Header("Эмбиент / ветер")]
+        // T-SOUND18: общая громкость AudioListener из F11. -1 = не задана (старые ассеты без поля).
+        public float masterListenerVolume = -1f;
         public float mixMaster = 0.8f;
         public float windBase = 0.33f;
         public float windGust = 0.43f;

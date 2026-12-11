@@ -52,6 +52,8 @@ namespace ProjectC.Core
         public static bool InvertY { get; private set; } = false;
         public static float CameraZoomSensitivity { get; private set; } = 3f;
         public static float MasterVolume { get; private set; } = 1f;
+        /// <summary>T-SOUND18: пользователь уже сохранял общую громкость — билд-профиль её не перебивает.</summary>
+        public static bool HasSavedMasterVolume => PlayerPrefs.HasKey(KEY_MASTER_VOLUME);
         public static float MusicVolume { get; private set; } = 1f;
         public static float SfxVolume { get; private set; } = 1f;
         public static float VoiceVolume { get; private set; } = 1f;

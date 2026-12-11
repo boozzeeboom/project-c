@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4970d0b2db0ef654c975d4992229cceb, type: 3}
   m_Name: AudioMixProfile
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.AudioMixProfile
+  masterListenerVolume: 0.6453488
   mixMaster: 0.6517442
   windBase: 0.33
   windGust: 0.43

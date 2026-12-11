@@ -41,6 +41,8 @@ namespace ProjectC.Audio
         private bool _altitudeApplied;
         private bool _craftingApplied;
         private bool _stationsApplied;
+        private bool _masterApplied;
+        private WorldAmbienceDirector _directorAppliedTo;
         private float _nextScan;
         // T-PERF42: FindAnyObjectByType по managed-типам стоит ~10 мс на 150k объектов.
         // Altitude/Crafting-компоненты появляются позже (посадка в корабль, станция),
@@ -89,6 +91,7 @@ namespace ProjectC.Audio
             ApplyAltitude();
             ApplyCrafting();
             ApplyStations();
+            ApplyMasterListener();
         }
 
         private void ApplyDirector()
@@ -98,6 +101,13 @@ namespace ProjectC.Audio
             {
                 _directorApplied = false;
                 return;
+            }
+
+            // T-SOUND18: пересозданный директор (перезаход в мир) получает профиль заново.
+            if (_directorAppliedTo != _director)
+            {
+                _directorAppliedTo = _director;
+                _directorApplied = false;
             }
 
             // Музыка живёт с момента Start и применяется без ожидания полной сборки мира.
@@ -257,6 +267,17 @@ namespace ProjectC.Audio
             DockCraneAudio.GlobalVolume = _profile.stationDockCraneVolume;
             LifeSupportAudio.GlobalVolume = _profile.stationLifeSupportVolume;
             _stationsApplied = true;
+        }
+
+        // T-SOUND18: мастер из F11 едет в билде через профиль, но только пока
+        // пользователь сам не сохранил общую громкость (Esc) — дальше решает он.
+        private void ApplyMasterListener()
+        {
+            if (_masterApplied) return;
+            _masterApplied = true;
+            if (_profile.masterListenerVolume < 0f) return;
+            if (ProjectC.Core.SettingsManager.HasSavedMasterVolume) return;
+            ProjectC.Core.SettingsManager.SetMasterVolume(_profile.masterListenerVolume);
         }
 
         private static FootstepAudioController FindLocalFootsteps()

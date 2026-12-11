@@ -1311,6 +1311,41 @@
     margin-top: 8px;
 }
 
+/* T-GT01 UI фаза4: состояния окна (сетка не меняется, только акценты/CTA) */
+.crafting-panel.state-locked {
+    border-color: var(--cn-dim);
+}
+
+.crafting-panel.state-locked .crafting-recipe-title {
+    color: var(--cn-dim);
+}
+
+.crafting-panel.state-int {
+    border-color: var(--cn-danger-line);
+}
+
+.crafting-panel.state-int .crafting-badge-int {
+    border-color: var(--cn-danger-line);
+    color: var(--cn-danger-line);
+}
+
+.crafting-panel.state-missing {
+    border-color: var(--cn-warn);
+}
+
+.crafting-panel.state-ready {
+    border-color: var(--cn-gas-accent);
+}
+
+.crafting-panel.state-job {
+    border-color: var(--station-accent);
+    border-width: 2px;
+}
+
+.crafting-panel.state-completed {
+    border-color: var(--cn-accent);
+}
+
 /* T-GT01 UI фаза3: цепочка (дерево цели + план) */
 .crafting-chain-panel {
     position: absolute;

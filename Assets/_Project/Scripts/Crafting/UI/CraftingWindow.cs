@@ -358,6 +358,18 @@ private void SubscribeLocale()
             {
                 Close();
             }
+            // T-GT01 UI фаза4: R/U по hover-предмету (JEI-паттерн), не в текстовом поле
+            if (IsOpen && _hoverSubjectItem != null && UnityEngine.InputSystem.Keyboard.current != null)
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                bool typing = _searchField != null && _searchField.panel != null && _searchField.panel.focusController != null
+                    && _searchField.panel.focusController.focusedElement == _searchField;
+                if (!typing)
+                {
+                    if (kb.rKey.wasPressedThisFrame) OpenItemCard(_hoverSubjectItem);
+                    else if (kb.uKey.wasPressedThisFrame) OpenChain(_hoverSubjectItem);
+                }
+            }
         }
 
         private void TrySubscribeKnowledge()
@@ -3116,6 +3128,26 @@ private void SubscribeLocale()
             }
         }
 
+        // T-GT01 UI фаза4: класс состояния окна (матрица приоритетов locked>INT>extra/missing>job>completed)
+        private static readonly string[] WindowStateClasses =
+        {
+            "state-locked", "state-int", "state-missing", "state-ready", "state-job", "state-completed",
+        };
+
+        private void ApplyWindowStateClass(CraftingJobState state, RecipeData recipe, bool isKnown, bool intOk, bool hasIngredients, bool hasExtra)
+        {
+            if (_panel == null) return;
+            string cls = null;
+            if (state == CraftingJobState.InProgress) cls = "state-job";
+            else if (state == CraftingJobState.Completed) cls = "state-completed";
+            else if (recipe != null && !isKnown) cls = "state-locked";
+            else if (recipe != null && !intOk) cls = "state-int";
+            else if (recipe != null && (hasExtra || !hasIngredients)) cls = "state-missing";
+            else if (recipe != null) cls = "state-ready";
+            foreach (var c in WindowStateClasses) _panel.RemoveFromClassList(c);
+            if (cls != null) _panel.AddToClassList(cls);
+        }
+
         private void UpdateButtonsVisibility(CraftingJobState state)
         {
             if (_startBtn == null || _cancelBtn == null || _collectBtn == null) return;
@@ -3135,6 +3167,11 @@ private void SubscribeLocale()
             }
             bool canActuallyStart = isSelectedKnown && intOk && hasIngredients && !hasExtraOnTable;
             _startBtn.style.opacity = canActuallyStart ? 1f : 0.55f;
+            // T-GT01 UI фаза4: контекстный главный CTA + класс состояния окна
+            _startBtn.text = recipe != null && !isSelectedKnown ? "🔒 Нет знания"
+                : recipe != null && !intOk ? $"🧠 Нужен INT T{recipe.RequiredIntelligenceTier}+"
+                : "⚒ Начать сборку";
+            ApplyWindowStateClass(state, recipe, isSelectedKnown, intOk, hasIngredients, hasExtraOnTable);
 
             switch (state)
             {

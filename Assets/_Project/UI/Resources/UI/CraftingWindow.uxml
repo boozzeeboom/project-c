@@ -75,6 +75,10 @@
             <ui:VisualElement name="ingredients-container" class="crafting-ingredients" />
           </ui:ScrollView>
 
+          <!-- T-GT01 UI фаза4: главный CTA живёт в центре, Cancel/Collect остаются в футере -->
+          <ui:VisualElement name="center-cta" class="crafting-row-between">
+            <ui:Button name="start-btn" text="⚒ Начать сборку" class="crafting-btn crafting-btn-primary" />
+          </ui:VisualElement>
           <!-- T-GT01 UI фаза2: буфер/job переехали в правую колонку -->
         </ui:VisualElement>
 
@@ -116,7 +120,6 @@
       <ui:VisualElement name="footer" class="crafting-footer">
         <ui:Label name="message-label" text="" class="crafting-message" />
         <ui:VisualElement name="button-row" class="crafting-button-row">
-          <ui:Button name="start-btn" text="⚒ Начать сборку" class="crafting-btn crafting-btn-primary" />
           <ui:Button name="cancel-btn" text="✕ Отменить" class="crafting-btn crafting-btn-secondary" />
           <ui:Button name="collect-btn" text="✨ Забрать изделие" class="crafting-btn crafting-btn-collect" />
         </ui:VisualElement>

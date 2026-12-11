@@ -707,6 +707,17 @@ private void SubscribeLocale()
                 texts.Add(sub);
                 var badge = new Button { name = "b-badge" };
                 badge.AddToClassList("crafting-browser-badge-btn");
+                badge.pickingMode = PickingMode.Position;
+                // ListView может перехватывать Click у вложенной кнопки (захват указателя при скролле/выборе),
+                // поэтому открываем карточку уже по PointerDown на самом бейдже.
+                badge.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (badge.userData is BrowserRow brow && brow.Output != null)
+                    {
+                        OpenItemCard(brow.Output);
+                        evt.StopPropagation();
+                    }
+                });
                 badge.clicked += () =>
                 {
                     if (badge.userData is BrowserRow brow && brow.Output != null)
@@ -1027,6 +1038,7 @@ private void SubscribeLocale()
         private void OpenItemCard(ItemData item)
         {
             if (item == null) return;
+            Debug.Log($"[CraftingWindow] OpenItemCard: {item.itemName ?? item.name}");
             EnsureItemCard();
             if (_itemCard == null) return;
             if (_itemCardHistory.Count == 0 || _itemCardHistory[_itemCardHistory.Count - 1] != item)

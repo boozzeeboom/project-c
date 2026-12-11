@@ -240,8 +240,8 @@
 
 .crafting-section-title {
     color: var(--cn-dim);
-    font-size: 10px;
-    letter-spacing: 1px;
+    font-size: 9px;
+    letter-spacing: 0.5px;
     -unity-font-style: bold;
     white-space: nowrap;
     overflow: hidden;
@@ -1226,7 +1226,8 @@
 /* T-GT01 UI фаза2: one-screen зоны */
 .crafting-have-scroll {
     height: 150px;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-height: 72px;
     margin-top: 4px;
 }
 
@@ -1349,6 +1350,20 @@
 
 .crafting-section-title {
     min-width: 0;
+}
+
+.crafting-ingredient-icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.crafting-have-icon {
+    width: 20px;
+    height: 20px;
+    margin-right: 6px;
+    flex-shrink: 0;
 }
 
 /* T-GT01 UI фаза4: состояния окна (сетка не меняется, только акценты/CTA) */

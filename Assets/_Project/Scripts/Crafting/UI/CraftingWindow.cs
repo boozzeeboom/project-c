@@ -825,7 +825,7 @@ private void SubscribeLocale()
 
             if (_stationIntBadge != null)
             {
-                _stationIntBadge.text = $"🧠 ИНТ {effInt:F1} (T{intTier})";
+                _stationIntBadge.text = $"INT {effInt:F1} (T{intTier})";
             }
 
             if (_intForecastLabel != null)
@@ -836,12 +836,7 @@ private void SubscribeLocale()
                     $"Качество изделий: {forecast.minQuality}–{forecast.maxQuality}% ({forecast.minAffixes}–{forecast.maxAffixes} эфф.)";
             }
 
-            // T-GT01 фаза2: forecast одной строкой в подзаголовке шапки (отдельная полоса скрыта)
-            if (_stationSubtitleLabel != null && !_stationSubtitleLabel.text.Contains("Легенд."))
-            {
-                _stationSubtitleLabel.text +=
-                    $" • Редк. {forecast.chanceRarePercent:0}% • Легенд. {forecast.chanceLegendaryPercent:0}%";
-            }
+            // T-GT01 UI полировка: forecast не в подзаголовке (резал текст/бейджи) — детали в hover INT-бейджа
 
             if (_stationKnowledgeBadge != null)
             {
@@ -857,7 +852,7 @@ private void SubscribeLocale()
                             knownCount++;
                     }
                 }
-                _stationKnowledgeBadge.text = $"📖 {knownCount}/{total}";
+                _stationKnowledgeBadge.text = $"Знания {knownCount}/{total}";
             }
         }
 
@@ -2216,6 +2211,13 @@ private void SubscribeLocale()
                 int have = GetAcceptedBufferCount(ing) + GetAcceptedBagCount(ing);
                 bool ok = have >= ing.quantity;
                 var def = ing.item;
+                if (def != null && def.icon != null)
+                {
+                    var haveIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+                    haveIcon.AddToClassList("crafting-have-icon");
+                    haveIcon.style.backgroundImage = new StyleBackground(def.icon);
+                    row.Add(haveIcon);
+                }
                 var nameLbl = new Label((def.itemName ?? def.name) + AltHintOf(ing)) { pickingMode = PickingMode.Position };
                 nameLbl.AddToClassList("crafting-have-name");
                 nameLbl.RegisterCallback<ClickEvent>(_ => OpenItemCard(def));
@@ -2792,7 +2794,18 @@ private void SubscribeLocale()
                     : 0f);
                 row.Add(fill);
 
+                // T-GT01 UI полировка: иконка предмета в строке слота (раньше был только статус-глиф)
+                if (ing.item != null && ing.item.icon != null)
+                {
+                    var ingIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+                    ingIcon.AddToClassList("crafting-ingredient-icon");
+                    ingIcon.style.backgroundImage = new StyleBackground(ing.item.icon);
+                    row.Add(ingIcon);
+                }
+
                 var stateLbl = new Label(onTable ? "✓" : (canLoad ? "~" : "×")) { pickingMode = PickingMode.Ignore };
+                stateLbl.style.fontSize = 14;
+                stateLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
                 stateLbl.AddToClassList("crafting-ingredient-state");
                 stateLbl.AddToClassList(onTable
                     ? "crafting-ingredient-state-ok"
@@ -2954,7 +2967,7 @@ private void SubscribeLocale()
             }
             // T-CRAFT-UI02: счётчик загруженного в шапке камеры — видно, сколько всего лежит на столе
             if (_bufferTitle != null)
-                _bufferTitle.text = chipCount > 0 ? $"🧺 Буфер — {chipCount}" : "🧺 Буфер";
+                _bufferTitle.text = chipCount > 0 ? $"Буфер — {chipCount}" : "Буфер";
             _lastBufferChipCount = chipCount;
             if (_clearBufferBtn != null)
                 _clearBufferBtn.SetEnabled(snap.buffer != null && snap.buffer.Length > 0 && (CraftingJobState)snap.jobState == CraftingJobState.Buffered);

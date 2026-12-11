@@ -86,7 +86,7 @@
         <ui:VisualElement name="right-pane" class="crafting-right-pane">
           <ui:VisualElement name="buffer-section" class="crafting-buffer-section">
             <ui:VisualElement name="buffer-header-row" class="crafting-row-between">
-              <ui:Label name="buffer-title" text="🧺 КАМЕРА СБОРКИ" class="crafting-section-title" />
+              <ui:Label name="buffer-title" text="Буфер" class="crafting-section-title" />
               <ui:Button name="clear-buffer-btn" text="↩ Вернуть в рюкзак" class="crafting-mini-action-btn crafting-mini-action-warn" />
             </ui:VisualElement>
             <ui:ScrollView name="buffer-scroll" class="crafting-buffer-scroll">
@@ -108,7 +108,7 @@
 
       <!-- T-GT01 UI фаза2: постоянная полоса цепочки -->
       <ui:VisualElement name="chain-strip" class="crafting-chain-strip">
-        <ui:Label text="⛓ Цепочка:" class="crafting-section-title" />
+        <ui:Label text="Цепочка:" class="crafting-section-title" />
         <ui:ScrollView name="chain-strip-scroll" style="flex-grow: 1; height: 34px;">
           <ui:VisualElement name="chain-steps-row" style="flex-direction: row;" />
         </ui:ScrollView>

@@ -976,9 +976,18 @@ namespace ProjectC.EditorTools.Crafting
             if (recipes.TryGetValue("recipe_wpn_sword_agrav", out var agravRec))
                 unlocks.Add(new QuestRewardUnlock { unlockType = QuestUnlockType.Recipe, unlockId = agravRec.RecipeId, unlockRecipe = agravRec });
 
+            // T-GT01R1: обучающая награда — чертёж дробильной мельницы (открывает все CR-рецепты при получении)
+            var rewardItems = new List<QuestRewardItem>();
+            var bpCrusher = AssetDatabase.LoadAssetAtPath<ItemData>("Assets/_Project/Resources/Items/Item_Tech_GTBlueprintCrusher.asset");
+            if (bpCrusher != null)
+                rewardItems.Add(new QuestRewardItem { pickupItem = bpCrusher, count = 1 });
+            else
+                Debug.LogWarning("[CraftingContentBuilder] GT blueprint (crusher) not found — quest reward item skipped");
+
             q.rewards = new QuestReward
             {
                 credits = 150,
+                items = rewardItems.ToArray(),
                 unlocks = unlocks.ToArray()
             };
 

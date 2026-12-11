@@ -63,6 +63,10 @@ namespace ProjectC.EditorTools.Crafting
             { "CRX", "Химический реактор: жидкости-бутыли 1000 мл, кислоты, электролиз, дистилляция (Mixer/Bath/Distillery/Autoclave). Тара не используется." },
         };
 
+        // T-GT01R1: ключи blueprint-предметов станций (совпадают с unlockId gt_<код>)
+        private static readonly System.Collections.Generic.HashSet<string> BlueprintKeys = new System.Collections.Generic.HashSet<string>
+        { "gt_cr", "gt_sm", "gt_pr", "gt_wm", "gt_lt", "gt_as", "gt_crx" };
+
         private static readonly Dictionary<string, string> StationTitles = new Dictionary<string, string>
         {
             { "CR", "Дробильная мельница" }, { "SM", "Тигельная плавильня" },
@@ -161,6 +165,12 @@ namespace ProjectC.EditorTools.Crafting
                 item.itemType = (ItemType)si.itemTypeId;
                 item.description = BuildItemDescription(si);
                 item.icon = icon;
+                // T-GT01R1: чертежи станций — категориальная иконка Tech вместо заглушки стола
+                if (BlueprintKeys.Contains(si.key))
+                {
+                    var catIcon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/UI/Icons/Categories/Icon_Cat_Tech.png");
+                    if (catIcon != null) item.icon = catIcon;
+                }
                 item.maxStack = Mathf.Max(1, si.maxStack);
                 item.weightKg = Mathf.Max(0.01f, si.weightKg);
                 item.basePrice = Mathf.Max(0, si.basePrice);
@@ -227,6 +237,15 @@ namespace ProjectC.EditorTools.Crafting
 
                 string display = outputs.Length > 0 && outputs[0].item != null ? outputs[0].item.itemName : sr.recipeId;
                 var category = Enum.TryParse<RecipeCategory>(sr.category, true, out var cat) ? cat : RecipeCategory.Material;
+                // T-GT01R1: чертёж станции — unlock-предмет всех рецептов станции; unlockId = имя ассета чертежа
+                string stationCode = sr.station != null ? sr.station.ToLowerInvariant() : "";
+                ItemData blueprintItem = items.TryGetValue("gt_" + stationCode, out var bp) ? bp : null;
+                string unlockId = blueprintItem != null ? blueprintItem.name : "gt_" + stationCode;
+                string unlockDesc = blueprintItem != null
+                    ? (stationCode == "cr"
+                        ? "Чертёж: выдаётся Мастером Игнатием за испытание ремесленника или продаётся на рынке Примума."
+                        : "Чертёж: продаётся на рынке Примума (вкладка «Обмен» — распаковать в инвентарь).")
+                    : "Чертёж: выдаётся по мере прогресса.";
                 recipe.ConfigureForEditor(
                     sr.recipeId,
                     display,
@@ -236,13 +255,12 @@ namespace ProjectC.EditorTools.Crafting
                     ingredients,
                     outputs,
                     Mathf.Max(1f, sr.craftSeconds),
-                    // T-GT01: GT-рецепты закрыты знаниями на старте (выдача — будущий контент);
-                    // источник открытия — чертёж станции (unlockId = gt_<код станции>).
+                    // T-GT01R1: GT-рецепты закрыты чертежом станции (предмет в инвентаре открывает всю станцию)
                     RecipeKnowledgeUnlockType.Blueprint,
-                    "gt_" + sr.station.ToLowerInvariant(),
-                    "Чертёж: выдаётся по мере прогресса.",
+                    unlockId,
+                    unlockDesc,
                     Mathf.Clamp(sr.@int, 0, 10),
-                    null,
+                    blueprintItem,
                     Mathf.Max(0f, sr.customIntXp));
                 EditorUtility.SetDirty(recipe);
                 result[sr.recipeId] = recipe;

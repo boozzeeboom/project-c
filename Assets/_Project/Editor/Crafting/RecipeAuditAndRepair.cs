@@ -175,6 +175,8 @@ namespace ProjectC.EditorTools.Crafting
             if (recipe.Outputs != null)
                 for (int i = 0; i < recipe.Outputs.Length; i++)
                     AddMissing(recipe.Outputs[i].item, registry, into);
+            // T-GT01R1: unlock-предмет (чертёж станции) тоже должен быть в реестре
+            AddMissing(recipe.KnowledgeUnlockItem, registry, into);
         }
 
         private static void AddMissing(ItemData item, ItemRegistry registry, List<ItemData> into)
@@ -196,6 +198,8 @@ namespace ProjectC.EditorTools.Crafting
             if (recipe.Outputs != null)
                 for (int i = 0; i < recipe.Outputs.Length; i++)
                     CheckMissing(recipe.Outputs[i].item, "out", registry, missing);
+            if (recipe.KnowledgeUnlockItem != null)
+                CheckMissing(recipe.KnowledgeUnlockItem, "unlock", registry, missing);
             return missing;
         }
 

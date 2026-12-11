@@ -933,3 +933,59 @@ MonoBehaviour:
     factionRestriction: 0
     allowBuy: 0
     allowSell: 1
+  - itemId: gt_cr
+    definition: {fileID: 11400000, guid: 160599040fc6e0a46b19e7c5c27fc64f, type: 2}
+    basePrice: 500
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_sm
+    definition: {fileID: 11400000, guid: c196810cc1e1fbf4bbb93cfec36c7cb9, type: 2}
+    basePrice: 800
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_pr
+    definition: {fileID: 11400000, guid: fcab7b57549f522479a5f5aec88fa399, type: 2}
+    basePrice: 800
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_wm
+    definition: {fileID: 11400000, guid: 002316a96cc1bd2478b1e5ef8bf3fd49, type: 2}
+    basePrice: 1000
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_lt
+    definition: {fileID: 11400000, guid: 096145d363658bb4ab448b58b3b0a98f, type: 2}
+    basePrice: 1500
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_as
+    definition: {fileID: 11400000, guid: b0ea18feab178824990aaae24f7c5f83, type: 2}
+    basePrice: 2000
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0
+  - itemId: gt_crx
+    definition: {fileID: 11400000, guid: 7498fa5ce16a4614ab13f04e48214a6e, type: 2}
+    basePrice: 2000
+    initialStock: 5
+    regenPerTick: 0.01
+    factionRestriction: 0
+    allowBuy: 1
+    allowSell: 0

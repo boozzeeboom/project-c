@@ -302,10 +302,18 @@ namespace ProjectC.Crafting
                     }
                 }
 
-                if (match && UnlockRecipeKnowledge(clientId, recipe.RecipeId))
+                if (match)
                 {
-                    unlocked++;
+                    // T-GT01R1: батч — в сет напрямую и ОДИН Persist в конце (чертёж станции LT = 2316 рецептов,
+                    // UnlockRecipeKnowledge на каждый делал 2316 SavePlayer подряд)
+                    if (GetKnownRecipeSet(clientId).Add(recipe.RecipeId)) unlocked++;
                 }
+            }
+            if (unlocked > 0)
+            {
+                if (Debug.isDebugBuild)
+                    Debug.Log($"[CraftingWorld] Item unlock batch: player={clientId} item={dispName} recipes+{unlocked}");
+                PersistRecipeKnowledge(clientId);
             }
             return unlocked;
         }

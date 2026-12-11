@@ -2104,12 +2104,12 @@ namespace ProjectC.Quests
                             ? action.recipeRef.RecipeId
                             : action.stringParam;
                         bool unlockedAny = false;
-                        if (string.Equals(recipeKey, "all", System.StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(recipeKey, "*", System.StringComparison.OrdinalIgnoreCase))
-                        {
-                            unlockedAny = ProjectC.Crafting.CraftingWorld.UnlockAllRecipes(clientId) > 0;
-                        }
-                        else if (!string.IsNullOrEmpty(recipeKey))
+                        // T-GT01R1: массовый unlock ("all"/"*") убран из диалогов — знания открываются
+                        // чертежами станций и поименными unlock-действиями; UnlockAllRecipes остаётся
+                        // только debug-инструментом CraftingWorld, не диалог-действием.
+                        if (!string.IsNullOrEmpty(recipeKey) &&
+                            !string.Equals(recipeKey, "all", System.StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(recipeKey, "*", System.StringComparison.OrdinalIgnoreCase))
                         {
                             // Поддержка списка recipeId через запятую или точку с запятой (для пакетов рецептов по категориям)
                             var parts = recipeKey.Split(new[] { ',', ';' }, System.StringSplitOptions.RemoveEmptyEntries);

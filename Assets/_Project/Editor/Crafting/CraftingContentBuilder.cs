@@ -1086,18 +1086,13 @@ namespace ProjectC.EditorTools.Crafting
                 nodeId = "root",
                 speaker = new SpeakerRef { speakerKind = SpeakerRef.Kind.Npc, refId = npcDef.npcId },
                 text = "«Приветствую у ремесленных столов Примума! По умолчанию все чертежи закрыты.\n" +
-                       "Выбери раздел, чтобы изучить нужный чертёж по кнопке, открой сразу все знания или возьми комплект ресурсов для проверки станков!»",
+                       "Выбери раздел, чтобы изучить нужный чертёж по кнопке, или возьми комплект ресурсов для проверки станков!»",
                 edges = new[]
                 {
                     MakeEdge("🧱 1. Изучить чертежи: Верстак и Сплавы (6 рецептов)", "cat_workbench"),
                     MakeEdge("⚔ 2. Изучить чертежи: Оружейная Наковальня (8 рецептов)", "cat_weapons"),
                     MakeEdge("🛡 3. Изучить чертежи: Бронная Мастерская (10 рецептов)", "cat_armor"),
                     MakeEdge("⚙ 4. Изучить чертежи: Лаборатория Имплантов и Гранат (4 рецепта)", "cat_tech"),
-                    MakeEdge("📚 Открыть ВСЕ 28 рецептов сразу (Тест)", "unlocked_all", new DialogueAction
-                    {
-                        type = DialogueActionType.UnlockRecipe,
-                        stringParam = "all"
-                    }),
                     MakeEdge("📦 Получить комплект всех ресурсов для крафта (×5 каждого)", "gave_materials"),
                     MakeEdge("🧹 Забыть все рецепты (Сбросить знания в закрытое состояние)", "reset_done", new DialogueAction
                     {
@@ -1134,11 +1129,6 @@ namespace ProjectC.EditorTools.Crafting
                 text = "«📦 Я передал в твой рюкзак по 5 единиц всех слитков, тканей, деталей арбалета, антиграв-чипов и прочих компонентов. Можешь сразу испытывать любые рецепты!»",
                 edges = new[]
                 {
-                    MakeEdge("📚 Открыть также все рецепты сразу", "unlocked_all", new DialogueAction
-                    {
-                        type = DialogueActionType.UnlockRecipe,
-                        stringParam = "all"
-                    }),
                     MakeEdge("↩ Назад в меню Мастера", "root"),
                     MakeEdge("Отлично, приступаю к сборке!", "", new DialogueAction { type = DialogueActionType.EndConversation })
                 }

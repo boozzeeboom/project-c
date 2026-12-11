@@ -162,6 +162,11 @@ namespace ProjectC.EditorTools.Crafting
                 else updated++;
 
                 item.itemName = si.itemName;
+                // T-GT01R1 линтер имён (диагностика, имя не правим): битая скобка тира / двойной пробел / имя==stem файла
+                if (!string.IsNullOrEmpty(si.itemName) && (si.itemName.Contains("[tier") || si.itemName.Contains("  ")))
+                    Debug.LogWarning($"[GT01] Подозрительное itemName у {si.key}: '{si.itemName}'");
+                if (si.itemName == System.IO.Path.GetFileNameWithoutExtension(si.file))
+                    Debug.LogWarning($"[GT01] itemName равен stem файла у {si.key}: '{si.itemName}'");
                 item.itemType = (ItemType)si.itemTypeId;
                 item.description = BuildItemDescription(si);
                 item.icon = icon;

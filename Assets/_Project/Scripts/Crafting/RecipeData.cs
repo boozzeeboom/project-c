@@ -145,17 +145,11 @@ namespace ProjectC.Crafting
         [Min(0f)] [SerializeField] private float _customIntXpReward = 0f;
 
         [Header("Skill Gate (Phase 2)")]
-        [Tooltip("MVP: 0 = нет требования. Phase 2: минимальный уровень навыка для крафта.")]
+        [Tooltip("MVP: 0 = нет требования. Phase 2: минимальный уровень навыка для крафта. ВНИМАНИЕ: сервером НЕ проверяется (гейт только INT) — поле-заглушка Phase 2.")]
         [Min(0)] [SerializeField] private int _requiredSkillLevel = 0;
 
         [Tooltip("Какой навык нужен (Phase 2). MVP: None = не проверяется.")]
         [SerializeField] private SkillType _requiredSkill = SkillType.None;
-
-        // ---------- Server-resolved item ids (кеш, выставляется при старте) ----------
-        private int[] _ingredientItemIds;
-        private int[] _outputItemIds;
-        // T-GT01: id альтернатив по слотам (параллельно _ingredients); null = альтернатив нет
-        private int[][] _ingredientAlternativeItemIds;
 
         // ---------- Публичный API ----------
 
@@ -177,60 +171,8 @@ namespace ProjectC.Crafting
         public int RequiredIntelligenceTier => _requiredIntelligenceTier;
         public float CustomIntXpReward => _customIntXpReward;
 
-        public int[] IngredientItemIds => _ingredientItemIds;
-        public int[] OutputItemIds => _outputItemIds;
-        /// <summary>T-GT01: резолвнутые id альтернатив слота (null если альтернатив нет).</summary>
-        public int[][] IngredientAlternativeItemIds => _ingredientAlternativeItemIds;
-
-        /// <summary>
-        /// Резолвит ItemData -> int id через InventoryWorld.
-        /// Вызывается на сервере при регистрации рецепта (CraftingWorld.RegisterRecipe).
-        /// На клиенте не нужен.
-        /// </summary>
-        public void ResolveItemIds()
-        {
-            if (InventoryWorld.Instance == null)
-            {
-                Debug.LogWarning("[RecipeData] ResolveItemIds: InventoryWorld.Instance == null. Id останутся null.");
-                return;
-            }
-
-            if (_ingredients != null)
-            {
-                _ingredientItemIds = new int[_ingredients.Length];
-                _ingredientAlternativeItemIds = new int[_ingredients.Length][];
-                for (int i = 0; i < _ingredients.Length; i++)
-                {
-                    _ingredientItemIds[i] = _ingredients[i].item != null
-                        ? InventoryWorld.Instance.GetOrRegisterItemId(_ingredients[i].item)
-                        : -1;
-                    // T-GT01: альтернативы слота регистрируем тем же реестром
-                    var alts = _ingredients[i].alternatives;
-                    if (alts != null && alts.Length > 0)
-                    {
-                        var altIds = new int[alts.Length];
-                        for (int j = 0; j < alts.Length; j++)
-                            altIds[j] = alts[j] != null ? InventoryWorld.Instance.GetOrRegisterItemId(alts[j]) : -1;
-                        _ingredientAlternativeItemIds[i] = altIds;
-                    }
-                    else
-                    {
-                        _ingredientAlternativeItemIds[i] = null;
-                    }
-                }
-            }
-
-            if (_outputs != null)
-            {
-                _outputItemIds = new int[_outputs.Length];
-                for (int i = 0; i < _outputs.Length; i++)
-                {
-                    _outputItemIds[i] = _outputs[i].item != null
-                        ? InventoryWorld.Instance.GetOrRegisterItemId(_outputs[i].item)
-                        : -1;
-                }
-            }
-        }
+        // T-GT01R1: ResolveItemIds и кеш id удалены — метод никем не вызывался, свойства никем не читались
+        // (резолв id предметов идёт через InventoryWorld.GetOrRegisterItemId в точках использования).
 
 #if UNITY_EDITOR
         public void ConfigureForEditor(
@@ -263,9 +205,6 @@ namespace ProjectC.Crafting
             _requiredIntelligenceTier = Mathf.Max(0, requiredIntTier);
             _knowledgeUnlockItem = unlockItem;
             _customIntXpReward = Mathf.Max(0f, customIntXp);
-            _ingredientItemIds = null;
-            _outputItemIds = null;
-            _ingredientAlternativeItemIds = null;
         }
 
         private void OnValidate()
@@ -301,10 +240,6 @@ namespace ProjectC.Crafting
             if (!string.IsNullOrEmpty(_recipeId) && System.Text.Encoding.UTF8.GetByteCount(_recipeId) > 61)
                 Debug.LogWarning("[RecipeData] " + name + ": recipeId '" + _recipeId + "' длиннее 61 байта UTF-8 — не зарегистрируется (FixedString64).");
 
-            // Сбрасываем кеш id — пере-ResolveItemIds будет на сервере
-            _ingredientItemIds = null;
-            _outputItemIds = null;
-            _ingredientAlternativeItemIds = null;
         }
 #endif
     }

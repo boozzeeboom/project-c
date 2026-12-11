@@ -239,6 +239,8 @@ namespace ProjectC.Crafting
         public void OnCraftingSnapshotReceived(CraftingSnapshotDto snap)
         {
             if (Debug.isDebugBuild) Debug.Log($"[CraftingClientState] Snapshot received: station={snap.stationNetId} state={snap.jobState} owner={snap.ownerClientId} recipe={snap.activeRecipeId}");
+            // T-GT01R1: prev читаем ДО перезаписи (иначе ветка Cancel в switch недостижима)
+            bool hadPrevSnap = _snapshots.TryGetValue(snap.stationNetId, out var prevSnap);
             _snapshots[snap.stationNetId] = snap;
 
             // FIX T-C07: Любой snapshot от сервера = сервер жив, таймаут сбрасываем
@@ -263,7 +265,7 @@ namespace ProjectC.Crafting
                 case CraftingJobState.Empty:
                     // Возможно — Cancel. Сервер присылает snapshot после каждого CancelCraftRpc → state=Buffered/Empty
                     // Проверим: если до этого был InProgress, значит Cancel.
-                    if (_snapshots.TryGetValue(snap.stationNetId, out var prev) && prev.jobState == (byte)CraftingJobState.InProgress)
+                    if (hadPrevSnap && prevSnap.jobState == (byte)CraftingJobState.InProgress)
                     {
                         StopTimeoutWatcher();
                         try { OnCraftingCancelled?.Invoke(snap.stationNetId); }

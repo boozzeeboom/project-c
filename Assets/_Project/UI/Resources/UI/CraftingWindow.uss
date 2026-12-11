@@ -1333,6 +1333,24 @@
     font-size: 11px;
 }
 
+/* T-GT01 UI полировка по скриншоту: переполнение левой колонки + мелочи */
+.crafting-recipe-list {
+    min-height: 0;
+    flex-shrink: 1;
+}
+
+.crafting-chain-strip .crafting-section-title {
+    flex-shrink: 0;
+}
+
+.crafting-ingredient-sub {
+    margin-left: 6px;
+}
+
+.crafting-section-title {
+    min-width: 0;
+}
+
 /* T-GT01 UI фаза4: состояния окна (сетка не меняется, только акценты/CTA) */
 .crafting-panel.state-locked {
     border-color: var(--cn-dim);

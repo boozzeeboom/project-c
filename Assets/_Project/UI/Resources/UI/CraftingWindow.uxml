@@ -33,7 +33,7 @@
         <!-- LEFT: список чертежей -->
         <ui:VisualElement name="left-pane" class="crafting-left-pane">
           <ui:VisualElement name="left-header-row" class="crafting-row-between">
-            <ui:Label text="ЧЕРТЕЖИ И ЗНАНИЯ" class="crafting-section-title" />
+            <ui:Label text="ЧЕРТЕЖИ" class="crafting-section-title" />
             <ui:Button name="toggle-locked-btn" text="Скрытые: ВЫКЛ" class="crafting-chip-btn" />
           </ui:VisualElement>
           <ui:TextField name="recipe-search" class="crafting-recipe-search" />

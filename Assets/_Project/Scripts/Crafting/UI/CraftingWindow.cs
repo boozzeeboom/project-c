@@ -485,6 +485,7 @@ private void SubscribeLocale()
             if (_searchField != null)
             {
                 _searchField.label = "";
+                _searchField.textEdition.placeholder = "Поиск: сделать предмет / ингредиент…";
                 _searchField.RegisterValueChangedCallback(_ => BuildRecipeList());
             }
             _ingredientsScroll = _root.Q<ScrollView>("ingredients-scroll");
@@ -2241,7 +2242,10 @@ private void SubscribeLocale()
                 if (o.item == null) continue;
                 var def = o.item;
                 int qty = Mathf.Max(1, o.quantity);
-                var chip = new Button(() => OpenItemCard(def)) { text = $"{def.itemName ?? def.name} ×{qty}" };
+                string chipText = (recipe.Outputs.Length == 1 && !string.IsNullOrEmpty(recipe.DisplayName))
+                    ? recipe.DisplayName
+                    : (def.itemName ?? def.name);
+                var chip = new Button(() => OpenItemCard(def)) { text = $"{chipText} ×{qty}" };
                 chip.AddToClassList("crafting-output-chip");
                 if (_tip != null) _tip.Hover(chip, () => BuildItemTip(def, $"Выход ×{qty}"), 0.35f);
                 _outputsContainer.Add(chip);
@@ -2787,7 +2791,7 @@ private void SubscribeLocale()
                     : 0f);
                 row.Add(fill);
 
-                var stateLbl = new Label(onTable ? "✓" : (canLoad ? "◐" : "✕")) { pickingMode = PickingMode.Ignore };
+                var stateLbl = new Label(onTable ? "✓" : (canLoad ? "~" : "×")) { pickingMode = PickingMode.Ignore };
                 stateLbl.AddToClassList("crafting-ingredient-state");
                 stateLbl.AddToClassList(onTable
                     ? "crafting-ingredient-state-ok"
@@ -2838,8 +2842,8 @@ private void SubscribeLocale()
             if (_ingredientsTitle != null)
             {
                 _ingredientsTitle.text = totalIngredients > 0
-                    ? $"ТРЕБУЕМЫЕ КОМПОНЕНТЫ — {readyIngredients}/{totalIngredients} на столе"
-                    : "ТРЕБУЕМЫЕ КОМПОНЕНТЫ";
+                    ? $"Компоненты {readyIngredients}/{totalIngredients}"
+                    : "Компоненты";
             }
         }
 
@@ -2949,7 +2953,7 @@ private void SubscribeLocale()
             }
             // T-CRAFT-UI02: счётчик загруженного в шапке камеры — видно, сколько всего лежит на столе
             if (_bufferTitle != null)
-                _bufferTitle.text = chipCount > 0 ? $"🧺 КАМЕРА СБОРКИ — {chipCount}" : "🧺 КАМЕРА СБОРКИ";
+                _bufferTitle.text = chipCount > 0 ? $"🧺 Буфер — {chipCount}" : "🧺 Буфер";
             _lastBufferChipCount = chipCount;
             if (_clearBufferBtn != null)
                 _clearBufferBtn.SetEnabled(snap.buffer != null && snap.buffer.Length > 0 && (CraftingJobState)snap.jobState == CraftingJobState.Buffered);

@@ -1312,6 +1312,25 @@
     margin-top: 8px;
 }
 
+/* T-GT01 UI полировка окон: кнопки в оверлеях — контурные, не зелёные пилюли */
+.crafting-item-card .crafting-mini-action-btn,
+.crafting-chain-panel .crafting-mini-action-btn {
+    background-color: transparent;
+    border-width: 1px;
+    border-color: var(--cn-line);
+    color: var(--cn-muted);
+}
+
+.crafting-chain-panel .unity-toggle__checkmark {
+    background-color: var(--cn-veil-soft);
+    border-color: var(--cn-line);
+    border-radius: 3px;
+}
+
+.crafting-chain-panel .unity-toggle__checkmark:checked {
+    background-color: var(--cn-gas);
+}
+
 /* T-GT01 UI фикс читаемости: тёмное поле поиска + компактные бейджи */
 .crafting-recipe-search .unity-text-field__input {
     background-color: var(--cn-veil-soft);

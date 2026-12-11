@@ -124,6 +124,7 @@ namespace ProjectC.Crafting.UI
         private VisualElement _chainPanel;
         private VisualElement _chainBody;
         private Label _chainSummaryLabel;
+        private Label _chainTitleLabel;
         private TextField _chainQtyField;
         private Toggle _chainNettingToggle;
         private ItemData _chainGoalItem;
@@ -1376,6 +1377,9 @@ private void SubscribeLocale()
             btn.style.paddingLeft = 8; btn.style.paddingRight = 8;
             btn.style.paddingTop = 5; btn.style.paddingBottom = 5;
             btn.style.marginBottom = 3;
+            btn.style.unityTextAlign = TextAnchor.MiddleLeft;
+            btn.style.justifyContent = Justify.FlexStart;
+            btn.style.whiteSpace = WhiteSpace.Normal;
             var lbl = btn.Q<Label>();
             btn.style.color = new StyleColor(new Color(0.95f, 0.97f, 1f));
             if (lbl != null)
@@ -1430,7 +1434,7 @@ private void SubscribeLocale()
                 if (uses) useRecipes.Add(r);
             }
 
-            var makeTitle = new Label($"⚒ Как сделать ({makeRecipes.Count})") { pickingMode = PickingMode.Ignore };
+            var makeTitle = new Label($"Как сделать ({makeRecipes.Count})") { pickingMode = PickingMode.Ignore };
             makeTitle.AddToClassList("crafting-item-card-section");
             makeTitle.style.color = new StyleColor(new Color(0.94f, 0.78f, 0.48f));
             _itemCardBody.Add(makeTitle);
@@ -1448,7 +1452,19 @@ private void SubscribeLocale()
                 string rid = r.RecipeId;
                 bool known = IsKnownClientId(rid);
                 string station = stationNames.TryGetValue(rid, out var sn) ? sn : "—";
-                string sub = $"Станция: {station} • ИНТ T{r.RequiredIntelligenceTier}+ • {r.CraftSeconds:0.#}с";
+                string inputsShort = "";
+                if (r.Ingredients != null && r.Ingredients.Length > 0)
+                {
+                    var parts = new List<string>();
+                    foreach (var ing in r.Ingredients)
+                    {
+                        if (ing.item == null) continue;
+                        if (parts.Count >= 3) break;
+                        parts.Add($"{ing.item.itemName ?? ing.item.name} ×{ing.quantity}");
+                    }
+                    inputsShort = " • ← " + string.Join(", ", parts) + (r.Ingredients.Length > 3 ? "…" : "");
+                }
+                string sub = $"Станция: {station} • ИНТ T{r.RequiredIntelligenceTier}+ • {r.CraftSeconds:0.#}с{inputsShort}";
                 var btn = MakeCardButton((known ? "" : "🔒 ") + (r.DisplayName ?? rid) + "\n" + sub, () =>
                 {
                     CloseItemCard();
@@ -1464,7 +1480,7 @@ private void SubscribeLocale()
             }
 
             // --- Где используется ---
-            var useTitle = new Label($"🧩 Где используется ({useRecipes.Count})") { pickingMode = PickingMode.Ignore };
+            var useTitle = new Label($"Где используется ({useRecipes.Count})") { pickingMode = PickingMode.Ignore };
             useTitle.AddToClassList("crafting-item-card-section");
             useTitle.style.color = new StyleColor(new Color(0.94f, 0.78f, 0.48f));
             _itemCardBody.Add(useTitle);
@@ -1531,18 +1547,24 @@ private void SubscribeLocale()
             if (_chainPanel != null || _root == null) return;
             _chainPanel = new VisualElement();
             _chainPanel.AddToClassList("crafting-chain-panel");
+            _chainPanel.style.bottom = new StyleLength(StyleKeyword.Auto);
+            _chainPanel.style.maxHeight = 640;
             _chainPanel.style.display = DisplayStyle.None;
 
             var header = new VisualElement();
             header.style.flexDirection = FlexDirection.Row;
             header.style.alignItems = Align.Center;
             header.style.marginBottom = 6;
-            var title = new Label("⛓ Цепочка") { pickingMode = PickingMode.Ignore };
+            var title = new Label("Цепочка") { pickingMode = PickingMode.Ignore };
+            title.style.flexShrink = 1;
+            title.style.minWidth = 0;
+            _chainTitleLabel = title;
             title.AddToClassList("crafting-chain-title");
             header.Add(title);
 
             _chainQtyField = new TextField("×") { value = "1" };
             _chainQtyField.style.width = 84;
+            _chainQtyField.style.flexShrink = 0;
             _chainQtyField.RegisterValueChangedCallback(_ => { if (_chainGoalItem != null) RebuildChain(); });
             header.Add(_chainQtyField);
 
@@ -1757,9 +1779,21 @@ private void SubscribeLocale()
         private Button MakeChainSmallButton(string text, System.Action onClick)
         {
             var btn = new Button(onClick) { text = text };
-            btn.AddToClassList("crafting-mini-action-btn");
             btn.style.flexShrink = 0;
             btn.style.marginLeft = 4;
+            btn.style.backgroundColor = new Color(0f, 0f, 0f, 0f);
+            btn.style.borderTopWidth = 1; btn.style.borderBottomWidth = 1;
+            btn.style.borderLeftWidth = 1; btn.style.borderRightWidth = 1;
+            btn.style.borderTopColor = new Color(0.27f, 0.35f, 0.44f);
+            btn.style.borderBottomColor = new Color(0.27f, 0.35f, 0.44f);
+            btn.style.borderLeftColor = new Color(0.27f, 0.35f, 0.44f);
+            btn.style.borderRightColor = new Color(0.27f, 0.35f, 0.44f);
+            btn.style.borderTopLeftRadius = 5; btn.style.borderTopRightRadius = 5;
+            btn.style.borderBottomLeftRadius = 5; btn.style.borderBottomRightRadius = 5;
+            btn.style.color = new StyleColor(new Color(0.70f, 0.76f, 0.85f));
+            btn.style.fontSize = 11;
+            btn.style.paddingLeft = 6; btn.style.paddingRight = 6;
+            btn.style.paddingTop = 2; btn.style.paddingBottom = 2;
             return btn;
         }
 
@@ -1799,6 +1833,14 @@ private void SubscribeLocale()
                     row.Add(spacer);
                 }
 
+                if (node.Item != null && node.Item.icon != null)
+                {
+                    var nodeIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+                    nodeIcon.AddToClassList("crafting-ingredient-icon");
+                    nodeIcon.style.backgroundImage = new StyleBackground(node.Item.icon);
+                    row.Add(nodeIcon);
+                }
+
                 var texts = new VisualElement();
                 texts.style.flexDirection = FlexDirection.Column;
                 texts.style.flexGrow = 1;
@@ -1830,7 +1872,7 @@ private void SubscribeLocale()
                     string station = RecipeStationNames().TryGetValue(node.Recipe.RecipeId, out var sn) ? sn : "—";
                     sub.text = node.Batches > 0
                         ? $"крафт ×{node.Batches} • {station} • ИНТ T{node.Recipe.RequiredIntelligenceTier}+ • {node.Recipe.CraftSeconds:0.#}с/шт" +
-                          (known ? "" : " • 🔒 нет знания") +
+                          (known ? "" : " • нет знания") +
                           (node.ReceivedFromStock > 0 ? $" • из запасов {node.ReceivedFromStock}" : "")
                         : $"✓ из запасов ({node.ReceivedFromStock})";
                     sub.style.color = known ? new StyleColor(new Color(0.47f, 0.82f, 0.58f)) : new StyleColor(new Color(0.88f, 0.54f, 0.45f));
@@ -1918,6 +1960,9 @@ private void SubscribeLocale()
             int qty = 1;
             if (_chainQtyField != null && int.TryParse(_chainQtyField.value, out var parsed))
                 qty = Mathf.Clamp(parsed, 1, 999);
+
+            if (_chainTitleLabel != null)
+                _chainTitleLabel.text = $"Цепочка: {_chainGoalItem.itemName ?? _chainGoalItem.name} ×{qty}";
 
             _chainCurrentStationIds = new HashSet<string>();
             if (_currentConfig != null && _currentConfig.AllowedRecipes != null)

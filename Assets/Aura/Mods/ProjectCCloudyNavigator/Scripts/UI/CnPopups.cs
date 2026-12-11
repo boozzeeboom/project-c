@@ -29,7 +29,8 @@ namespace ProjectCCloudyNavigator.UI
             Calendar = 6,
             Rel = 7,
             Courses = 8,
-            Customisation = 9
+            Customisation = 9,
+            Craft = 10
         }
 
         private readonly CnPopup _popup;
@@ -48,6 +49,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnBagPanel _bag;
         private CnCurrentRose _rose;
         private CnCustomisationPanel _customisation;
+        private CnCraftPanel _craft;
 
         private Section _section = Section.None;
 
@@ -94,6 +96,7 @@ namespace ProjectCCloudyNavigator.UI
                     case Section.Skills: case Section.Social: OpenSkills(route == Section.Social); break;
                     case Section.Calendar: OpenCalendar(); break;
                     case Section.Rel: OpenRel(); break;
+                    case Section.Craft: OpenCraft(null); break;
                 }
             });
             _section = Section.Courses;
@@ -174,6 +177,15 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Внешность", "Пол · пропорции · цвет кожи", _customisation.Build(), ResetSection, 0);
         }
 
+        /// <summary>T-CN01: окно «Крафт» — поиск рецептов по выходу, статусы знаний, переходы к столам и карте.</summary>
+        public void OpenCraft(string focusItemName = null)
+        {
+            _craft ??= new CnCraftPanel(_actions, Report, _tip, _motion);
+            _section = Section.Craft;
+            _craft.Open(focusItemName);
+            _popup.Show("Крафт", "Чертежи · станции · где скрафтить", _craft.Build(), ResetSection, 8);
+        }
+
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
@@ -191,6 +203,7 @@ namespace ProjectCCloudyNavigator.UI
             else if (_section == Section.Ship) _ship.Refresh(feed);
             else if (_section == Section.Bag) _bag.Refresh(feed);
             else if (_section == Section.Customisation) _customisation.Refresh();
+            else if (_section == Section.Craft) _craft.Refresh(feed);
         }
 
         public void Close() => _popup.Close();

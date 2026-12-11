@@ -5029,3 +5029,238 @@
     margin-left: 0;
     margin-top: 10px;
 }
+
+/* === T-CN01: окно «Крафт» (поиск рецептов, статусы, переходы) === */
+
+.cn-craft {
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    padding: 10px;
+}
+
+.cn-craft__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cn-craft__search {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 28px;
+    margin: 0 8px 0 0;
+}
+
+.cn-craft__search .unity-text-field__input {
+    background-color: var(--cn-surface);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 5px;
+    color: var(--cn-ink);
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.cn-craft__chip {
+    flex-shrink: 0;
+    opacity: 0.55;
+}
+
+.cn-craft__chip--on {
+    opacity: 1;
+    border-color: var(--cn-brass);
+    color: var(--cn-brass);
+}
+
+.cn-craft__hint {
+    color: var(--cn-brass);
+    font-size: 11px;
+    white-space: normal;
+    margin-top: 8px;
+    margin-bottom: 2px;
+}
+
+.cn-craft__cols {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+    margin-top: 8px;
+}
+
+.cn-craft__list {
+    width: 46%;
+    min-width: 0;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+.cn-craft__rows {
+    flex-direction: column;
+}
+
+.cn-craft-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--cn-line);
+}
+
+.cn-craft-row:hover {
+    background-color: var(--cn-engaged);
+}
+
+.cn-craft-row--sel {
+    background-color: var(--cn-engaged);
+    border-left-width: 2px;
+    border-left-color: var(--cn-brass);
+}
+
+.cn-craft__icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    background-color: var(--cn-surface);
+    border-radius: 3px;
+}
+
+.cn-craft-row__texts {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cn-craft-row__name {
+    color: var(--cn-ink);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-craft-row__sub {
+    color: var(--cn-faint);
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-craft__empty {
+    color: var(--cn-faint);
+    font-size: 11px;
+    white-space: normal;
+    padding-top: 10px;
+}
+
+.cn-craft__more {
+    color: var(--cn-faint);
+    font-size: 10px;
+    padding-top: 6px;
+}
+
+.cn-craft__det {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.cn-craft__det-hint {
+    color: var(--cn-faint);
+    font-size: 11px;
+    white-space: normal;
+}
+
+.cn-craft-det__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.cn-craft-det__icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    background-color: var(--cn-surface);
+    border-radius: 4px;
+}
+
+.cn-craft-det__titles {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cn-craft-det__title {
+    color: var(--cn-ink);
+    font-size: 14px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.cn-craft-rec {
+    flex-direction: column;
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 6px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-bottom: 8px;
+    background-color: var(--cn-surface);
+}
+
+.cn-craft-rec--sel {
+    border-color: var(--cn-brass);
+}
+
+.cn-craft-rec__title {
+    color: var(--cn-ink);
+    font-size: 12px;
+    -unity-font-style: bold;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.cn-craft-status {
+    flex-direction: row;
+    margin-bottom: 3px;
+}
+
+.cn-craft-status__k {
+    color: var(--cn-faint);
+    font-size: 11px;
+    width: 74px;
+    flex-shrink: 0;
+}
+
+.cn-craft-status__v {
+    color: var(--cn-muted);
+    font-size: 11px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+}
+
+.cn-craft-rec__acts {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.cn-craft__ok { color: #8fce9f; }
+.cn-craft__warn { color: #e8b26a; }
+.cn-craft__bad { color: #e08a72; }
+.cn-craft__dim { color: var(--cn-faint); }

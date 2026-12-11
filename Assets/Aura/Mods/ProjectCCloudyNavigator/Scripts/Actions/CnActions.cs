@@ -107,6 +107,49 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok("внешность");
         }
 
+        // T-CN01: открыть окно крафта на живом столе; вне радиуса — честный отказ (сервер гейтит дистанцию)
+        public CnActionResult OpenCraftingStation(ulong stationNetId, string recipeId)
+        {
+            var station = FindCraftStation(stationNetId);
+            if (station == null) return CnActionResult.Fail("станция не загружена в этой зоне");
+            var cfg = station.Config;
+            var nm = NetworkManager.Singleton;
+            var player = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (player == null) return CnActionResult.Fail("подойди к столу");
+            float dist = Vector3.Distance(player.transform.position, station.transform.position);
+            if (dist > cfg.InteractRadius + 0.5f)
+                return CnActionResult.Fail("подойди к столу «" + cfg.DisplayName + "»");
+            var win = ProjectC.Crafting.UI.CraftingWindow.Instance;
+            if (win == null) return CnActionResult.Fail("окно крафта недоступно");
+            // CN выше крафта по sortingOrder — сначала закрыть панель навигатора
+            var ui = ProjectC.UI.UIManager.Instance;
+            if (ui != null && ui.IsPanelOpen(CloudyNavigatorHost.PanelName)) ui.ClosePanel(CloudyNavigatorHost.PanelName);
+            win.OpenAt(stationNetId, recipeId);
+            return CnActionResult.Ok("стол: " + cfg.DisplayName);
+        }
+
+        // T-CN01: метка станции на карте неба (ChartMark едет с floating origin сам)
+        public CnActionResult MarkCraftingStation(ulong stationNetId)
+        {
+            var station = FindCraftStation(stationNetId);
+            if (station == null) return CnActionResult.Fail("станция не загружена в этой зоне");
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            if (mm == null) return CnActionResult.Fail("карта недоступна");
+            string label = station.Config.DisplayName;
+            mm.AddMark(station.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            ProjectC.UI.Chart.ChartWindow.Instance?.SetOpen(true);
+            return CnActionResult.Ok("метка: " + label);
+        }
+
+        private static ProjectC.Crafting.CraftingStation FindCraftStation(ulong stationNetId)
+        {
+            var list = InteractableManager.GetCraftingStations();
+            if (list == null) return null;
+            foreach (var s in list)
+                if (s != null && s.NetworkObjectId == stationNetId) return s;
+            return null;
+        }
+
         // ------------------------------------------------------------------ зона обменника
 
         /// <summary>

@@ -14,7 +14,8 @@ namespace ProjectCCloudyNavigator.UI
             (CnPopups.Section.Bag, "Багаж", "Снаряжение и обмен с трюмом"),
             (CnPopups.Section.Ship, "Корабль", "Состояние судна, модули и груз"),
             (CnPopups.Section.Skills, "Боевые навыки", "Подготовка и привязка навыков"),
-            (CnPopups.Section.Social, "Социальные навыки", "Открытые знания и предпосылки")
+            (CnPopups.Section.Social, "Социальные навыки", "Открытые знания и предпосылки"),
+            (CnPopups.Section.Craft, "Крафт", "Чертежи, станции и где скрафтить")
         };
 
         private readonly Action<CnPopups.Section> _navigate;

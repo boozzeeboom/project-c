@@ -569,6 +569,42 @@ private void SubscribeLocale()
             IsOpen = true;
         }
 
+        /// <summary>
+        /// T-CN01: публичный диплинк из Cloud Navigator — открыть окно на конкретной станции и рецепте.
+        /// Конфиг станции резолвим по спавну; подписка — как у обычного открытия через Interact.
+        /// </summary>
+        public void OpenAt(ulong stationNetId, string recipeId)
+        {
+            if (stationNetId == 0) return;
+            if (!_built) EnsureBuilt();
+            if (_root == null) return;
+
+            CraftingStationConfig cfg = null;
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.SpawnManager != null && nm.SpawnManager.SpawnedObjects.TryGetValue(stationNetId, out var netObj) && netObj != null)
+            {
+                var st = netObj.GetComponent<CraftingStation>();
+                if (st != null) cfg = st.Config;
+            }
+            if (cfg == null) return;
+
+            if (IsOpen && _currentStationNetId == stationNetId)
+            {
+                // уже открыты на этой станции — только выбор рецепта ниже
+            }
+            else if (IsOpen)
+            {
+                SwitchStation(stationNetId, cfg);
+            }
+            else
+            {
+                Show(stationNetId, cfg);
+            }
+
+            CraftingClientState.Instance?.RequestSubscribe(stationNetId);
+            if (!string.IsNullOrEmpty(recipeId)) SelectRecipe(recipeId);
+        }
+
         public void Close()
         {
             ProjectC.Crafting.CraftingStationAudio.Instance?.NotifyClosed();

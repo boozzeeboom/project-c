@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Text;
 using ProjectC.Combat;
 using ProjectC.Core;
+using ProjectC.Crafting;
 using ProjectC.Admin;
 using ProjectC.Equipment;
 using ProjectC.Factions;
@@ -102,6 +103,22 @@ namespace ProjectCCloudyNavigator.Data
         // T-INV-ICON01/T-INV-STACK01: иконка и предел стека (для отрисовки и Shift/Ctrl+ЛКМ).
         public Sprite icon;
         public int maxStack;
+    }
+
+    /// <summary>T-CN01: живая станция крафта — проекция CraftingStation + конфига (позиция живая, FO-safe).</summary>
+    public struct CnCraftStationRow
+    {
+        public ulong stationNetId;
+        public string displayName;
+        public string glyph;        // станционный код крафта (CT/SY/WA/…), как в CraftingWindow
+        public string stationType;  // StationType.ToString()
+        public Vector3 position;
+        public float distance;      // метры до игрока (-1 — позицию игрока не достать)
+        public bool inRadius;       // в радиусе взаимодействия (серверный гейт дистанции)
+        public int knownRecipes;    // из AllowedRecipes игрок знает
+        public int totalRecipes;
+        public string blueprintHint; // «Чертёж: …» если станция ещё не открыта, иначе пусто
+        public int blueprintPrice;
     }
 
     /// <summary>Модуль корабля — проекция <c>ModuleSlot</c> + <c>ShipModule</c>.</summary>
@@ -248,6 +265,7 @@ namespace ProjectCCloudyNavigator.Data
         private const float RelationsPollInterval = 0.2f;
         private const float ShipPollInterval = 0.2f;   // как AltitudeUI / MyShipsTab в легаси
         private const float TimePollInterval = 2f;     // как легаси-календарь
+        private const float CraftPollInterval = 0.5f;  // T-CN01: живые станции и знания — реже телеметрии
         private const float LogRepeatInterval = 1f;
 
         private readonly bool _log;
@@ -255,6 +273,7 @@ namespace ProjectCCloudyNavigator.Data
         private float _relationsTimer;
         private float _shipTimer;
         private float _timeTimer;
+        private float _craftTimer;
         private float _logTimer;
         private string _lastLog;
         private bool _graphVisible;
@@ -312,6 +331,13 @@ namespace ProjectCCloudyNavigator.Data
         public CnBagItem[] bagItems { get; private set; }
         public int bagMaxSlots { get; private set; }
         public string bagLocationId { get; private set; }
+
+        // T-CN01: крафт — живые станции, сет знаний (ссылка на клиентский кеш), INT-тир игрока
+        public CnCraftStationRow[] craftStations { get; private set; }
+        public HashSet<string> knownRecipeIds { get; private set; }
+        public bool knowledgeReady { get; private set; }
+        public int intelligenceTier { get; private set; }
+        public int knownRecipeCount => knownRecipeIds != null ? knownRecipeIds.Count : 0;
 
         public CnShipRow[] ships { get; private set; }
 
@@ -387,6 +413,7 @@ namespace ProjectCCloudyNavigator.Data
             quests = System.Array.Empty<CnQuestRow>();
             contracts = System.Array.Empty<CnContractRow>();
             bagItems = System.Array.Empty<CnBagItem>();
+            craftStations = System.Array.Empty<CnCraftStationRow>();
             ships = new CnShipRow[0];
             factions = new CnFactionRow[0];
             npcs = new CnNpcRow[0];
@@ -439,6 +466,14 @@ namespace ProjectCCloudyNavigator.Data
                 ReadTime();
             }
 
+            // T-CN01: крафт-проекция по интервалу (станции живые — позиция каждый опрос актуальна после ребейза)
+            _craftTimer -= dt;
+            if (_craftTimer <= 0f)
+            {
+                _craftTimer = CraftPollInterval;
+                ReadCrafting();
+            }
+
             if (!_log) return;
             _logTimer -= dt;
             if (_logTimer > 0f) return;
@@ -456,6 +491,95 @@ namespace ProjectCCloudyNavigator.Data
             _relationsTimer = 0f;
             _shipTimer = 0f;
             _timeTimer = 0f;
+            _craftTimer = 0f;
+        }
+
+        // Глифы станций — та же таблица, что в CraftingWindow.StationGlyphCode (единый визуальный язык).
+        private static string CraftGlyph(StationType type) => type switch
+        {
+            StationType.Shipyard => "SY",
+            StationType.Forge => "WA",
+            StationType.Loom => "AB",
+            StationType.Alchemy => "TL",
+            StationType.CompanionBench => "CB",
+            StationType.Crusher => "CR",
+            StationType.Smelter => "SM",
+            StationType.FormingPress => "PR",
+            StationType.Lathe => "LT",
+            StationType.Wiremill => "WM",
+            StationType.Assembler => "AS",
+            StationType.ChemicalReactor => "RX",
+            _ => "CT",
+        };
+
+        /// <summary>T-CN01: живые станции крафта + знания + INT-тир. Только чтение клиентских стейтов.</summary>
+        private void ReadCrafting()
+        {
+            var ks = RecipeKnowledgeClientState.Instance;
+            knowledgeReady = ks != null;
+            knownRecipeIds = ks != null ? ks.KnownRecipeIds : null;
+
+            intelligenceTier = 0;
+            var stats = ProjectC.Stats.StatsClientState.Instance;
+            if (stats != null && stats.CurrentStats.HasValue)
+                intelligenceTier = stats.CurrentStats.Value.intelligenceTier;
+
+            Vector3? playerPos = null;
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null)
+                playerPos = nm.LocalClient.PlayerObject.transform.position;
+
+            var rows = new List<CnCraftStationRow>();
+            var stations = InteractableManager.GetCraftingStations();
+            if (stations != null)
+            {
+                foreach (var s in stations)
+                {
+                    if (s == null || s.Config == null) continue;
+                    var cfg = s.Config;
+                    int known = 0;
+                    int total = cfg.AllowedRecipes != null ? cfg.AllowedRecipes.Count : 0;
+                    ItemData bpItem = null;
+                    if (cfg.AllowedRecipes != null)
+                    {
+                        foreach (var r in cfg.AllowedRecipes)
+                        {
+                            if (r == null) continue;
+                            if (knownRecipeIds != null && r.RecipeId != null && knownRecipeIds.Contains(r.RecipeId)) known++;
+                            if (bpItem == null && r.KnowledgeUnlockItem != null) bpItem = r.KnowledgeUnlockItem;
+                        }
+                    }
+                    float dist = -1f;
+                    bool inRadius = false;
+                    if (playerPos.HasValue)
+                    {
+                        dist = Vector3.Distance(playerPos.Value, s.transform.position);
+                        inRadius = dist <= cfg.InteractRadius + 0.5f;
+                    }
+                    string hint = string.Empty;
+                    int bpPrice = 0;
+                    if (known < total && bpItem != null)
+                    {
+                        hint = "Чертёж: " + bpItem.itemName;
+                        bpPrice = bpItem.basePrice;
+                    }
+                    rows.Add(new CnCraftStationRow
+                    {
+                        stationNetId = s.NetworkObjectId,
+                        displayName = cfg.DisplayName,
+                        glyph = CraftGlyph(cfg.StationType),
+                        stationType = cfg.StationType.ToString(),
+                        position = s.transform.position,
+                        distance = dist,
+                        inRadius = inRadius,
+                        knownRecipes = known,
+                        totalRecipes = total,
+                        blueprintHint = hint,
+                        blueprintPrice = bpPrice,
+                    });
+                }
+            }
+            craftStations = rows.ToArray();
         }
 
         /// <summary>

@@ -17,8 +17,11 @@ MonoBehaviour:
   _icon: {fileID: 21300000, guid: a91b14cbbed46fe4e8d75dfffe385c05, type: 3}
   _description: "GT-\u043F\u0438\u043B\u043E\u0442 T-GT01, \u0441\u0442\u0430\u043D\u0446\u0438\u044F
     CRX, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F1. \u0412\u0445\u043E\u0434:
-    \u0423\u0433\u043E\u043B\u044C\u043D\u044B\u0439 \u043F\u044B\u043B\u044Cx3;
-    \u041E\u043A\u0441\u0438\u0434 \u0430\u043B\u044E\u043C\u0438\u043D\u0438\u044F
+    \u0423\u0433\u043E\u043B\u044C\u043D\u044B\u0439 \u043F\u044B\u043B\u044Cx3 (\u0438\u043B\u0438:
+    \u0423\u0433\u043B\u0435\u0440\u043E\u0434\u043D\u044B\u0439 \u043F\u044B\u043B\u044C,
+    \u0414\u0440\u0435\u0432\u0435\u0441\u043D\u044B\u0439 \u0443\u0433\u043E\u043B\u044C
+    \u043F\u044B\u043B\u044C, \u0413\u0440\u0430\u0444\u0438\u0442\u043E\u0432\u044B\u0439
+    \u043F\u044B\u043B\u044C); \u041E\u043A\u0441\u0438\u0434 \u0430\u043B\u044E\u043C\u0438\u043D\u0438\u044F
     \u043F\u044B\u043B\u044Cx10; \u041A\u0440\u0438\u043E\u043B\u0438\u0442 \u0440\u0430\u0441\u043F\u043B\u0430\u0432
     (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x1; \u041A\u0440\u0438\u043E\u043B\u0438\u0442
     \u0440\u0430\u0441\u043F\u043B\u0430\u0432 (\u0431\u0443\u0442\u044B\u043B\u044C
@@ -26,12 +29,16 @@ MonoBehaviour:
     \u043F\u044B\u043B\u044Cx4; \u0423\u0433\u043B\u0435\u043A\u0438\u0441\u043B\u044B\u0439
     \u0433\u0430\u0437 (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x9;
     \u0424\u0442\u043E\u0440 (\u0431\u0443\u0442\u044B\u043B\u044C 1000 \u043C\u043B)x1.
-    bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up"
+    bottle rule: in ceil(amb/1000)x1000>=orig, out round_half_up ALT07: ANY-family
+    alternatives added (guard: output not bound to slot material)."
   _category: 3
   _ingredients:
   - item: {fileID: 11400000, guid: 9627023a645288f4ebae43fd03646e0c, type: 2}
     quantity: 3
-    alternatives: []
+    alternatives:
+    - {fileID: 11400000, guid: 145f753355cad2448adc88c9c7cb2769, type: 2}
+    - {fileID: 11400000, guid: 9fa37dc365ed4fa44bcbb88ff6201e22, type: 2}
+    - {fileID: 11400000, guid: 6795b74665772fb45a249a2f170d9ced, type: 2}
   - item: {fileID: 11400000, guid: 3538d5437bcf11a409f273b5b87db905, type: 2}
     quantity: 10
     alternatives: []

@@ -15,8 +15,8 @@ namespace ProjectC.EditorTools.Crafting
 {
     public static class GT01PilotContentBuilder
     {
-        // T-GT01 batch6: + ИЛИ-альтернативы слотов
-        private const string SpecRelPath = "docs/dev/gtnh/gt06_spec.json";
+        // T-GT01 batch6b: + ANY-family альтернативы (guard по материалу выхода)
+        private const string SpecRelPath = "docs/dev/gtnh/gt07_spec.json";
         private const string RecipesDir = "Assets/_Project/Resources/Crafting/Recipes";
         private const string StationsDir = "Assets/_Project/Resources/Crafting/Stations";
         private const string PickableDir = "Assets/_Project/Prefabs/Items/PickableModels";

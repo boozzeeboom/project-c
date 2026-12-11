@@ -955,7 +955,7 @@ private void SubscribeLocale()
                     if (badge.userData is BrowserRow brow && brow.Output != null)
                         OpenItemCard(brow.Output);
                 };
-                var chainBtn = new Button { name = "b-chain", text = "⛓" };
+                var chainBtn = new Button { name = "b-chain", text = "Цепочка" };
                 chainBtn.AddToClassList("crafting-browser-badge-btn");
                 chainBtn.pickingMode = PickingMode.Position;
                 chainBtn.tooltip = "Спланировать цепочку";
@@ -1902,6 +1902,8 @@ private void SubscribeLocale()
                 titleLbl.style.whiteSpace = WhiteSpace.Normal;
                 var capturedItem = node.Item;
                 titleLbl.RegisterCallback<ClickEvent>(_ => OpenItemCard(capturedItem));
+                // T-GT01 review UI: hover-tip предмета на строке дерева цепочки (клик - карточка)
+                if (_tip != null) _tip.Hover(titleLbl, () => BuildItemTip(capturedItem, "Цепочка"), 0.35f);
                 texts.Add(titleLbl);
 
                 var sub = new Label { pickingMode = PickingMode.Ignore };
@@ -2345,6 +2347,12 @@ private void SubscribeLocale()
                     haveIcon.style.backgroundImage = new StyleBackground(def.icon);
                     row.Add(haveIcon);
                 }
+                else if (def != null)
+                {
+                    var havePh = new VisualElement { pickingMode = PickingMode.Ignore };
+                    havePh.AddToClassList("crafting-have-icon");
+                    row.Add(havePh);
+                }
                 var nameLbl = new Label((def.itemName ?? def.name) + AltHintOf(ing)) { pickingMode = PickingMode.Position };
                 nameLbl.AddToClassList("crafting-have-name");
                 nameLbl.RegisterCallback<ClickEvent>(_ => OpenItemCard(def));
@@ -2377,6 +2385,16 @@ private void SubscribeLocale()
                     : (def.itemName ?? def.name);
                 var chip = new Button(() => OpenItemCard(def)) { text = $"{chipText} ×{qty}" };
                 chip.AddToClassList("crafting-output-chip");
+                // T-GT01 review UI: иконка выхода в чипе шапки (в tip она уже была)
+                if (def.icon != null)
+                {
+                    chip.style.flexDirection = FlexDirection.Row;
+                    chip.style.alignItems = Align.Center;
+                    var chipIc = new VisualElement { pickingMode = PickingMode.Ignore };
+                    chipIc.AddToClassList("crafting-chain-chip-icon");
+                    chipIc.style.backgroundImage = new StyleBackground(def.icon);
+                    chip.Add(chipIc);
+                }
                 if (_tip != null) _tip.Hover(chip, () => BuildItemTip(def, $"Выход ×{qty}"), 0.35f);
                 _outputsContainer.Add(chip);
             }
@@ -2411,12 +2429,14 @@ private void SubscribeLocale()
             _variantBarContainer.Add(lbl);
 
             int curIdx = idx;
-            var prevBtn = new Button(() => { if (curIdx > 0) SelectRecipe(variants[curIdx - 1].RecipeId); }) { text = "◀" };
+            var prevBtn = new Button(() => { if (curIdx > 0) SelectRecipe(variants[curIdx - 1].RecipeId); }) { text = "<" };
             prevBtn.AddToClassList("crafting-mini-action-btn");
+            prevBtn.tooltip = "Предыдущий вариант рецепта";
             prevBtn.SetEnabled(curIdx > 0);
             _variantBarContainer.Add(prevBtn);
-            var nextBtn = new Button(() => { if (curIdx < variants.Count - 1) SelectRecipe(variants[curIdx + 1].RecipeId); }) { text = "▶" };
+            var nextBtn = new Button(() => { if (curIdx < variants.Count - 1) SelectRecipe(variants[curIdx + 1].RecipeId); }) { text = ">" };
             nextBtn.AddToClassList("crafting-mini-action-btn");
+            nextBtn.tooltip = "Следующий вариант рецепта";
             nextBtn.SetEnabled(curIdx < variants.Count - 1);
             _variantBarContainer.Add(nextBtn);
 
@@ -2948,6 +2968,13 @@ private void SubscribeLocale()
                     ingIcon.style.backgroundImage = new StyleBackground(ing.item.icon);
                     row.Add(ingIcon);
                 }
+                else
+                {
+                    // T-GT01 review UI: плейсхолдер места иконки — строки не «прыгают» при пустом спрайте
+                    var ingPh = new VisualElement { pickingMode = PickingMode.Ignore };
+                    ingPh.AddToClassList("crafting-ingredient-icon");
+                    row.Add(ingPh);
+                }
 
                 var stateLbl = new Label(onTable ? "✓" : (canLoad ? "~" : "×")) { pickingMode = PickingMode.Ignore };
                 stateLbl.style.fontSize = 14;
@@ -2986,7 +3013,7 @@ private void SubscribeLocale()
 
                 var allBtn = new Button(() => { var v = PickBestBagVariant(ing); if (v != null) OnAddIngredientClicked(v, Mathf.Min(GetBagCount(v), Mathf.Max(1, needed))); })
                 {
-                    text = needed > 0 ? $"▸{needed}" : "✓"
+                    text = needed > 0 ? $"+{needed}" : "✓"
                 };
                 allBtn.AddToClassList("crafting-step-btn");
                 allBtn.AddToClassList("crafting-step-btn-strong");
@@ -3128,6 +3155,15 @@ private void SubscribeLocale()
             var chip = new VisualElement { pickingMode = PickingMode.Position };
             chip.AddToClassList("crafting-buffer-chip");
             if (committed) chip.AddToClassList("crafting-buffer-chip-committed");
+
+            // T-GT01 review UI: иконка предмета в фишке буфера
+            if (item != null && item.icon != null)
+            {
+                var bufIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+                bufIcon.AddToClassList("crafting-chain-chip-icon");
+                bufIcon.style.backgroundImage = new StyleBackground(item.icon);
+                chip.Add(bufIcon);
+            }
 
             var nameLbl = new Label(itemName) { pickingMode = PickingMode.Ignore };
             nameLbl.AddToClassList("crafting-buffer-chip-label");

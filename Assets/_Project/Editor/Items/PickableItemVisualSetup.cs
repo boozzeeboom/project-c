@@ -26,7 +26,10 @@ namespace ProjectC.Items.EditorTools
         private static readonly string[] ModelGroups =
         {
             "Sack", "Crate", "Barrel", "Ingot", "Ore", "Crystal", "Bottle", "Can", "Pot", "Tool",
-            "Blade", "Gun", "AmmoBox", "Cloth", "Book", "MedKit", "Device", "Lantern", "Cylinder", "Key"
+            "Blade", "Gun", "AmmoBox", "Cloth", "Book", "MedKit", "Device", "Lantern", "Cylinder", "Key",
+            // T-GT01: формы GT-материалов (SM_Item_<Group>.fbx смоделированы в Blender)
+            "Plate", "PlateCurved", "Gear", "GearSmall", "Rotor", "Screw", "Bolt", "Spring", "Ring",
+            "FineCoil", "CableCoil", "FoilSheet", "CircuitBoard", "CircuitChip"
         };
 
         private struct MatSpec

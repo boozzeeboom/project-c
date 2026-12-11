@@ -18,7 +18,7 @@ MonoBehaviour:
     AS, \u043A\u0430\u0440\u0442\u0430 GT fluid_class=F2. \u0412\u0445\u043E\u0434:
     Circuit Board Elitex1; \u041D\u043E\u0441\u0438\u0442\u0435\u043B\u044C \u043F\u0440\u0438\u043F\u043E\u044F
     Soldering Alloy (72 \u043C\u043B)x1; \u0432\u044B\u0445\u043E\u0434: Circuit
-    Elitex1; \u041F\u0443\u0441\u0442\u043E\u0439 \u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044Cx1."
+    Elitex1.  UNIFY05: \u0443\u0431\u0440\u0430\u043D\u043E gt_carrier_empty(out)"
   _category: 0
   _ingredients:
   - item: {fileID: 11400000, guid: 69d842aed589e7747b5af8e4e404da10, type: 2}
@@ -27,8 +27,6 @@ MonoBehaviour:
     quantity: 1
   _outputs:
   - item: {fileID: 11400000, guid: 17b7b481b66fce04c981ec174269e2c0, type: 2}
-    quantity: 1
-  - item: {fileID: 11400000, guid: 0b5218d1088562744befd7688abda6e2, type: 2}
     quantity: 1
   _craftSeconds: 6
   _recipeId: recipe_gt_as_bath_circuit_elite_solderingalloy

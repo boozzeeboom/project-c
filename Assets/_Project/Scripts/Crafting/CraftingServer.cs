@@ -213,6 +213,10 @@ namespace ProjectC.Crafting
 
             var job = CraftingWorld.GetJob(stationNetId);
             if (job == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
+            // T-GT01 review P10: дистанция проверяется на КАЖДОЕ действие, а не только при подписке
+            var stationForDist = CraftingWorld.GetStationRaw(stationNetId);
+            if (stationForDist == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
+            if (!CheckDistance(clientId, stationForDist)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Слишком далеко от станции", stationNetId)); return; }
             if (job.State == CraftingJobState.InProgress) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.AlreadyStarted, "Крафт уже запущен, нельзя добавлять", stationNetId)); return; }
             if (job.State == CraftingJobState.Completed) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.AlreadyCompleted, "Крафт уже завершён, заберите результат", stationNetId)); return; }
 
@@ -286,6 +290,10 @@ namespace ProjectC.Crafting
 
             var job = CraftingWorld.GetJob(stationNetId);
             if (job == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
+            // T-GT01 review P10: дистанция на каждое действие крафта
+            var station = CraftingWorld.GetStationRaw(stationNetId);
+            if (station == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
+            if (!CheckDistance(clientId, station)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Слишком далеко от станции", stationNetId)); return; }
             if (job.State != CraftingJobState.Empty && job.OwnerClientId != CraftingJob.NoOwner && job.OwnerClientId != clientId)
             {
                 SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotOwner, "Станция занята другим игроком", stationNetId));
@@ -298,7 +306,8 @@ namespace ProjectC.Crafting
             if (recipe == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Рецепт не найден", stationNetId)); return; }
 
             // T-KNOWLEDGE-V2: проверка знания рецепта (серверный гейт); T-GT01: админ-сессия F12 обходит только знание, не INT
-            if (!CraftingWorld.IsRecipeKnown(clientId, recipeId) && !_adminOpenAllRecipeClients.Contains(clientId))
+            bool knownBefore = CraftingWorld.IsRecipeKnown(clientId, recipeId);
+            if (!knownBefore && !_adminOpenAllRecipeClients.Contains(clientId))
             {
                 SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.MetaReqDenied, "Рецепт неизвестен — сначала изучите знание этого чертежа", stationNetId));
                 return;
@@ -335,9 +344,7 @@ namespace ProjectC.Crafting
                 return;
             }
 
-            // FIX T-C07: вызываем станцию, а не мутируем job напрямую.
-            var station = CraftingWorld.GetStationRaw(stationNetId);
-            if (station == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Станция не найдена", stationNetId)); return; }
+            // FIX T-C07: вызываем станцию, а не мутируем job напрямую (станция и дистанция проверены выше)
 
             var csComponent = station.GetComponent<ProjectC.Crafting.CraftingStation>();
 
@@ -417,8 +424,9 @@ namespace ProjectC.Crafting
             SendResultToClient(clientId, CraftingResultDto.Ok(stationNetId));
             SendSnapshotToClient(clientId, BuildSnapshot(stationNetId));
 
-            // T-KNOWLEDGE-V2: auto-unlock recipe knowledge + broadcast
-            if (CraftingWorld.UnlockRecipeKnowledge(clientId, recipeId))
+            // T-KNOWLEDGE-V2: auto-unlock recipe knowledge + broadcast.
+            // T-GT01 review: старт только по админ-флагу НЕ персистим в сейв — F12 остаётся сессионным.
+            if (knownBefore && CraftingWorld.UnlockRecipeKnowledge(clientId, recipeId))
                 SendRecipeKnowledgeToClient(clientId);
 
             Debug.Log($"[CraftingServer] StartCraft: client={clientId} station={stationNetId} recipe={recipeId} duration={duration}s");
@@ -429,10 +437,12 @@ namespace ProjectC.Crafting
         public void CancelCraftRpc(ulong stationNetId, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
-            if (!CheckRateLimit(clientId)) return;
+            if (!CheckRateLimit(clientId)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.RateLimited, "Слишком частые операции", stationNetId)); return; }
 
             var station = CraftingWorld.GetStationRaw(stationNetId);
             if (station == null) return;
+            // T-GT01 review P10: дистанция на каждое действие крафта
+            if (!CheckDistance(clientId, station)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Слишком далеко от станции", stationNetId)); return; }
 
             // B2: вернуть ВСЕ ресурсы (Buffer + Committed) в инвентарь один раз ДО ServerCancelCraft.
             // ServerCancelCraft больше не копирует Committed→Buffer (дубль был здесь).
@@ -491,10 +501,12 @@ namespace ProjectC.Crafting
         public void CollectRpc(ulong stationNetId, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
-            if (!CheckRateLimit(clientId)) return;
+            if (!CheckRateLimit(clientId)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.RateLimited, "Слишком частые операции", stationNetId)); return; }
 
             var station = CraftingWorld.GetStationRaw(stationNetId);
             if (station == null) return;
+            // T-GT01 review P10: дистанция на каждое действие крафта
+            if (!CheckDistance(clientId, station)) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Слишком далеко от станции", stationNetId)); return; }
 
             // T-C07b + T5: выдать результат с try-finally — ServerCollect сбрасывает state даже при ошибке выдачи
             var job = CraftingWorld.GetJob(stationNetId);
@@ -735,7 +747,14 @@ namespace ProjectC.Crafting
         public void AdminSetAllRecipesKnownRpc(bool unlockAll, RpcParams rpcParams = default)
         {
             if (!IsServer) return;
-            AdminSetAllRecipesKnown(rpcParams.Receive.SenderClientId, unlockAll);
+            ulong sender = rpcParams.Receive.SenderClientId;
+            // T-GT01 review P1: байпас знания — только хост/локальный клиент (F12 — локальная админка хоста)
+            if (NetworkManager != null && sender != NetworkManager.LocalClientId)
+            {
+                Debug.LogWarning($"[CraftingServer] AdminSetAllRecipesKnown denied for non-host client={sender}");
+                return;
+            }
+            AdminSetAllRecipesKnown(sender, unlockAll);
         }
 
         private System.Collections.IEnumerator RetrySendRecipeKnowledgeNextFrame(ulong clientId)

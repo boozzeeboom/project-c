@@ -13,12 +13,16 @@ namespace ProjectC.Admin
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Initialize()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             var facade = AdminFacade.EnsureExists();
             var window = AdminRuntimeWindow.EnsureExists();
             if (facade == null || window == null)
                 Debug.LogWarning("[AdminBootstrap] Failed to create admin layer");
             else
                 Debug.Log("[AdminBootstrap] Admin layer ready (F12)");
+#else
+            // T-GT01 review P1: в release админ-слой (F12) не создаётся вообще
+#endif
         }
     }
 }

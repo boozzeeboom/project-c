@@ -1348,8 +1348,15 @@ private void SubscribeLocale()
         private void OpenChain(ItemData goal)
         {
             if (goal == null) return;
-            EnsureChainPanel();
-            if (_chainPanel == null) return;
+            Debug.Log($"[CraftingWindow] OpenChain: {goal.itemName ?? goal.name}");
+            try { EnsureChainPanel(); }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[CraftingWindow] EnsureChainPanel failed: {ex}");
+                _chainPanel = null; // не оставлять полусозданную панель в кеше
+                return;
+            }
+            if (_chainPanel == null) { Debug.LogError("[CraftingWindow] OpenChain: panel null after Ensure"); return; }
             _chainGoalItem = goal;
             _chainRecipeChoices.Clear();
             _chainVariantChoices.Clear();
@@ -1357,7 +1364,18 @@ private void SubscribeLocale()
             if (_chainQtyField != null && _chainQtyField.value != "1") _chainQtyField.SetValueWithoutNotify("1");
             _chainPanel.style.display = DisplayStyle.Flex;
             _chainPanel.BringToFront();
-            RebuildChain();
+            try { RebuildChain(); }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[CraftingWindow] RebuildChain failed: {ex}");
+                if (_chainBody != null)
+                {
+                    _chainBody.Clear();
+                    _chainBody.Add(new Label($"Ошибка цепочки: {ex.Message}"));
+                }
+            }
+            _chainPanel.schedule.Execute(() =>
+                Debug.Log($"[CraftingWindow] Chain shown parent={_chainPanel.parent?.name} w={_chainPanel.resolvedStyle.width:0} h={_chainPanel.resolvedStyle.height:0} display={_chainPanel.style.display} goal={_chainGoalItem?.itemName}"));
         }
 
         private void CloseChain()

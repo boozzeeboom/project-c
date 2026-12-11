@@ -5,6 +5,7 @@
 // MVP: no drag-and-drop. +1/+All buttons рядом с каждым ингредиентом.
 
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
 using ProjectC.Localization;
@@ -88,6 +89,39 @@ namespace ProjectC.Crafting.UI
         private Button _itemCardBackBtn;
         private readonly List<ItemData> _itemCardHistory = new List<ItemData>();
         private Dictionary<string, string> _recipeStationNames;
+        private ItemData _itemCardCurrentItem;
+        private Button _itemCardChainBtn;
+
+        // T-GT01 UI фаза3: цепочка цели (дерево + план, клиентский расчёт)
+        private VisualElement _chainPanel;
+        private VisualElement _chainBody;
+        private Label _chainSummaryLabel;
+        private TextField _chainQtyField;
+        private Toggle _chainNettingToggle;
+        private ItemData _chainGoalItem;
+        private ChainNode _chainRoot;
+        private readonly List<ChainNode> _chainVisibleRows = new List<ChainNode>();
+        private readonly Dictionary<ItemData, string> _chainRecipeChoices = new Dictionary<ItemData, string>();
+        private readonly Dictionary<string, ItemData> _chainVariantChoices = new Dictionary<string, ItemData>();
+        private Dictionary<ItemData, List<RecipeData>> _recipesByOutput;
+
+        private sealed class ChainNode
+        {
+            public ItemData Item;
+            public RecipeData Recipe;
+            public RecipeIngredient Slot;
+            public string SlotKey;
+            public int NeedQty;
+            public int ReceivedFromStock;
+            public int NetNeed;
+            public int Batches;
+            public int Depth;
+            public bool IsRaw;
+            public bool IsCycle;
+            public bool Truncated;
+            public bool Expanded = true;
+            public readonly List<ChainNode> Children = new List<ChainNode>();
+        }
 
         // T-CRAFT-UI02: адаптивный размер панели, появление с анимацией, камера сборки со скроллом
         private ScrollView _ingredientsScroll;
@@ -479,6 +513,7 @@ private void SubscribeLocale()
             _currentConfig = null;
             _selectedRecipeKey = null;
             if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
+            if (_chainPanel != null) _chainPanel.style.display = DisplayStyle.None;
             _itemCardHistory.Clear();
             IsOpen = false;
         }
@@ -723,9 +758,22 @@ private void SubscribeLocale()
                     if (badge.userData is BrowserRow brow && brow.Output != null)
                         OpenItemCard(brow.Output);
                 };
+                var chainBtn = new Button { name = "b-chain", text = "⛓" };
+                chainBtn.AddToClassList("crafting-browser-badge-btn");
+                chainBtn.pickingMode = PickingMode.Position;
+                chainBtn.tooltip = "Спланировать цепочку";
+                chainBtn.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (chainBtn.userData is BrowserRow crow && crow.Output != null)
+                    {
+                        OpenChain(crow.Output);
+                        evt.StopPropagation();
+                    }
+                });
                 root.Add(icon);
                 root.Add(texts);
                 root.Add(badge);
+                root.Add(chainBtn);
                 return root;
             };
             _recipeList.bindItem = (el, index) =>
@@ -736,6 +784,7 @@ private void SubscribeLocale()
                 var title = el.Q<Label>("b-title");
                 var sub = el.Q<Label>("b-sub");
                 var badge = el.Q<Button>("b-badge");
+                var chainBtnEl = el.Q<Button>("b-chain");
                 var sprite = row.Output != null ? row.Output.icon : null;
                 if (icon != null) icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : null;
                 if (row.IsGroup)
@@ -744,6 +793,7 @@ private void SubscribeLocale()
                     if (title != null) title.text = row.Output != null ? (row.Output.itemName ?? row.Output.name) : "?";
                     if (sub != null) sub.text = $"{row.KnownInGroup}/{row.VariantsCount} известно";
                     if (badge != null) { badge.text = $"ⓘ ×{row.VariantsCount}"; badge.style.display = DisplayStyle.Flex; badge.userData = row; }
+                    if (chainBtnEl != null) { chainBtnEl.style.display = DisplayStyle.Flex; chainBtnEl.userData = row; }
                 }
                 else
                 {
@@ -762,6 +812,7 @@ private void SubscribeLocale()
                             : $"Нужен ИНТ T{r.RequiredIntelligenceTier}+ • {adjSec:0.#}с";
                     }
                     if (badge != null) badge.style.display = DisplayStyle.None;
+                    if (chainBtnEl != null) chainBtnEl.style.display = DisplayStyle.None;
                 }
             };
             _recipeList.selectionChanged += items =>
@@ -1022,6 +1073,11 @@ private void SubscribeLocale()
             _itemCardTitle.AddToClassList("crafting-item-card-title");
             header.Add(_itemCardTitle);
 
+            _itemCardChainBtn = new Button(() => { if (_itemCardCurrentItem != null) OpenChain(_itemCardCurrentItem); }) { text = "⛓" };
+            _itemCardChainBtn.tooltip = "Спланировать цепочку для этого предмета";
+            _itemCardChainBtn.AddToClassList("crafting-mini-action-btn");
+            header.Add(_itemCardChainBtn);
+
             var closeBtn = new Button(CloseItemCard) { text = "✕" };
             closeBtn.AddToClassList("crafting-mini-action-btn");
             header.Add(closeBtn);
@@ -1045,6 +1101,7 @@ private void SubscribeLocale()
                 _itemCardHistory.Add(item);
             RebuildItemCard(item);
             _itemCard.style.display = DisplayStyle.Flex;
+            _itemCard.BringToFront();
         }
 
         private void CloseItemCard()
@@ -1092,6 +1149,7 @@ private void SubscribeLocale()
         private void RebuildItemCard(ItemData item)
         {
             if (_itemCardBody == null || item == null) return;
+            _itemCardCurrentItem = item;
             if (_itemCardTitle != null) _itemCardTitle.text = item.itemName ?? item.name;
             if (_itemCardBackBtn != null) _itemCardBackBtn.SetEnabled(_itemCardHistory.Count > 1);
             _itemCardBody.Clear();
@@ -1188,6 +1246,470 @@ private void SubscribeLocale()
                 var more = new Label($"+ ещё {useRecipes.Count - shownUse} использований") { pickingMode = PickingMode.Ignore };
                 more.AddToClassList("crafting-item-card-meta");
                 _itemCardBody.Add(more);
+            }
+        }
+
+        // ==========================================================
+        // T-GT01 UI фаза3: цепочка цели (дерево зависимостей + план по станциям)
+        // MVP: клиентский расчёт (неттинг по рюкзаку/буферу/побочным выходам),
+        // исполнение — существующий StartCraft по одному шагу на открытой станции.
+        // ==========================================================
+        private Dictionary<ItemData, int> _chainPool;
+        private HashSet<string> _chainCurrentStationIds;
+
+        private Dictionary<ItemData, List<RecipeData>> RecipesByOutputIndex()
+        {
+            if (_recipesByOutput != null) return _recipesByOutput;
+            _recipesByOutput = new Dictionary<ItemData, List<RecipeData>>();
+            foreach (var r in RecipeClientRegistry.GetAllRecipes())
+            {
+                if (r == null || r.Outputs == null) continue;
+                var seen = new HashSet<ItemData>();
+                foreach (var o in r.Outputs)
+                {
+                    if (o.item == null || !seen.Add(o.item)) continue;
+                    if (!_recipesByOutput.TryGetValue(o.item, out var list))
+                    {
+                        list = new List<RecipeData>();
+                        _recipesByOutput[o.item] = list;
+                    }
+                    list.Add(r);
+                }
+            }
+            return _recipesByOutput;
+        }
+
+        private void EnsureChainPanel()
+        {
+            if (_chainPanel != null || _root == null) return;
+            _chainPanel = new VisualElement();
+            _chainPanel.AddToClassList("crafting-chain-panel");
+            _chainPanel.style.display = DisplayStyle.None;
+
+            var header = new VisualElement();
+            header.style.flexDirection = FlexDirection.Row;
+            header.style.alignItems = Align.Center;
+            header.style.marginBottom = 6;
+            var title = new Label("⛓ Цепочка") { pickingMode = PickingMode.Ignore };
+            title.AddToClassList("crafting-chain-title");
+            header.Add(title);
+
+            _chainQtyField = new TextField("×") { value = "1" };
+            _chainQtyField.style.width = 84;
+            _chainQtyField.RegisterValueChangedCallback(_ => { if (_chainGoalItem != null) RebuildChain(); });
+            header.Add(_chainQtyField);
+
+            _chainNettingToggle = new Toggle("Рюкзак/буфер") { value = true };
+            _chainNettingToggle.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
+            _chainNettingToggle.RegisterValueChangedCallback(_ => { if (_chainGoalItem != null) RebuildChain(); });
+            header.Add(_chainNettingToggle);
+
+            var closeBtn = new Button(CloseChain) { text = "✕" };
+            closeBtn.AddToClassList("crafting-mini-action-btn");
+            header.Add(closeBtn);
+            _chainPanel.Add(header);
+
+            var scroll = new ScrollView();
+            scroll.style.flexGrow = 1;
+            _chainBody = new VisualElement();
+            scroll.Add(_chainBody);
+            _chainPanel.Add(scroll);
+
+            _chainSummaryLabel = new Label { pickingMode = PickingMode.Ignore };
+            _chainSummaryLabel.AddToClassList("crafting-chain-summary");
+            _chainPanel.Add(_chainSummaryLabel);
+
+            _root.Add(_chainPanel);
+        }
+
+        private void OpenChain(ItemData goal)
+        {
+            if (goal == null) return;
+            EnsureChainPanel();
+            if (_chainPanel == null) return;
+            _chainGoalItem = goal;
+            _chainRecipeChoices.Clear();
+            _chainVariantChoices.Clear();
+            if (_itemCard != null) _itemCard.style.display = DisplayStyle.None;
+            if (_chainQtyField != null && _chainQtyField.value != "1") _chainQtyField.SetValueWithoutNotify("1");
+            _chainPanel.style.display = DisplayStyle.Flex;
+            _chainPanel.BringToFront();
+            RebuildChain();
+        }
+
+        private void CloseChain()
+        {
+            if (_chainPanel != null) _chainPanel.style.display = DisplayStyle.None;
+        }
+
+        private RecipeData ChooseChainRecipe(ItemData item)
+        {
+            var index = RecipesByOutputIndex();
+            if (!index.TryGetValue(item, out var candidates) || candidates.Count == 0) return null;
+            if (_chainRecipeChoices.TryGetValue(item, out var chosenId))
+                foreach (var c in candidates)
+                    if (c.RecipeId == chosenId) return c;
+
+            GetLocalPlayerInt(out _, out int intTier);
+            RecipeData best = null;
+            int bestKnown = -1, bestInt = -1, bestStation = -1, bestIngCount = int.MaxValue;
+            float bestSec = float.MaxValue;
+            foreach (var c in candidates)
+            {
+                int known = IsKnownClientId(c.RecipeId) ? 1 : 0;
+                int intOk = intTier >= c.RequiredIntelligenceTier ? 1 : 0;
+                int onStation = _chainCurrentStationIds != null && c.RecipeId != null && _chainCurrentStationIds.Contains(c.RecipeId) ? 1 : 0;
+                int ingCount = c.Ingredients != null ? c.Ingredients.Length : 0;
+                bool better =
+                    known > bestKnown ||
+                    (known == bestKnown && intOk > bestInt) ||
+                    (known == bestKnown && intOk == bestInt && onStation > bestStation) ||
+                    (known == bestKnown && intOk == bestInt && onStation == bestStation && ingCount < bestIngCount) ||
+                    (known == bestKnown && intOk == bestInt && onStation == bestStation && ingCount == bestIngCount && c.CraftSeconds < bestSec);
+                if (better)
+                {
+                    best = c; bestKnown = known; bestInt = intOk; bestStation = onStation;
+                    bestIngCount = ingCount; bestSec = c.CraftSeconds;
+                }
+            }
+            return best;
+        }
+
+        private ItemData ChooseSlotVariant(RecipeIngredient slot, string slotKey)
+        {
+            var accepted = AcceptedItemsOf(slot);
+            if (accepted.Count == 0) return slot.item;
+            if (_chainVariantChoices.TryGetValue(slotKey, out var manual) && manual != null && accepted.Contains(manual))
+                return manual;
+            ItemData best = accepted[0];
+            int bestHave = _chainPool != null && _chainPool.TryGetValue(best, out var b0) ? b0 : 0;
+            foreach (var def in accepted)
+            {
+                int have = _chainPool != null && _chainPool.TryGetValue(def, out var h) ? h : 0;
+                if (have > bestHave) { best = def; bestHave = have; }
+            }
+            return best;
+        }
+
+        private ChainNode BuildChainNode(ItemData item, int needQty, RecipeIngredient slot, string slotKey, int depth, HashSet<ItemData> ancestors)
+        {
+            var node = new ChainNode
+            {
+                Item = item,
+                Slot = slot,
+                SlotKey = slotKey,
+                NeedQty = needQty,
+                Depth = depth,
+            };
+            if (item == null) { node.IsRaw = true; return node; }
+            if (ancestors.Contains(item)) { node.IsCycle = true; return node; }
+
+            var recipe = ChooseChainRecipe(item);
+            node.Recipe = recipe;
+
+            int fromStock = 0;
+            if (_chainPool != null && _chainPool.TryGetValue(item, out var avail) && avail > 0)
+            {
+                fromStock = Mathf.Min(avail, needQty);
+                _chainPool[item] = avail - fromStock;
+            }
+            node.ReceivedFromStock = fromStock;
+            node.NetNeed = Mathf.Max(0, needQty - fromStock);
+
+            if (recipe == null)
+            {
+                node.IsRaw = node.NetNeed > 0;
+                return node;
+            }
+
+            int outQty = 0;
+            if (recipe.Outputs != null)
+                foreach (var o in recipe.Outputs)
+                    if (o.item == item) outQty += Mathf.Max(1, o.quantity);
+            if (outQty <= 0) outQty = 1;
+            node.Batches = node.NetNeed <= 0 ? 0 : Mathf.CeilToInt((float)node.NetNeed / outQty);
+
+            if (depth >= 8) { node.Truncated = true; return node; }
+
+            ancestors.Add(item);
+            if (recipe.Ingredients != null)
+            {
+                for (int i = 0; i < recipe.Ingredients.Length; i++)
+                {
+                    var childSlot = recipe.Ingredients[i];
+                    if (childSlot.item == null || childSlot.quantity <= 0) continue;
+                    string childKey = (recipe.RecipeId ?? "") + ":" + i;
+                    var variant = ChooseSlotVariant(childSlot, childKey);
+                    int childNeed = childSlot.quantity * node.Batches;
+                    node.Children.Add(BuildChainNode(variant, childNeed, childSlot, childKey, depth + 1, ancestors));
+                }
+            }
+            ancestors.Remove(item);
+
+            if (node.Batches > 0 && recipe.Outputs != null)
+            {
+                foreach (var o in recipe.Outputs)
+                {
+                    if (o.item == null || o.item == item) continue;
+                    _chainPool.TryGetValue(o.item, out int cur);
+                    _chainPool[o.item] = cur + Mathf.Max(1, o.quantity) * node.Batches;
+                }
+            }
+            return node;
+        }
+
+        private void FlattenChain(ChainNode node)
+        {
+            if (node == null || _chainVisibleRows.Count >= 400) return;
+            _chainVisibleRows.Add(node);
+            if (!node.Expanded) return;
+            foreach (var child in node.Children)
+            {
+                FlattenChain(child);
+                if (_chainVisibleRows.Count >= 400) return;
+            }
+        }
+
+        private void CollectChainStats(ChainNode node, Dictionary<ItemData, int> raw, Dictionary<string, List<string>> byStation, ref float totalSeconds)
+        {
+            if (node == null) return;
+            if (node.IsRaw && node.NetNeed > 0 && node.Item != null)
+            {
+                raw.TryGetValue(node.Item, out var cur);
+                raw[node.Item] = cur + node.NetNeed;
+            }
+            if (node.Recipe != null && node.Batches > 0)
+            {
+                string station = RecipeStationNames().TryGetValue(node.Recipe.RecipeId, out var sn) ? sn : "—";
+                if (!byStation.TryGetValue(station, out var lines))
+                {
+                    lines = new List<string>();
+                    byStation[station] = lines;
+                }
+                lines.Add($"{node.Recipe.DisplayName ?? node.Recipe.RecipeId} ×{node.Batches}");
+                totalSeconds += node.Batches * node.Recipe.CraftSeconds;
+            }
+            foreach (var child in node.Children) CollectChainStats(child, raw, byStation, ref totalSeconds);
+        }
+
+        private Button MakeChainSmallButton(string text, System.Action onClick)
+        {
+            var btn = new Button(onClick) { text = text };
+            btn.AddToClassList("crafting-mini-action-btn");
+            btn.style.flexShrink = 0;
+            btn.style.marginLeft = 4;
+            return btn;
+        }
+
+        private void RenderChainRows()
+        {
+            if (_chainBody == null) return;
+            _chainBody.Clear();
+            _chainVisibleRows.Clear();
+            FlattenChain(_chainRoot);
+
+            foreach (var node in _chainVisibleRows)
+            {
+                var row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.alignItems = Align.Center;
+                row.style.paddingLeft = 4 + node.Depth * 16;
+                row.style.paddingTop = 2;
+                row.style.paddingBottom = 2;
+                row.style.marginBottom = 1;
+                if (node.Depth % 2 == 0) row.style.backgroundColor = new Color(0.10f, 0.13f, 0.19f, 0.65f);
+
+                if (node.Children.Count > 0)
+                {
+                    var captured = node;
+                    var exp = MakeChainSmallButton(node.Expanded ? "▾" : "▸", () =>
+                    {
+                        captured.Expanded = !captured.Expanded;
+                        RenderChainRows();
+                    });
+                    row.Add(exp);
+                }
+                else
+                {
+                    var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+                    spacer.style.width = 24;
+                    spacer.style.flexShrink = 0;
+                    row.Add(spacer);
+                }
+
+                var texts = new VisualElement();
+                texts.style.flexDirection = FlexDirection.Column;
+                texts.style.flexGrow = 1;
+                string titleText = $"{node.Item.itemName ?? node.Item.name} ×{node.NeedQty}";
+                var titleLbl = new Label(titleText) { pickingMode = PickingMode.Position };
+                titleLbl.style.color = new StyleColor(new Color(0.93f, 0.95f, 0.98f));
+                titleLbl.style.fontSize = 12;
+                titleLbl.style.whiteSpace = WhiteSpace.Normal;
+                var capturedItem = node.Item;
+                titleLbl.RegisterCallback<ClickEvent>(_ => OpenItemCard(capturedItem));
+                texts.Add(titleLbl);
+
+                var sub = new Label { pickingMode = PickingMode.Ignore };
+                sub.style.fontSize = 10;
+                sub.style.whiteSpace = WhiteSpace.Normal;
+                if (node.IsCycle)
+                {
+                    sub.text = "↺ цикл в цепочке";
+                    sub.style.color = new StyleColor(new Color(0.88f, 0.54f, 0.45f));
+                }
+                else if (node.IsRaw)
+                {
+                    sub.text = $"сырьё • не хватает {node.NetNeed} (в наличии {node.ReceivedFromStock})";
+                    sub.style.color = new StyleColor(new Color(0.90f, 0.74f, 0.49f));
+                }
+                else if (node.Recipe != null)
+                {
+                    bool known = IsKnownClientId(node.Recipe.RecipeId);
+                    string station = RecipeStationNames().TryGetValue(node.Recipe.RecipeId, out var sn) ? sn : "—";
+                    sub.text = node.Batches > 0
+                        ? $"крафт ×{node.Batches} • {station} • ИНТ T{node.Recipe.RequiredIntelligenceTier}+ • {node.Recipe.CraftSeconds:0.#}с/шт" +
+                          (known ? "" : " • 🔒 нет знания") +
+                          (node.ReceivedFromStock > 0 ? $" • из запасов {node.ReceivedFromStock}" : "")
+                        : $"✓ из запасов ({node.ReceivedFromStock})";
+                    sub.style.color = known ? new StyleColor(new Color(0.47f, 0.82f, 0.58f)) : new StyleColor(new Color(0.88f, 0.54f, 0.45f));
+                }
+                else if (node.Truncated)
+                {
+                    sub.text = "глубже не раскрываем (лимит глубины)";
+                }
+                texts.Add(sub);
+                row.Add(texts);
+
+                // Выбор варианта ИЛИ-слота
+                if (node.Slot.item != null && node.Slot.alternatives != null && node.Slot.alternatives.Length > 0)
+                {
+                    var accepted = AcceptedItemsOf(node.Slot);
+                    if (accepted.Count > 1)
+                    {
+                        var capturedNode = node;
+                        var varBtn = MakeChainSmallButton($"вариант: {node.Item.itemName ?? node.Item.name} ▸", () =>
+                        {
+                            int idx = accepted.IndexOf(capturedNode.Item);
+                            var next = accepted[(idx + 1) % accepted.Count];
+                            _chainVariantChoices[capturedNode.SlotKey] = next;
+                            RebuildChain();
+                        });
+                        var allNames = new List<string>();
+                        foreach (var def in accepted) allNames.Add(def.itemName ?? def.name);
+                        varBtn.tooltip = "Можно любой вариант: " + string.Join(", ", allNames);
+                        row.Add(varBtn);
+                    }
+                }
+
+                // Выбор рецепта получения
+                var byOut = RecipesByOutputIndex();
+                if (node.Item != null && byOut.TryGetValue(node.Item, out var cands) && cands.Count > 1 && !node.IsCycle)
+                {
+                    var capturedNode2 = node;
+                    var capturedCands = cands;
+                    int curIdx = 0;
+                    for (int i = 0; i < capturedCands.Count; i++)
+                        if (capturedCands[i] == capturedNode2.Recipe) curIdx = i;
+                    var recBtn = MakeChainSmallButton($"рецепт {curIdx + 1}/{capturedCands.Count} ▸", () =>
+                    {
+                        int idx = capturedCands.IndexOf(capturedNode2.Recipe);
+                        var next = capturedCands[(idx + 1) % capturedCands.Count];
+                        _chainRecipeChoices[capturedNode2.Item] = next.RecipeId;
+                        RebuildChain();
+                    });
+                    var tips = new List<string>();
+                    foreach (var c in capturedCands)
+                    {
+                        string st = RecipeStationNames().TryGetValue(c.RecipeId, out var sn3) ? sn3 : "—";
+                        tips.Add($"{c.DisplayName ?? c.RecipeId} ({st}, ИНТ T{c.RequiredIntelligenceTier}+)");
+                    }
+                    recBtn.tooltip = string.Join("\n", tips);
+                    row.Add(recBtn);
+                }
+
+                if (node.Recipe != null && node.Batches > 0 && _chainCurrentStationIds != null &&
+                    node.Recipe.RecipeId != null && _chainCurrentStationIds.Contains(node.Recipe.RecipeId))
+                {
+                    var capturedRecipe = node.Recipe;
+                    row.Add(MakeChainSmallButton("⚒ Здесь", () =>
+                    {
+                        CloseChain();
+                        SelectRecipe(capturedRecipe.RecipeId);
+                    }));
+                }
+
+                _chainBody.Add(row);
+            }
+
+            if (_chainVisibleRows.Count >= 400)
+            {
+                var cap = new Label("⚠ Дерево обрезано на 400 узлах — уменьшите количество цели или сверните ветки.") { pickingMode = PickingMode.Ignore };
+                cap.AddToClassList("crafting-item-card-meta");
+                _chainBody.Add(cap);
+            }
+        }
+
+        private void RebuildChain()
+        {
+            if (_chainGoalItem == null || _chainBody == null) return;
+
+            int qty = 1;
+            if (_chainQtyField != null && int.TryParse(_chainQtyField.value, out var parsed))
+                qty = Mathf.Clamp(parsed, 1, 999);
+
+            _chainCurrentStationIds = new HashSet<string>();
+            if (_currentConfig != null && _currentConfig.AllowedRecipes != null)
+                foreach (var r in _currentConfig.AllowedRecipes)
+                    if (r != null && !string.IsNullOrEmpty(r.RecipeId)) _chainCurrentStationIds.Add(r.RecipeId);
+
+            _chainPool = new Dictionary<ItemData, int>();
+            bool netting = _chainNettingToggle == null || _chainNettingToggle.value;
+            if (netting)
+            {
+                var bagCache = BuildCountCache(false);
+                var bufCache = BuildCountCache(true);
+                var clientState = CraftingClientState.Instance;
+                if (clientState != null)
+                {
+                    foreach (var kv in bagCache)
+                    {
+                        var def = clientState.GetItem(kv.Key);
+                        if (def != null) _chainPool[def] = (_chainPool.TryGetValue(def, out var c) ? c : 0) + kv.Value;
+                    }
+                    foreach (var kv in bufCache)
+                    {
+                        var def = clientState.GetItem(kv.Key);
+                        if (def != null) _chainPool[def] = (_chainPool.TryGetValue(def, out var c) ? c : 0) + kv.Value;
+                    }
+                }
+            }
+
+            _chainRoot = BuildChainNode(_chainGoalItem, qty, default, null, 0, new HashSet<ItemData>());
+            RenderChainRows();
+
+            if (_chainSummaryLabel != null)
+            {
+                var raw = new Dictionary<ItemData, int>();
+                var byStation = new Dictionary<string, List<string>>();
+                float totalSeconds = 0f;
+                CollectChainStats(_chainRoot, raw, byStation, ref totalSeconds);
+
+                var sb = new StringBuilder();
+                sb.Append("Сырьё к добыче: ");
+                if (raw.Count == 0) sb.Append("ничего (всё закрыто запасами)");
+                else
+                {
+                    var parts = new List<string>();
+                    foreach (var kv in raw) parts.Add($"{kv.Key.itemName ?? kv.Key.name} ×{kv.Value}");
+                    sb.Append(string.Join(", ", parts));
+                }
+                sb.Append($"\n≈ времени крафта всего: {totalSeconds:0.#}с (без модулей/навыков)");
+                foreach (var kv in byStation)
+                {
+                    sb.Append($"\n{kv.Key}: ");
+                    sb.Append(string.Join("; ", kv.Value));
+                }
+                _chainSummaryLabel.text = sb.ToString();
             }
         }
 

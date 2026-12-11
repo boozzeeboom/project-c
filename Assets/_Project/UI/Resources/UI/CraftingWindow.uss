@@ -1058,3 +1058,32 @@
     flex-shrink: 0;
     padding: 2px 4px;
 }
+
+/* T-GT01 UI фаза3: цепочка (дерево цели + план) */
+.crafting-chain-panel {
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    bottom: 8px;
+    width: 620px;
+    background-color: rgba(14, 18, 26, 0.98);
+    border-width: 1px;
+    border-color: rgba(190, 150, 90, 0.55);
+    border-radius: 8px;
+    padding: 10px;
+}
+
+.crafting-chain-title {
+    font-size: 14px;
+    color: rgba(240, 210, 150, 0.98);
+    flex-grow: 1;
+    white-space: normal;
+}
+
+.crafting-chain-summary {
+    font-size: 11px;
+    color: rgba(190, 200, 215, 0.95);
+    white-space: normal;
+    margin-top: 6px;
+    padding-top: 6px;
+}

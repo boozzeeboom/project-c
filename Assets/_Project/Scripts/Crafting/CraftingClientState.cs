@@ -158,6 +158,7 @@ namespace ProjectC.Crafting
         /// <summary>Получить RecipeData по id (из клиентского кеша). V3: string key.</summary>
         public RecipeData GetRecipe(string recipeId)
         {
+            if (string.IsNullOrEmpty(recipeId)) return null;
             EnsureRecipesLoaded();
             _recipeCache.TryGetValue(recipeId, out var r);
             return r;

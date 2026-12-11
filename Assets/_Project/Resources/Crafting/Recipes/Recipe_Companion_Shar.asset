@@ -42,7 +42,7 @@ MonoBehaviour:
   _outputs:
   - item: {fileID: 11400000, guid: 2f1cb081bc7729a4ca1ea834c9a85a77, type: 2}
     quantity: 1
-  _craftSeconds: 156
+  _craftSeconds: 60
   _recipeId: recipe_companion_comp_gnd_07
   _knowledgeUnlockType: 1
   _knowledgeUnlockId: Item_CompanionBlueprint_Shar

@@ -10,7 +10,7 @@ Alcohol Antiseptic,Medical,Флакон 100 мл. Для обработки ра
 Ale Farmer's Way,Food,"Верховое брожение. Мутный, с фруктовыми нотами.",10,0.3
 Altitude Sickness Tablets,Medical,Ацетазоламид. Облегчение симптомов.,10,0.1
 Ammeter,Tech,Постоянный ток до 50 А. Лабораторный класс.,5,0.5
-Ammo .44 GT Magnum,Tech,Усиленный патрон для револьверов. Разрывная пуля.,5,0.5
+Ammo .44 Magnum,Tech,Усиленный патрон для револьверов. Разрывная пуля.,5,0.5
 Ammo 12ga Buckshot,Equipment,Для дробовиков. 9 крупных картечин.,5,0.5
 Analgesic Ointment,Medical,Согревающая. Для суставов и мышц.,10,0.1
 Anti-Corrosion Enamel Paint,Resources,Для окраски корпусов в цеховых цветах НП.,50,1.0
@@ -132,7 +132,7 @@ Greenhouse Fruits,Food,"Яблоки, груши — привозные из ю�
 Grenade,Equipment,Standard explosive grenade. Deals damage in 3m radius.,1,0.1
 Groove Joint Pliers,Medical,Для захвата трубок и круглых деталей.,10,0.1
 Ground Black Pepper,Food,В стеклянной баночке с вращающейся крышкой.,10,0.3
-GT Guild Tailcoat,Equipment,Чёрный фрак с серебристой окантовкой. Сотрудники Гильдии Тайн.,5,0.5
+Guild Tailcoat,Equipment,Чёрный фрак с серебристой окантовкой. Сотрудники Гильдии Тайн.,5,0.5
 GU Ball Invitation,Tech,Тиснёная бумага + вензеля.,5,0.5
 GU Service Jacket,Equipment,Серый пиджак с накладными карманами и петлицами. Для служащих администрации.,5,0.5
 Guild Cloth,Resources,"Мелковорсовая плотная ткань. Синяя — для ГТ, серая — для ГС, белая — для ГСз.",50,1.0

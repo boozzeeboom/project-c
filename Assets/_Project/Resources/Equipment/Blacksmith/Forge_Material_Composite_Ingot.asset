@@ -18,7 +18,7 @@ MonoBehaviour:
     \u043A\u043E\u043C\u043F\u043E\u0437\u0438\u0442\u043D\u044B\u0439 \u0431\u0440\u0443\u0441\u043E\u043A.
     \u0412\u043E\u043B\u043E\u043A\u043D\u043E, \u0441\u043C\u043E\u043B\u0430 \u0438
     \u0442\u043E\u0447\u043D\u0430\u044F \u0433\u0435\u043E\u043C\u0435\u0442\u0440\u0438\u044F."
-  icon: {fileID: 21300000, guid: e9e32658e6f020c4597cfe86f905492f, type: 3}
+  icon: {fileID: 21300000, guid: d69e6984049b22646be16f4af9292fec, type: 3}
   equipSlot: 0
   maxStack: 50
   weightKg: 0.4
@@ -29,3 +29,4 @@ MonoBehaviour:
   attachRotationOffset: {x: 0, y: 0, z: 0}
   attachScale: {x: 1, y: 1, z: 1}
   equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []

@@ -41,7 +41,7 @@ MonoBehaviour:
   _outputs:
   - item: {fileID: 11400000, guid: 67d75dc28f702e54f8cb4622ea024198, type: 2}
     quantity: 1
-  _craftSeconds: 88
+  _craftSeconds: 60
   _recipeId: recipe_companion_comp_fly_04
   _knowledgeUnlockType: 1
   _knowledgeUnlockId: Item_CompanionBlueprint_Fonar

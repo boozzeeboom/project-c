@@ -15,7 +15,7 @@ MonoBehaviour:
   itemName: Pneumatic Rifle
   itemType: 1
   description: Compressed-air rifle. Long range, moderate damage.
-  icon: {fileID: 21300000, guid: 70ced103ba7f967488a976720068a191, type: 3}
+  icon: {fileID: 21300000, guid: 1513253b3360c1e4881ac2d65b6063c2, type: 3}
   equipSlot: 9
   maxStack: 1
   weightKg: 0.1
@@ -26,6 +26,7 @@ MonoBehaviour:
   attachRotationOffset: {x: 0, y: 0, z: 90}
   attachScale: {x: 1, y: 1, z: 1}
   equippedVisualPrefab: {fileID: 0}
+  unlocksKnowledgeOnPickup: []
   weaponClass: 5
   handling: 1
   damageDice: 8

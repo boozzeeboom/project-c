@@ -42,7 +42,7 @@ MonoBehaviour:
   _outputs:
   - item: {fileID: 11400000, guid: 9ca681a6b359ce74c98a16ecf10a2621, type: 2}
     quantity: 1
-  _craftSeconds: 190
+  _craftSeconds: 60
   _recipeId: recipe_companion_comp_fly_10
   _knowledgeUnlockType: 1
   _knowledgeUnlockId: Item_CompanionBlueprint_Zhuk

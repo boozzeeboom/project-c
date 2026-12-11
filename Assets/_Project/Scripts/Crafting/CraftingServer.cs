@@ -422,6 +422,8 @@ namespace ProjectC.Crafting
             float duration = Mathf.Max(0.5f, recipe.CraftSeconds / speedMult);
 
             // B4+B3 done above via csComponent; reuse it (no double GetComponent)
+            // T-GT01R1: новый крафт — очищаем summary прошлого изделия (иначе утекает в следующий снапшот)
+            job.LastCraftedItemSummary = null;
             if (csComponent != null)
             {
                 csComponent.ServerStartCraft(clientId, recipeId, startTime, duration, committedItems, recipe.DisplayName);

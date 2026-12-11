@@ -777,12 +777,32 @@ private void SubscribeLocale()
                 root.Add(texts);
                 root.Add(badge);
                 root.Add(chainBtn);
+                // Fallback зоны клика по строке: ListView может перехватывать PointerDown у вложенных
+                // кнопок по-разному в зависимости от позиции; зона бейджа/цепочки ловится на уровне строки.
+                root.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (root.userData is BrowserRow rrow && rrow.IsGroup && rrow.Output != null)
+                    {
+                        if (chainBtn.worldBound.Contains(evt.position))
+                        {
+                            Debug.Log("[CraftingWindow] Browser chain zone click");
+                            OpenChain(rrow.Output);
+                            evt.StopPropagation();
+                        }
+                        else if (badge.worldBound.Contains(evt.position))
+                        {
+                            OpenItemCard(rrow.Output);
+                            evt.StopPropagation();
+                        }
+                    }
+                });
                 return root;
             };
             _recipeList.bindItem = (el, index) =>
             {
                 if (index < 0 || index >= _browserRows.Count) return;
                 var row = _browserRows[index];
+                el.userData = row;
                 var icon = el.Q<VisualElement>("b-icon");
                 var title = el.Q<Label>("b-title");
                 var sub = el.Q<Label>("b-sub");

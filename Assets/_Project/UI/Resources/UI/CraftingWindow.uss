@@ -1056,6 +1056,7 @@
     font-size: 11px;
     margin-left: 6px;
     flex-shrink: 0;
+    min-width: 30px;
     padding: 2px 4px;
 }
 

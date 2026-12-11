@@ -190,7 +190,9 @@ namespace ProjectC.EditorTools.Crafting
         private static GameObject ResolveVisual(SpecItem si, List<string> missingVisuals)
         {
             string v = si.visual ?? "";
-            if (!v.StartsWith("PF_Item_")) return null; // NEW:... — модели появятся позже, visualPrefab останется null
+            // T-GT01 review: NEW:PF_Item_* — префабы уже построены, префикс просто снимаем (раньше возвращался null и BuildAll затирал визуалы)
+            if (v.StartsWith("NEW:")) v = v.Substring(4);
+            if (!v.StartsWith("PF_Item_")) return null;
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PickableDir}/{v}.prefab");
             if (prefab == null) missingVisuals.Add($"{si.key} -> {v}");
             return prefab;

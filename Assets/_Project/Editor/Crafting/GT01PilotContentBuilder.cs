@@ -306,9 +306,35 @@ namespace ProjectC.EditorTools.Crafting
                     }
                     if (alts.Count > 0) entry.alternatives = alts.ToArray();
                 }
-                list.Add(entry);
+                // T-GT01 фикс лога 2026-12-12: одинаковые входы спеки (стержень 1+1, бутыль криолита 1+1)
+                // сливаются в один слот с суммарным количеством — иначе RecipeData.OnValidate шумит
+                // дублями, а игрок видит две одинаковые строки. Сливаем только при равных альтернативах.
+                int existingIdx = -1;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].item == item && AlternativesEqual(list[i].alternatives, entry.alternatives))
+                    { existingIdx = i; break; }
+                }
+                if (existingIdx >= 0)
+                {
+                    var merged = list[existingIdx];
+                    merged.quantity += entry.quantity;
+                    list[existingIdx] = merged;
+                }
+                else list.Add(entry);
             }
             return list.ToArray();
+        }
+
+        private static bool AlternativesEqual(ItemData[] a, ItemData[] b)
+        {
+            bool aEmpty = a == null || a.Length == 0;
+            bool bEmpty = b == null || b.Length == 0;
+            if (aEmpty || bEmpty) return aEmpty && bEmpty;
+            if (a.Length != b.Length) return false;
+            foreach (var x in a)
+                if (System.Array.IndexOf(b, x) < 0) return false;
+            return true;
         }
 
         // RecipeOutput структурно совпадает по полям; chance в RecipeData нет (все шансы пилота = 10000, кроме помеченных)

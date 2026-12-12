@@ -11742,13 +11742,8 @@
    "inputs": [
     {
      "item": "gt_stick_ag",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_ag",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11780,13 +11775,8 @@
    "inputs": [
     {
      "item": "gt_stick_al",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_al",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11818,13 +11808,8 @@
    "inputs": [
     {
      "item": "gt_stick_cu",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_cu",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11856,13 +11841,8 @@
    "inputs": [
     {
      "item": "gt_stick_au",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_au",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11894,13 +11874,8 @@
    "inputs": [
     {
      "item": "gt_stick_brass",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_brass",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11932,13 +11907,8 @@
    "inputs": [
     {
      "item": "gt_stick_bronze",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_bronze",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -11970,13 +11940,8 @@
    "inputs": [
     {
      "item": "gt_stick_constantan",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_constantan",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12008,13 +11973,8 @@
    "inputs": [
     {
      "item": "gt_stick_cr",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_cr",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12046,13 +12006,8 @@
    "inputs": [
     {
      "item": "gt_stick_cupronickel",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_cupronickel",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12084,13 +12039,8 @@
    "inputs": [
     {
      "item": "gt_stick_fe",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_fe",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12122,13 +12072,8 @@
    "inputs": [
     {
      "item": "gt_stick_mn",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_mn",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12160,13 +12105,8 @@
    "inputs": [
     {
      "item": "gt_stick_ni",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_ni",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12198,13 +12138,8 @@
    "inputs": [
     {
      "item": "gt_stick_pb",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_pb",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12236,13 +12171,8 @@
    "inputs": [
     {
      "item": "gt_stick_si",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_si",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12274,13 +12204,8 @@
    "inputs": [
     {
      "item": "gt_stick_sn",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_sn",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12312,13 +12237,8 @@
    "inputs": [
     {
      "item": "gt_stick_solderingalloy",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_solderingalloy",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12350,13 +12270,8 @@
    "inputs": [
     {
      "item": "gt_stick_stainlesssteel",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_stainlesssteel",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12388,13 +12303,8 @@
    "inputs": [
     {
      "item": "gt_stick_steel",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_steel",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12426,13 +12336,8 @@
    "inputs": [
     {
      "item": "gt_stick_w",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_w",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12464,13 +12369,8 @@
    "inputs": [
     {
      "item": "gt_stick_wroughtiron",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_wroughtiron",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -12502,13 +12402,8 @@
    "inputs": [
     {
      "item": "gt_stick_zn",
-     "qty": 1,
-     "qty_raw": 1
-    },
-    {
-     "item": "gt_stick_zn",
-     "qty": 1,
-     "qty_raw": 1
+     "qty": 2,
+     "qty_raw": 2
     }
    ],
    "outputs": [
@@ -128085,13 +127980,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128158,13 +128048,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128231,13 +128116,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128304,13 +128184,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128377,13 +128252,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128450,13 +128320,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128523,13 +128388,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128596,13 +128456,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128668,13 +128523,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128740,13 +128590,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128812,13 +128657,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128884,13 +128724,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -128956,13 +128791,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -129028,13 +128858,8 @@
     },
     {
      "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 13
-    },
-    {
-     "item": "gt_fluid_na3alf6",
-     "qty": 1,
-     "amount_mb_original": 27
+     "qty": 2,
+     "amount_mb_original": 40
     }
    ],
    "outputs": [
@@ -135293,11 +135118,7 @@
    "inputs": [
     {
      "item": "gt_stick_c",
-     "qty": 1
-    },
-    {
-     "item": "gt_stick_c",
-     "qty": 1
+     "qty": 2
     }
    ],
    "outputs": [
@@ -135328,11 +135149,7 @@
    "inputs": [
     {
      "item": "gt_stick_graphite",
-     "qty": 1
-    },
-    {
-     "item": "gt_stick_graphite",
-     "qty": 1
+     "qty": 2
     }
    ],
    "outputs": [

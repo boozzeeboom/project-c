@@ -23,7 +23,7 @@ MonoBehaviour:
     \u0438 \u043A\u043B\u044E\u0447\u0435\u0439."
   _stationType: 0
   _allowedRecipes:
-- {fileID: 11400000, guid: 684ad1bea12500245b1a70c6e3ff5271, type: 2}
+  - {fileID: 11400000, guid: 684ad1bea12500245b1a70c6e3ff5271, type: 2}
   - {fileID: 11400000, guid: adaa901ab452a974f97033632ddfa8eb, type: 2}
   - {fileID: 11400000, guid: 0a86de8847552a54fae7cf2f6255e974, type: 2}
   - {fileID: 11400000, guid: f83cae18e2e12bc4a9cac880c4ef012e, type: 2}

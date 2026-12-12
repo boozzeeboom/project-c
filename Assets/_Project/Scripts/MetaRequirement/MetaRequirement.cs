@@ -283,11 +283,11 @@ namespace ProjectC.MetaRequirement
 #if UNITY_EDITOR
         private void OnValidate()
         {
-            if (_requiredItems == null || _requiredItems.Length == 0)
+            // All + пустой список = «без требований» (штатная конфигурация узлов ресурсов), не предупреждаем.
+            // Предупреждение нужно только при Any/AtLeastN: пустой список там = объект всегда заблокирован.
+            if ((_requiredItems == null || _requiredItems.Length == 0) && _logic != RequirementLogic.All)
             {
-                Debug.LogWarning($"[MetaRequirement] '{gameObject.name}': _requiredItems пуст. " +
-                                 "Если _logic=All — объект будет всегда доступен. " +
-                                 "Если _logic=Any/AtLeastN — всегда заблокирован.", this);
+                Debug.LogWarning($"[MetaRequirement] '{gameObject.name}': _requiredItems пуст при _logic != All — объект всегда заблокирован.", this);
             }
             // Проверка на дубликаты
             if (_requiredItems != null && _requiredItems.Length > 1)

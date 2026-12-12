@@ -977,6 +977,12 @@
 .market-close-btn:focus { border-color: var(--mcn-ice); border-width: 1px; }
 .nav-cn-btn:focus { border-color: var(--mcn-ice); border-width: 1px; }
 
+/* T-MCN03 P3: fade мини-детали контракта при смене выбора */
+#contract-detail-label {
+    transition-property: opacity;
+    transition-duration: 0.18s;
+}
+
 /* T-MCN03: скроллбары — тонкие латунные (Dialog P7-оверрайд) */
 .unity-scroll-view .unity-scroller__dragger {
     background-color: rgba(185, 145, 90, 0.45) !important;

@@ -29,6 +29,7 @@ namespace ProjectC.Trade.Client
         private Label _messageLabel;
         private Label _statusLabel; // T-MCN03 P1: статус контрактов отдельным лейблом колонки
         private Label _contractDetailLabel; // T-MCN03 P2: мини-деталь выбранного контракта
+        private string _detailShownContractId; // T-MCN03 P3: fade только при смене контракта
         private ContractClientState _state;
         private ContractDto[] _contractsCache = Array.Empty<ContractDto>();
         private int _selectedContractItem = -1;
@@ -394,6 +395,7 @@ namespace ProjectC.Trade.Client
             if (!TryGetSelected(out var c))
             {
                 _contractDetailLabel.text = string.Empty;
+                _detailShownContractId = null;
                 return;
             }
             float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward;
@@ -409,6 +411,28 @@ namespace ProjectC.Trade.Client
                 text += "\n" + string.Format(Loc.Get("ui.market.receipt_fail_debt_line", "Провал: долг {0:F0} CR"),
                     c.cargoValue * 1.5f);
             _contractDetailLabel.text = text;
+
+            if (!string.Equals(_detailShownContractId, c.contractId, StringComparison.Ordinal))
+            {
+                _detailShownContractId = c.contractId;
+                FadeContractDetail();
+            }
+        }
+
+        // T-MCN03 P3: fade мини-детали при смене контракта (reduced-motion — общий ключ CN).
+        private void FadeContractDetail()
+        {
+            if (_contractDetailLabel == null) return;
+            if (UnityEngine.PlayerPrefs.GetInt("ProjectC.CloudyNavigator.ReducedMotion", 0) == 1)
+            {
+                _contractDetailLabel.style.opacity = 1f;
+                return;
+            }
+            _contractDetailLabel.style.opacity = 0f;
+            _contractDetailLabel.schedule.Execute(() =>
+            {
+                if (_contractDetailLabel != null) _contractDetailLabel.style.opacity = 1f;
+            }).StartingIn(16);
         }
 
         private bool TryGetSelected(out ContractDto contract)

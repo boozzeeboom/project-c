@@ -54,6 +54,10 @@ namespace ProjectC.Trade.Client
         public const int PanelPriority = 65;
         private const string CnPanelName = "CloudyNavigator";
         private bool _panelRegistered;
+        // T-MCN03 P3: анимации open/close (образец DialogWindow P7 TickDialogAnimations).
+        private float _animOpenStart = -1f;
+        private float _animCloseStart = -1f;
+        private bool _closing;
 
         protected bool LifecycleDisabled { get; private set; }
         public string ActiveTab => _activeTab;
@@ -131,6 +135,8 @@ namespace ProjectC.Trade.Client
         private void Update()
         {
             if (LifecycleDisabled) return;
+
+            TickMarketAnimations(); // T-MCN03 P3
 
             // T-MCN01 P1: Esc основного пути — стек UIManager (CloseTopPanel → OnPanelCloseRequested).
             // Собственный поллинг — только фолбэк, если панель не зарегистрирована;
@@ -380,24 +386,90 @@ namespace ProjectC.Trade.Client
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
                 UnityEngine.Cursor.visible = true;
             }
-            else
+            else ApplyCloseCursor();
+        }
+
+        // T-MCN03 P3: курсор при закрытии (вынесено из SetVisible — Hide зовёт его до fade-out).
+        private void ApplyCloseCursor()
+        {
+            // T-MCN01 P1: не лочить курсор, если поверх открыто ещё одно окно (CN/диалог/рация) —
+            // как в DialogWindow.Close (T-DCN01 P1). CN и маркет взаимоисключены, но CN мог
+            // открыться диплинком из маркета уже после Hide.
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            var uiNow = ProjectC.UI.UIManager.Instance;
+            bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
+            var dialogNow = ProjectC.Quests.UI.DialogWindow.Instance;
+            bool dialogOpen = dialogNow != null && dialogNow.IsOpen;
+            bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
+                && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
+            if (networkManager != null && networkManager.IsListening && !cnOpen && !dialogOpen && !commOpen)
             {
-                // T-MCN01 P1: не лочить курсор, если поверх открыто ещё одно окно (CN/диалог/рация) —
-                // как в DialogWindow.Close (T-DCN01 P1). CN и маркет взаимоисключены, но CN мог
-                // открыться диплинком из маркета уже после Hide.
-                var networkManager = Unity.Netcode.NetworkManager.Singleton;
-                var uiNow = ProjectC.UI.UIManager.Instance;
-                bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
-                var dialogNow = ProjectC.Quests.UI.DialogWindow.Instance;
-                bool dialogOpen = dialogNow != null && dialogNow.IsOpen;
-                bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
-                    && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
-                if (networkManager != null && networkManager.IsListening && !cnOpen && !dialogOpen && !commOpen)
+                UnityEngine.Cursor.lockState = CursorLockMode.Locked;
+                UnityEngine.Cursor.visible = false;
+            }
+        }
+
+        // T-MCN03 P3: тики анимаций окна (образец — DialogWindow.TickDialogAnimations, T-DCN01 P7).
+        private void TickMarketAnimations()
+        {
+            float now = Time.unscaledTime;
+
+            if (_animCloseStart >= 0f)
+            {
+                float dur = AnimDuration(0.16f);
+                float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animCloseStart) / dur);
+                float e = 1f - (1f - t) * (1f - t);
+                if (_mainContainer != null)
                 {
-                    UnityEngine.Cursor.lockState = CursorLockMode.Locked;
-                    UnityEngine.Cursor.visible = false;
+                    _mainContainer.style.opacity = 1f - e;
+                    SetAnimTranslate(e * 10f);
+                }
+                if (t >= 1f) FinishCloseVisualNow();
+                return;
+            }
+
+            if (_animOpenStart >= 0f && _mainContainer != null)
+            {
+                float dur = AnimDuration(0.24f);
+                float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animOpenStart) / dur);
+                float e = 1f - (1f - t) * (1f - t);
+                _mainContainer.style.opacity = e;
+                SetAnimTranslate((1f - e) * 16f);
+                if (t >= 1f)
+                {
+                    _animOpenStart = -1f;
+                    _mainContainer.style.opacity = 1f;
+                    SetAnimTranslate(0f);
                 }
             }
+        }
+
+        private void FinishCloseVisualNow()
+        {
+            _animCloseStart = -1f;
+            _animOpenStart = -1f;
+            _closing = false;
+            if (_mainContainer != null)
+            {
+                _mainContainer.style.display = DisplayStyle.None;
+                _mainContainer.style.opacity = 1f;
+                SetAnimTranslate(0f);
+                _mainContainer.pickingMode = PickingMode.Position;
+            }
+        }
+
+        // Центрирующий translate рамы — -50% по X всегда; анимируется только Y.
+        private void SetAnimTranslate(float yPx)
+        {
+            if (_mainContainer == null) return;
+            _mainContainer.style.translate = new StyleTranslate(
+                new Translate(new Length(-50, LengthUnit.Percent), Length.Pixels(yPx)));
+        }
+
+        private static float AnimDuration(float baseDuration)
+        {
+            // Тот же PlayerPrefs-флаг reduced-motion, что у CN и диалога.
+            return PlayerPrefs.GetInt("ProjectC.CloudyNavigator.ReducedMotion", 0) == 1 ? 0.01f : baseDuration;
         }
 
         private static void ApplyInlineFallbackStyles(VisualElement main)
@@ -461,6 +533,18 @@ namespace ProjectC.Trade.Client
             if (_root != null) _root.pickingMode = PickingMode.Position;
             SetVisible(true);
             RegisterPanel();
+
+            // T-MCN03 P3: open-анимация (fade+slide, как DialogWindow P7); показ поверх
+            // идущего close — отменяем закрытие и стартуем заново.
+            _closing = false;
+            _animCloseStart = -1f;
+            if (_mainContainer != null && AnimDuration(0.24f) > 0.011f)
+            {
+                _mainContainer.style.opacity = 0f;
+                SetAnimTranslate(16f);
+                _animOpenStart = Time.unscaledTime;
+            }
+            else _animOpenStart = -1f;
 
             if (MarketState == null || !MarketState.CurrentSnapshot.HasValue)
                 SetMessage(Loc.Get("ui.market.loading"));
@@ -529,7 +613,11 @@ namespace ProjectC.Trade.Client
         public void Hide()
         {
             if (_root != null) _root.pickingMode = PickingMode.Ignore;
-            SetVisible(false);
+            // T-MCN03 P3: логика — сразу (флаг, панель стека ниже, курсор), визуал — fade-out в Tick.
+            _visible = false;
+            ApplyCloseCursor();
+            if (_mainContainer != null) _mainContainer.pickingMode = PickingMode.Ignore;
+            _closing = true;
 
             // T-MCN01 P1: снять панель стека. ClosePanel вызовет OnPanelCloseRequested → Hide()
             // повторно, но _panelRegistered к этому моменту уже false — рекурсии нет.
@@ -539,6 +627,10 @@ namespace ProjectC.Trade.Client
                 var ui = ProjectC.UI.UIManager.Instance;
                 if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
             }
+
+            // T-MCN03 P3: старт fade-out; при disabled/reduced — сразу в финал (иначе залипнем видимыми).
+            if (_mainContainer == null || !enabled || AnimDuration(0.16f) <= 0.011f) FinishCloseVisualNow();
+            else if (_animCloseStart < 0f) _animCloseStart = Time.unscaledTime;
         }
 
         public bool IsVisible()

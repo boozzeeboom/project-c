@@ -34,6 +34,7 @@ namespace ProjectC.Trade.Client
         private Button _chipAllBtn;
         private Button _chipNeededBtn;
         private VisualElement _detailCard;
+        private string _detailShownItemId; // T-MCN03 P3: fade только при смене товара
         private Label _detailName;
         private Label _detailBuyLabel;
         private Label _detailSellLabel;
@@ -248,6 +249,7 @@ namespace ProjectC.Trade.Client
                 if (_detailSellLabel != null) _detailSellLabel.text = string.Empty;
                 if (_detailStockLabel != null) _detailStockLabel.text = string.Empty;
                 if (_detailWhLabel != null) _detailWhLabel.text = string.Empty;
+                if (_detailShownItemId != null) { _detailShownItemId = null; FadeDetailCard(); }
                 return;
             }
 
@@ -271,6 +273,29 @@ namespace ProjectC.Trade.Client
                 int wh = FindWarehouseQty(_marketWhCache, item.itemId);
                 _detailWhLabel.text = string.Format(Loc.Get("ui.market.detail_warehouse", "На складе: {0}"), wh);
             }
+
+            if (!string.Equals(_detailShownItemId, item.itemId, StringComparison.Ordinal))
+            {
+                _detailShownItemId = item.itemId;
+                FadeDetailCard();
+            }
+        }
+
+        // T-MCN03 P3: fade карточки детали при смене товара (USS transition opacity .18s;
+        // reduced-motion — тот же PlayerPrefs-ключ, что у CN/диалога).
+        private void FadeDetailCard()
+        {
+            if (_detailCard == null) return;
+            if (PlayerPrefs.GetInt("ProjectC.CloudyNavigator.ReducedMotion", 0) == 1)
+            {
+                _detailCard.style.opacity = 1f;
+                return;
+            }
+            _detailCard.style.opacity = 0f;
+            _detailCard.schedule.Execute(() =>
+            {
+                if (_detailCard != null) _detailCard.style.opacity = 1f;
+            }).StartingIn(16);
         }
 
         public void Subscribe()

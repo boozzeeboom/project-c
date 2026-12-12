@@ -242,8 +242,8 @@ namespace ProjectC.World.VeilFactory
 
             _scanFinished = true;
             Debug.Log($"[VeilWorld] Скан {size.x:0}×{size.z:0} м: семплов {stats.heightSamples}, " +
-                      $"низин {stats.basins}, заводов {_sites.Count} (уклон {stats.rejectedSlope}, " +
-                      $"занято {stats.rejectedOccupied}, интервал {stats.rejectedSpacing}); " +
+                      $"низин {stats.basins} (берег {stats.basinsCoastal}), заводов {_sites.Count} (уклон {stats.rejectedSlope}, " +
+                      $"занято {stats.rejectedOccupied}, интервал {stats.rejectedSpacing}, ниже650 {stats.rejectedHeightLow}, берегОтказ {stats.rejectedShore}); " +
                       $"активация {_config.activationDistance:0} м, " +
                       $"деактивация {_config.deactivationDistance:0} м.");
         }

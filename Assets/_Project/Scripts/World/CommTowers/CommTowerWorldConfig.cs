@@ -12,7 +12,7 @@ namespace ProjectC.World.CommTowers
     public sealed class CommTowerWorldConfig : ScriptableObject
     {
         /// <summary>Версия дефолтов. Меняйте при правке значений ниже.</summary>
-        public const int CurrentConfigVersion = 2;
+        public const int CurrentConfigVersion = 3; // T-WATER04: minPeakY выше моря
 
         [HideInInspector] public int configVersion;
 
@@ -33,8 +33,8 @@ namespace ProjectC.World.CommTowers
         [Range(0.05f, 1f)] public float siteChance = 0.95f;
 
         [Header("Возвышенности")]
-        [Tooltip("Ниже этой высоты (Y мира) башню не ставим.")]
-        public float minPeakY = 350f;
+        [Tooltip("Ниже этой высоты (Y мира) башню не ставим. T-WATER04: выше моря (было 350 — подводные «пики»).")]
+        public float minPeakY = 650f;
 
         [Tooltip("Минимальное превышение пика над кольцом окружения, м.")]
         [Min(20f)] public float minProminence = 60f;
@@ -87,7 +87,7 @@ namespace ProjectC.World.CommTowers
             maxTowers = 80;
             minSiteSpacing = 1200f;
             siteChance = 0.95f;
-            minPeakY = 350f;
+            minPeakY = 650f; // T-WATER04
             minProminence = 60f;
             peakWindow = 2;
             prominenceRadiusCells = 3;

@@ -15,7 +15,7 @@ namespace ProjectC.World.VeilFactory
         /// Версия набора дефолтов. Меняйте при правке значений ниже: Sync
         /// перезальёт устаревший ассет новыми дефолтами.
         /// </summary>
-        public const int CurrentConfigVersion = 6;
+        public const int CurrentConfigVersion = 7; // T-WATER04: minGroundY + прибрежный режим
 
         [HideInInspector] public int configVersion;
 
@@ -35,6 +35,24 @@ namespace ProjectC.World.VeilFactory
         [Header("Низины")]
         [Tooltip("Выше этой высоты (Y мира) завод не ставим — только низменности.")]
         public float maxGroundY = 1150f;
+
+        [Tooltip("T-WATER04: ниже этой высоты (м мира, authored) завод не ставим — выше моря с запасом.")]
+        public float minGroundY = 650f;
+
+        [Tooltip("T-WATER04: уровень моря, м мира (authored); для береговой пробы сканера.")]
+        public float seaLevelY = 450f;
+
+        [Tooltip("T-WATER04: режим прибрежного уступа — максимум соседей ниже minGroundY.")]
+        public int maxDroppedNeighbours = 3;
+
+        [Tooltip("T-WATER04: режим B — минимум соседей с подъёмом >= minBasinDepth.")]
+        public int coastalMinRisingNeighbours = 3;
+
+        [Tooltip("T-WATER04: режим прибрежного уступа включён (иначе только закрытые чаши).")]
+        public bool enableCoastalBench = true;
+
+        [Tooltip("T-WATER04: береговая проба сканера, м — во все стороны ещё суша.")]
+        public float shoreProbeDistance = 200f;
 
         [Tooltip("Насколько дно низины ниже соседей по грубой сетке, м.")]
         [Min(10f)] public float minBasinDepth = 70f;

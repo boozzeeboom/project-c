@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11d5e1c296d875d48bc0d9fe32b02e23, type: 3}
   m_Name: CommTowerWorldConfig
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.CommTowers.CommTowerWorldConfig
-  configVersion: 2
+  configVersion: 3
   seed: 20261207
   scanCellSize: 500
   maxTowers: 80
   minSiteSpacing: 1200
   siteChance: 0.95
-  minPeakY: 350
+  minPeakY: 650
   minProminence: 60
   peakWindow: 2
   prominenceRadiusCells: 3

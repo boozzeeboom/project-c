@@ -14,6 +14,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using ProjectC.World.FloatingOrigin; // T-WATER04: высоты сравниваем в authored-метрах
 
 namespace ProjectC.World.VeilFactory
 {
@@ -45,6 +46,12 @@ namespace ProjectC.World.VeilFactory
             public int rejectedOccupied;
             public int rejectedSpacing;
             public int rejectedChance;
+            // T-WATER04
+            public int rejectedHeightLow;
+            public int rejectedHeightHigh;
+            public int basinsCoastal;
+            public int rejectedShore;
+            public int rejectedLowFootprint;
         }
 
         public static List<Site> Scan(Vector3 terrainOrigin, Vector3 terrainSize,
@@ -67,7 +74,7 @@ namespace ProjectC.World.VeilFactory
                 for (int j = 0; j <= nz; j++)
                 {
                     float z = terrainOrigin.z + Mathf.Min(j * step, terrainSize.z);
-                    heights[i * stride + j] = sampler(x, z);
+                    heights[i * stride + j] = WorldAltitude.FromRuntimeY(sampler(x, z)); // T-WATER04: authored
                 }
             }
             stats.heightSamples = heights.Length;
@@ -81,38 +88,56 @@ namespace ProjectC.World.VeilFactory
                 for (int j = 1; j < nz; j++)
                 {
                     float height = heights[i * stride + j];
-                    if (height > config.maxGroundY) continue;
+                    // T-WATER04: жёсткая полоса высот (заводы выше моря). Высота узла уже authored.
+                    if (height < config.minGroundY) { stats.rejectedHeightLow++; continue; }
+                    if (height > config.maxGroundY) { stats.rejectedHeightHigh++; continue; }
 
                     float riseSum = 0f;
                     float minRise = float.MaxValue;
+                    int dropped = 0;
+                    int rising70 = 0;
                     for (int di = -1; di <= 1; di++)
                     {
                         for (int dj = -1; dj <= 1; dj++)
                         {
                             if (di == 0 && dj == 0) continue;
-                            float rise = heights[(i + di) * stride + (j + dj)] - height;
+                            float neighbour = heights[(i + di) * stride + (j + dj)];
+                            float rise = neighbour - height;
                             riseSum += rise;
                             minRise = Mathf.Min(minRise, rise);
+                            if (neighbour < config.minGroundY) dropped++;
+                            if (rise >= config.minBasinDepth) rising70++;
                         }
                     }
                     float basinDepth = riseSum / 8f;
-                    if (basinDepth < config.minBasinDepth) continue;
-                    if (minRise < config.minBasinDepth * config.basinEdgeAllowance) continue;
+                    // Режим A — прежняя закрытая чаша. Режим B (T-WATER04) — прибрежный уступ/устье:
+                    // старый предикат на побережье не проходит никогда (морской сосед ниже сайта).
+                    bool modeA = basinDepth >= config.minBasinDepth &&
+                                 minRise >= config.minBasinDepth * config.basinEdgeAllowance;
+                    bool modeB = config.enableCoastalBench &&
+                                 dropped >= 1 && dropped <= config.maxDroppedNeighbours &&
+                                 (8 - dropped) >= 5 &&
+                                 rising70 >= config.coastalMinRisingNeighbours;
+                    if (!modeA && !modeB) continue;
                     stats.basins++;
+                    if (modeB && !modeA) stats.basinsCoastal++;
 
                     float cellX = terrainOrigin.x + (i + 0.5f) * step;
                     float cellZ = terrainOrigin.z + (j + 0.5f) * step;
                     float half = step * 0.32f;
                     float bestX = cellX;
                     float bestZ = cellZ;
-                    float bestHeight = sampler(cellX, cellZ);
+                    // T-WATER04: уточнение — самая низкая точка ТОЛЬКО среди >= minGroundY
+                    // (иначе береговой уступ уводит сайт под воду при живом узле).
+                    float bestHeight = float.MaxValue;
                     for (int a = -1; a <= 1; a++)
                     {
                         for (int b = -1; b <= 1; b++)
                         {
                             float wx = cellX + a * half;
                             float wz = cellZ + b * half;
-                            float wh = sampler(wx, wz);
+                            float wh = WorldAltitude.FromRuntimeY(sampler(wx, wz));
+                            if (wh < config.minGroundY) continue;
                             if (wh < bestHeight)
                             {
                                 bestHeight = wh;
@@ -121,16 +146,23 @@ namespace ProjectC.World.VeilFactory
                             }
                         }
                     }
+                    if (bestHeight == float.MaxValue) { stats.rejectedHeightLow++; continue; }
 
                     float minFootprint = bestHeight;
                     float maxFootprint = bestHeight;
                     for (int s = 0; s < 8; s++)
                     {
                         float angle = s * Mathf.PI * 0.25f;
-                        float wh = sampler(bestX + Mathf.Cos(angle) * radius,
-                                           bestZ + Mathf.Sin(angle) * radius);
+                        float wh = WorldAltitude.FromRuntimeY(sampler(bestX + Mathf.Cos(angle) * radius,
+                                           bestZ + Mathf.Sin(angle) * radius));
                         minFootprint = Mathf.Min(minFootprint, wh);
                         maxFootprint = Mathf.Max(maxFootprint, wh);
+                    }
+                    // T-WATER04: край пятна не ниже minGroundY.
+                    if (minFootprint < config.minGroundY)
+                    {
+                        stats.rejectedLowFootprint++;
+                        continue;
                     }
                     float slope = (maxFootprint - minFootprint) / (2f * radius);
                     if (slope > config.maxSlope)
@@ -138,10 +170,26 @@ namespace ProjectC.World.VeilFactory
                         stats.rejectedSlope++;
                         continue;
                     }
+                    // T-WATER04: береговая проба — во все стороны ещё суша выше моря.
+                    bool shoreBad = false;
+                    for (int s = 0; s < 8 && !shoreBad; s++)
+                    {
+                        float angle = s * Mathf.PI * 0.25f;
+                        float sh = WorldAltitude.FromRuntimeY(sampler(
+                            bestX + Mathf.Cos(angle) * config.shoreProbeDistance,
+                            bestZ + Mathf.Sin(angle) * config.shoreProbeDistance));
+                        if (sh < config.seaLevelY) shoreBad = true;
+                    }
+                    if (shoreBad)
+                    {
+                        stats.rejectedShore++;
+                        continue;
+                    }
 
                     // Сажаем по НИЖНЕЙ точке пятна: иначе на неровном дне угол
                     // висит в воздухе. Верхняя часть основания уходит в грунт.
-                    float groundY = minFootprint - config.sink;
+                    // minFootprint authored; worldPos нужен runtime (спавнер переводит в локальные).
+                    float groundY = WorldAltitude.ToRuntimeY(minFootprint) - config.sink;
                     var worldPoint = new Vector3(bestX, groundY, bestZ);
 
                     if (probe != null && probe(worldPoint, radius))

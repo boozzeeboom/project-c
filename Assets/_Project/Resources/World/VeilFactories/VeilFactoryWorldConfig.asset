@@ -12,12 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8107f7b8b5661024aac8b59cfd30182a, type: 3}
   m_Name: VeilFactoryWorldConfig
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.VeilFactory.VeilFactoryWorldConfig
-  configVersion: 6
+  configVersion: 7
   seed: 20261207
   scanCellSize: 1000
   minSiteSpacing: 6000
   siteChance: 0.6
   maxGroundY: 1150
+  minGroundY: 650
+  seaLevelY: 450
+  maxDroppedNeighbours: 3
+  coastalMinRisingNeighbours: 3
+  enableCoastalBench: 1
+  shoreProbeDistance: 200
   minBasinDepth: 70
   basinEdgeAllowance: 0.45
   maxSlope: 0.16

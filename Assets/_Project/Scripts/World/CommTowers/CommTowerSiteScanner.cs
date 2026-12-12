@@ -12,6 +12,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using ProjectC.World.FloatingOrigin; // T-WATER04: высоты в authored-метрах
 
 namespace ProjectC.World.CommTowers
 {
@@ -43,6 +44,7 @@ namespace ProjectC.World.CommTowers
             public int rejectedOccupied;
             public int rejectedSpacing;
             public int rejectedChance;
+            public int rejectedLowFootprint; // T-WATER04: край пятна ниже 600 м authored
         }
 
         public static List<Site> Scan(Vector3 terrainOrigin, Vector3 terrainSize,
@@ -65,7 +67,7 @@ namespace ProjectC.World.CommTowers
                 for (int j = 0; j <= nz; j++)
                 {
                     float z = terrainOrigin.z + Mathf.Min(j * step, terrainSize.z);
-                    heights[i * stride + j] = sampler(x, z);
+                    heights[i * stride + j] = WorldAltitude.FromRuntimeY(sampler(x, z)); // T-WATER04: authored
                 }
             }
             stats.heightSamples = heights.Length;
@@ -115,14 +117,14 @@ namespace ProjectC.World.CommTowers
                     float half = step * 0.45f;
                     float bestX = cellX;
                     float bestZ = cellZ;
-                    float bestHeight = sampler(cellX, cellZ);
+                    float bestHeight = WorldAltitude.FromRuntimeY(sampler(cellX, cellZ));
                     for (int a = -1; a <= 1; a++)
                     {
                         for (int b = -1; b <= 1; b++)
                         {
                             float wx = cellX + a * half;
                             float wz = cellZ + b * half;
-                            float wh = sampler(wx, wz);
+                            float wh = WorldAltitude.FromRuntimeY(sampler(wx, wz));
                             if (wh > bestHeight)
                             {
                                 bestHeight = wh;
@@ -137,10 +139,16 @@ namespace ProjectC.World.CommTowers
                     for (int s = 0; s < 8; s++)
                     {
                         float angle = s * Mathf.PI * 0.25f;
-                        float wh = sampler(bestX + Mathf.Cos(angle) * radius,
-                                           bestZ + Mathf.Sin(angle) * radius);
+                        float wh = WorldAltitude.FromRuntimeY(sampler(bestX + Mathf.Cos(angle) * radius,
+                                           bestZ + Mathf.Sin(angle) * radius));
                         minFootprint = Mathf.Min(minFootprint, wh);
                         maxFootprint = Mathf.Max(maxFootprint, wh);
+                    }
+                    // T-WATER04: страж пятна — край не ниже 600 м authored (выше моря 450 с запасом).
+                    if (minFootprint < 600f)
+                    {
+                        stats.rejectedLowFootprint++;
+                        continue;
                     }
                     float slope = (maxFootprint - minFootprint) / (2f * radius);
                     if (slope > config.maxSlope)
@@ -150,7 +158,8 @@ namespace ProjectC.World.CommTowers
                     }
 
                     // Сажаем по нижней точке пятна: база не висит над склоном.
-                    float groundY = minFootprint - config.sink;
+                    // minFootprint authored; worldPos нужен runtime.
+                    float groundY = WorldAltitude.ToRuntimeY(minFootprint) - config.sink;
                     var worldPoint = new Vector3(bestX, groundY, bestZ);
 
                     if (probe != null && probe(worldPoint, radius * 0.8f))

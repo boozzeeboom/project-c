@@ -159,15 +159,16 @@ namespace ProjectC.EditorTools.Stations
             if (sites.Count == 0)
             {
                 Debug.LogWarning($"[VeilWorld] Превью: площадок 0. Семплов {stats.heightSamples}, " +
-                                 $"низин {stats.basins}, уклон {stats.rejectedSlope}, " +
+                                 $"низин {stats.basins} (берег {stats.basinsCoastal}), уклон {stats.rejectedSlope}, " +
                                  $"занято {stats.rejectedOccupied}, интервал {stats.rejectedSpacing}, " +
-                                 $"шанс {stats.rejectedChance}. Ослабьте пороги в конфиге.");
+                                 $"шанс {stats.rejectedChance}, ниже650 {stats.rejectedHeightLow}, вышеМакс {stats.rejectedHeightHigh}, " +
+                                 $"берегОтказ {stats.rejectedShore}, низПятна {stats.rejectedLowFootprint}. Ослабьте пороги в конфиге.");
                 return;
             }
 
-            Debug.Log($"[VeilWorld] Превью раскладки: площадок {sites.Count} | низин {stats.basins} " +
+            Debug.Log($"[VeilWorld] Превью раскладки: площадок {sites.Count} | низин {stats.basins} (берег {stats.basinsCoastal}) " +
                       $"| уклон {stats.rejectedSlope} | интервал {stats.rejectedSpacing} " +
-                      $"| шанс {stats.rejectedChance} " +
+                      $"| шанс {stats.rejectedChance} | ниже650 {stats.rejectedHeightLow} | берегОтказ {stats.rejectedShore} | низПятна {stats.rejectedLowFootprint} " +
                       $"| Y {minY:0}…{maxY:0} | средняя глубина чаши {sumBasin / sites.Count:0} м " +
                       $"| средний перепад пятна {sumRelief / sites.Count:0} м (макс {maxRelief:0}) " +
                       $"| макс. уклон {maxSlope:0.000} | варианты{variants} | CSV: {csv}");

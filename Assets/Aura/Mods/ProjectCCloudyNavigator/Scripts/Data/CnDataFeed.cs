@@ -87,6 +87,7 @@ namespace ProjectCCloudyNavigator.Data
         public bool isReceiptContract;
         public bool receiptCargoIssued;
         public bool isActive;
+        public float distanceKm; // T-MCN02 P10
     }
 
     /// <summary>Строка товара зона-рынка — проекция <c>ItemPriceDto</c> + кол-во на складе зоны.</summary>
@@ -889,7 +890,8 @@ namespace ProjectCCloudyNavigator.Data
                 timeRemaining = c.timeRemaining,
                 isReceiptContract = c.isReceiptContract,
                 receiptCargoIssued = c.receiptCargoIssued,
-                isActive = isActive
+                isActive = isActive,
+                distanceKm = c.distanceKm
             };
         }
 

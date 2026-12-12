@@ -68,6 +68,9 @@ namespace ProjectC.Trade.Dto
         /// <summary>Корабль, в котором сервер выдал Receipt cargo.</summary>
         public ulong receiptCargoShipNetworkObjectId;
 
+        /// <summary>T-MCN02 P10: дистанция маршрута из каталога (км, 0 = не задана).</summary>
+        public float distanceKm;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref contractId);
@@ -87,6 +90,7 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref isReceiptContract);
             serializer.SerializeValue(ref receiptCargoIssued);
             serializer.SerializeValue(ref receiptCargoShipNetworkObjectId);
+            serializer.SerializeValue(ref distanceKm);
         }
     }
 }

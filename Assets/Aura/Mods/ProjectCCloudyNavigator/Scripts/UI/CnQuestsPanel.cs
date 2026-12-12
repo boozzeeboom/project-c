@@ -528,6 +528,7 @@ namespace ProjectCCloudyNavigator.UI
 
             var rows = CnStyle.Box("cn-qp__goals");
             rows.Add(DetailLine("МАРШРУТ", c.fromName + " → " + c.toName));
+            if (c.distanceKm > 0f) rows.Add(DetailLine("ДИСТАНЦИЯ", c.distanceKm.ToString("0") + " км"));
             rows.Add(DetailLine("ГРУЗ", "×" + c.quantity + " " + c.displayName));
             rows.Add(DetailLine("НАГРАДА", "+" + c.reward.ToString("0") + " CR"));
             if (c.isReceiptContract) rows.Add(DetailLine("РАСПИСКА", c.receiptCargoIssued ? "груз выдан" : "груз не выдан"));

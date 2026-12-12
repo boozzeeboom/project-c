@@ -1,3 +1,4 @@
+using System; // T-MCN02 P9: Array в EnforceContractSnapshotBudget
 using System.Collections.Generic;
 using System.Linq;
 using ProjectC.Trade.Config;
@@ -1629,7 +1630,9 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 timeRemaining = c.timeRemaining,
                 isReceiptContract = c.isReceiptContract,
                 receiptCargoIssued = c.receiptCargoIssuedQuantity > 0,
-                receiptCargoShipNetworkObjectId = c.receiptCargoShipNetworkObjectId
+                receiptCargoShipNetworkObjectId = c.receiptCargoShipNetworkObjectId,
+                // T-MCN02 P10: дистанция из каталога в момент сборки DTO (в ContractData не хранится).
+                distanceKm = _catalog != null && _catalog.TryGetDistance(c.fromLocationId, c.toLocationId, out var distKm) ? distKm : 0f
             };
         }
     }

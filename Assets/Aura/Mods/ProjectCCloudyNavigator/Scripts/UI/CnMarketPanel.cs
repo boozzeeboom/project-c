@@ -412,6 +412,7 @@ namespace ProjectCCloudyNavigator.UI
             _detail.Add(CnStyle.Label("×" + c.quantity + " " + (c.displayName ?? string.Empty), "cn-market-det__title"));
             _detail.Add(CnStyle.Label(
                 (c.fromName ?? string.Empty) + " → " + (c.toName ?? string.Empty)
+                + (c.distanceKm > 0f ? " · " + c.distanceKm.ToString("0") + " км" : string.Empty)
                 + " · +" + c.reward.ToString("0") + " CR · "
                 + (c.timeLimit > 0f ? "осталось " + FormatTimer(c.timeRemaining) : "без срока"),
                 "cn-market-det__line"));

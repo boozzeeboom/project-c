@@ -374,7 +374,11 @@ namespace ProjectC.Trade.Client
 
             var itemLabel = row.Q<Label>("item");
             if (itemLabel != null)
-                itemLabel.text = $"{contract.displayName} x{contract.quantity} ({contract.fromLocationId}→{contract.toLocationId})";
+            {
+                // T-MCN02 P10: дистанция маршрута, если каталог её задал.
+                string distSuffix = contract.distanceKm > 0f ? $" · {contract.distanceKm:F0} км" : string.Empty;
+                itemLabel.text = $"{contract.displayName} x{contract.quantity} ({contract.fromLocationId}→{contract.toLocationId}){distSuffix}";
+            }
 
             var rewardLabel = row.Q<Label>("reward");
             if (rewardLabel != null) rewardLabel.text = active ? "" : $"{contract.reward:F0} CR";

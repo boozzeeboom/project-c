@@ -435,7 +435,9 @@ namespace ProjectC.Combat
             var questWorld = ProjectC.Quests.QuestWorld.Instance;
             if (questWorld != null)
             {
-                var rng = new System.Random(System.DateTime.UtcNow.Millisecond + (int)_clientId);
+                // T-CB20/K11: сид из миллисекунд давал предсказуемые/повторяющиеся исходы смертей подряд —
+                // энтропия Guid+TickCount на каждую смерть (редкий путь, аллокация допустима).
+                var rng = new System.Random(System.Environment.TickCount ^ (int)_clientId ^ System.Guid.NewGuid().GetHashCode());
                 // Высокий Интеллект защищает память персонажа и снижает шанс потери знаний при смерти
                 float effInt = statsServer != null
                     ? statsServer.GetEffectiveStat(_clientId, ProjectC.Stats.StatType.Intelligence)
@@ -444,7 +446,22 @@ namespace ProjectC.Combat
                 float lossChance = Mathf.Clamp(0.25f / intProtection, 0.03f, 0.25f)
                     * (1f - socialProfile.KnowledgeLossProtection);
                 lossChance = Mathf.Clamp(lossChance, 0.01f, 0.25f);
-                questWorld.ApplyDeathKnowledgeLoss(_clientId, lossChance, rng);
+                int totalLost = questWorld.ApplyDeathKnowledgeLoss(_clientId, lossChance, rng);
+                // T-CB20/K11: игрок узнаёт о потере сразу тостом с числом, а не постфактум на станции крафта.
+                if (totalLost > 0)
+                {
+                    var nm = Unity.Netcode.NetworkManager.Singleton;
+                    var playerObj = nm != null && nm.SpawnManager != null ? nm.SpawnManager.GetPlayerNetworkObject(_clientId) : null;
+                    var networkPlayer = playerObj != null ? playerObj.GetComponent<ProjectC.Player.NetworkPlayer>() : null;
+                    if (networkPlayer != null)
+                    {
+                        var rpcParams = new RpcParams
+                        {
+                            Send = new RpcSendParams { Target = RpcTarget.Single(_clientId, RpcTargetUse.Temp) }
+                        };
+                        networkPlayer.ReceiveDeathKnowledgeLossTargetRpc(totalLost, rpcParams);
+                    }
+                }
             }
 
             if (_debugLog) Debug.Log($"[PlayerTarget] TriggerDeathRespawn DONE. client={_clientId}");

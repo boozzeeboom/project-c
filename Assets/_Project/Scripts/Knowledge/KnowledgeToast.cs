@@ -101,10 +101,30 @@ namespace ProjectC.Knowledge
             if (Instance == this) Instance = null;
         }
 
+        // T-CB20/K12: реконнект другим персонажем в том же процессе — primed/prev от прошлого
+        // персонажа давали спам или пропуск тостов. Детект по переходу IsListening true→false
+        // (поллинг в Update: без хрупкой зависимости от сигнатуры disconnect-колбэков NGO).
+        private bool _wasInSession;
+
         private void Update()
         {
             if (!_built) TryBuild();
             if (!_subscribed) TrySubscribe();
+
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            bool inSession = nm != null && nm.IsListening;
+            if (_wasInSession && !inSession)
+            {
+                _primedSkills = _primedRecipes = _primedRep = _primedNpc = _primedFactory = false;
+                _prevKnownSkills.Clear();
+                _prevKnownRecipes.Clear();
+                _prevKnownFactions.Clear();
+                _prevKnownNpcs.Clear();
+                _prevKnownFactories.Clear();
+                SkillsClientState.Instance?.ClearState();
+                RecipeKnowledgeClientState.Instance?.ClearState();
+            }
+            _wasInSession = inSession;
         }
 
         private void TryBuild()

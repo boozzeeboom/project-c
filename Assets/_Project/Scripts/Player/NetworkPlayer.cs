@@ -3022,6 +3022,16 @@ namespace ProjectC.Player
             ProjectC.Skills.SkillsClientState.Instance?.OnSkillResultReceived(result);
         }
 
+        // T-CB20/K11: смерть забрала знания — тост с числом потерь (сервер → владелец после респавна-логики).
+        [Rpc(SendTo.Owner)]
+        public void ReceiveDeathKnowledgeLossTargetRpc(int lostCount, RpcParams rpcParams = default)
+        {
+            if (lostCount <= 0) return;
+            string msg = ProjectC.Localization.Loc.Get("ui.knowledge.death_loss_toast", "Забыто знаний: {0}")
+                .Replace("{0}", lostCount.ToString());
+            ProjectC.Knowledge.KnowledgeToast.Instance?.ShowSystemToast(msg);
+        }
+
         // T-C03: Crafting result — server pushes ack/deny/progress to owner client.
         // CraftingClientState (T-C05) подпишется на это и поднимет events для CraftingProgressController.
         [Rpc(SendTo.Owner)]

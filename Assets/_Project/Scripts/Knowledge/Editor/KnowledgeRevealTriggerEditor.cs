@@ -18,6 +18,7 @@ namespace ProjectC.Knowledge.Editor
         private SerializedProperty _recipesToReveal;
         private SerializedProperty _factionsToReveal;
         private SerializedProperty _npcsToReveal;
+        private SerializedProperty _veilFactoryIdsToReveal; // T-CB20/K13: раньше поле было невидимо в инспекторе
         private SerializedProperty _triggerOnce;
         private SerializedProperty _playerTags;
         private SerializedProperty _onRevealed;
@@ -26,6 +27,7 @@ namespace ProjectC.Knowledge.Editor
         private bool _foldoutRecipes = true;
         private bool _foldoutFactions = true;
         private bool _foldoutNpcs = true;
+        private bool _foldoutVeilFactories = true;
 
         private void OnEnable()
         {
@@ -33,6 +35,7 @@ namespace ProjectC.Knowledge.Editor
             _recipesToReveal = serializedObject.FindProperty("recipesToReveal");
             _factionsToReveal = serializedObject.FindProperty("factionsToReveal");
             _npcsToReveal = serializedObject.FindProperty("npcsToReveal");
+            _veilFactoryIdsToReveal = serializedObject.FindProperty("veilFactoryIdsToReveal");
             _triggerOnce = serializedObject.FindProperty("triggerOnce");
             _playerTags = serializedObject.FindProperty("playerTags");
             _onRevealed = serializedObject.FindProperty("onRevealed");
@@ -133,18 +136,30 @@ namespace ProjectC.Knowledge.Editor
                 EditorGUI.indentLevel--;
             }
 
+            // VEIL factories (T-KNFACT01; T-CB20/K13 — поле добавлено в инспектор)
+            _foldoutVeilFactories = EditorGUILayout.Foldout(_foldoutVeilFactories,
+                $"VEIL Factories ({_veilFactoryIdsToReveal.arraySize})", true);
+            if (_foldoutVeilFactories)
+            {
+                EditorGUI.indentLevel++;
+                EditorGUILayout.PropertyField(_veilFactoryIdsToReveal);
+                EditorGUI.indentLevel--;
+            }
+
             EditorGUILayout.Space();
             EditorGUILayout.PropertyField(_onRevealed);
 
             // Summary
             EditorGUILayout.Space();
             int total = _skillsToReveal.arraySize + _recipesToReveal.arraySize
-                      + _factionsToReveal.arraySize + _npcsToReveal.arraySize;
+                      + _factionsToReveal.arraySize + _npcsToReveal.arraySize
+                      + _veilFactoryIdsToReveal.arraySize;
             EditorGUILayout.HelpBox($"Total assets to reveal: {total}\n" +
                                     $"  Skills: {_skillsToReveal.arraySize}\n" +
                                     $"  Recipes: {_recipesToReveal.arraySize}\n" +
                                     $"  Factions: {_factionsToReveal.arraySize}\n" +
-                                    $"  NPCs: {_npcsToReveal.arraySize}",
+                                    $"  NPCs: {_npcsToReveal.arraySize}\n" +
+                                    $"  VEIL Factories: {_veilFactoryIdsToReveal.arraySize}",
                                     MessageType.Info);
 
             serializedObject.ApplyModifiedProperties();

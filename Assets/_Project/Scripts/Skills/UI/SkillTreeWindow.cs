@@ -293,6 +293,9 @@ namespace ProjectC.Skills.UI
         {
             // T-CB20/K04: единый предикат с серверным гейтом TryLearnSkill.
             // Корень без источника знания видим всегда (платный — через XP/тиры на сервере).
+            // T-CB20/K16: F12 «все знания» — только клиентская видимость для тестирования
+            // (серверный learn-гейт знанием не обходится).
+            if (ProjectC.Admin.AdminRuntimeWindow.ShowAllKnowledge) return true;
             return SkillVisibility.IsVisible(s, learned, knownIds);
         }
 

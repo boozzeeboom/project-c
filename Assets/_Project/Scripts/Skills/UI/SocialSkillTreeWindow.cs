@@ -345,6 +345,8 @@ private void LocalizeStaticTexts()
         {
             // T-CB20/K04: единый предикат с серверным гейтом TryLearnSkill
             // (раньше здесь был any-prereq fallback — другой, чем в боевом дереве).
+            // T-CB20/K16: F12 «все знания» — клиентская видимость для тестирования; learn по-прежнему серверный.
+            if (ProjectC.Admin.AdminRuntimeWindow.ShowAllKnowledge) return true;
             return SkillVisibility.IsVisible(s, learned, knownIds);
         }
 

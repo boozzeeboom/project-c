@@ -62,10 +62,12 @@ namespace ProjectC.Knowledge
         }
 
         /// <summary>
-        /// Открыть знание об одном ассете. Автоматически определяет тип.
-        /// Возвращает true если реально открыли новое знание.
+        /// Доменный unlock одного ассета (тип определяется сам). Возвращает true, если реально открыли новое.
+        /// T-CB20/K18: ПРИВАТНЫЙ — публичный одиночный вызов был API-ловушкой: без батча UnlockAll
+        /// не делается ни сейв, ни снапшот клиенту, ни INT-XP, знание «терялось» после рестарта.
+        /// Внешним вызывающим — только UnlockAll / UnlockFactoryKnowledge.
         /// </summary>
-        public bool Unlock(ulong clientId, Object asset)
+        private bool TryUnlockDomain(ulong clientId, Object asset)
         {
             if (asset == null) return false;
 
@@ -132,7 +134,7 @@ namespace ProjectC.Knowledge
             foreach (var asset in assets)
             {
                 if (asset == null) continue;
-                if (Unlock(clientId, asset))
+                if (TryUnlockDomain(clientId, asset))
                 {
                     unlocked++;
                     anyChanged = true;

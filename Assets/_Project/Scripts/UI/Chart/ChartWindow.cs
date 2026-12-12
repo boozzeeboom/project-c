@@ -40,6 +40,16 @@ namespace ProjectC.UI.Chart
         [SerializeField] private float _minMetersPerPixel = 0.5f;
         [SerializeField] private float _maxMetersPerPixel = 64f;
 
+        // T-UI22 S2: обёртка карты — CN-вуаль (сама карта внутри остаётся пергаментом-исключением).
+        private static readonly Color VeilFrame = new Color(20f / 255f, 32f / 255f, 49f / 255f, 0.96f);
+        private static readonly Color VeilLine = new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.55f);
+        private static readonly Color VeilLineSolid = new Color(70f / 255f, 89f / 255f, 112f / 255f);
+        private static readonly Color FrameInk = new Color(237f / 255f, 243f / 255f, 251f / 255f);
+        private static readonly Color FrameDim = new Color(143f / 255f, 164f / 255f, 191f / 255f);
+        private VisualElement _panel; // T-UI22 S2: рама окна (анимация открытия/закрытия)
+        private Button _closeButton; // T-UI22 S2: программный фокус при открытии
+        private UnityEngine.UIElements.IVisualElementScheduledItem _panelFade; // T-UI22 S2: кадр анимации рамы
+
         private static readonly Color Parchment = new Color(0.93f, 0.87f, 0.72f);
         private static readonly Color ParchmentDark = new Color(0.84f, 0.77f, 0.61f);
         private static readonly Color Ink = new Color(0.25f, 0.18f, 0.10f);
@@ -184,8 +194,22 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             IsOpen = open;
             if (_overlay != null)
             {
-                _overlay.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-                _overlay.pickingMode = open ? PickingMode.Position : PickingMode.Ignore;
+                // T-UI22 S2: закрытие без reduced — fade-out рамы (скрытие в PlayPanelOut),
+                // иначе мгновенно. Открытие — fade+slide в PlayPanelIn.
+                if (open)
+                {
+                    _overlay.style.display = DisplayStyle.Flex;
+                    _overlay.pickingMode = PickingMode.Position;
+                }
+                else if (ProjectC.UI.UiMotion.Reduced)
+                {
+                    _overlay.style.display = DisplayStyle.None;
+                    _overlay.pickingMode = PickingMode.Ignore;
+                }
+                else
+                {
+                    _overlay.pickingMode = PickingMode.Ignore;
+                }
             }
             if (open)
             {
@@ -196,6 +220,12 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
                 UpdateReadout();
                 _canvas?.MarkDirtyRepaint();
                 _doc?.rootVisualElement?.MarkDirtyRepaint();
+                PlayPanelIn();
+                _closeButton?.Focus(); // T-UI22 S2: клавиатурный фокус сразу на месте
+            }
+            else
+            {
+                PlayPanelOut();
             }
 
             // Курсор — как CommPanelWindow
@@ -220,6 +250,72 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
 
         public void ToggleOpen() => SetOpen(!IsOpen);
 
+        // T-UI22 S2: анимация рамы как у остальных окон (opacity + slide, без scale);
+        // reduced-motion — мгновенно. Кадр ведёт schedule самой рамы.
+        private void PlayPanelIn()
+        {
+            if (_panel == null) return;
+            _panelFade?.Pause();
+            if (ProjectC.UI.UiMotion.Reduced || _panel.panel == null)
+            {
+                _panel.style.opacity = 1f;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                return;
+            }
+            _panel.style.opacity = 0f;
+            _panel.style.translate = new StyleTranslate(new Translate(0f, 16f, 0f));
+            float t = 0f;
+            const float duration = 0.22f;
+            _panelFade = _panel.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                _panel.style.opacity = e;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, Mathf.Lerp(16f, 0f, e), 0f));
+                if (k >= 1f)
+                {
+                    _panelFade?.Pause();
+                    _panel.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                }
+            }).Every(16);
+        }
+
+        private void PlayPanelOut()
+        {
+            if (_overlay == null) return;
+            if (_panel == null || ProjectC.UI.UiMotion.Reduced)
+            {
+                _panelFade?.Pause();
+                _overlay.style.display = DisplayStyle.None;
+                if (_panel != null)
+                {
+                    _panel.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                }
+                return;
+            }
+            _panelFade?.Pause();
+            float t = 0f;
+            const float duration = 0.16f;
+            _panelFade = _panel.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = k * k;
+                _panel.style.opacity = Mathf.Lerp(1f, 0f, e);
+                _panel.style.translate = new StyleTranslate(new Translate(0f, Mathf.Lerp(0f, 10f, e), 0f));
+                if (k >= 1f)
+                {
+                    _panelFade?.Pause();
+                    _overlay.style.display = DisplayStyle.None;
+                    _panel.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                }
+            }).Every(16);
+        }
+
         // ==================== BUILD ====================
 
         private void EnsureBuilt()
@@ -232,7 +328,7 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             _overlay.style.top = 0; _overlay.style.bottom = 0;
             _overlay.style.alignItems = Align.Center;
             _overlay.style.justifyContent = Justify.Center;
-            _overlay.style.backgroundColor = new Color(0f, 0f, 0f, 0.55f);
+            _overlay.style.backgroundColor = new Color(7f / 255f, 13f / 255f, 24f / 255f, 0.66f); // T-UI22 S2: вуаль-скрим вместо чёрного
             _overlay.style.display = DisplayStyle.None;
             _overlay.pickingMode = PickingMode.Ignore;
 
@@ -240,14 +336,19 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             panel.style.width = Length.Percent(72);
             panel.style.height = Length.Percent(82);
             panel.style.flexDirection = FlexDirection.Column;
-            panel.style.backgroundColor = Parchment;
-            panel.style.borderTopWidth = 2; panel.style.borderBottomWidth = 2;
-            panel.style.borderLeftWidth = 2; panel.style.borderRightWidth = 2;
-            panel.style.borderTopColor = Ink; panel.style.borderBottomColor = Ink;
-            panel.style.borderLeftColor = Ink; panel.style.borderRightColor = Ink;
-            panel.style.borderTopLeftRadius = 4; panel.style.borderTopRightRadius = 4;
-            panel.style.borderBottomLeftRadius = 4; panel.style.borderBottomRightRadius = 4;
+            // T-UI22 S2: рама — CN-вуаль; пергамент остаётся только у самой карты и легенды.
+            panel.style.backgroundColor = VeilFrame;
+            panel.style.borderTopWidth = 1; panel.style.borderBottomWidth = 1;
+            panel.style.borderLeftWidth = 1; panel.style.borderRightWidth = 1;
+            panel.style.borderTopColor = VeilLineSolid; panel.style.borderBottomColor = VeilLineSolid;
+            panel.style.borderLeftColor = VeilLineSolid; panel.style.borderRightColor = VeilLineSolid;
+            panel.style.borderTopLeftRadius = 16; panel.style.borderTopRightRadius = 4;
+            panel.style.borderBottomLeftRadius = 4; panel.style.borderBottomRightRadius = 16;
+            panel.style.paddingTop = 6; panel.style.paddingBottom = 6;
+            panel.style.paddingLeft = 6; panel.style.paddingRight = 6;
+            _panel = panel;
             _overlay.Add(panel);
+            ProjectC.UI.LiquidGlass.ApplyWindow(panel);
 
             // --- Шапка ---
             var header = new VisualElement { name = "chart-header" };
@@ -257,21 +358,29 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             header.style.paddingLeft = 12; header.style.paddingRight = 12;
             header.style.paddingTop = 8; header.style.paddingBottom = 8;
             header.style.borderBottomWidth = 1;
-            header.style.borderBottomColor = InkFaint;
+            header.style.borderBottomColor = VeilLine;
             panel.Add(header);
 
             var title = new Label { name = "chart-title", text = "КАРТА" };
             title.style.fontSize = 20;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            title.style.color = Ink;
+            title.style.color = FrameInk;
             header.Add(title);
 
             var subtitle = new Label { name = "chart-sub", text = "журнал полётов • v1: своё место, порты, циркуль" };
             subtitle.style.fontSize = 11;
-            subtitle.style.color = new Color(0.25f, 0.18f, 0.10f, 0.6f);
+            subtitle.style.color = FrameDim;
             header.Add(subtitle);
 
-            var closeBtn = MakeChartButton("✕  (M / Esc)", () => SetOpen(false), 12);
+            var closeBtn = MakeChartButton("×  (M / Esc)", () => SetOpen(false), 12);
+            // T-UI22 S2: кнопка закрытия — призрак CN (шапка на вуали, не на пергаменте).
+            closeBtn.style.backgroundColor = new Color(38f / 255f, 55f / 255f, 78f / 255f, 0.55f);
+            closeBtn.style.color = FrameInk;
+            closeBtn.style.borderTopColor = VeilLineSolid; closeBtn.style.borderBottomColor = VeilLineSolid;
+            closeBtn.style.borderLeftColor = VeilLineSolid; closeBtn.style.borderRightColor = VeilLineSolid;
+            closeBtn.style.borderTopLeftRadius = 6; closeBtn.style.borderTopRightRadius = 6;
+            closeBtn.style.borderBottomLeftRadius = 6; closeBtn.style.borderBottomRightRadius = 6;
+            _closeButton = closeBtn;
             header.Add(closeBtn);
 
             // --- Тело: canvas + легенда ---
@@ -301,7 +410,8 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             legend.style.paddingLeft = 10; legend.style.paddingRight = 10;
             legend.style.paddingTop = 10;
             legend.style.borderLeftWidth = 1;
-            legend.style.borderLeftColor = InkFaint;
+            legend.style.borderLeftColor = VeilLine;
+            legend.style.backgroundColor = Parchment; // T-UI22 S2: легенда — часть пергаментного листа карты
             body.Add(legend);
 
             var layersHdr = new Label { text = "СЛОИ" };
@@ -482,17 +592,17 @@ ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
             footer.style.paddingLeft = 12; footer.style.paddingRight = 12;
             footer.style.paddingTop = 6; footer.style.paddingBottom = 8;
             footer.style.borderTopWidth = 1;
-            footer.style.borderTopColor = InkFaint;
+            footer.style.borderTopColor = VeilLine;
             panel.Add(footer);
 
             _readoutLabel = new Label { text = "" };
             _readoutLabel.style.fontSize = 13;
-            _readoutLabel.style.color = Ink;
+            _readoutLabel.style.color = FrameInk;
             footer.Add(_readoutLabel);
 
             _statusLabel = new Label { text = "" };
             _statusLabel.style.fontSize = 11;
-            _statusLabel.style.color = new Color(0.25f, 0.18f, 0.10f, 0.6f);
+            _statusLabel.style.color = FrameDim;
             footer.Add(_statusLabel);
 
             _doc.rootVisualElement.Add(_overlay);

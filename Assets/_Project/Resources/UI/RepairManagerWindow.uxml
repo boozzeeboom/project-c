@@ -11,13 +11,13 @@
             <!-- Header (one line): dock plate · hull chip · credits are in footer · navigator · close -->
             <ui:VisualElement name="repair-header" class="repair-header">
                 <ui:VisualElement name="repair-dock-plate" class="repair-dock-plate">
-                    <ui:Label name="repair-dock-glyph" text="⚒" class="repair-dock-glyph" />
+                    <ui:Label name="repair-dock-glyph" text="◆" class="repair-dock-glyph" />
                 </ui:VisualElement>
-                <ui:Label name="repair-title" text="🛠 Ремонтный Менеджер" class="repair-title" />
+                <ui:Label name="repair-title" text="Ремонтный Менеджер" class="repair-title" />
                 <ui:VisualElement class="repair-grow" />
                 <ui:Label name="repair-header-hull" text="" class="repair-header-chip" />
                 <ui:Button name="repair-nav-btn" text="В навигаторе" class="repair-nav-btn" />
-                <ui:Button name="repair-close-btn" text="✕" class="repair-close-btn" />
+                <ui:Button name="repair-close-btn" text="×" class="repair-close-btn" />
             </ui:VisualElement>
 
             <ui:VisualElement name="repair-body" class="repair-body">
@@ -37,7 +37,7 @@
                     <ui:VisualElement name="repair-hull-section" class="repair-section">
                         <ui:VisualElement class="repair-hull-row">
                             <ui:Label name="repair-hull-label" text="Прочность: —" class="repair-info-label" />
-                            <ui:Button name="repair-hull-btn" text="🔧 Починить" class="repair-btn repair-btn-install" />
+                            <ui:Button name="repair-hull-btn" text="Починить" class="repair-btn repair-btn-install" />
                         </ui:VisualElement>
                         <ui:VisualElement class="repair-hull-bar-bg">
                             <ui:VisualElement name="repair-hull-bar-fill" class="repair-hull-bar-fill" />
@@ -59,15 +59,15 @@
 
                     <ui:VisualElement name="repair-recall-section" class="repair-recall-row">
                         <ui:Label name="repair-recall-cost-label" text="500 кр." class="repair-recall-cost" />
-                        <ui:Button name="repair-recall-btn" text="🚁 Вызвать" class="repair-btn repair-btn-install" />
+                        <ui:Button name="repair-recall-btn" text="Вызвать" class="repair-btn repair-btn-install" />
                     </ui:VisualElement>
 
                     <ui:VisualElement name="repair-paint-section" class="repair-section">
-                        <ui:Label name="repair-paint-title" text="🎨 Цвет корабля:" class="repair-section-label" />
+                        <ui:Label name="repair-paint-title" text="Цвет корабля:" class="repair-section-label" />
                         <ui:VisualElement name="repair-paint-palette" class="repair-paint-palette" />
                         <ui:VisualElement class="repair-paint-actions">
                             <ui:Label name="repair-paint-cost-label" text="Стоимость: —" class="repair-info-label" />
-                            <ui:Button name="repair-paint-apply-btn" text="🎨 Покрасить" class="repair-btn repair-btn-install" />
+                            <ui:Button name="repair-paint-apply-btn" text="Покрасить" class="repair-btn repair-btn-install" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -85,7 +85,7 @@
 
             <!-- Footer -->
             <ui:VisualElement name="repair-footer" class="repair-footer">
-                <ui:Label name="repair-credits-label" text="💰 Кредиты: —" class="repair-credits-label" />
+                <ui:Label name="repair-credits-label" text="Кредиты: —" class="repair-credits-label" />
                 <ui:Label name="repair-status-label" text="" class="repair-status-label" />
             </ui:VisualElement>
 
@@ -95,8 +95,8 @@
         <ui:VisualElement name="camera-arrows" class="camera-arrows">
             <ui:Button name="cam-arrow-up"    text="▲" class="cam-arrow-btn" />
             <ui:VisualElement class="cam-arrows-horiz">
-                <ui:Button name="cam-arrow-left"  text="◀" class="cam-arrow-btn" />
-                <ui:Button name="cam-arrow-right" text="▶" class="cam-arrow-btn" />
+                <ui:Button name="cam-arrow-left"  text="◄" class="cam-arrow-btn" />
+                <ui:Button name="cam-arrow-right" text="►" class="cam-arrow-btn" />
             </ui:VisualElement>
             <ui:Button name="cam-arrow-down"  text="▼" class="cam-arrow-btn" />
         </ui:VisualElement>

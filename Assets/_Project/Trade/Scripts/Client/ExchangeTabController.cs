@@ -21,6 +21,10 @@ namespace ProjectC.Trade.Client
         private VisualElement _exchangeSection;
         private ListView _inventoryList;
         private ListView _warehouseList;
+        // T-UI22 S2: свои empty-подсказки поверх списков (встроенный плейсхолдер ListView
+        // рисует английский «List is empty» — чужеродный мусор в русском UI).
+        private Label _inventoryEmptyLabel;
+        private Label _warehouseEmptyLabel;
         private Button _packButton;
         private Button _unpackButton;
         private MarketClientState _marketState;
@@ -92,6 +96,22 @@ namespace ProjectC.Trade.Client
                 _unpackButton.text = Loc.Get("ui.market.btn.unpack");
                 _unpackButton.clicked += OnUnpackClicked;
             }
+
+            _inventoryEmptyLabel = MakeEmptyOverlay(_inventoryList);
+            _warehouseEmptyLabel = MakeEmptyOverlay(_warehouseList);
+        }
+
+        private static Label MakeEmptyOverlay(ListView list)
+        {
+            if (list == null || list.parent == null) return null;
+
+            var panel = list.parent;
+            panel.style.position = Position.Relative;
+            var label = new Label(Loc.Get("ui.market.exchange_empty", "Пусто"));
+            label.AddToClassList("market-list-empty");
+            label.pickingMode = PickingMode.Ignore;
+            panel.Add(label);
+            return label;
         }
 
         public void Subscribe()
@@ -201,6 +221,9 @@ namespace ProjectC.Trade.Client
 
             SetListSource(_inventoryList, _inventoryCache);
             SetListSource(_warehouseList, _warehouseCache);
+            // T-UI22 S2: пустые списки показывают свою подсказку, не встроенную ListView.
+            UpdateEmptyOverlay(_inventoryList, _inventoryEmptyLabel, _inventoryCache.Count == 0);
+            UpdateEmptyOverlay(_warehouseList, _warehouseEmptyLabel, _warehouseCache.Count == 0);
             _selectedInventoryItem = -1;
             _selectedWarehouseItem = -1;
         }
@@ -311,6 +334,15 @@ namespace ProjectC.Trade.Client
             int countToRemove = item.warehouseQty > 0 ? item.warehouseQty : 1;
             exchangeServer.RequestUnpackRpc(snapshot.Value.locationId, item.warehouseItemId, countToRemove);
             _host.SetMessage($"Отправлен запрос на распаковку {item.displayName}...");
+        }
+
+        private static void UpdateEmptyOverlay(ListView list, Label overlay, bool empty)
+        {
+            // T-UI22 S2: встроенный плейсхолдер «List is empty» ListView рисует сам (элемента
+            // в дереве нет) — перекрываем его непрозрачным фоном оверлея + BringToFront.
+            if (overlay == null) return;
+            overlay.BringToFront();
+            overlay.style.display = empty ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static void SetListSource(ListView list, IList source)

@@ -229,7 +229,7 @@ private void OnDestroy()
             if (_root == null) return;
 
             var title = _root.Q<Label>("repair-title");
-            if (title != null) title.text = Loc.Get("ui.repair.title", "🛠 Ремонтный Менеджер");
+            if (title != null) title.text = Loc.Get("ui.repair.title", "Ремонтный Менеджер");
 
             int sectionIndex = 0;
             foreach (var label in _root.Query<Label>(className: "repair-section-label").ToList())
@@ -241,18 +241,18 @@ private void OnDestroy()
                     case 0: label.text = Loc.Get("ui.repair.section.ship", "Корабль:"); break;
                     case 1: label.text = Loc.Get("ui.repair.section.slot", "Слот модуля:"); break;
                     case 2: label.text = Loc.Get("ui.repair.available_modules", "Доступные модули:"); break;
-                    case 3: label.text = Loc.Get("ui.repair.section.paint", "🎨 Цвет корабля:"); break;
+                    case 3: label.text = Loc.Get("ui.repair.section.paint", "Цвет корабля:"); break;
                 }
             }
 
             // T-RCN01 P4: именованные заголовки и новые элементы шапки/поиска.
             var paintTitle = _root.Q<Label>("repair-paint-title");
-            if (paintTitle != null) paintTitle.text = Loc.Get("ui.repair.section.paint", "🎨 Цвет корабля:");
+            if (paintTitle != null) paintTitle.text = Loc.Get("ui.repair.section.paint", "Цвет корабля:");
             if (_navBtn != null) _navBtn.text = Loc.Get("ui.repair.nav", "В навигаторе");
             if (_searchField != null) _searchField.textEdition.placeholder = Loc.Get("ui.repair.search_modules", "Поиск по модулям…");
 
-            if (_recallBtn != null) _recallBtn.text = Loc.Get("ui.repair.call", "🚁 Вызвать");
-            if (_hullBtn != null && _selectedKeyId <= 0) _hullBtn.text = Loc.Get("ui.repair.btn.repair", "🔧 Починить");
+            if (_recallBtn != null) _recallBtn.text = Loc.Get("ui.repair.call", "Вызвать");
+            if (_hullBtn != null && _selectedKeyId <= 0) _hullBtn.text = Loc.Get("ui.repair.btn.repair", "Починить");
             if (_paintCostLabel != null && _repaintCost <= 0) _paintCostLabel.text = Loc.Get("ui.repair.cost_empty", "Стоимость: —");
         }
 private void Update()
@@ -425,6 +425,8 @@ private void Update()
 
             // T-RCN01 P4: unified screen — новые элементы (query по name; старые имена сохранены).
             _panel = _root.Q<VisualElement>("main-container");
+            // T-UI22 S2: внутренняя стеклянная кромка панели (overflow:hidden снаружи не даст тень).
+            ProjectC.UI.LiquidGlass.ApplyInnerOnly(_panel);
             _modulesSection = _root.Q<VisualElement>("repair-modules-section");
             _navBtn = _root.Q<Button>("repair-nav-btn");
             _searchField = _root.Q<TextField>("repair-modules-search");
@@ -866,7 +868,7 @@ private void Update()
                 string suffix = slot.isOccupied
                     ? Loc.Format("ui.repair.slot_occupied_suffix", ResolveModuleName(slot.installedModule))
                     : Loc.Get("ui.repair.slot_empty_suffix", " [пусто]");
-                choices.Add($"🔧 {name}{suffix}");
+                choices.Add($"{name}{suffix}");
                 slotNames.Add(name);
             }
 
@@ -935,7 +937,7 @@ private void Update()
                 if (_hullBtn != null)
                 {
                     _hullBtn.SetEnabled(false);
-                    _hullBtn.text = Loc.Get("ui.repair.btn.repair", "🔧 Починить"); // F13: не старый ценник прошлого корабля
+                    _hullBtn.text = Loc.Get("ui.repair.btn.repair", "Починить"); // F13: не старый ценник прошлого корабля
                 }
                 return;
             }

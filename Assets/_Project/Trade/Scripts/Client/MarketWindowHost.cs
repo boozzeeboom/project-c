@@ -185,6 +185,8 @@ namespace ProjectC.Trade.Client
             _doc.rootVisualElement.Add(_root);
 
             _mainContainer = _root.Q<VisualElement>("main-container");
+            // T-UI22 S2: стеклянный объём окна (тень + внутренняя кромка, как у CN-попапа).
+            ProjectC.UI.LiquidGlass.ApplyWindow(_mainContainer);
             _colGoods = _root.Q<VisualElement>("col-goods");
             _colMid = _root.Q<VisualElement>("col-mid");
             _colSide = _root.Q<VisualElement>("col-side");

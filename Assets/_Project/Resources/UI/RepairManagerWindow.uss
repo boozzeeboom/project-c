@@ -573,3 +573,136 @@
     padding-top: 4px;
 }
 .repair-paint-actions .repair-info-label { flex-grow: 1; }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход Repair (образец — CN/CnStyle).
+   Панель — вуаль .93 (внутреннюю кромку ставит LiquidGlass из кода,
+   панель overflow:hidden), кнопки — призрачные рамки вместо сплошных
+   зелёных заливок, стрелки камеры и палитра — единые рамки без сдвига
+   раскладки на hover, emoji-глифы из разметки убраны (UXML).
+   ============================================================ */
+
+.repair-panel {
+    background-color: rgba(20, 32, 49, 0.93);
+    border-color: var(--rcn-line);
+    border-radius: 16px 4px 16px 4px;
+}
+.repair-header, .repair-footer {
+    background-color: rgba(12, 20, 32, 0.85);
+}
+.repair-dock-glyph {
+    color: var(--rcn-brass);
+}
+.repair-close-btn {
+    color: var(--rcn-muted);
+    font-size: 18px;
+}
+.repair-close-btn:hover {
+    color: var(--rcn-danger);
+    color: #e08a72;
+}
+.repair-nav-btn {
+    border-radius: 6px;
+}
+
+/* Кнопки действий: база — призрак, семантика — рамка/текст/лёгкий тинт */
+.repair-btn {
+    background-color: var(--rcn-veil-hi);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 6px;
+    color: var(--rcn-ink);
+}
+.repair-btn:hover {
+    background-color: var(--rcn-veil-soft);
+    border-color: var(--rcn-brass);
+}
+.repair-btn:disabled {
+    opacity: 0.42;
+}
+.repair-btn-install {
+    background-color: rgba(47, 124, 80, 0.20);
+    border-color: var(--rcn-accent);
+    color: #cfe8d8;
+}
+.repair-btn-install:hover {
+    background-color: rgba(47, 124, 80, 0.32);
+    border-color: var(--rcn-brass);
+    color: var(--rcn-ink);
+}
+.repair-btn-remove {
+    background-color: rgba(154, 64, 52, 0.14);
+    border-color: #c25b45;
+    color: #e08a72;
+}
+.repair-btn-remove:hover {
+    background-color: rgba(154, 64, 52, 0.28);
+    border-color: #c25b45;
+    color: var(--rcn-ink);
+}
+.repair-btn-sell {
+    background-color: rgba(185, 145, 90, 0.14);
+    border-color: var(--rcn-brass);
+    color: var(--rcn-brass);
+}
+.repair-btn-sell:hover {
+    background-color: rgba(185, 145, 90, 0.26);
+    border-color: var(--rcn-brass);
+    color: var(--rcn-ink);
+}
+.repair-btn-select {
+    background-color: var(--rcn-veil-hi);
+    border-color: var(--rcn-line);
+    color: var(--rcn-ink);
+}
+
+/* Камера: единые тёмные кнопки, глифы ◄►▲▼ текстовой формы (не emoji) */
+.camera-arrows {
+    background-color: rgba(20, 32, 49, 0.92);
+    border-color: var(--rcn-line);
+    border-radius: 10px 4px 10px 4px;
+}
+.cam-arrow-btn {
+    background-color: var(--rcn-veil-soft);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 8px;
+    color: var(--rcn-ink);
+    font-size: 17px;
+}
+.cam-arrow-btn:hover {
+    background-color: var(--rcn-veil-hi);
+    border-color: var(--rcn-ice);
+    color: var(--rcn-ink);
+}
+.cam-arrow-btn:active {
+    background-color: var(--rcn-brass);
+    border-color: var(--rcn-brass);
+    color: var(--rcn-veil);
+}
+
+/* Палитра краски: цвета принадлежат игре, рамка единая; hover не двигает раскладку */
+.paint-color-btn {
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 5px;
+}
+.paint-color-btn:hover {
+    border-width: 1px;
+    border-color: var(--rcn-ice);
+}
+.paint-color-btn--selected {
+    border-width: 2px;
+    border-color: var(--rcn-brass);
+}
+
+/* Поиск и дропдаун: фокус = ледяная рамка, стрелка — латунь */
+.repair-search:focus .unity-text-field__input {
+    border-color: var(--rcn-ice);
+}
+.custom-dropdown__arrow {
+    color: var(--rcn-brass);
+}
+.custom-dropdown__button:focus {
+    border-color: var(--rcn-ice);
+}

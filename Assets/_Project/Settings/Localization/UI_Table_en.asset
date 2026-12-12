@@ -764,7 +764,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 204251115462656
-    m_Localized: "\U0001F4B0 +{0} CR"
+    m_Localized: "+{0} CR"
     m_Metadata:
       m_Items: []
   - m_Id: 204251119656960
@@ -808,7 +808,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205226479886336
-    m_Localized: "\U0001F4B0 Credits: {0}"
+    m_Localized: "Credits: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 205226492469248
@@ -828,7 +828,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205226526023680
-    m_Localized: "\U0001F527 Repair ({0} cr.)"
+    m_Localized: "Repair ({0} cr.)"
     m_Metadata:
       m_Items: []
   - m_Id: 205226530217984
@@ -848,7 +848,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205226567966720
-    m_Localized: "\U0001F4B0 Sell (+{0} cr.)"
+    m_Localized: "Sell (+{0} cr.)"
     m_Metadata:
       m_Items: []
   - m_Id: 205226580549632
@@ -868,11 +868,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205226605715456
-    m_Localized: "\U0001F3A8 Paint ({0} cr.)"
+    m_Localized: "Paint ({0} cr.)"
     m_Metadata:
       m_Items: []
   - m_Id: 205226614104064
-    m_Localized: "\U0001F3A8 Select color"
+    m_Localized: "Select color"
     m_Metadata:
       m_Items: []
   - m_Id: 207445103124480
@@ -1554,7 +1554,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670163
-    m_Localized: "\U0001F6E0 Repair Manager"
+    m_Localized: "Repair Manager"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670164
@@ -1562,7 +1562,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670165
-    m_Localized: "\U0001F681 Recall"
+    m_Localized: "Recall"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670166
@@ -1570,7 +1570,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670167
-    m_Localized: "\U0001F527 Repair"
+    m_Localized: "Repair"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670168
@@ -1586,7 +1586,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670171
-    m_Localized: "\U0001F3A8 Ship color:"
+    m_Localized: "Ship color:"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670172
@@ -1594,11 +1594,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670173
-    m_Localized: "\U0001F3A8 Paint"
+    m_Localized: "Paint"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670174
-    m_Localized: "\U0001F4B0 Credits: \u2014"
+    m_Localized: "Credits: \u2014"
     m_Metadata:
       m_Items: []
   - m_Id: 489735498670175

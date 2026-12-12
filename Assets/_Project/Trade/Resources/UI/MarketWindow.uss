@@ -991,3 +991,221 @@
     background-color: rgba(230, 189, 126, 0.65) !important;
 }
 
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход Market (образец — CN/CnStyle).
+   Позже в файле = побеждает легаси-правила выше без правки тел:
+   плоские насыщенные заливки кнопок заменены призрачными рамками
+   с семантическими акцентами, qty-пилюли и поле количества — в veil,
+   контракты не обрезаются, пустые списки обменника — свой empty-state.
+   ============================================================ */
+
+/* Окно: стекло (вуаль .94 + рампа-тень/кромка ставит LiquidGlass из кода хоста) */
+.market-window {
+    background-color: rgba(12, 20, 32, 0.94);
+    border-width: 1px;
+    border-color: var(--mcn-line);
+    border-radius: 16px 4px 16px 4px;
+    padding: 16px;
+}
+.market-col {
+    border-radius: 10px 4px 10px 4px;
+}
+
+/* --- Количество: единый ряд призрачных пилюль вместо радуги MIN/±/MAX --- */
+.qty-label {
+    color: var(--mcn-dim);
+}
+.qty-btn {
+    background-color: var(--mcn-veil-soft-a);
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    color: var(--mcn-muted);
+}
+.qty-btn:hover {
+    background-color: var(--mcn-veil-hi-a);
+    border-color: var(--mcn-ice);
+    color: var(--mcn-ink);
+    scale: 1.06;
+}
+.qty-btn:active {
+    scale: 0.94;
+}
+.qty-btn-minus, .qty-btn-plus, .qty-btn-min, .qty-btn-max {
+    background-color: var(--mcn-veil-soft-a);
+    border-color: var(--mcn-line-soft);
+    color: var(--mcn-muted);
+}
+.qty-btn-minus:hover, .qty-btn-plus:hover, .qty-btn-min:hover, .qty-btn-max:hover {
+    background-color: var(--mcn-veil-hi-a);
+    border-color: var(--mcn-ice);
+    color: var(--mcn-ink);
+}
+/* Значение количества: тёмный чип вместо белого поля */
+.qty-label-value {
+    min-width: 44px;
+    padding: 3px 8px;
+    background-color: var(--mcn-veil);
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    border-radius: 5px;
+    color: var(--mcn-ink);
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    align-self: center;
+}
+/* Легаси-поле ввода количества (если встретится): тоже тёмное */
+.qty-field {
+    background-color: var(--mcn-veil);
+    border-color: var(--mcn-line-soft);
+    color: var(--mcn-ink);
+}
+.qty-field #unity-text-input {
+    color: var(--mcn-ink);
+}
+
+/* --- Действия: призрачные рамки, семантика — цветом рамки и текста, не заливкой --- */
+.action-btn {
+    background-color: var(--mcn-veil-hi-a);
+    border-width: 1px;
+    border-color: var(--mcn-line);
+    border-radius: 6px;
+    color: var(--mcn-ink);
+    letter-spacing: 0.6px;
+}
+.action-btn:hover {
+    background-color: var(--mcn-veil-soft-a);
+    scale: 1.02;
+}
+.action-btn:disabled {
+    opacity: 0.42;
+}
+.action-btn.buy, .action-btn.accept, .action-btn.pack-btn {
+    background-color: rgba(47, 124, 80, 0.20);
+    border-color: var(--mcn-accent);
+    color: #cfe8d8;
+}
+.action-btn.sell, .action-btn.unpack-btn {
+    background-color: rgba(185, 145, 90, 0.14);
+    border-color: var(--mcn-brass);
+    color: var(--mcn-brass);
+}
+.action-btn.load, .action-btn.complete, .action-btn.receive {
+    background-color: rgba(82, 124, 168, 0.14);
+    border-color: var(--mcn-ice);
+    color: var(--mcn-ice);
+}
+.action-btn.unload {
+    background-color: rgba(185, 145, 90, 0.10);
+    border-color: #8d7a4e;
+    color: var(--mcn-brass);
+}
+.action-btn.close, .action-btn.fail {
+    background-color: rgba(154, 64, 52, 0.14);
+    border-color: #c25b45;
+    color: var(--mcn-danger-ink);
+}
+.action-btn.pack-btn:hover, .action-btn.unpack-btn:hover {
+    background-color: var(--mcn-veil-soft-a);
+}
+.market-close-btn {
+    background-color: rgba(154, 64, 52, 0.14);
+    border-width: 1px;
+    border-color: #c25b45;
+    border-radius: 6px;
+    color: var(--mcn-danger-ink);
+}
+.market-close-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28);
+    border-color: var(--mcn-danger-ink);
+    color: var(--mcn-ink);
+}
+.nav-cn-btn {
+    border-radius: 6px;
+}
+
+/* --- Контракты: длинные названия не обрезаются жёстко, а ужимаются многоточием --- */
+.contract-item {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.contract-reward, .contract-timer, .contract-type {
+    flex-shrink: 0;
+}
+
+/* --- Ship selector (CustomDropdown): из синего легаси — в veil --- */
+.ship-selector-container {
+    background-color: var(--mcn-veil-mid-a);
+    border-width: 1px;
+    border-color: var(--mcn-line-faint);
+    border-radius: 6px;
+}
+.ship-selector-label {
+    color: var(--mcn-brass);
+}
+.custom-dropdown__button {
+    background-color: var(--mcn-veil-soft-a) !important;
+    border-width: 1px !important;
+    border-color: var(--mcn-line-soft) !important;
+    border-radius: 5px !important;
+}
+.custom-dropdown__button:hover {
+    background-color: var(--mcn-veil-hi-a) !important;
+    border-color: var(--mcn-ice) !important;
+}
+.custom-dropdown__text {
+    color: var(--mcn-ink) !important;
+}
+.custom-dropdown__arrow {
+    color: var(--mcn-brass) !important;
+}
+.custom-dropdown__popup {
+    background-color: rgba(12, 20, 32, 0.97) !important;
+    border-color: var(--mcn-line) !important;
+    border-radius: 6px !important;
+}
+.custom-dropdown__item {
+    color: var(--mcn-muted) !important;
+    border-bottom-color: var(--mcn-line-faint) !important;
+}
+.custom-dropdown__item.hovered, .custom-dropdown__item:hover {
+    background-color: var(--mcn-veil-hi-a) !important;
+    color: var(--mcn-ink) !important;
+}
+.custom-dropdown__item.selected {
+    background-color: var(--mcn-engaged-a) !important;
+    color: var(--mcn-brass) !important;
+}
+
+/* --- Пустые списки обменника: своя подсказка вместо встроенного «List is empty» --- */
+.market-list-empty {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 24px;
+    bottom: 8px;
+    /* Непрозрачный фон: полупрозрачный .94 в Linear пропускает встроенный текст ListView */
+    background-color: rgb(12, 20, 32);
+    border-radius: 6px;
+    color: var(--mcn-dim);
+    font-size: 12px;
+    letter-spacing: 0.8px;
+    padding-top: 16px;
+    -unity-text-align: upper-center;
+    white-space: normal;
+}
+
+/* --- Статусная строка: волосок сверху вместо плавающей плашки --- */
+.message-label {
+    background-color: transparent;
+    border-top-width: 1px;
+    border-top-color: var(--mcn-line-faint);
+    border-radius: 0;
+    color: var(--mcn-dim);
+    font-size: 11px;
+    padding: 6px 8px 0 8px;
+    margin-top: 10px;
+}
+

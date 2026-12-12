@@ -981,21 +981,22 @@ namespace ProjectC.Trade.Client
             label.style.width = 50;
             label.style.minWidth = 50;
             label.style.height = 24;
-            label.style.backgroundColor = new StyleColor(new Color(0.92f, 0.94f, 0.97f, 0.95f));
-            label.style.color = new StyleColor(new Color(0.05f, 0.05f, 0.08f));
+            // T-UI22 S2: тёмный veil-чип вместо белого поля (инлайн бьёт USS — правим здесь).
+            label.style.backgroundColor = new StyleColor(new Color(12f / 255f, 20f / 255f, 32f / 255f, 0.95f));
+            label.style.color = new StyleColor(new Color(237f / 255f, 243f / 255f, 251f / 255f));
             label.style.fontSize = 13;
             label.style.borderTopWidth = 1;
             label.style.borderBottomWidth = 1;
             label.style.borderLeftWidth = 1;
             label.style.borderRightWidth = 1;
-            label.style.borderTopColor = new StyleColor(new Color(0.7f, 0.75f, 0.85f, 0.5f));
-            label.style.borderBottomColor = new StyleColor(new Color(0.7f, 0.75f, 0.85f, 0.5f));
-            label.style.borderLeftColor = new StyleColor(new Color(0.7f, 0.75f, 0.85f, 0.5f));
-            label.style.borderRightColor = new StyleColor(new Color(0.7f, 0.75f, 0.85f, 0.5f));
-            label.style.borderTopLeftRadius = 3;
-            label.style.borderTopRightRadius = 3;
-            label.style.borderBottomLeftRadius = 3;
-            label.style.borderBottomRightRadius = 3;
+            label.style.borderTopColor = new StyleColor(new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.5f));
+            label.style.borderBottomColor = new StyleColor(new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.5f));
+            label.style.borderLeftColor = new StyleColor(new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.5f));
+            label.style.borderRightColor = new StyleColor(new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.5f));
+            label.style.borderTopLeftRadius = 5;
+            label.style.borderTopRightRadius = 5;
+            label.style.borderBottomLeftRadius = 5;
+            label.style.borderBottomRightRadius = 5;
             label.style.paddingLeft = 4;
             label.style.paddingRight = 4;
             label.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -1029,11 +1030,9 @@ namespace ProjectC.Trade.Client
             button.style.marginLeft = 0;
             button.style.marginRight = 0;
             button.style.alignSelf = Align.Center;
-            var color = new Color(0.16f, 0.16f, 0.2f);
-            button.style.color = new StyleColor(color);
-            button.style.backgroundColor = isMinus
-                ? new StyleColor(new Color(0.86f, 0.63f, 0.63f, 0.85f))
-                : new StyleColor(new Color(0.63f, 0.86f, 0.63f, 0.85f));
+            // T-UI22 S2: единые veil-пилюли вместо розово-зелёной семантики (инлайн бьёт USS).
+            button.style.color = new StyleColor(new Color(178f / 255f, 194f / 255f, 216f / 255f));
+            button.style.backgroundColor = new StyleColor(new Color(28f / 255f, 42f / 255f, 62f / 255f, 0.65f));
         }
 
         private static void StyleQtyExtremeBtn(Button button, string text)
@@ -1064,7 +1063,8 @@ namespace ProjectC.Trade.Client
             button.style.alignSelf = Align.Center;
             button.style.flexShrink = 0;
             button.style.color = new StyleColor(new Color(0.78f, 0.82f, 0.9f));
-            button.style.backgroundColor = new StyleColor(new Color(0.24f, 0.31f, 0.51f, 0.6f));
+            // T-UI22 S2: veil-soft вместо синей заливки MIN/MAX.
+            button.style.backgroundColor = new StyleColor(new Color(28f / 255f, 42f / 255f, 62f / 255f, 0.65f));
         }
 
         private static string LocalizeOp(TradeOp op)

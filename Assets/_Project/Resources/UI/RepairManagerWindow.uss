@@ -1,467 +1,548 @@
-/* RepairManagerWindow.uss — стили окна ремонтного менеджера */
+/* RepairManagerWindow.uss — T-RCN01 P4: единый CN-экран дока.
+   Токены --rcn-* значениями 1-в-1 с CnStyle PAL (veil #0c1420 … brass #b9915a); семантика данных
+   (редкость модулей, состояния корпуса, сво́ты краски) остаётся инлайн-цветами кода. */
 
-/* === Root overlay (fullscreen, dimmed, inhales clicks) === */
 .repair-root {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    align-items: flex-start !important;
-    justify-content: center !important;
-    background-color: rgba(0, 0, 0, 0.55) !important;
-    display: flex !important;
+    --rcn-veil: #0c1420;
+    --rcn-veil-mid: #142031;
+    --rcn-veil-soft: #1c2a3e;
+    --rcn-veil-hi: #26374e;
+    --rcn-line: #465970;
+    --rcn-ink: #edf3fb;
+    --rcn-muted: #b2c2d8;
+    --rcn-dim: #8fa4bf;
+    --rcn-accent: #78b891;
+    --rcn-gas: #2f7c50;
+    --rcn-brass: #b9915a;
+    --rcn-warn: #c98a4b;
+    --rcn-danger: #7a2420;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(4, 8, 14, 0.72);
+    display: flex;
 }
 
+.repair-grow { flex-grow: 1; }
 
-/* === Content panel (solid, left-aligned) === */
+/* === Content panel: wide one-screen frame (market T-MCN03 D1 pattern) === */
 .repair-panel {
-    width: 580px !important;
-    max-width: 94% !important;
-
-    max-height: 92% !important;
-    margin-left: 40px !important;
-    flex-direction: column !important;
-    flex-shrink: 0 !important;
-    background-color: rgb(18, 28, 40) !important;
-    border-width: 2px !important;
-    border-color: rgb(60, 85, 115) !important;
-    border-radius: 8px !important;
-    overflow: hidden !important;
+    width: 1120px;
+    max-width: 96%;
+    max-height: 92%;
+    flex-direction: column;
+    flex-shrink: 0;
+    background-color: var(--rcn-veil-mid);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 8px;
+    overflow: hidden;
 }
 
 /* === Header === */
 .repair-header {
-    flex-direction: row !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    padding: 12px 16px !important;
-    flex-shrink: 0 !important;
-    background-color: rgb(15, 25, 38) !important;
-    border-bottom-width: 1px !important;
-    border-bottom-color: rgb(60, 80, 110) !important;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-shrink: 0;
+    background-color: var(--rcn-veil);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--rcn-line);
+}
+.repair-dock-plate {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--rcn-veil-hi);
+    border-width: 1px;
+    border-color: var(--rcn-brass);
+    border-radius: 5px;
+    margin-right: 10px;
+}
+.repair-dock-glyph {
+    font-size: 17px;
+    color: var(--rcn-brass);
+    -unity-text-align: middle-center;
 }
 .repair-title {
-    font-size: 18px !important;
-    -unity-font-style: bold !important;
-    color: rgb(220, 230, 245) !important;
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: var(--rcn-ink);
 }
+.repair-header-chip {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--rcn-brass);
+    white-space: nowrap;
+    margin-left: 12px;
+    margin-right: 12px;
+}
+.repair-nav-btn {
+    font-size: 12px;
+    -unity-font-style: bold;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    min-height: 28px;
+    background-color: var(--rcn-veil-soft);
+    color: var(--rcn-ink);
+    border-width: 1px;
+    border-color: var(--rcn-brass);
+    border-radius: 5px;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+.repair-nav-btn:hover { background-color: var(--rcn-veil-hi); }
 .repair-close-btn {
-    font-size: 18px !important;
-    width: 28px !important;
-    height: 28px !important;
-    background-color: rgba(0,0,0,0) !important;
-    color: rgb(160, 170, 190) !important;
-    border-width: 0 !important;
+    font-size: 16px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    background-color: rgba(0,0,0,0);
+    color: var(--rcn-muted);
+    border-width: 0;
+    margin-left: 6px;
+    flex-shrink: 0;
+}
+.repair-close-btn:hover { color: var(--rcn-ink); }
+
+/* === Body: three columns, all visible at once === */
+.repair-body {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+.repair-col {
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+.repair-col--left { width: 284px; }
+.repair-col--mid { width: 308px; border-left-width: 1px; border-left-color: var(--rcn-line); }
+.repair-modules-section {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-left-width: 1px;
+    border-left-color: var(--rcn-line);
+}
+.repair-modules-section.repair-col--focus {
+    border-left-width: 2px;
+    border-left-color: var(--rcn-brass);
 }
 
-/* === Panel (основной контейнер) === */
-/* В UXML нет отдельной панели — всё внутри repair-root.
-   Эти стили применяются через inline на секции */
+/* Narrow (<860px, class from code): one column, body scrolls */
+.repair-panel.repair-narrow .repair-body {
+    flex-direction: column;
+    overflow: auto;
+}
+.repair-panel.repair-narrow .repair-col,
+.repair-panel.repair-narrow .repair-modules-section {
+    width: auto;
+    flex-shrink: 0;
+    border-left-width: 0;
+}
+.repair-panel.repair-narrow .repair-scroll { max-height: 240px; flex-shrink: 0; }
 
 /* === Sections === */
 .repair-section {
-    flex-shrink: 0 !important;
-    padding: 6px 16px !important;
+    flex-shrink: 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 .repair-section-label {
-    font-size: 13px !important;
-    -unity-font-style: bold !important;
-    color: rgb(150, 170, 195) !important;
-    margin-bottom: 3px !important;
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: var(--rcn-muted);
+    margin-bottom: 4px;
 }
-
-/* === Ship selector row (dropdown + recall) === */
-.repair-ship-selector-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    flex-shrink: 0 !important;
-}
+.repair-dropdown-container { flex-shrink: 0; }
 
 .repair-recall-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    flex-shrink: 0 !important;
-    margin-left: 16px !important;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
-
 .repair-recall-cost {
-    font-size: 12px !important;
-    color: rgb(200, 210, 50) !important;
-    margin-right: 8px !important;
+    font-size: 12px;
+    color: var(--rcn-brass);
+    margin-right: 8px;
+    white-space: nowrap;
 }
 
 /* === Ship info bar === */
 .repair-ship-info {
-    flex-direction: row !important;
-    flex-shrink: 0 !important;
-    padding: 2px 16px !important;
+    flex-direction: row;
+    flex-shrink: 0;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 .repair-info-label {
-    font-size: 12px !important;
-    color: rgb(140, 160, 180) !important;
-    margin-right: 16px !important;
+    font-size: 12px;
+    color: var(--rcn-dim);
+    margin-right: 14px;
+    white-space: normal;
 }
 
 /* === T-HULL: hull durability === */
 .repair-hull-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    margin-bottom: 4px !important;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
 }
 .repair-hull-bar-bg {
-    flex-shrink: 0 !important;
-    height: 10px !important;
-    background-color: rgba(40, 55, 85, 0.6) !important;
-    border-radius: 5px !important;
-    overflow: hidden !important;
+    flex-shrink: 0;
+    height: 10px;
+    background-color: var(--rcn-veil);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 5px;
+    overflow: hidden;
 }
 .repair-hull-bar-fill {
-    width: 100% !important;
-    height: 100% !important;
-    background-color: rgba(140, 190, 215, 0.9) !important;
-    border-radius: 5px !important;
-    transition-property: width !important;
-    transition-duration: 0.3s !important;
+    width: 100%;
+    height: 100%;
+    background-color: var(--rcn-accent);
+    border-radius: 5px;
 }
 
 /* === Installed module row === */
 .repair-installed-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    flex-shrink: 0 !important;
-    padding: 4px 16px !important;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding-top: 10px;
+    padding-bottom: 6px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 .repair-installed-actions {
-    flex-direction: row !important;
-    flex-shrink: 0 !important;
-    margin-left: auto !important;
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
-/* === Modules section (flex-grow, takes remaining height) === */
-.repair-modules-section {
-    flex-grow: 1 !important;
-    flex-shrink: 1 !important;
-    min-height: 0 !important;
-
-    padding: 4px 16px 8px 16px !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
+/* === Modules search === */
+.repair-search {
+    flex-shrink: 0;
+    min-height: 28px;
+    margin-bottom: 6px;
+}
+.repair-search .unity-text-field__input {
+    background-color: var(--rcn-veil);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 5px;
+    color: var(--rcn-ink);
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
 }
 
 /* === Scroll === */
 .repair-scroll {
-    flex-grow: 1 !important;
-    min-height: 0 !important;
-    overflow: auto !important;
+    flex-grow: 1;
+    min-height: 0;
+    overflow: auto;
 }
+.repair-modules-container { flex-direction: column; }
 
-/* === Slot row === */
+/* === Slot row (legacy classes kept) === */
 .repair-slot-row {
-    flex-direction: row !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    padding: 4px 8px !important;
-    border-bottom-width: 1px !important;
-    border-bottom-color: rgba(60, 80, 110, 0.3) !important;
-    flex-shrink: 0 !important;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--rcn-line);
+    flex-shrink: 0;
 }
 .repair-slot-name {
-    font-size: 13px !important;
-    color: rgb(200, 210, 225) !important;
-    flex-grow: 1 !important;
+    font-size: 13px;
+    color: var(--rcn-ink);
+    flex-grow: 1;
 }
-.repair-slot-empty {
-    color: rgb(100, 110, 130) !important;
-}
-.repair-slot-btns {
-    flex-direction: row !important;
-    flex-shrink: 0 !important;
-}
+.repair-slot-empty { color: var(--rcn-dim); }
+.repair-slot-btns { flex-direction: row; flex-shrink: 0; }
 
 /* === Module row === */
 .repair-module-row {
-    flex-direction: row !important;
-    align-items: center !important;
-    padding: 4px 8px !important;
-    border-bottom-width: 1px !important;
-    border-bottom-color: rgba(60, 80, 110, 0.3) !important;
-    flex-shrink: 0 !important;
+    flex-direction: row;
+    align-items: center;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 8px;
+    padding-right: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--rcn-line);
+    flex-shrink: 0;
+}
+.repair-module-row:hover { background-color: var(--rcn-veil-soft); }
+.repair-module-row--focus {
+    background-color: var(--rcn-veil-soft);
+    border-left-width: 2px;
+    border-left-color: var(--rcn-brass);
 }
 .repair-module-tier {
-    font-size: 12px !important;
-    color: rgb(220, 180, 60) !important;
-    width: 60px !important;
-    flex-shrink: 0 !important;
+    font-size: 12px;
+    width: 62px;
+    flex-shrink: 0;
 }
-.repair-module-info {
-    flex-grow: 1 !important;
-    flex-direction: column !important;
-}
+.repair-module-info { flex-grow: 1; flex-direction: column; min-width: 0; }
 .repair-module-name {
-    font-size: 13px !important;
-    color: rgb(200, 210, 225) !important;
-    -unity-font-style: bold !important;
+    font-size: 13px;
+    -unity-font-style: bold;
+    white-space: normal;
 }
 .repair-module-price {
-    font-size: 11px !important;
-    color: rgb(140, 160, 180) !important;
+    font-size: 11px;
+    color: var(--rcn-dim);
+    white-space: normal;
 }
 
 /* === Buttons === */
 .repair-btn {
-    font-size: 12px !important;
-    padding: 2px 10px !important;
-    height: 24px !important;
-    border-width: 0 !important;
-    border-radius: 3px !important;
-    margin-left: 4px !important;
-    flex-shrink: 0 !important;
+    font-size: 12px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    padding-left: 10px;
+    padding-right: 10px;
+    min-height: 26px;
+    border-width: 0;
+    border-radius: 4px;
+    margin-left: 4px;
+    flex-shrink: 0;
+    color: var(--rcn-ink);
 }
-.repair-btn-select {
-    background-color: rgb(60, 90, 130) !important;
-    color: rgb(220, 230, 245) !important;
-}
-.repair-btn-remove {
-    background-color: rgb(160, 50, 50) !important;
-    color: rgb(240, 200, 200) !important;
-}
-.repair-btn-install {
-    background-color: rgb(50, 130, 70) !important;
-    color: rgb(200, 240, 210) !important;
-}
-.repair-btn-sell {
-    background-color: rgb(180, 120, 30) !important;
-    color: rgb(255, 230, 180) !important;
-}
+.repair-btn-select { background-color: var(--rcn-veil-hi); }
+.repair-btn-remove { background-color: var(--rcn-danger); color: #f0c8c8; }
+.repair-btn-install { background-color: var(--rcn-gas); color: #dcf2e4; }
+.repair-btn-install:hover { background-color: var(--rcn-accent); color: var(--rcn-veil); }
+.repair-btn-sell { background-color: var(--rcn-brass); color: var(--rcn-veil); }
 
-/* === Dropdown (как в CharacterWindow — CustomDropdown) === */
+/* === Dropdown (CustomDropdown) === */
 .custom-dropdown {
-    flex-direction: column !important;
-    flex-shrink: 0 !important;
-    min-width: 180px !important;
-    position: relative !important;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-width: 180px;
+    position: relative;
 }
 .custom-dropdown__button {
-    flex-direction: row !important;
-    align-items: center !important;
-    padding: 6px 10px !important;
-    min-height: 28px !important;
-    background-color: rgba(20, 35, 55, 0.9) !important;
-    border-width: 1px !important;
-    border-color: rgb(60, 85, 120) !important;
-    border-radius: 4px !important;
-    -unity-text-align: middle-left !important;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 10px;
+    min-height: 28px;
+    background-color: var(--rcn-veil);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 4px;
+    -unity-text-align: middle-left;
 }
-.custom-dropdown__button:hover {
-    background-color: rgba(40, 60, 100, 0.5) !important;
-}
+.custom-dropdown__button:hover { background-color: var(--rcn-veil-soft); }
 .custom-dropdown__text {
-    flex-grow: 1 !important;
-    font-size: 13px !important;
-    color: rgb(200, 215, 230) !important;
-    overflow: hidden !important;
-    margin-right: 8px !important;
-    -unity-text-align: middle-left !important;
+    flex-grow: 1;
+    font-size: 13px;
+    color: var(--rcn-ink);
+    overflow: hidden;
+    margin-right: 8px;
+    -unity-text-align: middle-left;
 }
 .custom-dropdown__arrow {
-    font-size: 10px !important;
-    color: rgb(160, 185, 220) !important;
-    flex-shrink: 0 !important;
-    -unity-text-align: middle-center !important;
-    width: 14px !important;
+    font-size: 10px;
+    color: var(--rcn-muted);
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
+    width: 14px;
 }
 .custom-dropdown__popup {
-    position: absolute !important;
-    background-color: rgba(25, 40, 65, 0.95) !important;
-    border-width: 1px !important;
-    border-color: rgb(70, 110, 170) !important;
-    border-radius: 4px !important;
-    flex-direction: column !important;
-    max-height: 240px !important;
-    overflow: auto !important;
-    z-index: 1000 !important;
+    position: absolute;
+    background-color: var(--rcn-veil-mid);
+    border-width: 1px;
+    border-color: var(--rcn-brass);
+    border-radius: 4px;
+    flex-direction: column;
+    max-height: 240px;
+    overflow: auto;
+    z-index: 1000;
 }
 .custom-dropdown__item {
-    padding: 6px 10px !important;
-    font-size: 12px !important;
-    color: rgb(190, 205, 225) !important;
-    background-color: transparent !important;
-    flex-shrink: 0 !important;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--rcn-muted);
+    background-color: transparent;
+    flex-shrink: 0;
 }
 .custom-dropdown__item.hovered,
-.custom-dropdown__item:hover {
-    background-color: rgba(60, 100, 160, 0.6) !important;
-}
+.custom-dropdown__item:hover { background-color: var(--rcn-veil-hi); color: var(--rcn-ink); }
 .custom-dropdown__item.selected {
-    background-color: rgba(50, 90, 150, 0.4) !important;
-    -unity-font-style: bold !important;
+    background-color: var(--rcn-veil-soft);
+    -unity-font-style: bold;
+    color: var(--rcn-ink);
 }
 
 /* === Footer === */
 .repair-footer {
-    flex-direction: row !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    padding: 8px 16px !important;
-    flex-shrink: 0 !important;
-    background-color: rgb(15, 25, 38) !important;
-    border-top-width: 1px !important;
-    border-top-color: rgb(60, 80, 110) !important;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-shrink: 0;
+    background-color: var(--rcn-veil);
+    border-top-width: 1px;
+    border-top-color: var(--rcn-line);
 }
 .repair-credits-label {
-    font-size: 13px !important;
-    color: rgb(180, 200, 50) !important;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: var(--rcn-brass);
+    white-space: nowrap;
 }
 .repair-status-label {
-    font-size: 12px !important;
-    color: rgb(140, 160, 180) !important;
+    font-size: 12px;
+    color: var(--rcn-muted);
+    margin-left: 16px;
+    white-space: normal;
 }
 
 /* === Empty states === */
 .repair-empty-label {
-    font-size: 13px !important;
-    color: rgb(100, 110, 130) !important;
-    padding: 8px !important;
+    font-size: 13px;
+    color: var(--rcn-dim);
+    padding: 8px;
+    white-space: normal;
 }
 
-/* === Thin scrollbar (как в CharacterWindow/EscMenu) === */
-.unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
-    min-width: 6px !important;
-    margin: 0 !important;
+/* === Hover tip card (RepairTip) === */
+.repair-tip-card {
+    position: absolute;
+    max-width: 320px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    padding-left: 11px;
+    padding-right: 11px;
+    background-color: var(--rcn-veil-mid);
+    border-width: 1px;
+    border-color: var(--rcn-brass);
+    border-radius: 5px;
 }
-.unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
-}
-.unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
-}
+.repair-tip-title { font-size: 13px; -unity-font-style: bold; color: var(--rcn-ink); white-space: normal; }
+.repair-tip-sub { font-size: 11px; color: var(--rcn-dim); white-space: normal; }
+.repair-tip-row { flex-direction: row; margin-top: 3px; }
+.repair-tip-k { font-size: 11px; color: var(--rcn-dim); width: 92px; flex-shrink: 0; }
+.repair-tip-v { font-size: 11px; color: var(--rcn-ink); flex-grow: 1; white-space: normal; }
+.repair-tip-foot { font-size: 11px; color: var(--rcn-muted); margin-top: 6px; white-space: normal; }
+.repair-tip-foot-warn { color: var(--rcn-warn); }
+.repair-tip-foot-danger { color: #e08a72; }
+.repair-tip-icon { width: 24px; height: 24px; margin-right: 8px; }
+
+/* === Thin scrollbar === */
+.unity-scroll-view .unity-scroller { width: 6px; max-width: 6px; min-width: 6px; margin: 0; }
+.unity-scroll-view .unity-scroller--vertical { width: 6px; max-width: 6px; }
+.unity-scroll-view .unity-scroller--horizontal { height: 6px; max-height: 6px; }
 .unity-scroll-view .unity-scroller__low-button,
-.unity-scroll-view .unity-scroller__high-button {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-.unity-scroll-view .unity-scroller__slider {
-    background-color: transparent !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-.unity-scroll-view .unity-slider__input {
-    background-color: transparent !important;
-}
-.unity-scroll-view .unity-base-slider__drag-container {
-    background-color: transparent !important;
-}
-.unity-scroll-view .unity-base-slider__tracker {
-    background-color: transparent !important;
-}
-.unity-scroll-view .unity-base-slider__dragger-border {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-}
+.unity-scroll-view .unity-scroller__high-button { display: none; width: 0; height: 0; padding: 0; margin: 0; }
+.unity-scroll-view .unity-scroller__slider { background-color: transparent; padding: 0; margin: 0; }
+.unity-scroll-view .unity-slider__input { background-color: transparent; }
+.unity-scroll-view .unity-base-slider__drag-container { background-color: transparent; }
+.unity-scroll-view .unity-base-slider__tracker { background-color: transparent; }
+.unity-scroll-view .unity-base-slider__dragger-border { display: none; width: 0; height: 0; padding: 0; margin: 0; }
 .unity-scroll-view .unity-base-slider__dragger {
-    background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    min-width: 6px !important;
-    max-width: 6px !important;
-    min-height: 12px !important;
-    border-width: 0 !important;
+    background-color: var(--rcn-line);
+    border-radius: 3px;
+    min-width: 6px;
+    max-width: 6px;
+    min-height: 12px;
+    border-width: 0;
 }
-.unity-scroll-view .unity-base-slider__dragger:hover {
-    background-color: rgba(120, 180, 240, 0.6) !important;
-}
+.unity-scroll-view .unity-base-slider__dragger:hover { background-color: var(--rcn-muted); }
 
-/* === Camera Arrows (right side of screen, outside manager panel) === */
+/* === Camera Arrows === */
 .camera-arrows {
-    position: absolute !important;
-    right: 24px !important;
-    top: 50% !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 8px !important;
-    background-color: rgba(10, 18, 28, 0.75) !important;
-    border-radius: 8px !important;
-    border-width: 1px !important;
-    border-color: rgba(60, 85, 115, 0.4) !important;
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background-color: var(--rcn-veil-mid);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: var(--rcn-line);
 }
-
-.cam-arrows-horiz {
-    flex-direction: row !important;
-    align-items: center !important;
-}
-
+.cam-arrows-horiz { flex-direction: row; align-items: center; }
 .cam-arrow-btn {
-    width: 48px !important;
-    height: 48px !important;
-    font-size: 20px !important;
-    background-color: rgba(30, 50, 80, 0.6) !important;
-    color: rgb(180, 200, 230) !important;
-    border-width: 1px !important;
-    border-color: rgba(80, 110, 160, 0.5) !important;
-    border-radius: 6px !important;
-    margin: 3px !important;
-    flex-shrink: 0 !important;
-    -unity-text-align: middle-center !important;
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
+    background-color: var(--rcn-veil-soft);
+    color: var(--rcn-muted);
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    border-radius: 6px;
+    margin: 3px;
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
 }
-
-.cam-arrow-btn:hover {
-    background-color: rgba(60, 100, 180, 0.7) !important;
-    border-color: rgba(120, 160, 220, 0.8) !important;
-}
-
-.cam-arrow-btn:active {
-    background-color: rgba(80, 140, 220, 0.85) !important;
-}
+.cam-arrow-btn:hover { background-color: var(--rcn-veil-hi); color: var(--rcn-ink); }
+.cam-arrow-btn:active { background-color: var(--rcn-brass); color: var(--rcn-veil); }
 
 /* === Paint Palette === */
 .repair-paint-palette {
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    flex-shrink: 0 !important;
-    padding: 4px 0 !important;
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
-
 .paint-color-btn {
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-    border-radius: 4px !important;
-    border-width: 1px !important;
-    border-color: rgba(80, 110, 160, 0.4) !important;
-    margin: 2px !important;
-    padding: 0 !important;
-    font-size: 0 !important;
-    flex-shrink: 0 !important;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: var(--rcn-line);
+    margin: 2px;
+    padding: 0;
+    font-size: 0;
+    flex-shrink: 0;
 }
-
-.paint-color-btn:hover {
-    border-color: rgba(180, 200, 240, 0.8) !important;
-    border-width: 2px !important;
-}
-
-.paint-color-btn--selected {
-    border-color: rgb(255, 255, 255) !important;
-    border-width: 2px !important;
-}
-
+.paint-color-btn:hover { border-color: var(--rcn-ink); border-width: 2px; }
+.paint-color-btn--selected { border-color: var(--rcn-brass); border-width: 2px; }
 .repair-paint-actions {
-    flex-direction: row !important;
-    align-items: center !important;
-    flex-shrink: 0 !important;
-    padding-top: 4px !important;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding-top: 4px;
 }
-
-.repair-paint-actions .repair-info-label {
-    flex-grow: 1 !important;
-}
-
+.repair-paint-actions .repair-info-label { flex-grow: 1; }

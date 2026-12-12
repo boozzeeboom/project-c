@@ -61,6 +61,17 @@ namespace ProjectC.Ship.UI
         private Label _creditsLabel;
         private Label _statusLabel;
 
+        // T-RCN01 P4: unified screen — панель (motion), кнопка в навигатор, поиск модулей, ховер-карточки.
+        private VisualElement _panel;
+        private VisualElement _modulesSection;
+        private Button _navBtn;
+        private TextField _searchField;
+        private Label _headerHull;
+        private RepairTip _tip;
+        private string _modulesSearchText = string.Empty;
+        private float _animOpenStart = -1f;
+        private float _animCloseStart = -1f;
+
         // Camera observation
         private ShipObservationCamera _obsCamera;
         private Camera _playerCam;
@@ -215,6 +226,8 @@ private void OnDestroy()
             int sectionIndex = 0;
             foreach (var label in _root.Query<Label>(className: "repair-section-label").ToList())
             {
+                // T-RCN01 P4: paint/modules заголовки именованы — их ставит код ниже по name, не порядком.
+                if (label.name == "repair-paint-title" || label.name == "repair-modules-header") continue;
                 switch (sectionIndex++)
                 {
                     case 0: label.text = Loc.Get("ui.repair.section.ship", "Корабль:"); break;
@@ -224,25 +237,111 @@ private void OnDestroy()
                 }
             }
 
+            // T-RCN01 P4: именованные заголовки и новые элементы шапки/поиска.
+            var paintTitle = _root.Q<Label>("repair-paint-title");
+            if (paintTitle != null) paintTitle.text = Loc.Get("ui.repair.section.paint", "🎨 Цвет корабля:");
+            if (_navBtn != null) _navBtn.text = Loc.Get("ui.repair.nav", "В навигаторе");
+            if (_searchField != null) _searchField.textEdition.placeholder = Loc.Get("ui.repair.search_modules", "Поиск по модулям…");
+
             if (_recallBtn != null) _recallBtn.text = Loc.Get("ui.repair.call", "🚁 Вызвать");
             if (_hullBtn != null && _selectedKeyId <= 0) _hullBtn.text = Loc.Get("ui.repair.btn.repair", "🔧 Починить");
             if (_paintCostLabel != null && _repaintCost <= 0) _paintCostLabel.text = Loc.Get("ui.repair.cost_empty", "Стоимость: —");
         }
 private void Update()
         {
+            // T-RCN01 P4: motion-тики и подсказки идут и во время close-анимации (IsOpen уже false).
+            TickAnimations();
             if (!IsOpen || !_built) return;
+
+            _tip?.Tick(Time.deltaTime);
 
             // T-RCN01 P1: Esc основного пути — стек UIManager (CloseTopPanel → OnPanelCloseRequested).
             // Собственный поллинг — только фолбэк, если панель не зарегистрирована (иначе Esc дважды).
-            if (!_panelRegistered && UnityEngine.InputSystem.Keyboard.current != null &&
+            // T-RCN01 P4: в текстовом поле Esc не закрывает окно (как гарды крафта).
+            if (!_panelRegistered && !IsTextFocused() && UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Hide();
                 return;
             }
 
-            // Вращение камеры наблюдения при зажатых стрелках
-            HandleCameraArrowHeld();
+            // Вращение камеры наблюдения при зажатых стрелках (не в поиске)
+            if (!IsTextFocused()) HandleCameraArrowHeld();
+        }
+
+        // T-RCN01 P4: фокус в текстовом поле (поиск модулей) — хоткеи окна не перехватываем.
+        private bool IsTextFocused()
+        {
+            var focused = _root != null && _root.panel != null ? _root.panel.focusController.focusedElement as VisualElement : null;
+            for (var ve = focused; ve != null; ve = ve.parent)
+            {
+                if (ve is TextField || ve.ClassListContains("unity-text-field")) return true;
+            }
+            return false;
+        }
+
+        // T-RCN01 P4: анимации окна (образец DialogWindow.TickDialogAnimations / Market T-MCN03 P3).
+        private static float AnimDuration(float baseDuration)
+        {
+            // Тот же PlayerPrefs-флаг reduced-motion, что у CN, диалога и маркета.
+            return PlayerPrefs.GetInt("ProjectC.CloudyNavigator.ReducedMotion", 0) == 1 ? 0.01f : baseDuration;
+        }
+
+        private void SetPanelTranslateY(float yPx)
+        {
+            if (_panel == null) return;
+            _panel.style.translate = new StyleTranslate(new Translate(Length.Pixels(0f), Length.Pixels(yPx)));
+        }
+
+        private void TickAnimations()
+        {
+            if (_panel == null) return;
+            float now = Time.unscaledTime;
+
+            if (_animCloseStart >= 0f)
+            {
+                float dur = AnimDuration(0.16f);
+                float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animCloseStart) / dur);
+                float e = 1f - (1f - t) * (1f - t);
+                _panel.style.opacity = 1f - e;
+                SetPanelTranslateY(e * 10f);
+                if (t >= 1f) FinishCloseVisualNow();
+                return;
+            }
+
+            if (_animOpenStart >= 0f)
+            {
+                float dur = AnimDuration(0.24f);
+                float t = dur <= 0.001f ? 1f : Mathf.Clamp01((now - _animOpenStart) / dur);
+                float e = 1f - (1f - t) * (1f - t);
+                _panel.style.opacity = e;
+                SetPanelTranslateY((1f - e) * 16f);
+                if (t >= 1f)
+                {
+                    _animOpenStart = -1f;
+                    _panel.style.opacity = 1f;
+                    SetPanelTranslateY(0f);
+                }
+            }
+        }
+
+        private void FinishCloseVisualNow()
+        {
+            _animCloseStart = -1f;
+            _animOpenStart = -1f;
+            var target = _container != null ? _container : _root;
+            if (target != null)
+            {
+                target.style.display = DisplayStyle.None;
+                target.pickingMode = PickingMode.Ignore;
+            }
+            if (_panel != null)
+            {
+                _panel.style.opacity = 1f;
+                SetPanelTranslateY(0f);
+                _panel.pickingMode = PickingMode.Position;
+            }
+            _tip?.Hide();
         }
 
         // ============================================================
@@ -290,6 +389,57 @@ private void Update()
             _modulesHeader = _root.Q<Label>("repair-modules-header");
             _creditsLabel = _root.Q<Label>("repair-credits-label");
             _statusLabel = _root.Q<Label>("repair-status-label");
+
+            // T-RCN01 P4: unified screen — новые элементы (query по name; старые имена сохранены).
+            _panel = _root.Q<VisualElement>("main-container");
+            _modulesSection = _root.Q<VisualElement>("repair-modules-section");
+            _navBtn = _root.Q<Button>("repair-nav-btn");
+            _searchField = _root.Q<TextField>("repair-modules-search");
+            _headerHull = _root.Q<Label>("repair-header-hull");
+            if (_tip == null) { _tip = new RepairTip(); _tip.Mount(_root); }
+            if (_navBtn != null)
+            {
+                _navBtn.clicked -= OpenNavigatorRepair;
+                _navBtn.clicked += OpenNavigatorRepair;
+            }
+            if (_searchField != null)
+            {
+                _searchField.textEdition.placeholder = Loc.Get("ui.repair.search_modules", "Поиск по модулям…");
+                _searchField.RegisterValueChangedCallback(evt =>
+                {
+                    _modulesSearchText = (evt.newValue ?? string.Empty).Trim().ToLowerInvariant();
+                    if (!string.IsNullOrEmpty(_selectedSlotName))
+                        RenderCompatibleModules(_selectedSlotName);
+                });
+            }
+            if (_panel != null)
+            {
+                _panel.RegisterCallback<GeometryChangedEvent>(evt =>
+                {
+                    // T-RCN01 P4: narrow <860 — одна колонка со скроллом (образец T-MCN03 D7).
+                    _panel.EnableInClassList("repair-narrow", evt.newRect.width > 1f && evt.newRect.width < 860f);
+                });
+            }
+            if (_hullBtn != null)
+            {
+                // T-RCN01 P4: ховер кнопки корпуса — одна регистрация, контент по текущему состоянию.
+                _tip.Hover(_hullBtn, () =>
+                {
+                    if (_selectedKeyId <= 0 || !_shipByKeyId.TryGetValue(_selectedKeyId, out var sc) || sc == null)
+                        return RepairTipCard.Make(Loc.Get("ui.repair.btn.repair", "Починить корпус"));
+                    var hull = sc.Hull;
+                    if (hull == null) return RepairTipCard.Make("Корпус", "не найден");
+                    if (!sc.IsDocked)
+                        return RepairTipCard.Make("Корпус", hull.CurrentHull + " / " + hull.MaxHull)
+                            .FootText(Loc.Get("ui.repair.dock_required", "Корабль должен быть в доке"), 2);
+                    if (hull.CurrentHull >= hull.MaxHull)
+                        return RepairTipCard.Make("Корпус", hull.CurrentHull + " / " + hull.MaxHull)
+                            .FootText(Loc.Get("ui.repair.hull_ok_btn", "Корпус целый"));
+                    return RepairTipCard.Make("Корпус", hull.CurrentHull + " / " + hull.MaxHull)
+                        .Row("ремонт", GetSocialHullRepairCost() + " CR")
+                        .FootText("клик — починить корпус до максимума");
+                }, 0.25f);
+            }
 
             // Camera arrows
             _cameraArrows = _root.Q<VisualElement>("camera-arrows");
@@ -349,9 +499,12 @@ private void Update()
             if (!_built) return;
 
             var target = _container != null ? _container : _root;
+            bool wasOpen = IsOpen;
+            // T-RCN01 P4: close-анимация держит корень видимым до FinishCloseVisualNow (picking сразу Ignore).
+            bool closingAnimated = !open && wasOpen && _panel != null && AnimDuration(0.16f) > 0.011f;
             if (target != null)
             {
-                target.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                target.style.display = (open || closingAnimated) ? DisplayStyle.Flex : DisplayStyle.None;
                 target.pickingMode = open ? PickingMode.Position : PickingMode.Ignore;
             }
 
@@ -362,6 +515,20 @@ private void Update()
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
                 UnityEngine.Cursor.visible = true;
 
+                // T-RCN01 P4: open-анимация (fade+slide, как DialogWindow P7); повторный показ поверх close — отменяем.
+                _animCloseStart = -1f;
+                if (_panel != null && AnimDuration(0.24f) > 0.011f)
+                {
+                    _panel.style.opacity = 0f;
+                    SetPanelTranslateY(16f);
+                    _animOpenStart = Time.unscaledTime;
+                }
+                else
+                {
+                    _animOpenStart = -1f;
+                    if (_panel != null) { _panel.style.opacity = 1f; SetPanelTranslateY(0f); }
+                }
+
                 // Кэшируем камеру игрока при открытии
                 CachePlayerCamera();
             }
@@ -370,6 +537,18 @@ private void Update()
                 // Возвращаем камеру к игроку
                 if (_obsCamera != null && _obsCamera.IsActive)
                     _obsCamera.ReturnToPlayer();
+
+                // T-RCN01 P4: старт close-анимации; без анимации — сразу финал (не залипнуть видимыми).
+                _tip?.Hide();
+                _animOpenStart = -1f;
+                if (closingAnimated)
+                {
+                    if (_animCloseStart < 0f) _animCloseStart = Time.unscaledTime;
+                }
+                else if (wasOpen)
+                {
+                    _animCloseStart = -1f;
+                }
 
                 ApplyCloseCursor();
             }
@@ -411,6 +590,10 @@ private void Update()
             // из стека первым, как DialogWindow.Show / MarketWindowHost.Show.
             var uiEarly = ProjectC.UI.UIManager.Instance;
             if (uiEarly != null && uiEarly.IsPanelOpen(CnPanelName)) uiEarly.ClosePanel(CnPanelName);
+
+            // T-RCN01 P4: поиск каталога сбрасываем на каждое открытие (pending прошлого открытия не течёт).
+            _modulesSearchText = string.Empty;
+            _searchField?.SetValueWithoutNotify(string.Empty);
 
             RefreshShipList();
             RefreshCredits();
@@ -455,6 +638,8 @@ private void Update()
             _pendingSlotName = null;
             if (_selectedKeyId > 0 && _shipByKeyId.ContainsKey(_selectedKeyId))
                 OnSlotSelected(slot);
+            // T-RCN01 P4: акцент колонки каталога на время диплинк-фокуса (снимается ручным выбором слота).
+            _modulesSection?.AddToClassList("repair-col--focus");
             // _pendingModuleId применяется в RenderCompatibleModules (класс фокуса строки).
         }
 
@@ -490,6 +675,24 @@ private void Update()
         public bool IsVisible() => IsOpen;
 
         private void OnCloseClicked() => Hide();
+
+        // T-RCN01 P4: обратный диплинк в CN (образец CraftingWindow.OpenNavigatorCraft / маркет).
+        // Хост ищем ДО Hide — иначе отказ писался бы в скрытое окно.
+        private void OpenNavigatorRepair()
+        {
+            string focus = _selectedKeyId > 0 ? _selectedKeyId.ToString() : null;
+            var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
+            if (host == null)
+            {
+                if (_statusLabel != null)
+                    _statusLabel.text = Loc.Get("ui.repair.navigator_unavailable", "Навигатор сейчас недоступен");
+                return;
+            }
+            Hide();
+            host.Show();
+            if (host.Window == null) return;
+            host.Window.OpenRepairSection(focus);
+        }
 
         public void PreselectShip(int keyInstanceId)
         {
@@ -665,6 +868,7 @@ private void Update()
 
             if (hull == null)
             {
+                if (_headerHull != null) _headerHull.text = string.Empty;
                 if (_hullLabel != null) _hullLabel.text = Loc.Get("ui.ship.hull_empty");
                 if (_hullBarFill != null) _hullBarFill.style.width = Length.Percent(0);
                 if (_hullBtn != null) _hullBtn.SetEnabled(false);
@@ -701,7 +905,13 @@ private void Update()
                 _hullBtn.text = needsRepair
                     ? Loc.Format("ui.repair.hull_repair_btn", socialCost)
                     : Loc.Get("ui.repair.hull_ok_btn");
-                _hullBtn.tooltip = !isDocked ? Loc.Get("ui.repair.dock_required", "Корабль должен быть в доке") : string.Empty;
+                // T-RCN01 P4: причина недоступности — hover-карточка (_tip в EnsureBuilt), не нативный tooltip.
+            }
+
+            if (_headerHull != null)
+            {
+                int pctInt = Mathf.RoundToInt(pct * 100f);
+                _headerHull.text = "Корпус " + pctInt + "% · " + (sc.IsDocked ? "в доке" : "не в доке");
             }
         }
 
@@ -894,6 +1104,7 @@ private void Update()
 
         private void OnSlotSelected(string slotName)
         {
+            _modulesSection?.RemoveFromClassList("repair-col--focus"); // T-RCN01 P4
             _selectedSlotName = slotName;
             UpdateInstalledInfo();
             RenderCompatibleModules(slotName);
@@ -958,6 +1169,13 @@ private void Update()
                     targetSlot.installedModuleId == mod.moduleId)
                     continue;
 
+                // T-RCN01 P4: поиск по каталогу (имя/id/эффекты), текст — из шапки каталога.
+                if (_modulesSearchText.Length > 0)
+                {
+                    string hay = (ResolveModuleName(mod) + " " + mod.moduleId + " " + mod.BuildEffectsSummary()).ToLowerInvariant();
+                    if (!hay.Contains(_modulesSearchText)) continue;
+                }
+
                 any = true;
 
                 var row = new VisualElement();
@@ -983,8 +1201,7 @@ private void Update()
                 var effectsLbl = new Label(mod.BuildEffectsSummary());
                 effectsLbl.AddToClassList("repair-module-price");
                 effectsLbl.style.color = new StyleColor(new Color(0.76f, 0.88f, 0.98f, 0.95f));
-                if (!string.IsNullOrEmpty(mod.description))
-                    row.tooltip = mod.description;
+                // T-RCN01 P4: описание/цена — hover-карточка строки ниже, не нативный tooltip.
                 infoCol.Add(effectsLbl);
 
                 // Price + power
@@ -1037,7 +1254,12 @@ private void Update()
                 if (!canInstall)
                 {
                     installBtn.SetEnabled(false);
-                    installBtn.tooltip = failReason;
+                    // T-RCN01 P4: причина отказа — hover-карточка с danger-foot, не нативный tooltip.
+                    string capturedReason = failReason;
+                    string capturedModuleName = ResolveModuleName(mod);
+                    _tip?.Hover(installBtn, () => RepairTipCard.Make(capturedModuleName)
+                        .Row("состояние", "недоступно")
+                        .FootText(capturedReason, 2), 0.25f);
                 }
 
                 row.Add(installBtn);
@@ -1046,6 +1268,24 @@ private void Update()
                 {
                     row.AddToClassList("repair-module-row--focus");
                     _pendingModuleId = null;
+                }
+                // T-RCN01 P4: hover-карточка строки модуля (эффекты/цена/описание), контент — в момент показа.
+                {
+                    string capturedName = ResolveModuleName(mod);
+                    string capturedSub = mod.GetRarityDisplayName();
+                    string capturedEffects = mod.BuildEffectsSummary();
+                    string capturedPrice = priceStr;
+                    string capturedDesc = mod.description;
+                    string capturedFail = canInstall ? null : failReason;
+                    _tip?.Hover(row, () =>
+                    {
+                        var card = RepairTipCard.Make(capturedName, capturedSub)
+                            .Row("эффекты", capturedEffects)
+                            .Row("цена", capturedPrice);
+                        if (!string.IsNullOrEmpty(capturedFail)) card.FootText(capturedFail, 2);
+                        else if (!string.IsNullOrEmpty(capturedDesc)) card.FootText(capturedDesc, 0);
+                        return card;
+                    });
                 }
                 _modulesContainer.Add(row);
             }
@@ -1251,7 +1491,10 @@ private void Update()
                 btn.text = localizedName;
                 btn.AddToClassList("paint-color-btn");
                 btn.style.backgroundColor = new StyleColor(color);
-                btn.tooltip = localizedName;
+                // T-RCN01 P4: имя цвета — hover-карточка, не нативный tooltip.
+                string capturedColorName = localizedName;
+                _tip?.Hover(btn, () => RepairTipCard.Make(capturedColorName, "цвет корабля")
+                    .FootText("клик — выбрать цвет"), 0.25f);
                 btn.userData = color;
 
                 btn.clicked += () =>

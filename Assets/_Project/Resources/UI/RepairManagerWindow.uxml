@@ -2,7 +2,8 @@
          xsi="http://www.w3.org/2001/XMLSchema-instance"
          engine="UnityEngine.UIElements" editor="UnityEditor.UIElements">
 
-    <!-- RepairManagerWindow — окно ремонтного менеджера -->
+    <!-- RepairManagerWindow — T-RCN01 P4: единый CN-экран дока (three columns, one-screen).
+         Имена repair-* сохранены как были (контроллер находит элементы по name). -->
     <ui:VisualElement name="repair-root" class="repair-root">
 
         <!-- Camera rotation arrows (right side, outside panel) -->
@@ -17,70 +18,79 @@
 
         <ui:VisualElement name="main-container" class="repair-panel">
 
-            <!-- Header -->
+            <!-- Header (one line): dock plate · hull chip · credits are in footer · navigator · close -->
             <ui:VisualElement name="repair-header" class="repair-header">
+                <ui:VisualElement name="repair-dock-plate" class="repair-dock-plate">
+                    <ui:Label name="repair-dock-glyph" text="⚒" class="repair-dock-glyph" />
+                </ui:VisualElement>
                 <ui:Label name="repair-title" text="🛠 Ремонтный Менеджер" class="repair-title" />
+                <ui:VisualElement class="repair-grow" />
+                <ui:Label name="repair-header-hull" text="" class="repair-header-chip" />
+                <ui:Button name="repair-nav-btn" text="В навигаторе" class="repair-nav-btn" />
                 <ui:Button name="repair-close-btn" text="✕" class="repair-close-btn" />
             </ui:VisualElement>
 
-            <!-- Ship selector (dropdown) + Recall button -->
-            <ui:VisualElement name="repair-ship-selector" class="repair-section">
-                <ui:Label text="Корабль:" class="repair-section-label" />
-                <ui:VisualElement class="repair-ship-selector-row">
-                    <ui:VisualElement name="repair-ship-dropdown-container" class="repair-dropdown-container" />
+            <ui:VisualElement name="repair-body" class="repair-body">
+
+                <!-- Left column: ship, hull, slot -->
+                <ui:VisualElement name="repair-col-left" class="repair-col repair-col--left">
+                    <ui:VisualElement name="repair-ship-selector" class="repair-section">
+                        <ui:Label text="Корабль:" class="repair-section-label" />
+                        <ui:VisualElement name="repair-ship-dropdown-container" class="repair-dropdown-container" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="repair-ship-info" class="repair-ship-info">
+                        <ui:Label name="repair-ship-class" text="Класс: —" class="repair-info-label" />
+                        <ui:Label name="repair-ship-power" text="Энергия: —" class="repair-info-label" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="repair-hull-section" class="repair-section">
+                        <ui:VisualElement class="repair-hull-row">
+                            <ui:Label name="repair-hull-label" text="Прочность: —" class="repair-info-label" />
+                            <ui:Button name="repair-hull-btn" text="🔧 Починить" class="repair-btn repair-btn-install" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="repair-hull-bar-bg">
+                            <ui:VisualElement name="repair-hull-bar-fill" class="repair-hull-bar-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="repair-slot-selector" class="repair-section">
+                        <ui:Label text="Слот модуля:" class="repair-section-label" />
+                        <ui:VisualElement name="repair-slot-dropdown-container" class="repair-dropdown-container" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Middle column: installed detail, services (recall, paint) -->
+                <ui:VisualElement name="repair-col-mid" class="repair-col repair-col--mid">
+                    <ui:VisualElement name="repair-installed-row" class="repair-installed-row">
+                        <ui:Label name="repair-installed-label" text="Установлено: —" class="repair-info-label" />
+                        <ui:VisualElement name="repair-installed-actions" class="repair-installed-actions" />
+                    </ui:VisualElement>
+
                     <ui:VisualElement name="repair-recall-section" class="repair-recall-row">
                         <ui:Label name="repair-recall-cost-label" text="500 кр." class="repair-recall-cost" />
                         <ui:Button name="repair-recall-btn" text="🚁 Вызвать" class="repair-btn repair-btn-install" />
                     </ui:VisualElement>
+
+                    <ui:VisualElement name="repair-paint-section" class="repair-section">
+                        <ui:Label name="repair-paint-title" text="🎨 Цвет корабля:" class="repair-section-label" />
+                        <ui:VisualElement name="repair-paint-palette" class="repair-paint-palette" />
+                        <ui:VisualElement class="repair-paint-actions">
+                            <ui:Label name="repair-paint-cost-label" text="Стоимость: —" class="repair-info-label" />
+                            <ui:Button name="repair-paint-apply-btn" text="🎨 Покрасить" class="repair-btn repair-btn-install" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
-            </ui:VisualElement>
 
-            <!-- Ship info bar -->
-=======
-            <ui:VisualElement name="repair-ship-info" class="repair-ship-info">
-                <ui:Label name="repair-ship-class" text="Класс: —" class="repair-info-label" />
-                <ui:Label name="repair-ship-power" text="Энергия: —" class="repair-info-label" />
-            </ui:VisualElement>
-
-            <!-- T-HULL: hull durability bar + repair button -->
-            <ui:VisualElement name="repair-hull-section" class="repair-section">
-                <ui:VisualElement class="repair-hull-row">
-                    <ui:Label name="repair-hull-label" text="Прочность: —" class="repair-info-label" />
-                    <ui:Button name="repair-hull-btn" text="🔧 Починить" class="repair-btn repair-btn-install" />
+                <!-- Right column: module catalog -->
+                <ui:VisualElement name="repair-modules-section" class="repair-modules-section">
+                    <ui:Label name="repair-modules-header" text="Доступные модули:" class="repair-section-label" />
+                    <ui:TextField name="repair-modules-search" class="repair-search" />
+                    <ui:ScrollView name="repair-modules-scroll" class="repair-scroll">
+                        <ui:VisualElement name="repair-modules-container" class="repair-modules-container" />
+                    </ui:ScrollView>
                 </ui:VisualElement>
-                <ui:VisualElement class="repair-hull-bar-bg">
-                    <ui:VisualElement name="repair-hull-bar-fill" class="repair-hull-bar-fill" />
-                </ui:VisualElement>
-            </ui:VisualElement>
 
-            <!-- Slot selector (dropdown) -->
-            <ui:VisualElement name="repair-slot-selector" class="repair-section">
-                <ui:Label text="Слот модуля:" class="repair-section-label" />
-                <ui:VisualElement name="repair-slot-dropdown-container" class="repair-dropdown-container" />
-            </ui:VisualElement>
-
-            <!-- Installed module info + sell button -->
-            <ui:VisualElement name="repair-installed-row" class="repair-installed-row">
-                <ui:Label name="repair-installed-label" text="Установлено: —" class="repair-info-label" />
-                <ui:VisualElement name="repair-installed-actions" class="repair-installed-actions" />
-            </ui:VisualElement>
-
-            <!-- Available modules list — full width, takes remaining height -->
-            <ui:VisualElement name="repair-modules-section" class="repair-modules-section">
-                <ui:Label name="repair-modules-header" text="Доступные модули:" class="repair-section-label" />
-                <ui:ScrollView name="repair-modules-scroll" class="repair-scroll">
-                    <ui:VisualElement name="repair-modules-container" class="repair-modules-container" />
-                </ui:ScrollView>
-            </ui:VisualElement>
-
-            <!-- Paint section -->
-            <ui:VisualElement name="repair-paint-section" class="repair-section">
-                <ui:Label text="🎨 Цвет корабля:" class="repair-section-label" />
-                <ui:VisualElement name="repair-paint-palette" class="repair-paint-palette" />
-                <ui:VisualElement class="repair-paint-actions">
-                    <ui:Label name="repair-paint-cost-label" text="Стоимость: —" class="repair-info-label" />
-                    <ui:Button name="repair-paint-apply-btn" text="🎨 Покрасить" class="repair-btn repair-btn-install" />
-                </ui:VisualElement>
             </ui:VisualElement>
 
             <!-- Footer -->

@@ -41,6 +41,7 @@ namespace ProjectC.Docking.UI
         private VisualElement _root;
         private VisualElement _container;
         private VisualElement _panel;
+        private IVisualElementScheduledItem _panelFade; // T-UI22 S2: кадр fade-in рации
         private Label _header;
         private Label _message;
         private ProgressBar _progressBar;
@@ -194,6 +195,8 @@ private void OnDestroy()
                     // TemplateContainer(CloneTree результат) или rootVE — оба имеют класс .comm-panel-root.
                     // Ищем "panel" внутри UXML-дерева.
                     _panel = _root.Q<VisualElement>("panel");
+                    // T-UI22 S2: стеклянный объём приборной панели рации.
+                    ProjectC.UI.LiquidGlass.ApplyWindow(_panel);
                     _container = _root.Q<VisualElement>("root");
                     _header = _root.Q<Label>("header");
                     _message = _root.Q<Label>("dispatcher-message");
@@ -329,6 +332,7 @@ private void OnDestroy()
                         _nextScanRefreshAt = 0f;
                         UpdateUI();
                         RefreshPilotScanner(forceRebuild: true);
+                        PlayPanelIn(); // T-UI22 S2: fade+slide справа (раньше мгновенный display-тоггл)
                         // USS .comm-panel-root сам делает flex-center на panel'е через align-items/justify-content.
                         // ApplyInlineFallbackStyles НЕ нужен — USS с !important перебивает всё (см. AUDIT §1.5).
                     }
@@ -362,6 +366,38 @@ private void OnDestroy()
         public void ToggleOpen()
         {
             SetOpen(!IsOpen);
+        }
+
+        // T-UI22 S2: появление рации — opacity + slide слева 12px, .18с ease-out, без scale;
+        // reduced-motion — мгновенно (норма окон).
+        private void PlayPanelIn()
+        {
+            if (_panel == null) return;
+            _panelFade?.Pause();
+            if (ProjectC.UI.UiMotion.Reduced || _panel.panel == null)
+            {
+                _panel.style.opacity = 1f;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                return;
+            }
+            _panel.style.opacity = 0f;
+            _panel.style.translate = new StyleTranslate(new Translate(12f, 0f, 0f));
+            float t = 0f;
+            const float duration = 0.18f;
+            _panelFade = _panel.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                _panel.style.opacity = e;
+                _panel.style.translate = new StyleTranslate(new Translate(Mathf.Lerp(12f, 0f, e), 0f, 0f));
+                if (k >= 1f)
+                {
+                    _panelFade?.Pause();
+                    _panel.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                }
+            }).Every(16);
         }
 
         // ====================================================

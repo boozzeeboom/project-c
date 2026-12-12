@@ -5,7 +5,7 @@
 .comm-panel-root {
     position: absolute !important;
     top: 50% !important;
-    right: 24px !important;
+    right: 38.4px !important;
     translate: 0 -50% !important;
     width: auto !important;
     height: auto !important;
@@ -16,13 +16,13 @@
 
 /* === Panel (приборный блок рации) === */
 .comm-panel {
-    width: 380px !important;
-    max-height: 620px !important;
+    width: 608px !important;
+    max-height: 992px !important;
     background-color: rgba(10, 17, 28, 0.96) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(68, 102, 145) !important;
-    border-radius: 6px !important;
-    padding: 10px 12px !important;
+    border-radius: 9.6px !important;
+    padding: 16px 19.2px !important;
     flex-direction: column !important;
     flex-shrink: 0 !important;
     align-items: stretch !important;
@@ -33,7 +33,7 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 2px !important;
+    margin-bottom: 3.2px !important;
     flex-shrink: 0 !important;
 }
 
@@ -48,43 +48,43 @@
 }
 
 .comm-led {
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     color: rgb(70, 220, 115) !important;
-    margin-right: 6px !important;
+    margin-right: 9.6px !important;
     -unity-font-style: bold !important;
 }
 
 .comm-radio-title {
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     color: rgb(155, 185, 220) !important;
     -unity-font-style: bold !important;
-    letter-spacing: 1px !important;
+    letter-spacing: 1.6px !important;
 }
 
 .comm-range-badge {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(225, 200, 110) !important;
     background-color: rgba(35, 52, 78, 0.9) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(95, 130, 175, 0.6) !important;
-    border-radius: 3px !important;
-    padding: 1px 6px !important;
-    margin-right: 6px !important;
+    border-radius: 4.8px !important;
+    padding: 1.6px 9.6px !important;
+    margin-right: 9.6px !important;
     -unity-font-style: bold !important;
 }
 
 .comm-close-btn {
-    width: 22px !important;
-    height: 20px !important;
-    min-width: 22px !important;
+    width: 35.2px !important;
+    height: 32px !important;
+    min-width: 35.2px !important;
     padding: 0 !important;
     margin: 0 !important;
     background-color: rgba(45, 60, 82, 0.85) !important;
     color: rgb(185, 200, 220) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(80, 105, 140, 0.5) !important;
-    border-radius: 3px !important;
-    font-size: 10px !important;
+    border-radius: 4.8px !important;
+    font-size: 16px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
 }
@@ -97,10 +97,10 @@
 /* === Секции каналов === */
 .comm-section-box {
     background-color: rgba(16, 26, 42, 0.85) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(52, 78, 112, 0.75) !important;
-    border-radius: 4px !important;
-    padding: 8px 10px !important;
+    border-radius: 6.4px !important;
+    padding: 12.8px 16px !important;
     flex-direction: column !important;
     flex-shrink: 0 !important;
 }
@@ -109,63 +109,63 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 6.4px !important;
     flex-shrink: 0 !important;
 }
 
 .comm-channel-tag {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(120, 165, 215) !important;
     -unity-font-style: bold !important;
 }
 
 .comm-state-badge {
-    font-size: 9px !important;
+    font-size: 14.4px !important;
     color: rgb(225, 235, 245) !important;
     background-color: rgba(45, 85, 130, 0.85) !important;
-    border-radius: 3px !important;
-    padding: 1px 6px !important;
+    border-radius: 4.8px !important;
+    padding: 1.6px 9.6px !important;
     -unity-font-style: bold !important;
 }
 
 .comm-panel-header {
     color: rgb(220, 200, 110) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     -unity-font-style: bold !important;
-    margin-bottom: 2px !important;
+    margin-bottom: 3.2px !important;
     flex-shrink: 0 !important;
 }
 
 .comm-dispatcher-telemetry {
     color: rgb(140, 175, 210) !important;
-    font-size: 10px !important;
-    margin-bottom: 4px !important;
+    font-size: 16px !important;
+    margin-bottom: 6.4px !important;
     flex-shrink: 0 !important;
 }
 
 .comm-panel-divider {
-    height: 1px !important;
+    height: 1.6px !important;
     background-color: rgb(50, 65, 85) !important;
-    margin: 6px 0 !important;
+    margin: 9.6px 0 !important;
     flex-shrink: 0 !important;
 }
 
 .comm-panel-message {
     color: rgb(210, 220, 235) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     white-space: normal !important;
-    min-height: 32px !important;
+    min-height: 51.2px !important;
     flex-shrink: 1 !important;
     background-color: rgba(8, 14, 24, 0.7) !important;
-    border-left-width: 2px !important;
+    border-left-width: 3.2px !important;
     border-left-color: rgb(75, 145, 215) !important;
-    padding: 5px 7px !important;
-    margin-bottom: 3px !important;
+    padding: 8px 11.2px !important;
+    margin-bottom: 4.8px !important;
 }
 
 .comm-panel-progress {
-    height: 4px !important;
-    margin: 5px 0 !important;
+    height: 6.4px !important;
+    margin: 8px 0 !important;
     display: none !important;
     flex-shrink: 0 !important;
 }
@@ -177,20 +177,20 @@
 .comm-panel-buttons {
     flex-direction: row !important;
     justify-content: flex-end !important;
-    margin-top: 6px !important;
-    min-height: 26px !important;
+    margin-top: 9.6px !important;
+    min-height: 41.6px !important;
     flex-shrink: 0 !important;
 }
 
 /* === Buttons — компактные === */
 .comm-panel-button-primary,
 .comm-panel-button-secondary {
-    height: 24px !important;
-    min-width: 72px !important;
-    padding: 2px 10px !important;
-    border-radius: 3px !important;
+    height: 38.4px !important;
+    min-width: 115.2px !important;
+    padding: 3.2px 16px !important;
+    border-radius: 4.8px !important;
     border-width: 0 !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
     flex-shrink: 0 !important;
@@ -213,7 +213,7 @@
 .comm-panel-button-secondary {
     background-color: rgb(50, 65, 85) !important;
     color: rgb(170, 185, 205) !important;
-    margin-left: 6px !important;
+    margin-left: 9.6px !important;
 }
 
 .comm-panel-button-secondary:hover {
@@ -222,15 +222,15 @@
 
 /* === Секция II: Сканер эфира и карточки бортов === */
 .comm-scan-btn {
-    height: 20px !important;
-    padding: 1px 8px !important;
+    height: 32px !important;
+    padding: 1.6px 12.8px !important;
     margin: 0 !important;
     background-color: rgb(38, 82, 130) !important;
     color: rgb(215, 235, 255) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(75, 135, 195) !important;
-    border-radius: 3px !important;
-    font-size: 10px !important;
+    border-radius: 4.8px !important;
+    font-size: 16px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
 }
@@ -240,15 +240,15 @@
 }
 
 .comm-scanner-summary {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(160, 185, 210) !important;
-    margin-bottom: 5px !important;
+    margin-bottom: 8px !important;
     flex-shrink: 0 !important;
 }
 
 .comm-pilots-scroll {
-    max-height: 230px !important;
-    min-height: 76px !important;
+    max-height: 368px !important;
+    min-height: 121.6px !important;
     flex-shrink: 1 !important;
 }
 
@@ -259,11 +259,11 @@
 
 .comm-contact-card {
     background-color: rgba(11, 19, 32, 0.92) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(62, 92, 130, 0.75) !important;
-    border-radius: 4px !important;
-    padding: 6px 8px !important;
-    margin-bottom: 5px !important;
+    border-radius: 6.4px !important;
+    padding: 9.6px 12.8px !important;
+    margin-bottom: 8px !important;
     flex-direction: column !important;
     flex-shrink: 0 !important;
 }
@@ -277,17 +277,17 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 2px !important;
+    margin-bottom: 3.2px !important;
 }
 
 .comm-contact-ship-name {
-    font-size: 12px !important;
+    font-size: 19.2px !important;
     color: rgb(235, 220, 145) !important;
     -unity-font-style: bold !important;
 }
 
 .comm-contact-signal {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(95, 215, 145) !important;
     -unity-font-style: bold !important;
 }
@@ -296,16 +296,16 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 6.4px !important;
 }
 
 .comm-contact-captain {
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     color: rgb(205, 220, 238) !important;
 }
 
 .comm-contact-nav-state {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(140, 175, 210) !important;
 }
 
@@ -316,22 +316,22 @@
 }
 
 .comm-contact-bearing {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(150, 190, 225) !important;
     -unity-font-style: bold !important;
 }
 
 .comm-hail-btn {
-    height: 22px !important;
-    min-width: 88px !important;
-    padding: 2px 10px !important;
+    height: 35.2px !important;
+    min-width: 140.8px !important;
+    padding: 3.2px 16px !important;
     margin: 0 !important;
     background-color: rgb(42, 118, 88) !important;
     color: rgb(235, 250, 240) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(72, 168, 125) !important;
-    border-radius: 3px !important;
-    font-size: 10px !important;
+    border-radius: 4.8px !important;
+    font-size: 16px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
 }
@@ -348,35 +348,35 @@
 
 .comm-empty-contacts {
     color: rgb(145, 165, 190) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     white-space: normal !important;
-    padding: 8px 6px !important;
+    padding: 12.8px 9.6px !important;
     -unity-text-align: middle-center !important;
 }
 
 .comm-footer-status {
-    font-size: 10px !important;
+    font-size: 16px !important;
     color: rgb(130, 155, 185) !important;
-    margin-top: 6px !important;
+    margin-top: 9.6px !important;
     -unity-text-align: middle-center !important;
     flex-shrink: 0 !important;
 }
 
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */
 .unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 .unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
+    height: 9.6px !important;
+    max-height: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
@@ -409,13 +409,180 @@
 }
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    width: 4px !important;
-    max-width: 4px !important;
-    min-width: 4px !important;
-    min-height: 24px !important;
+    border-radius: 4.8px !important;
+    width: 6.4px !important;
+    max-width: 6.4px !important;
+    min-width: 6.4px !important;
+    min-height: 38.4px !important;
     border-width: 0 !important;
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
+}
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход CommPanel (образец — CN).
+   Размеры выше уже ×1.6 (PanelSettings 1920×1080 Match .5);
+   здесь палитра CN: вуаль, призрачные кнопки вместо ярко-синих
+   заливок, единые рамки карточек, латунный скролл, фокус-рамки.
+   ============================================================ */
+
+.comm-panel {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-color: #465970 !important;
+    border-radius: 16px 4px 16px 4px !important;
+    max-width: 94% !important;
+}
+.comm-radio-title {
+    color: #b2c2d8 !important;
+}
+.comm-range-badge {
+    background-color: rgba(28, 42, 62, 0.9) !important;
+    border-color: #465970 !important;
+    color: #b9915a !important;
+    border-radius: 6px !important;
+}
+.comm-close-btn {
+    width: 36px !important;
+    height: 32px !important;
+    min-width: 36px !important;
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #b2c2d8 !important;
+    border-radius: 6px !important;
+    font-size: 15px !important;
+}
+.comm-close-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+    border-color: #c25b45 !important;
+    color: #edf3fb !important;
+}
+.comm-close-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.comm-section-box {
+    background-color: rgba(28, 42, 62, 0.45) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 10px 4px 10px 4px !important;
+}
+.comm-channel-tag {
+    color: #98c8e1 !important;
+}
+.comm-state-badge {
+    background-color: rgba(38, 55, 78, 0.9) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    color: #edf3fb !important;
+    border-radius: 6px !important;
+}
+.comm-panel-header {
+    color: #b9915a !important;
+}
+.comm-dispatcher-telemetry {
+    color: #8fa4bf !important;
+}
+.comm-panel-divider {
+    background-color: rgba(70, 89, 112, 0.4) !important;
+}
+.comm-panel-message {
+    background-color: rgba(12, 20, 32, 0.75) !important;
+    border-left-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.comm-panel-progress .unity-progress-bar__progress {
+    background-color: #b9915a !important;
+}
+.comm-panel-button-primary, .comm-panel-button-secondary {
+    height: 38px !important;
+    border-width: 1px !important;
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.comm-panel-button-primary {
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-color: #98c8e1 !important;
+    color: #98c8e1 !important;
+}
+.comm-panel-button-primary:hover {
+    background-color: rgba(82, 124, 168, 0.32) !important;
+}
+.comm-panel-button-primary:disabled {
+    opacity: 0.42 !important;
+}
+.comm-panel-button-secondary {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #b2c2d8 !important;
+}
+.comm-panel-button-secondary:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.comm-panel-button-primary:focus, .comm-panel-button-secondary:focus,
+.comm-scan-btn:focus, .comm-hail-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.comm-scan-btn {
+    height: 32px !important;
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-color: #98c8e1 !important;
+    color: #98c8e1 !important;
+    border-radius: 6px !important;
+}
+.comm-scan-btn:hover {
+    background-color: rgba(82, 124, 168, 0.32) !important;
+}
+.comm-scanner-summary {
+    color: #8fa4bf !important;
+}
+.comm-contact-card {
+    background-color: rgba(28, 42, 62, 0.5) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 8px 3px 8px 3px !important;
+}
+.comm-contact-card-active {
+    background-color: rgba(47, 124, 80, 0.12) !important;
+    border-color: #54a373 !important;
+}
+.comm-contact-ship-name {
+    color: #e6bd7e !important;
+}
+.comm-contact-signal {
+    color: #54a373 !important;
+}
+.comm-contact-captain {
+    color: #edf3fb !important;
+}
+.comm-contact-nav-state {
+    color: #8fa4bf !important;
+}
+.comm-contact-bearing {
+    color: #98c8e1 !important;
+}
+.comm-hail-btn {
+    height: 35px !important;
+    background-color: rgba(47, 124, 80, 0.20) !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+    border-radius: 6px !important;
+}
+.comm-hail-btn:hover {
+    background-color: rgba(47, 124, 80, 0.32) !important;
+}
+.comm-hail-btn:disabled {
+    opacity: 0.42 !important;
+}
+.comm-empty-contacts {
+    color: #8fa4bf !important;
+}
+.comm-footer-status {
+    color: #8fa4bf !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
 }

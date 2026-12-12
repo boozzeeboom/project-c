@@ -589,7 +589,7 @@ namespace ProjectCCloudyNavigator.UI
             string state = c.state < ContractStateLabels.Length ? ContractStateLabels[c.state] : "?";
             bool pending = c.state == (byte)ContractState.Pending;
             bool active = c.state == (byte)ContractState.Active;
-            string reward = "+" + c.reward.ToString("0") + " CR";
+            string reward = "+" + (c.rewardEffective > 0f ? c.rewardEffective : c.reward).ToString("0") + " CR"; // T-MCN02 P13
             string cargo = "×" + c.quantity + " " + c.displayName;
             string route = c.fromName + " → " + c.toName;
 
@@ -600,7 +600,10 @@ namespace ProjectCCloudyNavigator.UI
                 tag = "КОНТРАКТ · " + type + " · " + route,
                 color = CnStyle.Warn,
                 rewardBig = reward,
-                rewardSmall = c.timeLimit > 0f ? "осталось " + FormatTimer(c.timeRemaining) : "без срока",
+                // T-MCN02 P13: у Pending срок после взятия, не обратный отсчёт.
+                rewardSmall = c.timeLimit <= 0f ? "без срока"
+                    : pending ? "срок " + FormatTimer(c.timeLimit) + " после взятия"
+                    : "осталось " + FormatTimer(c.timeRemaining),
                 alarm = c.timeLimit > 0f && c.timeRemaining > 0f && c.timeRemaining < 60f,
                 itemName = c.displayName,
             };

@@ -31,6 +31,8 @@ namespace ProjectC.Trade.Client
         private ContractDto[] _contractsCache = Array.Empty<ContractDto>();
         private int _selectedContractItem = -1;
         private string _pendingFocusContractId; // T-MCN01 P2: отложенный фокус диплинка CN
+        private bool _canAcceptContracts = true; // T-MCN02 P13: долг/гейт приёма из снимка
+        private float _debtAmount; // T-MCN02 P13
         private bool _subscribed;
 
         public ContractsMarketTabController(MarketWindowHost host)
@@ -70,7 +72,7 @@ namespace ProjectC.Trade.Client
             }
             if (_receiveBtn != null)
             {
-                _receiveBtn.text = "ПОЛУЧИТЬ ГРУЗ";
+                _receiveBtn.text = Loc.Get("ui.market.btn.receive_cargo", "ПОЛУЧИТЬ ГРУЗ");
                 _receiveBtn.clicked += OnReceiveClicked;
             }
             if (_completeBtn != null)
@@ -141,6 +143,8 @@ namespace ProjectC.Trade.Client
 
         private void HandleSnapshot(ContractSnapshotDto snapshot)
         {
+            _canAcceptContracts = snapshot.canAcceptContracts; // T-MCN02 P13
+            _debtAmount = snapshot.debtAmount;
             string locationId = _host.CurrentLocationId;
             var available = new List<ContractDto>();
             if (!string.IsNullOrEmpty(locationId) && snapshot.available != null)
@@ -168,9 +172,15 @@ namespace ProjectC.Trade.Client
             _contractsCache = combined.ToArray();
             SetListSource(_contractsList, _contractsCache);
             _selectedContractItem = -1;
-            // T-MCN01 P2: отложенный фокус диплинка — один раз на первом снимке с контрактом.
-            if (!string.IsNullOrEmpty(_pendingFocusContractId) && TryFocusContractNow(_pendingFocusContractId))
+            // T-MCN01 P2 + T-MCN02 P13 (M2/m3): pending потребляется первым свежим снимком —
+            // успех или подтверждённое отсутствие в этом рынке (честное сообщение), дальше не живёт.
+            if (!string.IsNullOrEmpty(_pendingFocusContractId))
+            {
+                string pending = _pendingFocusContractId;
                 _pendingFocusContractId = null;
+                if (!TryFocusContractNow(pending))
+                    _host.SetMessage(Loc.Get("ui.market.contract_not_found", "Контракт не найден в этом рынке"), true);
+            }
             UpdateActionButtons();
 
             if (_messageLabel != null && _host.IsVisible() && _host.ActiveTab == "contracts")
@@ -178,6 +188,12 @@ namespace ProjectC.Trade.Client
                 _messageLabel.text = active.Count == 0 && available.Count == 0
                     ? Loc.Get("ui.market.no_contracts_here")
                     : Loc.Format("ui.character.active_available", active.Count, available.Count);
+                // T-MCN02 P13: долг виден до отказа, а не после (E2E major).
+                if (_debtAmount > 0f)
+                    _messageLabel.text += " · " + string.Format(
+                        Loc.Get("ui.market.contract_debt", "Долг: {0:F0} CR — приём новых ограничен"), _debtAmount);
+                if (snapshot.truncated)
+                    _messageLabel.text += " · " + Loc.Get("ui.market.snapshot_truncated", "часть позиций скрыта");
                 _messageLabel.style.color = new StyleColor(new Color(0.9f, 0.9f, 0.9f));
             }
         }
@@ -206,12 +222,15 @@ namespace ProjectC.Trade.Client
 
         // T-MCN01 P2: фокус строки по contractId (диплинк из CN/Журнала). Если снимок ещё не пришёл
         // или контракт не из этой зоны — pending применится на следующем HandleSnapshot один раз.
+        // T-MCN02 P13 (M2): pending не чистится при немедленном успехе (см. MarketTabController).
         public void FocusContract(string contractId)
         {
             if (string.IsNullOrEmpty(contractId)) { _pendingFocusContractId = null; return; }
-            if (TryFocusContractNow(contractId)) _pendingFocusContractId = null;
-            else _pendingFocusContractId = contractId;
+            _pendingFocusContractId = contractId;
+            TryFocusContractNow(contractId);
         }
+
+        public void ClearPendingFocus() => _pendingFocusContractId = null;
 
         private bool TryFocusContractNow(string contractId)
         {
@@ -220,9 +239,20 @@ namespace ProjectC.Trade.Client
                 if (!string.Equals(_contractsCache[i].contractId, contractId, StringComparison.OrdinalIgnoreCase)) continue;
                 _selectedContractItem = i;
                 if (_contractsList != null) _contractsList.selectedIndex = i;
+                UpdateActionButtons(); // T-MCN02 P13: программный выбор мог не стрельнуть selectionChanged
                 return true;
             }
             return false;
+        }
+
+        // T-MCN02 P13 (blocker): RequestReceiveCargo без корабля молча умирает в ContractClientState
+        // (shipId=0 → только warning в лог). Пре-чек пилотирования — в обоих UI сразу.
+        internal static bool IsPilotingShip()
+        {
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            var playerObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            var player = playerObj != null ? playerObj.GetComponent<ProjectC.Player.NetworkPlayer>() : null;
+            return player != null && player.IsInShip && player.CurrentShip != null && player.CurrentShip.IsSpawned;
         }
 
         /// <summary>T-MCN01 P2: contractId выбранной строки — фокус обратного диплинка в Журнал CN.</summary>
@@ -250,6 +280,12 @@ namespace ProjectC.Trade.Client
                 _host.SetMessage(Loc.Get("ui.character.contract_unavailable"));
                 return;
             }
+            if (!_canAcceptContracts)
+            {
+                _host.SetMessage(string.Format(
+                    Loc.Get("ui.market.contract_debt_block", "Приём ограничен долгом: {0:F0} CR"), _debtAmount), true);
+                return;
+            }
             State?.RequestAccept(contract.contractId);
             _host.SetMessage(Loc.Get("ui.character.request_sent"));
         }
@@ -268,11 +304,17 @@ namespace ProjectC.Trade.Client
             }
             if (contract.receiptCargoIssued)
             {
-                _host.SetMessage("Груз по расписке уже выдан.");
+                _host.SetMessage(Loc.Get("ui.market.receipt_already_issued", "Груз по расписке уже выдан."));
+                return;
+            }
+            if (!IsPilotingShip())
+            {
+                _host.SetMessage(Loc.Get("ui.market.receipt_needs_ship", "Получить груз можно только из кабины своего корабля"), true);
                 return;
             }
             State?.RequestReceiveCargo(contract.contractId);
-            _host.SetMessage(Loc.Get("ui.character.request_sent"));
+            // T-MCN02 P13: предупреждение о привязке к кораблю выдачи (результат придёт позже и перезапишет).
+            _host.SetMessage(Loc.Get("ui.market.receipt_ship_bound", "Груз по расписке уйдёт в трюм вашего корабля и не переносится на другой"));
         }
 
         private void OnCompleteClicked()
@@ -304,7 +346,11 @@ namespace ProjectC.Trade.Client
                 return;
             }
             State?.RequestFail(contract.contractId);
-            _host.SetMessage(Loc.Get("ui.character.request_sent"));
+            // T-MCN02 P13: цена провала расписки видна ДО результата (долг ×1.5 стоимости груза).
+            _host.SetMessage(contract.isReceiptContract && !contract.receiptCargoIssued
+                ? string.Format(Loc.Get("ui.market.receipt_fail_debt", "Провал расписки: долг {0:F0} CR (×1.5 стоимости груза)"),
+                    contract.cargoValue * 1.5f)
+                : Loc.Get("ui.character.request_sent"));
         }
 
         private void UpdateActionButtons()
@@ -315,7 +361,13 @@ namespace ProjectC.Trade.Client
             bool isActive = hasSelection && contract.state == (byte)ContractState.Active;
             bool canReceive = isActive && contract.isReceiptContract && !contract.receiptCargoIssued;
 
-            if (_acceptBtn != null) _acceptBtn.SetEnabled(isPending);
+            if (_acceptBtn != null)
+            {
+                _acceptBtn.SetEnabled(isPending && _canAcceptContracts);
+                _acceptBtn.tooltip = isPending && !_canAcceptContracts
+                    ? string.Format(Loc.Get("ui.market.contract_debt_block", "Приём ограничен долгом: {0:F0} CR"), _debtAmount)
+                    : null;
+            }
             if (_receiveBtn != null) _receiveBtn.style.display = canReceive ? DisplayStyle.Flex : DisplayStyle.None;
             if (_completeBtn != null) _completeBtn.SetEnabled(isActive && (!contract.isReceiptContract || contract.receiptCargoIssued));
             if (_failBtn != null) _failBtn.SetEnabled(isActive);
@@ -381,7 +433,11 @@ namespace ProjectC.Trade.Client
             }
 
             var rewardLabel = row.Q<Label>("reward");
-            if (rewardLabel != null) rewardLabel.text = active ? "" : $"{contract.reward:F0} CR";
+            if (rewardLabel != null)
+            {
+                float shownReward = contract.rewardEffective > 0f ? contract.rewardEffective : contract.reward; // T-MCN02 P13
+                rewardLabel.text = active ? "" : $"{shownReward:F0} CR";
+            }
 
             var timerLabel = row.Q<Label>("timer");
             if (timerLabel != null)
@@ -424,6 +480,13 @@ namespace ProjectC.Trade.Client
         private static string GetContractTimeRemainingString(ContractDto contract)
         {
             if (contract.timeLimit <= 0f) return "∞";
+            // T-MCN02 P13: у Pending таймер на сервере не тикает — не показываем фальшивый отсчёт.
+            if (contract.state == (byte)ContractState.Pending)
+            {
+                int mins = Mathf.FloorToInt(contract.timeLimit / 60f);
+                return Loc.Get("ui.market.contract_term_after_take", "срок {0} мин после взятия")
+                    .Replace("{0}", mins.ToString());
+            }
             int minutes = Mathf.FloorToInt(contract.timeRemaining / 60f);
             int seconds = Mathf.FloorToInt(contract.timeRemaining % 60f);
             return $"{minutes}:{seconds:D2}";

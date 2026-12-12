@@ -114,8 +114,9 @@ namespace ProjectCCloudyNavigator.UI
         {
             _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion);
             _section = Section.Quests;
-            // T-MCN01 P3: контракты в Журнале — свежий список своей зоны при открытии (P3-дыра свежести).
-            if (contracts) _actions.RequestContractsHere();
+            // T-MCN01 P3 + T-MCN02 P13 (m7): свежий список своей зоны при КАЖДОМ открытии Журнала
+            // (входы через Розу/Диалог тоже освежают контракты).
+            _actions.RequestContractsHere();
             _quests.Focus(focusId);
             _popup.Show("Журнал заданий", "Квесты и контракты", _quests.Build(), ResetSection, 2);
         }

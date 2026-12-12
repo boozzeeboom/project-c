@@ -88,6 +88,7 @@ namespace ProjectCCloudyNavigator.Data
         public bool receiptCargoIssued;
         public bool isActive;
         public float distanceKm; // T-MCN02 P10
+        public float rewardEffective; // T-MCN02 P13: превью выплаты с ContractRewardMult (0 = reward)
     }
 
     /// <summary>Строка товара зона-рынка — проекция <c>ItemPriceDto</c> + кол-во на складе зоны.</summary>
@@ -389,6 +390,13 @@ namespace ProjectCCloudyNavigator.Data
         public int marketFactionDiscountPercent { get; private set; }
         public CnMerchantShopRow merchantShop { get; private set; }
         public bool hasMerchantShop { get; private set; }
+        // T-MCN02 P13 (M3): монотонные счётчики перестроек — сигнатуры панелей не пропускают
+        // обновления цен/стока при неизменном marketVersion (max по товарам).
+        public int marketRowsVersion { get; private set; }
+        public int merchantVersion { get; private set; }
+        public float merchantSnapshotUptime { get; private set; } // T-MCN02 P13: возраст снимка торговца
+        public bool marketTruncated { get; private set; } // T-MCN02 P13
+        public bool contractsTruncated { get; private set; } // T-MCN02 P13
         public float secondsUntilNextTick { get; private set; }
         public float debtAmount { get; private set; }
         public int debtLevel { get; private set; }
@@ -852,6 +860,7 @@ namespace ProjectCCloudyNavigator.Data
             var state = ContractClientState.Instance;
             var dto = state != null ? state.CurrentSnapshot.GetValueOrDefault() : default;
             canAcceptContracts = dto.canAcceptContracts;
+            contractsTruncated = dto.truncated; // T-MCN02 P13
             secondsUntilNextTick = dto.secondsUntilNextTick;
             debtAmount = dto.debtAmount;
             debtLevel = dto.debtLevel;
@@ -896,7 +905,8 @@ namespace ProjectCCloudyNavigator.Data
                 isReceiptContract = c.isReceiptContract,
                 receiptCargoIssued = c.receiptCargoIssued,
                 isActive = isActive,
-                distanceKm = c.distanceKm
+                distanceKm = c.distanceKm,
+                rewardEffective = c.rewardEffective
             };
         }
 
@@ -921,7 +931,11 @@ namespace ProjectCCloudyNavigator.Data
                 marketFactionDisplayName = null;
                 marketFactionReputation = 0f;
                 marketFactionDiscountPercent = 0;
-                if (marketItems == null || marketItems.Length != 0) marketItems = System.Array.Empty<CnMarketItemRow>();
+                if (marketItems == null || marketItems.Length != 0)
+                {
+                    marketItems = System.Array.Empty<CnMarketItemRow>();
+                    marketRowsVersion++; // T-MCN02 P13
+                }
                 _marketItemsRef = null;
                 _marketWarehouseRef = null;
                 return;
@@ -938,6 +952,7 @@ namespace ProjectCCloudyNavigator.Data
             marketFactionDisplayName = dto.factionDisplayName;
             marketFactionReputation = dto.factionReputation;
             marketFactionDiscountPercent = dto.factionDiscountPercent;
+            marketTruncated = dto.truncated;
 
             if (ReferenceEquals(dto.items, _marketItemsRef) && ReferenceEquals(dto.warehouse, _marketWarehouseRef)) return;
             _marketItemsRef = dto.items;
@@ -951,7 +966,7 @@ namespace ProjectCCloudyNavigator.Data
                 {
                     itemId = items[i].itemId,
                     displayName = items[i].displayName,
-                    price = items[i].currentPrice,
+                    price = items[i].effectiveBuyPrice > 0f ? items[i].effectiveBuyPrice : items[i].currentPrice, // T-MCN02 P13
                     stock = items[i].availableStock,
                     warehouseQty = FindWarehouseQty(dto.warehouse, items[i].itemId),
                     allowBuy = items[i].allowBuy,
@@ -959,6 +974,7 @@ namespace ProjectCCloudyNavigator.Data
                 };
             }
             marketItems = rows;
+            marketRowsVersion++; // T-MCN02 P13
         }
 
         private static int FindWarehouseQty(WarehouseEntryDto[] warehouse, string itemId)
@@ -1028,6 +1044,8 @@ namespace ProjectCCloudyNavigator.Data
                 allowPlayerSell = dto.allowPlayerSell,
                 items = rows
             };
+            merchantVersion++; // T-MCN02 P13
+            merchantSnapshotUptime = Time.unscaledTime;
         }
 
         private static string LocationName(string id)

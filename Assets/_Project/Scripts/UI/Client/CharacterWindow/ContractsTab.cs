@@ -104,6 +104,10 @@ namespace ProjectC.UI.Client
                     _selectedContractItem = FindSelectedItemIndex<ContractDto>(_contractsList, selectedItems);
                     // BUGFIX T-P19: НЕ вызываем Rebuild() здесь — это вызывает рекурсивный фриз,
                     // потому что Rebuild → selectionChanged → Rebuild → ...
+                    // T-MCN02 P13: расписку здесь получить нельзя (нет кнопки) — честная подсказка пути.
+                    if (_messageLabel != null && TryGetSelectedContract(out var sel) && sel.isReceiptContract)
+                        _messageLabel.text = Loc.Get("ui.market.receipt_legacy_hint",
+                            "Груз по расписке получают в окне рынка или навигаторе (нужен свой корабль)");
                 };
             }
 
@@ -456,19 +460,7 @@ public void RefreshLocalization()
                 _contractState.RequestFail(c.contractId);
         }
 
-        private System.Collections.IEnumerator JustTakenPulse(int rowIndex)
-        {
-            if (_contractsList == null) yield break;
-            var itemsSource = _contractsList.itemsSource as List<ContractDto>;
-            if (itemsSource == null || rowIndex < 0 || rowIndex >= itemsSource.Count) yield break;
-
-            var row = _contractsList.GetRootElementForIndex(rowIndex);
-            if (row != null) row.AddToClassList("contract-row-just-taken");
-
-            yield return new WaitForSecondsRealtime(1.5f);
-
-            if (row != null) row.RemoveFromClassList("contract-row-just-taken");
-        }
+        // T-MCN02 P13: мёртвый JustTakenPulse удалён (вызывающих не было).
 
         // ============================================================
         // Helpers

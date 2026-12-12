@@ -25,6 +25,8 @@ namespace ProjectC.Trade.Client
         private Label _creditsLabel;
         private Label _warehouseInfoLabel;
         private Label _factionLabel; // T-MCN02 P11
+        private Label _buyTotalLabel; // T-MCN02 P13
+        private Label _sellTotalLabel; // T-MCN02 P13
         private Label _timeInfoLabel;
         private Label _messageLabel;
 
@@ -95,6 +97,8 @@ namespace ProjectC.Trade.Client
             _creditsLabel = creditsLabel;
             _warehouseInfoLabel = warehouseInfoLabel;
             _factionLabel = root.Q<Label>("faction-label"); // T-MCN02 P11
+            _buyTotalLabel = root.Q<Label>("buy-total-label"); // T-MCN02 P13
+            _sellTotalLabel = root.Q<Label>("sell-total-label");
             _timeInfoLabel = timeInfoLabel;
             _messageLabel = messageLabel;
 
@@ -198,15 +202,26 @@ namespace ProjectC.Trade.Client
 
         // T-MCN01 P2: фокус строки по itemId (диплинк из CN). Если снимок ещё не пришёл —
         // pending применится на следующем HandleSnapshot один раз.
+        // T-MCN02 P13 (M2): pending НЕ чистится при немедленном успехе — иначе следующий свежий
+        // снимок (SetListSource → selectedIndex=-1) стирал фокус до того, как он успел примениться.
         public void FocusItem(string itemId)
         {
             if (string.IsNullOrEmpty(itemId)) return;
-            if (TryFocusItemNow(itemId)) _pendingFocusItemId = null;
-            else _pendingFocusItemId = itemId;
+            _pendingFocusItemId = itemId;
+            TryFocusItemNow(itemId); // мгновенный визуальный фокус по текущему кэшу (если есть)
         }
+
+        public void ClearPendingFocus() => _pendingFocusItemId = null;
 
         private bool TryFocusItemNow(string itemId)
         {
+            int found = -1;
+            for (int i = 0; i < _marketItemsCache.Length; i++)
+            {
+                if (string.Equals(_marketItemsCache[i].itemId, itemId, StringComparison.OrdinalIgnoreCase)) { found = i; break; }
+            }
+            if (found < 0) return false; // T-MCN02 P13 (m4): фильтр «мои товары» сносим только при находке
+
             // Индекс выбора — в itemsSource; при фильтре «мои товары» он не совпадает с кэшем.
             if (_myItemsOnly)
             {
@@ -214,19 +229,15 @@ namespace ProjectC.Trade.Client
                 if (_myItemsToggle != null) _myItemsToggle.text = Loc.Get("ui.market.show_mine");
                 SetListSource(_itemList, _marketItemsCache);
             }
-            for (int i = 0; i < _marketItemsCache.Length; i++)
-            {
-                if (!string.Equals(_marketItemsCache[i].itemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
-                _selectedMarketItem = i;
-                if (_itemList != null) _itemList.selectedIndex = i;
-                UpdateActionButtons(); // T-MCN02 P9: программный выбор мог не стрельнуть selectionChanged
-                return true;
-            }
-            return false;
+            _selectedMarketItem = found;
+            if (_itemList != null) _itemList.selectedIndex = found;
+            UpdateActionButtons(); // программный выбор мог не стрельнуть selectionChanged
+            return true;
         }
 
         // T-MCN02 P9: доступность КУПИТЬ/ПРОДАТЬ по allowBuy/allowSell выбранного товара и режиму рынка
         // (tradeMode: 0=BuyAndSell, 1=BuyOnly, 2=SellOnly — сервер enforced те же правила в TradeWorld).
+        // T-MCN02 P13: + сток/склад (кнопка не активна при пустом), превью итогов по эффективным ценам.
         private void UpdateActionButtons()
         {
             bool hasItem = _selectedMarketItem >= 0 && _selectedMarketItem < _marketItemsCache.Length;
@@ -236,8 +247,33 @@ namespace ProjectC.Trade.Client
             bool modeAllowsBuy = tradeMode != 2;
             bool modeAllowsSell = tradeMode != 1;
             ItemPriceDto item = hasItem ? _marketItemsCache[_selectedMarketItem] : default;
-            if (_buyBtn != null) _buyBtn.SetEnabled(hasItem && item.allowBuy && modeAllowsBuy);
-            if (_sellBtn != null) _sellBtn.SetEnabled(hasItem && item.allowSell && modeAllowsSell);
+            int warehouseQty = hasItem && snap.HasValue ? FindWarehouseQty(snap.Value.warehouse, item.itemId) : 0;
+            if (_buyBtn != null) _buyBtn.SetEnabled(hasItem && item.allowBuy && modeAllowsBuy && item.availableStock > 0);
+            if (_sellBtn != null) _sellBtn.SetEnabled(hasItem && item.allowSell && modeAllowsSell && warehouseQty > 0);
+            UpdatePricePreview(hasItem ? item : default, hasItem, warehouseQty);
+        }
+
+        // T-MCN02 P13: итог сделки за выбранное количество по эффективным ценам сервера
+        // (без bulk-скидки ≥10 шт — сервер применит её при списании; в превью это завышение).
+        private void UpdatePricePreview(ItemPriceDto item, bool hasItem, int warehouseQty)
+        {
+            if (_buyTotalLabel == null || _sellTotalLabel == null) return;
+            if (!hasItem)
+            {
+                _buyTotalLabel.text = string.Empty;
+                _sellTotalLabel.text = string.Empty;
+                return;
+            }
+            float effBuy = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
+            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice;
+            int buyQty = Mathf.Min(GetMarketQty(), Mathf.Max(0, item.availableStock));
+            int sellQty = Mathf.Min(GetMarketQty(), Mathf.Max(0, warehouseQty));
+            _buyTotalLabel.text = buyQty > 0
+                ? Loc.Get("ui.market.btn.buy", "КУПИТЬ") + " ×" + buyQty + " = " + Mathf.FloorToInt(effBuy * buyQty) + " CR"
+                : string.Empty;
+            _sellTotalLabel.text = sellQty > 0
+                ? Loc.Get("ui.market.btn.sell", "ПРОДАТЬ") + " ×" + sellQty + " = " + Mathf.FloorToInt(effSell * sellQty) + " CR"
+                : string.Empty;
         }
 
         /// <summary>T-MCN01 P2: имя выбранного товара — фокус обратного диплинка в CN.</summary>
@@ -344,11 +380,13 @@ namespace ProjectC.Trade.Client
             var snapshot = State != null ? State.CurrentSnapshot : null;
             int warehouseQuantity = snapshot.HasValue ? FindWarehouseQty(snapshot.Value.warehouse, item.itemId) : 0;
             // T-MCN02 P9: честный режим товара (сервер enforced ещё до этого — клиент обязан показать заранее).
-            string modeSuffix = !item.allowBuy && !item.allowSell ? "  (недоступно)"
-                : !item.allowBuy ? "  (только продажа)"
-                : !item.allowSell ? "  (только покупка)" : string.Empty;
+            string modeSuffix = !item.allowBuy && !item.allowSell ? "  (" + Loc.Get("ui.market.mode.unavailable", "недоступно") + ")"
+                : !item.allowBuy ? "  (" + Loc.Get("ui.market.mode.sell_only", "только продажа") + ")"
+                : !item.allowSell ? "  (" + Loc.Get("ui.market.mode.buy_only", "только покупка") + ")" : string.Empty;
+            // T-MCN02 P13: эффективная цена именно этого клиента (сервер P13a), не «сырая» currentPrice.
+            float shownPrice = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
             row.Q<Label>("row-label").text =
-                $"{item.displayName}  —  {item.currentPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity}){modeSuffix}";
+                $"{item.displayName}  —  {shownPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity}){modeSuffix}";
             row.style.backgroundColor = index == _selectedMarketItem
                 ? new StyleColor(new Color(0.4f, 0.6f, 0.9f, 0.4f))
                 : StyleKeyword.Null;
@@ -394,19 +432,33 @@ namespace ProjectC.Trade.Client
 
         private void HandleSnapshot(MarketSnapshotDto snapshot)
         {
+            // T-MCN02 P13 (M5): выбор сбрасываем здесь — SetListSource ниже ставит selectedIndex=-1,
+            // но события selectionChanged может не быть; иначе кнопки/имя индексируют новый кэш старым индексом.
+            _selectedMarketItem = -1;
+            _selectedWarehouseItem = -1;
+            _selectedCargoItem = -1;
+
             if (_locationLabel != null) _locationLabel.text = $"Рынок: {snapshot.displayName}";
             if (_creditsLabel != null) _creditsLabel.text = $"Кредиты: {snapshot.credits:F0} CR";
             if (_warehouseInfoLabel != null)
                 _warehouseInfoLabel.text = $"Склад: {snapshot.warehouse?.Length ?? 0} типов / {snapshot.warehouseMaxTypes}";
-            // T-MCN02 P11: фракция-владелец и ваш standing к ней (виден только у фракционных рынков).
+            // T-MCN02 P11+P13: фракция-владелец и ваш standing (виден только у фракционных рынков);
+            // имя — с фолбэком «Фракция #N» (P13 m10: сервер мог не найти имя в каталоге).
             if (_factionLabel != null)
             {
-                if (snapshot.factionWireId > 0 && !string.IsNullOrEmpty(snapshot.factionDisplayName))
+                if (snapshot.factionWireId > 0)
                 {
-                    string disc = snapshot.factionDiscountPercent < 0 ? $"скидка {-snapshot.factionDiscountPercent}%"
-                        : snapshot.factionDiscountPercent > 0 ? $"наценка +{snapshot.factionDiscountPercent}%"
-                        : "без скидки";
-                    _factionLabel.text = $"Фракция «{snapshot.factionDisplayName}»: {snapshot.factionReputation:+0;-0;0} · {disc}";
+                    string factionName = !string.IsNullOrEmpty(snapshot.factionDisplayName)
+                        ? snapshot.factionDisplayName
+                        : string.Format(Loc.Get("ui.market.faction_fallback", "Фракция #{0}"), snapshot.factionWireId);
+                    string disc = snapshot.factionDiscountPercent < 0
+                        ? string.Format(Loc.Get("ui.market.discount_percent", "скидка {0}%"), -snapshot.factionDiscountPercent)
+                        : snapshot.factionDiscountPercent > 0
+                            ? string.Format(Loc.Get("ui.market.markup_percent", "наценка +{0}%"), snapshot.factionDiscountPercent)
+                            : Loc.Get("ui.market.no_discount", "без скидки");
+                    _factionLabel.text = string.Format(
+                        Loc.Get("ui.market.faction_line", "Фракция «{0}»: {1} · {2}"),
+                        factionName, snapshot.factionReputation.ToString("+0;-0;0"), disc);
                     _factionLabel.style.display = DisplayStyle.Flex;
                 }
                 else _factionLabel.style.display = DisplayStyle.None;
@@ -416,8 +468,9 @@ namespace ProjectC.Trade.Client
                 int seconds = Mathf.CeilToInt(snapshot.secondsUntilNextTick);
                 _timeInfoLabel.text = $"Скорость рынка: x{snapshot.marketTimeMultiplier:F1} | Тик через: {seconds}с";
                 // T-MCN02 P9: режим рынка в шапке (BuyOnly=1 / SellOnly=2).
-                if (snapshot.tradeMode == 1) _timeInfoLabel.text += " | только покупка";
-                else if (snapshot.tradeMode == 2) _timeInfoLabel.text += " | только продажа";
+                if (snapshot.tradeMode == 1) _timeInfoLabel.text += " | " + Loc.Get("ui.market.mode.buy_only", "только покупка");
+                else if (snapshot.tradeMode == 2) _timeInfoLabel.text += " | " + Loc.Get("ui.market.mode.sell_only", "только продажа");
+                if (snapshot.truncated) _timeInfoLabel.text += " · " + Loc.Get("ui.market.snapshot_truncated", "часть позиций скрыта");
             }
 
             ulong currentShipId = GetSelectedShipId();
@@ -453,9 +506,15 @@ namespace ProjectC.Trade.Client
                         ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
-            // T-MCN01 P2: отложенный фокус диплинка — один раз на первом снимке с товаром.
-            if (!string.IsNullOrEmpty(_pendingFocusItemId) && TryFocusItemNow(_pendingFocusItemId))
+            // T-MCN01 P2 + T-MCN02 P13 (M2/m3): pending потребляется ПЕРВЫМ свежим снимком после
+            // FocusItem — успех или подтверждённое отсутствие (с честным сообщением), дальше не живёт.
+            if (!string.IsNullOrEmpty(_pendingFocusItemId))
+            {
+                string pending = _pendingFocusItemId;
                 _pendingFocusItemId = null;
+                if (!TryFocusItemNow(pending))
+                    _host.SetMessage(Loc.Get("ui.market.focus_not_found", "Товар не найден в этом рынке"), true);
+            }
 
             UpdateActionButtons(); // T-MCN02 P9: кнопки под новый снимок/выбор
         }
@@ -497,19 +556,24 @@ namespace ProjectC.Trade.Client
         private void OnBuyClicked()
         {
             if (!TryGetSelectedItem(_itemList, _selectedMarketItem, out ItemPriceDto item)) return;
+            // T-MCN02 P13 (m9): не полагаемся только на disabled-состояние кнопки.
+            if (!item.allowBuy) return;
             var snapshot = State != null ? State.CurrentSnapshot : null;
             if (!snapshot.HasValue) return;
             int quantity = Mathf.Min(GetMarketQty(), item.availableStock);
+            if (quantity <= 0) return;
             State.RequestBuy(snapshot.Value.locationId, item.itemId, quantity);
         }
 
         private void OnSellClicked()
         {
             if (!TryGetSelectedItem(_itemList, _selectedMarketItem, out ItemPriceDto item)) return;
+            if (!item.allowSell) return; // T-MCN02 P13 (m9)
             var snapshot = State != null ? State.CurrentSnapshot : null;
             if (!snapshot.HasValue) return;
             int warehouseQuantity = FindWarehouseQty(snapshot.Value.warehouse, item.itemId);
             int quantity = Mathf.Min(GetMarketQty(), warehouseQuantity);
+            if (quantity <= 0) return;
             State.RequestSell(snapshot.Value.locationId, item.itemId, quantity);
         }
 
@@ -688,6 +752,7 @@ namespace ProjectC.Trade.Client
         {
             _marketQty = Mathf.Clamp(value, 1, 9999);
             if (_qtyLabel != null) _qtyLabel.text = _marketQty.ToString();
+            UpdateActionButtons(); // T-MCN02 P13: превью итогов за количество
         }
 
         private void SetWarehouseQty(int value)

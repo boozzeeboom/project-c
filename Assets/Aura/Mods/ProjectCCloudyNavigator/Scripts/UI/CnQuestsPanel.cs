@@ -520,18 +520,30 @@ namespace ProjectCCloudyNavigator.UI
 
             _detail.Add(CnStyle.Label("Доставка ×" + c.quantity + " " + c.displayName, "cn-qp__det-title"));
 
+            float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward; // T-MCN02 P13
+
             var meta = CnStyle.Row("cn-qp__det-meta");
             meta.Add(CnStyle.Label(type, "cn-qp__det-state"));
             meta.Add(CnStyle.Label(state, "cn-qp__det-progress"));
-            meta.Add(CnStyle.Label(c.timeLimit > 0f ? "осталось " + FormatTimer(c.timeRemaining) : "без срока", "cn-qp__det-track"));
+            // T-MCN02 P13: у Pending срок идёт после взятия, обратного отсчёта нет.
+            meta.Add(CnStyle.Label(c.timeLimit <= 0f ? "без срока"
+                : pending ? "срок " + FormatTimer(c.timeLimit) + " после взятия"
+                : "осталось " + FormatTimer(c.timeRemaining), "cn-qp__det-track"));
             _detail.Add(meta);
 
             var rows = CnStyle.Box("cn-qp__goals");
             rows.Add(DetailLine("МАРШРУТ", c.fromName + " → " + c.toName));
             if (c.distanceKm > 0f) rows.Add(DetailLine("ДИСТАНЦИЯ", c.distanceKm.ToString("0") + " км"));
             rows.Add(DetailLine("ГРУЗ", "×" + c.quantity + " " + c.displayName));
-            rows.Add(DetailLine("НАГРАДА", "+" + c.reward.ToString("0") + " CR"));
-            if (c.isReceiptContract) rows.Add(DetailLine("РАСПИСКА", c.receiptCargoIssued ? "груз выдан" : "груз не выдан"));
+            rows.Add(DetailLine("НАГРАДА", "+" + shownReward.ToString("0") + " CR"));
+            if (c.isReceiptContract)
+            {
+                rows.Add(DetailLine("РАСПИСКА", c.receiptCargoIssued ? "груз выдан" : "груз не выдан"));
+                if (!c.receiptCargoIssued)
+                    rows.Add(DetailLine("ПРОВАЛ", "долг " + (c.cargoValue * 1.5f).ToString("0") + " CR · груз не переносится"));
+            }
+            if (feed.debtAmount > 0f)
+                rows.Add(DetailLine("ДОЛГ", feed.debtAmount.ToString("0") + " CR" + (feed.canAcceptContracts ? string.Empty : " — приём ограничен")));
             _detail.Add(rows);
 
             var acts = CnStyle.Row("cn-qp__acts");
@@ -541,15 +553,18 @@ namespace ProjectCCloudyNavigator.UI
             byte st = c.state;
 
             // T-MCN01 P5: диплинк в окно рынка на эту карточку (честный Fail вне зоны — в CnActions).
-            acts.Add(Tag("ОТКРЫТЬ В РЫНКЕ", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass", null,
+            acts.Add(Tag("ОТКРЫТЬ В РЫНКЕ", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass", null,
                 () => _actions.OpenMarketAtContract(id, c.fromLocationId, c.fromName, active)));
 
             if (pending)
             {
                 bool here = _actions.Zone.allowed && _actions.Zone.isMarket &&
                             string.Equals(_actions.Zone.marketLocationId, c.fromLocationId, StringComparison.OrdinalIgnoreCase);
-                acts.Add(Tag("ВЗЯТЬ", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass",
-                    here ? null : "контракт берут на рынке " + c.fromName,
+                string disabledReason = !feed.canAcceptContracts
+                    ? "приём ограничен долгом " + feed.debtAmount.ToString("0") + " CR"
+                    : here ? null : "контракт берут на рынке " + c.fromName;
+                acts.Add(Tag("ВЗЯТЬ", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass",
+                    disabledReason,
                     () => _actions.AcceptContract(id, st)));
             }
             else if (active)
@@ -557,7 +572,7 @@ namespace ProjectCCloudyNavigator.UI
                 if (c.isReceiptContract && !c.receiptCargoIssued)
                     acts.Add(Tag("ПОЛУЧИТЬ ГРУЗ", null, null, null, () => _actions.ReceiveCargo(id, st, true, false)));
                 else
-                    acts.Add(Tag("СДАТЬ", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass", null, () => _actions.CompleteContract(id, st)));
+                    acts.Add(Tag("СДАТЬ", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass", null, () => _actions.CompleteContract(id, st)));
 
                 acts.Add(Tag("ПРОВАЛИТЬ", null, "cn-tag--danger", null, () => _actions.FailContract(id, st)));
             }

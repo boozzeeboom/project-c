@@ -45,6 +45,10 @@
             <ui:Button name="market-qty-max" text="MAX" class="qty-btn qty-btn-max" />
         </ui:VisualElement>
 
+        <!-- T-MCN02 P13: превью итогов сделки по эффективным ценам -->
+        <ui:Label name="buy-total-label" text="" class="price-total" />
+        <ui:Label name="sell-total-label" text="" class="price-total" />
+
         <!-- Список склада (показывается на вкладке СКЛАД / ТРЮМ) -->
         <ui:VisualElement name="warehouse-section" class="list-section">
             <ui:Label text="Ваш склад" class="section-title" />

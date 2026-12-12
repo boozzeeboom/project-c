@@ -38,6 +38,7 @@ namespace ProjectCCloudyNavigator
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private CnFigure _figure;
+        private bool _contractResultSubscribed; // T-MCN02 P13
         private float _lastWidth = -1f;
         private bool _openPending;
         private float _openWait;
@@ -186,6 +187,7 @@ namespace ProjectCCloudyNavigator
             float step = Mathf.Clamp(dt, 0f, 0.1f);
 
             EnsureInventorySnapshot(step);
+            EnsureContractResultSubscription(); // T-MCN02 P13
 
             // Backspace — шаг назад: из полноэкранного окна на главный экран навигатора. В поле ввода
             // клавиша остаётся обычным Backspace и ничего не закрывает.
@@ -437,8 +439,33 @@ namespace ProjectCCloudyNavigator
             return sb.ToString();
         }
 
+        // T-MCN02 P13 (E2E): результаты контрактных действий (отказы сервера: WrongDestination,
+        // долг, нет груза) показываем в строке «СЕЙЧАС» — раньше CN-кнопки СДАТЬ/ВЗЯТЬ были слепыми.
+        private void EnsureContractResultSubscription()
+        {
+            if (_contractResultSubscribed) return;
+            var cs = ProjectC.Trade.Client.ContractClientState.Instance;
+            if (cs == null) return;
+            cs.OnContractResult += OnContractResultReceived;
+            _contractResultSubscribed = true;
+        }
+
+        private void OnContractResultReceived(ProjectC.Trade.Dto.ContractResultDto result)
+        {
+            string message = !string.IsNullOrEmpty(result.message)
+                ? result.message
+                : ProjectC.Trade.Client.ContractClientState.LocalizeResultCode((ProjectC.Trade.Dto.ContractResultCode)result.code);
+            _main.Report(result.IsSuccess ? CnActionResult.Ok(message) : CnActionResult.Fail(message));
+        }
+
         public void Dispose()
         {
+            if (_contractResultSubscribed)
+            {
+                var cs = ProjectC.Trade.Client.ContractClientState.Instance;
+                if (cs != null) cs.OnContractResult -= OnContractResultReceived;
+                _contractResultSubscribed = false;
+            }
             _drag.Dispose();
             _motion.Reset();
             CnHaloFx.Reset();

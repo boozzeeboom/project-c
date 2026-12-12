@@ -102,6 +102,9 @@ namespace ProjectC.Trade.Client
 
         private void OnDisable()
         {
+            // T-MCN02 P13 (m1): отключённый хост не должен оставаться в стеке UIManager
+            // (иначе IsVisible()=true блокирует CN/диалог при невидимом окне).
+            if (_panelRegistered) Hide();
             UnsubscribeControllers();
         }
 
@@ -240,7 +243,7 @@ namespace ProjectC.Trade.Client
             var navCnButton = _root.Q<Button>("open-cn-btn");
             if (navCnButton != null)
             {
-                navCnButton.text = "В навигаторе";
+                navCnButton.text = Loc.Get("ui.market.btn.navigator", "В навигаторе");
                 navCnButton.clicked += OpenNavigatorMarket;
             }
 
@@ -306,8 +309,10 @@ namespace ProjectC.Trade.Client
         internal void RequestMarketRefresh()
         {
             var state = MarketState ?? MarketClientState.Instance;
-            var locationId = state != null ? state.CurrentLocationId : null;
-            if (string.IsNullOrEmpty(locationId)) locationId = CurrentLocationId;
+            // T-MCN02 P13 (M4): свежая зона приоритетнее протухшего снимка старой зоны
+            // (CurrentSnapshot при выходе из зоны не чистится).
+            var freshZone = MarketZoneRegistry.LocalPlayerZone;
+            string locationId = freshZone != null ? freshZone.LocationId : CurrentLocationId;
             if (state != null && !string.IsNullOrEmpty(locationId))
                 state.RequestSubscribeMarket(locationId);
         }
@@ -395,6 +400,11 @@ namespace ProjectC.Trade.Client
 
         public void Show()
         {
+            // T-MCN02 P13 (m2): повторный E по видимому окну не дёргает подписки заново;
+            // OpenAt после Show всё равно зовёт SwitchTab/Focus.
+            if (IsVisible()) return;
+            _marketTab?.ClearPendingFocus(); // T-MCN02 P13 (m3): pending прошлого открытия не течёт в новое
+            _contractsTab?.ClearPendingFocus();
             if (!_built || !IsLayoutValid())
             {
                 EnsureBuilt();
@@ -458,13 +468,14 @@ namespace ProjectC.Trade.Client
         {
             string focusItemName = _marketTab?.SelectedItemName;
             string focusContractId = _activeTab == "contracts" ? _contractsTab?.SelectedContractId : null;
-            Hide();
+            // T-MCN02 P13 (m6): хост ищем ДО Hide — иначе сообщение об отказе пишется в скрытое окно.
             var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
             if (host == null)
             {
-                SetMessage("Навигатор сейчас недоступен", true);
+                SetMessage(Loc.Get("ui.market.navigator_unavailable", "Навигатор сейчас недоступен"), true);
                 return;
             }
+            Hide();
             host.Show();
             if (host.Window == null) return;
             if (!string.IsNullOrEmpty(focusContractId)) host.Window.OpenQuestsSection("c:" + focusContractId, true);

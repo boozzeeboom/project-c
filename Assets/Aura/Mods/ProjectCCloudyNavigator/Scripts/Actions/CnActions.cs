@@ -155,6 +155,10 @@ namespace ProjectCCloudyNavigator.Actions
             if (!zone.allowed || !zone.isMarket) return CnActionResult.Fail("подойдите к рынку — здесь торговля недоступна");
             var win = ProjectC.Trade.Client.MarketWindow.Instance;
             if (win == null) return CnActionResult.Fail("окно рынка недоступно");
+            // T-MCN02 P13 (M4): подписываем СВЕЖУЮ зону до OpenAt — иначе Show() окна мог
+            // переподписаться на протухший снимок старой зоны и показать чужой рынок.
+            MarketClientState.Instance?.RequestSubscribeMarket(zone.marketLocationId);
+            ContractClientState.Instance?.RequestList(zone.marketLocationId);
             var ui = ProjectC.UI.UIManager.Instance;
             if (ui != null && ui.IsPanelOpen(CloudyNavigatorHost.PanelName)) ui.ClosePanel(CloudyNavigatorHost.PanelName);
             win.OpenAt(tab, focusItemId, focusContractId);
@@ -231,6 +235,26 @@ namespace ProjectCCloudyNavigator.Actions
         public CnExchangeZone ReadZone()
         {
             var market = MarketZoneRegistry.LocalPlayerZone;
+            if (market == null)
+            {
+                // T-MCN02 P13 (m8): poll LocalPlayerZone мог отстать — nearest-fallback как в MarketInteractor.
+                var nm0 = NetworkManager.Singleton;
+                var playerObj0 = nm0 != null && nm0.LocalClient != null ? nm0.LocalClient.PlayerObject : null;
+                var np0 = playerObj0 != null ? playerObj0.GetComponent<ProjectC.Player.NetworkPlayer>() : null;
+                if (np0 != null)
+                {
+                    var pos = np0.GetEffectivePosition();
+                    float bestSqr = float.MaxValue;
+                    foreach (var kv in MarketZoneRegistry.All)
+                    {
+                        var z = kv.Value;
+                        if (z == null) continue;
+                        float r = z.TradeRadius;
+                        float dSqr = (z.transform.position - pos).sqrMagnitude;
+                        if (dSqr <= r * r && dSqr < bestSqr) { bestSqr = dSqr; market = z; }
+                    }
+                }
+            }
             if (market != null)
             {
                 string marketName = string.IsNullOrWhiteSpace(market.DisplayName) ? market.LocationId : market.DisplayName;
@@ -305,6 +329,15 @@ namespace ProjectCCloudyNavigator.Actions
 
         // ------------------------------------------------------------------ контракты
 
+        // T-MCN02 P13: игрок в кабине заспавненного корабля (пре-чек расписки, см. ReceiveCargo).
+        private static bool IsPilotingShip()
+        {
+            var nm = NetworkManager.Singleton;
+            var playerObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            var player = playerObj != null ? playerObj.GetComponent<ProjectC.Player.NetworkPlayer>() : null;
+            return player != null && player.IsInShip && player.CurrentShip != null && player.CurrentShip.IsSpawned;
+        }
+
         public CnActionResult AcceptContract(string contractId, byte contractState)
         {
             if (string.IsNullOrEmpty(contractId)) return CnActionResult.Fail(Messages.NoContract);
@@ -313,6 +346,15 @@ namespace ProjectCCloudyNavigator.Actions
             if (state == null) return CnActionResult.Fail(Messages.ContractUnavailable);
             if (contractState != (byte)ContractState.Pending)
                 return CnActionResult.Fail(Loc.Get("ui.character.contract_unavailable", Messages.ContractUnavailable));
+
+            // T-MCN02 P13: долг-гейт виден ДО отправки (сервер всё равно перепроверит и ответит
+            // результатом — его покажет подписка окна на OnContractResult).
+            if (state.CurrentSnapshot.HasValue && !state.CurrentSnapshot.Value.canAcceptContracts)
+            {
+                float debt = state.CurrentSnapshot.Value.debtAmount;
+                return CnActionResult.Fail(string.Format(
+                    Loc.Get("ui.market.contract_debt_block", "Приём ограничен долгом: {0:F0} CR"), debt));
+            }
 
             state.RequestAccept(contractId);
             return CnActionResult.Ok(Messages.RequestSent);
@@ -354,6 +396,11 @@ namespace ProjectCCloudyNavigator.Actions
             if (contractState != (byte)ContractState.Active || !isReceiptContract)
                 return CnActionResult.Fail(Loc.Get("ui.character.contract_not_active", Messages.ContractNotActive));
             if (receiptCargoIssued) return CnActionResult.Fail(Messages.ReceiptIssued);
+
+            // T-MCN02 P13 (blocker): без пилотирования корабля RequestReceiveCargo молча умирает
+            // в ContractClientState (shipId=0). Честный Fail вместо «запрос отправлен».
+            if (!IsPilotingShip())
+                return CnActionResult.Fail(Loc.Get("ui.market.receipt_needs_ship", "Получить груз можно только из кабины своего корабля"));
 
             state.RequestReceiveCargo(contractId);
             return CnActionResult.Ok(Messages.RequestSent);

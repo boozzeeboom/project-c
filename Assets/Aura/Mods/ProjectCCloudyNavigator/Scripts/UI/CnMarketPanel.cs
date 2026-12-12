@@ -119,25 +119,26 @@ namespace ProjectCCloudyNavigator.UI
 
         private string ComputeSignature(CnDataFeed feed)
         {
+            // T-MCN02 P13 (M3/m11): счётчики перестроек фида вместо marketVersion (max по товарам
+            // пропускал чужие сделки) и без таймеров контрактов каждую секунду.
             var sb = new StringBuilder();
             sb.Append(_search != null ? _search.value : string.Empty).Append('|')
               .Append(_actions.Zone.label ?? string.Empty).Append('|')
+              .Append(_actions.Zone.marketLocationId ?? string.Empty).Append('|')
               .Append(_selectedKind).Append(':').Append(_selectedId).Append('|')
               .Append(feed != null && feed.hasCredits ? feed.credits.ToString("0") : "-").Append('|')
-              .Append(feed != null && feed.hasMarketSnapshot ? feed.marketVersion.ToString() : "-").Append('|')
+              .Append(feed != null ? feed.marketRowsVersion.ToString() : "0").Append('|')
+              .Append(feed != null ? feed.merchantVersion.ToString() : "0").Append('|')
               .Append(feed != null ? feed.marketFactionWireId.ToString() : "0").Append(':')
               .Append(feed != null ? Mathf.RoundToInt(feed.marketFactionReputation).ToString() : "0")
               .Append(':').Append(feed != null ? feed.marketFactionDiscountPercent.ToString() : "0").Append('|')
-              .Append(feed != null ? feed.marketItems.Length : 0).Append('|');
+              .Append(feed != null && feed.hasMarketSnapshot ? feed.marketLocationId : string.Empty).Append('|');
             if (feed != null && feed.contracts != null)
             {
                 foreach (var c in feed.contracts)
                     sb.Append(c.contractId).Append(':').Append(c.state).Append(':')
-                      .Append(Mathf.FloorToInt(c.timeRemaining)).Append(';');
+                      .Append(c.receiptCargoIssued ? '1' : '0').Append(';');
             }
-            sb.Append('|');
-            if (feed != null && feed.hasMerchantShop)
-                sb.Append(feed.merchantShop.npcId).Append(':').Append(feed.merchantShop.standingScore);
             return sb.ToString();
         }
 
@@ -195,6 +196,17 @@ namespace ProjectCCloudyNavigator.UI
                 return;
             }
 
+            // T-MCN02 P13 (M4): снимок другого рынка не выдаём за текущий.
+            var liveZone = _actions.Zone;
+            bool staleSnapshot = liveZone.allowed && liveZone.isMarket
+                && !string.Equals(_feed.marketLocationId, liveZone.marketLocationId, StringComparison.OrdinalIgnoreCase);
+            if (staleSnapshot)
+                _rows.Add(CnStyle.Label("Снимок прошлого рынка — цены обновятся у текущей зоны.", "cn-market__refused"));
+            else if (!liveZone.allowed || !liveZone.isMarket)
+                _rows.Add(CnStyle.Label("Вы не в зоне рынка — ниже снимок последнего рынка.", "cn-market__dimline"));
+            if (_feed.marketTruncated)
+                _rows.Add(CnStyle.Label("Часть позиций скрыта (лимит снимка).", "cn-market__dimline"));
+
             var items = _feed.marketItems ?? Array.Empty<CnMarketItemRow>();
             int shown = 0;
             int matched = 0;
@@ -250,32 +262,44 @@ namespace ProjectCCloudyNavigator.UI
 
         private void BuildContractsSection(string marketLocationId)
         {
-            _rows.Add(CnStyle.Cap("Контракты здесь", "cn-market__sect"));
-
-            var zoneContracts = new List<CnContractRow>();
+            // T-MCN02 P13 (J7): честные подзаголовки — доступные здесь vs мои активные.
+            var availableHere = new List<CnContractRow>();
+            var myActive = new List<CnContractRow>();
             if (_feed != null && _feed.contracts != null)
             {
                 foreach (var c in _feed.contracts)
                 {
                     bool active = c.isActive || c.state == (byte)ContractState.Active;
-                    bool availableHere = !active
-                        && string.Equals(c.fromLocationId, marketLocationId, StringComparison.OrdinalIgnoreCase);
-                    if (active || availableHere) zoneContracts.Add(c);
+                    if (active) myActive.Add(c);
+                    else if (string.Equals(c.fromLocationId, marketLocationId, StringComparison.OrdinalIgnoreCase))
+                        availableHere.Add(c);
                 }
             }
 
-            if (zoneContracts.Count == 0)
+            _rows.Add(CnStyle.Cap("Доступно здесь", "cn-market__sect"));
+            if (availableHere.Count == 0)
             {
                 _rows.Add(CnStyle.Label(
                     string.IsNullOrEmpty(marketLocationId)
                         ? "Подойдите к рынку — здесь появятся контракты зоны."
-                        : "Здесь пока нет доступных контрактов — активные видны в Журнале.",
+                        : "Здесь пока нет доступных контрактов.",
                     "cn-market__empty"));
-                return;
+            }
+            else
+            {
+                foreach (var c in availableHere)
+                    _rows.Add(BuildContractRow(c));
             }
 
-            foreach (var c in zoneContracts)
-                _rows.Add(BuildContractRow(c));
+            if (myActive.Count > 0)
+            {
+                _rows.Add(CnStyle.Cap("Мои активные", "cn-market__sect"));
+                foreach (var c in myActive)
+                    _rows.Add(BuildContractRow(c));
+            }
+
+            if (_feed != null && _feed.contractsTruncated)
+                _rows.Add(CnStyle.Label("Часть позиций скрыта (лимит снимка).", "cn-market__dimline"));
         }
 
         private VisualElement BuildContractRow(CnContractRow c)
@@ -288,9 +312,14 @@ namespace ProjectCCloudyNavigator.UI
             texts.Add(CnStyle.Label("×" + c.quantity + " " + (c.displayName ?? string.Empty), "cn-market-row__name"));
 
             string state = c.isActive ? "принят" : "доступен";
+            float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward; // T-MCN02 P13
+            // T-MCN02 P13: у Pending обратного отсчёта нет — срок идёт после взятия.
+            string term = c.timeLimit <= 0f ? "без срока"
+                : c.isActive ? FormatTimer(c.timeRemaining)
+                : "срок " + FormatTimer(c.timeLimit) + " после взятия";
             string sub = (c.fromName ?? string.Empty) + " → " + (c.toName ?? string.Empty)
-                + " · +" + c.reward.ToString("0") + " CR · " + state
-                + " · " + (c.timeLimit > 0f ? FormatTimer(c.timeRemaining) : "без срока");
+                + " · +" + shownReward.ToString("0") + " CR · " + state
+                + " · " + term;
             texts.Add(CnStyle.Label(sub, "cn-market-row__sub"));
             row.Add(texts);
 
@@ -359,7 +388,14 @@ namespace ProjectCCloudyNavigator.UI
             }
             if (items.Length > shown)
                 _rows.Add(CnStyle.Label("+" + (items.Length - shown) + " — полный ассортимент в диалоге у торговца", "cn-market__more"));
-            _rows.Add(CnStyle.Label("снимок последнего разговора с ним", "cn-market__dimline"));
+            // T-MCN02 P13: возраст снимка — репутация/сток могли измениться с разговора.
+            string ageSuffix = string.Empty;
+            if (_feed.merchantSnapshotUptime > 0f)
+            {
+                int ageMin = Mathf.Max(1, Mathf.RoundToInt((Time.unscaledTime - _feed.merchantSnapshotUptime) / 60f));
+                ageSuffix = " · ~" + ageMin + " мин назад";
+            }
+            _rows.Add(CnStyle.Label("снимок последнего разговора с ним" + ageSuffix, "cn-market__dimline"));
         }
 
         private void BuildDetail()
@@ -429,15 +465,29 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             var c = contract;
+            float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward; // T-MCN02 P13
             _detail.Add(CnStyle.Label("×" + c.quantity + " " + (c.displayName ?? string.Empty), "cn-market-det__title"));
             _detail.Add(CnStyle.Label(
                 (c.fromName ?? string.Empty) + " → " + (c.toName ?? string.Empty)
                 + (c.distanceKm > 0f ? " · " + c.distanceKm.ToString("0") + " км" : string.Empty)
-                + " · +" + c.reward.ToString("0") + " CR · "
-                + (c.timeLimit > 0f ? "осталось " + FormatTimer(c.timeRemaining) : "без срока"),
+                + " · +" + shownReward.ToString("0") + " CR · "
+                + (c.timeLimit <= 0f ? "без срока"
+                    : c.isActive ? "осталось " + FormatTimer(c.timeRemaining)
+                    : "срок " + FormatTimer(c.timeLimit) + " после взятия"),
                 "cn-market-det__line"));
             if (c.isReceiptContract)
+            {
                 _detail.Add(CnStyle.Label("РАСПИСКА: " + (c.receiptCargoIssued ? "груз выдан" : "груз не выдан"), "cn-market-det__line"));
+                if (!c.receiptCargoIssued)
+                {
+                    // T-MCN02 P13: привязка к кораблю выдачи и цена провала видны ДО действий.
+                    _detail.Add(CnStyle.Label("Груз прикрепится к кораблю выдачи и не переносится. Провал: долг "
+                        + (c.cargoValue * 1.5f).ToString("0") + " CR", "cn-market-det__line"));
+                }
+            }
+            if (_feed != null && _feed.debtAmount > 0f)
+                _detail.Add(CnStyle.Label("Долг по контрактам: " + _feed.debtAmount.ToString("0") + " CR"
+                    + (_feed.canAcceptContracts ? string.Empty : " — приём новых ограничен"), "cn-market-det__line"));
 
             var acts = CnStyle.Row("cn-market__acts");
             acts.style.flexWrap = Wrap.Wrap;
@@ -448,15 +498,19 @@ namespace ProjectCCloudyNavigator.UI
             bool active = c.isActive || c.state == (byte)ContractState.Active;
             bool pending = c.state == (byte)ContractState.Pending;
 
-            acts.Add(Tag("Открыть в рынке", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass", null,
+            acts.Add(Tag("Открыть в рынке", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass", null,
                 () => _actions.OpenMarketAtContract(id, fromLoc, fromName, active)));
 
             if (pending)
             {
                 bool here = _actions.Zone.allowed && _actions.Zone.isMarket &&
                     string.Equals(_actions.Zone.marketLocationId, fromLoc, StringComparison.OrdinalIgnoreCase);
-                acts.Add(Tag("Взять", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass",
-                    here ? null : "контракт берут на рынке " + fromName,
+                bool debtBlocked = _feed != null && !_feed.canAcceptContracts;
+                string disabledReason = debtBlocked
+                    ? "приём ограничен долгом " + _feed.debtAmount.ToString("0") + " CR"
+                    : here ? null : "контракт берут на рынке " + fromName;
+                acts.Add(Tag("Взять", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass",
+                    disabledReason,
                     () => _actions.AcceptContract(id, st)));
             }
             else if (active)
@@ -464,7 +518,7 @@ namespace ProjectCCloudyNavigator.UI
                 if (c.isReceiptContract && !c.receiptCargoIssued)
                     acts.Add(Tag("Получить груз", null, null, null, () => _actions.ReceiveCargo(id, st, true, false)));
                 else
-                    acts.Add(Tag("Сдать", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass", null,
+                    acts.Add(Tag("Сдать", "+" + shownReward.ToString("0") + " CR", "cn-tag--brass", null,
                         () => _actions.CompleteContract(id, st)));
                 acts.Add(Tag("Провалить", null, "cn-tag--danger", null, () => _actions.FailContract(id, st)));
             }

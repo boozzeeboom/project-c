@@ -498,6 +498,8 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
 
  private string _lastActionLabel;
  private int _serviceDisplayFrame = -1;
+ // T-MCN02 P13 (E2E M1): шаг, проглоченный гардом при видимом маркете, — показываем после его закрытия.
+ private bool _pendingStepWhileMarket;
  private static readonly ProfilerMarker ServiceUiMarker = new("Quest.Dialog.PresentServices");
  private static readonly ProfilerMarker StepUiMarker = new("Quest.Dialog.RenderStep");
 
@@ -528,7 +530,8 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      // шаг мог пере-Show() диалог поверх открытого маркета. Пока маркет видимо — молча обновляем
      // состояние шага (выше), но экран не показываем; серверная сессия при этом не рвётся.
      var marketNow = ProjectC.Trade.Client.MarketWindow.Instance;
-     if (marketNow != null && marketNow.IsVisible()) return;
+     if (marketNow != null && marketNow.IsVisible()) { _pendingStepWhileMarket = true; return; }
+     _pendingStepWhileMarket = false;
      Show();
      BuildUI();
      if (!sameServices)
@@ -711,7 +714,11 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
                     && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
     var uiNow = ProjectC.UI.UIManager.Instance;
     bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
-    if (nm != null && nm.IsListening && !commOpen && !cnOpen)
+    // T-MCN02 P13 (E2E blocker): маркет, открытый из OpenMarket ДО нашего Close(), тоже держит
+    // курсор — иначе Close() лочил курсор поверх видимого маркета.
+    var marketNow = ProjectC.Trade.Client.MarketWindow.Instance;
+    bool marketOpen = marketNow != null && marketNow.IsVisible();
+    if (nm != null && nm.IsListening && !commOpen && !cnOpen && !marketOpen)
      {
          UnityEngine.Cursor.lockState = CursorLockMode.Locked;
          UnityEngine.Cursor.visible = false;
@@ -2366,6 +2373,22 @@ StartTypewriter(locText ?? "");
 
  private void Update()
  {
+ // T-MCN02 P13 (E2E M1): проглоченный шаг при видимом маркете показываем после его закрытия —
+ // только если сессия ещё жива (не завершена через EndConversation при OpenMarket) и шаг не финальный.
+ if (_pendingStepWhileMarket && !IsOpen && !_endSentForSession && !_currentStep.isEnd)
+ {
+     var mw = ProjectC.Trade.Client.MarketWindow.Instance;
+     if (mw == null || !mw.IsVisible())
+     {
+         _pendingStepWhileMarket = false;
+         Show();
+         BuildUI();
+     }
+ }
+ else if (_pendingStepWhileMarket && (_endSentForSession || _currentStep.isEnd))
+ {
+     _pendingStepWhileMarket = false; // сессия мертва/шаг финальный — молча сбросить
+ }
  TickDialogAnimations(); // T-DCN01 P7
  if (IsOpen && _serviceDisplayFrame >= 0 && Time.frameCount >= _serviceDisplayFrame)
  {

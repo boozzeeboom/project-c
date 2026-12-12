@@ -81,7 +81,8 @@ namespace ProjectC.Trade.Client
             if (window != null) window.Show();
             else Debug.LogWarning("[MarketInteractor] TryOpenMarket: MarketWindow.Instance is null (no [MarketWindow] GO in scene?)");
 
-            return true;
+            // T-MCN02 P13 (m12): без окна — НЕ успех (диалог из OpenMarket иначе закроется в пустоту).
+            return window != null;
         }
 
         private static MarketZone FindNearestZone()

@@ -109,6 +109,32 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* T-MCN02 P13: превью итогов покупки/продажи за количество */
+.price-total {
+    color: var(--mcn-dim);
+    font-size: 11px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* T-MCN02 P13 (m10): шапка не должна врапиться на узкой ширине */
+.location-label {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.time-label {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* --- Tabs --- */

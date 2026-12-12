@@ -304,6 +304,13 @@ namespace ProjectC.Trade.Network
         public void RequestSetTimeMultiplierRpc(float multiplier, RpcParams rpcParams = default)
         {
             if (_timeService == null) return;
+            // T-MCN02 P8: глобальный множитель времени рынка меняет только хост-клиент
+            // (раньше — любой владелец, InvokePermission=Owner пропускал любого игрока).
+            if (rpcParams.Receive.SenderClientId != NetworkManager.LocalClientId)
+            {
+                Debug.LogWarning($"[MarketServer] time multiplier rejected: sender {rpcParams.Receive.SenderClientId} is not host");
+                return;
+            }
             _timeService.MarketTimeMultiplier = multiplier;
             Debug.Log($"[MarketServer] time multiplier set to {multiplier:F2} by client {rpcParams.Receive.SenderClientId}");
             // Бродкастнуть всем обновлённый time info

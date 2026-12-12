@@ -117,6 +117,8 @@ namespace ProjectC.Trade
 
         // ==================== МЕТОДЫ ====================
 
+        // T-MCN02 P8: параметр npReputation удалён — он всегда передавался как 0 (мёртвый бонус);
+        // формула награды при этом байт-в-байт прежняя, поведение не меняется.
         public static ContractData CreateConfigured(
             ContractType type,
             string itemId,
@@ -125,7 +127,6 @@ namespace ProjectC.Trade
             string toLocationId,
             float itemBasePrice,
             float distanceKm,
-            float npReputation,
             float rewardMultiplier,
             float timeLimitSeconds,
             bool isReceiptContract)
@@ -149,13 +150,9 @@ namespace ProjectC.Trade
             contract.cargoValue = itemBasePrice * quantity;
             float baseReward = contract.cargoValue * 0.3f;
             float distanceMultiplier = 1.0f + (distanceKm / 100f) * 0.5f;
-            float reputationBonus = isReceiptContract
-                ? 1.0f
-                : 1.0f + (npReputation / 100f) * 0.2f;
 
             contract.reward = baseReward
                 * distanceMultiplier
-                * reputationBonus
                 * Mathf.Max(0f, rewardMultiplier);
             contract.timeLimit = Mathf.Max(0f, timeLimitSeconds);
             contract.timeRemaining = contract.timeLimit;

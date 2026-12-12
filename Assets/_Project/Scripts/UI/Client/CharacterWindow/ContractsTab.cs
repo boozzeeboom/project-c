@@ -58,10 +58,11 @@ namespace ProjectC.UI.Client
         private void EnsureFilterOptions()
         {
             if (_contractFilterStateOptions == null)
+                // T-MCN02 P8: опция «Завершённые» убрана — кэш таба только активные,
+                // фильтр всегда был мёртв (снапшот завершённые не несёт).
                 _contractFilterStateOptions = new List<string> {
                     Loc.Get("ui.character.filter.all"),
-                    Loc.Get("ui.character.filter.active"),
-                    Loc.Get("ui.character.filter.completed")
+                    Loc.Get("ui.character.filter.active")
                 };
         }
 
@@ -230,12 +231,9 @@ public void RefreshLocalization()
             // T-P19: только контракты (квесты убраны)
 
             var activeLabel = Loc.Get("ui.character.filter.active");
-            var completedLabel = Loc.Get("ui.character.filter.completed");
             string state = _filterState != null ? _filterState.value : Loc.Get("ui.character.filter.all");
             if (state == activeLabel)
                 src = src.Where(c => c.state == (byte)ContractState.Active);
-            else if (state == completedLabel)
-                src = src.Where(c => c.state == (byte)ContractState.Completed);
 
             string search = _filterSearch != null ? (_filterSearch.value ?? "").ToLowerInvariant() : "";
             if (!string.IsNullOrEmpty(search))
@@ -487,30 +485,7 @@ public void RefreshLocalization()
             int idx = src.IndexOf(arr[0]);
             return idx;
         }
-
-
-        private static float GetTimerSeconds(ContractDto c)
-        {
-            // Плейсхолдер — будет заменён на реальный таймер в будущем
-            return 0f;
-        }
-
-        private static string GetContractTimeRemainingString(ContractDto c)
-        {
-            float sec = GetTimerSeconds(c);
-            if (sec <= 0f) return "—";
-            if (sec < 60f) return $"{(int)sec}с";
-            if (sec < 3600f) return $"{(int)(sec / 60)}м";
-            return $"{(int)(sec / 3600)}ч {(int)((sec % 3600) / 60)}м";
-        }
-
-        private static string GetContractTimerClass(ContractDto c)
-        {
-            float sec = GetTimerSeconds(c);
-            if (sec <= 0f) return "timer-ok";
-            if (sec < 60f) return "timer-danger";
-            if (sec < 300f) return "timer-warn";
-            return "timer-ok";
-        }
+        // T-MCN02 P8: удалены мёртвые GetTimerSeconds/GetContractTimeRemainingString/
+        // GetContractTimerClass (таймер в строках считается инлайн в BindContractRow из c.timeRemaining).
     }
 }

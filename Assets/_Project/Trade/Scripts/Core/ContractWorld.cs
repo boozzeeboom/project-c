@@ -499,7 +499,6 @@ namespace ProjectC.Trade.Core
                     toLocationId,
                     basePrice,
                     distance,
-                    0f,
                     definition.rewardMultiplier,
                     timeLimit,
                     definition.isReceiptContract);

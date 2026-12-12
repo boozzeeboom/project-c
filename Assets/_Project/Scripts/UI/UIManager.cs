@@ -337,6 +337,15 @@ namespace ProjectC.UI
             }
             catch { }
 
+            // ShipCargoConsoleWindow (консоль трюма, T-MCN02 P8): раньше отсутствовала —
+            // Esc на ней успевал открыть EscMenu поверх окна.
+            try
+            {
+                var scw = ProjectC.Trade.Client.ShipCargoConsoleWindow.Instance;
+                if (scw != null && scw.IsVisible()) return true;
+            }
+            catch { }
+
             return false;
         }
 

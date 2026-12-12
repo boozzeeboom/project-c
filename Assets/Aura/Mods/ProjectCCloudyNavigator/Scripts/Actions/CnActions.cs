@@ -216,6 +216,96 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok("метка: " + label);
         }
 
+        // T-RCN01 P2: ремонт — живой менеджер по сцене (реестр InteractableManager покрывает только триггер-зону).
+        public static ProjectC.Ship.RepairManager FindNearestRepairManager(out float distance)
+        {
+            distance = -1f;
+            var nm = NetworkManager.Singleton;
+            var player = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (player == null) return null;
+            var managers = UnityEngine.Object.FindObjectsByType<ProjectC.Ship.RepairManager>();
+            if (managers == null) return null;
+            ProjectC.Ship.RepairManager best = null;
+            float bestDist = float.MaxValue;
+            foreach (var m in managers)
+            {
+                if (m == null) continue;
+                float d = Vector3.Distance(player.transform.position, m.transform.position);
+                if (d < bestDist) { bestDist = d; best = m; }
+            }
+            if (best != null) distance = bestDist;
+            return best;
+        }
+
+        private static string RepairStationLabel(ProjectC.Ship.RepairManager m)
+        {
+            return m != null && !string.IsNullOrEmpty(m.gameObject.name) ? m.gameObject.name : "Ремонтный менеджер";
+        }
+
+        // T-RCN01 P2: диплинк CN → окно дока (образец OpenCraftingStation): живой менеджер →
+        // гейт радиуса зоны дока → ClosePanel CN первым → OpenWindow с фокусами примитивами.
+        public CnActionResult OpenRepairStation(int shipKeyInstanceId, string focusSlotName, string focusModuleId)
+        {
+            var manager = FindNearestRepairManager(out float dist);
+            if (manager == null) return CnActionResult.Fail("ремонтный менеджер не загружен в этой зоне");
+            var nm = NetworkManager.Singleton;
+            var player = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (player == null) return CnActionResult.Fail("подойди к ремонтному менеджеру");
+            if (dist > manager.InteractionRadius + 0.5f)
+                return CnActionResult.Fail("подойди к ремонтному менеджеру «" + RepairStationLabel(manager) + "»");
+            if (ProjectC.Ship.UI.RepairManagerWindow.Instance == null)
+                return CnActionResult.Fail("окно ремонта недоступно");
+            var ui = ProjectC.UI.UIManager.Instance;
+            if (ui != null && ui.IsPanelOpen(CloudyNavigatorHost.PanelName)) ui.ClosePanel(CloudyNavigatorHost.PanelName);
+            manager.OpenWindow(shipKeyInstanceId, focusSlotName, focusModuleId);
+            return CnActionResult.Ok("док: " + RepairStationLabel(manager));
+        }
+
+        // T-RCN01 P2: метка ближайшего дока на карте (образец MarkCraftingStation) — работает и вне радиуса.
+        public CnActionResult MarkRepairStation()
+        {
+            var manager = FindNearestRepairManager(out float dist);
+            if (manager == null) return CnActionResult.Fail("ремонтный менеджер не загружен в этой зоне");
+            _ = dist;
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            if (mm == null) return CnActionResult.Fail("карта недоступна");
+            string label = RepairStationLabel(manager);
+            mm.AddMark(manager.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null)
+            {
+                chart.FocusWorld(manager.transform.position);
+                chart.SetOpen(true);
+            }
+            return CnActionResult.Ok("метка: " + label);
+        }
+
+        // T-RCN01 P2: «Починить корпус» из CN (D1 плана): одношаговое действие только у дока.
+        // Сервер сам проверит ключ/IsDocked/кредиты; честный результат — «запрос отправлен»,
+        // корпус секция перечитает опросом (Notify*ClientRpc — заглушки, результата клиенту нет).
+        public CnActionResult RequestRepairHull(int shipKeyInstanceId, ulong shipNetworkObjectId, string shipName, int previewCost)
+        {
+            var manager = FindNearestRepairManager(out float dist);
+            if (manager == null) return CnActionResult.Fail("ремонтный менеджер не загружен в этой зоне");
+            if (dist > manager.InteractionRadius + 0.5f)
+                return CnActionResult.Fail("подойди к ремонтному менеджеру «" + RepairStationLabel(manager) + "»");
+
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null || !nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetworkObjectId, out var netObj) || netObj == null)
+                return CnActionResult.Fail("корабль не найден");
+            var sc = netObj.GetComponent<ProjectC.Player.ShipController>();
+            if (sc == null) return CnActionResult.Fail("корабль не найден");
+            if (!sc.IsDocked) return CnActionResult.Fail("корабль не в доке");
+            var hull = sc.Hull;
+            if (hull == null) return CnActionResult.Fail("корпус не найден");
+            if (hull.CurrentHull >= hull.MaxHull) return CnActionResult.Fail("корпус целый");
+
+            var server = sc.GetComponent<ProjectC.Ship.ShipModuleServer>();
+            if (server == null) return CnActionResult.Fail("сервер ремонта недоступен на корабле");
+            server.RequestRepairHull(shipKeyInstanceId, previewCost);
+            return CnActionResult.Ok("запрос на ремонт корпуса отправлен: " + shipName);
+        }
+
         private static ProjectC.Crafting.CraftingStation FindCraftStation(ulong stationNetId)
         {
             var list = InteractableManager.GetCraftingStations();

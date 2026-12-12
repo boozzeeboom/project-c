@@ -48,6 +48,7 @@ namespace ProjectCCloudyNavigator.Data
     /// <summary>Одна цель квеста — проекция <c>ObjectiveProgressDto</c>.</summary>
     public struct CnQuestGoal
     {
+        public string objectiveId; // T-RCN01 P2: раньше проекция выбрасывала id — секция «Ремонт» подсветит цель Mira по нему
         public string description;
         public bool completed;
         public int currentValue;
@@ -174,6 +175,20 @@ namespace ProjectCCloudyNavigator.Data
         public string displayName;
         public int powerConsumption;
         public int cargoSlotsBonus;
+        public int costCredits;   // T-RCN01 P2: базовая цена модуля из ассета (для цены слота в секции «Ремонт»)
+    }
+
+    /// <summary>T-RCN01 P2: живой ремонтный менеджер (док) — проекция RepairManager, позиция живая (FO-safe).</summary>
+    public struct CnRepairStationRow
+    {
+        public string displayName;      // имя GameObject менеджера
+        public Vector3 position;
+        public float distance;          // метры до игрока (-1 — позицию игрока не достать)
+        public float interactionRadius; // радиус зоны дока из поля менеджера
+        public bool inRadius;           // в радиусе зоны дока (CN-гейт открытия/ремонта)
+        public int hullRepairCost;      // превью-база этого дока (сервер спишет свою — подпись в UI обязательна)
+        public int repaintCost;
+        public int shipRecallCost;
     }
 
     /// <summary>Строка груза корабля — проекция <c>CargoDetailDto</c>.</summary>
@@ -205,6 +220,8 @@ namespace ProjectCCloudyNavigator.Data
         public int cargoMax;
         public int moduleCount;
         public bool isEngineRunning;
+        public bool isDocked;    // T-RCN01 P2: гейт ремонта корпуса на сервере (ShipController.IsDocked)
+        public bool isBroken;    // T-RCN01 P2: hullCurrent<=0 при hullMax>0 (производное, без отдельного RPC)
         public CnModuleRow[] modules;
         public CnCargoRow[] cargoDetail;
     }
@@ -310,6 +327,7 @@ namespace ProjectCCloudyNavigator.Data
         private const float ShipPollInterval = 0.2f;   // как AltitudeUI / MyShipsTab в легаси
         private const float TimePollInterval = 2f;     // как легаси-календарь
         private const float CraftPollInterval = 0.5f;  // T-CN01: живые станции и знания — реже телеметрии
+        private const float RepairPollInterval = 0.5f; // T-RCN01 P2: живые доки — как крафт
         private const float LogRepeatInterval = 1f;
 
         private readonly bool _log;
@@ -318,6 +336,7 @@ namespace ProjectCCloudyNavigator.Data
         private float _shipTimer;
         private float _timeTimer;
         private float _craftTimer;
+        private float _repairTimer; // T-RCN01 P2
         private float _logTimer;
         private string _lastLog;
         private bool _graphVisible;
@@ -417,6 +436,12 @@ namespace ProjectCCloudyNavigator.Data
 
         public CnShipRow[] ships { get; private set; }
 
+        // T-RCN01 P2: живые доки (отсортированы по дистанции) + множитель скидки «Полевой ремонт» (клиентский профиль).
+        public CnRepairStationRow[] repairStations { get; private set; }
+        public bool hasRepairStation { get; private set; }
+        public CnRepairStationRow nearestRepairStation { get; private set; }
+        public float repairCostMult { get; private set; } = 1f;
+
         public CnFactionRow[] factions { get; private set; }
         public CnNpcRow[] npcs { get; private set; }
 
@@ -493,6 +518,7 @@ namespace ProjectCCloudyNavigator.Data
             marketDisplayName = string.Empty;
             bagItems = System.Array.Empty<CnBagItem>();
             craftStations = System.Array.Empty<CnCraftStationRow>();
+            repairStations = System.Array.Empty<CnRepairStationRow>(); // T-RCN01 P2
             ships = new CnShipRow[0];
             factions = new CnFactionRow[0];
             npcs = new CnNpcRow[0];
@@ -554,6 +580,14 @@ namespace ProjectCCloudyNavigator.Data
                 ReadCrafting();
             }
 
+            // T-RCN01 P2: ремонт-проекция по интервалу (доки живые — позиция каждый опрос, FO-safe)
+            _repairTimer -= dt;
+            if (_repairTimer <= 0f)
+            {
+                _repairTimer = RepairPollInterval;
+                ReadRepairStations();
+            }
+
             if (!_log) return;
             _logTimer -= dt;
             if (_logTimer > 0f) return;
@@ -572,6 +606,7 @@ namespace ProjectCCloudyNavigator.Data
             _shipTimer = 0f;
             _timeTimer = 0f;
             _craftTimer = 0f;
+            _repairTimer = 0f; // T-RCN01 P2
         }
 
         // Глифы станций — та же таблица, что в CraftingWindow.StationGlyphCode (единый визуальный язык).
@@ -660,6 +695,61 @@ namespace ProjectCCloudyNavigator.Data
                 }
             }
             craftStations = rows.ToArray();
+        }
+
+        /// <summary>T-RCN01 P2: живые ремонтники (доки) + скидка «Полевой ремонт».
+        /// Реестр InteractableManager покрывает только триггер-зону — ищем по сцене в момент опроса;
+        /// позиции живые (FO-safe), сортировка по дистанции до локального игрока.</summary>
+        private void ReadRepairStations()
+        {
+            repairCostMult = 1f;
+            try
+            {
+                repairCostMult = ProjectC.Skills.SocialSkillService.GetLocalProfile().RepairCostMult;
+            }
+            catch (System.Exception) { /* профиль навыков может быть недоступен до снапшота — превью без скидки */ }
+
+            Vector3? playerPos = null;
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null)
+                playerPos = nm.LocalClient.PlayerObject.transform.position;
+
+            var rows = new List<CnRepairStationRow>();
+            var managers = UnityEngine.Object.FindObjectsByType<RepairManager>();
+            if (managers != null)
+            {
+                foreach (var m in managers)
+                {
+                    if (m == null) continue;
+                    float dist = -1f;
+                    bool inRadius = false;
+                    if (playerPos.HasValue)
+                    {
+                        dist = Vector3.Distance(playerPos.Value, m.transform.position);
+                        inRadius = dist <= m.InteractionRadius + 0.5f;
+                    }
+                    rows.Add(new CnRepairStationRow
+                    {
+                        displayName = string.IsNullOrEmpty(m.gameObject.name) ? "Ремонтный менеджер" : m.gameObject.name,
+                        position = m.transform.position,
+                        distance = dist,
+                        interactionRadius = m.InteractionRadius,
+                        inRadius = inRadius,
+                        hullRepairCost = m.HullRepairCost,
+                        repaintCost = m.RepaintCost,
+                        shipRecallCost = m.ShipRecallCost
+                    });
+                }
+            }
+            rows.Sort((a, b) =>
+            {
+                float da = a.distance < 0f ? float.MaxValue : a.distance;
+                float db = b.distance < 0f ? float.MaxValue : b.distance;
+                return da.CompareTo(db);
+            });
+            repairStations = rows.ToArray();
+            hasRepairStation = rows.Count > 0;
+            nearestRepairStation = hasRepairStation ? rows[0] : default;
         }
 
         /// <summary>
@@ -829,6 +919,7 @@ namespace ProjectCCloudyNavigator.Data
                     var o = goals[g];
                     goalRows[g] = new CnQuestGoal
                     {
+                        objectiveId = o.objectiveId, // T-RCN01 P2
                         description = Caption(o.description, null, "Цель задания"),
                         completed = o.completed,
                         currentValue = o.currentValue,
@@ -1155,7 +1246,8 @@ namespace ProjectCCloudyNavigator.Data
                             moduleId = mod != null ? mod.moduleId : string.Empty,
                             displayName = mod != null ? mod.displayName : string.Empty,
                             powerConsumption = mod != null ? mod.powerConsumption : 0,
-                            cargoSlotsBonus = mod != null ? mod.cargoSlotsBonus : 0
+                            cargoSlotsBonus = mod != null ? mod.cargoSlotsBonus : 0,
+                            costCredits = mod != null ? mod.costCredits : 0 // T-RCN01 P2
                         };
                     }
                 }
@@ -1204,6 +1296,8 @@ namespace ProjectCCloudyNavigator.Data
                     cargoMax = t.cargoMax,
                     moduleCount = t.moduleCount,
                     isEngineRunning = sc.IsEngineRunning,
+                    isDocked = sc.IsDocked, // T-RCN01 P2
+                    isBroken = t.hullMax > 0 && t.hullCurrent <= 0, // T-RCN01 P2
                     modules = moduleRows,
                     cargoDetail = cargoRows
                 };

@@ -53,17 +53,18 @@ namespace ProjectC.Knowledge
 
                 case NpcDefinition npc:
                 {
+                    // T-QKN01: честный «новое?» — раньше true всегда (даже если NPC и фракция
+                    // уже были известны), и UnlockAll платил INT-XP за повторные открытия.
                     bool unlocked = false;
                     var qw = QuestWorld.Instance;
                     if (qw != null)
                     {
-                        qw.UnlockNpcKnowledge(clientId, npc.npcId);
-                        unlocked = true;
+                        unlocked = qw.UnlockNpcKnowledge(clientId, npc.npcId);
 
                         // V3: консистентно с MarkNpcTalked — авто-открытие фракции NPC (Проблема 11)
                         if (npc.EffectiveFactionWireId > 0)
                         {
-                            qw.UnlockFactionKnowledge(clientId, npc.EffectiveFactionWireId);
+                            unlocked |= qw.UnlockFactionKnowledge(clientId, npc.EffectiveFactionWireId);
                         }
                     }
                     return unlocked;
@@ -74,8 +75,7 @@ namespace ProjectC.Knowledge
                     var qw = QuestWorld.Instance;
                     if (qw != null && factionDef.EffectiveWireId > 0)
                     {
-                        qw.UnlockFactionKnowledge(clientId, factionDef.EffectiveWireId);
-                        return true;
+                        return qw.UnlockFactionKnowledge(clientId, factionDef.EffectiveWireId);
                     }
                     return false;
                 }

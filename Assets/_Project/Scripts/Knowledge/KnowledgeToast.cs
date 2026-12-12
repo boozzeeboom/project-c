@@ -126,46 +126,66 @@ namespace ProjectC.Knowledge
 
         private void TrySubscribe()
         {
-            if (_subscribed) return;
-
-            var skillsState = SkillsClientState.Instance;
-            if (skillsState != null)
+            // T-QKN01: подписки по источникам отдельно. Раньше _subscribed=true
+            // выставлялся при первом же заходе: стейты, появившиеся позже, не
+            // подписывались никогда (пропуск тостов знаний по этим типам).
+            if (!_subSkills)
             {
-                skillsState.OnSkillsUpdated += OnSkillsUpdated;
-                _prevKnownSkills = new HashSet<string>(skillsState.KnownSkillIds ?? new HashSet<string>());
+                var skillsState = SkillsClientState.Instance;
+                if (skillsState != null)
+                {
+                    skillsState.OnSkillsUpdated += OnSkillsUpdated;
+                    _prevKnownSkills = new HashSet<string>(skillsState.KnownSkillIds ?? new HashSet<string>());
+                    _subSkills = true;
+                }
             }
 
-            var recipeState = RecipeKnowledgeClientState.Instance;
-            if (recipeState != null)
+            if (!_subRecipes)
             {
-                recipeState.OnRecipeKnowledgeUpdated += OnRecipesUpdated;
-                _prevKnownRecipes = new HashSet<string>(recipeState.KnownRecipeIds ?? new HashSet<string>());
+                var recipeState = RecipeKnowledgeClientState.Instance;
+                if (recipeState != null)
+                {
+                    recipeState.OnRecipeKnowledgeUpdated += OnRecipesUpdated;
+                    _prevKnownRecipes = new HashSet<string>(recipeState.KnownRecipeIds ?? new HashSet<string>());
+                    _subRecipes = true;
+                }
             }
 
-            var repState = ReputationClientState.Instance;
-            if (repState != null)
+            if (!_subRep)
             {
-                repState.OnReputationUpdated += OnReputationUpdated;
-                _prevKnownFactions = new HashSet<byte>(repState.KnownFactionIds ?? new HashSet<byte>());
+                var repState = ReputationClientState.Instance;
+                if (repState != null)
+                {
+                    repState.OnReputationUpdated += OnReputationUpdated;
+                    _prevKnownFactions = new HashSet<byte>(repState.KnownFactionIds ?? new HashSet<byte>());
+                    _subRep = true;
+                }
             }
 
-            var npcState = NpcAttitudeClientState.Instance;
-            if (npcState != null)
+            if (!_subNpc)
             {
-                npcState.OnNpcAttitudeUpdated += OnNpcAttitudeUpdated;
-                _prevKnownNpcs = new HashSet<string>(npcState.KnownNpcIds ?? new HashSet<string>());
+                var npcState = NpcAttitudeClientState.Instance;
+                if (npcState != null)
+                {
+                    npcState.OnNpcAttitudeUpdated += OnNpcAttitudeUpdated;
+                    _prevKnownNpcs = new HashSet<string>(npcState.KnownNpcIds ?? new HashSet<string>());
+                    _subNpc = true;
+                }
             }
 
-            _subscribed = true;
+            _subscribed = _subSkills && _subRecipes && _subRep && _subNpc;
         }
+
+        // T-QKN01: флаги по источникам (см. TrySubscribe).
+        private bool _subSkills, _subRecipes, _subRep, _subNpc;
 
         private void TryUnsubscribe()
         {
-            if (!_subscribed) return;
-            if (SkillsClientState.Instance != null) SkillsClientState.Instance.OnSkillsUpdated -= OnSkillsUpdated;
-            if (RecipeKnowledgeClientState.Instance != null) RecipeKnowledgeClientState.Instance.OnRecipeKnowledgeUpdated -= OnRecipesUpdated;
-            if (ReputationClientState.Instance != null) ReputationClientState.Instance.OnReputationUpdated -= OnReputationUpdated;
-            if (NpcAttitudeClientState.Instance != null) NpcAttitudeClientState.Instance.OnNpcAttitudeUpdated -= OnNpcAttitudeUpdated;
+            if (_subSkills && SkillsClientState.Instance != null) SkillsClientState.Instance.OnSkillsUpdated -= OnSkillsUpdated;
+            if (_subRecipes && RecipeKnowledgeClientState.Instance != null) RecipeKnowledgeClientState.Instance.OnRecipeKnowledgeUpdated -= OnRecipesUpdated;
+            if (_subRep && ReputationClientState.Instance != null) ReputationClientState.Instance.OnReputationUpdated -= OnReputationUpdated;
+            if (_subNpc && NpcAttitudeClientState.Instance != null) NpcAttitudeClientState.Instance.OnNpcAttitudeUpdated -= OnNpcAttitudeUpdated;
+            _subSkills = _subRecipes = _subRep = _subNpc = false;
             _subscribed = false;
         }
 

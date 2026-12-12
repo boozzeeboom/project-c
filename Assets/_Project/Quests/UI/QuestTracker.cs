@@ -1,7 +1,8 @@
 // T-Q12: QuestTracker — singleton HUD overlay (top-right corner).
 // Показывает отслеживаемый квест (имя + текущая цель + кнопка "Скрыть").
-// MVP Variant C: локальный state `_trackedQuestId` на клиенте (не серверный).
-// T-Q15+ мигрирует на server-side через QuestServer.RequestTrackQuestRpc.
+// T-QKN01: трекинг синхронизируется с сервером (QuestServer.RequestTrackQuestRpc →
+// QuestWorld.SetTracked → сейв): раньше был чисто локальный Variant C, серверный
+// isTracked никто не выставлял, и после релога ведущая цель терялась.
 //
 // Pattern: как DialogWindow / MarketWindow — UIDocument singleton, scene-placed
 // в BootstrapScene [QuestTracker] GameObject, DontDestroyOnLoad.
@@ -182,8 +183,10 @@ namespace ProjectC.Quests.UI
  Debug.LogWarning("[QuestTracker] Track: questId is empty");
  return;
  }
+ bool changed = _trackedQuestId != questId;
  _trackedQuestId = questId;
  Debug.Log($"[QuestTracker] Track: questId={questId} _built={_built}");
+ if (changed) NotifyServerTrack(questId, true);
  OnTrackChanged?.Invoke();
  RefreshDisplay();
  }
@@ -196,9 +199,23 @@ namespace ProjectC.Quests.UI
  return;
  }
  if (Debug.isDebugBuild) Debug.Log($"[QuestTracker] Untrack: questId={_trackedQuestId}");
+ string untracked = _trackedQuestId;
  _trackedQuestId = null;
+ NotifyServerTrack(untracked, false);
  OnTrackChanged?.Invoke();
  RefreshDisplay();
+ }
+
+ // T-QKN01: зеркалим локальный трекинг на сервер (только пользовательские пути;
+ // adopt из снапшота идёт без нотификации, чтобы не зацикливаться).
+ private void NotifyServerTrack(string questId, bool track)
+ {
+ if (string.IsNullOrEmpty(questId)) return;
+ var nm = Unity.Netcode.NetworkManager.Singleton;
+ if (nm == null || !nm.IsListening) return;
+ var server = ProjectC.Quests.QuestServer.Instance;
+ if (server == null) return;
+ server.RequestTrackQuestRpc(questId, track);
  }
 
  public void Toggle(string questId)
@@ -255,6 +272,23 @@ namespace ProjectC.Quests.UI
  }
 
  var quests = qs.CurrentSnapshot.Value.quests;
+
+ // T-QKN01: восстановить серверный isTracked после релога (локальный state пуст,
+ // а сервер помнит ведущую цель из сейва).
+ if (string.IsNullOrEmpty(_trackedQuestId) && quests != null)
+ {
+ foreach (var q in quests)
+ {
+ if (q.isTracked && !string.IsNullOrEmpty(q.questId))
+ {
+ _trackedQuestId = q.questId;
+ if (Debug.isDebugBuild) Debug.Log($"[QuestTracker] Adopted server-tracked quest '{_trackedQuestId}' from snapshot");
+ OnTrackChanged?.Invoke();
+ break;
+ }
+ }
+ }
+
  QuestProgressDto tracked = default;
  bool found = false;
  if (quests != null)

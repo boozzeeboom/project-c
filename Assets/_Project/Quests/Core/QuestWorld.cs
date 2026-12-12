@@ -2031,6 +2031,13 @@ namespace ProjectC.Quests
             if (string.IsNullOrEmpty(questId))
                 return Fail(QuestResultCode.NotFound, "questId empty", questId);
             var playerQuests = GetPlayerQuests(clientId);
+            // T-QKN01: серверный трекинг — один: включение нового сбрасывает остальные
+            // (иначе после клиентского дрейфа снапшот мог содержать несколько isTracked).
+            if (track)
+            {
+                for (int i = 0; i < playerQuests.Count; i++)
+                    playerQuests[i].isTracked = false;
+            }
             for (int i = 0; i < playerQuests.Count; i++)
             {
                 if (playerQuests[i].questId == questId)
@@ -2382,42 +2389,45 @@ namespace ProjectC.Quests
             return _knownNpcs.TryGetValue(clientId, out var set) && set.Contains(npcId);
         }
 
-        public void UnlockFactionKnowledge(ulong clientId, FactionId faction)
+        // T-QKN01: unlock возвращает true ТОЛЬКО если знание открыто впервые.
+        // Раньше void + безусловный true в KnowledgeManager.Unlock платили INT-XP за
+        // повторные открытия (подбор предмета/триггер зоны второй раз).
+        public bool UnlockFactionKnowledge(ulong clientId, FactionId faction)
             => UnlockFactionKnowledge(clientId, (int)faction);
 
-        public void UnlockFactionKnowledge(ulong clientId, FactionDefinition faction)
+        public bool UnlockFactionKnowledge(ulong clientId, FactionDefinition faction)
             => UnlockFactionKnowledge(clientId, faction != null ? faction.EffectiveWireId : 0);
 
-        public void UnlockFactionKnowledge(ulong clientId, int wireId)
+        public bool UnlockFactionKnowledge(ulong clientId, int wireId)
         {
-            if (wireId <= 0 || wireId > byte.MaxValue) return;
+            if (wireId <= 0 || wireId > byte.MaxValue) return false;
             if (!_knownFactions.TryGetValue(clientId, out var set))
             {
                 set = new HashSet<int>();
                 _knownFactions[clientId] = set;
             }
-            if (set.Add(wireId))
+            if (!set.Add(wireId)) return false;
+            if (ProjectLog.Verbose)
             {
-                if (ProjectLog.Verbose)
-                {
-                    var definition = GetFactionCatalog().GetByWireId(wireId);
-                    string label = definition != null ? definition.EffectiveFactionKey : wireId.ToString();
-                    Debug.Log($"[QuestWorld] Knowledge unlocked: player={clientId} faction={label} wireId={wireId}");
-                }
-                // NOT calling SavePlayer here — caller (MarkNpcTalked) already does
+                var definition = GetFactionCatalog().GetByWireId(wireId);
+                string label = definition != null ? definition.EffectiveFactionKey : wireId.ToString();
+                Debug.Log($"[QuestWorld] Knowledge unlocked: player={clientId} faction={label} wireId={wireId}");
             }
+            // NOT calling SavePlayer here — caller (MarkNpcTalked) already does
+            return true;
         }
 
-        public void UnlockNpcKnowledge(ulong clientId, string npcId)
+        public bool UnlockNpcKnowledge(ulong clientId, string npcId)
         {
-            if (string.IsNullOrEmpty(npcId)) return;
+            if (string.IsNullOrEmpty(npcId)) return false;
             if (!_knownNpcs.TryGetValue(clientId, out var set))
             {
                 set = new HashSet<string>();
                 _knownNpcs[clientId] = set;
             }
-            set.Add(npcId);
+            bool added = set.Add(npcId);
             // NOT calling SavePlayer — caller already does
+            return added;
         }
 
         public bool HasEventOccurred(ulong clientId, string eventId)

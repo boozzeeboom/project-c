@@ -139,25 +139,64 @@ namespace ProjectC.Quests.UI
 
         private void HandleQuestResult(QuestResultDto result)
         {
-            // QuestResultDto.code: 0=Ok. Show "Accepted" / "Turned in" / "Already..." messages.
-            if (result.code != 0) return;
-            if (string.IsNullOrEmpty(result.message)) return;
-            // T-Q24: lookup displayName from QuestDatabase for nice text.
+            // T-QKN01: раньше любой code != 0 молча резался — игрок из журнала/CN
+            // жал «принять/сдать» и не получал НИКАКОГО ответа при отказе сервера.
+            // Discovered (7) по-прежнему без тоста здесь: отдельный discovered-тост есть.
+            if (result.code == (byte)QuestResultCode.Discovered) return;
+
             string displayName = LookupQuestDisplayName(result.questId);
+            string namePart = string.IsNullOrEmpty(displayName) || displayName == result.questId
+                ? string.Empty : displayName;
+
+            if (result.code != 0)
+            {
+                string reason = !string.IsNullOrEmpty(result.message)
+                    ? result.message
+                    : Loc.Get("ui.quest.toast_failed", "Не удалось выполнить действие с квестом");
+                string deniedText = string.IsNullOrEmpty(namePart) ? reason : reason + ": " + namePart;
+                ShowToast(new ToastEntry(GetKicker("ui.toast.quest_denied_kicker", "ЖУРНАЛ • ОТКАЗ"), deniedText, string.Empty, "🔒", CloudToastTone.Danger));
+                return;
+            }
+
+            if (string.IsNullOrEmpty(result.message)) return;
+            // T-QKN01: трекинг теперь синхронизируется с сервером и шлёт Tracking/Untracked —
+            // HUD трекера и есть feedback, тост на каждый тоггл — спам.
+            if (result.message.StartsWith("Tracking") || result.message.StartsWith("Untracked")) return;
+
             string icon = "📜";
             CloudToastTone tone = CloudToastTone.Brass;
+            string text;
             if (result.message.StartsWith("Turned"))
             {
                 icon = "✅";
                 tone = CloudToastTone.Good;
+                text = FormatQuestToast("ui.quest.toast_turned_in", "Квест сдан: {0}", displayName);
             }
             else if (result.message.StartsWith("Already"))
             {
                 icon = "ℹ";
                 tone = CloudToastTone.Ice;
+                text = FormatQuestToast("ui.quest.toast_already", "Квест уже у тебя: {0}", displayName);
             }
-            string text = $"{result.message}{(string.IsNullOrEmpty(displayName) ? "" : ": " + displayName)}";
+            else if (result.message.StartsWith("Accepted"))
+            {
+                text = FormatQuestToast("ui.quest.toast_accepted", "Квест принят: {0}", displayName);
+            }
+            else
+            {
+                // Неизвестный серверный текст — как раньше (фолбэк, не норма).
+                text = $"{result.message}{(string.IsNullOrEmpty(namePart) ? "" : ": " + namePart)}";
+            }
             ShowToast(new ToastEntry(GetKicker("ui.toast.quest_kicker", "ЖУРНАЛ • КВЕСТ"), text, string.Empty, icon, tone));
+        }
+
+        // T-QKN01: шаблон из Loc (ключ может отсутствовать в таблице — тогда fallback),
+        // подстановка имени одной строкой без SmartString-магии.
+        private static string FormatQuestToast(string key, string fallbackTemplate, string arg)
+        {
+            string template = Loc.Get(key, fallbackTemplate);
+            try { return string.Format(template, arg ?? string.Empty); }
+            catch (System.Exception) { return template; }
         }
 
         private static string LookupQuestDisplayName(string questId)

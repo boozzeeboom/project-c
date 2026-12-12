@@ -57,6 +57,7 @@ namespace ProjectC.UI.Client
         private UIDocument _doc;
         private VisualElement _root;
         private VisualElement _wheelContainer;
+        private IVisualElementScheduledItem _wheelFade; // T-UI22 S2: кадр fade-in колеса
         private VisualElement _wheel;
         private List<VisualElement> _sectors = new List<VisualElement>(8);
         private List<Label> _sectorLabels = new List<Label>(8);
@@ -217,6 +218,8 @@ namespace ProjectC.UI.Client
 
             // Element refs
             _wheelContainer = _root.Q<VisualElement>("wheel-container");
+            // T-UI22 S2: стеклянный объём контейнера колеса (тень + внутренняя кромка).
+            ProjectC.UI.LiquidGlass.ApplyWindow(_wheelContainer);
             _wheel          = _root.Q<VisualElement>("wheel");
             _wheelCenter    = _root.Q<VisualElement>("wheel-center");
             _centerTypeLabel  = _root.Q<Label>("center-type-label");
@@ -603,6 +606,39 @@ namespace ProjectC.UI.Client
             _wheelContainer.style.display = v ? DisplayStyle.Flex : DisplayStyle.None;
             if (v) _wheelContainer.pickingMode = PickingMode.Position;
             else   _wheelContainer.pickingMode = PickingMode.Ignore;
+
+            // T-UI22 S2: появление колеса — fade+slide (контейнер центрируется USS
+            // translate:-50% — сохраняем X=-50%, двигаем только Y); reduced — мгновенно.
+            if (v)
+            {
+                _wheelFade?.Pause();
+                if (ProjectC.UI.UiMotion.Reduced || _wheelContainer.panel == null)
+                {
+                    _wheelContainer.style.opacity = 1f;
+                    _wheelContainer.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(0f)));
+                }
+                else
+                {
+                    _wheelContainer.style.opacity = 0f;
+                    _wheelContainer.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(16f)));
+                    float t = 0f;
+                    const float duration = 0.2f;
+                    _wheelFade = _wheelContainer.schedule.Execute(() =>
+                    {
+                        t += 0.016f;
+                        float k = Mathf.Clamp01(t / duration);
+                        float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                        _wheelContainer.style.opacity = e;
+                        _wheelContainer.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(Mathf.Lerp(16f, 0f, e))));
+                        if (k >= 1f)
+                        {
+                            _wheelFade?.Pause();
+                            _wheelContainer.style.opacity = 1f;
+                            _wheelContainer.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(0f)));
+                        }
+                    }).Every(16);
+                }
+            }
 
             // Cursor
             if (v)

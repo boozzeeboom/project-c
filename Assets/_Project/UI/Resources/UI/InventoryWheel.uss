@@ -340,3 +340,139 @@
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
 }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход InventoryWheel (образец — CN).
+   Контейнер и секторы — в veil-палитре CnStyle вместо серо-синего
+   легаси; акценты секторов — газ/латунь/лёд вместо салатовых и
+   жёлтых заливок; кнопки действий призрачные; стекло ставит
+   LiquidGlass из кода (InventoryUI.EnsureBuilt).
+   ============================================================ */
+
+.wheel-container {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 16px 4px 16px 4px !important;
+}
+.header {
+    border-bottom-color: rgba(70, 89, 112, 0.4) !important;
+}
+.wheel-title {
+    color: #edf3fb !important;
+}
+.wheel-hint {
+    color: #8fa4bf !important;
+}
+.sector {
+    background-color: rgba(38, 55, 78, 0.45) !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    border-radius: 8px !important;
+}
+.sector-empty {
+    background-color: rgba(28, 42, 62, 0.35) !important;
+    border-color: rgba(70, 89, 112, 0.3) !important;
+}
+.sector-empty .sector-label {
+    color: #8fa4bf !important;
+}
+.sector-has-items {
+    background-color: rgba(47, 124, 80, 0.18) !important;
+    border-color: #54a373 !important;
+}
+.sector-hover {
+    background-color: rgba(38, 55, 78, 0.85) !important;
+    border-color: #98c8e1 !important;
+}
+.sector-selected {
+    background-color: rgba(37, 71, 75, 0.9) !important;
+    border-color: #b9915a !important;
+}
+.sector-label {
+    color: #b2c2d8 !important;
+    font-size: 9px !important;
+}
+.wheel-center {
+    background-color: #0c1420 !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+}
+.center-type-label {
+    color: #8fa4bf !important;
+}
+.center-count-label {
+    color: #e6bd7e !important;
+}
+.sublist-panel {
+    background-color: rgba(20, 32, 49, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 10px 4px 10px 4px !important;
+}
+.sublist-title {
+    color: #b9915a !important;
+}
+.sublist-list {
+    background-color: rgba(12, 20, 32, 0.75) !important;
+    border-color: rgba(70, 89, 112, 0.3) !important;
+    border-radius: 6px !important;
+}
+.sublist-row {
+    border-bottom-color: rgba(70, 89, 112, 0.2) !important;
+}
+.sublist-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.sublist-row-name {
+    color: #edf3fb !important;
+}
+.sublist-row-qty {
+    color: #b2c2d8 !important;
+}
+.action-btn {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    color: #edf3fb !important;
+    border-radius: 6px !important;
+    height: 30px !important;
+    transition-property: background-color, border-color, scale !important;
+    transition-duration: 0.15s !important;
+}
+.action-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.action-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.action-btn:disabled {
+    opacity: 0.42 !important;
+}
+.action-btn.use {
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-color: #98c8e1 !important;
+    color: #98c8e1 !important;
+}
+.action-btn.drop {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.action-btn.close {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #b2c2d8 !important;
+}
+.message-label {
+    background-color: transparent !important;
+    border-top-width: 1px !important;
+    border-top-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 0 !important;
+    color: #8fa4bf !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
+}

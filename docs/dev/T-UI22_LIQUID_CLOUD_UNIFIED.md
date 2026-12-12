@@ -256,6 +256,14 @@ CanvasGroup; доточить Gamma-дрифт при смене режима), 
     перекрывал надёжно — ListView рисует текст сам). ScaleMode: ConstantPixel→
     ScaleWithScreenSize 1920 Match .5 (px не пересчитывались: ConstantPixel на 1080p = scale 1).
     Приёмка Bootstrap-direct (`_shots/tui22_cargo/`); грузы с живыми данными — NOT RUN.
+  - Прогресс (2026-12-13, InventoryWheel полный проход): контейнер — вуаль .94 +
+    асимметричный радиус + стекло LiquidGlass; секторы в veil-палитре (пустые приглушены,
+    с предметами — газовая кромка, hover лёд, selected латунь+engaged вместо салатово-
+    жёлтых заливок), центр колеса тёмный с латунным счётчиком; sublist в veil с латунным
+    заголовком; кнопки действий призрачные (лёд/опасность/нейтрал) вместо сплошных
+    синих/красных; появление колеса fade+slide с сохранением USS-центрирования (-50% X);
+    ScaleMode ConstantPhysical→ScaleWithScreenSize 1920 Match .5 (px не пересчитывались).
+    Приёмка Bootstrap-direct (`_shots/tui22_wheel/`).
 - **S3. CN market/repair P0** (+dialog USS-классы, +craft motion/tips/compact):
   motion по образцу Quests/Ship, `cn-hit` на строки, типсы+иконки строк, карточка детали
   с Halo, в Repair — бар корпуса с Pulse; в Dialog — `.cn-dialog*` в USS + глифы вместо

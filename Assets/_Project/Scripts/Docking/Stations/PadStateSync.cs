@@ -19,6 +19,18 @@ using ProjectC.Docking.Zones;     // OuterCommZone
 namespace ProjectC.Docking.Stations
 {
     /// <summary>
+    /// T-DOCKPAD03: фаза платформы пада. Инициирует сервер (DockingWorld),
+    /// клиенты анимируют локально (DockPadPlatformMover).
+    /// </summary>
+    public enum DockPadPlatformPhase : byte
+    {
+        Parked = 0,      // платформа в парке за забором
+        Approaching = 1, // выезжает к днищу зависшего борта
+        Docked = 2,      // пристыкована к днищу
+        Departing = 3,   // уезжает в парк (борт ещё заблокирован — решение пользователя)
+    }
+
+    /// <summary>
     /// Запись состояния одного пада в снапшоте.
     /// </summary>
     public struct PadStateEntry : INetworkSerializable
@@ -32,6 +44,9 @@ namespace ProjectC.Docking.Stations
         // T-DOCKPAD02: явный флаг NPC-занятости вместо сентинл-бита в ulong
         // (игрок vs NPC перестал угадываться по `> 0x7FFF…`).
         public bool occupiedIsNpc;
+        // T-DOCKPAD03: фаза платформы (DockPadPlatformPhase) + серверный старт фазы.
+        public byte platformPhase;
+        public float platformPhaseStart;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -42,6 +57,8 @@ namespace ProjectC.Docking.Stations
             s.SerializeValue(ref occupiedByClientId);
             s.SerializeValue(ref assignedToClientId);
             s.SerializeValue(ref occupiedIsNpc);
+            s.SerializeValue(ref platformPhase);
+            s.SerializeValue(ref platformPhaseStart);
         }
     }
 
@@ -257,7 +274,9 @@ namespace ProjectC.Docking.Stations
             bool? isAssigned = null,
             ulong? occupiedByClientId = null,
             ulong? assignedToClientId = null,
-            bool? occupiedIsNpc = null)
+            bool? occupiedIsNpc = null,
+            byte? platformPhase = null,
+            float? platformPhaseStart = null)
         {
             if (!IsServer)
             {
@@ -277,6 +296,8 @@ namespace ProjectC.Docking.Stations
             if (occupiedByClientId.HasValue) entry.occupiedByClientId = occupiedByClientId.Value;
             if (assignedToClientId.HasValue) entry.assignedToClientId = assignedToClientId.Value;
             if (occupiedIsNpc.HasValue) entry.occupiedIsNpc = occupiedIsNpc.Value;
+            if (platformPhase.HasValue) entry.platformPhase = platformPhase.Value;
+            if (platformPhaseStart.HasValue) entry.platformPhaseStart = platformPhaseStart.Value;
             _serverState[padId] = entry;
 
             BroadcastState();
@@ -297,6 +318,8 @@ namespace ProjectC.Docking.Stations
                 entry.occupiedByClientId = 0;
                 entry.assignedToClientId = 0;
                 entry.occupiedIsNpc = false;
+                entry.platformPhase = (byte)DockPadPlatformPhase.Parked;
+                entry.platformPhaseStart = 0f;
                 _serverState[key] = entry;
             }
             BroadcastState();

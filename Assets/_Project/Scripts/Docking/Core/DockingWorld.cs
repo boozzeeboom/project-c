@@ -61,6 +61,25 @@ namespace ProjectC.Docking.Core
         private readonly Dictionary<ulong, ActiveAssignment> _assignmentsByClient = new Dictionary<ulong, ActiveAssignment>();
         private readonly Dictionary<ulong, ActiveAssignment> _assignmentsByShip = new Dictionary<ulong, ActiveAssignment>();
 
+        // T-DOCKPAD03: фазы платформ и серверные таймеры переходов.
+        // Платформа визуально едет по реплицированной фазе (DockPadPlatformMover), сервер
+        // только ведёт таймер: Approaching --(approachSec)--> Docked, Departing --(departSec)--> Parked.
+        // Отстыковка игрока НЕ освобождает борт до Parked (решение пользователя): событие
+        // OnPlatformParked обрабатывает DockingServer (Release + ExitDocked + TakeoffApproved).
+        public delegate void PlatformParkedHandler(ulong clientId, string stationId, string padId, ulong shipNetId);
+        public event PlatformParkedHandler OnPlatformParked;
+
+        private sealed class PlatformTransition
+        {
+            public ulong clientId;
+            public ulong shipNetId;
+            public byte targetPhase;
+            public float endsAt;
+        }
+
+        private readonly Dictionary<string, byte> _platformPhases = new Dictionary<string, byte>();
+        private readonly Dictionary<string, PlatformTransition> _platformTransitions = new Dictionary<string, PlatformTransition>();
+
         // Q3 prep: struct ActiveAssignment — public для возврата из GetAssignment.
         public struct ActiveAssignment
         {
@@ -297,7 +316,8 @@ namespace ProjectC.Docking.Core
             // pad, если pending истечёт. После Confirm — pad блокируется.
 
             // T-DOCK-14b: синхронизация визуального маркера
-            SyncPadMarker(a.stationId, a.padId, isPending: true);
+            // T-DOCKPAD03: assignedTo — чтобы табличка отличала «pending мне» от «pending чужой».
+            SyncPadMarker(a.stationId, a.padId, isPending: true, assignedTo: clientId);
         }
 
         // T-DOCKPAD02: возвращает false, если confirm отклонён (expired/гонка) — раньше
@@ -414,6 +434,13 @@ namespace ProjectC.Docking.Core
             _assignmentsByShip[shipNetId] = a;
             _assignmentsByClient[clientId] = a;
 
+            // T-DOCKPAD03: снап борта в точную позу пада (решение пользователя), затем
+            // платформа выезжает к днищу. Кинематик ставит вызывающий (DockingServer/NPC)
+            // сразу после этого статуса — борт не дрейфует, пока платформа едет.
+            SnapShipToPad(shipNetId, stationId, padId);
+            StartPlatformPhase(a.stationId, padId, clientId, shipNetId,
+                DockPadPlatformPhase.Approaching, DockPadPlatformPhase.Docked);
+
             // T-DOCK-14b: синхронизация визуального маркера — пад занят
             // T-DOCKPAD02: NPC-флаг едет явным полем, а не сентинл-битом в ulong.
             SyncPadMarker(stationId, padId, isOccupied: true, occupiedBy: clientId, occupiedIsNpc: IsNpcInstanceId(clientId));
@@ -431,6 +458,15 @@ namespace ProjectC.Docking.Core
                 releasedStationId = a.stationId;
                 releasedPadId = a.padId;
                 string padKey = PadKey(a.stationId, a.padId);
+
+                // T-DOCKPAD03: платформа уезжает визуально (SOT освобождается сразу — этот путь
+                // для NPC/abort/recall; игроковая отстыковка идёт через RequestUndock с отложенным релизом).
+                if (a.used && _platformPhases.TryGetValue(padKey, out var ph)
+                    && (ph == (byte)DockPadPlatformPhase.Docked || ph == (byte)DockPadPlatformPhase.Approaching))
+                {
+                    StartPlatformPhase(a.stationId, a.padId, clientId, a.shipNetId,
+                        DockPadPlatformPhase.Departing, DockPadPlatformPhase.Parked);
+                }
                 _occupiedPads.Remove(padKey);  // Q3: освобождаем pad
                 _assignmentsByClient.Remove(clientId);
                 _assignmentsByShip.Remove(shipNetId);
@@ -499,13 +535,15 @@ namespace ProjectC.Docking.Core
             bool? isOccupied = null,
             ulong? occupiedBy = null,
             bool? isPending = null,
-            bool? occupiedIsNpc = null)
+            bool? occupiedIsNpc = null,
+            byte? platformPhase = null,
+            float? platformPhaseStart = null)
         {
             var station = DockingZoneRegistry.GetStation(stationId);
             if (station == null) return;
             var sync = station.GetComponent<PadStateSync>();
             if (sync == null) return;
-            sync.UpdatePadState(padId, isOccupied, isPending, isAssigned, occupiedBy, assignedTo, occupiedIsNpc);
+            sync.UpdatePadState(padId, isOccupied, isPending, isAssigned, occupiedBy, assignedTo, occupiedIsNpc, platformPhase, platformPhaseStart);
         }
 
         // T-DOCKPAD02: совместимость класса корабля с конкретным падом сцены (touchdown-гейт).
@@ -536,6 +574,117 @@ namespace ProjectC.Docking.Core
             return nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetId, out var no)
                 ? no.GetComponent<ShipController>()
                 : null;
+        }
+
+        // === T-DOCKPAD03: платформа, снап, фазы ===
+
+        private static DockingPadTriggerBox FindPadTriggerBox(string stationId, string padId)
+        {
+            var station = DockingZoneRegistry.GetStation(stationId);
+            if (station == null) return null;
+            var boxes = station.GetComponentsInChildren<DockingPadTriggerBox>();
+            for (int i = 0; i < boxes.Length; i++)
+                if (boxes[i].PadId == padId) return boxes[i];
+            return null;
+        }
+
+        // Замерено по игрокским префабам 2026-12-12 (LoadPrefabContents, overall bounds):
+        // Light minRelY=-2.11, Medium=-3.71, HeavyII=-9.07; Heavy — интерполяция по размеру.
+        // Центр геометрии смещён от корня (Medium +5.42/-3.93) — снап целится центром корпуса.
+        private static float HullBottomRelY(ShipFlightClass shipClass)
+        {
+            return shipClass switch
+            {
+                ShipFlightClass.Light => -2.11f,
+                ShipFlightClass.Medium => -3.71f,
+                ShipFlightClass.Heavy => -5.50f,
+                ShipFlightClass.HeavyII => -9.07f,
+                _ => -3.71f
+            };
+        }
+
+        private static Vector3 HullCenterRelXZ(ShipFlightClass shipClass)
+        {
+            return shipClass switch
+            {
+                ShipFlightClass.Light => new Vector3(-1.26f, 0f, -0.13f),
+                ShipFlightClass.Medium => new Vector3(5.42f, 0f, -3.93f),
+                ShipFlightClass.Heavy => new Vector3(6.00f, 0f, -2.00f),
+                ShipFlightClass.HeavyII => new Vector3(7.12f, 0f, -0.81f),
+                _ => Vector3.zero
+            };
+        }
+
+        /// <summary>
+        /// T-DOCKPAD03: серверный снап борта в staging-позу пада. Центр корпуса — в точку
+        /// зависания, днище — на плоскость контакта платформы. Скорости обнуляются;
+        /// кинематик ставит вызывающий EnterDocked сразу после статуса Docked.
+        /// </summary>
+        private static void SnapShipToPad(ulong shipNetId, string stationId, string padId)
+        {
+            var ship = FindShipByNetId(shipNetId);
+            if (ship == null) return;
+            var tb = FindPadTriggerBox(stationId, padId);
+            if (tb == null) return;
+
+            var padTransform = tb.transform;
+            var targetRot = padTransform.rotation * Quaternion.Euler(0f, tb.SnapYawOffsetDegrees, 0f);
+
+            Vector3 targetPos = padTransform.position + padTransform.rotation * tb.SnapLocalOffset;
+            targetPos.y = padTransform.position.y + tb.ContactHeightAbovePad - HullBottomRelY(ship.ShipFlightClass);
+            // Центр корпуса (не корень) — в точку зависания:
+            targetPos -= targetRot * HullCenterRelXZ(ship.ShipFlightClass);
+
+            var rb = ship.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.position = targetPos;
+                rb.rotation = targetRot;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            else
+            {
+                ship.transform.SetPositionAndRotation(targetPos, targetRot);
+            }
+        }
+
+        private void StartPlatformPhase(string stationId, string padId, ulong clientId, ulong shipNetId,
+            DockPadPlatformPhase phase, DockPadPlatformPhase target)
+        {
+            string padKey = PadKey(stationId, padId);
+            var tb = FindPadTriggerBox(stationId, padId);
+            float duration = phase == DockPadPlatformPhase.Approaching
+                ? (tb != null ? tb.PlatformApproachSeconds : 4f)
+                : (tb != null ? tb.PlatformDepartSeconds : 4f);
+
+            _platformPhases[padKey] = (byte)phase;
+            _platformTransitions[padKey] = new PlatformTransition
+            {
+                clientId = clientId,
+                shipNetId = shipNetId,
+                targetPhase = (byte)target,
+                endsAt = Time.time + Mathf.Max(0.05f, duration)
+            };
+            SyncPadMarker(stationId, padId, platformPhase: (byte)phase, platformPhaseStart: Time.time);
+        }
+
+        /// <summary>
+        /// T-DOCKPAD03: игрок запросил отстыковку. Если борт реально пристыкован (used) —
+        /// запускаем увод платформы и возвращаем true: SOT и ExitDocked произойдут
+        /// по событию OnPlatformParked (сначала платформа уезжает, потом борт свободен).
+        /// Если борт ещё не касался пада — false, вызывающий освобождает сразу.
+        /// </summary>
+        public bool RequestUndock(ulong clientId, ulong shipNetId)
+        {
+            if (!_assignmentsByShip.TryGetValue(shipNetId, out var a) || a.clientId != clientId) return false;
+            if (!a.used) return false;
+            if (_platformPhases.TryGetValue(PadKey(a.stationId, a.padId), out var phase)
+                && phase == (byte)DockPadPlatformPhase.Departing)
+                return true; // уже уезжает — повторный запрос игнорируем, но не освобождаем раньше времени
+            StartPlatformPhase(a.stationId, a.padId, clientId, shipNetId,
+                DockPadPlatformPhase.Departing, DockPadPlatformPhase.Parked);
+            return true;
         }
 
         private bool IsCompatible(ShipFlightClass[] allowed, ShipFlightClass shipClass)
@@ -613,6 +762,31 @@ namespace ProjectC.Docking.Core
                     // иначе UI показывал активный прогресс-бар при мёртвом назначении.
                     OnAssignmentExpired?.Invoke(cId, expStation, expPad);
                     if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] assigned window expired for client {cId}");
+                }
+            }
+
+            // T-DOCKPAD03: завершение переходов платформ (Approaching→Docked, Departing→Parked).
+            if (_platformTransitions.Count > 0)
+            {
+                using var doneLease = ListPool<string>.Get(out var doneKeys);
+                foreach (var kv in _platformTransitions)
+                {
+                    if (now >= kv.Value.endsAt) doneKeys.Add(kv.Key);
+                }
+                foreach (var padKey in doneKeys)
+                {
+                    if (!_platformTransitions.TryGetValue(padKey, out var tr)) continue;
+                    _platformTransitions.Remove(padKey);
+                    _platformPhases[padKey] = tr.targetPhase;
+
+                    int slash = padKey.LastIndexOf('/');
+                    string stId = slash > 0 ? padKey.Substring(0, slash) : "";
+                    string pdId = slash > 0 ? padKey.Substring(slash + 1) : padKey;
+                    SyncPadMarker(stId, pdId, platformPhase: tr.targetPhase, platformPhaseStart: now);
+
+                    // Платформа уехала в парк — DockingServer завершает отложенную отстыковку игрока.
+                    if (tr.targetPhase == (byte)DockPadPlatformPhase.Parked)
+                        OnPlatformParked?.Invoke(tr.clientId, stId, pdId, tr.shipNetId);
                 }
             }
         }

@@ -24,7 +24,29 @@ namespace ProjectC.Docking.Stations
         [Header("Compatibility override (если задан — перекрывает PadLayout)")]
         [SerializeField] private ShipFlightClass[] compatibleShipClasses;
 
+        // T-DOCKPAD03: конфигурация платформы/снапа. Ставит префаб класса (T-DOCKPAD05);
+        // на старых сценах значения по умолчанию дают безопасную геометрию.
+        [Header("T-DOCKPAD03: платформа и снап")]
+        [Tooltip("Класс, под который спроектирован пад (размеры зоны/платформы, высоты снапа).")]
+        [SerializeField] private ShipFlightClass padShipClass = ShipFlightClass.Medium;
+        [Tooltip("Время выезда платформы к днищу, сек (серверный таймер фазы Approaching).")]
+        [SerializeField] private float platformApproachSeconds = 4f;
+        [Tooltip("Время увода платформы в парк, сек (борт освобождается ПОСЛЕ — решение пользователя).")]
+        [SerializeField] private float platformDepartSeconds = 4f;
+        [Tooltip("Высота плоскости днища борта над началом пада в стыковке, м. Ставит префаб класса.")]
+        [SerializeField] private float contactHeightAbovePad = 5.7f;
+        [Tooltip("Доворот борта при снапе относительно курса пада, град. 180 = нос к забору (префаб класса, тюнинг в Play).")]
+        [SerializeField] private float snapYawOffsetDegrees = 180f;
+        [Tooltip("Локальное смещение точки снапа в системе пада (XZ — центр зависания).")]
+        [SerializeField] private Vector3 snapLocalOffset = Vector3.zero;
+
         public string PadId => padId;
+        public ShipFlightClass PadShipClass => padShipClass;
+        public float PlatformApproachSeconds => platformApproachSeconds;
+        public float PlatformDepartSeconds => platformDepartSeconds;
+        public float ContactHeightAbovePad => contactHeightAbovePad;
+        public float SnapYawOffsetDegrees => snapYawOffsetDegrees;
+        public Vector3 SnapLocalOffset => snapLocalOffset;
 
         /// <summary>T-DOCK-SRV-5: публичный геттер для override совместимости (используется в DockingWorld.AssignPad).</summary>
         public ShipFlightClass[] CompatibleShipClasses => compatibleShipClasses;

@@ -58,7 +58,11 @@ namespace ProjectC.Docking.Network
             // T-DOCKPAD02: истечение pending/окна — уведомляем клиента Cancelled, иначе
             // UI висел в «ждём подтверждения» при мёртвом назначении.
             if (DockingWorld.Instance != null)
+            {
                 DockingWorld.Instance.OnAssignmentExpired += OnWorldAssignmentExpired;
+                // T-DOCKPAD03: платформа доехала в парк — завершаем отложенную отстыковку.
+                DockingWorld.Instance.OnPlatformParked += OnWorldPlatformParked;
+            }
 
             // Cleanup on disconnect
             if (NetworkManager.Singleton != null)
@@ -83,7 +87,10 @@ namespace ProjectC.Docking.Network
                 }
                 // T-DOCKPAD02: отписка до Shutdown (мир уничтожается целиком).
                 if (DockingWorld.Instance != null)
+                {
                     DockingWorld.Instance.OnAssignmentExpired -= OnWorldAssignmentExpired;
+                    DockingWorld.Instance.OnPlatformParked -= OnWorldPlatformParked;
+                }
                 DockingWorld.Shutdown();
             }
             if (Instance == this) Instance = null;
@@ -113,6 +120,24 @@ namespace ProjectC.Docking.Network
             };
             SendDockingStatusTargetRpc(clientId, status, ForClient(clientId));
             if (debugMode) Debug.Log($"[DockingServer] Assignment expired → Cancelled sent to client {clientId} pad={padId}");
+        }
+
+        // T-DOCKPAD03: платформа уехала в парк после запроса отстыковки — ТОЛЬКО ТЕПЕРЬ
+        // освобождаем SOT и снимаем kinematic (решение пользователя: сначала платформа, потом борт).
+        // NPC (сентинл-id) сюда не попадает: их Release/ExitDocked делает FSM своим путём.
+        private void OnWorldPlatformParked(ulong clientId, string stationId, string padId, ulong shipNetId)
+        {
+            if (clientId > 0x7FFF_FFFF_FFFF_FFFFUL) return;
+            if (!IsSpawned || DockingWorld.Instance == null) return;
+
+            var assignment = DockingWorld.Instance.GetAssignment(clientId, shipNetId);
+            if (!assignment.HasValue) return; // уже освобождено другим путём (recall/abort) — не дублируем
+
+            DockingWorld.Instance.ReleaseAssignment(clientId, shipNetId);
+            var ship = FindNetworkObject(shipNetId)?.GetComponent<ShipController>();
+            if (ship != null) ship.ExitDocked();
+            SendTakeoffApprovedTargetRpc(clientId, shipNetId, ForClient(clientId));
+            if (debugMode) Debug.Log($"[DockingServer] Platform parked → takeoff approved client={clientId} pad={padId}");
         }
 
         // T-DOCKPAD02 (P1-14): сервер доверял любому shipNetId — чужой клиент мог
@@ -309,6 +334,14 @@ namespace ProjectC.Docking.Network
             if (takingOffShip != null && !IsShipOwnedBy(takingOffShip, clientId))
             {
                 if (debugMode) Debug.LogWarning($"[DockingServer] RequestTakeoff rejected: ship {shipNetworkObjectId} not owned by client {clientId}");
+                return;
+            }
+
+            // T-DOCKPAD03: пристыкованный борт сначала ждёт увода платформы; релиз и
+            // ExitDocked придут по OnPlatformParked. Непристыкованный — освобождаем сразу.
+            if (DockingWorld.Instance.RequestUndock(clientId, shipNetworkObjectId))
+            {
+                if (debugMode) Debug.Log($"[DockingServer] Undock requested: platform departing first, client={clientId}");
                 return;
             }
 

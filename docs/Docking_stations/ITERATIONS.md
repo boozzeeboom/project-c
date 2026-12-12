@@ -1,5 +1,21 @@
 # Итерации — Docking Stations
 
+## Итерация от 2026-12-12 — T-DOCKPAD03: код платформы (фазы, снап, драйвер таблички)
+
+**Задача:** платформа снизу к днищу по решению пользователя: touchdown → сервер снапит борт в позу пада → платформа выезжает и стыкуется → Docked; отстыковка: сначала платформа уезжает в парк, потом борт свободен.
+
+**Изменения:**
+- `PadStateSync.cs` — фаза платформы в снапшоте (`DockPadPlatformPhase`: Parked/Approaching/Docked/Departing + старт фазы)
+- `DockingWorld.cs` — серверные таймеры переходов (`_platformTransitions`, обработка в `Update`); `ConfirmTouchdown` снапит борт (`SnapShipToPad`: центр корпуса по замеренным смещениям Light −2.11/Medium −3.71/HeavyII −9.07, доворот `snapYawOffsetDegrees`) и стартует Approaching; `RequestUndock` — отложенная отстыковка через событие `OnPlatformParked`; `ReleaseAssignment` (NPC/abort/recall) уводит платформу визуально сразу
+- `DockingServer.cs` — подписка `OnPlatformParked`: Release + ExitDocked + TakeoffApproved только после парковки платформы; `RequestTakeoffRpc` при RequestUndock=true не освобождает сразу
+- `DockPadPlatformMover.cs` (новый) — локальная анимация PlatformRoot между парком и доком от реплицированной фазы, smoothstep, длительности с `DockingPadTriggerBox`
+- `DockingPadTriggerBox.cs` — конфиг класса пада: `padShipClass`, времена approach/depart, `contactHeightAbovePad`, `snapYawOffsetDegrees`, `snapLocalOffset` (ставит префаб, T-DOCKPAD05)
+- `DockPadVisualMarker.cs` — переписан из квад-генератора v5 в драйвер ламп таблички/платформы (cyan/янтарь, blink pending, мигание движущейся платформы); GUID сохранён. На старых сценах визуала больше нет до замены падов (этап 06)
+
+**Проверка:** validate_script по всем тронутым файлам — 0 errors. Полная компиляция ассемблы в момент проверки блокировалась чужим незакоммиченным WIP параллельной ветки (`VeilFactoryDiscoveryWatcher.cs`, untracked) — не наш файл, после его фикса нужна перепроверка в редакторе. Play Mode — NOT RUN (тестируем полную версию).
+
+---
+
 ## Итерация от 2026-12-12 — T-DOCKPAD02: фиксы SOT (P0/P1), без визуала
 
 **Задача:** закрыть P0-1…P0-3, P0-5, P0-6 и P1 аудита T-DOCKPAD01 минимальными диффами; старый квад-маркер ещё жив, платформа — следующий этап.

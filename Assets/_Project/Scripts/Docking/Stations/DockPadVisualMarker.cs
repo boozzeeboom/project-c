@@ -1,4 +1,9 @@
-// T-DOCK-14d: DockPadVisualMarker v5 — гибрид: сериализованные материалы + кодогенерация как fallback.
+// T-DOCKPAD03: DockPadVisualMarker — драйвер световой индикации пада (табличка + лампы платформы).
+// Раньше (v5, T-DOCK-14) строил голографический квад над триггером; по финальному видению зона
+// невидима, состояние показывают лампы таблички на заборе и лампы кромки платформы.
+// Цвета — по арт-канону свечения: cyan = свободен/одобрен мне, янтарь = занят/pending (T-DOCKPAD01 §3.2).
+// GUID компонента сохранён (сцены/префабы не ломаются); сериализованные материалы v5 больше не нужны.
+using Unity.Netcode;
 using UnityEngine;
 
 namespace ProjectC.Docking.Stations
@@ -12,172 +17,77 @@ namespace ProjectC.Docking.Stations
     [RequireComponent(typeof(DockingPadTriggerBox))]
     public class DockPadVisualMarker : MonoBehaviour
     {
-        [Header("Материалы (опционально — если не заданы, создаются в коде)")]
-        [SerializeField] private Material neutralMat;
-        [SerializeField] private Material freeMat;
-        [SerializeField] private Material pendingMat;
-        [SerializeField] private Material assignedToMeMat;
-        [SerializeField] private Material assignedOtherMat;
-        [SerializeField] private Material occupiedNpcMat;
-        [SerializeField] private Material occupiedPlayerMat;
-
-        [Header("Размеры")]
-        [SerializeField] private float markerSize = 8f;
-        [SerializeField] private float markerHeight = 0.1f;
-        [SerializeField] private float pulseSpeed = 2.5f;
+        [Header("Лампы таблички и платформы (пусто — ищем по именам детей)")]
+        [SerializeField] private MeshRenderer signLampCyan;
+        [SerializeField] private MeshRenderer signLampAmber;
+        [SerializeField] private MeshRenderer platformLampCyan;
+        [SerializeField] private MeshRenderer platformLampAmber;
 
         private DockingPadTriggerBox _padBox;
         private PadStateSync _stateSync;
-        private MeshRenderer _surfaceRenderer;
-        private Material _currentMaterial;
-        private Color _baseColor;
+
         private PadVisualState _currentState = PadVisualState.Neutral;
-        private float _pulsePhase;
-        private MaterialPropertyBlock _props;
-        private GameObject _visualRoot;
-
-        // Кодогенерация — заполняется при первом Awake, используется если поле не задано
-        private static Material s_defaultNeutral;
-        private static Material s_defaultFree;
-        private static Material s_defaultPending;
-        private static Material s_defaultAssignedToMe;
-        private static Material s_defaultAssignedOther;
-        private static Material s_defaultOccupiedNpc;
-        private static Material s_defaultOccupiedPlayer;
-        private static bool s_defaultsCreated;
-
-        // ============================================================
-        // LIFECYCLE
-        // ============================================================
-
-        private void Awake()
-        {
-            EnsureDefaults();
-        }
+        private DockPadPlatformPhase _currentPhase = DockPadPlatformPhase.Parked;
+        private bool _lastSignCyan, _lastSignAmber, _lastPlatCyan, _lastPlatAmber;
+        private bool _lampsApplied;
 
         private void Start()
         {
-            EnsureDefaults();
             _padBox = GetComponent<DockingPadTriggerBox>();
             _stateSync = GetComponentInParent<PadStateSync>();
-            _props = new MaterialPropertyBlock();
 
-            CreateVisual();
+            // Имена ставит префаб класса (T-DOCKPAD05): *SIGN_LampCyan/*SIGN_LampAmber/*PLT_LampCyan/*PLT_LampAmber.
+            signLampCyan ??= FindRendererBySuffix("SIGN_LampCyan");
+            signLampAmber ??= FindRendererBySuffix("SIGN_LampAmber");
+            platformLampCyan ??= FindRendererBySuffix("PLT_LampCyan");
+            platformLampAmber ??= FindRendererBySuffix("PLT_LampAmber");
         }
 
-        private void OnDestroy()
+        private MeshRenderer FindRendererBySuffix(string suffix)
         {
-            if (_visualRoot != null)
+            var renderers = GetComponentsInChildren<MeshRenderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
             {
-                if (Application.isPlaying) Destroy(_visualRoot);
-                else DestroyImmediate(_visualRoot);
+                if (renderers[i].name.EndsWith(suffix))
+                    return renderers[i];
             }
+            return null;
         }
 
         private void LateUpdate()
         {
             if (_stateSync == null || _padBox == null) return;
-            // T-PERF22: невидимые пады не опрашивают состояние и не пишут PropertyBlock.
-            // Фаза продолжает идти, поэтому при появлении в кадре пульсация не перезапускается.
-            if (_surfaceRenderer != null && !_surfaceRenderer.isVisible)
-            {
-                _pulsePhase += Time.deltaTime * pulseSpeed;
+
+            // Невидимые пады (чёта за кадром) пропускаем, как в v5 (T-PERF22):
+            // фаза мигания считается от времени, поэтому при появлении картинка не прыгает.
+            if (signLampCyan != null && !signLampCyan.isVisible
+                && (platformLampCyan == null || !platformLampCyan.isVisible))
                 return;
-            }
 
-            var newState = DetermineState();
-            if (newState != _currentState)
-            {
-                _currentState = newState;
-                _currentMaterial = ResolveMaterial(newState);
-                ApplyMaterial();
-            }
-
-            AnimatePulse();
+            var entry = _stateSync.GetState(_padBox.PadId);
+            var newState = DetermineState(entry);
+            var phase = entry.HasValue ? (DockPadPlatformPhase)entry.Value.platformPhase : DockPadPlatformPhase.Parked;
+            _currentState = newState;
+            _currentPhase = phase;
+            ApplyLamps(entry);
         }
 
-        // ============================================================
-        // DEFAULT MATERIALS (кодогенерация, один раз)
-        // ============================================================
-
-        private static void EnsureDefaults()
-        {
-            if (s_defaultsCreated) return;
-            s_defaultsCreated = true;
-
-            var shader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (shader == null) shader = Shader.Find("Unlit/Color");
-
-            s_defaultNeutral        = NewDefault(shader, new Color(0.35f, 0.35f, 0.35f, 0.45f));
-            s_defaultFree           = NewDefault(shader, new Color(0.0f,  0.9f,  0.5f,  0.6f));
-            s_defaultPending        = NewDefault(shader, new Color(1.0f,  0.65f, 0.1f,  0.6f));
-            s_defaultAssignedToMe   = NewDefault(shader, new Color(0.15f, 0.35f, 1.0f,  0.7f));
-            s_defaultAssignedOther  = NewDefault(shader, new Color(1.0f,  0.75f, 0.2f,  0.55f));
-            s_defaultOccupiedNpc    = NewDefault(shader, new Color(1.0f,  0.45f, 0.0f,  0.65f));
-            s_defaultOccupiedPlayer = NewDefault(shader, new Color(1.0f,  0.1f,  0.1f,  0.65f));
-        }
-
-        private static Material NewDefault(Shader shader, Color color)
-        {
-            var mat = new Material(shader);
-            mat.name = "[Generated]";
-            mat.SetColor("_BaseColor", color);
-            mat.hideFlags = HideFlags.HideAndDontSave;
-            return mat;
-        }
-
-        // ============================================================
-        // VISUAL CREATION
-        // ============================================================
-
-        private void CreateVisual()
-        {
-            var box = GetComponent<BoxCollider>();
-            Vector3 center = box != null ? box.center : Vector3.zero;
-            float height = box != null ? box.size.y : 6f;
-
-            _visualRoot = new GameObject("_PadVisual");
-            _visualRoot.transform.SetParent(transform, false);
-            _visualRoot.transform.localPosition = center + Vector3.up * (height * 0.5f + markerHeight);
-            _visualRoot.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            _visualRoot.transform.localScale = new Vector3(markerSize, markerSize, 1f);
-
-            var mf = _visualRoot.AddComponent<MeshFilter>();
-            mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
-
-            _surfaceRenderer = _visualRoot.AddComponent<MeshRenderer>();
-            _surfaceRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _surfaceRenderer.receiveShadows = false;
-
-            _currentMaterial = neutralMat ?? s_defaultNeutral;
-            ApplyMaterial();
-        }
-
-        // ============================================================
-        // STATE
-        // ============================================================
-
-        private PadVisualState DetermineState()
+        private PadVisualState DetermineState(PadStateEntry? state)
         {
             if (_stateSync == null) return PadVisualState.Neutral;
 
-            var state = _stateSync.GetState(_padBox.PadId);
             bool hasState = state.HasValue;
-
             if (_padBox.IsShipInside || (hasState && state.Value.isOccupied))
             {
-                // T-DOCKPAD02: NPC-занятость — явный флаг снапшота, не сентинл-бит.
-                // Локальный IsShipInside без снапшота считаем игроком (свой борт виден всегда).
                 bool isNpc = hasState && state.Value.occupiedIsNpc;
                 return isNpc ? PadVisualState.OccupiedNpc : PadVisualState.OccupiedPlayer;
             }
 
             if (hasState && state.Value.isAssigned)
             {
-                ulong localId = Unity.Netcode.NetworkManager.Singleton != null
-                    ? Unity.Netcode.NetworkManager.Singleton.LocalClientId : 0;
-                // T-DOCKPAD02: убрано `localId != 0` — хост (id=0) раньше никогда не видел
-                // «мой пад». От «никого» отличает сам флаг isAssigned.
+                ulong localId = NetworkManager.Singleton != null
+                    ? NetworkManager.Singleton.LocalClientId : 0;
+                // Хост имеет id=0: от «никого» отличает сам флаг isAssigned (T-DOCKPAD02).
                 return state.Value.assignedToClientId == localId
                     ? PadVisualState.AssignedToMe
                     : PadVisualState.AssignedOther;
@@ -186,84 +96,86 @@ namespace ProjectC.Docking.Stations
             if (hasState && state.Value.isPending)
                 return PadVisualState.Pending;
 
-            return PadVisualState.Free;
+            return hasState ? PadVisualState.Free : PadVisualState.Neutral;
         }
 
-        private Material ResolveMaterial(PadVisualState state)
+        private bool Blink(float hz)
         {
-            return state switch
-            {
-                PadVisualState.Free            => freeMat            ?? s_defaultFree,
-                PadVisualState.Pending         => pendingMat         ?? s_defaultPending,
-                PadVisualState.AssignedToMe    => assignedToMeMat    ?? s_defaultAssignedToMe,
-                PadVisualState.AssignedOther   => assignedOtherMat   ?? s_defaultAssignedOther,
-                PadVisualState.OccupiedNpc     => occupiedNpcMat     ?? s_defaultOccupiedNpc,
-                PadVisualState.OccupiedPlayer  => occupiedPlayerMat  ?? s_defaultOccupiedPlayer,
-                _                              => neutralMat         ?? s_defaultNeutral
-            };
+            return (Time.time * hz) % 1f < 0.6f;
         }
 
-        private void ApplyMaterial()
+        private void ApplyLamps(PadStateEntry? state)
         {
-            if (_surfaceRenderer != null && _currentMaterial != null)
+            bool signCyan = false, signAmber = false, platCyan = false, platAmber = false;
+
+            switch (_currentState)
             {
-                _surfaceRenderer.sharedMaterial = _currentMaterial;
-                _baseColor = _currentMaterial.GetColor("_BaseColor");
+                case PadVisualState.Free:
+                    signCyan = true;
+                    platCyan = true;
+                    break;
+                case PadVisualState.Pending:
+                {
+                    ulong localId = NetworkManager.Singleton != null
+                        ? NetworkManager.Singleton.LocalClientId : 0;
+                    bool mine = state.HasValue && state.Value.assignedToClientId == localId;
+                    if (mine) signCyan = Blink(2f);
+                    else signAmber = Blink(1f);
+                    break;
+                }
+                case PadVisualState.AssignedToMe:
+                    signCyan = true;
+                    platCyan = true;
+                    break;
+                case PadVisualState.AssignedOther:
+                    signAmber = true;
+                    break;
+                case PadVisualState.OccupiedPlayer:
+                case PadVisualState.OccupiedNpc:
+                    signAmber = true;
+                    if (_currentPhase == DockPadPlatformPhase.Approaching
+                        || _currentPhase == DockPadPlatformPhase.Departing)
+                        platAmber = Blink(1f);
+                    else if (_currentPhase == DockPadPlatformPhase.Docked)
+                        platAmber = true;
+                    else
+                        platAmber = true;
+                    break;
+                default: // Neutral — всё выключено
+                    break;
             }
+
+            if (_lampsApplied
+                && signCyan == _lastSignCyan && signAmber == _lastSignAmber
+                && platCyan == _lastPlatCyan && platAmber == _lastPlatAmber)
+                return;
+
+            SetLamp(signLampCyan, signCyan);
+            SetLamp(signLampAmber, signAmber);
+            SetLamp(platformLampCyan, platCyan);
+            SetLamp(platformLampAmber, platAmber);
+
+            _lastSignCyan = signCyan;
+            _lastSignAmber = signAmber;
+            _lastPlatCyan = platCyan;
+            _lastPlatAmber = platAmber;
+            _lampsApplied = true;
         }
 
-        // ============================================================
-        // ANIMATION
-        // ============================================================
-
-        private void AnimatePulse()
+        private static void SetLamp(MeshRenderer renderer, bool on)
         {
-            if (_surfaceRenderer == null || _currentMaterial == null) return;
-
-            _pulsePhase += Time.deltaTime * pulseSpeed;
-            float t = (Mathf.Sin(_pulsePhase) + 1f) * 0.5f;
-
-            float mult = _currentState switch
-            {
-                PadVisualState.Free            => 0.6f + t * 0.4f,
-                PadVisualState.Pending         => 0.5f + t * 0.5f,
-                PadVisualState.AssignedToMe    => 0.8f + t * 0.5f,
-                PadVisualState.OccupiedPlayer  => 0.7f + t * 0.15f,
-                PadVisualState.OccupiedNpc     => 0.7f + t * 0.15f,
-                _                              => 0.4f + t * 0.15f
-            };
-
-            // T-PERF13: блок содержит только этот цвет, читать renderer и материал не нужно.
-            _props.SetColor("_BaseColor", new Color(_baseColor.r, _baseColor.g, _baseColor.b, _baseColor.a * mult));
-            _surfaceRenderer.SetPropertyBlock(_props);
+            if (renderer != null && renderer.enabled != on)
+                renderer.enabled = on;
         }
-
-        // ============================================================
-        // EDITOR
-        // ============================================================
 
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()
         {
             var box = GetComponent<BoxCollider>();
             if (box == null) return;
-
-            Color c = _currentState switch
-            {
-                PadVisualState.Free            => new Color(0, 1, 0.6f, 0.3f),
-                PadVisualState.Pending         => new Color(1, 0.7f, 0.1f, 0.3f),
-                PadVisualState.AssignedToMe    => new Color(0.2f, 0.4f, 1f, 0.4f),
-                PadVisualState.AssignedOther   => new Color(1, 0.7f, 0.1f, 0.25f),
-                PadVisualState.OccupiedNpc     => new Color(1, 0.5f, 0, 0.35f),
-                PadVisualState.OccupiedPlayer  => new Color(1, 0.15f, 0.15f, 0.35f),
-                _                              => new Color(0.4f, 0.4f, 0.4f, 0.2f)
-            };
-
             Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.color = c;
+            Gizmos.color = new Color(0f, 0.85f, 1f, 0.25f);
             Gizmos.DrawWireCube(box.center, box.size);
-            Gizmos.color = new Color(c.r, c.g, c.b, c.a * 0.5f);
-            Gizmos.DrawCube(box.center, box.size);
             Gizmos.matrix = Matrix4x4.identity;
         }
 #endif

@@ -3,13 +3,13 @@
         <ui:VisualElement name="workspace" class="dialog-workspace" picking-mode="Ignore">
             <ui:VisualElement name="panel" class="dialog-panel">
                 <ui:VisualElement class="dialog-header">
-                    <ui:Label name="npc-name" class="dialog-npc-name" text="💬 NPC" />
+                    <ui:Label name="npc-name" class="dialog-npc-name" text="NPC" />
                     <ui:Label name="npc-attitude" class="dialog-npc-attitude" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement name="service-switcher" class="dialog-service-switcher">
-                    <ui:Button name="view-both-btn" class="service-switch-btn service-switch-btn-active" text="⧉ Магазин + Кузница" />
-                    <ui:Button name="view-shop-btn" class="service-switch-btn" text="🛒 Магазин" />
-                    <ui:Button name="view-smith-btn" class="service-switch-btn" text="⚒ Кузница" />
+                    <ui:Button name="view-both-btn" class="service-switch-btn service-switch-btn-active" text="Магазин + Кузница" />
+                    <ui:Button name="view-shop-btn" class="service-switch-btn" text="Магазин" />
+                    <ui:Button name="view-smith-btn" class="service-switch-btn" text="Кузница" />
                 </ui:VisualElement>
                 <ui:ScrollView name="text-scroll" class="dialog-text-scroll">
                     <ui:Label name="text" class="dialog-text" text="" />
@@ -23,22 +23,22 @@
             <ui:VisualElement name="merchant-panel" class="merchant-panel">
                 <ui:VisualElement class="merchant-header">
                     <ui:VisualElement class="merchant-title-row">
-                        <ui:Label name="merchant-title" class="merchant-title" text="🛒 Торговая лавка" />
-                        <ui:Label name="merchant-test-badge" class="merchant-test-badge" text="⚠ TEST: ПРОДАЁТ ВСЁ" />
+                        <ui:Label name="merchant-title" class="merchant-title" text="Торговая лавка" />
+                        <ui:Label name="merchant-test-badge" class="merchant-test-badge" text="TEST: ПРОДАЁТ ВСЁ" />
                     </ui:VisualElement>
                     <ui:VisualElement class="merchant-stats-row">
-                        <ui:Label name="merchant-credits" class="merchant-stat-credits" text="💰 0 CR" />
-                        <ui:Label name="merchant-slots" class="merchant-stat-slots" text="🎒 0 / 32" />
-                        <ui:Label name="merchant-rep-info" class="merchant-stat-rep" text="❤ 0.0 • ⚑ 0.0" />
+                        <ui:Label name="merchant-credits" class="merchant-stat-credits" text="0 CR" />
+                        <ui:Label name="merchant-slots" class="merchant-stat-slots" text="0 / 32" />
+                        <ui:Label name="merchant-rep-info" class="merchant-stat-rep" text="0.0 • 0.0" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="merchant-toolbar">
                     <ui:VisualElement class="merchant-tabs">
-                        <ui:Button name="tab-buy" class="merchant-tab-button merchant-tab-active" text="🛒 Купить у NPC" />
-                        <ui:Button name="tab-sell" class="merchant-tab-button" text="💰 Продать из рюкзака" />
+                        <ui:Button name="tab-buy" class="merchant-tab-button merchant-tab-active" text="Купить у NPC" />
+                        <ui:Button name="tab-sell" class="merchant-tab-button" text="Продать из рюкзака" />
                     </ui:VisualElement>
-                    <ui:TextField name="merchant-search" class="merchant-search" label="🔍" />
+                    <ui:TextField name="merchant-search" class="merchant-search" label="" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="merchant-categories" class="merchant-categories" />
@@ -82,18 +82,18 @@
             <ui:VisualElement name="blacksmith-panel" class="blacksmith-panel">
                 <ui:VisualElement class="merchant-header">
                     <ui:VisualElement class="merchant-title-row">
-                        <ui:Label name="blacksmith-title" class="blacksmith-title" text="⚒ Кузница" />
-                        <ui:Label name="blacksmith-test-badge" class="merchant-test-badge" text="⚠ TEST: ВСЕ ТИРЫ" />
+                        <ui:Label name="blacksmith-title" class="blacksmith-title" text="Кузница" />
+                        <ui:Label name="blacksmith-test-badge" class="merchant-test-badge" text="TEST: ВСЕ ТИРЫ" />
                     </ui:VisualElement>
                     <ui:VisualElement class="merchant-stats-row">
-                        <ui:Label name="blacksmith-credits" class="merchant-stat-credits" text="💰 0 CR" />
-                        <ui:Label name="blacksmith-rep-info" class="merchant-stat-rep" text="❤ 0.0 • ⚑ 0.0 (+0.2/100 CR)" />
+                        <ui:Label name="blacksmith-credits" class="merchant-stat-credits" text="0 CR" />
+                        <ui:Label name="blacksmith-rep-info" class="merchant-stat-rep" text="0.0 • 0.0 (+0.2/100 CR)" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
                 <ui:VisualElement class="merchant-toolbar">
                     <ui:Label class="blacksmith-section-caption" text="1. Выберите любой предмет из рюкзака:" />
-                    <ui:TextField name="blacksmith-search" class="merchant-search" label="🔍" />
+                    <ui:TextField name="blacksmith-search" class="merchant-search" label="" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="blacksmith-categories" class="merchant-categories" />
@@ -107,8 +107,8 @@
 
                 <ui:Label class="blacksmith-section-caption" text="3. Способ оплаты:" />
                 <ui:VisualElement class="blacksmith-payment-row">
-                    <ui:Button name="pay-with-res-btn" class="blacksmith-pay-btn blacksmith-pay-btn-active" text="📦 Предмет + Ресурс + CR" />
-                    <ui:Button name="pay-credits-only-btn" class="blacksmith-pay-btn" text="💰 Предмет + Только CR (Дороже)" />
+                    <ui:Button name="pay-with-res-btn" class="blacksmith-pay-btn blacksmith-pay-btn-active" text="Предмет + Ресурс + CR" />
+                    <ui:Button name="pay-credits-only-btn" class="blacksmith-pay-btn" text="Предмет + Только CR (Дороже)" />
                 </ui:VisualElement>
 
                 <ui:VisualElement name="blacksmith-preview-box" class="blacksmith-preview-box">
@@ -120,7 +120,7 @@
                 <ui:VisualElement class="merchant-controls-box">
                     <ui:VisualElement class="merchant-action-row">
                         <ui:Label name="blacksmith-summary" class="merchant-trade-summary" text="Стоимость: 0 CR" />
-                        <ui:Button name="blacksmith-upgrade-btn" class="blacksmith-upgrade-btn" text="⚒ Улучшить" />
+                        <ui:Button name="blacksmith-upgrade-btn" class="blacksmith-upgrade-btn" text="Улучшить" />
                     </ui:VisualElement>
                     <ui:Label name="blacksmith-status" class="merchant-status" text="" />
                 </ui:VisualElement>

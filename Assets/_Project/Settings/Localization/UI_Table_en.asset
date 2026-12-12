@@ -748,19 +748,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 204251086102528
-    m_Localized: "\U0001F4E6 +1 item"
+    m_Localized: "+1 item"
     m_Metadata:
       m_Items: []
   - m_Id: 204251094491136
-    m_Localized: "\U0001F4E6 +1 {0}"
+    m_Localized: "+1 {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 204251098685440
-    m_Localized: "\U0001F4E6 -1 item"
+    m_Localized: "-1 item"
     m_Metadata:
       m_Items: []
   - m_Id: 204251107074048
-    m_Localized: "\U0001F4E6 -1 {0}"
+    m_Localized: "-1 {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 204251115462656

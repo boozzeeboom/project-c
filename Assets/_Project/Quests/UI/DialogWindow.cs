@@ -323,9 +323,9 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  if (IsOpen) RefreshContextPanel();
  }
 
- // T-Q13: показать "❤ +N" / "❤ -N" / "" (если 0 или нет snapshot) для текущего NPC.
+ // T-Q13: показать "+N" / "-N" / "" (если 0 или нет snapshot) для текущего NPC.
  // T-MERCH01: если открыт магазин с точным серверным float-отношением (с учётом +0.1 за 100 CR),
- // показываем точное значение с десятыми долями (например "❤ +1.3").
+ // показываем точное значение с десятыми долями (например "+1.3").
  private void UpdateNpcAttitudeBadge()
  {
  if (_npcAttitudeLabel == null) return;
@@ -338,7 +338,8 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      float exact = _currentShopSnapshot.npcAttitudeExact;
      bool hasFraction = Mathf.Abs(exact - Mathf.Round(exact)) > 0.005f;
      string formatted = hasFraction ? exact.ToString("0.0") : Mathf.RoundToInt(exact).ToString();
-     _npcAttitudeLabel.text = exact > 0.001f ? $"❤ +{formatted}" : $"❤ {formatted}";
+     _npcAttitudeLabel.text = exact > 0.001f ? $"+{formatted}" : $"{formatted}";
+_npcAttitudeLabel.style.color = new StyleColor(exact > 0.001f ? new Color32(120, 184, 145, 255) : new Color32(224, 138, 114, 255));
      return;
  }
  if (_hasBlacksmithSnapshot && _currentBlacksmithSnapshot.isBlacksmith && _currentBlacksmithSnapshot.npcId == npcId)
@@ -346,15 +347,17 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      float exact = _currentBlacksmithSnapshot.npcAttitudeExact;
      bool hasFraction = Mathf.Abs(exact - Mathf.Round(exact)) > 0.005f;
      string formatted = hasFraction ? exact.ToString("0.0") : Mathf.RoundToInt(exact).ToString();
-     _npcAttitudeLabel.text = exact > 0.001f ? $"❤ +{formatted}" : $"❤ {formatted}";
+     _npcAttitudeLabel.text = exact > 0.001f ? $"+{formatted}" : $"{formatted}";
+_npcAttitudeLabel.style.color = new StyleColor(exact > 0.001f ? new Color32(120, 184, 145, 255) : new Color32(224, 138, 114, 255));
      return;
  }
 
  var att = NpcAttitudeClientState.Instance;
  if (att == null) { _npcAttitudeLabel.text = ""; return; }
  int value = att.GetAttitudeForNpc(npcId);
- if (value == 0) { _npcAttitudeLabel.text = "❤ 0"; return; }
- _npcAttitudeLabel.text = value > 0 ? $"❤ +{value}" : $"❤ {value}";
+ if (value == 0) { _npcAttitudeLabel.text = "0"; _npcAttitudeLabel.style.color = new StyleColor(new Color32(143, 164, 191, 255)); return; }
+ _npcAttitudeLabel.text = value > 0 ? $"+{value}" : $"{value}";
+ _npcAttitudeLabel.style.color = new StyleColor(value > 0 ? new Color32(120, 184, 145, 255) : new Color32(224, 138, 114, 255));
  }
 
  private void EnsureBuilt()
@@ -401,6 +404,15 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
 
  _panel = _root.Q<VisualElement>("panel");
  _workspace = _root.Q<VisualElement>("workspace"); // T-DCN01 P7: корень анимаций окна
+ // T-UI22 S2: адаптив по реальному экрану (раньше narrow — от состава услуг, а фикс
+ // 800+640+margin уезжал за край на 1280px). Классы ставит геометрия корня.
+ _root.RegisterCallback<GeometryChangedEvent>(evt =>
+ {
+ if (_workspace == null) return;
+ var r = evt.newRect;
+ _workspace.EnableInClassList("dialog-narrow-workspace", r.width > 1f && r.width < 1500f);
+ _workspace.EnableInClassList("dialog-short", r.height > 1f && r.height < 660f);
+ });
  _npcNameLabel = _root.Q<Label>("npc-name");
  _npcAttitudeLabel = _root.Q<Label>("npc-attitude"); // T-Q13
  _textLabel = _root.Q<Label>("text");
@@ -460,9 +472,14 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
  _blacksmithStatusLabel = _root.Q<Label>("blacksmith-status");
 
  // T-DCN01 P3: контекстная рамка (содержимое строит RefreshContextPanel).
+ // T-UI22 S2: стеклянные кромки панелей (образец CN-попапа: тень + внутренняя ледяная кромка).
+ ProjectC.UI.LiquidGlass.ApplyWindow(_panel);
+ ProjectC.UI.LiquidGlass.ApplyInnerOnly(_merchantPanel);
+ ProjectC.UI.LiquidGlass.ApplyInnerOnly(_blacksmithPanel);
  _contextPanel = _root.Q<VisualElement>("context-panel");
  _contextContent = _root.Q<VisualElement>("context-content");
  _contextOpenCnBtn = _root.Q<Button>("context-open-cn-btn");
+ ProjectC.UI.LiquidGlass.ApplyInnerOnly(_contextPanel); // T-UI22 S2: кромка контекстной рамки
  if (_contextOpenCnBtn != null) _contextOpenCnBtn.clicked += OnContextOpenInNavigatorClicked;
  if (_contextPanel != null) _contextPanel.style.display = DisplayStyle.None;
 
@@ -736,7 +753,7 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      ? _currentStep.speakerDisplayName
      : _currentStep.speakerNpcId;
 bool isRadioCall = ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip();
-string iconPrefix = isRadioCall ? "● [РАДИО] " : "💬 ";
+string iconPrefix = isRadioCall ? "● [РАДИО] " : "";
  ProjectC.UI.GameplayUiFont.SetText(_npcNameLabel, !string.IsNullOrEmpty(npcLabel)
     ? $"{iconPrefix}{npcLabel}"
     : $"{iconPrefix}NPC");
@@ -757,6 +774,7 @@ StartTypewriter(locText ?? "");
  _optionsContainer.Clear();
 
  // Add options
+ Button firstFocusableOption = null; // T-UI22 S2: программный фокус первой доступной опции (клавиатура)
  if (_currentStep.options != null && _currentStep.options.Length >0)
  {
  for (int i =0; i < _currentStep.options.Length; i++)
@@ -771,6 +789,7 @@ StartTypewriter(locText ?? "");
  StyleButton(btn, opt.available);
  btn.SetEnabled(opt.available); // T-QKN01: недоступная опция некликабельна (раньше клик молча возвращал тот же шаг)
  _optionsContainer.Add(btn);
+ if (firstFocusableOption == null && opt.available) firstFocusableOption = btn;
  }
  }
  else
@@ -778,7 +797,10 @@ StartTypewriter(locText ?? "");
  var btn = new Button(EndConversation) { text = ProjectC.Localization.Loc.Get("ui.dialog.end") };
  StyleButton(btn, true);
  _optionsContainer.Add(btn);
+ firstFocusableOption = btn;
  }
+ // T-UI22 S2: фокус на первую опцию — Tab/Enter работают сразу после шага диалога.
+ if (firstFocusableOption != null) firstFocusableOption.Focus();
  RefreshContextPanel(); // T-DCN01 P3: рамка по контексту шага
  UpdateToast();
  }
@@ -875,7 +897,7 @@ StartTypewriter(locText ?? "");
  _contextContent.Add(bg);
  }
 
- AddCtxLabel("❤ Отношение: " + (att > 0 ? "+" : "") + att, "dialog-context-line");
+ AddCtxLabel("Отношение: " + (att > 0 ? "+" : "") + att, "dialog-context-line");
 
  AddCtxLabel("КВЕСТЫ СОБЕСЕДНИКА", "dialog-context-caption");
  if (ctx.quests == null || ctx.quests.Length == 0)
@@ -913,7 +935,7 @@ StartTypewriter(locText ?? "");
  case 3: status = q.turnsInHere ? "Готов к сдаче здесь" : "Выполнен"; break;
  case 4: status = "Провален"; break;
  case 5: status = "Сдан"; break;
- default: status = locked ? "🔒 " + q.lockedReason : (q.offersHere ? "Можно взять в диалоге" : "Не в журнале"); break;
+ default: status = locked ? "" + q.lockedReason : (q.offersHere ? "Можно взять в диалоге" : "Не в журнале"); break;
  }
  string roleStatus = string.IsNullOrEmpty(role) ? status : (string.IsNullOrEmpty(status) ? role : role + " · " + status);
  if (!string.IsNullOrEmpty(roleStatus))
@@ -1354,7 +1376,7 @@ StartTypewriter(locText ?? "");
          _merchantTestBadge.style.display = _currentShopSnapshot.isTestSellAllMode ? DisplayStyle.Flex : DisplayStyle.None;
 
      if (_merchantCreditsLabel != null)
-         _merchantCreditsLabel.text = $"💰 {Mathf.FloorToInt(_currentShopSnapshot.playerCredits):N0} CR";
+         _merchantCreditsLabel.text = $"{Mathf.FloorToInt(_currentShopSnapshot.playerCredits):N0} CR";
 
      if (_merchantSlotsLabel != null)
          _merchantSlotsLabel.text = $"🎒 {_currentShopSnapshot.inventoryUsedSlots} / {_currentShopSnapshot.inventoryMaxSlots}";
@@ -1378,7 +1400,7 @@ StartTypewriter(locText ?? "");
          else if (_currentShopSnapshot.discountPercent > 0)
              discStr = $"  •  Наценка +{_currentShopSnapshot.discountPercent}%";
 
-         _merchantRepInfoLabel.text = $"[{tierLabel}]  ❤ {attSign}{att:0.0}  •  ⚑ {facTitle}: {repSign}{rep:0.0}{discStr}";
+         _merchantRepInfoLabel.text = $"[{tierLabel}]  {attSign}{att:0.0}  •  {facTitle}: {repSign}{rep:0.0}{discStr}";
      }
 
      if (_tabSellBtn != null)
@@ -1495,15 +1517,8 @@ StartTypewriter(locText ?? "");
 
      if (shownCount == 0)
      {
-         var emptyLbl = new Label(_isBuyTab ? "Нет подходящих товаров в ассортименте." : "В вашем рюкзаке нет предметов для продажи.")
-         {
-             style =
-             {
-                 color = new Color(0.65f, 0.7f, 0.8f),
-                 paddingTop = 18,
-                 paddingLeft = 10
-             }
-         };
+         var emptyLbl = new Label(_isBuyTab ? "Нет подходящих товаров в ассортименте." : "В вашем рюкзаке нет предметов для продажи.");
+         emptyLbl.AddToClassList("dialog-empty-label"); // T-UI22 S2: единый empty-стиль из USS вместо инлайн-style
          _merchantItemsList.Add(emptyLbl);
      }
  }
@@ -1547,7 +1562,7 @@ StartTypewriter(locText ?? "");
 
      if (!item.isUnlocked)
      {
-         var lockLbl = new Label($"🔒 {item.lockedReason}");
+         var lockLbl = new Label($"{item.lockedReason}");
          ProjectC.UI.GameplayUiFont.Apply(lockLbl);
          lockLbl.AddToClassList("merchant-item-locked-label");
          right.Add(lockLbl);
@@ -1705,7 +1720,7 @@ StartTypewriter(locText ?? "");
          {
              _tradeSummaryLabel.text = _currentShopSnapshot.isTradeRefused
                  ? "🚫 Торговец отказывается продавать товары"
-                 : $"Итого: {totalCost} CR   •   Репутация: +{repGain:0.##} ❤/⚑";
+                 : $"Итого: {totalCost} CR   •   Репутация: +{repGain:0.##}";
          }
 
          bool canBuy = !_currentShopSnapshot.isTradeRefused
@@ -1721,7 +1736,7 @@ StartTypewriter(locText ?? "");
              _tradeActionBtn.text = _currentShopSnapshot.isTradeRefused
                  ? "🚫 Отказ от торговли"
                  : (!selBuy.isUnlocked
-                     ? "🔒 Заблокировано"
+                     ? "Заблокировано"
                      : (selBuy.stock == 0 ? "Нет в наличии" : $"Купить x{_selectedQuantity} ({totalCost} CR)"));
          }
      }
@@ -2006,14 +2021,14 @@ StartTypewriter(locText ?? "");
 
      if (_blacksmithTitleLabel != null)
          _blacksmithTitleLabel.text = !string.IsNullOrEmpty(_currentBlacksmithSnapshot.smithyTitle)
-             ? $"⚒ {_currentBlacksmithSnapshot.smithyTitle}"
-             : "⚒ Кузница";
+             ? $"{_currentBlacksmithSnapshot.smithyTitle}"
+             : "Кузница";
 
      if (_blacksmithTestBadge != null)
          _blacksmithTestBadge.style.display = _currentBlacksmithSnapshot.isTestAllTiersMode ? DisplayStyle.Flex : DisplayStyle.None;
 
      if (_blacksmithCreditsLabel != null)
-         _blacksmithCreditsLabel.text = $"💰 {Mathf.FloorToInt(_currentBlacksmithSnapshot.playerCredits):N0} CR";
+         _blacksmithCreditsLabel.text = $"{Mathf.FloorToInt(_currentBlacksmithSnapshot.playerCredits):N0} CR";
 
      if (_blacksmithRepInfoLabel != null)
      {
@@ -2034,7 +2049,7 @@ StartTypewriter(locText ?? "");
          else if (_currentBlacksmithSnapshot.discountPercent > 0)
              discStr = $" • Наценка +{_currentBlacksmithSnapshot.discountPercent}%";
 
-         _blacksmithRepInfoLabel.text = $"[{tierLabel}] ❤ {attSign}{att:0.0} • ⚑ {facTitle}: {repSign}{rep:0.0}{discStr}";
+         _blacksmithRepInfoLabel.text = $"[{tierLabel}] {attSign}{att:0.0} • {facTitle}: {repSign}{rep:0.0}{discStr}";
      }
 
      RebuildBlacksmithItemsList();
@@ -2167,7 +2182,7 @@ StartTypewriter(locText ?? "");
              RefreshBlacksmithPreviewAndActions();
          })
          {
-             text = allowedByNpc ? $"⚒ {tName}" : $"🔒 {tName}"
+             text = allowedByNpc ? $"{tName}" : $"{tName}"
          };
          ProjectC.UI.GameplayUiFont.Apply(btn);
          btn.AddToClassList("blacksmith-tier-btn");
@@ -2197,7 +2212,7 @@ StartTypewriter(locText ?? "");
          if (_blacksmithUpgradeBtn != null)
          {
              _blacksmithUpgradeBtn.SetEnabled(false);
-             _blacksmithUpgradeBtn.text = "⚒ Улучшить";
+             _blacksmithUpgradeBtn.text = "Улучшить";
          }
          return;
      }
@@ -2208,7 +2223,7 @@ StartTypewriter(locText ?? "");
      if (_payWithResBtn != null)
          _payWithResBtn.text = $"📦 С ресурсом ({opt.playerResourceCount}/{opt.requiredResourceCount}) + {opt.withResourceCreditsCost} CR";
      if (_payCreditsOnlyBtn != null)
-         _payCreditsOnlyBtn.text = $"💰 Только за кредиты ({opt.creditsOnlyCost} CR)";
+         _payCreditsOnlyBtn.text = $"Только за кредиты ({opt.creditsOnlyCost} CR)";
 
      if (_blacksmithPreviewTitle != null)
          _blacksmithPreviewTitle.text = $"Результат: {opt.previewNewName}";
@@ -2222,7 +2237,7 @@ StartTypewriter(locText ?? "");
      {
          if (!string.IsNullOrEmpty(opt.lockedReason))
          {
-             _blacksmithPreviewReq.text = $"🔒 {opt.lockedReason}";
+             _blacksmithPreviewReq.text = $"{opt.lockedReason}";
              _blacksmithPreviewReq.style.color = new Color(0.95f, 0.45f, 0.45f);
          }
          else if (_selectedPaymentMode == BlacksmithPaymentMode.WithPlayerResource)
@@ -2250,7 +2265,7 @@ StartTypewriter(locText ?? "");
          float repGain = BlacksmithUpgradeEngine.CalculateReputationGain(costCr);
 
          if (_blacksmithSummaryLabel != null)
-             _blacksmithSummaryLabel.text = $"К оплате: {costCr} CR   •   Репутация: +{repGain:0.##} ❤/⚑";
+             _blacksmithSummaryLabel.text = $"К оплате: {costCr} CR   •   Репутация: +{repGain:0.##}";
 
          bool hasResIfNeeded = _selectedPaymentMode == BlacksmithPaymentMode.CreditsOnly ||
                                (selOpt.resourceItemId > 0 && selOpt.playerResourceCount >= selOpt.requiredResourceCount &&
@@ -2266,13 +2281,13 @@ StartTypewriter(locText ?? "");
              if (_currentBlacksmithSnapshot.isTradeRefused)
                  _blacksmithUpgradeBtn.text = "🚫 Отказ кузнеца";
              else if (!selOpt.isAllowedByNpc)
-                 _blacksmithUpgradeBtn.text = "🔒 Тир недоступен";
+                 _blacksmithUpgradeBtn.text = "Тир недоступен";
              else if (!selOpt.isUnlockedByRep)
-                 _blacksmithUpgradeBtn.text = "🔒 Уже улучшено / Заблокировано";
+                 _blacksmithUpgradeBtn.text = "Уже улучшено / Заблокировано";
              else if (!hasResIfNeeded)
                  _blacksmithUpgradeBtn.text = "Нет ресурса в рюкзаке";
              else
-                 _blacksmithUpgradeBtn.text = $"⚒ Выковать ({costCr} CR)";
+                 _blacksmithUpgradeBtn.text = $"Выковать ({costCr} CR)";
          }
      }
  }

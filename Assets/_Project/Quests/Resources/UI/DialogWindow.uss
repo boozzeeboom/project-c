@@ -1308,3 +1308,102 @@
 .dialog-context-panel {
     border-radius: 10px !important;
 }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход Dialog (образец — CN-попап).
+   Панели — вуаль .93 + асимметричный радиус (кромку/тень ставит
+   LiquidGlass из кода), адаптив по экрану классами dialog-narrow-workspace
+   (<1500px: одна колонка со скроллом) и dialog-short (<660px высота:
+   панели не выше экрана, текст сжимается), видимый фокус кнопок и полей.
+   ============================================================ */
+
+.dialog-panel, .merchant-panel, .blacksmith-panel, .dialog-context-panel {
+    background-color: rgba(20, 32, 49, 0.93) !important;
+    border-color: var(--dcn-line) !important;
+    border-width: 1px !important;
+    border-radius: 16px 4px 16px 4px !important;
+    max-height: 94% !important;
+}
+.dialog-panel {
+    border-color: var(--dcn-brass) !important;
+}
+
+/* Узкий экран: workspace в одну колонку со скроллом, панели во всю ширину */
+.dialog-workspace.dialog-narrow-workspace {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow-y: auto !important;
+    /* Ширина — у контейнера: %-ширина панели от shrink-to-fit workspace схлопывали панель в точку */
+    width: 96% !important;
+    max-width: 840px !important;
+    height: 94% !important;
+}
+.dialog-workspace.dialog-narrow-workspace .dialog-panel,
+.dialog-workspace.dialog-narrow-workspace .merchant-panel,
+.dialog-workspace.dialog-narrow-workspace .blacksmith-panel,
+.dialog-workspace.dialog-narrow-workspace .dialog-context-panel {
+    width: 100% !important;
+    max-width: 800px !important;
+    height: auto !important;
+    max-height: none !important;
+    margin-right: 0 !important;
+    margin-bottom: 12px !important;
+    flex-shrink: 0 !important;
+}
+.dialog-workspace.dialog-narrow-workspace .dialog-text-scroll {
+    max-height: 180px !important;
+}
+
+/* Низкое окно: панели вписываются в высоту, текст диалога сжимается со скроллом */
+.dialog-workspace.dialog-short .dialog-panel,
+.dialog-workspace.dialog-short .merchant-panel,
+.dialog-workspace.dialog-short .blacksmith-panel {
+    max-height: 92% !important;
+}
+.dialog-workspace.dialog-short .dialog-text-scroll {
+    flex-shrink: 1 !important;
+    min-height: 56px !important;
+}
+
+/* Фокус с клавиатуры: ледяная рамка (норма CN), disabled виден */
+.dialog-button:focus, .service-switch-btn:focus,
+.merchant-tab-button:focus, .merchant-cat-chip:focus,
+.merchant-qty-btn:focus, .merchant-qty-preset:focus,
+.blacksmith-tier-btn:focus, .blacksmith-pay-btn:focus,
+.merchant-action-btn:focus, .blacksmith-upgrade-btn:focus,
+.dialog-context-btn:focus, .dialog-context-accept-btn:focus {
+    border-color: var(--dcn-ice) !important;
+    background-color: var(--dcn-veil-soft) !important;
+}
+.dialog-button:disabled, .merchant-action-btn:disabled,
+.blacksmith-upgrade-btn:disabled, .service-switch-btn:disabled {
+    opacity: 0.42 !important;
+}
+.merchant-search:focus .unity-text-field__input,
+.merchant-search:focus > .unity-base-field__input {
+    border-color: var(--dcn-ice) !important;
+}
+
+/* Количество торговца: тёмный чип вместо прозрачной цифры */
+.merchant-qty-value {
+    min-width: 40px;
+    padding: 3px 8px;
+    background-color: var(--dcn-veil) !important;
+    border-width: 1px !important;
+    border-color: var(--dcn-line) !important;
+    border-radius: 5px !important;
+    color: var(--dcn-ink) !important;
+    font-size: 12px !important;
+    -unity-font-style: bold !important;
+    -unity-text-align: middle-center !important;
+}
+
+/* Empty-состояние списков торговца/кузнеца */
+.dialog-empty-label {
+    color: var(--dcn-dim) !important;
+    font-size: 12px !important;
+    padding-top: 18px !important;
+    padding-left: 10px !important;
+    white-space: normal !important;
+}

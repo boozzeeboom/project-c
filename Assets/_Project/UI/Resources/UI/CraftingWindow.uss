@@ -1532,3 +1532,78 @@
     background-color: rgba(255, 255, 255, 0.05);
     border-radius: 4px;
 }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход Craft (образец — CN).
+   Панель и оверлеи — вуаль .94-.95 + асимметричный радиус (кромку
+   ставит LiquidGlass из кода), CTA — призрачные рамки вместо сплошных
+   латунно-зелёных заливок, zoom открытия убран в коде (opacity+slide),
+   narrow <1100: колонки в одну со скроллом, видимые focus/disabled.
+   ============================================================ */
+
+.crafting-panel {
+    border-radius: 16px 4px 16px 4px;
+}
+.crafting-item-card, .crafting-chain-panel {
+    background-color: rgba(20, 32, 49, 0.95);
+    border-color: var(--cn-line);
+    border-radius: 14px 4px 14px 4px;
+    max-width: 92%;
+}
+.crafting-tip-card {
+    background-color: rgba(20, 32, 49, 0.95);
+}
+
+.crafting-btn-primary {
+    background-color: rgba(185, 145, 90, 0.18);
+    border-color: var(--cn-brass-bright);
+    color: #f5ead2;
+}
+.crafting-btn-primary:hover {
+    background-color: rgba(185, 145, 90, 0.30);
+}
+.crafting-btn-collect {
+    background-color: rgba(47, 124, 80, 0.20);
+    border-color: var(--cn-accent);
+    color: #cfe8d8;
+}
+.crafting-btn-collect:hover {
+    background-color: rgba(47, 124, 80, 0.32);
+}
+.crafting-btn:disabled {
+    opacity: 0.42;
+}
+
+/* Фокус с клавиатуры: ледяная рамка у всех кнопок и поиска */
+.crafting-btn:focus, .crafting-mini-action-btn:focus,
+.crafting-chip-btn:focus, .crafting-icon-btn:focus,
+.crafting-close-btn:focus, .crafting-step-btn:focus {
+    border-width: 1px;
+    border-color: var(--cn-ice);
+}
+.crafting-recipe-search:focus .unity-text-field__input {
+    border-color: var(--cn-ice);
+}
+
+/* Narrow (<1100 по ширине панели, класс ставит ApplyAdaptivePanelSize):
+   три колонки складываются в одну со скроллом тела */
+.crafting-panel.crafting-narrow .crafting-body {
+    flex-direction: column;
+    overflow-y: auto;
+}
+.crafting-panel.crafting-narrow .crafting-left-pane,
+.crafting-panel.crafting-narrow .crafting-center-pane,
+.crafting-panel.crafting-narrow .crafting-right-pane {
+    width: 100%;
+    min-width: 0;
+    margin-right: 0;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+.crafting-panel.crafting-narrow .crafting-recipe-list {
+    max-height: 220px;
+}
+.crafting-panel.crafting-narrow .crafting-item-card,
+.crafting-panel.crafting-narrow .crafting-chain-panel {
+    width: 92%;
+}

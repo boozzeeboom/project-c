@@ -9,7 +9,7 @@
         <ui:VisualElement name="header-top-row" class="crafting-header-top">
           <ui:Label name="station-glyph" text="CT" class="crafting-station-glyph" picking-mode="Ignore" />
           <ui:Label name="station-name" text="Станция" class="crafting-title" />
-          <ui:Button name="close-btn" text="✕" class="crafting-close-btn" />
+          <ui:Button name="close-btn" text="×" class="crafting-close-btn" />
         </ui:VisualElement>
 
         <ui:VisualElement name="header-meta-row" class="crafting-header-meta">
@@ -69,7 +69,7 @@
 
           <ui:VisualElement name="ingredients-header-row" class="crafting-row-between">
             <ui:Label name="ingredients-title" text="ТРЕБУЕМЫЕ КОМПОНЕНТЫ" class="crafting-section-title" />
-            <ui:Button name="fill-all-btn" text="⚡ Загрузить всё" class="crafting-mini-action-btn" />
+            <ui:Button name="fill-all-btn" text="Загрузить всё" class="crafting-mini-action-btn" />
           </ui:VisualElement>
           <ui:ScrollView name="ingredients-scroll" class="crafting-ingredients-scroll">
             <ui:VisualElement name="ingredients-container" class="crafting-ingredients" />
@@ -77,7 +77,7 @@
 
           <!-- T-GT01 UI фаза4: главный CTA живёт в центре, Cancel/Collect остаются в футере -->
           <ui:VisualElement name="center-cta" class="crafting-row-between">
-            <ui:Button name="start-btn" text="⚒ Начать сборку" class="crafting-btn crafting-btn-primary" />
+            <ui:Button name="start-btn" text="Начать сборку" class="crafting-btn crafting-btn-primary" />
           </ui:VisualElement>
           <!-- T-GT01 UI фаза2: буфер/job переехали в правую колонку -->
         </ui:VisualElement>
@@ -87,7 +87,7 @@
           <ui:VisualElement name="buffer-section" class="crafting-buffer-section">
             <ui:VisualElement name="buffer-header-row" class="crafting-row-between">
               <ui:Label name="buffer-title" text="Буфер" class="crafting-section-title" />
-              <ui:Button name="clear-buffer-btn" text="↩ Вернуть в рюкзак" class="crafting-mini-action-btn crafting-mini-action-warn" />
+              <ui:Button name="clear-buffer-btn" text="Вернуть в рюкзак" class="crafting-mini-action-btn crafting-mini-action-warn" />
             </ui:VisualElement>
             <ui:ScrollView name="buffer-scroll" class="crafting-buffer-scroll">
               <ui:VisualElement name="buffer-grid" class="crafting-buffer-grid" />
@@ -120,8 +120,8 @@
       <ui:VisualElement name="footer" class="crafting-footer">
         <ui:Label name="message-label" text="" class="crafting-message" />
         <ui:VisualElement name="button-row" class="crafting-button-row">
-          <ui:Button name="cancel-btn" text="✕ Отменить" class="crafting-btn crafting-btn-secondary" />
-          <ui:Button name="collect-btn" text="✨ Забрать изделие" class="crafting-btn crafting-btn-collect" />
+          <ui:Button name="cancel-btn" text="Отменить" class="crafting-btn crafting-btn-secondary" />
+          <ui:Button name="collect-btn" text="Забрать изделие" class="crafting-btn crafting-btn-collect" />
         </ui:VisualElement>
       </ui:VisualElement>
 

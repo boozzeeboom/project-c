@@ -740,7 +740,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 204250939301888
-    m_Localized: "\u2728 Quest discovered: {0}"
+    m_Localized: "Quest discovered: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 204251073519616
@@ -784,11 +784,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 204251169988608
-    m_Localized: "\u2705 Objective completed"
+    m_Localized: "Objective completed"
     m_Metadata:
       m_Items: []
   - m_Id: 204251186765824
-    m_Localized: "\u2705 {0}"
+    m_Localized: "{0}"
     m_Metadata:
       m_Items: []
   - m_Id: 204251190960128
@@ -832,7 +832,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 205226530217984
-    m_Localized: "\u2713 Intact"
+    m_Localized: "Intact"
     m_Metadata:
       m_Items: []
   - m_Id: 205226538606592
@@ -1037,7 +1037,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 211225068609536
-    m_Localized: "\u2705 Done: {0}"
+    m_Localized: "Done: {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 211225072803840
@@ -1045,7 +1045,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 211225081192448
-    m_Localized: "\u274C {0}"
+    m_Localized: "{0}"
     m_Metadata:
       m_Items: []
   - m_Id: 211225089581056
@@ -1057,7 +1057,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 211225102163968
-    m_Localized: "\u26A0 {0}"
+    m_Localized: "{0}"
     m_Metadata:
       m_Items: []
   - m_Id: 211225106358272

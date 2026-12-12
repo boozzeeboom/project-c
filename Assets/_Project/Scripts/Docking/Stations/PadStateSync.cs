@@ -46,7 +46,9 @@ namespace ProjectC.Docking.Stations
     /// </summary>
     public struct PadStateSnapshot : INetworkSerializable
     {
-        public FixedString32Bytes stationId;
+        // T-CONSOLE01: был FixedString32Bytes (29 байт) — реальные id станций
+        // (DockStation_Primium_farm_mega_1 = 31 байт) обрезались с Error в консоль.
+        public FixedString64Bytes stationId;
         public int padCount;
         // Сериализуем как массив фиксированной длины (макс 32 пада)
         public PadStateEntry pad0, pad1, pad2, pad3, pad4, pad5, pad6, pad7;
@@ -124,7 +126,7 @@ namespace ProjectC.Docking.Stations
     public class PadStateSync : NetworkBehaviour
     {
         [Header("Identity")]
-        [Tooltip("Короткий id станции для снапшота (≤29 байт UTF-8). Пусто — берётся " +
+        [Tooltip("Короткий id станции для снапшота (≤61 байт UTF-8). Пусто — берётся " +
                  "DockStationController.StationId, затем OuterCommZone.StationId, затем имя объекта.")]
         [SerializeField] private string stationIdOverride = "";
 
@@ -132,7 +134,7 @@ namespace ProjectC.Docking.Stations
         [SerializeField] private bool debugMode = true;
 
         // T-DOCK-14b: кеш id станции для снапшота.
-        private FixedString32Bytes _stationIdFixed;
+        private FixedString64Bytes _stationIdFixed;
         private bool _stationIdResolved;
 
         /// <summary>Серверный кеш состояний падов.</summary>
@@ -287,8 +289,10 @@ namespace ProjectC.Docking.Stations
         /// Id станции для снапшота. Раньше брался из имени GameObject, но имена ферм
         /// после структуризации ("02_Ферма Примума 0_2" — 32 байта UTF-8) не влезают
         /// в FixedString32Bytes (29 байт) и роняли BroadcastState с ArgumentException.
+        /// T-CONSOLE01: реальные stationId ассетов длиннее 29 байт — поле расширено
+        /// до FixedString64Bytes (61 байт), обрезка осталась только страховкой.
         /// </summary>
-        private FixedString32Bytes ResolveStationId()
+        private FixedString64Bytes ResolveStationId()
         {
             if (_stationIdResolved) return _stationIdFixed;
             _stationIdResolved = true;
@@ -307,7 +311,7 @@ namespace ProjectC.Docking.Stations
             }
             if (string.IsNullOrEmpty(id)) id = name;
 
-            _stationIdFixed = ToFixedString32(id);
+            _stationIdFixed = ToFixedString64(id);
 
             if (debugMode && ProjectC.Core.ProjectLog.Verbose)
                 Debug.Log($"[PadStateSync:{name}] stationId='{_stationIdFixed}'");
@@ -316,16 +320,16 @@ namespace ProjectC.Docking.Stations
         }
 
         /// <summary>
-        /// Безопасная конвертация в FixedString32Bytes: длинное значение обрезается
+        /// Безопасная конвертация в FixedString64Bytes: длинное значение обрезается
         /// по границе UTF-8 символа, а не бросает ArgumentException.
         /// </summary>
-        private static FixedString32Bytes ToFixedString32(string value)
+        private static FixedString64Bytes ToFixedString64(string value)
         {
             if (string.IsNullOrEmpty(value)) return default;
 
-            int max = FixedString32Bytes.UTF8MaxLengthInBytes;
+            int max = FixedString64Bytes.UTF8MaxLengthInBytes;
             if (Encoding.UTF8.GetByteCount(value) <= max)
-                return new FixedString32Bytes(value);
+                return new FixedString64Bytes(value);
 
             int bytes = 0;
             int i = 0;
@@ -350,8 +354,10 @@ namespace ProjectC.Docking.Stations
             }
 
             string trimmed = value.Substring(0, i);
-            Debug.LogError($"[PadStateSync] station id '{value}' exceeds {max} UTF-8 bytes; truncated to '{trimmed}'");
-            return new FixedString32Bytes(trimmed);
+            // T-CONSOLE01: была LogError на каждом новом типе станций; обрезка —
+            // штатная страховка, не ошибка состояния сети.
+            Debug.LogWarning($"[PadStateSync] station id '{value}' exceeds {max} UTF-8 bytes; truncated to '{trimmed}'");
+            return new FixedString64Bytes(trimmed);
         }
 
         // ============================================================

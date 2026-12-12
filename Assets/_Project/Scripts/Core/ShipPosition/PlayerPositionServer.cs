@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using ProjectC.Admin;
 using ProjectC.Network;
 using ProjectC.Player;
 
@@ -43,6 +44,9 @@ namespace ProjectC.Core.ShipPosition
         // поверх хорошей — следующий заход спавнит в пустоту. Держим последнюю
         // хорошую точку, пока игрок активно падает.
         private readonly Dictionary<ulong, Vector3> _lastGoodPositions = new();
+        // T-CONSOLE01: клиенты, уже получившие варнинг о падении в этом эпизоде —
+        // без этого LogWarning стрелял на КАЖДЫЙ тик сбора (~45 шт. за сессию).
+        private readonly HashSet<ulong> _fallingWarned = new HashSet<ulong>();
         // Падение глубже этого за один тик сбора (~5с) считается невалидным.
         // Пешком: прыжки/ступеньки дают метры; 60м/тик = ~12м/с sustained = падение.
         // На корабле (inShip) гард не применяется — вертикальная скорость кораблей
@@ -121,22 +125,31 @@ namespace ProjectC.Core.ShipPosition
                 // воздух, и каждый следующий старт снова падал в пустоту.
                 ulong cid = np.OwnerClientId;
                 var controller = np.GetComponent<CharacterController>();
-                bool grounded = controller != null && controller.enabled && controller.isGrounded;
+                // T-CONSOLE01: в ноклипе CharacterController выключен (AdminMoveCheats),
+                // grounded всегда false, и штатный спуск выглядел как падение.
+                // Активный ноклип = позиция под намеренным контролем игрока —
+                // валидный сэмпл наравне с опорой. На чистом сервере компонента
+                // у удалённого клиента нет (ноклип — локальный чит хоста).
+                bool noclip = np.TryGetComponent<AdminMoveCheats>(out var moveCheats) && moveCheats.Noclip;
+                bool grounded = noclip || (controller != null && controller.enabled && controller.isGrounded);
                 if (!inShip && !grounded && _lastGoodPositions.TryGetValue(cid, out Vector3 good))
                 {
                     if (pos.y < good.y - MaxFallPerCollectTick)
                     {
-                        Debug.LogWarning($"[PlayerPositionServer] T-FO-SAVE-GUARD falling, keep last good: client={cid} curY={pos.y:F1} goodY={good.y:F1}");
+                        if (_fallingWarned.Add(cid))
+                            Debug.LogWarning($"[PlayerPositionServer] T-FO-SAVE-GUARD falling, keep last good: client={cid} curY={pos.y:F1} goodY={good.y:F1}");
                         pos = good;
                     }
                     else
                     {
                         _lastGoodPositions[cid] = pos;
+                        _fallingWarned.Remove(cid);
                     }
                 }
                 else
                 {
                     _lastGoodPositions[cid] = pos;
+                    _fallingWarned.Remove(cid);
                 }
 
                 collected.Add(new PlayerPositionSaveData
@@ -208,6 +221,7 @@ namespace ProjectC.Core.ShipPosition
                 _pendingPlayers = new List<PlayerPositionSaveData>();
             }
             _lastGoodPositions.Clear();
+            _fallingWarned.Clear();
         }
 
 

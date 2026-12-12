@@ -27,6 +27,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnViewState _view;
         private readonly Action<CnActionResult> _onResult;
         private readonly Action<int> _onOpenBag;
+        private readonly Action<int> _onOpenRepairKey; // T-RCN01 P3: keyInstanceId корабля (не индекс ленты)
         private readonly CnTip _tip;
         private readonly CnHover _hover;
         private readonly CnMotion _motion;
@@ -46,12 +47,13 @@ namespace ProjectCCloudyNavigator.UI
         private ulong _lastCargoShipId;
 
         public CnShipPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, Action<int> onOpenBag,
-            CnTip tip, CnHover hover, CnMotion motion, CnItemDrag drag)
+            CnTip tip, CnHover hover, CnMotion motion, CnItemDrag drag, Action<int> onOpenRepairKey = null)
         {
             _actions = actions;
             _view = view;
             _onResult = onResult;
             _onOpenBag = onOpenBag;
+            _onOpenRepairKey = onOpenRepairKey; // T-RCN01 P3
             _tip = tip;
             _hover = hover;
             _motion = motion;
@@ -155,7 +157,7 @@ namespace ProjectCCloudyNavigator.UI
                 {
                     var s = ships[i];
                     sb.Append(s.displayName).Append(s.className).Append(s.cargoUsed).Append('/').Append(s.cargoMax)
-                      .Append(s.hullCurrent).Append(';');
+                      .Append(s.hullCurrent).Append(s.isDocked ? 'D' : '-').Append(';'); // T-RCN01 P3: докинг в сигнатуре списка
                 }
             }
 
@@ -173,6 +175,7 @@ namespace ProjectCCloudyNavigator.UI
             sb.Append(ship.displayName).Append(ship.className).Append(ship.hullCurrent).Append('/').Append(ship.hullMax)
               .Append(Mathf.RoundToInt(ship.fuelNormalized * 1000f)).Append('/').Append(Mathf.RoundToInt(ship.fuelMax))
               .Append(ship.cargoUsed).Append('/').Append(ship.cargoMax).Append(ship.isEngineRunning)
+              .Append(ship.isDocked).Append(ship.isBroken) // T-RCN01 P3: докинг/сломанность перерисовывают обзор
               .Append(ship.position.x.ToString("0.0")).Append(ship.position.y.ToString("0.0"))
               .Append(ship.position.z.ToString("0.0"));
 
@@ -326,6 +329,10 @@ namespace ProjectCCloudyNavigator.UI
                                  ship.position.z.ToString("0.0") + ")");
             DetailRow("топливо, максимум", ship.fuelMax.ToString("0") + " ед.");
             DetailRow("двигатель", ship.isEngineRunning ? "запущен" : "остановлен");
+            // T-RCN01 P3: корпус и докинг — гейты ремонта из секции «Ремонт».
+            int hullPct = ship.hullMax > 0 ? Mathf.RoundToInt(ship.hullCurrent * 100f / ship.hullMax) : 0;
+            DetailRow("корпус", hullPct + "%" + (ship.isBroken ? " · сломан" : ship.hullCurrent >= ship.hullMax ? " · цел" : " · повреждён"));
+            DetailRow("док", ship.isDocked ? "в доке — ремонт и установка доступны" : "не в доке");
             DetailRow("модули", OccupiedModules(ship) + " из " + (ship.modules != null ? ship.modules.Length : 0));
             DetailRow("ключ корабля", ship.keyInstanceId > 0 ? "#" + ship.keyInstanceId : "не ключевой");
 
@@ -348,6 +355,16 @@ namespace ProjectCCloudyNavigator.UI
                 _signature = string.Empty;
             });
             acts.Add(modules);
+
+            // T-RCN01 P3: бирка «ремонт» — в секцию «Ремонт» с этим кораблём (по образцу «багаж»).
+            var repair = CnStyle.Tag("ремонт");
+            int repairKeyId = ship.keyInstanceId;
+            repair.RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                _onOpenRepairKey?.Invoke(repairKeyId);
+            });
+            acts.Add(repair);
 
             var bag = CnStyle.Tag("багаж");
             bag.RegisterCallback<ClickEvent>(evt =>

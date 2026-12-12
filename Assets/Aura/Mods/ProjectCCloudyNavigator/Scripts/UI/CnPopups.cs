@@ -32,7 +32,8 @@ namespace ProjectCCloudyNavigator.UI
             Customisation = 9,
             Craft = 10,
             Dialog = 11,
-            Market = 12
+            Market = 12,
+            Repair = 13 // T-RCN01 P3
         }
 
         private readonly CnPopup _popup;
@@ -54,6 +55,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnCraftPanel _craft;
         private CnDialogPanel _dialog;
         private CnMarketPanel _market;
+        private CnRepairPanel _repair; // T-RCN01 P3
 
         private Section _section = Section.None;
 
@@ -103,6 +105,7 @@ namespace ProjectCCloudyNavigator.UI
                     case Section.Craft: OpenCraft(null); break;
                     case Section.Dialog: OpenDialog(null); break;
                     case Section.Market: OpenMarket(null); break;
+                    case Section.Repair: OpenRepair(null); break; // T-RCN01 P3
                 }
             });
             _section = Section.Courses;
@@ -133,7 +136,8 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Окно корабля: index — корабль, который надо показать первым, tab — сразу нужная вкладка.</summary>
         public void OpenShip(int index, int tab = CnViewState.TabOverview)
         {
-            _ship ??= new CnShipPanel(_actions, _view, Report, focus => OpenBag(focus), _tip, _hover, _motion, _drag);
+            _ship ??= new CnShipPanel(_actions, _view, Report, focus => OpenBag(focus), _tip, _hover, _motion, _drag,
+                keyId => OpenRepair(keyId.ToString())); // T-RCN01 P3: бирка «ремонт» в обзоре корабля
             _view.selectedShip = index < 0 ? 0 : index;
             _section = Section.Ship;
             _ship.Open();
@@ -215,6 +219,17 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Рынок", "Цены · склад · контракты · торговцы", _market.Build(), ResetSection, 10);
         }
 
+        /// <summary>T-RCN01 P3: окно «Ремонт» — доки · корпус · превью цены · квест/знание · диплинки в док.</summary>
+        public void OpenRepair(string focus = null)
+        {
+            _repair ??= new CnRepairPanel(_actions, Report, _tip, _motion, _view,
+                focusQuest => OpenQuests(focusQuest, false), () => OpenSkills(true),
+                index => OpenShip(index), OpenRel);
+            _section = Section.Repair;
+            _repair.Open(focus);
+            _popup.Show("Ремонт", "Корпус · док · модули", _repair.Build(), ResetSection, 11);
+        }
+
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
@@ -235,6 +250,7 @@ namespace ProjectCCloudyNavigator.UI
             else if (_section == Section.Craft) _craft.Refresh(feed);
             else if (_section == Section.Dialog) _dialog.Refresh(feed);
             else if (_section == Section.Market) _market.Refresh(feed);
+            else if (_section == Section.Repair) _repair.Refresh(feed); // T-RCN01 P3
         }
 
         public void Close() => _popup.Close();

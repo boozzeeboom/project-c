@@ -118,6 +118,12 @@ namespace ProjectCCloudyNavigator
             _popups.OpenMarket(focusItemName);
         }
 
+        /// <summary>T-RCN01 P3: открыть навигатор сразу на секции «Ремонт» (диплинк из окна дока; focus — keyInstanceId корабля).</summary>
+        public void OpenRepairSection(string focusKeyId)
+        {
+            _popups.OpenRepair(focusKeyId);
+        }
+
         /// <summary>T-MCN01 P2: открыть навигатор сразу на Журнале с фокусом (диплинк из вкладки контрактов маркета).</summary>
         public void OpenQuestsSection(string focusId, bool contracts)
         {

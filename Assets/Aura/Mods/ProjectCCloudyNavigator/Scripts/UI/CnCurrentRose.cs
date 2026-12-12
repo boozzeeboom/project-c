@@ -17,7 +17,8 @@ namespace ProjectCCloudyNavigator.UI
             (CnPopups.Section.Social, "Социальные навыки", "Открытые знания и предпосылки"),
             (CnPopups.Section.Craft, "Крафт", "Чертежи, станции и где скрафтить"),
             (CnPopups.Section.Dialog, "Диалог", "Собеседник, его фракция и задания"),
-            (CnPopups.Section.Market, "Рынок", "Цены, контракты и торговцы")
+            (CnPopups.Section.Market, "Рынок", "Цены, контракты и торговцы"),
+            (CnPopups.Section.Repair, "Ремонт", "Корпус · док · модули") // T-RCN01 P3: 11-й курс — в конец (индексы не сдвигаем)
         };
 
         private readonly Action<CnPopups.Section> _navigate;
@@ -54,7 +55,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 int route = index;
                 var port = CnStyle.Control(string.Empty, "cn-rose-port", () => _navigate(Courses[route].Route));
-                port.Add(CnStyle.Label("КУРС   /   0" + (index + 1), "cn-instrument-kicker"));
+                port.Add(CnStyle.Label("КУРС   /   " + (index + 1).ToString("00"), "cn-instrument-kicker")); // T-RCN01 P3: фикс «010»
                 port.Add(CnStyle.Label(Courses[index].Name, "cn-rose-port-name"));
                 port.Add(new CnCourseGlyph(index));
                 port.RegisterCallback<PointerEnterEvent>(_ => { if (_pointer < 0) Highlight(route); });
@@ -102,7 +103,7 @@ namespace ProjectCCloudyNavigator.UI
             if (_active >= 0) _ports[_active].RemoveFromClassList("is-bearing");
             _active = index;
             if (index >= 0) _ports[index].AddToClassList("is-bearing");
-            _bearing.text = index < 0 ? "ИСТОК" : "КУРС   /   0" + (index + 1);
+            _bearing.text = index < 0 ? "ИСТОК" : "КУРС   /   " + (index + 1).ToString("00"); // T-RCN01 P3
             _readout.text = index < 0 ? (_compact ? "Выберите курс из списка." : "Нажмите название или проведите от истока к курсу и отпустите.")
                 : Courses[index].Name + "   /   " + Courses[index].Caption;
             _chart.MarkDirtyRepaint();
@@ -164,9 +165,10 @@ namespace ProjectCCloudyNavigator.UI
                 painter.ClosePath();
                 painter.Stroke();
             }
-            for (int tick = 0; tick < 70; tick++)
+            int tickCount = Courses.Length * 10; // T-RCN01 P3: было захардкожено 70 под 10 курсов
+            for (int tick = 0; tick < tickCount; tick++)
             {
-                var delta = Vector2.Scale(Ray(tick * (2f * Mathf.PI / 70f)), _axes);
+                var delta = Vector2.Scale(Ray(tick * (2f * Mathf.PI / tickCount)), _axes);
                 bool major = tick % 10 == 0;
                 bool hot = major && tick / 10 == _active;
                 painter.strokeColor = hot ? CnStyle.AtlasBrass : new Color32(146, 209, 206, (byte)(major ? 100 : 70));
@@ -194,7 +196,9 @@ namespace ProjectCCloudyNavigator.UI
             new[] { new[] { 5,4, 19,4, 19,9, 5,9, 5,4 }, new[] { 12,9, 12,15 }, new[] { 7,15, 17,15 }, new[] { 12,15, 12,20 } },
             new[] { new[] { 4,5, 20,5, 20,16, 4,16, 4,5 }, new[] { 8,16, 8,21, 13,16 }, new[] { 8,9, 16,9 }, new[] { 8,12, 13,12 } },
             // T-MCN01 P2: глиф курса 10 (Рынок — весы: стойка, коромысло, две чаши, основание).
-            new[] { new[] { 12,3, 12,20 }, new[] { 6,21, 18,21 }, new[] { 4,7, 20,7 }, new[] { 4,7, 1,14, 7,14, 4,7 }, new[] { 20,7, 17,14, 23,14, 20,7 }, new[] { 12,3, 15,6, 12,9, 9,6, 12,3 } }
+            new[] { new[] { 12,3, 12,20 }, new[] { 6,21, 18,21 }, new[] { 4,7, 20,7 }, new[] { 4,7, 1,14, 7,14, 4,7 }, new[] { 20,7, 17,14, 23,14, 20,7 }, new[] { 12,3, 15,6, 12,9, 9,6, 12,3 } },
+            // T-RCN01 P3: глиф курса 11 (Ремонт — гаечный ключ: зев-ромб, рукоять, кольцо).
+            new[] { new[] { 16,3, 20,7, 17,11, 13,7, 16,3 }, new[] { 14,9, 7,16 }, new[] { 7,16, 4,19, 5,22, 8,21, 9,18, 7,16 } }
         };
         private readonly int _index;
         public CnCourseGlyph(int index)

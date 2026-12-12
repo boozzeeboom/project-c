@@ -35,6 +35,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Action<CnActionResult> _onResult;
         private readonly CnTip _tip;
         private readonly CnMotion _motion;
+        private readonly Action _onOpenRepair; // T-RCN01 P5: переход из карточки Mira в секцию «Ремонт»
 
         /// <summary>Вкладку или фильтр сменили вручную: следующая пересборка идёт через CnMotion.Swap.</summary>
         private bool _swapPending;
@@ -54,12 +55,13 @@ namespace ProjectCCloudyNavigator.UI
         private string _selected = string.Empty;
         private string _signature = string.Empty;
 
-        public CnQuestsPanel(CnActions actions, Action<CnActionResult> onResult, CnTip tip, CnMotion motion)
+        public CnQuestsPanel(CnActions actions, Action<CnActionResult> onResult, CnTip tip, CnMotion motion, Action onOpenRepair = null)
         {
             _actions = actions;
             _onResult = onResult;
             _tip = tip;
             _motion = motion;
+            _onOpenRepair = onOpenRepair; // T-RCN01 P5
 
             _root = CnStyle.Box("cn-qp");
 
@@ -486,6 +488,17 @@ namespace ProjectCCloudyNavigator.UI
                 string id = quest.questId, name = quest.displayName;
                 bool tracked = quest.isTracked;
                 acts.Add(Tag(tracked ? "СНЯТЬ" : "СЛЕДИТЬ", null, null, null, () => _actions.ToggleQuest(id, name)));
+            }
+
+            // T-RCN01 P5: цель Mira «дойти до RepairManager» — прямой переход в секцию «Ремонт».
+            if (_onOpenRepair != null && quest.questId == "onboarding_alfa"
+                && quest.currentStageId == "go_repair")
+            {
+                acts.Add(Tag("РЕМОНТ", null, "cn-tag--brass", null, () =>
+                {
+                    _onOpenRepair();
+                    return CnActionResult.Ok("ремонт");
+                }));
             }
 
             _detail.Add(acts);

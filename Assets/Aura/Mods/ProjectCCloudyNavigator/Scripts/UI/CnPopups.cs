@@ -115,7 +115,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Окно «ЗАДАНИЯ». focusId — id линии («q:questId» / «c:contractId»), contracts — сразу вкладка контрактов.</summary>
         public void OpenQuests(string focusId, bool contracts)
         {
-            _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion);
+            _quests ??= new CnQuestsPanel(_actions, Report, _tip, _motion, () => OpenRepair(null)); // T-RCN01 P5
             _section = Section.Quests;
             // T-MCN01 P3 + T-MCN02 P13 (m7): свежий список своей зоны при КАЖДОМ открытии Журнала
             // (входы через Розу/Диалог тоже освежают контракты).
@@ -127,7 +127,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Граф навыков. social = true — социальный раздел, иначе боевой.</summary>
         public void OpenSkills(bool social)
         {
-            _skills ??= new CnSkillsPanel(_actions, Report, _tip);
+            _skills ??= new CnSkillsPanel(_actions, Report, _tip, () => OpenRepair(null)); // T-RCN01 P5
             _section = social ? Section.Social : Section.Skills;
             _skills.Open(social);
             _popup.Show("Навыки", "Изучение и предпосылки", _skills.Build(), ResetSection, social ? 7 : 6);

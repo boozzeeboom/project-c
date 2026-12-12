@@ -56,6 +56,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnActions _actions;
         private readonly Action<CnActionResult> _report;
         private readonly CnTip _tip;
+        private readonly Action _onOpenRepair; // T-RCN01 P5: из досье «Полевой ремонт» — в секцию «Ремонт»
 
         private readonly List<Edge> _edges = new List<Edge>(64);
 
@@ -76,11 +77,12 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         /// <summary>actions — единственный путь к игре; report — строка отчёта главного окна.</summary>
-        public CnSkillsPanel(CnActions actions, Action<CnActionResult> report, CnTip tip)
+        public CnSkillsPanel(CnActions actions, Action<CnActionResult> report, CnTip tip, Action onOpenRepair = null)
         {
             _actions = actions;
             _report = report;
             _tip = tip;
+            _onOpenRepair = onOpenRepair; // T-RCN01 P5
 
             _root = CnStyle.Box("cn-skg");
 
@@ -558,6 +560,22 @@ namespace ProjectCCloudyNavigator.UI
             else
             {
                 acts.Add(CnStyle.Label("предпосылки не выучены — изучение заперто", "cn-skg__blocked"));
+            }
+
+            // T-RCN01 P5: «Полевой ремонт» влияет на цену корпуса — бирка ведёт в секцию «Ремонт».
+            if (_onOpenRepair != null && row.skillId == "social_pilot_repair")
+            {
+                var repair = CnStyle.Tag("ремонт");
+                repair.tooltip = null;
+                _tip?.Hover(repair, () => CnTipCard.Make("РЕМОНТ", row.displayName)
+                    .Foot("корпус, цена со скидкой и ближайший док"));
+                repair.RegisterCallback<ClickEvent>(evt =>
+                {
+                    evt.StopPropagation();
+                    _onOpenRepair();
+                    _report?.Invoke(CnActionResult.Ok("ремонт"));
+                });
+                acts.Add(repair);
             }
 
             if (acts.childCount > 0) _det.Add(acts);

@@ -162,6 +162,9 @@ namespace ProjectC.Trade.Core
             var market = GetMarket(locationId);
             if (market == null)
                 return TradeResult.Fail(TradeResultCode.MarketNotFound, $"market '{locationId}' lost after check", 0f, null, null);
+            // T-MCN02 P13: tradeMode enforced и на NPC-путях (раньше только allowBuy).
+            if (market.config != null && market.config.tradeMode == MarketTradeMode.SellOnly)
+                return TradeResult.Fail(TradeResultCode.NotAllowed, "market is sell-only", 0f, null, null);
             var item = market.GetItem(itemId);
             if (item == null || item.config == null)
                 return TradeResult.Fail(TradeResultCode.ItemNotInMarket, "item not in market", 0f, null, null);
@@ -264,6 +267,9 @@ namespace ProjectC.Trade.Core
             var market = GetMarket(locationId);
             if (market == null)
                 return TradeResult.Fail(TradeResultCode.MarketNotFound, $"market '{locationId}' lost after check", 0f, null, null);
+            // T-MCN02 P13: tradeMode enforced и на NPC-путях (раньше только allowSell).
+            if (market.config != null && market.config.tradeMode == MarketTradeMode.BuyOnly)
+                return TradeResult.Fail(TradeResultCode.NotAllowed, "market is buy-only", 0f, null, null);
             var item = market.GetItem(itemId);
             if (item == null || item.config == null)
                 return TradeResult.Fail(TradeResultCode.ItemNotInMarket, "item not in market", 0f, null, null);
@@ -608,6 +614,26 @@ namespace ProjectC.Trade.Core
             return ProjectC.Quests.MerchantPriceResolver.ResolveFactionFactors(rep, true);
         }
 
+        // T-MCN02 P13 (E2E-ревью): инвариант «продажа 1 шт дешевле покупки 1 шт» на том же рынке
+        // и профиле игрока. Кривые NPC-торговцев без клампа инвертировали спред зоны
+        // (скидка покупки до ×0.25 при премии продажи до ×1.30 — флип-арбитраж); у NPC от этого
+        // защищает кап ResolveSellPrice, у зона-рынков его не было. Кламп только для фракционных
+        // рынков (wire>0): нейтральные рынки не трогаем (их спред задают лишь комиссии конфига).
+        public (float buyFactor, float sellFactor) ComputeFactionFactors(ulong clientId, MarketState market)
+        {
+            var raw = GetFactionFactors(clientId, market);
+            int wire = GetFactionWire(market);
+            if (wire == 0 || market == null || market.config == null) return raw;
+
+            var profile = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
+            float sellCommission = market.config.sellCommission;
+            if (sellCommission <= 0f || profile.TradeSellMult <= 0f) return (raw.buyFactor, 0f);
+            float maxBulk = Mathf.Clamp01(profile.BulkBuyDiscount);
+            float maxSellFactor = market.config.buyCommission * profile.TradeBuyMult * raw.buyFactor
+                * (1f - maxBulk) * 0.99f / (sellCommission * profile.TradeSellMult);
+            return (raw.buyFactor, Mathf.Min(raw.sellFactor, Mathf.Max(0f, maxSellFactor)));
+        }
+
         private static int GetFactionWire(MarketState market)
         {
             int wire = market != null && market.config != null ? market.config.factionWireId : 0;
@@ -658,7 +684,7 @@ namespace ProjectC.Trade.Core
             float bulkDiscount = quantity >= 10
                 ? socialBuy.BulkBuyDiscount * Mathf.Clamp01((quantity - 10) / 40f)
                 : 0f;
-            var factionFactors = GetFactionFactors(clientId, market); // T-MCN02 P11
+            var factionFactors = ComputeFactionFactors(clientId, market); // T-MCN02 P11+P13 (sell-кламп)
             float totalCost = item.currentPrice * quantity
                 * (market.config != null ? market.config.buyCommission : 1f)
                 * socialBuy.TradeBuyMult
@@ -687,11 +713,13 @@ namespace ProjectC.Trade.Core
             item.availableStock -= quantity;
             PriceFormula.ApplyBuy(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
             Repository.SetWarehouse(clientId, locationId, warehouse.SaveToList());
-            SaveAll();
+            bool saved = SaveAll();
 
-            // T-MCN02 P11: покупка начисляет репутацию фракции-владельца (как NPC-торговля).
+            // T-MCN02 P11+P13: покупка начисляет репутацию фракции-владельца (как NPC-торговля),
+            // но только после успешной записи торгового сейва (E2E-ревью: без гейта rep мог
+            // начислиться при провале персиста).
             int factionWire = GetFactionWire(market);
-            if (factionWire > 0 && ProjectC.Quests.QuestWorld.Instance != null)
+            if (saved && factionWire > 0 && ProjectC.Quests.QuestWorld.Instance != null)
                 ProjectC.Quests.QuestWorld.Instance.ApplyFactionTradeReputation(clientId, factionWire, Mathf.RoundToInt(totalCost));
 
             Debug.Log($"[TradeWorld] BUY client={clientId} loc={locationId} item={itemId} qty={quantity} cost={totalCost:F0} newCredits={newCredits:F0}");
@@ -762,7 +790,7 @@ namespace ProjectC.Trade.Core
             // T-SOC-50: Оценка товара/Торг/Гильдия/Чёрный рынок повышают цену продажи.
             var socialSell = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
             float revenue = sellPrice * quantity * commission * socialSell.TradeSellMult
-                * GetFactionFactors(clientId, market).sellFactor; // T-MCN02 P11
+                * ComputeFactionFactors(clientId, market).sellFactor; // T-MCN02 P11+P13 (sell-кламп)
             Repository.TryModifyCredits(clientId, revenue, out var newCredits, out _);
 
             if (item != null)

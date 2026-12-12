@@ -1729,6 +1729,7 @@ namespace ProjectC.Quests
             var entryStage = def.GetEntryStage();
             if (entryStage != null) instance.currentStageId = entryStage.stageId;
             instance.ResetObjectiveProgress(entryStage);
+            CaptureContractBaselines(clientId, instance, entryStage); // T-MCN02 P13
             playerQuests.Add(instance);
 
             // T-Q22 fix: fire onEnterActions of entry stage on accept.
@@ -2197,22 +2198,24 @@ namespace ProjectC.Quests
             else _contractsAccepted.TryGetValue(clientId, out set);
             if (set == null) return 0;
 
+            var contractWorld = ProjectC.Trade.Core.ContractWorld.Instance;
             int count = 0;
             foreach (var contractId in set)
             {
                 if (string.IsNullOrEmpty(contractId)) continue;
-                string rest = contractId.StartsWith("contract_", StringComparison.OrdinalIgnoreCase)
-                    ? contractId.Substring("contract_".Length)
-                    : contractId;
-                int lastSep = rest.LastIndexOf('_');
-                if (lastSep > 0) rest = rest.Substring(0, lastSep); // отрезаем _rand4
-                string fromPart = rest;
-                string itemPart = null;
-                int firstSep = rest.IndexOf('_');
-                if (firstSep > 0)
+                string fromPart;
+                string itemPart;
+                // T-MCN02 P13: сначала структурированный источник (ContractData живого стора),
+                // фолбэк — парсинг с длиннейшим префиксом локации (легаси/обрезанные записи).
+                var data = contractWorld != null ? contractWorld.GetContract(contractId) : null;
+                if (data != null)
                 {
-                    fromPart = rest.Substring(0, firstSep);
-                    itemPart = rest.Substring(firstSep + 1);
+                    fromPart = data.fromLocationId;
+                    itemPart = data.itemId;
+                }
+                else if (!TryParseContractIdParts(contractId, out fromPart, out itemPart))
+                {
+                    continue;
                 }
                 if (!string.IsNullOrEmpty(fromLocationId)
                     && !string.Equals(fromPart, fromLocationId, StringComparison.OrdinalIgnoreCase)) continue;
@@ -2221,6 +2224,79 @@ namespace ProjectC.Quests
                 count++;
             }
             return count;
+        }
+
+        private static List<string> _contractLocationIdsByLength;
+
+        private static List<string> GetContractLocationIds()
+        {
+            if (_contractLocationIdsByLength != null) return _contractLocationIdsByLength;
+            var cw = ProjectC.Trade.Core.ContractWorld.Instance;
+            var locs = cw != null ? cw.EnabledLocationIds : null;
+            if (locs != null && locs.Count > 0) _contractLocationIdsByLength = locs;
+            return _contractLocationIdsByLength;
+        }
+
+        // T-MCN02 P13: парсинг contract_{FROM}_{item}_{rand4} длиннейшим известным префиксом
+        // локации (фарм-локации с '_' вида PRIMIUM_FARM_0_0 первым '_' не режутся).
+        private static bool TryParseContractIdParts(string contractId, out string fromPart, out string itemPart)
+        {
+            fromPart = null;
+            itemPart = null;
+            if (string.IsNullOrEmpty(contractId)) return false;
+            string rest = contractId.StartsWith("contract_", StringComparison.OrdinalIgnoreCase)
+                ? contractId.Substring("contract_".Length)
+                : contractId;
+
+            string matchedLoc = null;
+            var locations = GetContractLocationIds();
+            if (locations != null)
+            {
+                foreach (var loc in locations)
+                {
+                    if (loc != null && rest.StartsWith(loc + "_", StringComparison.OrdinalIgnoreCase)
+                        && (matchedLoc == null || loc.Length > matchedLoc.Length))
+                        matchedLoc = loc;
+                }
+            }
+
+            string remainder;
+            if (matchedLoc != null)
+            {
+                fromPart = matchedLoc;
+                remainder = rest.Substring(matchedLoc.Length + 1);
+            }
+            else
+            {
+                int firstSep = rest.IndexOf('_');
+                if (firstSep <= 0) return false;
+                fromPart = rest.Substring(0, firstSep);
+                remainder = rest.Substring(firstSep + 1);
+            }
+            int lastSep = remainder.LastIndexOf('_');
+            itemPart = lastSep > 0 ? remainder.Substring(0, lastSep) : remainder;
+            return !string.IsNullOrEmpty(fromPart);
+        }
+
+        // T-MCN02 P13: baseline контрактных целей в момент активации стадии (не первым evaluate —
+        // интервал до первого тика ≤5с иначе терял контракты). Персистится сразу при захвате.
+        private void CaptureContractBaselines(ulong clientId, QuestInstance instance, QuestStage stage)
+        {
+            if (instance == null || stage == null || stage.objectives == null) return;
+            bool any = false;
+            foreach (var obj in stage.objectives)
+            {
+                if (obj == null) continue;
+                if (obj.objectiveType != QuestObjectiveType.CompleteContract
+                    && obj.objectiveType != QuestObjectiveType.AcceptContract) continue;
+                var p = instance.GetOrCreateProgress(obj.objectiveId);
+                if (p.contractBaseline >= 0) continue;
+                p.contractBaseline = CountContractEvents(clientId,
+                    obj.objectiveType == QuestObjectiveType.CompleteContract,
+                    obj.contractFromLocationId, obj.itemTradeItemId);
+                any = true;
+            }
+            if (any) SavePlayer(clientId);
         }
 
         public bool HasNpcTalkedTo(ulong clientId, string npcId)
@@ -2621,6 +2697,7 @@ namespace ProjectC.Quests
                     {
                         progress.contractBaseline = lifetime;
                         progress.currentCount = 0;
+                        SavePlayer(clientId); // T-MCN02 P13: захват не должен теряться при рестарте до следующего сейва
                     }
                     else
                     {
@@ -2682,6 +2759,7 @@ namespace ProjectC.Quests
                 instance.currentStageId = toStage;
                 var nextStage = def.GetStage(toStage);
                 instance.ResetObjectiveProgress(nextStage);
+                CaptureContractBaselines(clientId, instance, nextStage); // T-MCN02 P13
                 if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] Stage advanced: {def.questId} {fromStage} → {toStage}");
                 OnStageTransition?.Invoke(clientId, def.questId, fromStage, toStage);
 

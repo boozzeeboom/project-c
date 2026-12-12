@@ -368,7 +368,7 @@ namespace ProjectC.Trade.Network
             var market = TradeWorld.Instance.GetMarket(zone.LocationId);
             if (market == null) return;
 
-            var itemDtos = BuildItemPriceDtos(market);
+            var itemDtos = BuildItemPriceDtos(clientId, market);
             Debug.Log($"[MarketServer] SendSnapshotToClient: client={clientId} loc={zone.LocationId} items={itemDtos.Length}");
 
             // FIX (2026-06-04): вычислить cargo выбранного клиентом корабля (см. FIX в DTO).
@@ -447,8 +447,8 @@ namespace ProjectC.Trade.Network
                 factionDiscountPercent = factionDiscountPercent
             };
 
-            // T-MCN02 P9: бюджет RPC 64КБ — обрезка хвостов до сериализации (см. EnforceSnapshotBudget).
-            EnforceSnapshotBudget(clientId, zone.LocationId, selectedShipId, ref snapshot);
+            // T-MCN02 P9+P13: бюджет RPC 64КБ — обрезка хвостов до сериализации (см. EnforceSnapshotBudget).
+            snapshot.truncated = EnforceSnapshotBudget(clientId, zone.LocationId, selectedShipId, ref snapshot);
 
             // Выбираем целевого NetworkPlayer, чтобы SendTo.Owner попал именно ему
             var target = FindNetworkPlayer(clientId);
@@ -469,7 +469,7 @@ namespace ProjectC.Trade.Network
 
         private static int EstimateSnapshotBytes(MarketSnapshotDto s)
         {
-            int est = 256 + StrBytes(s.locationId) + StrBytes(s.displayName);
+            int est = 256 + StrBytes(s.locationId) + StrBytes(s.displayName) + StrBytes(s.factionDisplayName);
             if (s.items != null)
                 foreach (var it in s.items) est += 40 + StrBytes(it.itemId) + StrBytes(it.displayName);
             if (s.warehouse != null)
@@ -488,12 +488,23 @@ namespace ProjectC.Trade.Network
             return est;
         }
 
-        private static void EnforceSnapshotBudget(ulong clientId, string locationId, ulong selectedShipId, ref MarketSnapshotDto snapshot)
+        private static bool EnforceSnapshotBudget(ulong clientId, string locationId, ulong selectedShipId, ref MarketSnapshotDto snapshot)
         {
             int est = EstimateSnapshotBytes(snapshot);
-            if (est <= SnapshotBudgetBytes) return;
+            if (est <= SnapshotBudgetBytes) return false;
 
             int trimmedItems = 0, trimmedWarehouse = 0, trimmedCargo = 0;
+
+            // T-MCN02 P13 (E2E): сначала бесплатная обрезка — snapshot.cargo является дубликатом
+            // shipCargos[selected] и клиентом не используется, пока корабль есть в shipCargos.
+            while (est > SnapshotBudgetBytes && snapshot.cargo != null && snapshot.cargo.Length > 0)
+            {
+                est -= EstimateEntry(snapshot.cargo[snapshot.cargo.Length - 1]);
+                var trimmed0 = new WarehouseEntryDto[snapshot.cargo.Length - 1];
+                Array.Copy(snapshot.cargo, trimmed0, trimmed0.Length);
+                snapshot.cargo = trimmed0;
+                trimmedCargo++;
+            }
 
             // 1. Cargo кораблей, кроме выбранного — самая тяжёлая и наименее нужная часть.
             bool progress = true;
@@ -542,19 +553,63 @@ namespace ProjectC.Trade.Network
                 trimmedWarehouse++;
             }
 
-            // 4. Последний рубеж: cargo выбранного корабля (всегда оставляем хотя бы пустой массив).
-            while (est > SnapshotBudgetBytes && snapshot.cargo != null && snapshot.cargo.Length > 0)
+            // 4. Последний рубеж: cargo ВЫБРАННОГО корабля внутри shipCargos (дубль snapshot.cargo
+            // уже обрезан первым шагом; здесь режется то, что UI реально использует).
+            while (est > SnapshotBudgetBytes && snapshot.shipCargos != null)
             {
-                est -= EstimateEntry(snapshot.cargo[snapshot.cargo.Length - 1]);
-                var trimmed = new WarehouseEntryDto[snapshot.cargo.Length - 1];
-                Array.Copy(snapshot.cargo, trimmed, trimmed.Length);
-                snapshot.cargo = trimmed;
+                int selIdx = -1;
+                for (int i = 0; i < snapshot.shipCargos.Length; i++)
+                    if (snapshot.shipCargos[i].shipNetworkObjectId == selectedShipId) { selIdx = i; break; }
+                if (selIdx < 0) break;
+                var selCargo = snapshot.shipCargos[selIdx].cargo;
+                if (selCargo == null || selCargo.Length == 0) break;
+                est -= EstimateEntry(selCargo[selCargo.Length - 1]);
+                var trimmed4 = new WarehouseEntryDto[selCargo.Length - 1];
+                Array.Copy(selCargo, trimmed4, trimmed4.Length);
+                snapshot.shipCargos[selIdx].cargo = trimmed4;
                 trimmedCargo++;
             }
 
-            Debug.LogWarning($"[MarketServer] T-MCN02: снимок рынка '{locationId}' для client={clientId} обрезан " +
-                $"под лимит RPC 64КБ (оценка {est} байт): товары -{trimmedItems}, склад -{trimmedWarehouse}, cargo -{trimmedCargo}. " +
-                "Непоказанные позиции в UI недоступны до следующего полного снимка.");
+            // 5. Целиком последние корабли (кроме выбранного) — вместе с их ShipSummary.
+            while (est > SnapshotBudgetBytes && snapshot.shipCargos != null && snapshot.shipCargos.Length > 1)
+            {
+                int idx = -1;
+                for (int i = snapshot.shipCargos.Length - 1; i >= 0; i--)
+                    if (snapshot.shipCargos[i].shipNetworkObjectId != selectedShipId) { idx = i; break; }
+                if (idx < 0) break;
+                est -= 16;
+                if (snapshot.shipCargos[idx].cargo != null)
+                    foreach (var e in snapshot.shipCargos[idx].cargo) est -= EstimateEntry(e);
+                if (snapshot.nearbyShips != null && idx < snapshot.nearbyShips.Length)
+                {
+                    var sh = snapshot.nearbyShips[idx];
+                    est -= 96 + StrBytes(sh.displayName) + StrBytes(sh.shipClassName);
+                    var shipsCopy = new ShipSummaryDto[snapshot.nearbyShips.Length - 1];
+                    Array.Copy(snapshot.nearbyShips, 0, shipsCopy, 0, idx);
+                    Array.Copy(snapshot.nearbyShips, idx + 1, shipsCopy, idx, shipsCopy.Length - idx);
+                    snapshot.nearbyShips = shipsCopy;
+                }
+                var cargosCopy = new ShipCargoDto[snapshot.shipCargos.Length - 1];
+                Array.Copy(snapshot.shipCargos, 0, cargosCopy, 0, idx);
+                Array.Copy(snapshot.shipCargos, idx + 1, cargosCopy, idx, cargosCopy.Length - idx);
+                snapshot.shipCargos = cargosCopy;
+                trimmedCargo++;
+            }
+
+            if (est > SnapshotBudgetBytes)
+            {
+                // T-MCN02 P13: честный лог — оценка всё ещё выше бюджета (дальше резать нечего).
+                Debug.LogError($"[MarketServer] T-MCN02: снимок рынка '{locationId}' для client={clientId} всё ещё " +
+                    $"превышает бюджет после обрезки (оценка {est} байт > {SnapshotBudgetBytes}): " +
+                    $"товары -{trimmedItems}, склад -{trimmedWarehouse}, cargo -{trimmedCargo}.");
+            }
+            else
+            {
+                Debug.LogWarning($"[MarketServer] T-MCN02: снимок рынка '{locationId}' для client={clientId} обрезан " +
+                    $"под лимит RPC 64КБ (оценка {est} байт): товары -{trimmedItems}, склад -{trimmedWarehouse}, cargo -{trimmedCargo}. " +
+                    "Непоказанные позиции в UI недоступны до следующего полного снимка.");
+            }
+            return trimmedItems + trimmedWarehouse + trimmedCargo > 0;
         }
 
         private void SendTradeResultToOwner(ulong clientId, TradeResultDto dto)
@@ -568,9 +623,17 @@ namespace ProjectC.Trade.Network
         // DTO BUILDERS
         // ========================================================
 
-        private ItemPriceDto[] BuildItemPriceDtos(MarketState market)
+        // T-MCN02 P13: снимок per-client — эффективные цены считаем здесь (комиссии + соцпрофиль +
+        // фракционные факторы с sell-клампом TradeWorld), клиент показывает честное превью.
+        private ItemPriceDto[] BuildItemPriceDtos(ulong clientId, MarketState market)
         {
             var list = new List<ItemPriceDto>(market.Items.Count);
+            var tw = TradeWorld.Instance;
+            (float buyFactor, float sellFactor) factors = tw != null ? tw.ComputeFactionFactors(clientId, market) : (1f, 1f);
+            var profile = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
+            float buyCommission = market.config != null ? market.config.buyCommission : 1f;
+            float sellCommission = market.config != null ? market.config.sellCommission : 0.8f;
+            bool buyAnyItem = market.config != null && market.config.buyAnyItem;
             foreach (var kv in market.Items)
             {
                 var s = kv.Value;
@@ -583,7 +646,11 @@ namespace ProjectC.Trade.Network
                     availableStock = s.availableStock,
                     version = s.version,
                     allowBuy = s.config.allowBuy,
-                    allowSell = s.config.allowSell
+                    // T-MCN02 P13: buyAnyItem-рынок скупает и allowSell=false товары по глобальной
+                    // цене (TrySellCore) — DTO не должен врать кнопке Sell.
+                    allowSell = s.config.allowSell || buyAnyItem,
+                    effectiveBuyPrice = s.currentPrice * buyCommission * profile.TradeBuyMult * factors.buyFactor,
+                    effectiveSellPrice = s.currentPrice * sellCommission * profile.TradeSellMult * factors.sellFactor
                 });
             }
             return list.ToArray();

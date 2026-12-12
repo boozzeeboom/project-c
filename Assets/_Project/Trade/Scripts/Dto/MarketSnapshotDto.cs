@@ -70,6 +70,9 @@ namespace ProjectC.Trade.Dto
         public float factionReputation;
         public int factionDiscountPercent; // <0 скидка, >0 наценка (конвенция NPC-магазина)
 
+        // T-MCN02 P13: снимок обрезан под бюджет RPC (хвосты товаров/склада/cargo скрыты).
+        public bool truncated;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref locationId);
@@ -86,6 +89,7 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref factionDisplayName);
             serializer.SerializeValue(ref factionReputation);
             serializer.SerializeValue(ref factionDiscountPercent);
+            serializer.SerializeValue(ref truncated);
 
             // массивы
             SerializeArray<T, ItemPriceDto>(ref items, serializer);
@@ -123,6 +127,10 @@ namespace ProjectC.Trade.Dto
         // T-MCN02 P9: сервер enforced allowBuy/allowSell ещё до этого — клиент теперь знает заранее.
         public bool allowBuy;
         public bool allowSell;
+        // T-MCN02 P13: эффективная цена за 1 шт. именно для этого клиента (комиссии конфига +
+        // соцнавыки + фракционный фактор; без bulk-скидки за количество). 0 = берите currentPrice.
+        public float effectiveBuyPrice;
+        public float effectiveSellPrice;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -133,6 +141,8 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref version);
             serializer.SerializeValue(ref allowBuy);
             serializer.SerializeValue(ref allowSell);
+            serializer.SerializeValue(ref effectiveBuyPrice);
+            serializer.SerializeValue(ref effectiveSellPrice);
         }
     }
 

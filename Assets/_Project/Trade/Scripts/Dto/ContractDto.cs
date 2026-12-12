@@ -71,6 +71,9 @@ namespace ProjectC.Trade.Dto
         /// <summary>T-MCN02 P10: дистанция маршрута из каталога (км, 0 = не задана).</summary>
         public float distanceKm;
 
+        /// <summary>T-MCN02 P13: превью выплаты с учётом ContractRewardMult игрока (0 = показывайте reward).</summary>
+        public float rewardEffective;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref contractId);
@@ -91,6 +94,7 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref receiptCargoIssued);
             serializer.SerializeValue(ref receiptCargoShipNetworkObjectId);
             serializer.SerializeValue(ref distanceKm);
+            serializer.SerializeValue(ref rewardEffective);
         }
     }
 }

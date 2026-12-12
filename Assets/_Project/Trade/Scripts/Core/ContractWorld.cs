@@ -491,17 +491,33 @@ namespace ProjectC.Trade.Core
 
                 float timeLimit = Mathf.Max(0f, definition.timeLimitSeconds);
 
-                var contract = ContractData.CreateConfigured(
-                    definition.type,
-                    itemId,
-                    quantity,
-                    fromLocationId,
-                    toLocationId,
-                    basePrice,
-                    distance,
-                    definition.rewardMultiplier,
-                    timeLimit,
-                    definition.isReceiptContract);
+                // T-MCN02 P13: id из Random(1000..9999) мог коллидировать с существующим
+                // (перезапись в сторе + distinct-счётчик целей). Retry до 10 раз.
+                ContractData contract = null;
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    var candidate = ContractData.CreateConfigured(
+                        definition.type,
+                        itemId,
+                        quantity,
+                        fromLocationId,
+                        toLocationId,
+                        basePrice,
+                        distance,
+                        definition.rewardMultiplier,
+                        timeLimit,
+                        definition.isReceiptContract);
+                    if (!_runtimeStore.ContractsById.ContainsKey(candidate.contractId))
+                    {
+                        contract = candidate;
+                        break;
+                    }
+                }
+                if (contract == null)
+                {
+                    Debug.LogWarning($"[ContractWorld] GenerateContractsForLocation({fromLocationId}): не удалось подобрать уникальный contractId после 10 попыток, тип {definition.type} пропущен");
+                    continue;
+                }
                 _runtimeStore.AddPendingOffer(fromLocationId, contract);
             }
         }
@@ -1564,11 +1580,24 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 secondsUntilNextTick = secondsUntilNextTick
             };
 
+            // T-MCN02 P13: превью выплаты с ContractRewardMult игрока (факт платится в TryComplete тем же множителем).
+            float rewardMult = ProjectC.Skills.SocialSkillService.GetProfile(clientId).ContractRewardMult;
+            if (snapshot.available != null)
+                for (int i = 0; i < snapshot.available.Length; i++)
+                    snapshot.available[i].rewardEffective = snapshot.available[i].reward * rewardMult;
+            if (snapshot.active != null)
+                for (int i = 0; i < snapshot.active.Length; i++)
+                    snapshot.active[i].rewardEffective = snapshot.active[i].reward * rewardMult;
+
             // T-MCN02 P9: бюджет RPC 64КБ (доска мала — по типам каталога, но защита обязательна:
             // активные контракты резать нельзя последними, available режется с хвоста).
-            EnforceContractSnapshotBudget(clientId, ref snapshot);
+            snapshot.truncated = EnforceContractSnapshotBudget(clientId, ref snapshot);
             return snapshot;
         }
+
+        // T-MCN02 P13: локации каталога для парсинга contractId в QuestWorld (длиннейший префикс).
+        public System.Collections.Generic.List<string> EnabledLocationIds
+            => _catalog != null ? _catalog.GetEnabledLocationIds() : null;
 
         private static int EstimateContractBytes(ContractDto c)
         {
@@ -1577,7 +1606,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 + Str(c.fromLocationId) + Str(c.toLocationId) + Str(c.typeLocalizationKey) + Str(c.typeUiClass);
         }
 
-        private static void EnforceContractSnapshotBudget(ulong clientId, ref ContractSnapshotDto snapshot)
+        private static bool EnforceContractSnapshotBudget(ulong clientId, ref ContractSnapshotDto snapshot)
         {
             const int budgetBytes = 46000;
             int est = 256;
@@ -1585,19 +1614,34 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 foreach (var c in snapshot.available) est += EstimateContractBytes(c);
             if (snapshot.active != null)
                 foreach (var c in snapshot.active) est += EstimateContractBytes(c);
-            if (est <= budgetBytes) return;
+            if (est <= budgetBytes) return false;
 
-            int trimmed = 0;
+            int trimmedAvailable = 0, trimmedActive = 0;
             while (est > budgetBytes && snapshot.available != null && snapshot.available.Length > 0)
             {
                 est -= EstimateContractBytes(snapshot.available[snapshot.available.Length - 1]);
                 var copy = new ContractDto[snapshot.available.Length - 1];
                 System.Array.Copy(snapshot.available, copy, copy.Length);
                 snapshot.available = copy;
-                trimmed++;
+                trimmedAvailable++;
             }
-            Debug.LogWarning($"[ContractWorld] T-MCN02: снимок контрактов client={clientId} обрезан под лимит RPC 64КБ " +
-                $"(оценка {est} байт): available -{trimmed}.");
+            // T-MCN02 P13: последний рубеж — активные с хвоста (теоретически недостижимо при лимите 3).
+            while (est > budgetBytes && snapshot.active != null && snapshot.active.Length > 0)
+            {
+                est -= EstimateContractBytes(snapshot.active[snapshot.active.Length - 1]);
+                var copy = new ContractDto[snapshot.active.Length - 1];
+                System.Array.Copy(snapshot.active, copy, copy.Length);
+                snapshot.active = copy;
+                trimmedActive++;
+            }
+
+            if (est > budgetBytes)
+                Debug.LogError($"[ContractWorld] T-MCN02: снимок контрактов client={clientId} всё ещё превышает бюджет " +
+                    $"после обрезки (оценка {est} байт > {budgetBytes}): available -{trimmedAvailable}, active -{trimmedActive}.");
+            else
+                Debug.LogWarning($"[ContractWorld] T-MCN02: снимок контрактов client={clientId} обрезан под лимит RPC 64КБ " +
+                    $"(оценка {est} байт): available -{trimmedAvailable}, active -{trimmedActive}.");
+            return trimmedAvailable + trimmedActive > 0;
         }
 
         /// <summary>Конвертировать ContractData[] в ContractDto[] для передачи клиенту.</summary>

@@ -44,6 +44,9 @@ namespace ProjectC.Trade.Dto
         /// <summary>Секунд до следующего тика (для UI обратного отсчёта).</summary>
         public float secondsUntilNextTick;
 
+        /// <summary>T-MCN02 P13: снимок обрезан под бюджет RPC (available с хвоста).</summary>
+        public bool truncated;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref locationId);
@@ -53,6 +56,7 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref canAcceptContracts);
             serializer.SerializeValue(ref marketTimeMultiplier);
             serializer.SerializeValue(ref secondsUntilNextTick);
+            serializer.SerializeValue(ref truncated);
 
             // массивы ContractDto
             SerializeArray<T>(ref available, serializer);

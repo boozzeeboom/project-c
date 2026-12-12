@@ -563,3 +563,193 @@
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
 }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход SkillTree (оба окна — боевое и
+   социальное — делят этот USS). Вуаль CN, призрачные кнопки,
+   узлы дерева в veil с газ/латунь/лёд семантикой, gap заменён
+   марджинами (gap в UITK не работает — декларации были мёртвы).
+   Код окон сейчас занят параллельной работой T-CB20 — здесь только
+   представление; fade/стекло в коде — после её коммита.
+   ============================================================ */
+
+.stw-root {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 16px 4px 16px 4px !important;
+}
+.stw-title {
+    color: #edf3fb !important;
+}
+.stw-chip {
+    background-color: rgba(28, 42, 62, 0.65) !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    color: #b2c2d8 !important;
+    border-radius: 6px !important;
+    margin-right: 5px !important;
+}
+.stw-chip:hover {
+    background-color: #26374e !important;
+    color: #edf3fb !important;
+}
+.stw-chip:focus {
+    border-color: #98c8e1 !important;
+}
+.stw-chip-active {
+    background-color: rgba(37, 71, 75, 0.9) !important;
+    border-color: #b9915a !important;
+    color: #b9915a !important;
+}
+.stw-search .unity-text-field__input {
+    background-color: #0c1420 !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    color: #edf3fb !important;
+}
+.stw-search:focus .unity-text-field__input {
+    border-color: #98c8e1 !important;
+}
+.stw-slot-overview-col, .stw-detail-col {
+    background-color: rgba(20, 32, 49, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 10px 4px 10px 4px !important;
+}
+.stw-slot-cell {
+    background-color: rgba(28, 42, 62, 0.65) !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    border-radius: 6px !important;
+    margin-bottom: 5px !important;
+}
+.stw-slot-cell-skill {
+    color: #edf3fb !important;
+}
+.stw-section-title {
+    color: #b9915a !important;
+}
+.stw-scroll {
+    background-color: rgba(12, 20, 32, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 8px !important;
+}
+.stw-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.stw-row-title {
+    color: #edf3fb !important;
+}
+.stw-row-cost {
+    color: #b9915a !important;
+}
+.stw-row-tier {
+    color: #8fa4bf !important;
+}
+.stw-detail-name {
+    color: #edf3fb !important;
+}
+.stw-detail-desc {
+    color: #b2c2d8 !important;
+}
+.stw-detail-stats {
+    background-color: rgba(12, 20, 32, 0.75) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+}
+.stw-prereq-have {
+    color: #54a373 !important;
+}
+.stw-prereq-missing {
+    color: #e08a72 !important;
+}
+.stw-btn {
+    border-radius: 6px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.stw-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.stw-btn:disabled {
+    opacity: 0.42 !important;
+}
+.stw-btn-learn {
+    background-color: rgba(47, 124, 80, 0.20) !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+}
+.stw-btn-learn:hover {
+    background-color: rgba(47, 124, 80, 0.32) !important;
+}
+.stw-btn-forget {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.stw-btn-forget:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+}
+.stw-btn-bind {
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-color: #98c8e1 !important;
+    color: #98c8e1 !important;
+}
+.stw-btn-bind:hover {
+    background-color: rgba(82, 124, 168, 0.32) !important;
+}
+.stw-btn-close {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #b2c2d8 !important;
+}
+.stw-btn-close:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    color: #edf3fb !important;
+}
+.stw-bottom {
+    border-top-color: rgba(70, 89, 112, 0.4) !important;
+}
+.tree-node {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #465970 !important;
+    border-radius: 6px !important;
+}
+.tree-node:hover {
+    background-color: #26374e !important;
+}
+.tree-node-learned {
+    border-color: #54a373 !important;
+}
+.tree-node-available {
+    border-color: #b9915a !important;
+}
+.tree-node-locked {
+    border-color: rgba(70, 89, 112, 0.4) !important;
+}
+.tree-node-selected {
+    border-color: #98c8e1 !important;
+    background-color: rgba(37, 71, 75, 0.9) !important;
+}
+.tree-node-title {
+    color: #edf3fb !important;
+}
+.tree-node-active {
+    border-top-color: #98c8e1 !important;
+}
+.tree-node-passive {
+    border-top-color: #b9915a !important;
+    background-color: rgba(185, 145, 90, 0.10) !important;
+}
+.tree-node-type-active {
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.tree-node-type-passive {
+    background-color: rgba(185, 145, 90, 0.18) !important;
+    border-color: #b9915a !important;
+    color: #e6bd7e !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
+}

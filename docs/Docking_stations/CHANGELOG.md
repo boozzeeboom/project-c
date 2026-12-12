@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-12 — T-DOCKPAD01…07: финальная система падов (платформа + забор-табличка)
+
+**Сессия:** «довести систему падов до финального вида» (видение: невидимая зона, забор с светящимся номером, подъезжающая снизу платформа с тросами к днищу, отстыковка по запросу).
+
+**Статус:** ✅ Реализация завершена (этапы 0–6), ожидает полного Play-теста пользователем. Дизайн: `docs/dev/T-DOCKPAD01_PAD_SYSTEM.md`.
+
+**Решения:** платформа+забор для каждого класса своего размера (вкл. HeavyII; фермы Heavy/H2 поодаль — mega Heavy); цвета по канону свечения cyan/янтарь (не красный/зелёный); размеры по замеру корпусов; сервер снапит борт к центру пада; забор без коллайдера; отстыковка: сначала платформа уезжает, потом борт свободен.
+
+**Этапы:**
+- T-DOCKPAD01 — аудит (6×P0/14×P1) + дизайн
+- T-DOCKPAD02 — фиксы SOT: типизированный occupant, expiry-уведомления, ретрай touchdown, проверки владения, реальный stationId у NPC, recall-release
+- T-DOCKPAD03 — код платформы: фазы в PadStateSync, снап борта, таймеры переходов, DockPadPlatformMover, драйвер таблички (лампы cyan/янтарь), отложенная отстыковка
+- T-DOCKPAD04 — Blender: 4 варианта (платформа/тросы/забор/табличка/сегментные цифры), материалы по именам M_PC_*, экспорт FBX
+- T-DOCKPAD05 — DockPadPipeline: ремап на палитру M_PC_* (embedded/lit/null=0), префабы DockPad_<Class> с LODGroup и триггерами по классам
+- T-DOCKPAD06 — сцена: 71 пад заменён; ремонт скейлов (старые GO до ×35), Примум рядами по классам, фермы в Light; FarmGenerator/PortStationCreator на префабы; FO-ребейк OK
+
+**Затронутые файлы:** `Scripts/Docking/**` (World/Server/PadStateSync/TriggerBox/Marker/Mover/DTO/CommPanel), `ShipController.cs`, `NpcShipController.cs`, `Editor/Docking/DockPadPipeline.cs`, `Editor/FarmGenerator/FarmGenerator.cs`, `Scripts/Editor/PortStationCreator.cs`, Blender `docs/dev/T-DOCKPAD01/`, сцена/префабы/FBX — Lore.
+
+---
+
 ## 2026-07-24 — T-DOCK15: фикс спама Pad Occupied
 
 **Сессия:** «чтото очень сильно грузит игру, консоль спамит»

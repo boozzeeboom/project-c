@@ -182,11 +182,11 @@ MonoBehaviour:
   _visualRoot: {fileID: 6766282012981523754}
   _animator: {fileID: 7681697311616221365}
   _bodyRenderer: {fileID: 7041824029282983363}
-  _maleModel: {fileID: 919132149155446097, guid: 64d03e19a47344c4082d5f3794201498, type: 3}
+  _maleModel: {fileID: 919132149155446097, guid: 2f87980465a5fbe4cbf4ae4d20d41920, type: 3}
   _femaleModel: {fileID: 919132149155446097, guid: 6f58e137ebb543247b3f4aae72bccda0, type: 3}
   _maleController: {fileID: 22100000, guid: 338e6f98c539c104ab75f7b10ca83003, type: 2}
   _femaleController: {fileID: 22100000, guid: 2b25a6d3b7b061943aaab184f6d4bea6, type: 2}
-  _maleMaterial: {fileID: 2100000, guid: 2157c018de5d3c94b9dce93d2adf6326, type: 2}
+  _maleMaterial: {fileID: 6306056582540982321, guid: fd181576e08a52149a3f9a93fc40b06e, type: 3}
   _femaleMaterial: {fileID: 0}
   _logWarnings: 1
 --- !u!114 &6524090672888431913

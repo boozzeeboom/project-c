@@ -84,7 +84,9 @@ namespace ProjectC.World.NpcPrimum
         [SerializeField] private float tickBudgetMs = 2f;
 
         [SerializeField] private bool spawnOnStart = true;
-        [SerializeField] private bool logStats = true;
+        // T-CONSOLE01: дефолт false — периодическая стата раз в секунду это
+        // отладочный инструмент, не штатный лог. Конфиг-активы могут включить явно.
+        [SerializeField] private bool logStats = false;
 
         private const string WorldRootName = "WorldRoot_0_0";
         private const string ContainerName = "Residents";
@@ -1338,9 +1340,12 @@ namespace ProjectC.World.NpcPrimum
                 float fps = 1f / Mathf.Max(0.0001f, Time.smoothDeltaTime);
                 // tickLoop — именно мс на кадр: делим на число кадров окна, а не на его длительность
                 // (иначе значение было в разах fps меньше и врало в пользу бюджета).
-                Debug.Log($"[PrimumCrowd] n={count} target={TargetCount} tier={tier} " +
-                          $"ticks/s={_statsTicks / _statsTime:F0} tickLoop={_statsTickMs / Mathf.Max(1, _statsFrames):F2} мс/кадр " +
-                          $"fps={fps:F0}");
+                // T-CONSOLE01: событийные логи под logStats остаются, а секундная
+                // периодика — только в Verbose (иначе это сотни строк за сессию).
+                if (ProjectC.Core.ProjectLog.Verbose)
+                    Debug.Log($"[PrimumCrowd] n={count} target={TargetCount} tier={tier} " +
+                              $"ticks/s={_statsTicks / _statsTime:F0} tickLoop={_statsTickMs / Mathf.Max(1, _statsFrames):F2} мс/кадр " +
+                              $"fps={fps:F0}");
                 _statsTime = 0f;
                 _statsTicks = 0;
                 _statsTickMs = 0f;

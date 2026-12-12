@@ -233,7 +233,10 @@ namespace ProjectC.World
                 group.baseModes.Add(r.shadowCastingMode);
             }
 
-            if (_groups.Count == 0 && !_warnedMissingLayer)
+            // T-CONSOLE01: в BootstrapScene мир ещё не загружен — дверей там нет
+            // физически, варнинг был ложной тревогой на каждый старт. Предупреждаем
+            // только когда загружена хотя бы одна WorldScene_*.
+            if (_groups.Count == 0 && !_warnedMissingLayer && IsAnyWorldSceneLoaded())
             {
                 _warnedMissingLayer = true;
                 Debug.LogWarning("[DoorBudget] На слое " + DoorLayer + " (" + DoorLayerName + ") нет ни одного рендерера " +
@@ -258,6 +261,16 @@ namespace ProjectC.World
                 if (_cameras.Count == 0) RefreshCameras(false);
                 if (_cameras.Count > 0) ApplyInitialDoorColliders();
             }
+        }
+
+        private static bool IsAnyWorldSceneLoaded()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.IsValid() && scene.isLoaded && scene.name.StartsWith("WorldScene_")) return true;
+            }
+            return false;
         }
 
         private int CountRenderers()

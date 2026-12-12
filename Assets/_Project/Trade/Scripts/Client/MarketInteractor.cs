@@ -39,8 +39,10 @@ namespace ProjectC.Trade.Client
                     Debug.Log($"[MarketInteractor] TryOpenMarket: preferred zone='{preferred.LocationId}'");
                 }
             }
-            // DIAG: всегда логируем состояние Registry при попытке открыть рынок
-            Debug.Log($"[MarketInteractor] TryOpenMarket: enter — LocalPlayerZone={(zone == null ? "null" : zone.LocationId)}, Registry.All.Count={MarketZoneRegistry.All.Count}");
+            // DIAG: состояние Registry при попытке открыть рынок — только в Verbose
+            // (T-CONSOLE01: нажатие E вне зоны — штатная ситуация, не повод для дампа).
+            if (ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log($"[MarketInteractor] TryOpenMarket: enter — LocalPlayerZone={(zone == null ? "null" : zone.LocationId)}, Registry.All.Count={MarketZoneRegistry.All.Count}");
             if (zone == null)
             {
                 // FIX: race condition — MarketZone.PollLocalPlayerZone() обновляет
@@ -50,7 +52,8 @@ namespace ProjectC.Trade.Client
                 zone = FindNearestZone();
                 if (zone == null)
                 {
-                    Debug.Log("[MarketInteractor] TryOpenMarket: LocalPlayerZone is null and no zone in range");
+                    if (ProjectC.Core.ProjectLog.Verbose)
+                        Debug.Log("[MarketInteractor] TryOpenMarket: LocalPlayerZone is null and no zone in range");
                     return false;
                 }
                 Debug.Log($"[MarketInteractor] TryOpenMarket: LocalPlayerZone was stale, using nearest='{zone.LocationId}'");
@@ -125,7 +128,8 @@ namespace ProjectC.Trade.Client
                 }
             }
             diag.Append($"=> best={(best == null ? "null" : best.LocationId)}");
-            Debug.Log(diag.ToString());
+            if (ProjectC.Core.ProjectLog.Verbose)
+                Debug.Log(diag.ToString());
             return best;
         }
 

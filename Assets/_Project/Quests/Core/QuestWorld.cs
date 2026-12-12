@@ -104,7 +104,8 @@ namespace ProjectC.Quests
         {
             if (Instance != null)
             {
-                Debug.LogWarning("[QuestWorld] Already initialized — replacing.");
+                // T-CONSOLE01: re-init идемпотентен по контракту метода — не варнинг.
+                Debug.Log("[QuestWorld] Already initialized — replacing.");
             }
             Instance = new QuestWorld();
             Instance.RegisterQuests(questDefinitions);

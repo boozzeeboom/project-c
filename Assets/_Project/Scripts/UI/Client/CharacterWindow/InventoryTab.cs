@@ -154,7 +154,8 @@ namespace ProjectC.UI.Client
 
             if (ProjectC.Items.Client.InventoryClientState.Instance == null)
             {
-                Debug.LogWarning("[InventoryTab] InventoryClientState.Instance == null на момент BuildUI — Update() lazy-подпишется");
+                // T-CONSOLE01: штатная lazy-подписка в Update() — не варнинг.
+                Debug.Log("[InventoryTab] InventoryClientState.Instance == null на момент BuildUI — Update() lazy-подпишется");
             }
         }
 

@@ -84,7 +84,11 @@ namespace ProjectC.Skills
         {
             if (Instance != null && Instance != this)
             {
-                Debug.LogWarning("[SkillInputService] Replacing existing Instance (duplicate).");
+                // T-CONSOLE01: на хосте Instance сначала ставит scene-placed ghost
+                // игрока (PlayerSpawner), реальный клон его legitimately заменяет —
+                // не варнинг. Настоящий дубль на одном GO ловится GetComponent-or-Add
+                // в NetworkPlayer.InitializeSkillInputService.
+                Debug.Log("[SkillInputService] Replacing existing Instance (ghost -> clone handoff).");
             }
             Instance = this;
         }

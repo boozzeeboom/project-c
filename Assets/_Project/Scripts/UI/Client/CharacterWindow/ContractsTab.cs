@@ -120,7 +120,8 @@ namespace ProjectC.UI.Client
             _contractState = ContractClientState.Instance;
             if (_contractState == null)
             {
-                Debug.LogWarning("[ContractsTab] ContractClientState.Instance == null, таб 'Контракты' не будет обновляться (нормально до StartHost)");
+                // T-CONSOLE01: штатная lazy-подписка при показе таба — не варнинг.
+                Debug.Log("[ContractsTab] ContractClientState.Instance == null на момент BuildUI — подписка при показе таба (нормально до StartHost)");
             }
             else
             {

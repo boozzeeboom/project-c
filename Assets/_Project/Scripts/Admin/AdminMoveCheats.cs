@@ -73,7 +73,18 @@ namespace ProjectC.Admin
             {
                 for (int i = 0; i < _cachedColliders.Count; i++)
                     if (_cachedColliders[i] != null) _cachedColliders[i].enabled = true;
-                if (_characterController != null) _characterController.enabled = true;
+                if (_characterController != null)
+                {
+                    // T-CONSOLE01: Unity валидирует stepOffset по SCALED размерам при
+                    // enable и в teardown (OnDisable при Destroy) логировал Error.
+                    // Клампим под фактический lossyScale до включения.
+                    Vector3 s = transform.lossyScale;
+                    float maxStep = _characterController.height * Mathf.Abs(s.y)
+                        + _characterController.radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.z)) * 2f;
+                    if (_characterController.stepOffset > maxStep)
+                        _characterController.stepOffset = Mathf.Max(0f, maxStep);
+                    _characterController.enabled = true;
+                }
                 if (_playerController != null) _playerController.enabled = true;
                 Physics.SyncTransforms();
                 Debug.Log("[AdminMoveCheats] NOCLIP OFF");
@@ -139,7 +150,11 @@ namespace ProjectC.Admin
             if (_collidersCached) return;
             _collidersCached = true;
             _cachedColliders.Clear();
-            _cachedColliders.AddRange(GetComponentsInChildren<Collider>(includeInactive: true));
+            // T-CONSOLE01: CharacterController не в общий список — он переключается
+            // отдельно; двойной enable давал StepOffset Error на teardown.
+            var all = GetComponentsInChildren<Collider>(includeInactive: true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && !(all[i] is CharacterController)) _cachedColliders.Add(all[i]);
         }
     }
 }

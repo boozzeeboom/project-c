@@ -296,10 +296,15 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                         {
                             int hiddenMenus = CloseStartupMenus();
                             var origin = adapter.Frame.Coordinates.Origin;
-                            if (hiddenMenus == 0)
-                                Debug.LogWarning("[T-FO06L] Local player ready, but no active Bootstrap startup menus matched; UI handoff was not confirmed.", this);
+                            // T-CONSOLE01: ProjectCMainMenu мог скрыть себя сам раньше
+                            // этой проверки (лог "Local player ready, menu hidden") —
+                            // меню на месте, но неактивно. Это подтверждённый handoff,
+                            // а не неподтверждённый: проверяем наличие, не только активность.
+                            if (hiddenMenus == 0 && !AnyStartupMenuPresent())
+                                Debug.LogWarning("[T-FO06L] Local player ready, but no Bootstrap startup menus present; UI handoff was not confirmed.", this);
                             else
-                                Debug.Log("[T-FO06L] Local pilot player ready; startup menus hidden=" + hiddenMenus + ";origin=(" +
+                                Debug.Log("[T-FO06L] Local pilot player ready; startup menus hidden=" + hiddenMenus
+                                    + (hiddenMenus == 0 ? ";alreadyHidden=1" : "") + ";origin=(" +
                                     origin.X + "," + origin.Y + "," + origin.Z + ");local=" + playerObject.transform.position, this);
                             yield break;
                         }
@@ -313,6 +318,17 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 yield return null;
             }
             // Failed/disposed startup must not hide the only way back to the menu.
+        }
+
+        // T-CONSOLE01: присутствие startup-меню в Bootstrap-сцене независимо от активности.
+        private bool AnyStartupMenuPresent()
+        {
+            var bootstrapScene = SceneManager.GetSceneByPath("Assets/_Project/Scenes/BootstrapScene.unity");
+            foreach (var menu in UnityEngine.Object.FindObjectsByType<ProjectC.UI.MainMenu.MainMenuWindow>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (menu.gameObject.scene == bootstrapScene) return true;
+            foreach (var menu in UnityEngine.Object.FindObjectsByType<ProjectC.UI.NetworkTestMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (menu.gameObject.scene == bootstrapScene) return true;
+            return false;
         }
 
         private int CloseStartupMenus()

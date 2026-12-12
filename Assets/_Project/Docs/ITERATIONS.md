@@ -4112,3 +4112,19 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Документация:** `docs/dev/cityprops/T-CITYPROP01.md` (+ генератор `cityprop_kit.py`); билдер `Assets/_Project/Editor/CityProps/CityPropsPrefabBuilder.cs`, меши `props/Meshes/<CAT>/` (433 ассета), материал `Generated/CityProps/PROP_HLOD_L1.mat`. Префабы/FBX — в Lore (gitignore), как у Steamworks/Stations.
 
+---
+
+## 2026-12-12 - T-CONSOLE01: чистка консоли после плейтеста (503 строки → настоящие ошибки пофиксины)
+
+**Разбор захвата 2026-12-12 13:15:** Error — 4 записи (3 места); остальное — варнинг-кластеры и инфо-спам. Дизайн-нота: `docs/dev/T-CONSOLE01_CONSOLE_CLEANUP.md`.
+
+**P0 RecipeKnowledge:** полный список (3187 id) одним RPC давал `OverflowException` в FastBufferWriter — клиент знания не получал, retry умирал там же. Теперь постранично: DTO `chunkIndex/chunkCount`, серверный хелпер на 64 id/страница (оба пути отправки), клиент аккумулирует и публикует на последней странице.
+
+**P1 NavMesh после ребейза (51 warning):** `NpcBrain.EnsureProxy` реактивировал палубный прокси-агент без проверки меша (прокси — корневой GO, меш уезжает с кораблём при ребейзе). Теперь SamplePosition+посадка на меш до enable, иначе парковка с кулдауном — как в пути создания и как у наземной толпы.
+
+**P2:** `PlayerPositionServer` SAVE-GUARD — варнинг раз на эпизод падения (раньше на каждый 5-сек тик), активный ноклип = валидный сэмпл позиции. `PadStateSync`: stationId снимка в `FixedString64Bytes` (реальные id до 33 байт), обрезка — Warning вместо Error.
+
+**P3 шум:** lazy Instance==null (Contracts/Inventory), дубль SkillInputService ghost→clone, re-init QuestWorld — Warning→Log; DoorBudget варнинг только при загруженной WorldScene_*; T-FO06L handoff: меню уже скрыто главным меню — Log, не Warning; MarketInteractor DIAG и секундная стата PrimumCrowd — под `ProjectLog.Verbose`; ноклип: CharacterController исключён из общего списка коллайдеров + кламп stepOffset под lossyScale (StepOffset Error на выходе из Play). Создан ассет `Resources/ShipDamage`; `[MarketClientState]` в BootstrapScene вынесен в корень сцены (NMC перестанет создавать root-замену каждый старт; при следующем Bake Pilot Catalog обновится dependencyHash BootstrapScene).
+
+**Проверки:** Compile агентом через Unity MCP — 0 CS-ошибок (остались только пре-существующие CS0618 и шум MCP-хендлеров). Play Mode не запускался (скиллы dont-start-play/manual-playtest-only): спавн хоста без Overflow и с заполненными знаниями, ребейзы F8/авто без пачек NavMesh, ноклип без SAVE-GUARD спама, выход из Play без StepOffset — за пользователем по чеклисту в ноте тикета.
+

@@ -8,12 +8,12 @@
     left: 50% !important;
     top: 50% !important;
     translate: -50% -50% !important;
-    width: 480px !important;
-    height: 440px !important;
+    width: 768px !important;
+    height: 704px !important;
     background-color: rgba(18, 22, 32, 0.95) !important;
-    border-width: 2px !important;
+    border-width: 3.2px !important;
     border-color: rgb(80, 100, 140) !important;
-    border-radius: 8px !important;
+    border-radius: 12.8px !important;
     padding: 0 !important;
     align-items: center !important;
     justify-content: flex-start !important;
@@ -30,13 +30,13 @@
 .esc-header {
     flex-direction: row !important;
     align-items: center !important;
-    padding: 12px 16px 8px 16px !important;
+    padding: 19.2px 25.6px 12.8px 25.6px !important;
     flex-shrink: 0 !important;
 }
 
 .esc-title {
     color: rgb(220, 220, 220) !important;
-    font-size: 22px !important;
+    font-size: 35.2px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
     flex-grow: 1 !important;
@@ -47,13 +47,13 @@
 .esc-back-btn {
     color: rgb(160, 180, 210) !important;
     background-color: transparent !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(80, 100, 140, 0.6) !important;
-    border-radius: 4px !important;
-    padding: 4px 12px !important;
-    font-size: 13px !important;
+    border-radius: 6.4px !important;
+    padding: 6.4px 19.2px !important;
+    font-size: 20.8px !important;
     -unity-font-style: bold !important;
-    margin-right: 8px !important;
+    margin-right: 12.8px !important;
     display: none !important;
 }
 .esc-back-btn:hover {
@@ -66,7 +66,7 @@
 .esc-content {
     flex-grow: 1 !important;
     width: 100% !important;
-    padding: 8px 16px 16px 16px !important;
+    padding: 12.8px 25.6px 25.6px 25.6px !important;
 }
 .esc-content > .unity-scroll-view__content-container {
     padding: 0 !important;
@@ -82,14 +82,14 @@
 .esc-btn {
     color: rgb(220, 220, 220) !important;
     background-color: rgba(40, 50, 70, 0.9) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(80, 100, 140) !important;
-    border-radius: 4px !important;
-    padding: 10px 16px !important;
-    margin-bottom: 8px !important;
+    border-radius: 6.4px !important;
+    padding: 16px 25.6px !important;
+    margin-bottom: 12.8px !important;
     -unity-text-align: middle-center !important;
     -unity-font-style: bold !important;
-    font-size: 15px !important;
+    font-size: 24px !important;
 }
 .esc-btn:hover {
     background-color: rgba(70, 110, 160, 0.95) !important;
@@ -110,12 +110,12 @@
 /* ===== Section Headers (for settings pages) ===== */
 .esc-section-header {
     color: rgb(160, 180, 210) !important;
-    font-size: 14px !important;
+    font-size: 22.4px !important;
     -unity-font-style: bold !important;
-    margin-top: 16px !important;
-    margin-bottom: 6px !important;
-    padding-bottom: 4px !important;
-    border-bottom-width: 1px !important;
+    margin-top: 25.6px !important;
+    margin-bottom: 9.6px !important;
+    padding-bottom: 6.4px !important;
+    border-bottom-width: 1.6px !important;
     border-bottom-color: rgba(80, 100, 140, 0.4) !important;
 }
 .esc-section-header:first-child {
@@ -124,19 +124,19 @@
 
 /* ===== T-CARGO-UI-SCROLL ===== */
 .unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 .unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
+    height: 9.6px !important;
+    max-height: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
@@ -169,11 +169,11 @@
 }
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    width: 4px !important;
-    max-width: 4px !important;
-    min-width: 4px !important;
-    min-height: 24px !important;
+    border-radius: 4.8px !important;
+    width: 6.4px !important;
+    max-width: 6.4px !important;
+    min-width: 6.4px !important;
+    min-height: 38.4px !important;
     border-width: 0 !important;
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
@@ -190,7 +190,7 @@
 /* Кнопки — начальное состояние для stagger (скрыты, сдвинуты вверх) */
 .esc-btn.esc-btn-stagger {
     opacity: 0 !important;
-    translate: 0 -8px !important;
+    translate: 0 -12.8px !important;
     transition: opacity 0.15s ease, translate 0.15s ease !important;
 }
 
@@ -203,10 +203,75 @@
 /* Setting rows — stagger entrance */
 .esc-setting-row.esc-row-stagger {
     opacity: 0 !important;
-    translate: 0 -6px !important;
+    translate: 0 -9.6px !important;
     transition: opacity 0.12s ease, translate 0.12s ease !important;
 }
 .esc-setting-row.esc-row-stagger.esc-row-visible {
     opacity: 1 !important;
     translate: 0 0 !important;
+}
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход EscMenu (образец — CN).
+   Размеры уже пересчитаны ×1.6 под PanelSettings 1920×1080 Match .5
+   (физический размер на 1080p сохранён). Здесь — только палитра CN:
+   вуаль .94, волосяные рамки, призрачные кнопки, латунный скролл.
+   Стеклянный объём (тень + кромка) ставит LiquidGlass из кода.
+   ============================================================ */
+
+.esc-root {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 18px 6px 18px 6px !important;
+    max-width: 94% !important;
+    max-height: 92% !important;
+}
+.esc-title {
+    color: #edf3fb !important;
+}
+.esc-section-header {
+    color: #b9915a !important;
+    border-bottom-color: rgba(70, 89, 112, 0.5) !important;
+}
+.esc-btn {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #edf3fb !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.esc-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.esc-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.esc-btn:disabled {
+    opacity: 0.42 !important;
+}
+.esc-btn-warning {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.esc-btn-warning:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+    border-color: #e08a72 !important;
+}
+.esc-back-btn {
+    border-color: #465970 !important;
+    color: #b2c2d8 !important;
+}
+.esc-back-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
 }

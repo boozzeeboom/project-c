@@ -108,6 +108,9 @@ private void OnEnable()
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
             _root.pickingMode = PickingMode.Ignore;
             _doc.rootVisualElement.Add(_root);
+            // T-UI22 S2: стеклянные кромки главного окна и модалки выбора навыка.
+            ProjectC.UI.LiquidGlass.ApplyWindow(_root.Q<VisualElement>(className: "sk-window") ?? _root);
+            ProjectC.UI.LiquidGlass.ApplyInnerOnly(_root.Q<VisualElement>(className: "sk-modal-window"));
 
             _slotsScroll = _root.Q<ScrollView>("slots-scroll");
             _skillsScroll = _root.Q<ScrollView>("skills-scroll");

@@ -25,6 +25,7 @@ namespace ProjectC.UI.Settings
 
         private UIDocument _doc;
         private VisualElement _root;
+        private VisualElement _window; // T-UI22 S2: окно модалки (стекло + fade-in)
         private Label _titleLabel;
         private Label _hintLabel;
         
@@ -114,6 +115,8 @@ private void OnEnable()
             _root.pickingMode = PickingMode.Ignore;
             _doc.rootVisualElement.Add(_root);
 
+            _window = _root.Q<VisualElement>(className: "prompt-window");
+            ProjectC.UI.LiquidGlass.ApplyInnerOnly(_window); // T-UI22 S2: стеклянная кромка модалки
             _titleLabel = _root.Q<Label>("prompt-title");
             _hintLabel = _root.Q<Label>("prompt-hint");
             // Localize UXML text
@@ -165,6 +168,22 @@ public void ShowInternal(string actionName, bool isSkill)
             if (_root == null) return;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             _root.pickingMode = visible ? PickingMode.Position : PickingMode.Ignore;
+            // T-UI22 S2: fade-in окна (transition в RebindPromptStyles); reduced — мгновенно.
+            if (visible && _window != null)
+            {
+                if (ProjectC.UI.UiMotion.Reduced)
+                {
+                    _window.style.opacity = 1f;
+                }
+                else
+                {
+                    _window.style.opacity = 0f;
+                    _window.schedule.Execute(() =>
+                    {
+                        if (_window != null) _window.style.opacity = 1f;
+                    }).StartingIn(16);
+                }
+            }
         }
 
         public bool IsOpen() => _built && _root != null && _root.style.display.value == DisplayStyle.Flex;

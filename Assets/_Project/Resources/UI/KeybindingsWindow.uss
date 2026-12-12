@@ -7,13 +7,13 @@
     left: 50% !important;
     top: 50% !important;
     translate: -50% -50% !important;
-    width: 600px !important;
-    height: 600px !important;
+    width: 960px !important;
+    height: 960px !important;
     background-color: rgba(18, 22, 32, 0.95) !important;
-    border-width: 2px !important;
+    border-width: 3.2px !important;
     border-color: rgb(80, 100, 140) !important;
-    border-radius: 8px !important;
-    padding: 16px !important;
+    border-radius: 12.8px !important;
+    padding: 25.6px !important;
 }
 
 .kb-window {
@@ -26,7 +26,7 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 12px !important;
+    margin-bottom: 19.2px !important;
     flex-shrink: 0 !important;
 }
 
@@ -36,13 +36,13 @@
 }
 
 .kb-action-btn {
-    height: 28px !important;
-    min-width: 64px !important;
-    border-width: 1px !important;
-    border-radius: 4px !important;
-    padding: 0 8px !important;
-    margin-left: 6px !important;
-    font-size: 12px !important;
+    height: 44.8px !important;
+    min-width: 102.4px !important;
+    border-width: 1.6px !important;
+    border-radius: 6.4px !important;
+    padding: 0 12.8px !important;
+    margin-left: 9.6px !important;
+    font-size: 19.2px !important;
     -unity-font-style: bold !important;
 }
 
@@ -83,26 +83,26 @@
     flex-grow: 1 !important;
     flex-basis: 0 !important;
     flex-direction: column !important;
-    margin: 0 4px !important;
+    margin: 0 6.4px !important;
 }
 
 .kb-section-title {
     color: rgb(180, 200, 240) !important;
-    font-size: 14px !important;
+    font-size: 22.4px !important;
     -unity-font-style: bold !important;
-    margin-top: 4px !important;
-    margin-bottom: 4px !important;
+    margin-top: 6.4px !important;
+    margin-bottom: 6.4px !important;
     flex-shrink: 0 !important;
 }
 
 .kb-scroll {
     flex-grow: 1 !important;
     background-color: rgba(8, 12, 20, 0.6) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(50, 60, 90) !important;
-    border-radius: 4px !important;
-    padding: 4px !important;
-    margin-bottom: 8px !important;
+    border-radius: 6.4px !important;
+    padding: 6.4px !important;
+    margin-bottom: 12.8px !important;
 }
 
 .kb-header-buttons {
@@ -112,7 +112,7 @@
 
 .kb-title {
     color: rgb(220, 220, 220) !important;
-    font-size: 20px !important;
+    font-size: 32px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
 }
@@ -120,8 +120,8 @@
 .kb-action-btn {
     flex-direction: row !important;
     justify-content: space-between !important;
-    padding: 4px 8px !important;
-    border-width: 0 0 1px 0 !important;
+    padding: 6.4px 12.8px !important;
+    border-width: 0 0 1.6px 0 !important;
     border-color: rgba(60, 70, 90, 0.5) !important;
 }
 
@@ -131,38 +131,38 @@
 
 .kb-row-action {
     color: rgb(200, 210, 220) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
 }
 
 .kb-row-key {
     color: rgb(140, 200, 255) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     -unity-font-style: bold !important;
 }
 
 .kb-footer {
     color: rgb(140, 140, 150) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     -unity-text-align: middle-center !important;
-    margin-top: 8px !important;
+    margin-top: 12.8px !important;
     flex-shrink: 0 !important;
 }
 
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */
 .unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 .unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
+    height: 9.6px !important;
+    max-height: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
@@ -195,13 +195,102 @@
 }
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    width: 4px !important;
-    max-width: 4px !important;
-    min-width: 4px !important;
-    min-height: 24px !important;
+    border-radius: 4.8px !important;
+    width: 6.4px !important;
+    max-width: 6.4px !important;
+    min-width: 6.4px !important;
+    min-height: 38.4px !important;
     border-width: 0 !important;
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
+}
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход Keybindings standalone.
+   Размеры выше уже ×1.6 (PanelSettings 1920×1080); здесь палитра CN.
+   Внимание: .kb-action-btn объявлен дважды (строки-дубли) — шапочные
+   кнопки страдают от второго правила, чиним scoped-правилом ниже.
+   ============================================================ */
+
+.kb-root {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 18px 6px 18px 6px !important;
+    max-width: 94% !important;
+    max-height: 92% !important;
+}
+.kb-title {
+    color: #edf3fb !important;
+}
+.kb-header-buttons .kb-action-btn {
+    flex-direction: row !important;
+    justify-content: center !important;
+    padding: 0 13px !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 6px !important;
+    height: 45px !important;
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    color: #edf3fb !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.kb-header-buttons .kb-action-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.kb-header-buttons .kb-action-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.kb-save-btn {
+    background-color: rgba(47, 124, 80, 0.20) !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+}
+.kb-save-btn:hover {
+    background-color: rgba(47, 124, 80, 0.32) !important;
+}
+.kb-reload-btn {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #98c8e1 !important;
+}
+.kb-reload-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.kb-reset-btn {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.kb-reset-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+}
+.kb-section-title {
+    color: #b9915a !important;
+}
+.kb-scroll {
+    background-color: rgba(12, 20, 32, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+}
+.kb-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.kb-row-action {
+    color: #b2c2d8 !important;
+}
+.kb-row-key {
+    color: #98c8e1 !important;
+}
+.kb-footer {
+    color: #8fa4bf !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
 }

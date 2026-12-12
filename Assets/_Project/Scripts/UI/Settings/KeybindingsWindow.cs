@@ -117,6 +117,8 @@ private void OnEnable()
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
             _root.pickingMode = PickingMode.Ignore;
             _doc.rootVisualElement.Add(_root);
+            // T-UI22 S2: стеклянный объём standalone-окна биндов.
+            ProjectC.UI.LiquidGlass.ApplyWindow(_root.Q<VisualElement>(className: "kb-root") ?? _root);
 
             _skillListScroll = _root.Q<ScrollView>("skill-list-scroll");
             _actionListScroll = _root.Q<ScrollView>("action-list-scroll");

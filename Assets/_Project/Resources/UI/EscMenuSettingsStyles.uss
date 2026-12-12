@@ -7,33 +7,33 @@
 .esc-setting-row {
     flex-direction: row !important;
     align-items: center !important;
-    padding: 6px 0 !important;
-    min-height: 36px !important;
+    padding: 9.6px 0 !important;
+    min-height: 57.6px !important;
 }
 
 .esc-setting-label {
     color: rgb(200, 210, 225) !important;
-    font-size: 14px !important;
+    font-size: 22.4px !important;
     -unity-font-style: bold !important;
-    margin-right: 12px !important;
-    min-width: 140px !important;
+    margin-right: 19.2px !important;
+    min-width: 224px !important;
     flex-shrink: 0 !important;
 }
 
 /* ===== Slider ===== */
 .esc-setting-slider {
     flex-grow: 1 !important;
-    margin-right: 8px !important;
+    margin-right: 12.8px !important;
 }
 .esc-setting-slider .unity-base-slider__tracker {
     background-color: rgba(60, 70, 90, 0.8) !important;
-    height: 4px !important;
+    height: 6.4px !important;
 }
 .esc-setting-slider .unity-base-slider__dragger {
     background-color: rgb(100, 160, 220) !important;
-    width: 14px !important;
-    height: 14px !important;
-    border-radius: 7px !important;
+    width: 22.4px !important;
+    height: 22.4px !important;
+    border-radius: 11.2px !important;
     border-width: 0 !important;
 }
 .esc-setting-slider .unity-base-slider__dragger:hover {
@@ -50,8 +50,8 @@
 .esc-setting-toggle .unity-toggle__input {
     background-color: rgba(40, 50, 70, 0.9) !important;
     border-color: rgb(80, 100, 140) !important;
-    width: 40px !important;
-    height: 20px !important;
+    width: 64px !important;
+    height: 32px !important;
 }
 .esc-setting-toggle .unity-toggle__input:checked {
     background-color: rgb(70, 130, 200) !important;
@@ -64,11 +64,11 @@
 }
 .esc-setting-dropdown .custom-dropdown__button {
     background-color: rgba(40, 50, 70, 0.9) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(80, 100, 140) !important;
-    border-radius: 4px !important;
-    padding: 6px 10px !important;
-    min-height: 30px !important;
+    border-radius: 6.4px !important;
+    padding: 9.6px 16px !important;
+    min-height: 48px !important;
     flex-direction: row !important;
     align-items: center !important;
 }
@@ -78,29 +78,29 @@
 }
 .esc-setting-dropdown .custom-dropdown__text {
     color: rgb(210, 220, 235) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     flex-grow: 1 !important;
 }
 .esc-setting-dropdown .custom-dropdown__arrow {
     color: rgb(140, 160, 200) !important;
-    font-size: 10px !important;
-    margin-left: 8px !important;
+    font-size: 16px !important;
+    margin-left: 12.8px !important;
 }
 .custom-dropdown__popup {
     position: absolute !important;
     background-color: rgba(25, 30, 45, 0.97) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(80, 100, 140) !important;
-    border-radius: 4px !important;
-    padding: 4px !important;
-    max-height: 220px !important;
+    border-radius: 6.4px !important;
+    padding: 6.4px !important;
+    max-height: 352px !important;
     flex-direction: column !important;
     overflow: auto !important;
 }
 .custom-dropdown__item {
     color: rgb(200, 210, 225) !important;
-    padding: 6px 12px !important;
-    font-size: 13px !important;
+    padding: 9.6px 19.2px !important;
+    font-size: 20.8px !important;
     flex-shrink: 0 !important;
 }
 .custom-dropdown__item:hover {
@@ -122,13 +122,13 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 12.8px !important;
     flex-shrink: 0 !important;
 }
 
 .kb-embedded-title {
     color: rgb(200, 210, 225) !important;
-    font-size: 14px !important;
+    font-size: 22.4px !important;
     -unity-font-style: bold !important;
 }
 
@@ -138,13 +138,13 @@
 }
 
 .kb-embedded-btn {
-    height: 24px !important;
-    min-width: 52px !important;
-    border-width: 1px !important;
-    border-radius: 3px !important;
-    padding: 0 6px !important;
-    margin-left: 4px !important;
-    font-size: 11px !important;
+    height: 38.4px !important;
+    min-width: 83.2px !important;
+    border-width: 1.6px !important;
+    border-radius: 4.8px !important;
+    padding: 0 9.6px !important;
+    margin-left: 6.4px !important;
+    font-size: 17.6px !important;
     -unity-font-style: bold !important;
 }
 
@@ -186,25 +186,25 @@
     flex-grow: 1 !important;
     flex-basis: 0 !important;
     flex-direction: column !important;
-    margin: 0 3px !important;
+    margin: 0 4.8px !important;
     min-height: 0 !important;
 }
 
 .kb-embedded-section {
     color: rgb(180, 200, 240) !important;
-    font-size: 12px !important;
+    font-size: 19.2px !important;
     -unity-font-style: bold !important;
-    margin-bottom: 4px !important;
+    margin-bottom: 6.4px !important;
     flex-shrink: 0 !important;
 }
 
 .kb-embedded-scroll {
     flex-grow: 1 !important;
     background-color: rgba(8, 12, 20, 0.4) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgb(50, 60, 90) !important;
-    border-radius: 4px !important;
-    padding: 4px !important;
+    border-radius: 6.4px !important;
+    padding: 6.4px !important;
     min-height: 0 !important;
 }
 
@@ -212,8 +212,8 @@
 .kb-row {
     flex-direction: row !important;
     justify-content: space-between !important;
-    padding: 4px 8px !important;
-    border-width: 0 0 1px 0 !important;
+    padding: 6.4px 12.8px !important;
+    border-width: 0 0 1.6px 0 !important;
     border-color: rgba(60, 70, 90, 0.5) !important;
 }
 .kb-row:hover {
@@ -221,25 +221,143 @@
 }
 .kb-row-action {
     color: rgb(200, 210, 220) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
 }
 .kb-row-key {
     color: rgb(140, 200, 255) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     -unity-font-style: bold !important;
 }
 
 .kb-embedded-footer {
     color: rgb(120, 125, 135) !important;
-    font-size: 10px !important;
+    font-size: 16px !important;
     -unity-text-align: middle-center !important;
-    margin-top: 6px !important;
+    margin-top: 9.6px !important;
     flex-shrink: 0 !important;
 }
 
 .kb-cat-header {
     color: rgb(150, 170, 200) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     -unity-font-style: bold !important;
-    padding: 4px 8px 2px 8px !important;
+    padding: 6.4px 12.8px 3.2px 12.8px !important;
+}
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход настроек и embedded-биндов.
+   Размеры выше уже ×1.6 (PanelSettings 1920×1080); здесь палитра CN.
+   ============================================================ */
+
+.esc-setting-label {
+    color: #b2c2d8 !important;
+}
+.esc-setting-slider .unity-base-slider__tracker {
+    background-color: #26374e !important;
+}
+.esc-setting-slider .unity-base-slider__dragger {
+    background-color: #b9915a !important;
+}
+.esc-setting-slider .unity-base-slider__dragger:hover {
+    background-color: #e6bd7e !important;
+}
+.esc-setting-toggle .unity-toggle__input {
+    background-color: #1c2a3e !important;
+    border-color: #465970 !important;
+}
+.esc-setting-toggle .unity-toggle__input:checked {
+    background-color: #2f7c50 !important;
+    border-color: #54a373 !important;
+}
+.esc-setting-toggle:focus .unity-toggle__input {
+    border-color: #98c8e1 !important;
+}
+.esc-setting-dropdown .custom-dropdown__button {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #465970 !important;
+}
+.esc-setting-dropdown .custom-dropdown__button:hover {
+    background-color: #26374e !important;
+    border-color: #98c8e1 !important;
+}
+.esc-setting-dropdown .custom-dropdown__button:focus {
+    border-color: #98c8e1 !important;
+}
+.esc-setting-dropdown .custom-dropdown__text {
+    color: #edf3fb !important;
+}
+.esc-setting-dropdown .custom-dropdown__arrow {
+    color: #b9915a !important;
+}
+.custom-dropdown__popup {
+    background-color: rgba(12, 20, 32, 0.97) !important;
+    border-color: #465970 !important;
+    border-radius: 10px !important;
+}
+.custom-dropdown__item {
+    color: #b2c2d8 !important;
+}
+.custom-dropdown__item:hover {
+    background-color: #26374e !important;
+    color: #edf3fb !important;
+}
+.custom-dropdown__item.selected {
+    background-color: rgba(37, 71, 75, 0.9) !important;
+    color: #b9915a !important;
+}
+.kb-embedded-title {
+    color: #b2c2d8 !important;
+}
+.kb-embedded-btn-save {
+    background-color: rgba(47, 124, 80, 0.20) !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+}
+.kb-embedded-btn-save:hover {
+    background-color: rgba(47, 124, 80, 0.32) !important;
+}
+.kb-embedded-btn-reload {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #98c8e1 !important;
+}
+.kb-embedded-btn-reload:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.kb-embedded-btn-reset {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.kb-embedded-btn-reset:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+}
+.kb-embedded-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.kb-embedded-section {
+    color: #b9915a !important;
+}
+.kb-embedded-scroll {
+    background-color: rgba(12, 20, 32, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+}
+.kb-row {
+    border-color: rgba(70, 89, 112, 0.35) !important;
+}
+.kb-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.kb-row-action {
+    color: #b2c2d8 !important;
+}
+.kb-row-key {
+    color: #98c8e1 !important;
+}
+.kb-embedded-footer {
+    color: #8fa4bf !important;
+}
+.kb-cat-header {
+    color: #b9915a !important;
 }

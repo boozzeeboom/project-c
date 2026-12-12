@@ -108,7 +108,7 @@ namespace ProjectC.UI.EscMenu
             // Ultra зарезервирован (межрегиональный фон, сцен 2+ нет) — в dropdown не добавляем,
             // только хинт. Разблокировка — Phase 5 (см. docs/world/optimization).
             var ultraHint = new Label("Ультра (межрегиональный фон) — появится с новыми сценами");
-            ultraHint.style.fontSize = 12;
+            ultraHint.style.fontSize = 19; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
             ultraHint.style.opacity = 0.7f;
             panel.Add(ultraHint);
 

@@ -70,6 +70,8 @@ namespace ProjectC.UI.EscMenu
             _root.style.left = 0; _root.style.top = 0; _root.style.right = 0; _root.style.bottom = 0;
             _root.pickingMode = PickingMode.Ignore;
             _doc.rootVisualElement.Add(_root);
+            // T-UI22 S2: стеклянный объём Esc-панели (тень + внутренняя кромка, как CN-попап).
+            ProjectC.UI.LiquidGlass.ApplyWindow(_root.Q<VisualElement>(className: "esc-root") ?? _root);
 
             // Query UI elements
             _backBtn = _root.Q<Button>("esc-back-btn");
@@ -171,6 +173,8 @@ namespace ProjectC.UI.EscMenu
                 UIManager.EnsureExists().OpenPanel("EscMenu", 100, Hide, gameObject);
                 // Возврат на корень при каждом открытии
                 NavigateToRoot();
+                // T-UI22 S2: фокус на первую кнопку корня — клавиатура готова сразу.
+                _root.Q<Button>(null, "esc-btn")?.Focus();
             }
             else
             {
@@ -214,6 +218,8 @@ namespace ProjectC.UI.EscMenu
 
             // Stagger-анимация для кнопок/строк нового экрана
             AnimateEntrance(panel);
+            // T-UI22 S2: фокус на первый контрол нового экрана (настройки/бинды — с клавиатуры).
+            panel.Q<Button>()?.Focus();
         }
 
         private void AnimateEntrance(VisualElement panel)
@@ -394,8 +400,8 @@ namespace ProjectC.UI.EscMenu
             var message = new Label("ui.esc_menu.exit_confirm");
             ProjectC.Localization.Loc.Bind(message, "ui.esc_menu.exit_confirm");
             message.style.color = new Color(0.85f, 0.85f, 0.85f);
-            message.style.fontSize = 14;
-            message.style.marginBottom = 20;
+            message.style.fontSize = 22; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
+            message.style.marginBottom = 32;
             message.style.unityTextAlign = TextAnchor.MiddleCenter;
             message.style.whiteSpace = WhiteSpace.Normal;
             panel.Add(message);
@@ -407,13 +413,13 @@ namespace ProjectC.UI.EscMenu
             var confirmBtn = new Button(ExecuteExitToMenu) { text = ProjectC.Localization.Loc.Get("ui.esc_menu.button.confirm_exit") };
             confirmBtn.AddToClassList("esc-btn");
             confirmBtn.AddToClassList("esc-btn-warning");
-            confirmBtn.style.width = 140;
-            confirmBtn.style.marginRight = 12;
+            confirmBtn.style.width = 224; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
+            confirmBtn.style.marginRight = 19;
             btnRow.Add(confirmBtn);
 
             var cancelBtn = new Button(NavigateBack) { text = ProjectC.Localization.Loc.Get("ui.esc_menu.button.cancel") };
             cancelBtn.AddToClassList("esc-btn");
-            cancelBtn.style.width = 140;
+            cancelBtn.style.width = 224;
             btnRow.Add(cancelBtn);
 
             panel.Add(btnRow);
@@ -461,15 +467,36 @@ namespace ProjectC.UI.EscMenu
         {
             _exitInProgress = false;
 
+            // T-UI22 S2: живое главное меню — PCMM-хост (ProjectCMainMenuUiHost.Show).
+            // Раньше звали отключённый в Bootstrap легаси MainMenuWindow и показ зависел
+            // от handoff-костыля MenuBridge. Ищем хост по имени типа (без жёсткой ссылки на мод).
+            System.Type hostType = null;
+            foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+            {
+                try { foreach (var t in asm.GetTypes()) if (t.Name == "ProjectCMainMenuUiHost") { hostType = t; break; } }
+                catch (System.Exception) { }
+                if (hostType != null) break;
+            }
+            if (hostType != null)
+            {
+                var hosts = FindObjectsByType(hostType, FindObjectsInactive.Include, FindObjectsSortMode.None);
+                if (hosts != null && hosts.Length > 0)
+                {
+                    hostType.GetMethod("Show", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)?.Invoke(hosts[0], null);
+                    Debug.Log("[EscMenuWindow] Returned to main menu (PCMM host shown); host lifecycle is idle");
+                    return;
+                }
+            }
+
             var mainMenu = FindAnyObjectByType<ProjectC.UI.MainMenu.MainMenuWindow>();
             if (mainMenu != null)
             {
                 mainMenu.Show();
-                Debug.Log("[EscMenuWindow] Returned to main menu; host lifecycle is idle");
+                Debug.Log("[EscMenuWindow] Returned to main menu (legacy fallback); host lifecycle is idle");
             }
             else
             {
-                Debug.LogWarning("[EscMenuWindow] MainMenuWindow not found after returning to menu");
+                Debug.LogWarning("[EscMenuWindow] No main menu host found after returning to menu");
             }
         }
     }

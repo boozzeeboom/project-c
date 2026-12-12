@@ -10,48 +10,48 @@
     position: absolute !important;
     left: 50% !important; top: 50% !important;
     translate: -50% -50% !important;
-    width: 500px !important; height: 400px !important;
+    width: 800px !important; height: 640px !important;
     background-color: rgba(18, 22, 32, 0.95) !important;
-    border-width: 2px !important; border-color: rgb(80, 100, 140) !important;
-    border-radius: 8px !important;
-    padding: 12px !important;
+    border-width: 3.2px !important; border-color: rgb(80, 100, 140) !important;
+    border-radius: 12.8px !important;
+    padding: 19.2px !important;
 }
 
 .sk-header {
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 9.6px !important;
 }
 
 .sk-title {
     color: rgb(220, 220, 220) !important;
-    font-size: 18px !important;
+    font-size: 28.8px !important;
     -unity-font-style: bold !important;
 }
 
 .sk-close-btn {
-    width: 32px !important; height: 28px !important;
+    width: 51.2px !important; height: 44.8px !important;
     background-color: rgb(80, 50, 50) !important;
     color: rgb(220, 180, 180) !important;
-    border-width: 1px !important; border-color: rgb(140, 80, 80) !important;
-    border-radius: 4px !important;
+    border-width: 1.6px !important; border-color: rgb(140, 80, 80) !important;
+    border-radius: 6.4px !important;
 }
 
 .sk-subtitle {
     color: rgb(160, 160, 170) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     -unity-font-style: italic !important;
-    margin-bottom: 8px !important;
+    margin-bottom: 12.8px !important;
     white-space: normal !important;
 }
 
 .sk-scroll {
     flex-grow: 1 !important;
     background-color: rgba(8, 12, 20, 0.6) !important;
-    border-width: 1px !important; border-color: rgb(50, 60, 90) !important;
-    border-radius: 4px !important;
-    padding: 4px !important;
+    border-width: 1.6px !important; border-color: rgb(50, 60, 90) !important;
+    border-radius: 6.4px !important;
+    padding: 6.4px !important;
 }
 
 .sk-slots-list {
@@ -61,29 +61,29 @@
 .sk-slot-row {
     flex-direction: row !important;
     align-items: center !important;
-    padding: 8px 10px !important;
-    border-width: 0 0 1px 0 !important;
+    padding: 12.8px 16px !important;
+    border-width: 0 0 1.6px 0 !important;
     border-color: rgba(60, 70, 90, 0.5) !important;
-    min-height: 40px !important;
+    min-height: 64px !important;
 }
 .sk-slot-row:hover { background-color: rgba(60, 80, 120, 0.3) !important; }
 
 .sk-slot-info {
     flex-direction: row !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 19.2px !important;
 }
 
 .sk-slot-name {
     color: rgb(180, 200, 240) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     -unity-font-style: bold !important;
-    width: 80px !important;
+    width: 128px !important;
 }
 
 .sk-slot-value {
     color: rgb(140, 160, 180) !important;
-    font-size: 12px !important;
+    font-size: 19.2px !important;
     -unity-font-style: italic !important;
 }
 
@@ -95,20 +95,20 @@
 .sk-edit-btn {
     background-color: rgb(50, 70, 90) !important;
     color: rgb(180, 220, 240) !important;
-    border-width: 1px !important; border-color: rgb(80, 110, 140) !important;
-    border-radius: 4px !important;
-    width: 36px !important; height: 28px !important;
-    margin-left: 6px !important;
+    border-width: 1.6px !important; border-color: rgb(80, 110, 140) !important;
+    border-radius: 6.4px !important;
+    width: 57.6px !important; height: 44.8px !important;
+    margin-left: 9.6px !important;
 }
 .sk-edit-btn:hover { background-color: rgb(70, 100, 130) !important; }
 
 .sk-clear-btn {
     background-color: rgb(80, 50, 50) !important;
     color: rgb(220, 180, 180) !important;
-    border-width: 1px !important; border-color: rgb(140, 80, 80) !important;
-    border-radius: 4px !important;
-    width: 36px !important; height: 28px !important;
-    margin-left: 4px !important;
+    border-width: 1.6px !important; border-color: rgb(140, 80, 80) !important;
+    border-radius: 6.4px !important;
+    width: 57.6px !important; height: 44.8px !important;
+    margin-left: 6.4px !important;
 }
 .sk-clear-btn:hover { background-color: rgb(120, 70, 70) !important; }
 
@@ -123,64 +123,64 @@
     position: absolute !important;
     left: 50% !important; top: 50% !important;
     translate: -50% -50% !important;
-    width: 400px !important; height: 350px !important;
+    width: 640px !important; height: 560px !important;
     background-color: rgb(25, 30, 40) !important;
-    border-width: 2px !important; border-color: rgb(120, 80, 40) !important;
-    border-radius: 8px !important;
-    padding: 10px !important;
+    border-width: 3.2px !important; border-color: rgb(120, 80, 40) !important;
+    border-radius: 12.8px !important;
+    padding: 16px !important;
 }
 
 .sk-skill-row {
     flex-direction: row !important;
     align-items: center !important;
-    padding: 6px 8px !important;
-    border-width: 0 0 1px 0 !important;
+    padding: 9.6px 12.8px !important;
+    border-width: 0 0 1.6px 0 !important;
     border-color: rgba(60, 70, 90, 0.5) !important;
-    min-height: 32px !important;
+    min-height: 51.2px !important;
 }
 .sk-skill-row:hover { background-color: rgba(60, 80, 120, 0.4) !important; }
 
 .sk-skill-name {
     color: rgb(220, 220, 220) !important;
-    font-size: 13px !important;
+    font-size: 20.8px !important;
     flex-grow: 1 !important;
 }
 
 .sk-skill-bound-tag {
     color: rgb(180, 220, 180) !important;
-    font-size: 10px !important;
-    margin-left: 8px !important;
+    font-size: 16px !important;
+    margin-left: 12.8px !important;
     background-color: rgba(80, 100, 60, 0.3) !important;
-    padding: 1px 6px !important;
-    border-radius: 3px !important;
+    padding: 1.6px 9.6px !important;
+    border-radius: 4.8px !important;
 }
 
 .sk-bind-btn {
     background-color: rgb(60, 90, 60) !important;
     color: rgb(200, 240, 200) !important;
-    border-width: 1px !important; border-color: rgb(100, 130, 100) !important;
-    border-radius: 4px !important;
-    width: 32px !important; height: 26px !important;
-    font-size: 14px !important;
+    border-width: 1.6px !important; border-color: rgb(100, 130, 100) !important;
+    border-radius: 6.4px !important;
+    width: 51.2px !important; height: 41.6px !important;
+    font-size: 22.4px !important;
     -unity-font-style: bold !important;
 }
 .sk-bind-btn:hover { background-color: rgb(80, 120, 80) !important; }
 
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */
 .unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 .unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
+    height: 9.6px !important;
+    max-height: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
@@ -213,13 +213,121 @@
 }
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    width: 4px !important;
-    max-width: 4px !important;
-    min-width: 4px !important;
-    min-height: 24px !important;
+    border-radius: 4.8px !important;
+    width: 6.4px !important;
+    max-width: 6.4px !important;
+    min-width: 6.4px !important;
+    min-height: 38.4px !important;
     border-width: 0 !important;
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
+}
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход SkillBinding: вуаль-окна,
+   призрачные кнопки слотов/модалки, видимый фокус.
+   Размеры выше уже ×1.6 (PanelSettings 1920×1080).
+   ============================================================ */
+
+.sk-root {
+    background-color: rgba(7, 13, 24, 0.66) !important;
+}
+.sk-window {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 18px 6px 18px 6px !important;
+    max-width: 94% !important;
+    max-height: 92% !important;
+}
+.sk-title {
+    color: #edf3fb !important;
+}
+.sk-close-btn {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.sk-close-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+}
+.sk-subtitle {
+    color: #8fa4bf !important;
+}
+.sk-scroll {
+    background-color: rgba(12, 20, 32, 0.55) !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+}
+.sk-slot-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.sk-slot-name {
+    color: #b2c2d8 !important;
+}
+.sk-slot-value {
+    color: #8fa4bf !important;
+}
+.sk-slot-value.sk-slot-value-bound {
+    color: #98c8e1 !important;
+}
+.sk-edit-btn {
+    background-color: rgba(38, 55, 78, 0.55) !important;
+    border-color: #465970 !important;
+    color: #98c8e1 !important;
+}
+.sk-edit-btn:hover {
+    background-color: rgba(28, 42, 62, 0.92) !important;
+    border-color: #98c8e1 !important;
+}
+.sk-clear-btn {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+}
+.sk-clear-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+}
+.sk-edit-btn:disabled, .sk-clear-btn:disabled, .sk-bind-btn:disabled {
+    opacity: 0.42 !important;
+}
+.sk-edit-btn:focus, .sk-clear-btn:focus, .sk-bind-btn:focus, .sk-close-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.sk-modal-overlay {
+    background-color: rgba(7, 13, 24, 0.72) !important;
+}
+.sk-modal-window {
+    background-color: rgba(20, 32, 49, 0.95) !important;
+    border-width: 1px !important;
+    border-color: #b9915a !important;
+    border-radius: 16px 4px 16px 4px !important;
+    max-width: 94% !important;
+    max-height: 92% !important;
+}
+.sk-skill-row:hover {
+    background-color: rgba(37, 71, 75, 0.35) !important;
+}
+.sk-skill-name {
+    color: #edf3fb !important;
+}
+.sk-skill-bound-tag {
+    background-color: rgba(47, 124, 80, 0.18) !important;
+    border-width: 1px !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+}
+.sk-bind-btn {
+    background-color: rgba(47, 124, 80, 0.20) !important;
+    border-color: #54a373 !important;
+    color: #cfe8d8 !important;
+}
+.sk-bind-btn:hover {
+    background-color: rgba(47, 124, 80, 0.32) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
 }

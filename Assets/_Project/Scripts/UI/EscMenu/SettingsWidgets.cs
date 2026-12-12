@@ -69,7 +69,7 @@ namespace ProjectC.UI.EscMenu
             var valueLabel = new Label(FormatSliderValue(initial, min, max));
             valueLabel.name = "esc-setting-value";
             valueLabel.AddToClassList(USS_CLASS_WIDGET_LABEL);
-            valueLabel.style.width = 48;
+            valueLabel.style.width = 77; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
             valueLabel.style.unityTextAlign = TextAnchor.MiddleRight;
             row.Add(valueLabel);
 

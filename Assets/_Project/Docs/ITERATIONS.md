@@ -1,5 +1,9 @@
 # Iterations
 
+## Итерация от 2026-12-12 (T-DOCKPAD06 — сцена падов заменена, ремонт размерности, генераторы)
+
+Все 71 пад WorldScene_0_0 заменены на инстансы DockPad_<Class> (тулза в DockPadPipeline меню 4): padId перенумерованы по станциям, дубли PadStateSync убраны, табло-цифры выставлены. Находка пользователя «сцена покрылась падами» = сохранённые ненормированные скейлы старых GO Примума (до ×35, габариты до 6,3км); ремонт (меню 5): скейлы в 1 (кроме компенсации фермы 0_0), Примум рядами по классам с отступами вокруг старого кластера, фермы 0_0–0_4 Medium→Light (17 падов). Bounds в сцене: Light 30×5×43, Medium 42×7×111, Heavy 72×11×186, HeavyII 181×22×455м. FarmGenerator и PortStationCreator спавнят DockPad_Medium префабом (без NRE на удалённых полях маркера v5), сэмпл-ферма перегенерирована чисто. FO rebake OK (281). Сцена/префабы в Lore, в git код+FO+MarketConfig сэмпла. Play Mode NOT RUN — пользователь расставляет ряды и тестирует полную версию. Разбор: docs/Docking_stations/ITERATIONS.md.
+
 ## Итерация от 2026-12-12 (T-DOCKPAD05 — префабы падов: импорт, ремап M_PC, LOD)
 
 DockPadPipeline (меню ProjectC/Docking Pads): FBX-настройки канона (ImportViaMaterialDescription), ремап embedded→M_PC_* по имени (8 материалов/класс, embedded/lit/null=0), префабы DockPad_Light/Medium/Heavy/HeavyII в Prefabs/Docking (Lore): триггер зоны по классу, конфиг платформы/снапа на DockingPadTriggerBox, мувер с parkOffset, драйвер ламп, LODGroup 0.07/0.014/0.001 (LOD1 без цифр/тросов, LOD2 силуэт), цифры-сегменты по умолчанию 01. Модель повёрнута −90° по X в префабе (экспорт без bake: забор на −Z, Y-up) — Verify bounds корректны. Play Mode NOT RUN. Разбор: docs/Docking_stations/ITERATIONS.md.

@@ -231,21 +231,25 @@ public class PortStationCreator : EditorWindow
 
         // ============================================================
         // 6. Pads
+        // T-DOCKPAD06: пад — инстанс префаба DockPad_Medium (зона по классу, платформа,
+        // забор с табличкой, драйвер ламп внутри). Шаг ряда не уже зоны Medium (28м + забор).
         // ============================================================
+        var dockPadPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+            "Assets/_Project/Prefabs/Docking/DockPad_Medium.prefab");
+        if (dockPadPrefab == null)
+            throw new System.InvalidOperationException("Не найден префаб DockPad_Medium (T-DOCKPAD05)");
+        float padStep = Mathf.Max(_padSpacing, 40f);
         for (int i = 1; i <= _padCount; i++)
         {
             var padName = $"Pad_{i:D2}";
-            var pad = new GameObject(padName);
-            pad.transform.SetParent(root.transform, false);
-            pad.transform.localPosition = new Vector3(-24.086f + (i - 1) * _padSpacing, 0f, 7.34f);
+            var pad = (GameObject)PrefabUtility.InstantiatePrefab(dockPadPrefab, root.transform);
+            pad.name = padName;
+            pad.transform.localPosition = new Vector3(-24.086f + (i - 1) * padStep, 0f, 7.34f);
+            pad.transform.localRotation = Quaternion.identity;
             pad.transform.localScale = Vector3.one;
 
-            var boxCol = pad.AddComponent<BoxCollider>();
-            boxCol.isTrigger = true;
-            boxCol.size = new Vector3(8f, 3f, 8f);
-
-            // DockingPadTriggerBox: padId + все 4 класса кораблей
-            var triggerBox = pad.AddComponent<DockingPadTriggerBox>();
+            // DockingPadTriggerBox: padId + все 4 класса кораблей (совместимость станции без изменений)
+            var triggerBox = pad.GetComponent<DockingPadTriggerBox>();
             using (var so = new SerializedObject(triggerBox))
             {
                 so.FindProperty("padId").stringValue = padName;
@@ -259,48 +263,7 @@ public class PortStationCreator : EditorWindow
             }
             EditorUtility.SetDirty(triggerBox);
 
-            pad.AddComponent<PadTriggerReference>();
-
-            var visualMarker = pad.AddComponent<DockPadVisualMarker>();
-            using (var so = new SerializedObject(visualMarker))
-            {
-                // T-DOCK-14e: v2 material assignments (вместо старых freeColor/occupiedColor)
-                so.FindProperty("neutralMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_Neutral.mat");
-                so.FindProperty("freeMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_Free.mat");
-                so.FindProperty("pendingMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_Pending.mat");
-                so.FindProperty("assignedToMeMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_AssignedToMe.mat");
-                so.FindProperty("assignedOtherMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_AssignedOther.mat");
-                so.FindProperty("occupiedNpcMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_OccupiedNpc.mat");
-                so.FindProperty("occupiedPlayerMat").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Docking/M_Pad_Occupied.mat");
-                so.FindProperty("markerSize").floatValue = 8f;
-                so.FindProperty("markerHeight").floatValue = 0.1f;
-                so.ApplyModifiedProperties();
-            }
-            EditorUtility.SetDirty(visualMarker);
-
-            // TMP label
-            var label = new GameObject(padName);
-            label.transform.SetParent(pad.transform, false);
-            label.transform.localPosition = Vector3.up * 5f;
-            var tmp = label.AddComponent<TMPro.TextMeshPro>();
-            tmp.text = padName;
-            tmp.fontSize = 18;
-            tmp.alignment = TMPro.TextAlignmentOptions.Center;
-
-            // Empty visual
-            var emptyVis = new GameObject("Empty_visual");
-            emptyVis.transform.SetParent(pad.transform, false);
-            emptyVis.AddComponent<MeshFilter>();
-            emptyVis.AddComponent<MeshRenderer>();
-            var evCol = emptyVis.AddComponent<BoxCollider>();
-            evCol.isTrigger = true;
+            ProjectC.EditorTools.DockPadPipeline.SetPadNumber(pad, i);
 
             Debug.Log($"[PortStationCreator]   {padName}: padId=\"{padName}\", shipClasses=Light|Medium|Heavy|HeavyII");
         }

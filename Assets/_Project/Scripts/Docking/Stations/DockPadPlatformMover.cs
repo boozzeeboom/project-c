@@ -15,8 +15,8 @@ namespace ProjectC.Docking.Stations
         [Header("Платформа (пусто — ищем ребёнка с именем *PlatformRoot)")]
         [SerializeField] private Transform platformRoot;
 
-        [Header("Парковочная позиция платформы (локальная, отн. корня пада)")]
-        [SerializeField] private Vector3 parkLocalPosition;
+        [Header("Смещение платформы в парк от док-позы (в пространстве родителя PlatformRoot)")]
+        [SerializeField] private Vector3 parkOffset;
 
         private DockingPadTriggerBox _padBox;
         private PadStateSync _stateSync;
@@ -84,9 +84,9 @@ namespace ProjectC.Docking.Stations
         {
             bool toDock = phase == DockPadPlatformPhase.Approaching || phase == DockPadPlatformPhase.Docked;
             _animFrom = platformRoot.localPosition;
-            _animTo = toDock ? _dockLocalPosition : parkLocalPosition;
+            _animTo = toDock ? _dockLocalPosition : _dockLocalPosition + parkOffset;
 
-            float fullDist = Mathf.Max(0.01f, Vector3.Distance(_dockLocalPosition, parkLocalPosition));
+            float fullDist = Mathf.Max(0.01f, parkOffset.magnitude);
             float partDist = Vector3.Distance(_animFrom, _animTo);
             float baseSeconds = _padBox != null
                 ? (toDock ? _padBox.PlatformApproachSeconds : _padBox.PlatformDepartSeconds)

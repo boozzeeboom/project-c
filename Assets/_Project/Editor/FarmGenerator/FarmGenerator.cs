@@ -1481,17 +1481,16 @@ namespace ProjectC.Editor.FarmGenerator
                 var g = NewGroup("Dockings", p.Root);
                 foreach (var pad in p.Pads)
                 {
-                    var padRoot = new GameObject(pad.PadId);
-                    padRoot.transform.SetParent(g, false);
-                    padRoot.transform.localPosition = pad.LocalCenter;
-                    padRoot.transform.localRotation = Quaternion.Euler(0f, pad.Yaw, 0f);
+                    // T-DOCKPAD06: пад — инстанс префаба класса (DockPad_Medium для ферм:
+                    // зона/платформа/забор/табличка/мувер внутри), а не кодогенерация 8×3×8 + квад.
+                    // Совместимость по-прежнему все 4 класса (фермерские пады принимают любой борт).
+                    var padPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                        "Assets/_Project/Prefabs/Docking/DockPad_Medium.prefab");
+                    if (padPrefab == null)
+                        throw new InvalidOperationException("Не найден префаб DockPad_Medium (T-DOCKPAD05)");
+                    var padRoot = Spawn(padPrefab, g, pad.PadId, pad.LocalCenter, pad.Yaw);
 
-                    var col = padRoot.AddComponent<BoxCollider>();
-                    col.isTrigger = true;
-                    col.center = new Vector3(0f, 1.5f, 0f);
-                    col.size = new Vector3(8f, 3f, 8f);
-
-                    var trig = padRoot.AddComponent<DockingPadTriggerBox>();
+                    var trig = padRoot.GetComponent<DockingPadTriggerBox>();
                     using (var so = new SerializedObject(trig))
                     {
                         so.FindProperty("padId").stringValue = pad.PadId;
@@ -1505,33 +1504,9 @@ namespace ProjectC.Editor.FarmGenerator
                     }
                     EditorUtility.SetDirty(trig);
 
-                    padRoot.AddComponent<PadTriggerReference>();
-
-                    var marker = padRoot.AddComponent<DockPadVisualMarker>();
-                    using (var so = new SerializedObject(marker))
-                    {
-                        so.FindProperty("neutralMat").objectReferenceValue = PadMat("M_Pad_Neutral");
-                        so.FindProperty("freeMat").objectReferenceValue = PadMat("M_Pad_Free");
-                        so.FindProperty("pendingMat").objectReferenceValue = PadMat("M_Pad_Pending");
-                        so.FindProperty("assignedToMeMat").objectReferenceValue = PadMat("M_Pad_AssignedToMe");
-                        so.FindProperty("assignedOtherMat").objectReferenceValue = PadMat("M_Pad_AssignedOther");
-                        so.FindProperty("occupiedNpcMat").objectReferenceValue = PadMat("M_Pad_OccupiedNpc");
-                        so.FindProperty("occupiedPlayerMat").objectReferenceValue = PadMat("M_Pad_Occupied");
-                        so.FindProperty("markerSize").floatValue = 8f;
-                        so.FindProperty("markerHeight").floatValue = 0.1f;
-                        so.ApplyModifiedProperties();
-                    }
-                    EditorUtility.SetDirty(marker);
-
-                    Spawn(LoadPart("PM_FRM_PT_DOCKING_PAD"), padRoot.transform, "PadVisual", Vector3.zero, 0f);
-
-                    var labelGo = new GameObject(pad.PadId + "_Label");
-                    labelGo.transform.SetParent(padRoot.transform, false);
-                    labelGo.transform.localPosition = new Vector3(0f, 4f, 0f);
-                    var tmp = labelGo.AddComponent<TMPro.TextMeshPro>();
-                    tmp.text = pad.PadId;
-                    tmp.fontSize = 18f;
-                    tmp.alignment = TMPro.TextAlignmentOptions.Center;
+                    // Номер таблички — сегментные цифры префаба по порядковому номеру пада плана.
+                    int padNumber = report.pads + 1;
+                    ProjectC.EditorTools.DockPadPipeline.SetPadNumber(padRoot, padNumber);
 
                     Spawn(LoadPart("PM_FRM_PT_STAIRS_35"), padRoot.transform, "Stairs",
                         new Vector3(0f, 0f, -PadDepth * 0.5f), -90f);

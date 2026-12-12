@@ -218,6 +218,23 @@ namespace ProjectC.EditorTools
             else Debug.LogError("[DockPad] Build prefabs проблем: " + string.Join(" | ", problems));
         }
 
+        /// <summary>T-DOCKPAD06: включить на паде цифры номера (десятки/единицы сегментами DigitA_/DigitB_).</summary>
+        public static void SetPadNumber(GameObject padRoot, int number)
+        {
+            int tens = (number / 10) % 10;
+            int units = number % 10;
+            foreach (var r in padRoot.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string n = r.name;
+                int idxA = n.IndexOf("SIGN_DigitA_", StringComparison.Ordinal);
+                int idxB = n.IndexOf("SIGN_DigitB_", StringComparison.Ordinal);
+                if (idxA >= 0 && int.TryParse(n.Substring(idxA + 12), out int da))
+                    r.enabled = da == tens;
+                else if (idxB >= 0 && int.TryParse(n.Substring(idxB + 12), out int db))
+                    r.enabled = db == units;
+            }
+        }
+
         // Дефолт префаба: цифры «01», лампы таблички cyan вкл/amber выкл, платформы cyan вкл/amber выкл.
         // Дальше индикацией управляет DockPadVisualMarker в рантайме; этап 06 тулзой переключает цифры по padId.
         private static void ConfigureLampsAndDigits(GameObject modelInstance, DockPadVisualMarker marker)
@@ -302,6 +319,290 @@ namespace ProjectC.EditorTools
                 sb.AppendLine($"  embeddedMats={embedded} nullSlots={nullSlots}");
             }
             Debug.Log(sb.ToString());
+        }
+
+        // =====================================================================
+        // 4. Замена падов в открытой сцене (WorldScene_0_0): инстансы префабов классов
+        //    на местах старых, padId перенумерованы по станции, дубли PadStateSync убраны.
+        //    Расстановку рядами пользователь доводит сам в сцене.
+        // =====================================================================
+
+        [MenuItem("ProjectC/Docking Pads/4. Replace pads in active scene", false, 843)]
+        public static void ReplacePadsInActiveScene()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || string.IsNullOrEmpty(scene.path))
+            { Debug.LogError("[DockPad] Нет активной сцены с путём — замена невозможна"); return; }
+            if (EditorApplication.isPlaying)
+            { Debug.LogError("[DockPad] Play Mode активен — замена запрещена"); return; }
+
+            var prefabs = new Dictionary<ShipFlightClass, GameObject>();
+            foreach (var spec in Specs)
+            {
+                var p = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(spec));
+                if (p == null) { Debug.LogError("[DockPad] Нет префаба: " + PrefabPath(spec)); return; }
+                prefabs[spec.FlightClass] = p;
+            }
+
+            var stations = UnityEngine.Object.FindObjectsByType<ProjectC.Docking.Network.DockStationController>(FindObjectsInactive.Exclude);
+            int totalReplaced = 0, totalDupSyncRemoved = 0;
+
+            foreach (var station in stations)
+            {
+                // Дубли PadStateSync на одном корне (Road-станции аудита): оставляем первый.
+                var syncs = station.GetComponents<PadStateSync>();
+                for (int i = 1; i < syncs.Length; i++)
+                {
+                    Undo.DestroyObjectImmediate(syncs[i]);
+                    totalDupSyncRemoved++;
+                }
+
+                var oldBoxes = new List<DockingPadTriggerBox>(
+                    station.GetComponentsInChildren<DockingPadTriggerBox>(true));
+                int n = 0;
+                foreach (var oldBox in oldBoxes)
+                {
+                    if (oldBox == null) continue;
+                    var go = oldBox.gameObject;
+                    // Включая 5 инстансов старого Pad_01.prefab (ферма 0_0): трансформ и скейл-компенсация
+                    // станции сохраняются захватом выше; оверрайды старого визуала уходят вместе с ним.
+
+                    var parent = go.transform.parent;
+                    var localPos = go.transform.localPosition;
+                    var localRot = go.transform.localRotation;
+                    var localScale = go.transform.localScale;
+                    string goName = go.name;
+                    var compat = oldBox.CompatibleShipClasses;
+                    var compatCopy = compat != null && compat.Length > 0 ? (ShipFlightClass[])compat.Clone() : null;
+
+                    var cls = ChooseClass(station.StationId, compatCopy);
+                    var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[cls], scene);
+                    inst.transform.SetParent(parent, false);
+                    inst.name = goName;
+                    inst.transform.localPosition = localPos;
+                    inst.transform.localRotation = localRot;
+                    // T-DOCKPAD06 fix: старые GO имели ненормированные скейлы (Примум до ×35!) —
+                    // у невидимых боксов это было безразлично, у визуальных префабов — катастрофа.
+                    // Сохраняем скейл ТОЛЬКО если родитель сам масштабирован (компенсация Farm_0_0).
+                    var parentLossy = parent != null ? parent.lossyScale : Vector3.one;
+                    bool parentScaled = Mathf.Abs(parentLossy.x - 1f) > 0.01f
+                        || Mathf.Abs(parentLossy.y - 1f) > 0.01f
+                        || Mathf.Abs(parentLossy.z - 1f) > 0.01f;
+                    inst.transform.localScale = parentScaled ? localScale : Vector3.one;
+
+                    n++;
+                    var trigger = inst.GetComponent<DockingPadTriggerBox>();
+                    using (var so = new SerializedObject(trigger))
+                    {
+                        so.FindProperty("padId").stringValue = $"Pad_{n:D2}";
+                        if (compatCopy != null)
+                        {
+                            var prop = so.FindProperty("compatibleShipClasses");
+                            prop.arraySize = compatCopy.Length;
+                            for (int i = 0; i < compatCopy.Length; i++)
+                                prop.GetArrayElementAtIndex(i).enumValueIndex = (int)compatCopy[i];
+                        }
+                        so.FindProperty("padShipClass").enumValueIndex = (int)cls;
+                        so.ApplyModifiedProperties();
+                    }
+                    SetPadNumber(inst, n);
+
+                    Undo.DestroyObjectImmediate(go);
+                    totalReplaced++;
+                }
+                Debug.Log($"[DockPad] station '{station.StationId}': pads replaced={n}");
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            bool saved = EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[DockPad] Replace done: pads={totalReplaced} dupSyncRemoved={totalDupSyncRemoved} sceneSaved={saved} scene='{scene.path}'. Следующий шаг: ребейк FO-каталога (ProjectC/World/Floating Origin/Bake Pilot Catalog → RunOneClickRebake).");
+        }
+
+        // Класс префаба для старого пада: явный список — максимальный класс списка (зона под больший борт);
+        // all-class (фермы/Roads) — Medium, mega-ферма — Heavy; пустой список — Medium.
+        private static ShipFlightClass ChooseClass(string stationId, ShipFlightClass[] compat)
+        {
+            if (compat == null || compat.Length == 0) return ShipFlightClass.Medium;
+            if (compat.Length >= 4)
+                return stationId != null && stationId.IndexOf("mega", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? ShipFlightClass.Heavy
+                    : ShipFlightClass.Medium;
+            var max = compat[0];
+            foreach (var c in compat) if ((int)c > (int)max) max = c;
+            return max;
+        }
+
+        // =====================================================================
+        // 5. Ремонт после замены: скейлы, ряды Примума, фермы в Light
+        //    (первые замены сохранили ненормированные скейлы старых GO Примума — до ×35)
+        // =====================================================================
+
+        [MenuItem("ProjectC/Docking Pads/5. Repair scales + Primium rows + farm Light", false, 844)]
+        public static void RepairPadLayout()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || string.IsNullOrEmpty(scene.path))
+            { Debug.LogError("[DockPad] Нет активной сцены с путём"); return; }
+            if (EditorApplication.isPlaying)
+            { Debug.LogError("[DockPad] Play Mode активен — ремонт запрещён"); return; }
+
+            var lightPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + "/DockPad_Light.prefab");
+            if (lightPrefab == null) { Debug.LogError("[DockPad] Нет DockPad_Light.prefab"); return; }
+
+            var stations = UnityEngine.Object.FindObjectsByType<ProjectC.Docking.Network.DockStationController>(FindObjectsInactive.Exclude);
+            int scaleFixed = 0, farmSwapped = 0;
+
+            foreach (var station in stations)
+            {
+                bool isMega = station.StationId != null && station.StationId.IndexOf("mega", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool isFarm = !isMega && station.StationId != null
+                    && (station.StationId.Contains("_farm_") || station.StationId == "DockStation_Farm_0_0");
+                bool isPrimium = station.StationId == "STN-PRM-001";
+
+                var boxes = new List<DockingPadTriggerBox>(
+                    station.GetComponentsInChildren<DockingPadTriggerBox>(true));
+
+                // --- Фермы: Medium -> Light (пад на настиле, как раньше; Heavy/H2 у мега и Примума) ---
+                if (isFarm)
+                {
+                    foreach (var box in boxes)
+                    {
+                        if (box == null || box.PadShipClass != ShipFlightClass.Medium) continue;
+                        var go = box.gameObject;
+                        var parent = go.transform.parent;
+                        var lp = go.transform.localPosition;
+                        var lr = go.transform.localRotation;
+                        var ls = go.transform.localScale;
+                        string goName = go.name;
+                        string oldPadId = box.PadId;
+                        int number = ParsePadNumber(oldPadId);
+                        var compat = box.CompatibleShipClasses;
+                        var compatCopy = compat != null ? (ShipFlightClass[])compat.Clone() : null;
+
+                        var inst = (GameObject)PrefabUtility.InstantiatePrefab(lightPrefab, scene);
+                        inst.transform.SetParent(parent, false);
+                        inst.name = goName;
+                        inst.transform.localPosition = lp;
+                        inst.transform.localRotation = lr;
+                        inst.transform.localScale = ls;
+
+                        var trig = inst.GetComponent<DockingPadTriggerBox>();
+                        using (var so = new SerializedObject(trig))
+                        {
+                            so.FindProperty("padId").stringValue = oldPadId;
+                            so.FindProperty("padShipClass").enumValueIndex = (int)ShipFlightClass.Light;
+                            if (compatCopy != null)
+                            {
+                                var prop = so.FindProperty("compatibleShipClasses");
+                                prop.arraySize = compatCopy.Length;
+                                for (int i = 0; i < compatCopy.Length; i++)
+                                    prop.GetArrayElementAtIndex(i).enumValueIndex = (int)compatCopy[i];
+                            }
+                            so.ApplyModifiedProperties();
+                        }
+                        if (number > 0) SetPadNumber(inst, number);
+                        Undo.DestroyObjectImmediate(go);
+                        farmSwapped++;
+                    }
+                    boxes = new List<DockingPadTriggerBox>(
+                        station.GetComponentsInChildren<DockingPadTriggerBox>(true));
+                }
+
+                // --- Скейлы: родитель не масштабирован -> единицы ---
+                foreach (var box in boxes)
+                {
+                    if (box == null) continue;
+                    var parent = box.transform.parent;
+                    var lossy = parent != null ? parent.lossyScale : Vector3.one;
+                    bool parentScaled = Mathf.Abs(lossy.x - 1f) > 0.01f
+                        || Mathf.Abs(lossy.y - 1f) > 0.01f
+                        || Mathf.Abs(lossy.z - 1f) > 0.01f;
+                    if (!parentScaled && box.transform.localScale != Vector3.one)
+                    {
+                        box.transform.localScale = Vector3.one;
+                        EditorUtility.SetDirty(box.gameObject);
+                        scaleFixed++;
+                    }
+                }
+
+                // --- Примум: ряды по классам с отступами вокруг старого кластера ---
+                if (isPrimium && boxes.Count > 0)
+                    LayoutPrimiumRows(station, boxes);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            bool saved = EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[DockPad] Repair done: scaleFixed={scaleFixed} farmSwappedToLight={farmSwapped} saved={saved}. Дальше: ребейк FO-каталога.");
+        }
+
+        private static int ParsePadNumber(string padId)
+        {
+            if (string.IsNullOrEmpty(padId)) return 0;
+            int i = padId.Length - 1;
+            while (i >= 0 && char.IsDigit(padId[i])) i--;
+            return int.TryParse(padId.Substring(i + 1), out int n) ? n : 0;
+        }
+
+        // Ряды Примума (локальные координаты станции, пад: забор -Z, парк за забором):
+        // хвост (park back) и фронт (deck front) по классам из геометрии префабов.
+        private static void LayoutPrimiumRows(
+            ProjectC.Docking.Network.DockStationController station,
+            List<DockingPadTriggerBox> boxes)
+        {
+            // Якорь — центроид старых позиций (локально).
+            Vector3 centroid = Vector3.zero;
+            foreach (var b in boxes) centroid += b.transform.localPosition;
+            centroid /= Mathf.Max(1, boxes.Count);
+
+            // tail = расстояние от origin до конца парка, front = до переднего края плиты
+            var groups = new Dictionary<ShipFlightClass, List<DockingPadTriggerBox>>();
+            foreach (var b in boxes)
+            {
+                if (!groups.TryGetValue(b.PadShipClass, out var list))
+                    groups[b.PadShipClass] = list = new List<DockingPadTriggerBox>();
+                list.Add(b);
+            }
+
+            var rowPlan = new (ShipFlightClass cls, float step, float tail, float front, int perRow)[]
+            {
+                (ShipFlightClass.Light,   48f,  37f,  8f,  8),
+                (ShipFlightClass.Medium,  60f,  99f, 22f,  6),
+                (ShipFlightClass.Heavy,  115f, 159f, 38f,  7),
+                (ShipFlightClass.HeavyII,235f, 388f, 95f,  2),
+            };
+
+            // Собираем ряды в порядке классов; между рядами зазор 25м между хвостом и фронтом.
+            var rows = new System.Collections.Generic.List<(List<DockingPadTriggerBox> pads, float step, float tail, float front)>();
+            foreach (var plan in rowPlan)
+            {
+                if (!groups.TryGetValue(plan.cls, out var list) || list.Count == 0) continue;
+                for (int i = 0; i < list.Count; i += plan.perRow)
+                    rows.Add((list.GetRange(i, System.Math.Min(plan.perRow, list.Count - i)), plan.step, plan.tail, plan.front));
+            }
+
+            float totalDepth = 0f;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                totalDepth += rows[i].tail + rows[i].front;
+                if (i + 1 < rows.Count) totalDepth += 25f;
+            }
+
+            float z = centroid.z + totalDepth * 0.5f - rows[0].front;
+            foreach (var row in rows)
+            {
+                float rowWidth = (row.pads.Count - 1) * row.step;
+                float x = centroid.x - rowWidth * 0.5f;
+                foreach (var pad in row.pads)
+                {
+                    var t = pad.transform;
+                    t.localPosition = new Vector3(x, t.localPosition.y, z);
+                    t.localRotation = Quaternion.identity;
+                    EditorUtility.SetDirty(pad.gameObject);
+                    x += row.step;
+                }
+                z -= row.front + row.tail + 25f;
+            }
+            Debug.Log($"[DockPad] Primium rows laid out: {rows.Count} rows, centroid=({centroid.x:F0},{centroid.z:F0})");
         }
 
         // =====================================================================

@@ -596,6 +596,24 @@ namespace ProjectC.Trade.Core
         /// <summary>
         /// Купить товар у рынка. Товар попадает на склад игрока на этой локации.
         /// </summary>
+        // T-MCN02 P11: факторы цен фракции-владельца рынка. wireId 0/вне 1..255 или нет QuestWorld —
+        // нейтрально (1,1): поведение прежних рынков байт-в-байт.
+        private (float buyFactor, float sellFactor) GetFactionFactors(ulong clientId, MarketState market)
+        {
+            int wire = GetFactionWire(market);
+            if (wire == 0) return (1f, 1f);
+            var qw = ProjectC.Quests.QuestWorld.Instance;
+            if (qw == null) return (1f, 1f);
+            float rep = qw.GetReputationExact(clientId, wire);
+            return ProjectC.Quests.MerchantPriceResolver.ResolveFactionFactors(rep, true);
+        }
+
+        private static int GetFactionWire(MarketState market)
+        {
+            int wire = market != null && market.config != null ? market.config.factionWireId : 0;
+            return wire > 0 && wire <= byte.MaxValue ? wire : 0;
+        }
+
         public TradeResult TryBuy(ulong clientId, string locationId, string itemId, int quantity)
         {
             return RepositoryTransactionScope.Execute(
@@ -640,10 +658,12 @@ namespace ProjectC.Trade.Core
             float bulkDiscount = quantity >= 10
                 ? socialBuy.BulkBuyDiscount * Mathf.Clamp01((quantity - 10) / 40f)
                 : 0f;
+            var factionFactors = GetFactionFactors(clientId, market); // T-MCN02 P11
             float totalCost = item.currentPrice * quantity
                 * (market.config != null ? market.config.buyCommission : 1f)
                 * socialBuy.TradeBuyMult
-                * (1f - bulkDiscount);
+                * (1f - bulkDiscount)
+                * factionFactors.buyFactor;
             float currentCredits = Repository.GetCredits(clientId);
             if (currentCredits < totalCost)
                 return TradeResult.Fail(TradeResultCode.InsufficientCredits, $"need {totalCost:F0}, have {currentCredits:F0}", currentCredits, null, null);
@@ -668,6 +688,11 @@ namespace ProjectC.Trade.Core
             PriceFormula.ApplyBuy(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
             Repository.SetWarehouse(clientId, locationId, warehouse.SaveToList());
             SaveAll();
+
+            // T-MCN02 P11: покупка начисляет репутацию фракции-владельца (как NPC-торговля).
+            int factionWire = GetFactionWire(market);
+            if (factionWire > 0 && ProjectC.Quests.QuestWorld.Instance != null)
+                ProjectC.Quests.QuestWorld.Instance.ApplyFactionTradeReputation(clientId, factionWire, Mathf.RoundToInt(totalCost));
 
             Debug.Log($"[TradeWorld] BUY client={clientId} loc={locationId} item={itemId} qty={quantity} cost={totalCost:F0} newCredits={newCredits:F0}");
             return TradeResult.Ok(newCredits, item.availableStock, warehouse, null);
@@ -736,7 +761,8 @@ namespace ProjectC.Trade.Core
             float commission = market.config != null ? market.config.sellCommission : 0.8f;
             // T-SOC-50: Оценка товара/Торг/Гильдия/Чёрный рынок повышают цену продажи.
             var socialSell = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
-            float revenue = sellPrice * quantity * commission * socialSell.TradeSellMult;
+            float revenue = sellPrice * quantity * commission * socialSell.TradeSellMult
+                * GetFactionFactors(clientId, market).sellFactor; // T-MCN02 P11
             Repository.TryModifyCredits(clientId, revenue, out var newCredits, out _);
 
             if (item != null)

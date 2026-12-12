@@ -30,6 +30,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _root;
         private readonly Label _status;
         private readonly Label _credits;
+        private readonly Label _faction; // T-MCN02 P11
         private readonly TextField _search;
         private readonly VisualElement _rows;
         private readonly VisualElement _detail;
@@ -56,6 +57,10 @@ namespace ProjectCCloudyNavigator.UI
             _credits = CnStyle.Label(string.Empty, "cn-market__credits");
             statusRow.Add(_credits);
             _root.Add(statusRow);
+
+            _faction = CnStyle.Label(string.Empty, "cn-market__faction");
+            _faction.style.display = DisplayStyle.None;
+            _root.Add(_faction);
 
             var head = CnStyle.Row("cn-market__head");
             _search = new TextField();
@@ -120,6 +125,9 @@ namespace ProjectCCloudyNavigator.UI
               .Append(_selectedKind).Append(':').Append(_selectedId).Append('|')
               .Append(feed != null && feed.hasCredits ? feed.credits.ToString("0") : "-").Append('|')
               .Append(feed != null && feed.hasMarketSnapshot ? feed.marketVersion.ToString() : "-").Append('|')
+              .Append(feed != null ? feed.marketFactionWireId.ToString() : "0").Append(':')
+              .Append(feed != null ? Mathf.RoundToInt(feed.marketFactionReputation).ToString() : "0")
+              .Append(':').Append(feed != null ? feed.marketFactionDiscountPercent.ToString() : "0").Append('|')
               .Append(feed != null ? feed.marketItems.Length : 0).Append('|');
             if (feed != null && feed.contracts != null)
             {
@@ -143,6 +151,18 @@ namespace ProjectCCloudyNavigator.UI
             _credits.text = _feed != null && _feed.hasCredits
                 ? "Кредиты: " + Mathf.FloorToInt(_feed.credits) + " CR"
                 : "Кредиты: нет данных";
+
+            // T-MCN02 P11: фракция-владелец рынка и ваш standing (только у фракционных рынков).
+            if (_feed != null && _feed.marketFactionWireId > 0 && !string.IsNullOrEmpty(_feed.marketFactionDisplayName))
+            {
+                string disc = _feed.marketFactionDiscountPercent < 0 ? "скидка " + (-_feed.marketFactionDiscountPercent) + "%"
+                    : _feed.marketFactionDiscountPercent > 0 ? "наценка +" + _feed.marketFactionDiscountPercent + "%"
+                    : "без скидки";
+                _faction.text = "Фракция «" + _feed.marketFactionDisplayName + "»: "
+                    + _feed.marketFactionReputation.ToString("+0;-0;0") + " · " + disc;
+                _faction.style.display = DisplayStyle.Flex;
+            }
+            else _faction.style.display = DisplayStyle.None;
 
             string query = (_search.value ?? string.Empty).Trim().ToLowerInvariant();
             var neededByContracts = NeededByContracts();

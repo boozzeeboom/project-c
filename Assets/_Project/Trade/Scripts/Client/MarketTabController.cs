@@ -24,6 +24,7 @@ namespace ProjectC.Trade.Client
         private Label _locationLabel;
         private Label _creditsLabel;
         private Label _warehouseInfoLabel;
+        private Label _factionLabel; // T-MCN02 P11
         private Label _timeInfoLabel;
         private Label _messageLabel;
 
@@ -93,6 +94,7 @@ namespace ProjectC.Trade.Client
             _locationLabel = locationLabel;
             _creditsLabel = creditsLabel;
             _warehouseInfoLabel = warehouseInfoLabel;
+            _factionLabel = root.Q<Label>("faction-label"); // T-MCN02 P11
             _timeInfoLabel = timeInfoLabel;
             _messageLabel = messageLabel;
 
@@ -396,6 +398,19 @@ namespace ProjectC.Trade.Client
             if (_creditsLabel != null) _creditsLabel.text = $"Кредиты: {snapshot.credits:F0} CR";
             if (_warehouseInfoLabel != null)
                 _warehouseInfoLabel.text = $"Склад: {snapshot.warehouse?.Length ?? 0} типов / {snapshot.warehouseMaxTypes}";
+            // T-MCN02 P11: фракция-владелец и ваш standing к ней (виден только у фракционных рынков).
+            if (_factionLabel != null)
+            {
+                if (snapshot.factionWireId > 0 && !string.IsNullOrEmpty(snapshot.factionDisplayName))
+                {
+                    string disc = snapshot.factionDiscountPercent < 0 ? $"скидка {-snapshot.factionDiscountPercent}%"
+                        : snapshot.factionDiscountPercent > 0 ? $"наценка +{snapshot.factionDiscountPercent}%"
+                        : "без скидки";
+                    _factionLabel.text = $"Фракция «{snapshot.factionDisplayName}»: {snapshot.factionReputation:+0;-0;0} · {disc}";
+                    _factionLabel.style.display = DisplayStyle.Flex;
+                }
+                else _factionLabel.style.display = DisplayStyle.None;
+            }
             if (_timeInfoLabel != null)
             {
                 int seconds = Mathf.CeilToInt(snapshot.secondsUntilNextTick);

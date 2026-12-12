@@ -69,6 +69,10 @@ namespace ProjectC.Trade.Config
         [Range(0f, 5f)]
         public float regenMultiplier = 1.0f;
 
+        [Header("Faction (T-MCN02 P11)")]
+        [Tooltip("wireId фракции-владельца рынка (гильдии, 1..255; 0 = нейтральный рынок без standing-цен). При >0 цены покупки/продажи умножаются на фактор по репутации игрока к этой фракции (та же кривая, что у NPC-торговцев), покупки начисляют ей репутацию. Назначение — данными конфига.")]
+        public int factionWireId = 0;
+
         [Header("Items")]
         [Tooltip("Конфигурации товаров этого рынка. Runtime-состояние в MarketState.")]
         public List<MarketItemConfig> items = new List<MarketItemConfig>();

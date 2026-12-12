@@ -309,6 +309,40 @@ namespace ProjectC.Quests
             return (gain, exactAtt, exactRep);
         }
 
+        /// <summary>
+        /// T-MCN02 P11: репутация фракции-владельца зона-рынка за полученные от игрока кредиты
+        /// (та же скорость +0.1/100 CR с дробным остатком, что у NPC-торговли; личного отношения нет —
+        /// только фракционная ветка ApplyMerchantTradeReputation).
+        /// </summary>
+        public void ApplyFactionTradeReputation(ulong clientId, int factionWireId, int creditsReceivedFromPlayer)
+        {
+            if (factionWireId <= 0 || factionWireId > byte.MaxValue || creditsReceivedFromPlayer <= 0) return;
+
+            GetPlayerSocialTradeModifiers(clientId, out _, out _, out float repGainMult);
+            float gain = MerchantPriceResolver.CalculateReputationGain(creditsReceivedFromPlayer) * repGainMult;
+
+            float facRem = GetFactionTradeRepRemainder(clientId, factionWireId) + gain;
+            int whole = Mathf.FloorToInt(facRem + 1e-5f);
+            if (whole >= 1)
+            {
+                facRem = Mathf.Max(0f, facRem - whole);
+                _factionTradeRepRemainder[(clientId, factionWireId)] = facRem;
+                ModifyReputation(clientId, factionWireId, whole);
+            }
+            else
+            {
+                _factionTradeRepRemainder[(clientId, factionWireId)] = facRem;
+            }
+
+            SavePlayer(clientId);
+
+            if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose)
+            {
+                Debug.Log($"[QuestWorld.Market] Player {clientId} spent {creditsReceivedFromPlayer} CR at faction market ({factionWireId}) → " +
+                          $"gain=+{gain:0.###}, factionRep={GetReputationExact(clientId, factionWireId):0.##}");
+            }
+        }
+
         /// <summary>Получить баланс кредитов игрока на сервере (TradeWorld.Repository или fallback).</summary>
         public float GetPlayerCredits(ulong clientId)
         {

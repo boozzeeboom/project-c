@@ -407,6 +407,23 @@ namespace ProjectC.Trade.Network
                 });
             }
 
+            // T-MCN02 P11: фракция-владелец рынка (пусто при нейтральном).
+            byte factionWireId = 0;
+            string factionDisplayName = null;
+            float factionReputation = 0f;
+            int factionDiscountPercent = 0;
+            int factionWire = market.config != null ? market.config.factionWireId : 0;
+            if (factionWire > 0 && factionWire <= byte.MaxValue && ProjectC.Quests.QuestWorld.Instance != null)
+            {
+                factionWireId = (byte)factionWire;
+                factionReputation = ProjectC.Quests.QuestWorld.Instance.GetReputationExact(clientId, factionWire);
+                var factors = ProjectC.Quests.MerchantPriceResolver.ResolveFactionFactors(factionReputation, true);
+                factionDiscountPercent = Mathf.RoundToInt((factors.buyFactor - 1f) * 100f);
+                var catalog = ProjectC.Knowledge.FactionCatalog.Instance ?? new ProjectC.Knowledge.FactionCatalog();
+                var def = catalog.GetByWireId(factionWire);
+                factionDisplayName = def != null ? def.displayName : null;
+            }
+
             var snapshot = new MarketSnapshotDto
             {
                 locationId = zone.LocationId,
@@ -423,7 +440,11 @@ namespace ProjectC.Trade.Network
                 shipCargos = shipCargosList.ToArray(),
                 marketTimeMultiplier = _timeService != null ? _timeService.MarketTimeMultiplier : 1f,
                 secondsUntilNextTick = _timeService != null ? _timeService.SecondsUntilNextTick : 0f,
-                tradeMode = market.config != null ? (byte)market.config.tradeMode : (byte)ProjectC.Trade.Config.MarketTradeMode.BuyAndSell
+                tradeMode = market.config != null ? (byte)market.config.tradeMode : (byte)ProjectC.Trade.Config.MarketTradeMode.BuyAndSell,
+                factionWireId = factionWireId,
+                factionDisplayName = factionDisplayName,
+                factionReputation = factionReputation,
+                factionDiscountPercent = factionDiscountPercent
             };
 
             // T-MCN02 P9: бюджет RPC 64КБ — обрезка хвостов до сериализации (см. EnforceSnapshotBudget).

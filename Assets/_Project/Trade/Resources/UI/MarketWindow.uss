@@ -102,6 +102,14 @@
     color: var(--mcn-muted);
     font-size: 12px;
 }
+.faction-label {
+    color: var(--mcn-brass);
+    font-size: 12px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 
 /* --- Tabs --- */
 .tabs {

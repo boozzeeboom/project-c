@@ -382,6 +382,11 @@ namespace ProjectCCloudyNavigator.Data
         public int marketVersion { get; private set; }
         public float marketTimeMultiplier { get; private set; }
         public float marketSecondsUntilTick { get; private set; }
+        // T-MCN02 P11: фракция-владелец текущего рынка (0/null = нейтральный).
+        public byte marketFactionWireId { get; private set; }
+        public string marketFactionDisplayName { get; private set; }
+        public float marketFactionReputation { get; private set; }
+        public int marketFactionDiscountPercent { get; private set; }
         public CnMerchantShopRow merchantShop { get; private set; }
         public bool hasMerchantShop { get; private set; }
         public float secondsUntilNextTick { get; private set; }
@@ -912,6 +917,10 @@ namespace ProjectCCloudyNavigator.Data
                 hasMarketSnapshot = false;
                 marketLocationId = string.Empty;
                 marketDisplayName = string.Empty;
+                marketFactionWireId = 0;
+                marketFactionDisplayName = null;
+                marketFactionReputation = 0f;
+                marketFactionDiscountPercent = 0;
                 if (marketItems == null || marketItems.Length != 0) marketItems = System.Array.Empty<CnMarketItemRow>();
                 _marketItemsRef = null;
                 _marketWarehouseRef = null;
@@ -925,6 +934,10 @@ namespace ProjectCCloudyNavigator.Data
             marketVersion = dto.marketVersion;
             marketTimeMultiplier = dto.marketTimeMultiplier;
             marketSecondsUntilTick = dto.secondsUntilNextTick;
+            marketFactionWireId = dto.factionWireId;
+            marketFactionDisplayName = dto.factionDisplayName;
+            marketFactionReputation = dto.factionReputation;
+            marketFactionDiscountPercent = dto.factionDiscountPercent;
 
             if (ReferenceEquals(dto.items, _marketItemsRef) && ReferenceEquals(dto.warehouse, _marketWarehouseRef)) return;
             _marketItemsRef = dto.items;

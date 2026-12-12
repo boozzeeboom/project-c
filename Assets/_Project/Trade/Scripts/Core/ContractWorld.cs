@@ -1,4 +1,3 @@
-using System; // T-MCN02 P9: Array в EnforceContractSnapshotBudget
 using System.Collections.Generic;
 using System.Linq;
 using ProjectC.Trade.Config;
@@ -962,7 +961,21 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 return ContractOpResult.Fail(ContractResultCode.InternalError, null);
             }
 
+            ApplyCompletionFactionReputation(clientId, contract, payout); // T-MCN02 P11
             return ContractOpResult.Ok($"Контракт завершён! Награда: {payout:F0} CR", contract, payout);
+        }
+
+        // T-MCN02 P11: завершение контракта начисляет репутацию фракции рынка отправления
+        // (если у него задан владелец) — по выплаченной награде, как покупки у NPC.
+        private void ApplyCompletionFactionReputation(ulong clientId, ContractData contract, float payout)
+        {
+            if (contract == null || payout <= 0f) return;
+            var market = TradeWorld.Instance != null ? TradeWorld.Instance.GetMarket(contract.fromLocationId) : null;
+            int wire = market != null && market.config != null ? market.config.factionWireId : 0;
+            if (wire <= 0 || wire > byte.MaxValue) return;
+            var qw = ProjectC.Quests.QuestWorld.Instance;
+            if (qw == null) return;
+            qw.ApplyFactionTradeReputation(clientId, wire, Mathf.RoundToInt(payout));
         }
 
         private ContractOpResult TryCompleteReceiptCore(
@@ -1060,6 +1073,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             }
 
             TradeWorld.Instance.NotifyCargoChanged(shipBefore);
+            ApplyCompletionFactionReputation(clientId, contract, payout); // T-MCN02 P11
             return ContractOpResult.Ok($"Контракт завершён! Награда: {payout:F0} CR", contract, payout);
         }
 
@@ -1578,7 +1592,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             {
                 est -= EstimateContractBytes(snapshot.available[snapshot.available.Length - 1]);
                 var copy = new ContractDto[snapshot.available.Length - 1];
-                Array.Copy(snapshot.available, copy, copy.Length);
+                System.Array.Copy(snapshot.available, copy, copy.Length);
                 snapshot.available = copy;
                 trimmed++;
             }

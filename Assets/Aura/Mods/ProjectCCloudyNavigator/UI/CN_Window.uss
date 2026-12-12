@@ -5310,6 +5310,16 @@
     white-space: nowrap;
 }
 
+.cn-market__faction {
+    color: var(--cn-brass);
+    font-size: 11px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+}
+
 .cn-market__head {
     flex-direction: row;
     align-items: center;

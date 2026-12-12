@@ -387,9 +387,19 @@ namespace ProjectC.Quests
             float maxDiscountRatio = DefaultMaxDiscountRatio,
             float maxMarkupRatio = DefaultMaxMarkupRatio)
         {
-            if (!enableDiscount) return 1.0f;
+            return PriceFactorFromScore(CalculateStandingScore(npcAttitude, factionRep),
+                enableDiscount, maxDiscountRatio, maxMarkupRatio);
+        }
 
-            float score = CalculateStandingScore(npcAttitude, factionRep);
+        // T-MCN02 P11: каноническая кривая цены по готовому standing-score (вынесено из
+        // CalculateAttitudePriceFactor 1-в-1; поведение NPC-торговцев не меняется).
+        private static float PriceFactorFromScore(
+            float score,
+            bool enableDiscount,
+            float maxDiscountRatio = DefaultMaxDiscountRatio,
+            float maxMarkupRatio = DefaultMaxMarkupRatio)
+        {
+            if (!enableDiscount) return 1.0f;
             if (score >= 0f)
             {
                 // Каноническая кривая скидки (при эталонном потолке 0.75):
@@ -450,8 +460,13 @@ namespace ProjectC.Quests
             float factionRep,
             bool enableDiscount)
         {
+            return SellBackFactorFromScore(CalculateStandingScore(npcAttitude, factionRep), enableDiscount);
+        }
+
+        // T-MCN02 P11: кривая скупки по готовому score (вынесено 1-в-1).
+        private static float SellBackFactorFromScore(float score, bool enableDiscount)
+        {
             if (!enableDiscount) return 1.0f;
-            float score = CalculateStandingScore(npcAttitude, factionRep);
             if (score >= 0f)
             {
                 return Mathf.Lerp(1.0f, 1.30f, Mathf.Clamp01(score / 100f));
@@ -461,6 +476,18 @@ namespace ProjectC.Quests
                 float negT = Mathf.Clamp01((-score) / 50f);
                 return Mathf.Lerp(1.0f, 0.50f, negT);
             }
+        }
+
+        /// <summary>
+        /// T-MCN02 P11: ценовые факторы зона-рынка по репутации фракции-владельца.
+        /// Score = репутация фракции (кламп ±100), та же каноническая кривая, что у NPC-торговцев.
+        /// Порог отказа здесь сознательно не применяется: станция — не персона, бойкота нет.
+        /// </summary>
+        public static (float buyFactor, float sellFactor) ResolveFactionFactors(float factionRep, bool enableDiscount)
+        {
+            float score = Mathf.Clamp(factionRep, -100f, 100f);
+            return (PriceFactorFromScore(score, enableDiscount, DefaultMaxDiscountRatio, DefaultMaxMarkupRatio),
+                    SellBackFactorFromScore(score, enableDiscount));
         }
 
         /// <summary>

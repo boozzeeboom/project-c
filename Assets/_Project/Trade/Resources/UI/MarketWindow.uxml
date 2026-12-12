@@ -14,6 +14,8 @@
         <ui:VisualElement class="info-bar">
             <ui:Label name="credits-label" text="Кредиты: 0 CR" class="credits-label" />
             <ui:Label name="warehouse-info-label" text="Склад: 0/0 типов" class="warehouse-info" />
+            <!-- T-MCN02 P11: фракция-владелец рынка (виден только у фракционных рынков) -->
+            <ui:Label name="faction-label" text="" class="faction-label" style="display: none;" />
         </ui:VisualElement>
 
         <!-- Вкладки -->

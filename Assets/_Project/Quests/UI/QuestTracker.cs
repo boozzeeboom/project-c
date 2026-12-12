@@ -31,6 +31,7 @@ namespace ProjectC.Quests.UI
  private UIDocument _doc;
  private VisualElement _root;
  private VisualElement _panel;
+ private IVisualElementScheduledItem _panelFade; // T-UI22 S2: кадр fade-in трекера
  private Label _nameLabel;
  private VisualElement _objectivesContainer;
  private Button _hideBtn;
@@ -153,6 +154,7 @@ namespace ProjectC.Quests.UI
  _doc.rootVisualElement.Add(_root);
 
  _panel = _root.Q<VisualElement>("panel");
+ ProjectC.UI.LiquidGlass.ApplyInnerOnly(_panel); // T-UI22 S2: стеклянная кромка HUD-плашки
  _nameLabel = _root.Q<Label>("quest-name");
  _objectivesContainer = _root.Q<VisualElement>("quest-objectives-container");
  _hideBtn = _root.Q<Button>("hide-btn");
@@ -254,6 +256,33 @@ namespace ProjectC.Quests.UI
  RefreshDisplay();
  }
 
+ // T-UI22 S2: появление трекера — fade .15с (reduced — мгновенно).
+ private void PlayTrackerIn()
+ {
+ if (_panel == null) return;
+ _panelFade?.Pause();
+ if (ProjectC.UI.UiMotion.Reduced || _panel.panel == null)
+ {
+ _panel.style.opacity = 1f;
+ return;
+ }
+ _panel.style.opacity = 0f;
+ float t = 0f;
+ const float duration = 0.15f;
+ _panelFade = _panel.schedule.Execute(() =>
+ {
+ t += 0.016f;
+ float k = Mathf.Clamp01(t / duration);
+ float e = 1f - (1f - k) * (1f - k) * (1f - k);
+ _panel.style.opacity = e;
+ if (k >= 1f)
+ {
+ _panelFade?.Pause();
+ _panel.style.opacity = 1f;
+ }
+ }).Every(16);
+ }
+
  private void RefreshDisplay()
  {
  if (!_built || _root == null) return;
@@ -327,7 +356,9 @@ namespace ProjectC.Quests.UI
  }
 
  // Показываем panel с данными.
+ bool wasHidden = _root.resolvedStyle.display == DisplayStyle.None;
  _root.style.display = DisplayStyle.Flex;
+ if (wasHidden) PlayTrackerIn(); // T-UI22 S2: fade-in при появлении (раньше мгновенно)
  if (_nameLabel != null)
  ProjectC.UI.GameplayUiFont.SetText(_nameLabel, !string.IsNullOrEmpty(tracked.displayName)
      ? Loc.Get(tracked.displayName, tracked.displayName)

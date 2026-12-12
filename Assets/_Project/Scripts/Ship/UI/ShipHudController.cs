@@ -46,6 +46,7 @@ namespace ProjectC.Ship.UI
         // Root-элементы (построены в TryBuild)
         private VisualElement _root;
         private VisualElement _centerRow;
+        private IVisualElementScheduledItem _hudFade; // T-UI22 S2: кадр fade-in HUD
         private VisualElement _colModules;
         private VisualElement _colFlight;
         private VisualElement _colSpeed;
@@ -200,6 +201,17 @@ namespace ProjectC.Ship.UI
             _centerRow.style.flexDirection = FlexDirection.Row;
             _centerRow.style.height = Length.Percent(100);
             _centerRow.style.alignItems = Align.Center;
+            // T-UI22 S2: veil-подложка под колонки — на ярком небе белый текст без подложки не читался.
+            _centerRow.style.backgroundColor = new StyleColor(new Color(12f / 255f, 20f / 255f, 32f / 255f, 0.72f));
+            _centerRow.style.borderTopWidth = 1; _centerRow.style.borderBottomWidth = 1;
+            _centerRow.style.borderLeftWidth = 1; _centerRow.style.borderRightWidth = 1;
+            var plateLine = new StyleColor(new Color(70f / 255f, 89f / 255f, 112f / 255f, 0.5f));
+            _centerRow.style.borderTopColor = plateLine; _centerRow.style.borderBottomColor = plateLine;
+            _centerRow.style.borderLeftColor = plateLine; _centerRow.style.borderRightColor = plateLine;
+            _centerRow.style.borderTopLeftRadius = 14; _centerRow.style.borderTopRightRadius = 4;
+            _centerRow.style.borderBottomLeftRadius = 4; _centerRow.style.borderBottomRightRadius = 14;
+            _centerRow.style.paddingLeft = 10; _centerRow.style.paddingRight = 10;
+            _centerRow.style.paddingTop = 4; _centerRow.style.paddingBottom = 4;
 
             // 5 колонок
             _colModules   = MakeColumn("col-modules",   240f, flexShrink: 1f);
@@ -254,11 +266,41 @@ namespace ProjectC.Ship.UI
         {
             if (_root == null) return;
             _root.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            // pickingMode=Position когда виден (пропускает клики сквозь прозрачные области HUD)
-            // pickingMode=Ignore когда скрыт (не блокирует клики по миру — per §2.5)
-            _root.pickingMode = visible ? PickingMode.Position : PickingMode.Ignore;
+            // T-UI22 S2: корень HUD — всегда Ignore: полноширинный прозрачный корень с Position
+            // перехватывал клики мира сквозь HUD (HUD неинтерактивен, кликабельны только дети).
+            _root.pickingMode = PickingMode.Ignore;
             _wasShown = visible;
-            if (visible) _nextRefreshAt = 0f;
+            if (visible)
+            {
+                _nextRefreshAt = 0f;
+                PlayHudIn();
+            }
+        }
+
+        // T-UI22 S2: появление HUD — короткий fade .18с (reduced — мгновенно).
+        private void PlayHudIn()
+        {
+            _hudFade?.Pause();
+            if (ProjectC.UI.UiMotion.Reduced || _root.panel == null)
+            {
+                _root.style.opacity = 1f;
+                return;
+            }
+            _root.style.opacity = 0f;
+            float t = 0f;
+            const float duration = 0.18f;
+            _hudFade = _root.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                _root.style.opacity = e;
+                if (k >= 1f)
+                {
+                    _hudFade?.Pause();
+                    _root.style.opacity = 1f;
+                }
+            }).Every(16);
         }
 
         /// <summary>

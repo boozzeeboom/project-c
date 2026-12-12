@@ -264,6 +264,15 @@ CanvasGroup; доточить Gamma-дрифт при смене режима), 
     синих/красных; появление колеса fade+slide с сохранением USS-центрирования (-50% X);
     ScaleMode ConstantPhysical→ScaleWithScreenSize 1920 Match .5 (px не пересчитывались).
     Приёмка Bootstrap-direct (`_shots/tui22_wheel/`).
+  - Прогресс (2026-12-13, ShipHud подложка + QuestTracker): ShipHud — veil-подложка
+    .72 с волосяной рамкой и асимметричным радиусом под пятью колонками (на ярком небе
+    белый текст без подложки не читался), корень всегда `Ignore` (был баг: полноширинный
+    прозрачный корень с Position перехватывал клики мира), fade-in .18с; QuestTracker —
+    вуаль .88 вместо зелёной рамки, выполнены цели газовым, кнопка «Скрыть» призрачная,
+    починены невалидные `padding:6px8px`/`06px` (молча отбрасывались), fade-in при
+    появлении трекера, кромка LiquidGlass. PanelSettings обоих — Match .5.
+    Визуал ShipHud в Bootstrap не строится (нужен корабль) — NOT RUN, по коду+компиляция;
+    QuestTracker — Bootstrap-direct форсированный показ (`_shots/tui22_hud/`).
 - **S3. CN market/repair P0** (+dialog USS-классы, +craft motion/tips/compact):
   motion по образцу Quests/Ship, `cn-hit` на строки, типсы+иконки строк, карточка детали
   с Halo, в Repair — бар корпуса с Pulse; в Dialog — `.cn-dialog*` в USS + глифы вместо

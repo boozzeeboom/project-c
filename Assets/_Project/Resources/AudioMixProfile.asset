@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4970d0b2db0ef654c975d4992229cceb, type: 3}
   m_Name: AudioMixProfile
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Audio.AudioMixProfile
-  masterListenerVolume: 0.6453488
+  masterListenerVolume: 0.64534885
   mixMaster: 0.6517442
   windBase: 0.33
   windGust: 0.43
@@ -47,6 +47,15 @@ MonoBehaviour:
   craftingOpenVolume: 0.5
   craftingLoopVolume: 0.31976745
   craftingDoneVolume: 0.48255813
+  stationWindVolume: 0.13953486
+  stationVeilVolume: 0.6744186
+  stationAirVolume: 0.59302324
+  stationWaterPurifierVolume: 0.6395349
+  stationWaterStorageVolume: 0.59302324
+  stationSatelliteVolume: 0.6395349
+  stationCommTowerVolume: 0.6627907
+  stationDockCraneVolume: 0.6511628
+  stationLifeSupportVolume: 0.82558143
   uiVolume: 0.5
   hoverGain: 0.5
   pressGain: 0.7
@@ -57,12 +66,3 @@ MonoBehaviour:
   sliderGain: 0.5
   toggleGain: 0.9
   errorGain: 1.2
-  stationWindVolume: 1
-  stationVeilVolume: 1
-  stationAirVolume: 1
-  stationWaterPurifierVolume: 1
-  stationWaterStorageVolume: 1
-  stationSatelliteVolume: 1
-  stationCommTowerVolume: 1
-  stationDockCraneVolume: 1
-  stationLifeSupportVolume: 1

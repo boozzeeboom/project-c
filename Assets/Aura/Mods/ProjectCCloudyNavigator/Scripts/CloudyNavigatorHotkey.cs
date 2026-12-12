@@ -60,6 +60,10 @@ namespace ProjectCCloudyNavigator
             var market = ProjectC.Trade.Client.MarketWindow.Instance;
             if (market != null && market.IsVisible()) return false;
 
+            // T-RCN01 P1: и поверх открытого окна ремонта не открываем.
+            var repair = ProjectC.Ship.UI.RepairManagerWindow.Instance;
+            if (repair != null && repair.IsVisible()) return false;
+
             return !IsTypingInField();
         }
 

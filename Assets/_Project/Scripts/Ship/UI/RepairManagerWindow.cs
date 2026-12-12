@@ -29,6 +29,12 @@ namespace ProjectC.Ship.UI
     {
         public static RepairManagerWindow Instance { get; private set; }
 
+        // T-RCN01 P1: регистрация в стеке UIManager (CN 60 < Repair/Market 65 < Dialog 70).
+        public const string PanelName = "RepairManagerWindow";
+        public const int PanelPriority = 65;
+        private const string CnPanelName = "CloudyNavigator";
+        private bool _panelRegistered;
+
         [Header("UI Assets (назначить в Inspector ОБЯЗАТЕЛЬНО)")]
         [SerializeField] private VisualTreeAsset repairUxml;
         [SerializeField] private StyleSheet repairUss;
@@ -87,6 +93,10 @@ namespace ProjectC.Ship.UI
         // Выбранный слот
         private string _selectedSlotName;
 
+        // T-RCN01 P1: pending-фокус диплинка OpenAt (применяется один раз на следующем рендере).
+        private string _pendingSlotName;
+        private string _pendingModuleId;
+
         public bool IsOpen { get; private set; }
 
         /// <summary>T-ALT02: доступ к каталогу для серверной инициализации ShipModuleCatalog.</summary>
@@ -130,11 +140,24 @@ private void OnDisable()
         {
             UnsubscribeLocale();
             if (IsOpen) SetOpen(false);
+            // T-RCN01 P1: отключённое окно не остаётся в стеке UIManager (образец MarketWindowHost).
+            if (_panelRegistered)
+            {
+                _panelRegistered = false;
+                var ui = ProjectC.UI.UIManager.Instance;
+                if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+            }
         }
 
 private void OnDestroy()
         {
             UnsubscribeLocale();
+            if (_panelRegistered)
+            {
+                _panelRegistered = false;
+                var ui = ProjectC.UI.UIManager.Instance;
+                if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+            }
             if (Instance == this) Instance = null;
         }
 
@@ -209,7 +232,9 @@ private void Update()
         {
             if (!IsOpen || !_built) return;
 
-            if (UnityEngine.InputSystem.Keyboard.current != null &&
+            // T-RCN01 P1: Esc основного пути — стек UIManager (CloseTopPanel → OnPanelCloseRequested).
+            // Собственный поллинг — только фолбэк, если панель не зарегистрирована (иначе Esc дважды).
+            if (!_panelRegistered && UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Hide();
@@ -346,12 +371,26 @@ private void Update()
                 if (_obsCamera != null && _obsCamera.IsActive)
                     _obsCamera.ReturnToPlayer();
 
-                if (Unity.Netcode.NetworkManager.Singleton != null &&
-                    Unity.Netcode.NetworkManager.Singleton.IsListening)
-                {
-                    UnityEngine.Cursor.lockState = CursorLockMode.Locked;
-                    UnityEngine.Cursor.visible = false;
-                }
+                ApplyCloseCursor();
+            }
+        }
+
+        // T-RCN01 P1: не лочить курсор, если поверх открыто ещё одно окно (CN/диалог/маркет/рация) —
+        // как в DialogWindow.Close / MarketWindowHost (T-DCN01 P1, T-MCN01 P1).
+        private void ApplyCloseCursor()
+        {
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            var uiNow = ProjectC.UI.UIManager.Instance;
+            bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
+            var dialogNow = ProjectC.Quests.UI.DialogWindow.Instance;
+            bool dialogOpen = dialogNow != null && dialogNow.IsOpen;
+            bool marketOpen = uiNow != null && uiNow.IsPanelOpen("MarketWindow");
+            bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
+                && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
+            if (networkManager != null && networkManager.IsListening && !cnOpen && !dialogOpen && !marketOpen && !commOpen)
+            {
+                UnityEngine.Cursor.lockState = CursorLockMode.Locked;
+                UnityEngine.Cursor.visible = false;
             }
         }
 
@@ -368,9 +407,55 @@ private void Update()
             if (_recallCostLabel != null)
                 _recallCostLabel.text = $"{_shipRecallCost} {Loc.Get("ui.common.credits")}";
 
+            // T-RCN01 P1: CN (PanelSettings 200) кроет это окно (sortingOrder 10) — закрываем CN
+            // из стека первым, как DialogWindow.Show / MarketWindowHost.Show.
+            var uiEarly = ProjectC.UI.UIManager.Instance;
+            if (uiEarly != null && uiEarly.IsPanelOpen(CnPanelName)) uiEarly.ClosePanel(CnPanelName);
+
             RefreshShipList();
             RefreshCredits();
             SetOpen(true);
+            RegisterPanel();
+            ApplyPendingFocus();
+        }
+
+        // T-RCN01 P1: зарегистрироваться в стеке UIManager один раз на показ.
+        // Если UIManager недоступен — НЕ регистрируемся: сработает фолбэк-Esc в Update().
+        private void RegisterPanel()
+        {
+            if (_panelRegistered) return;
+            var ui = ProjectC.UI.UIManager.Instance ?? ProjectC.UI.UIManager.EnsureExists();
+            if (ui == null) return;
+            ui.OpenPanel(PanelName, PanelPriority, OnPanelCloseRequested, gameObject);
+            _panelRegistered = ui.IsPanelOpen(PanelName);
+        }
+
+        // T-RCN01 P1: стек закрыл нас по Esc/CloseAllPanels. ClosePanel уже снял панель до колбэка.
+        private void OnPanelCloseRequested()
+        {
+            _panelRegistered = false;
+            Hide();
+        }
+
+        /// <summary>T-RCN01 P1: публичный диплинк из CN (образец CraftingWindow.OpenAt / MarketWindowHost.OpenAt).
+        /// Фокусы примитивами; pending слот/модуль применяются один раз на ближайшем рендере.</summary>
+        public void OpenAt(ModuleShopDatabase database, int repaintCost, int shipRecallCost, int hullRepairCost,
+            int preselectKeyInstanceId, string focusSlotName, string focusModuleId)
+        {
+            if (preselectKeyInstanceId > 0) PreselectShip(preselectKeyInstanceId);
+            _pendingSlotName = focusSlotName;
+            _pendingModuleId = focusModuleId;
+            Show(database, repaintCost, shipRecallCost, hullRepairCost);
+        }
+
+        private void ApplyPendingFocus()
+        {
+            if (string.IsNullOrEmpty(_pendingSlotName)) return;
+            string slot = _pendingSlotName;
+            _pendingSlotName = null;
+            if (_selectedKeyId > 0 && _shipByKeyId.ContainsKey(_selectedKeyId))
+                OnSlotSelected(slot);
+            // _pendingModuleId применяется в RenderCompatibleModules (класс фокуса строки).
         }
 
         private void RefreshCredits()
@@ -388,7 +473,19 @@ private void Update()
         }
 
 
-        public void Hide() => SetOpen(false);
+        public void Hide()
+        {
+            SetOpen(false);
+
+            // T-RCN01 P1: снять панель стека. ClosePanel вызовет OnPanelCloseRequested → Hide()
+            // повторно, но _panelRegistered к этому моменту уже false — рекурсии нет.
+            if (_panelRegistered)
+            {
+                _panelRegistered = false;
+                var ui = ProjectC.UI.UIManager.Instance;
+                if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+            }
+        }
 
         public bool IsVisible() => IsOpen;
 
@@ -944,6 +1041,12 @@ private void Update()
                 }
 
                 row.Add(installBtn);
+                // T-RCN01 P1: pending-фокус модуля из диплинка CN (один раз).
+                if (!string.IsNullOrEmpty(_pendingModuleId) && _pendingModuleId == mod.moduleId)
+                {
+                    row.AddToClassList("repair-module-row--focus");
+                    _pendingModuleId = null;
+                }
                 _modulesContainer.Add(row);
             }
 

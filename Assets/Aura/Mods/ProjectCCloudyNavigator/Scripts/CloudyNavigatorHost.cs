@@ -102,6 +102,14 @@ namespace ProjectCCloudyNavigator
                 return;
             }
 
+            // T-RCN01 P1: и для окна ремонта в доке (E у NPC при открытом CN).
+            var repair = ProjectC.Ship.UI.RepairManagerWindow.Instance;
+            if (repair != null && repair.IsVisible())
+            {
+                Hide();
+                return;
+            }
+
             if (_window == null) return;
             if (document == null || document.rootVisualElement == null) return;
             if (document.rootVisualElement.panel == null) return;
@@ -122,6 +130,10 @@ namespace ProjectCCloudyNavigator
             // T-MCN01 P1: и поверх открытого маркета не открываемся — маркет взаимоисключён с навигатором.
             var market = ProjectC.Trade.Client.MarketWindow.Instance;
             if (market != null && market.IsVisible()) return;
+
+            // T-RCN01 P1: и поверх открытого окна ремонта не открываемся.
+            var repair = ProjectC.Ship.UI.RepairManagerWindow.Instance;
+            if (repair != null && repair.IsVisible()) return;
 
             if (!EnsureMounted()) return;
 

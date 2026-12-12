@@ -529,7 +529,8 @@ private void UpdateVisibility()
             }
 
             window.PreselectShip(keyInstanceId);
-            window.Show(null);
+            // T-RCN01 P1: раньше Show(null) давал repaintCost=0 (покраска «бесплатно» в UI, сервер спишет 500).
+            window.Show(null, 500, 500, 300);
         }
 
         private void RenderCargoDetail(ProjectC.Ship.Network.CargoDetailDto[] items)

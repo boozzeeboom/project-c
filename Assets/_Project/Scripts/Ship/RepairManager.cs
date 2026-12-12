@@ -48,6 +48,12 @@ namespace ProjectC.Ship
         /// <summary>T-ALT02: доступ к каталогу для серверной инициализации ShipModuleCatalog.</summary>
         public ModuleShopDatabase ShopDatabase => _shopDatabase;
 
+        // T-RCN01 P1: публичные цены станции для CN-превью (CnDataFeed) и диплинка OpenAt.
+        // Сервер списывает свои цены с префаба корабля — превью обязано подписываться как превью.
+        public int RepaintCost => _repaintCost;
+        public int HullRepairCost => _hullRepairCost;
+        public int ShipRecallCost => _shipRecallCost;
+
         // ============================================================
         // Trigger registration (как CraftingStation)
         // ============================================================
@@ -79,6 +85,13 @@ namespace ProjectC.Ship
         /// <summary>Открыть окно ремонтного менеджера. Вызывается из NetworkPlayer.TryInteractNearestRepairManager.</summary>
         public void Interact()
         {
+            OpenWindow();
+        }
+
+        /// <summary>T-RCN01 P1: открыть окно этого дока с диплинк-фокусом (CN → док).
+        /// Цены/каталог — этого менеджера; фокусы — примитивы (keyInstanceId корабля, имя слота, moduleId).</summary>
+        public void OpenWindow(int shipKeyInstanceId = -1, string focusSlotName = null, string focusModuleId = null)
+        {
             if (RepairManagerWindow.Instance == null)
             {
                 Debug.LogWarning("[RepairManager] RepairManagerWindow.Instance is null. " +
@@ -86,9 +99,9 @@ namespace ProjectC.Ship
                 return;
             }
 
-            RepairManagerWindow.Instance.Show(_shopDatabase, _repaintCost, _shipRecallCost, _hullRepairCost);
+            RepairManagerWindow.Instance.OpenAt(_shopDatabase, _repaintCost, _shipRecallCost, _hullRepairCost,
+                shipKeyInstanceId, focusSlotName, focusModuleId);
             Debug.Log("[RepairManager] RepairManagerWindow opened");
-
         }
 
         /// <summary>Закрыть окно (можно вызвать извне).</summary>

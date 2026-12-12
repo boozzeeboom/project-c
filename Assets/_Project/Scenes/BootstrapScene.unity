@@ -4917,6 +4917,7 @@ GameObject:
   - component: {fileID: 909090002}
   - component: {fileID: 909090003}
   - component: {fileID: 909090004}
+  - component: {fileID: 909090005}
   m_Layer: 0
   m_Name: VeilController
   m_TagString: Untagged
@@ -4984,6 +4985,24 @@ MonoBehaviour:
   _sourceId: 336a190646b19bc46b22dd4e78f99800:909090001:0
   _frameId: 0
   _activateWhenReady: 0
+--- !u!114 &909090005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 909090001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06f182c61a3b2bf40aab5028dbafb827, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.Water.GlobalWaterSurfaceController
+  BaseSeaLevel: 450
+  PlaneSize: 200000
+  WaterMaterial: {fileID: 2100000, guid: 9f29fde6a5c76d94892778bf90978ad9, type: 2}
+  DeepColor: {r: 0.05, g: 0.16, b: 0.2, a: 1}
+  NoiseScale: 0.004
+  FlowSpeed: 0.015
 --- !u!1 &919820107
 GameObject:
   m_ObjectHideFlags: 0

@@ -424,6 +424,8 @@ namespace ProjectC.World.FloatingOrigin.Network
                 "cells=" + ShiftStormCells(plan.LocalTranslation));
             GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "VeilShifted",
                 "layers=" + RefreshVeilPlane());
+            GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "WaterShifted",
+                "planes=" + RefreshWaterPlane());
             GlobalMotionRuntimeEvidenceProbe.RecordEvent(
                 "runtimeRebase", "Published",
                 "origin=" + _frame.Origin + ";localFocusAfter=" + playerRoot.position);
@@ -569,6 +571,8 @@ namespace ProjectC.World.FloatingOrigin.Network
                     "cells=" + ShiftStormCells(-request.Plan.LocalTranslation));
                 GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "VeilShifted",
                     "layers=" + RefreshVeilPlane());
+                GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "WaterShifted",
+                    "planes=" + RefreshWaterPlane());
                 BroadcastRebaseShift(NetworkManager.Singleton, -request.Plan.LocalTranslation, request.FrameGeneration);
             }
             GlobalMotionRuntimeEvidenceProbe.RecordEvent(
@@ -735,7 +739,7 @@ namespace ProjectC.World.FloatingOrigin.Network
                 }
                 GlobalMotionRuntimeEvidenceProbe.RecordEvent(
                     "runtimeRebase", "ClientShiftApplied",
-                    "ok=True;frame=" + message.FrameGeneration + ";from=" + senderClientId + ";particles=" + cleared + ";pickups=" + clientPickups + ";storms=" + ShiftStormCells(translation) + ";veil=" + RefreshVeilPlane() + ";journal=" + ShiftChartJournal(translation));
+                    "ok=True;frame=" + message.FrameGeneration + ";from=" + senderClientId + ";particles=" + cleared + ";pickups=" + clientPickups + ";storms=" + ShiftStormCells(translation) + ";veil=" + RefreshVeilPlane() + ";water=" + RefreshWaterPlane() + ";journal=" + ShiftChartJournal(translation));
             }
             catch (Exception e)
             {
@@ -958,6 +962,15 @@ namespace ProjectC.World.FloatingOrigin.Network
             var veil = ProjectC.World.Clouds.VeilRaymarchMeshController.Instance;
             if (veil == null) return 0;
             try { return veil.RefreshRuntimeHeight(); }
+            catch (Exception) { return 0; }
+        }
+
+        /// <summary>T-WATER03: обновить высоту плоскости моря после публикации кумулятива.</summary>
+        private int RefreshWaterPlane()
+        {
+            var water = ProjectC.World.Water.GlobalWaterSurfaceController.Instance;
+            if (water == null) return 0;
+            try { return water.RefreshRuntimeHeight(); }
             catch (Exception) { return 0; }
         }
 

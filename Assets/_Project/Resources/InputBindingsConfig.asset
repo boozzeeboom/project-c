@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: InputBindingsConfig
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Input.InputBindingsConfig
   targetPrevKey: 31
-  targetNextKey: 19
+  targetNextKey: 3
   combatSkills:
   - slot: 1
     mouseButtonRaw: 1
@@ -100,8 +100,8 @@ MonoBehaviour:
   - action: 10
     category: 1
     mouseButtonRaw: 0
-    key: 3
-    displayName: Tab
+    key: 23
+    displayName: I
   - action: 11
     category: 2
     mouseButtonRaw: 0

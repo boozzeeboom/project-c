@@ -72,6 +72,10 @@ namespace ProjectC.Skills
         // T-CB20 S3: монотонный seq исполнения каста (группирует точки броска одного каста, задел под реконсиляцию).
         private ulong _nextCastSeq;
 
+        // T-CB20/UX-14: подписка на серверные отказы боя (CombatClientState.OnAttackError) с дебаунсом тостов.
+        private bool _attackErrorSubscribed;
+        private float _lastAttackErrorToastTime = -10f;
+
         // Текущий target finder. NetworkPlayer задаёт свой (например "nearest NpcTarget в 15м").
         // Signature: returns ulong targetId (0 = no target).
         // Используем System.Func<ulong> вместо custom delegate — упрощает lambda conversion.
@@ -103,6 +107,13 @@ namespace ProjectC.Skills
                 var applier = _ownerPlayer.GetComponent<CharacterCustomisationApplier>();
                 if (applier != null)
                     applier.BodySwapped -= OnBodySwapped;
+            }
+            // T-CB20/UX-14: отписка от долгоживущего CombatClientState.
+            if (_attackErrorSubscribed)
+            {
+                var combatState = ProjectC.Combat.Client.CombatClientState.Instance;
+                if (combatState != null) combatState.OnAttackError -= HandleAttackErrorToast;
+                _attackErrorSubscribed = false;
             }
             if (Instance == this) Instance = null;
         }
@@ -154,6 +165,8 @@ namespace ProjectC.Skills
 
         private void Update()
         {
+            TrySubscribeAttackErrors();
+
             // 1) Owner-only guard.
             if (_ownerPlayer == null || !_ownerPlayer.IsSpawned) return;
             if (!_ownerPlayer.CanSimulateInCurrentCoordinates) return;
@@ -676,6 +689,43 @@ namespace ProjectC.Skills
             vocal.NotifyAttack(kind);
         }
 
+        // T-CB20/UX-14: серверные отказы каста/атаки видны игроку тостом с причиной.
+        // Раньше у CombatClientState.OnAttackError не было ни одного подписчика — отказы молчали.
+        private void TrySubscribeAttackErrors()
+        {
+            if (_attackErrorSubscribed) return;
+            var combatState = ProjectC.Combat.Client.CombatClientState.Instance;
+            if (combatState == null) return;
+            combatState.OnAttackError += HandleAttackErrorToast;
+            _attackErrorSubscribed = true;
+        }
+
+        private void HandleAttackErrorToast(string code)
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastAttackErrorToastTime < 1.2f) return; // дебаунс спама (кулдаун-спам ЛКМ)
+            _lastAttackErrorToastTime = now;
+
+            string message = code switch
+            {
+                "OnCooldown" => "Ещё не готово (кулдаун)",
+                "OutOfRange" => "Слишком далеко",
+                "LineOfSightBlocked" => "Цель закрыта препятствием",
+                "InvalidSource" => "Нет подходящего оружия",
+                "SkillNotLearned" => "Навык не изучен",
+                "SkillNotActive" => "Навык недоступен",
+                "WeaponMismatch" => "Нужно другое оружие для этого навыка",
+                "NoAmmo" => "Нет метательных предметов",
+                "AlreadyDead" => "Цель уже мертва",
+                "UnknownSkill" => "Неизвестный навык",
+                _ => null,
+            };
+            if (string.IsNullOrEmpty(message)) return;
+            // Локализация через Loc с RU-фолбэком, где ключи заведены; серверные коды стабильны.
+            string localized = ProjectC.Localization.Loc.Get($"combat.error.{code}", message);
+            ProjectC.Knowledge.KnowledgeToast.Instance?.ShowSystemToast(localized);
+        }
+
         // === Slot mapping API (для CharacterWindow drag-and-drop) ===
 
         public void BindSlot(SkillInputSlot slot, string skillId)
@@ -707,6 +757,22 @@ namespace ProjectC.Skills
         {
             _allSkillIds.Clear();
             if (skillIds != null) _allSkillIds.AddRange(skillIds);
+
+            // T-CB20/UX-11: вычищаем бинды забытых/неизученных скиллов (раньше забытый навык
+            // оставался в слоте и персистился, каст умирал молча / отклонялся сервером).
+            if (skillIds != null)
+            {
+                var learnedSet = skillIds as HashSet<string> ?? new HashSet<string>(skillIds);
+                var staleSlots = new List<SkillInputSlot>();
+                foreach (var kvp in _slotToSkillId)
+                    if (!string.IsNullOrEmpty(kvp.Value) && !learnedSet.Contains(kvp.Value))
+                        staleSlots.Add(kvp.Key);
+                if (staleSlots.Count > 0)
+                {
+                    foreach (var staleSlot in staleSlots) _slotToSkillId.Remove(staleSlot);
+                    SaveSlotBindings();
+                }
+            }
         }
 
         private readonly System.Collections.Generic.List<string> _allSkillIds = new();

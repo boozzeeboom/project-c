@@ -213,7 +213,9 @@ namespace ProjectC.Knowledge
             if (state == null) return;
             var current = state.KnownSkillIds ?? new HashSet<string>();
             if (!_primedSkills) { _primedSkills = true; _prevKnownSkills = new HashSet<string>(current); return; }
-            DiffAndToast(Loc.Get("ui.knowledge.category_skill", "Skill"), _prevKnownSkills, current, GetSkillDisplayName);
+            // T-CB20/UX-02: тост знания скилла ведёт игрока в дерево (P) — раньше только «ОТКРЫТО».
+            DiffAndToast(Loc.Get("ui.knowledge.category_skill", "Skill"), _prevKnownSkills, current, GetSkillDisplayName,
+                subHint: Loc.Get("ui.knowledge.toast_skill_hint", "P — изучить навык"));
             _prevKnownSkills = new HashSet<string>(current);
         }
 
@@ -267,7 +269,7 @@ namespace ProjectC.Knowledge
         }
 
         private void DiffAndToast(string category, HashSet<string> prev, HashSet<string> current,
-            System.Func<string, string> getName)
+            System.Func<string, string> getName, string subHint = null)
         {
             var newItems = new List<string>();
             foreach (var id in current)
@@ -275,7 +277,7 @@ namespace ProjectC.Knowledge
                 if (!prev.Contains(id))
                     newItems.Add(getName(id));
             }
-            if (newItems.Count > 0) ShowToast(category, newItems);
+            if (newItems.Count > 0) ShowToast(category, newItems, subHint);
         }
 
         private void DiffAndToastByte(string category, HashSet<byte> prev, HashSet<byte> current,
@@ -290,13 +292,15 @@ namespace ProjectC.Knowledge
             if (newItems.Count > 0) ShowToast(category, newItems);
         }
 
-        private void ShowToast(string category, List<string> names)
+        private void ShowToast(string category, List<string> names, string subHint = null)
         {
             int count = Mathf.Min(names.Count, _maxToastLines);
             string displayNames = string.Join(", ", names.GetRange(0, count));
             string sub = names.Count > _maxToastLines
                 ? Loc.Get("ui.knowledge.toast_and_more", "и ещё {0}").Replace("{0}", (names.Count - _maxToastLines).ToString())
                 : string.Empty;
+            if (!string.IsNullOrEmpty(subHint))
+                sub = string.IsNullOrEmpty(sub) ? subHint : sub + " • " + subHint;
 
             string kicker = Loc.Get("ui.toast.knowledge_kicker", "ОТКРЫТО ЗНАНИЕ") + " • " + category.ToUpperInvariant();
             string value = names.Count > 1 ? "×" + names.Count : string.Empty;
@@ -349,7 +353,11 @@ namespace ProjectC.Knowledge
         {
             var state = SkillsClientState.Instance;
             if (state != null && state.TryGetSkillConfig(skillId, out var cfg))
-                return !string.IsNullOrEmpty(cfg.displayName) ? cfg.displayName : skillId;
+            {
+                // T-CB20/UX-02: локализованное имя как в дереве (раньше сырой RU displayName и в EN-клиенте).
+                string fallback = !string.IsNullOrEmpty(cfg.displayName) ? cfg.displayName : skillId;
+                return Loc.Get($"static.skill.{skillId}.displayName", fallback);
+            }
             return skillId;
         }
 

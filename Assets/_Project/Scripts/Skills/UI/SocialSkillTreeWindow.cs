@@ -10,6 +10,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 using ProjectC.Localization;
+using ProjectC.Skills.Dto;
 using UnityEngine.UIElements;
 
 namespace ProjectC.Skills.UI
@@ -228,6 +229,9 @@ private void LocalizeStaticTexts()
                 UnityEngine.Cursor.visible = true;
                 _rootContainer.MarkDirtyRepaint();
                 _rootContainer.schedule.Execute(() => _rootContainer.MarkDirtyRepaint()).StartingIn(50);
+                // T-CB20/UX-13: стек UIManager владеет курсором/Esc (как боевое дерево).
+                if (ProjectC.UI.UIManager.Instance != null)
+                    ProjectC.UI.UIManager.Instance.OpenPanel("SocialSkillTreeWindow", 300, () => SetOpen(false), gameObject);
                 LoadAllSkills();
                 ApplyFilterAndSearch();
             }
@@ -235,8 +239,8 @@ private void LocalizeStaticTexts()
             {
                 _rootContainer.style.display = DisplayStyle.None;
                 _rootContainer.pickingMode = PickingMode.Ignore;
-                var nm = Unity.Netcode.NetworkManager.Singleton;
-                if (nm != null && nm.IsListening) { UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false; }
+                if (ProjectC.UI.UIManager.Instance != null && ProjectC.UI.UIManager.Instance.IsPanelOpen("SocialSkillTreeWindow"))
+                    ProjectC.UI.UIManager.Instance.ClosePanel("SocialSkillTreeWindow");
             }
         }
 
@@ -255,6 +259,7 @@ private void LocalizeStaticTexts()
             var s = SkillsClientState.Instance;
             if (s == null) return;
             s.OnSkillsUpdated += HandleSkillsUpdated;
+            s.OnSkillResult += HandleSkillResult; // T-CB20/UX-07
             _isSkillsSubscribed = true;
         }
 
@@ -262,8 +267,33 @@ private void LocalizeStaticTexts()
         {
             if (!_isSkillsSubscribed) return;
             var s = SkillsClientState.Instance;
-            if (s != null) s.OnSkillsUpdated -= HandleSkillsUpdated;
+            if (s != null) { s.OnSkillsUpdated -= HandleSkillsUpdated; s.OnSkillResult -= HandleSkillResult; }
             _isSkillsSubscribed = false;
+        }
+
+        // T-CB20/UX-07: результат изучения виден игроку (раньше Denied — только Debug.Log).
+        private void HandleSkillResult(SkillResultDto result)
+        {
+            var toast = ProjectC.Knowledge.KnowledgeToast.Instance;
+            if (toast == null) return;
+            var cfg = _allSkillConfigs.Find(x => x != null && x.skillId == result.skillId);
+            string skillName = cfg != null
+                ? Loc.Get($"static.skill.{result.skillId}.displayName", cfg.displayName ?? result.skillId)
+                : result.skillId;
+            switch (result.code)
+            {
+                case SkillResultCode.Learned:
+                    toast.ShowSystemToast(Loc.Get("ui.skill.toast_learned", "Изучено: {0}").Replace("{0}", skillName));
+                    break;
+                case SkillResultCode.Forgotten:
+                    toast.ShowSystemToast(Loc.Get("ui.skill.toast_forgotten", "Забыто: {0}").Replace("{0}", skillName));
+                    break;
+                case SkillResultCode.Denied:
+                    toast.ShowSystemToast(!string.IsNullOrEmpty(result.reason)
+                        ? result.reason
+                        : Loc.Get("ui.skill.toast_denied", "Не удалось изменить навык"));
+                    break;
+            }
         }
 
         private void HandleSkillsUpdated(HashSet<string> learned)
@@ -486,7 +516,13 @@ private void UpdateDetailPanel(SkillNodeConfig s)
             string typeStr = Loc.Get("ui.skill.type_passive", "Passive");
             string typeLine = Loc.Format("ui.skill.type_line", typeStr);
             string effectsLine = Loc.Format("ui.skill.effects_line", FormatEffectsText(s));
-            if (_detailEffects != null) _detailEffects.text = $"{typeLine}\n{effectsLine}";
+            // T-CB20/K05: подсказка «как открыть», если знание ещё не получено.
+            string detailText = $"{typeLine}\n{effectsLine}";
+            var knownNow = SkillsClientState.Instance?.KnownSkillIds;
+            if (!isLearned && (knownNow == null || !knownNow.Contains(s.skillId)) &&
+                !string.IsNullOrEmpty(s.knowledgeUnlockDescription))
+                detailText += $"\n{s.knowledgeUnlockDescription}";
+            if (_detailEffects != null) _detailEffects.text = detailText;
 
             if (_detailCost != null)
             {

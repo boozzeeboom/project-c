@@ -72,21 +72,53 @@ namespace ProjectC.Combat.Client
                 return;
             }
 
-            _onComplete = onComplete;
-            transform.position = worldPos;
-
             // Текст
             string text = damage.ToString();
             if (isCrit && config.showCritExclamation) text += "!";
-            _tmpText.text = text;
-
             // Цвет
             Color color = config.GetEffectiveColor(damageType, isCrit);
             color.a = 1f;
-            _tmpText.color = color;
 
-            // Размер шрифта
-            _tmpText.fontSize = config.GetEffectiveFontSize(isCrit);
+            SpawnInternal(config, worldPos, text, color, config.GetEffectiveFontSize(isCrit), duration, onComplete);
+        }
+
+        // T-CB20/UX-15: произвольный текст (промах) тем же пулом/анимацией.
+        public void SpawnText(
+            Config.DamageNumberConfig config,
+            Vector3 worldPos,
+            string text,
+            Color color,
+            float fontSize,
+            float duration,
+            Action<DamageNumberInstance> onComplete)
+        {
+            if (config == null)
+            {
+                onComplete?.Invoke(this);
+                return;
+            }
+            color.a = 1f;
+            SpawnInternal(config, worldPos, text, color, fontSize, duration, onComplete);
+        }
+
+        private void SpawnInternal(
+            Config.DamageNumberConfig config,
+            Vector3 worldPos,
+            string text,
+            Color color,
+            float fontSize,
+            float duration,
+            Action<DamageNumberInstance> onComplete)
+        {
+            _onComplete = onComplete;
+            transform.position = worldPos;
+
+            if (_tmpText != null)
+            {
+                _tmpText.text = text;
+                _tmpText.color = color;
+                _tmpText.fontSize = fontSize;
+            }
 
             // Сброс scale перед стартом
             transform.localScale = _baseScaleActual;

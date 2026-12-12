@@ -60,11 +60,12 @@ namespace ProjectC.Input
             public bool onlyOnFoot;
         }
 
-        [Header("Target Cycling (Q/E on foot, T-LOCK-01)")]
+        [Header("Target Cycling (Q/Tab on foot, T-LOCK-01; T-CB20/UX-17)")]
         [Tooltip("Клавиша для предыдущей цели. Только на суше (не в корабле).")]
         public Key targetPrevKey = Key.Q;
-        [Tooltip("Клавиша для следующей цели. Только на суше (не в корабле).")]
-        public Key targetNextKey = Key.E;
+        [Tooltip("Клавиша для следующей цели. Только на суше (не в корабле). " +
+                 "T-CB20/UX-17: НЕ E — E занят Interact («поговорить»), одно нажатие делало оба действия.")]
+        public Key targetNextKey = Key.Tab;
 
         [Header("Combat Skills (Q-INP-02)")]
         [Tooltip("6 биндов: ЛКМ/ПКМ (с модификаторами и без) → Primary/Secondary/Slot1-4. " +
@@ -170,7 +171,7 @@ namespace ProjectC.Input
             new ActionBinding { action = GameAction.Interact,        category = ActionCategory.Interaction,  key = Key.E,        mouseButtonRaw = 0, displayName = "E" },
             new ActionBinding { action = GameAction.ModeSwitch,      category = ActionCategory.Interaction,  key = Key.F,        mouseButtonRaw = 0, displayName = "F" },
             new ActionBinding { action = GameAction.OpenCharacter,   category = ActionCategory.Interaction,  key = Key.P,        mouseButtonRaw = 0, displayName = "P" },
-            new ActionBinding { action = GameAction.OpenInventory,   category = ActionCategory.Interaction,  key = Key.Tab,      mouseButtonRaw = 0, displayName = "Tab" },
+            new ActionBinding { action = GameAction.OpenInventory,   category = ActionCategory.Interaction,  key = Key.I,        mouseButtonRaw = 0, displayName = "I" }, // T-CB20/UX-17: Tab ушёл циклу цели
 
             // ---- Ship ----
             new ActionBinding { action = GameAction.ShipThrustForward,  category = ActionCategory.Ship, key = Key.W,        mouseButtonRaw = 0, displayName = "W" },

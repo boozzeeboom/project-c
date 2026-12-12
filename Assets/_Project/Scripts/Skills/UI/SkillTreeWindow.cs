@@ -176,6 +176,10 @@ namespace ProjectC.Skills.UI
                 UnityEngine.Cursor.visible = true;
                 _rootContainer.MarkDirtyRepaint();
                 _rootContainer.schedule.Execute(() => _rootContainer.MarkDirtyRepaint()).StartingIn(50);
+                // T-CB20/UX-13: стек UIManager — курсор/Esc владеет только стек (раньше лочили
+                // курсор при закрытии поверх открытого CharacterWindow).
+                if (ProjectC.UI.UIManager.Instance != null)
+                    ProjectC.UI.UIManager.Instance.OpenPanel("SkillTreeWindow", 300, () => SetOpen(false), gameObject);
                 LoadAllSkills();
                 ApplyFilterAndSearch();
                 RebuildSlotOverview();  // T-INP-10
@@ -184,8 +188,9 @@ namespace ProjectC.Skills.UI
             {
                 _rootContainer.style.display = DisplayStyle.None;
                 _rootContainer.pickingMode = PickingMode.Ignore;
-                var nm = Unity.Netcode.NetworkManager.Singleton;
-                if (nm != null && nm.IsListening) { UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false; }
+                // Курсором владеет стек (ClosePanel сам лочит, только если никого не осталось).
+                if (ProjectC.UI.UIManager.Instance != null && ProjectC.UI.UIManager.Instance.IsPanelOpen("SkillTreeWindow"))
+                    ProjectC.UI.UIManager.Instance.ClosePanel("SkillTreeWindow");
             }
         }
 
@@ -204,6 +209,7 @@ namespace ProjectC.Skills.UI
             var s = SkillsClientState.Instance;
             if (s == null) return;
             s.OnSkillsUpdated += HandleSkillsUpdated;
+            s.OnSkillResult += HandleSkillResult; // T-CB20/UX-07
             _isSkillsSubscribed = true;
         }
 
@@ -211,8 +217,31 @@ namespace ProjectC.Skills.UI
         {
             if (!_isSkillsSubscribed) return;
             var s = SkillsClientState.Instance;
-            if (s != null) s.OnSkillsUpdated -= HandleSkillsUpdated;
+            if (s != null) { s.OnSkillsUpdated -= HandleSkillsUpdated; s.OnSkillResult -= HandleSkillResult; }
             _isSkillsSubscribed = false;
+        }
+
+        // T-CB20/UX-07 (P0): результат Learn/Forget виден игроку. Раньше Denied от сервера
+        // уходил только в Debug.Log, кнопка «Изучить» выглядела мёртвой; успеха тоже не было видно.
+        private void HandleSkillResult(SkillResultDto result)
+        {
+            var toast = ProjectC.Knowledge.KnowledgeToast.Instance;
+            if (toast == null) return;
+            string skillName = GetDisplayNameForSkillId(result.skillId);
+            switch (result.code)
+            {
+                case SkillResultCode.Learned:
+                    toast.ShowSystemToast(Loc.Get("ui.skill.toast_learned", "Изучено: {0}").Replace("{0}", skillName));
+                    break;
+                case SkillResultCode.Forgotten:
+                    toast.ShowSystemToast(Loc.Get("ui.skill.toast_forgotten", "Забыто: {0}").Replace("{0}", skillName));
+                    break;
+                case SkillResultCode.Denied:
+                    toast.ShowSystemToast(!string.IsNullOrEmpty(result.reason)
+                        ? result.reason
+                        : Loc.Get("ui.skill.toast_denied", "Не удалось изменить навык"));
+                    break;
+            }
         }
 
         private void HandleSkillsUpdated(HashSet<string> learned)
@@ -416,6 +445,17 @@ namespace ProjectC.Skills.UI
                 _treeNodeRefs[s.skillId] = node;
             }
 
+            // T-CB20/UX-04: empty-state вместо пустого канваса (скрытые скиллы просто отсутствуют).
+            if (_filteredSkills.Count == 0)
+            {
+                var emptyLabel = new Label(Loc.Get("ui.skill.empty_list", "Нет известных навыков в этой категории"));
+                emptyLabel.AddToClassList("tree-empty-label");
+                emptyLabel.style.position = Position.Absolute;
+                emptyLabel.style.left = PAD_X;
+                emptyLabel.style.top = PAD_Y;
+                _treeContent.Add(emptyLabel);
+            }
+
             // Resize content to fit
             _treeContent.style.width = maxX;
             _treeContent.style.height = maxY;
@@ -498,8 +538,11 @@ namespace ProjectC.Skills.UI
 
         private void SelectSkill(string skillId)
         {
-            if (_selectedSkillId == skillId) return;
+            // T-CB20/UX-05,UX-10: без guard — повторный клик перерисовывает деталь (после бинда/отвязки),
+            // класс .tree-node-selected реально выставляется (был в USS, но никем не ставился).
             _selectedSkillId = skillId;
+            foreach (var kvp in _treeNodeRefs)
+                kvp.Value.EnableInClassList("tree-node-selected", kvp.Key == skillId);
             var cfg = _allSkillConfigs.Find(s => s != null && s.skillId == skillId);
             if (cfg != null) UpdateDetailPanel(cfg);
         }
@@ -516,15 +559,28 @@ namespace ProjectC.Skills.UI
             // T-INP-05: тип навыка (A/P) — первая строка в stats
             // + AOE зона (если есть)
             string typeStr = s.isActive ? Loc.Get("ui.skill.type_active") : Loc.Get("ui.skill.type_passive");
-            // T-INP-08: показываем имя AnimationClip (если задан) или ничего.
-            string animStr = s.attackClip != null ? $" | {Loc.Format("ui.skill.animation", s.attackClip.name)}" : "";
             string typeLine = Loc.Format("ui.skill.type_line", typeStr);
 
             string aoeStr = FormatAoeText(s);
             string effectsLine = Loc.Format("ui.skill.effects_line", FormatEffectsText(s));
+
+            // T-CB20/UX-06,K05: честные строки детали — кулдаун, требуемое оружие, подсказка знания.
+            var extraLines = new List<string>();
+            if (s.isActive)
+                extraLines.Add($"Кулдаун: {s.cooldownSeconds:F1} с");
+            if (s.requiredWeaponMask != ProjectC.Equipment.WeaponClassMask.None)
+                extraLines.Add($"Оружие: {DescribeMaskShort(s.requiredWeaponMask)}");
+            var knownNow = SkillsClientState.Instance?.KnownSkillIds;
+            if (!isLearned && (knownNow == null || !knownNow.Contains(s.skillId)) &&
+                !string.IsNullOrEmpty(s.knowledgeUnlockDescription))
+                extraLines.Add(s.knowledgeUnlockDescription);
+            if (!s.isActive && isLearned)
+                extraLines.Add("Применяется автоматически (без привязки к слоту)");
+
             string typeAndAoe = aoeStr.Length > 0
                 ? $"{typeLine}\n{aoeStr}\n{effectsLine}"
                 : $"{typeLine}\n{effectsLine}";
+            if (extraLines.Count > 0) typeAndAoe += "\n" + string.Join("\n", extraLines);
             if (_detailEffects != null) _detailEffects.text = typeAndAoe;
 
             if (_detailCost != null) _detailCost.text = Loc.Format("ui.skill.cost",
@@ -543,14 +599,60 @@ namespace ProjectC.Skills.UI
             if (_detailDepsContainer != null) RebuildDependentsList(s);
             if (_btnLearn != null) _btnLearn.style.display = (canLearn && !isLearned) ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnForget != null) _btnForget.style.display = isLearned ? DisplayStyle.Flex : DisplayStyle.None;
-            // Phase 3: bind buttons visible for learned skills only
-            var showBinds = isLearned;
+            // Phase 3: bind buttons — только изученные АКТИВНЫЕ (T-CB20/UX-09: пассивку привязать нельзя,
+            // активация молча умирала). Подписи — реальные комбинации (UX-08: «→ 1..4» врали, цифровых клавиш нет).
+            var showBinds = isLearned && s.isActive;
             if (_btnBindPrimary   != null) _btnBindPrimary  .style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnBindSecondary != null) _btnBindSecondary.style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnBindSlot1     != null) _btnBindSlot1    .style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnBindSlot2     != null) _btnBindSlot2    .style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnBindSlot3     != null) _btnBindSlot3    .style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
             if (_btnBindSlot4     != null) _btnBindSlot4    .style.display = showBinds ? DisplayStyle.Flex : DisplayStyle.None;
+            if (showBinds) RefreshBindButtonLabels(s);
+        }
+
+        // T-CB20/UX-08,UX-10: подпись кнопки слота = реальная комбинация клавиш; ✓ — слот уже привязан к этому скиллу.
+        private void RefreshBindButtonLabels(SkillNodeConfig s)
+        {
+            var sis = Skills.SkillInputService.Instance;
+            var bindings = sis != null ? sis.GetAllBindings() : null;
+            var runtime = ProjectC.Input.InputBindingsRuntime.Instance;
+            SetBindButtonText(_btnBindPrimary,   Skills.SkillInputSlot.Primary,   s, bindings, runtime);
+            SetBindButtonText(_btnBindSecondary, Skills.SkillInputSlot.Secondary, s, bindings, runtime);
+            SetBindButtonText(_btnBindSlot1,     Skills.SkillInputSlot.Slot1,     s, bindings, runtime);
+            SetBindButtonText(_btnBindSlot2,     Skills.SkillInputSlot.Slot2,     s, bindings, runtime);
+            SetBindButtonText(_btnBindSlot3,     Skills.SkillInputSlot.Slot3,     s, bindings, runtime);
+            SetBindButtonText(_btnBindSlot4,     Skills.SkillInputSlot.Slot4,     s, bindings, runtime);
+        }
+
+        private static void SetBindButtonText(VisualElement el, Skills.SkillInputSlot slot, SkillNodeConfig s,
+            IReadOnlyDictionary<Skills.SkillInputSlot, string> bindings, ProjectC.Input.InputBindingsRuntime runtime)
+        {
+            if (el == null) return;
+            string keyName = runtime != null ? runtime.GetSkillDisplayName(slot) : slot.ToString();
+            bool boundHere = bindings != null && bindings.TryGetValue(slot, out var boundId) && boundId == s.skillId;
+            string text = (boundHere ? "✓ " : "→ ") + keyName;
+            if (el is Button btn) btn.text = text;
+            else { var lbl = el.Q<Label>(); if (lbl != null) lbl.text = text; }
+        }
+
+        // Короткое описание маски оружия для детали скилла (UX-06). Алиасы проверяем до отдельных битов.
+        private static string DescribeMaskShort(ProjectC.Equipment.WeaponClassMask mask)
+        {
+            if (mask == ProjectC.Equipment.WeaponClassMask.AnyWeapon) return "любое оружие";
+            if (mask == ProjectC.Equipment.WeaponClassMask.AnyMelee) return "ближнее оружие";
+            if (mask == ProjectC.Equipment.WeaponClassMask.AnyRanged) return "дальнобойное оружие";
+            var parts = new List<string>();
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Sword) != 0) parts.Add("меч");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Dagger) != 0) parts.Add("кинжал");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Spear) != 0) parts.Add("копьё");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Mace) != 0) parts.Add("булава");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Crossbow) != 0) parts.Add("арбалет");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Pneumatic) != 0) parts.Add("пневматика");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.AntigravBlade) != 0) parts.Add("антиграв клинок");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.MesiumRifle) != 0) parts.Add("мезиевая винтовка");
+            if ((mask & ProjectC.Equipment.WeaponClassMask.Throwable) != 0) parts.Add("метательное");
+            return parts.Count == 0 ? mask.ToString() : string.Join(" или ", parts);
         }
 
         private void OnBindSlotClicked(Skills.SkillInputSlot slot)
@@ -559,6 +661,15 @@ namespace ProjectC.Skills.UI
             if (string.IsNullOrEmpty(skillId)) return;
             var sis = Skills.SkillInputService.Instance;
             if (sis == null) return;
+            // T-CB20/UX-10: повторный клик по привязанному слоту — отвязка (раньше только перепривязка туда же).
+            if (sis.GetAllBindings().TryGetValue(slot, out var currentBound) && currentBound == skillId)
+            {
+                sis.BindSlot(slot, "");
+                Debug.Log($"[SkillTreeWindow] Unbound {skillId} ← {slot}");
+                SelectSkill(skillId);
+                RebuildSlotOverview();
+                return;
+            }
             // Если этот навык уже привязан к другому слоту — отвязываем оттуда
             Skills.SkillInputSlot? oldSlot = null;
             foreach (var kvp in sis.GetAllBindings())

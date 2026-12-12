@@ -688,6 +688,10 @@ private void SubscribeLocale()
             {
                 // T-QKN01: Esc в поисковом поле сначала снимает фокус, а не закрывает окно.
                 if (IsFilterSearchFocused()) { _filterSearch?.Blur(); return; }
+                // T-CB20/UX-13: поверх открыто дерево навыков — Esc закрывает только его (стек UIManager
+                // или его собственный обработчик), а не оба окна в одном кадре.
+                if (ProjectC.Skills.UI.SkillTreeWindow.Instance != null && ProjectC.Skills.UI.SkillTreeWindow.Instance.IsOpen()) return;
+                if (ProjectC.Skills.UI.SocialSkillTreeWindow.Instance != null && ProjectC.Skills.UI.SocialSkillTreeWindow.Instance.IsOpen()) return;
                 Hide();
                 return;
             }
@@ -2802,16 +2806,18 @@ private void SubscribeLocale()
                 if (root == null) return;
                 var btn = root.Q<VisualElement>("open-skill-tree-btn");
                 if (btn == null) return;
-                if (btn is Label lbl) lbl.text = Loc.Get("ui.character.btn.learn_skill");
+                // T-CB20/UX-03: боевая и социальная кнопки раньше были одинаково подписаны одним ключом.
+                if (btn is Label lbl) lbl.text = Loc.Get("ui.character.btn.learn_combat_skill", "БОЕВЫЕ НАВЫКИ");
                 btn.RegisterCallback<ClickEvent>(_ => {
                     var stw = ProjectC.Skills.UI.SkillTreeWindow.Instance;
                     if (stw != null)
                     {
                         stw.Show();
                     }
-                    else if (Debug.isDebugBuild)
+                    else
                     {
                         Debug.LogWarning("[CharacterWindow] SkillTreeWindow.Instance==null (auto-spawn not yet run)");
+                        ProjectC.Knowledge.KnowledgeToast.Instance?.ShowSystemToast("Окно боевых навыков ещё не готово");
                     }
                 });
             }
@@ -2823,16 +2829,17 @@ private void SubscribeLocale()
                 if (root == null) return;
                 var btn = root.Q<VisualElement>("open-social-skill-tree-btn");
                 if (btn == null) return;
-                if (btn is Label lbl) lbl.text = Loc.Get("ui.character.btn.learn_skill");
+                if (btn is Label lbl) lbl.text = Loc.Get("ui.character.btn.learn_social_skill", "СОЦИАЛЬНЫЕ НАВЫКИ");
                 btn.RegisterCallback<ClickEvent>(_ => {
                     var sstw = ProjectC.Skills.UI.SocialSkillTreeWindow.Instance;
                     if (sstw != null)
                     {
                         sstw.Show();
                     }
-                    else if (Debug.isDebugBuild)
+                    else
                     {
                         Debug.LogWarning("[CharacterWindow] SocialSkillTreeWindow.Instance==null (auto-spawn not yet run)");
+                        ProjectC.Knowledge.KnowledgeToast.Instance?.ShowSystemToast("Окно социальных навыков ещё не готово");
                     }
                 });
             }

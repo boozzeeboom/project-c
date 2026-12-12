@@ -90,6 +90,11 @@ namespace ProjectC.UI
         {
             new HintEntry("E", "поговорить"),
             new HintEntry("F", "взаимодействие"),
+            // T-CB20/UX-01: бой — раньше в хинтах отсутствовал вообще.
+            new HintEntry("ЛКМ", "атака"),
+            new HintEntry("Ctrl/Shift+ЛКМ", "навыки"),
+            // T-CB20/UX-17: следующая цель — Tab (E остался только «поговорить»).
+            new HintEntry("Q / TAB", "цикл цели"),
         };
 
         private static readonly HintEntry[] PilotingMove =
@@ -108,7 +113,9 @@ namespace ProjectC.UI
 
         private static readonly HintEntry[] SystemKeys =
         {
-            new HintEntry("[", "меню персонажа"),
+            // T-CB20/UX-01: персонаж открывается на P (InputBindingsConfig.OpenCharacter), клавиши "[" в биндах нет.
+            new HintEntry("P", "меню персонажа"),
+            new HintEntry("I", "инвентарь"),
             new HintEntry("F1", "убрать подсказку"),
         };
 

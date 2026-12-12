@@ -77,6 +77,7 @@ namespace ProjectC.Combat.Client
             if (_combatState != null)
             {
                 _combatState.OnDamageDealt += OnDamageDealt;
+                _combatState.OnAttackLanded += OnAttackLandedMiss; // T-CB20/UX-15: промахи своим текстом
             }
             else
             {
@@ -96,6 +97,7 @@ namespace ProjectC.Combat.Client
             if (_combatState != null)
             {
                 _combatState.OnDamageDealt -= OnDamageDealt;
+                _combatState.OnAttackLanded -= OnAttackLandedMiss;
                 _combatState = null;
             }
 
@@ -138,6 +140,33 @@ namespace ProjectC.Combat.Client
 
             instance.Spawn(_config, worldPos, result.finalDamage, result.isCrit,
                 result.damageType, duration, ReturnToPool);
+        }
+
+        // T-CB20/UX-15: промах ЛОКАЛЬНОГО игрока — серая подпись «Промах» из того же пула.
+        // Раньше промах никак не отличался от молчаливого отказа (OnDamageDealt отсекает !isHit).
+        private void OnAttackLandedMiss(DamageResult result)
+        {
+            if (result.isHit) return;
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm == null || !nm.IsClient) return;
+            if (result.attackerId != nm.LocalClientId) return;
+
+            var combatConfig = CombatConfig.Instance;
+            if (combatConfig != null && !combatConfig.showDamageNumbers) return;
+            if (_config == null || _prefab == null) return;
+
+            Vector3 worldPos = GetTargetPosition(result.targetId);
+            if (worldPos == Vector3.zero) worldPos = result.targetPosition;
+            worldPos.y += _config.worldOffsetY;
+            worldPos.x += Random.Range(-_config.randomSpreadX, _config.randomSpreadX);
+
+            float duration = combatConfig?.damageNumberDuration ?? 1.5f;
+            var instance = GetOrCreate();
+            if (instance == null) return;
+
+            string missText = ProjectC.Localization.Loc.Get("combat.miss", "Промах");
+            instance.SpawnText(_config, worldPos, missText, new Color(0.75f, 0.75f, 0.75f),
+                _config.GetEffectiveFontSize(false), duration, ReturnToPool);
         }
 
         // === Target Position Lookup ===

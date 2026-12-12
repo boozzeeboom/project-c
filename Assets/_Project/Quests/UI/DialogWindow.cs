@@ -769,6 +769,7 @@ StartTypewriter(locText ?? "");
  ? $"{optionLabel} [{Loc.Get("ui.dialog.option_unavailable", "Недоступно")}: {opt.unavailableReason}]"
  : optionLabel;
  StyleButton(btn, opt.available);
+ btn.SetEnabled(opt.available); // T-QKN01: недоступная опция некликабельна (раньше клик молча возвращал тот же шаг)
  _optionsContainer.Add(btn);
  }
  }

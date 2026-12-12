@@ -470,8 +470,10 @@ namespace ProjectCCloudyNavigator.UI
             var acts = CnStyle.Row("cn-qp__acts");
             acts.style.flexWrap = Wrap.Wrap;
 
-            if (quest.state == (byte)QuestState.Offered)
+            if (quest.state == (byte)QuestState.Offered || quest.state == (byte)QuestState.Discovered)
             {
+                // T-QKN01: Discovered — реальное состояние после OfferQuest (Offered сервер
+                // не присваивает); без «ВЗЯТЬ» найденный квест в CN было не принять.
                 string id = quest.questId, name = quest.displayName;
                 acts.Add(Tag("ВЗЯТЬ", null, "cn-tag--brass", null, () => _actions.AcceptQuest(id, name)));
                 acts.Add(Tag("СЛЕДИТЬ", null, null, null, () => _actions.ToggleQuest(id, name)));

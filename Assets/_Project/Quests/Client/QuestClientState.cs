@@ -212,8 +212,8 @@ namespace ProjectC.Quests.Client
         /// <summary>
         /// T-Q11: игрок нажал "Принять" на discovered-квесте в CharacterWindow.
         /// Forward в <see cref="QuestServer.RequestAcceptQuestRpc"/>.
-        /// Серверная сторона (T-Q15: QuestWorld.TryAccept) ещё не реализована —
-        /// RPC дойдёт, rate-limit пройдёт, но state не сменится. UI работает.
+        /// Серверная сторона реализована (T-Q15: QuestWorld.TryAccept); результат
+        /// приходит QuestResultDto (тост) + свежий снапшот.
         /// </summary>
         /// <param name="questId">questId из QuestSnapshotDto.quests[i].questId</param>
         /// <param name="fromNpcId">NPC, у которого игрок принял квест (пустая строка для EventDriven квестов, у которых нет "offering NPC")</param>

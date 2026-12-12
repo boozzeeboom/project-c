@@ -309,6 +309,19 @@ namespace ProjectC.Quests.UI
  // Quest удалён или недоступен — untrack.
  if (Debug.isDebugBuild) Debug.Log($"[QuestTracker] RefreshDisplay: tracked quest '{_trackedQuestId}' not in snapshot — auto-untrack");
  _trackedQuestId = null;
+ OnTrackChanged?.Invoke(); // T-QKN01: кнопки журналов должны перерисоваться и здесь
+ _root.style.display = DisplayStyle.None;
+ return;
+ }
+
+ // T-QKN01: терминальный квест трекер больше не показывает (раньше панель висела
+ // на выполненном/сданном); серверный isTracked тоже снимаем.
+ if (tracked.state == (byte)QuestState.Completed || tracked.state == (byte)QuestState.TurnedIn || tracked.state == (byte)QuestState.Failed)
+ {
+ string finishedId = _trackedQuestId;
+ _trackedQuestId = null;
+ NotifyServerTrack(finishedId, false);
+ OnTrackChanged?.Invoke();
  _root.style.display = DisplayStyle.None;
  return;
  }
@@ -334,7 +347,10 @@ namespace ProjectC.Quests.UI
  _objectivesContainer.Add(new ObjectiveRow());
  var row = (ObjectiveRow)_objectivesContainer[index];
  string counter = o.requiredQuantity > 1 ? $" ({o.currentValue}/{o.requiredQuantity})" : "";
- string objText = Loc.Get(o.description, o.description);
+ // T-QKN01: пустое описание цели — фолбэк, а не пустая строка в HUD.
+ string objText = string.IsNullOrEmpty(o.description)
+     ? Loc.Get("ui.quest.objective_fallback", "Цель")
+     : Loc.Get(o.description, o.description);
  row.SetObjective(objText + counter, o.completed);
  }
  }

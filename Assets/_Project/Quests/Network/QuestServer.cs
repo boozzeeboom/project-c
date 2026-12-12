@@ -216,6 +216,20 @@ namespace ProjectC.Quests
             return tree;
         }
 
+        // T-QKN01: fallback-дерево устаревает (доступность квестов запечена в edges при
+        // билде) — перед новым разговором кэшированную копию уничтожаем и пересобираем.
+        // Вызывается только на пути старта нового диалога (старая сессия уже закрыта).
+        private void DestroyFallbackTreeFor(NpcDefinition npc, ulong clientId)
+        {
+            if (npc == null || string.IsNullOrEmpty(npc.npcId)) return;
+            string cacheKey = $"{npc.npcId}@{clientId}";
+            if (_runtimeFallbackTrees.TryGetValue(cacheKey, out var cached))
+            {
+                _runtimeFallbackTrees.Remove(cacheKey);
+                if (cached != null) Destroy(cached);
+            }
+        }
+
         /// <summary>
         /// T-Q28: Quest availability для NPC's questOffer/questTurnIn slot'а.
         /// Используется в BuildFallbackDialogTree для фильтрации кнопок.
@@ -749,6 +763,9 @@ namespace ProjectC.Quests
                 // T-Q28: runtime fallback — build DialogTree from NpcDefinition.questOffers[]+
                 // questTurnIns[]+greetingText. NPC can offer/turn-in квесты immediately after
                 // being placed in the world, no manual DialogTree asset needed.
+                // T-QKN01: не переиспользуем кэш — доступность моглась измениться со времён
+                // первого разговора (квест взят/сдан), «Сдать» иначе не появится.
+                DestroyFallbackTreeFor(npc, clientId);
                 tree = GetOrBuildFallbackTree(npc, clientId);
             }
             if (tree == null)
@@ -1213,18 +1230,19 @@ namespace ProjectC.Quests
         public void RequestAcceptQuestRpc(string questId, string fromNpcId, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
-            if (!CheckRateLimit(clientId)) return;
+            if (!CheckRateLimit(clientId)) { SendRateLimitedResult(clientId, questId); return; }
             if (QuestWorld.Instance == null) return;
             if (debugMode) Debug.Log($"[QuestServer] RequestAcceptQuest client={clientId} quest={questId} fromNpc={fromNpcId}");
 
             // T-Q15: real impl — call QuestWorld.TryAccept.
+            // T-QKN01: снапшот РАНЬШЕ результата — тост результата резолвит имя квеста из снапшота.
             var result = QuestWorld.Instance.TryAccept(clientId, questId, fromNpcId ?? "");
-            SendQuestResultToClient(clientId, result);
             if (result.code == (byte)QuestResultCode.Ok)
             {
                 // Push fresh snapshot so client sees new Active quest in their log.
                 SendQuestSnapshotToClient(clientId);
             }
+            SendQuestResultToClient(clientId, result);
         }
 
         /// <summary>
@@ -1234,7 +1252,7 @@ namespace ProjectC.Quests
         public void RequestTurnInQuestRpc(string questId, string toNpcId, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
-            if (!CheckRateLimit(clientId)) return;
+            if (!CheckRateLimit(clientId)) { SendRateLimitedResult(clientId, questId); return; }
             if (QuestWorld.Instance == null) return;
             if (debugMode) Debug.Log($"[QuestServer] RequestTurnInQuest client={clientId} quest={questId} toNpc={toNpcId}");
 
@@ -1253,12 +1271,14 @@ namespace ProjectC.Quests
             }
 
             // T-Q15: real impl — call QuestWorld.TryTurnIn.
+            // T-QKN01: награды долетают клиентам сразу; снапшот раньше результата (имя в тосте).
             var result = QuestWorld.Instance.TryTurnIn(clientId, questId, toNpcId);
-            SendQuestResultToClient(clientId, result);
             if (result.code == (byte)QuestResultCode.Ok)
             {
+                BroadcastAfterTurnIn(clientId);
                 SendQuestSnapshotToClient(clientId);
             }
+            SendQuestResultToClient(clientId, result);
         }
 
         /// <summary>
@@ -1268,17 +1288,18 @@ namespace ProjectC.Quests
         public void RequestTrackQuestRpc(string questId, bool track, RpcParams rpcParams = default)
         {
             ulong clientId = rpcParams.Receive.SenderClientId;
-            if (!CheckRateLimit(clientId)) return;
+            if (!CheckRateLimit(clientId)) { SendRateLimitedResult(clientId, questId); return; }
             if (QuestWorld.Instance == null) return;
             if (debugMode) Debug.Log($"[QuestServer] RequestTrackQuest client={clientId} quest={questId} track={track}");
 
             // T-Q15: real impl — call QuestWorld.SetTracked.
+            // T-QKN01: снапшот раньше результата (порядок как в accept).
             var result = QuestWorld.Instance.SetTracked(clientId, questId, track);
-            SendQuestResultToClient(clientId, result);
             if (result.code == (byte)QuestResultCode.Ok)
             {
                 SendQuestSnapshotToClient(clientId);
             }
+            SendQuestResultToClient(clientId, result);
         }
 
 
@@ -1498,6 +1519,30 @@ namespace ProjectC.Quests
         private void SendQuestSnapshotToClient(ulong clientId)
         {
             SendQuestSnapshotToClient(clientId, BuildQuestSnapshot(clientId));
+        }
+
+        // T-QKN01: после успешной сдачи квеста награды (кредиты/предметы/репутация/
+        // отношение) должны долететь до клиента сразу. Раньше ApplyQuestRewards писал
+        // репутацию silent:true (событие подавлено) — HUD устаревал до следующего события.
+        private void BroadcastAfterTurnIn(ulong clientId)
+        {
+            BroadcastReputationChange(clientId);
+            BroadcastNpcAttitudeChange(clientId);
+            if (ProjectC.Trade.Network.ContractServer.Instance != null)
+                ProjectC.Trade.Network.ContractServer.Instance.PushPlayerSnapshot(clientId);
+            if (ProjectC.Items.Network.InventoryServer.Instance != null)
+                ProjectC.Items.Network.InventoryServer.Instance.PushSnapshot(clientId);
+        }
+
+        // T-QKN01: rate-limit больше не молчит — клиент показывает тост отказа.
+        private void SendRateLimitedResult(ulong clientId, string questId)
+        {
+            SendQuestResultToClient(clientId, new QuestResultDto
+            {
+                code = (byte)QuestResultCode.RateLimit,
+                questId = questId ?? "",
+                message = "Слишком много запросов — подождите секунду"
+            });
         }
 
         // T-Q15: send QuestResult (Ok/Fail with code+message) to client.
@@ -1929,12 +1974,13 @@ namespace ProjectC.Quests
                     {
                         // T-Q17: OpenService — stub (ServiceUI не существует; только PriceFormula helpers).
                         // Edge action: stringParam = serviceId (опционально).
+                        // T-QKN01: честно false (клиент по успеху закрывал диалог в никуда).
                         if (debugMode) Debug.Log($"[QuestServer] FireDialogAction: OpenService serviceId='{action.stringParam}' (T-Q17 stub — ServiceUI TBD)");
                         SendDialogActionResultToClient(clientId, new DialogActionResultDto
                         {
                             actionType = (byte)action.type,
-                            success = true,
-                            resultData = action.stringParam
+                            success = false,
+                            resultData = "service unavailable"
                         });
                     }
                     break;
@@ -2029,6 +2075,8 @@ namespace ProjectC.Quests
                                 turnOk = turnRes.code == (byte)QuestResultCode.Ok;
                                 if (turnOk)
                                 {
+                                    // T-QKN01: награды клиенту сразу (silent-reputation в ApplyQuestRewards события не даёт).
+                                    BroadcastAfterTurnIn(clientId);
                                     SendQuestSnapshotToClient(clientId);
                                 }
                             }
@@ -2046,11 +2094,37 @@ namespace ProjectC.Quests
                     }
                     break;
                 case DialogueActionType.SetFlag:
+                    {
+                        // T-QKN01: реализован (раньше стаб success=true, а FlagIsSet-пререквизиты
+                        // никогда не становились true). Флаг пишется в worldFlags + сейв.
+                        string flagId = action.stringParam ?? "";
+                        bool ok = !string.IsNullOrEmpty(flagId) && QuestWorld.Instance != null;
+                        if (ok) QuestWorld.Instance.SetFlag(clientId, flagId, true);
+                        if (debugMode) Debug.Log($"[QuestServer] FireDialogAction: SetFlag '{flagId}' ok={ok}");
+                        SendDialogActionResultToClient(clientId, new DialogActionResultDto
+                        {
+                            actionType = (byte)action.type,
+                            success = ok,
+                            resultData = flagId
+                        });
+                    }
+                    break;
                 case DialogueActionType.SwitchDialogTree:
+                    {
+                        // T-QKN01: честно false до реализации (раньше success=true врал дизайнеру).
+                        if (debugMode) Debug.LogWarning($"[QuestServer] FireDialogAction: SwitchDialogTree '{action.stringParam}' — не реализован");
+                        SendDialogActionResultToClient(clientId, new DialogActionResultDto
+                        {
+                            actionType = (byte)action.type,
+                            success = false,
+                            resultData = "switch dialog tree unavailable"
+                        });
+                    }
+                    break;
                 case DialogueActionType.EndConversation:
                     {
-                        // T-Q15: stubs — SetFlag/SwitchDialogTree/EndConversation — handled elsewhere or out of scope.
-                        if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] FireDialogAction: {action.type} (T-Q15 stub — T-Q18+ fill)");
+                        // T-Q15: закрытие сессии делает клиентский Close/EndConversation-flow.
+                        if (debugMode && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[QuestServer] FireDialogAction: {action.type} (handled by client flow)");
                         SendDialogActionResultToClient(clientId, new DialogActionResultDto
                         {
                             actionType = (byte)action.type,
@@ -2251,11 +2325,13 @@ namespace ProjectC.Quests
                     break;
                 case DialogueActionType.GiveCargoItem:
                 case DialogueActionType.TakeCargoItem:
-                    if (debugMode) Debug.Log($"[QuestServer] FireDialogAction: {action.type} (T-Q10 stub — T-Q15/T-Q16 fill)");
+                    // T-QKN01: честно false (груз корабля диалог-действиями пока не выдаётся).
+                    if (debugMode) Debug.LogWarning($"[QuestServer] FireDialogAction: {action.type} — не реализован");
                     SendDialogActionResultToClient(clientId, new DialogActionResultDto
                     {
                         actionType = (byte)action.type,
-                        success = true
+                        success = false,
+                        resultData = "cargo actions unavailable"
                     });
                     break;
                 case DialogueActionType.UnlockRecipe:

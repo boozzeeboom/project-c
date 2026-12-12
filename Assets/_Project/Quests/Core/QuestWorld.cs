@@ -1473,10 +1473,12 @@ namespace ProjectC.Quests
                 if (p == null) continue;
                 if (!IsPrerequisiteMet(clientId, p))
                 {
+                    // T-QKN01: имя квеста вместо сырого id в причине (игрок видел «q_002_0»).
+                    string prereqQuestName = p.stringParam != null ? (GetQuest(p.stringParam)?.displayName ?? p.stringParam) : "";
                     string reason = p.type switch
                     {
-                        QuestPrerequisiteType.QuestCompleted => Loc.Format("ui.quest.prereq.complete_first", p.stringParam ?? ""),
-                        QuestPrerequisiteType.QuestActive => Loc.Format("ui.quest.prereq.activate_first", p.stringParam ?? ""),
+                        QuestPrerequisiteType.QuestCompleted => Loc.Format("ui.quest.prereq.complete_first", prereqQuestName),
+                        QuestPrerequisiteType.QuestActive => Loc.Format("ui.quest.prereq.activate_first", prereqQuestName),
                         QuestPrerequisiteType.ReputationAtLeast => Loc.Format("ui.quest.prereq.reputation",
                             p.factionRef != null ? p.factionRef.EffectiveFactionKey : p.factionParam.ToString(), p.intParam),
                         QuestPrerequisiteType.NpcAttitudeAtLeast => Loc.Format("ui.quest.prereq.npc_attitude", p.requiredNpc != null ? p.requiredNpc.displayName : (p.stringParam ?? "?"), p.intParam),
@@ -1678,6 +1680,7 @@ namespace ProjectC.Quests
                             $"Cannot accept from state {existing.state}", questId);
                     ClearNpcTalkEvents(clientId);
                     existing.state = QuestState.Active;
+                    existing.acceptedAtUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds(); // T-QKN01: раньше всегда 0
                     if (string.IsNullOrEmpty(existing.currentStageId))
                     {
                         var entry = def.GetEntryStage();
@@ -1725,7 +1728,8 @@ namespace ProjectC.Quests
             {
                 questId = questId,
                 state = QuestState.Active,
-                isTracked = false
+                isTracked = false,
+                acceptedAtUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() // T-QKN01
             };
             var entryStage = def.GetEntryStage();
             if (entryStage != null) instance.currentStageId = entryStage.stageId;
@@ -1855,21 +1859,14 @@ namespace ProjectC.Quests
         {
             if (reward == null) return;
 
-            // 1) Credits: repository SetCredits.
+            // 1) Credits: через Get/SetPlayerCredits (repo ИЛИ fallback-баланс).
+            // T-QKN01: раньше при Repository==null награда терялась молча.
             if (reward.credits != 0)
             {
-                var repo = ProjectC.Trade.Core.TradeWorld.Instance != null ? ProjectC.Trade.Core.TradeWorld.Instance.Repository : null;
-                if (repo != null)
-                {
-                    float currentCredits = repo.GetCredits(clientId);
-                    float newCredits = Mathf.Max(0f, currentCredits + reward.credits);
-                    repo.SetCredits(clientId, newCredits);
-                    if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] ApplyQuestRewards: credits {currentCredits:F0} → {newCredits:F0} (+{reward.credits})");
-                }
-                else
-                {
-                    Debug.LogWarning("[QuestWorld] ApplyQuestRewards: TradeWorld.Repository == null, credits skipped");
-                }
+                float currentCredits = GetPlayerCredits(clientId);
+                float newCredits = Mathf.Max(0f, currentCredits + reward.credits);
+                SetPlayerCredits(clientId, newCredits);
+                if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] ApplyQuestRewards: credits {currentCredits:F0} → {newCredits:F0} (+{reward.credits})");
             }
 
             // 2) Items: AddItemDirect via InventoryWorld.
@@ -2102,6 +2099,17 @@ namespace ProjectC.Quests
             return _worldFlags.TryGetValue((clientId, flagId), out var v) && v;
         }
 
+        /// <summary>T-QKN01: сеттер флага (диалог-действие SetFlag). Снимает false как отсутствие записи (сейв хранит только true).</summary>
+        public void SetFlag(ulong clientId, string flagId, bool value)
+        {
+            if (string.IsNullOrEmpty(flagId)) return;
+            bool current = GetFlag(clientId, flagId);
+            if (current == value) return;
+            if (value) _worldFlags[(clientId, flagId)] = true;
+            else _worldFlags.Remove((clientId, flagId));
+            SavePlayer(clientId); // T-Q18
+        }
+
         public DialogSession GetDialogSession(ulong clientId)
         {
             return _dialogByPlayer.TryGetValue(clientId, out var s) ? s : null;
@@ -2288,6 +2296,8 @@ namespace ProjectC.Quests
 
         // T-MCN02 P13: baseline контрактных целей в момент активации стадии (не первым evaluate —
         // интервал до первого тика ≤5с иначе терял контракты). Персистится сразу при захвате.
+        // T-QKN01: тот же захват для WaitForEvent/EventDriven (baseline = число событий;
+        // поле contractBaseline переиспользуется как общий «baseline стадии», -1 = не захвачен).
         private void CaptureContractBaselines(ulong clientId, QuestInstance instance, QuestStage stage)
         {
             if (instance == null || stage == null || stage.objectives == null) return;
@@ -2295,16 +2305,27 @@ namespace ProjectC.Quests
             foreach (var obj in stage.objectives)
             {
                 if (obj == null) continue;
-                if (obj.objectiveType != QuestObjectiveType.CompleteContract
-                    && obj.objectiveType != QuestObjectiveType.AcceptContract) continue;
+                bool isContract = obj.objectiveType == QuestObjectiveType.CompleteContract
+                    || obj.objectiveType == QuestObjectiveType.AcceptContract;
+                bool isEvent = obj.objectiveType == QuestObjectiveType.WaitForEvent
+                    || obj.objectiveType == QuestObjectiveType.EventDriven;
+                if (!isContract && !isEvent) continue;
                 var p = instance.GetOrCreateProgress(obj.objectiveId);
                 if (p.contractBaseline >= 0) continue;
-                p.contractBaseline = CountContractEvents(clientId,
-                    obj.objectiveType == QuestObjectiveType.CompleteContract,
-                    obj.contractFromLocationId, obj.itemTradeItemId);
+                p.contractBaseline = isEvent
+                    ? EventCount(clientId)
+                    : CountContractEvents(clientId,
+                        obj.objectiveType == QuestObjectiveType.CompleteContract,
+                        obj.contractFromLocationId, obj.itemTradeItemId);
                 any = true;
             }
             if (any) SavePlayer(clientId);
+        }
+
+        /// <summary>T-QKN01: число случившихся событий игрока (для WaitForEvent baseline).</summary>
+        private int EventCount(ulong clientId)
+        {
+            return _eventsOccurred.TryGetValue(clientId, out var set) && set != null ? set.Count : 0;
         }
 
         public bool HasNpcTalkedTo(ulong clientId, string npcId)
@@ -2596,7 +2617,9 @@ namespace ProjectC.Quests
             {
                 var obj = stage.objectives[i];
                 if (obj == null) continue;
-                if (!obj.required || obj.optional) continue;
+                // T-QKN01: optional-цели тоже оцениваются (прогресс в UI), но гейт стадии
+                // по-прежнему только обязательные — AreAllRequiredComplete их исключает.
+                if (!obj.required && !obj.optional) continue;
 
                 var progress = instance.GetOrCreateProgress(obj.objectiveId);
                 int prevCount = progress.currentCount;
@@ -2695,7 +2718,21 @@ namespace ProjectC.Quests
 
                 case QuestObjectiveType.WaitForEvent:
                 case QuestObjectiveType.EventDriven:
-                    return HasEventOccurred(clientId, obj.eventId);
+                {
+                    // T-QKN01: baseline = число событий на входе в стадию (contractBaseline,
+                    // захват в CaptureContractBaselines). Без него событие ПРОШЛОГО этапа
+                    // мгновенно закрывало такую же цель следующего. Ленивый захват —
+                    // для легаси-сейвов без бейзлайна (первый тик только фиксирует, не завершает).
+                    // Известное упрощение: чужие события после входа + eventId, бывший в сете
+                    // до входа, дадут ложное завершение (нужен лог вхождений — отдельный тикет).
+                    if (progress.contractBaseline < 0)
+                    {
+                        progress.contractBaseline = EventCount(clientId);
+                        SavePlayer(clientId);
+                        return false;
+                    }
+                    return EventCount(clientId) > progress.contractBaseline && HasEventOccurred(clientId, obj.eventId);
+                }
 
                 case QuestObjectiveType.CompleteContract:
                 case QuestObjectiveType.AcceptContract:

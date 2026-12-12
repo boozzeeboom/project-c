@@ -52,3 +52,9 @@ foreach (var entry in registry.GetEntries())
 **Проблема:** Снапшот нёс только `itemId` (int). Клиент делал lookup в кэше, который не синхронизирован с динамическими ID сервера.
 
 **Fix:** `itemName` добавлен в `InventoryItemDto`. Сервер заполняет в `BuildSnapshot`. `InventoryTab` использует `first.itemName` напрямую.
+
+---
+
+## T-CB20 — 2026-12-13 — E2E-ревью боя/знаний/UX CN перед Mixamo-вехой (S0–S5)
+
+Полный разбор, план и целевой контракт: `E2E_REVIEW_T-CB20.md` (тот же каталог). Коммиты: S0 `e856f56fa`, S1 `6d8304189` (серверные learned/known/weaponMask/throwRange/NoAmmo гейты, предикат `SkillVisibility`, хост self-damage, ассет-таблица), S2 `1a051f5de` (`hitMomentSeconds/castDurationSeconds/applyRootMotion`, честный `attackClipSpeed`, watchdog fallback), S3 `10e0efd03` (серверный планировщик hit-moment + `SkillCastStarted` бродкаст + `skillId` в DTO), S4 `b464ae008` (UX: тосты learn/forget и отказов боя, промахи, бинды, E/Tab/I, Esc-стек), S5 `48dd270a0` (Knowledge: veil-инспектор, RNG смерти+тост потери, реконнект-сброс, F12-видимость, `TryUnlockDomain`). Compile 0 CS-ошибок на каждом этапе; Play Mode — ручная приёмка пользователем по чеклисту в E2E-документе.

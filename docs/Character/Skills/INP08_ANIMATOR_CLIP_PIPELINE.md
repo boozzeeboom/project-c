@@ -1,6 +1,6 @@
 # T-INP-08 — Skill Animation via AnimatorOverrideController (data-driven, designer-friendly)
 
-> **Статус:** Design finalized, pending implementation
+> **Статус:** ⚠️ Superseded by T-CB20 (2026-12-13). Реализация T-INP-08 существует, но контракт «Animation Event на 60% → RPC» отменён: сервер владеет hit-moment (`SkillNodeConfig.hitMomentSeconds`, планировщик в CombatServer), анимация — чистая презентация по бродкасту `SkillCastStarted`. Детали и «fallback при отсутствии ивента» — см. `E2E_REVIEW_T-CB20.md` (S2/S3).
 > **Подсистема:** Character Progression → Skills → AOE formulas + animation
 > **Цель:** Дизайнер перетаскивает `AnimationClip` в поле `SkillNodeConfig.attackClip` → клип проигрывается
 > из idle/locomotion на NetworkPlayer. **Без правки Animator Controller per skill.**

@@ -5,7 +5,7 @@
             <!-- Title bar -->
             <ui:VisualElement class="cargo-console-title-bar">
                 <ui:Label name="title-label" text="Грузовой отсек" class="cargo-console-title-label" />
-                <ui:Button name="close-btn" text="✕" class="cargo-console-close-btn" />
+                <ui:Button name="close-btn" text="×" class="cargo-console-close-btn" />
             </ui:VisualElement>
 
             <!-- Two-panel layout -->

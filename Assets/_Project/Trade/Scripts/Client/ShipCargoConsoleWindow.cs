@@ -138,6 +138,8 @@ namespace ProjectC.Trade.Client
 
             _backdrop = _root.Q<VisualElement>("root") ?? _root;
             _panel = _root.Q<VisualElement>("panel");
+            // T-UI22 S2: стеклянный объём грузовой панели.
+            ProjectC.UI.LiquidGlass.ApplyWindow(_panel);
             _titleLabel = _root.Q<Label>("title-label");
             _invList = _root.Q<ListView>("inv-list");
             _cargoList = _root.Q<ListView>("cargo-list");
@@ -189,9 +191,15 @@ namespace ProjectC.Trade.Client
                 };
                 _invList.bindItem = (e, i) =>
                 {
-                    if (i < 0 || i >= _invCache.Count) return;
                     var lbl = e as Label;
                     if (lbl == null) return;
+                    if (i < 0 || i >= _invCache.Count)
+                    {
+                        lbl.text = Loc.Get("ui.cargo.list_empty", "Пусто");
+                        lbl.style.color = new StyleColor(new Color32(143, 164, 191, 255));
+                        return;
+                    }
+                    lbl.style.color = new StyleColor(new Color32(178, 194, 216, 255));
                     var entry = _invCache[i];
                     int packs = entry.count / entry.rate.inventoryQty;
                     lbl.text = $"{entry.displayName}  ×{entry.count}  (→ {packs} ящ.)";
@@ -211,9 +219,15 @@ namespace ProjectC.Trade.Client
                 };
                 _cargoList.bindItem = (e, i) =>
                 {
-                    if (i < 0 || i >= _cargoCache.Count) return;
                     var lbl = e as Label;
                     if (lbl == null) return;
+                    if (i < 0 || i >= _cargoCache.Count)
+                    {
+                        lbl.text = Loc.Get("ui.cargo.list_empty", "Пусто");
+                        lbl.style.color = new StyleColor(new Color32(143, 164, 191, 255));
+                        return;
+                    }
+                    lbl.style.color = new StyleColor(new Color32(178, 194, 216, 255));
                     var entry = _cargoCache[i];
                     if (entry.rate.warehouseQty > 0)
                     {
@@ -256,12 +270,57 @@ namespace ProjectC.Trade.Client
             Debug.Log($"[ShipCargoConsoleWindow] Built: root.children={_root.childCount}, styleSheets={_root.styleSheets.count}");
         }
 
+        // T-UI22 S2: пустые списки показывают одну плейсхолдер-строку «Пусто» вместо
+        // встроенного текста ListView «List is empty» (рисуется не элементом, а самим
+        // ListView — оверлей его не перекрывал надёжно). Клик по плейсхолдеру безопасен:
+        // обработчики Store/Retrieve гардятся по _invCache/_cargoCache.Count.
+        private static readonly List<string> EmptyPlaceholder = new List<string> { "Пусто" };
+
+        private static void SetListEmptyState(ListView list, System.Collections.IList cache)
+        {
+            if (list == null || cache == null) return;
+            list.itemsSource = cache.Count == 0 ? (System.Collections.IList)EmptyPlaceholder : cache;
+            list.Rebuild();
+        }
+
         private void SetVisible(bool visible)
         {
             var target = _backdrop ?? _panel ?? _root;
             if (target == null) return;
             target.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             target.pickingMode = visible ? PickingMode.Position : PickingMode.Ignore;
+            // T-UI22 S2: появление панели — fade+slide (reduced — мгновенно).
+            // Панель центрируется USS translate:-50% — в анимации сохраняем X=-50%, двигаем только Y.
+            if (visible && _panel != null)
+            {
+                if (ProjectC.UI.UiMotion.Reduced || _panel.panel == null)
+                {
+                    _panel.style.opacity = 1f;
+                    _panel.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(0f)));
+                }
+                else
+                {
+                    _panel.style.opacity = 0f;
+                    _panel.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(16f)));
+                    float t = 0f;
+                    const float duration = 0.2f;
+                    IVisualElementScheduledItem item = null;
+                    item = _panel.schedule.Execute(() =>
+                    {
+                        t += 0.016f;
+                        float k = Mathf.Clamp01(t / duration);
+                        float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                        _panel.style.opacity = e;
+                        _panel.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(Mathf.Lerp(16f, 0f, e))));
+                        if (k >= 1f)
+                        {
+                            item?.Pause();
+                            _panel.style.opacity = 1f;
+                            _panel.style.translate = new StyleTranslate(new Translate(Length.Percent(-50f), Length.Pixels(0f)));
+                        }
+                    }).Every(16);
+                }
+            }
         }
 
         // ============================================================
@@ -373,6 +432,9 @@ namespace ProjectC.Trade.Client
         {
             RefreshInventory();
             RefreshCargo();
+            // T-UI22 S2: пустые списки — плейсхолдер-строка вместо встроенного «List is empty».
+            SetListEmptyState(_invList, _invCache);
+            SetListEmptyState(_cargoList, _cargoCache);
         }
 
         private void RefreshInventory()

@@ -171,3 +171,136 @@
     border-radius: 4px !important;
     flex-shrink: 0 !important;
 }
+
+/* ============================================================
+   T-UI22 S2: единый Liquid-проход ShipCargo (образец — CN/Market).
+   Панель — вуаль .94 вместо solid-синего, кнопки призрачные,
+   qty-ряд единым тёмным, свои empty-подсказки списков.
+   ============================================================ */
+
+.cargo-console-root {
+    background-color: rgba(7, 13, 24, 0.66) !important;
+}
+.cargo-console-panel {
+    background-color: rgba(12, 20, 32, 0.94) !important;
+    border-width: 1px !important;
+    border-color: #465970 !important;
+    border-radius: 16px 4px 16px 4px !important;
+    max-height: 92% !important;
+}
+.cargo-console-title-label {
+    color: #edf3fb !important;
+}
+.cargo-console-close-btn {
+    background-color: rgba(154, 64, 52, 0.14) !important;
+    border-width: 1px !important;
+    border-color: #c25b45 !important;
+    color: #e08a72 !important;
+    border-radius: 6px !important;
+}
+.cargo-console-close-btn:hover {
+    background-color: rgba(154, 64, 52, 0.28) !important;
+    color: #edf3fb !important;
+}
+.cargo-console-close-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.cargo-console-col {
+    background-color: rgba(28, 42, 62, 0.45) !important;
+    border-width: 1px !important;
+    border-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 10px 4px 10px 4px !important;
+}
+.cargo-console-col-header {
+    color: #b9915a !important;
+}
+.cargo-console-list {
+    background-color: rgba(12, 20, 32, 0.75) !important;
+    border-width: 1px !important;
+    border-color: rgba(70, 89, 112, 0.3) !important;
+    border-radius: 6px !important;
+}
+.cargo-console-list-item {
+    color: #b2c2d8 !important;
+}
+.qty-btn {
+    background-color: rgba(28, 42, 62, 0.65) !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    color: #b2c2d8 !important;
+    border-radius: 5px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.qty-btn:hover {
+    background-color: rgba(38, 55, 78, 0.9) !important;
+    border-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.qty-btn:focus {
+    border-color: #98c8e1 !important;
+}
+.qty-btn-min, .qty-btn-max, .qty-btn-minus, .qty-btn-plus {
+    background-color: rgba(28, 42, 62, 0.65) !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    color: #b2c2d8 !important;
+}
+.qty-btn-min:hover, .qty-btn-max:hover, .qty-btn-minus:hover, .qty-btn-plus:hover {
+    background-color: rgba(38, 55, 78, 0.9) !important;
+    border-color: #98c8e1 !important;
+    color: #edf3fb !important;
+}
+.qty-label {
+    color: #8fa4bf !important;
+}
+.qty-label-value {
+    background-color: #0c1420 !important;
+    border-width: 1px !important;
+    border-color: rgba(70, 89, 112, 0.5) !important;
+    border-radius: 5px !important;
+    color: #edf3fb !important;
+    padding: 2px 6px !important;
+    min-width: 36px !important;
+    -unity-text-align: middle-center !important;
+}
+.cargo-console-action-btn {
+    background-color: rgba(82, 124, 168, 0.18) !important;
+    border-width: 1px !important;
+    border-color: #98c8e1 !important;
+    color: #98c8e1 !important;
+    border-radius: 6px !important;
+    height: 34px !important;
+    transition-property: background-color, border-color !important;
+    transition-duration: 0.15s !important;
+}
+.cargo-console-action-btn:hover {
+    background-color: rgba(82, 124, 168, 0.32) !important;
+}
+.cargo-console-action-btn:focus {
+    border-color: #edf3fb !important;
+}
+.cargo-console-action-btn:disabled {
+    opacity: 0.42 !important;
+}
+#retrieve-btn {
+    background-color: rgba(185, 145, 90, 0.14) !important;
+    border-color: #b9915a !important;
+    color: #b9915a !important;
+}
+#retrieve-btn:hover {
+    background-color: rgba(185, 145, 90, 0.26) !important;
+}
+.cargo-console-status {
+    background-color: transparent !important;
+    border-top-width: 1px !important;
+    border-top-color: rgba(70, 89, 112, 0.4) !important;
+    border-radius: 0 !important;
+    color: #8fa4bf !important;
+    padding: 8px 8px 0 8px !important;
+    margin-top: 10px !important;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
+}

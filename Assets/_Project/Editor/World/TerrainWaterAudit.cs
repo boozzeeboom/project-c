@@ -14,8 +14,10 @@ namespace ProjectC.EditorTools.WorldWater
     public static class TerrainWaterAudit
     {
         private const string TerrainGuid = "196ca9d2684de5f4db5e95878bf42e80"; // канонический TerrainData (00_COLLISION_AUDIT SS1)
-        private const float TerrainWorldY = 600f; // до ремапа T-WATER02
-        private static readonly float[] ProbeWorldLevels = { 1100f, 900f };
+        // GetHeights индексируется [z,x] (проверено по пикам через GetHeight, T-WATER02).
+        // Origin берём с живого объекта сцены (600 до ремапа, 0 после).
+        private static float OriginY() { var t = GameObject.Find("Terrain_0_0"); return t != null ? t.transform.position.y : 600f; }
+        private static readonly float[] ProbeWorldLevels = { 1100f, 900f, 450f };
 
         [MenuItem("ProjectC/World/Water/Audit (histogram + basins)")]
         public static void RunAudit()
@@ -26,7 +28,8 @@ namespace ProjectC.EditorTools.WorldWater
 
             int res = data.heightmapResolution;
             float sizeY = data.size.y;
-            float[,] h = data.GetHeights(0, 0, res, res); // нормализовано 0..1; мир = TerrainWorldY + h*sizeY
+            float originY = OriginY();
+            float[,] h = data.GetHeights(0, 0, res, res); // [z,x], нормализовано 0..1; мир = originY + h*sizeY
             var sb = new StringBuilder();
             sb.AppendLine("section|key|value");
 
@@ -38,7 +41,7 @@ namespace ProjectC.EditorTools.WorldWater
             for (int x = 0; x < res; x++)
                 for (int z = 0; z < res; z++)
                 {
-                    float w = TerrainWorldY + h[x, z] * sizeY;
+                    float w = originY + h[z, x] * sizeY;
                     all[idx++] = w;
                     if (w < minW) minW = w;
                     if (w > maxW) maxW = w;
@@ -77,7 +80,7 @@ namespace ProjectC.EditorTools.WorldWater
                 float mn = float.MaxValue, mx = float.MinValue; double sum = 0; int n = res;
                 for (int k = 0; k < res; k++)
                 {
-                    float w = TerrainWorldY + (isRow ? h[k, i] : h[i, k]) * sizeY;
+                    float w = originY + (isRow ? h[i, k] : h[k, i]) * sizeY;
                     if (w < mn) mn = w;
                     if (w > mx) mx = w;
                     sum += w;
@@ -92,7 +95,7 @@ namespace ProjectC.EditorTools.WorldWater
             var cellWorld = new float[res, res];
             for (int x = 0; x < res; x++)
                 for (int z = 0; z < res; z++)
-                    cellWorld[x, z] = TerrainWorldY + h[x, z] * sizeY;
+                    cellWorld[x, z] = originY + h[z, x] * sizeY;
 
             foreach (float level in ProbeWorldLevels)
             {
@@ -156,8 +159,8 @@ namespace ProjectC.EditorTools.WorldWater
                     int x0 = Mathf.FloorToInt(gx), z0 = Mathf.FloorToInt(gz);
                     int x1 = Mathf.Min(x0 + 1, res - 1), z1 = Mathf.Min(z0 + 1, res - 1);
                     float tx = gx - x0, tz = gz - z0;
-                    float g = Mathf.Lerp(Mathf.Lerp(h[x0, z0], h[x1, z0], tx), Mathf.Lerp(h[x0, z1], h[x1, z1], tx), tz);
-                    float gw = TerrainWorldY + g * sizeY;
+                    float g = Mathf.Lerp(Mathf.Lerp(h[z0, x0], h[z0, x1], tx), Mathf.Lerp(h[z1, x0], h[z1, x1], tx), tz);
+                    float gw = originY + g * sizeY;
                     if (gw < mn) mn = gw;
                     if (gw < 900f) below900++;
                     if (gw < 800f) below800++;

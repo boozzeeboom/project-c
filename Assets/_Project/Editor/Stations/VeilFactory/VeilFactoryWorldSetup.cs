@@ -22,7 +22,7 @@ namespace ProjectC.EditorTools.Stations
     {
         /// <summary>Terrain_0_0 в WorldScene_0_0 (docs/world/terrain/README.md).</summary>
         private const string TerrainGuid = "196ca9d2684de5f4db5e95878bf42e80";
-        private const float TerrainWorldY = 600f;
+        private const float TerrainWorldY = 0f; // T-WATER02: origin Terrain_0_0 сдвинут 600->0 (size.y 4400->5000)
 
         private const string FactoriesDir = "Assets/_Project/Prefabs/Stations/VeilFactory/Factories";
         private const string ResourcesDir = "Assets/_Project/Resources/World/VeilFactories";

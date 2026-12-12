@@ -6,8 +6,8 @@
 
 | Что | Путь |
 |---|---|
-| Объект террейна | `WorldScene_0_0/WorldRoot_0_0/Terrain_0_0` (pos 0,600,0, static) |
-| Высотник | `Assets/_Project/Data/World/Terrain_0_0_TerrainData.asset` (1025, size 80000×4400×80000) |
+| Объект террейна | `WorldScene_0_0/WorldRoot_0_0/Terrain_0_0` (pos 0,0,0 после T-WATER02, static) |
+| Высотник | `Assets/_Project/Data/World/Terrain_0_0_TerrainData.asset` (1025, size 80000×5000×80000 после ремапа T-WATER02; живой файл — версионная копия по GUID `196ca9d2…`, см. global_water/00) |
 | Слои | `Assets/_Project/Materials/World/Terrain/TerrainRock.terrainlayer`, `TerrainSnow.terrainlayer` |
 | Текстуры слоёв | `Assets/_Project/Materials/World/Terrain/TerrainRock.png`, `TerrainSnow.png` (4×4 solid; лежат рядом со слоями, т.к. пути `*Textures*` в `.gitignore`) |
 | Отключённые FBX | `Himalayi_massiv_1_1 / east / west / northwest_1` — `SetActive(false)`, лежат под `Primum` / `Primum_farms`, НЕ удалены (возврат за секунду) |
@@ -41,6 +41,10 @@
 (4–12 км по пресету дальности) отключает **GameObject целиком**, а не только
 `Renderer.enabled`. Центры чанков хранятся в локальных координатах корня,
 поэтому сдвиг Floating Origin не оставляет устаревших bounds.
+
+## Море (T-WATER02, 2026-12-12)
+
+Origin/size террейна ремаплены 600/4400 → 0/5000 (мировые высоты вне котловин сохранены), котловины низин углублены блюр-полем компонент ниже SEA=450 м: 55 компонент под уровнем, ~2.7% карты, дно min 211 м. Защиты: height-gate <1400–1700, диски поселений ≥3 км, штампы руин — сверено с бэкапом Δ=0. Детали и план программы: `docs/world/global_water/`. Бэкап до карва: `Terrain_0_0_TerrainData_backup_TWATER02.asset` + сцена `WorldScene_0_0_backup_TWATER02.unity`.
 
 ## Floating Origin
 

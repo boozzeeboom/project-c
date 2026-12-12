@@ -27,6 +27,21 @@ namespace ProjectC.Trade.Client
         private Label _factionLabel; // T-MCN02 P11
         private Label _buyTotalLabel; // T-MCN02 P13
         private Label _sellTotalLabel; // T-MCN02 P13
+        // T-MCN03 P2: единый экран — поиск, сегмент цены, чипы, карточка детали.
+        private TextField _searchField;
+        private Button _modeBuyBtn;
+        private Button _modeSellBtn;
+        private Button _chipAllBtn;
+        private Button _chipNeededBtn;
+        private VisualElement _detailCard;
+        private Label _detailName;
+        private Label _detailBuyLabel;
+        private Label _detailSellLabel;
+        private Label _detailStockLabel;
+        private Label _detailWhLabel;
+        private bool _buyMode = true;
+        private bool _neededOnly;
+        private string _searchQuery = string.Empty;
         private Label _timeInfoLabel;
         private Label _messageLabel;
 
@@ -144,6 +159,118 @@ namespace ProjectC.Trade.Client
             ConfigureLists();
             ConfigureButtons();
             SetupQtyRow();
+            ConfigureUnifiedControls(root); // T-MCN03 P2
+        }
+
+        // T-MCN03 P2: поиск + сегмент Купить/Продать + чипы фильтров + карточка детали.
+        private void ConfigureUnifiedControls(VisualElement root)
+        {
+            _searchField = root.Q<TextField>("market-search");
+            if (_searchField != null)
+            {
+                _searchField.textEdition.placeholder = Loc.Get("ui.market.search_placeholder", "Поиск товара…");
+                _searchField.RegisterValueChangedCallback(evt =>
+                {
+                    _searchQuery = (evt.newValue ?? string.Empty).Trim().ToLowerInvariant();
+                    ApplyMarketFilter();
+                });
+            }
+
+            _modeBuyBtn = root.Q<Button>("mode-buy-btn");
+            _modeSellBtn = root.Q<Button>("mode-sell-btn");
+            if (_modeBuyBtn != null) _modeBuyBtn.clicked += () => SetBuyMode(true);
+            if (_modeSellBtn != null) _modeSellBtn.clicked += () => SetBuyMode(false);
+
+            _chipAllBtn = root.Q<Button>("chip-all-btn");
+            _chipNeededBtn = root.Q<Button>("chip-needed-btn");
+            if (_chipAllBtn != null) _chipAllBtn.clicked += OnChipAllClicked;
+            if (_chipNeededBtn != null) _chipNeededBtn.clicked += OnChipNeededClicked;
+
+            _detailCard = root.Q<VisualElement>("item-detail-card");
+            _detailName = root.Q<Label>("detail-name");
+            _detailBuyLabel = root.Q<Label>("detail-buy-label");
+            _detailSellLabel = root.Q<Label>("detail-sell-label");
+            _detailStockLabel = root.Q<Label>("detail-stock-label");
+            _detailWhLabel = root.Q<Label>("detail-wh-label");
+
+            RefreshSegmentClasses();
+        }
+
+        private void SetBuyMode(bool buy)
+        {
+            if (_buyMode == buy) return;
+            _buyMode = buy;
+            RefreshSegmentClasses();
+            ApplyMarketFilter(); // перебиндить цены строк под режим
+        }
+
+        private void RefreshSegmentClasses()
+        {
+            if (_modeBuyBtn != null) _modeBuyBtn.EnableInClassList("market-seg--on", _buyMode);
+            if (_modeSellBtn != null) _modeSellBtn.EnableInClassList("market-seg--on", !_buyMode);
+        }
+
+        private void OnChipAllClicked()
+        {
+            _neededOnly = false;
+            if (_chipNeededBtn != null) _chipNeededBtn.EnableInClassList("market-chip--on", false);
+            if (_myItemsOnly)
+            {
+                _myItemsOnly = false;
+                if (_myItemsToggle != null)
+                {
+                    _myItemsToggle.text = Loc.Get("ui.market.show_mine");
+                    _myItemsToggle.EnableInClassList("market-chip--on", false);
+                }
+            }
+            if (_searchField != null && !string.IsNullOrEmpty(_searchField.value))
+                _searchField.SetValueWithoutNotify(string.Empty);
+            _searchQuery = string.Empty;
+            ApplyMarketFilter();
+        }
+
+        private void OnChipNeededClicked()
+        {
+            _neededOnly = !_neededOnly;
+            if (_chipNeededBtn != null) _chipNeededBtn.EnableInClassList("market-chip--on", _neededOnly);
+            ApplyMarketFilter();
+        }
+
+        // T-MCN03 P2: карточка детали выбранного товара (средняя колонка).
+        private void UpdateDetailCard()
+        {
+            if (_detailName == null) return;
+            bool hasItem = _selectedMarketItem >= 0 && _selectedMarketItem < _marketItemsCache.Length;
+            if (!hasItem)
+            {
+                _detailName.text = Loc.Get("ui.market.detail_pick", "Выберите товар");
+                if (_detailBuyLabel != null) _detailBuyLabel.text = string.Empty;
+                if (_detailSellLabel != null) _detailSellLabel.text = string.Empty;
+                if (_detailStockLabel != null) _detailStockLabel.text = string.Empty;
+                if (_detailWhLabel != null) _detailWhLabel.text = string.Empty;
+                return;
+            }
+
+            var item = _marketItemsCache[_selectedMarketItem];
+            _detailName.text = item.displayName ?? item.itemId;
+            float effBuy = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
+            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice;
+            if (_detailBuyLabel != null)
+                _detailBuyLabel.text = string.Format(Loc.Get("ui.market.detail_buy", "Покупка: {0:F0} CR"), effBuy);
+            if (_detailSellLabel != null)
+                _detailSellLabel.text = string.Format(Loc.Get("ui.market.detail_sell", "Продажа: {0:F0} CR"), effSell);
+            if (_detailStockLabel != null)
+            {
+                string mode = !item.allowBuy && !item.allowSell ? " · " + Loc.Get("ui.market.mode.unavailable", "недоступно")
+                    : !item.allowBuy ? " · " + Loc.Get("ui.market.mode.sell_only", "только продажа")
+                    : !item.allowSell ? " · " + Loc.Get("ui.market.mode.buy_only", "только покупка") : string.Empty;
+                _detailStockLabel.text = string.Format(Loc.Get("ui.market.detail_stock", "Сток: {0:F0}"), item.availableStock) + mode;
+            }
+            if (_detailWhLabel != null)
+            {
+                int wh = FindWarehouseQty(_marketWhCache, item.itemId);
+                _detailWhLabel.text = string.Format(Loc.Get("ui.market.detail_warehouse", "На складе: {0}"), wh);
+            }
         }
 
         public void Subscribe()
@@ -244,6 +371,7 @@ namespace ProjectC.Trade.Client
             if (_buyBtn != null) _buyBtn.SetEnabled(hasItem && item.allowBuy && modeAllowsBuy && item.availableStock > 0);
             if (_sellBtn != null) _sellBtn.SetEnabled(hasItem && item.allowSell && modeAllowsSell && warehouseQty > 0);
             UpdatePricePreview(hasItem ? item : default, hasItem, warehouseQty);
+            UpdateDetailCard(); // T-MCN03 P2
         }
 
         // T-MCN02 P13: итог сделки за выбранное количество по эффективным ценам сервера
@@ -379,8 +507,10 @@ namespace ProjectC.Trade.Client
             string modeSuffix = !item.allowBuy && !item.allowSell ? "  (" + Loc.Get("ui.market.mode.unavailable", "недоступно") + ")"
                 : !item.allowBuy ? "  (" + Loc.Get("ui.market.mode.sell_only", "только продажа") + ")"
                 : !item.allowSell ? "  (" + Loc.Get("ui.market.mode.buy_only", "только покупка") + ")" : string.Empty;
-            // T-MCN02 P13: эффективная цена именно этого клиента (сервер P13a), не «сырая» currentPrice.
-            float shownPrice = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
+            // T-MCN02 P13 + T-MCN03 P2: эффективная цена под сегмент (Купить — покупка, Продать — скупка).
+            float shownPrice = _buyMode
+                ? (item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice)
+                : (item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice);
             row.Q<Label>("row-label").text =
                 $"{item.displayName}  —  {shownPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity}){modeSuffix}";
             row.style.backgroundColor = index == _selectedMarketItem
@@ -483,8 +613,7 @@ namespace ProjectC.Trade.Client
             _marketItemsCache = snapshot.items ?? Array.Empty<ItemPriceDto>();
             _marketWhCache = snapshot.warehouse ?? Array.Empty<WarehouseEntryDto>();
 
-            if (_myItemsOnly) ApplyMarketFilter();
-            else SetListSource(_itemList, _marketItemsCache);
+            ApplyMarketFilter(); // T-MCN03 P2: фильтры (мои/нужные/поиск) едины, без фильтров — полный кэш
             SetListSource(_warehouseList, _marketWhCache);
             SetListSource(_cargoList, _cargoCache);
             RefreshCargoInfo();
@@ -616,28 +745,49 @@ namespace ProjectC.Trade.Client
         {
             _myItemsOnly = !_myItemsOnly;
             if (_myItemsToggle != null)
+            {
                 _myItemsToggle.text = _myItemsOnly
                     ? Loc.Get("ui.market.show_all")
                     : Loc.Get("ui.market.show_mine");
+                _myItemsToggle.EnableInClassList("market-chip--on", _myItemsOnly); // T-MCN03 P2: чип-состояние
+            }
             ApplyMarketFilter();
         }
 
+        // T-MCN03 P2: единый фильтр списка — мои товары / нужные контрактам / поиск по имени и id.
         private void ApplyMarketFilter()
         {
             if (_itemList == null) return;
-            if (!_myItemsOnly)
+            _selectedMarketItem = -1;
+
+            bool anyFilter = _myItemsOnly || _neededOnly || !string.IsNullOrEmpty(_searchQuery);
+            if (_chipAllBtn != null) _chipAllBtn.EnableInClassList("market-chip--on", !anyFilter);
+            if (_chipNeededBtn != null) _chipNeededBtn.EnableInClassList("market-chip--on", _neededOnly);
+
+            if (!anyFilter)
             {
                 SetListSource(_itemList, _marketItemsCache);
+                UpdateActionButtons();
                 return;
             }
 
+            HashSet<string> needed = _neededOnly && NeededItemsProvider != null ? NeededItemsProvider() : null;
             var filtered = new List<ItemPriceDto>();
             for (int i = 0; i < _marketItemsCache.Length; i++)
             {
-                if (FindWarehouseQty(_marketWhCache, _marketItemsCache[i].itemId) > 0)
-                    filtered.Add(_marketItemsCache[i]);
+                var it = _marketItemsCache[i];
+                if (_myItemsOnly && FindWarehouseQty(_marketWhCache, it.itemId) <= 0) continue;
+                if (_neededOnly && (needed == null || !needed.Contains(it.itemId ?? string.Empty))) continue;
+                if (_searchQuery.Length > 0)
+                {
+                    string nm = (it.displayName ?? string.Empty).ToLowerInvariant();
+                    string idLower = (it.itemId ?? string.Empty).ToLowerInvariant();
+                    if (!nm.Contains(_searchQuery) && !idLower.Contains(_searchQuery)) continue;
+                }
+                filtered.Add(it);
             }
             SetListSource(_itemList, filtered);
+            UpdateActionButtons();
         }
 
         private void SetListSource(ListView list, IList source)

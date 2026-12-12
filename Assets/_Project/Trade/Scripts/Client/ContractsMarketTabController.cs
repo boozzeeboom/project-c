@@ -28,6 +28,7 @@ namespace ProjectC.Trade.Client
         private Label _creditsLabel;
         private Label _messageLabel;
         private Label _statusLabel; // T-MCN03 P1: статус контрактов отдельным лейблом колонки
+        private Label _contractDetailLabel; // T-MCN03 P2: мини-деталь выбранного контракта
         private ContractClientState _state;
         private ContractDto[] _contractsCache = Array.Empty<ContractDto>();
         private int _selectedContractItem = -1;
@@ -47,6 +48,7 @@ namespace ProjectC.Trade.Client
             _messageLabel = messageLabel;
             _contractsSection = root.Q<VisualElement>("contracts-section");
             _statusLabel = root.Q<Label>("contracts-status-label"); // T-MCN03 P1
+            _contractDetailLabel = root.Q<Label>("contract-detail-label"); // T-MCN03 P2
             _contractsList = root.Q<ListView>("contracts-list");
             _acceptBtn = root.Q<Button>("accept-btn");
             _receiveBtn = root.Q<Button>("receive-btn");
@@ -382,6 +384,31 @@ namespace ProjectC.Trade.Client
             if (_receiveBtn != null) _receiveBtn.style.display = canReceive ? DisplayStyle.Flex : DisplayStyle.None;
             if (_completeBtn != null) _completeBtn.SetEnabled(isActive && (!contract.isReceiptContract || contract.receiptCargoIssued));
             if (_failBtn != null) _failBtn.SetEnabled(isActive);
+            UpdateContractDetail(); // T-MCN03 P2
+        }
+
+        // T-MCN03 P2: мини-деталь выбранного контракта под списком (маршрут/награда/термин + расписка).
+        private void UpdateContractDetail()
+        {
+            if (_contractDetailLabel == null) return;
+            if (!TryGetSelected(out var c))
+            {
+                _contractDetailLabel.text = string.Empty;
+                return;
+            }
+            float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward;
+            string term = c.timeLimit <= 0f
+                ? Loc.Get("ui.market.contract_no_term", "без срока")
+                : c.state == (byte)ContractState.Pending
+                    ? string.Format(Loc.Get("ui.market.contract_term_after_take_fmt", "срок {0} после взятия"), GetContractTimeRemainingString(c))
+                    : string.Format(Loc.Get("ui.market.contract_left_fmt", "осталось {0}"), GetContractTimeRemainingString(c));
+            string text = $"{c.fromLocationId} → {c.toLocationId}"
+                + (c.distanceKm > 0f ? $" · {c.distanceKm:F0} км" : string.Empty)
+                + $" · +{shownReward:F0} CR · {term}";
+            if (c.isReceiptContract && !c.receiptCargoIssued)
+                text += "\n" + string.Format(Loc.Get("ui.market.receipt_fail_debt_line", "Провал: долг {0:F0} CR"),
+                    c.cargoValue * 1.5f);
+            _contractDetailLabel.text = text;
         }
 
         private bool TryGetSelected(out ContractDto contract)

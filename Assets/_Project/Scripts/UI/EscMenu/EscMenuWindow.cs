@@ -175,8 +175,11 @@ namespace ProjectC.UI.EscMenu
             else
             {
                 ProjectC.UI.Client.CustomDropdown.CloseAllPopups();
-                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-                { UnityEngine.Cursor.lockState = CursorLockMode.Locked; UnityEngine.Cursor.visible = false; }
+                // T-UI22 S1: закрытие снимает панель со стека (раньше Hide этого не делал —
+                // запись EscMenu оставалась, IsGameplayInputBlocked залипал при закрытом меню).
+                // Курсором владеет только стек (UIManager.ClosePanel), не лочимся сами поверх соседей.
+                if (UIManager.Instance != null && UIManager.Instance.IsPanelOpen("EscMenu"))
+                    UIManager.Instance.ClosePanel("EscMenu");
             }
         }
 

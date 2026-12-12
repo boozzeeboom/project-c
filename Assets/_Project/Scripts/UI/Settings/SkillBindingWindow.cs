@@ -170,17 +170,16 @@ private void OnEnable()
             {
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
                 UnityEngine.Cursor.visible = true;
-                if (UIManager.Instance != null) UIManager.Instance.OpenPanel("SkillBindingWindow", 150);
+                // T-UI22 S1: onClose обязателен — раньше Esc стека снимал панель и лочил курсор,
+                // а окно оставалось видимым (курсор залочен поверх открытого окна).
+                if (UIManager.Instance != null) UIManager.Instance.OpenPanel("SkillBindingWindow", 150, () => SetOpen(false), gameObject);
             }
             else
             {
                 _activeSlot = null;
-                if (UIManager.Instance != null) UIManager.Instance.ClosePanel("SkillBindingWindow");
-                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-                {
-                    UnityEngine.Cursor.lockState = CursorLockMode.Locked;
-                    UnityEngine.Cursor.visible = false;
-                }
+                // T-UI22 S1: курсор — только стек (ClosePanel); сами не лочимся поверх соседей.
+                if (UIManager.Instance != null && UIManager.Instance.IsPanelOpen("SkillBindingWindow"))
+                    UIManager.Instance.ClosePanel("SkillBindingWindow");
             }
         }
 

@@ -191,6 +191,14 @@ private void OnEnable()
                 UIManager.EnsureExists().OpenPanel("KeybindingsWindow", 200, Hide, gameObject);
                 RebuildLists();
             }
+            else
+            {
+                // T-UI22 S1: любой путь закрытия снимает панель со стека (раньше ветки else
+                // не было — запись висела в стеке навсегда, ввод оставался заблокирован).
+                // Курсором владеет только стек (UIManager.ClosePanel).
+                if (UIManager.Instance != null && UIManager.Instance.IsPanelOpen("KeybindingsWindow"))
+                    UIManager.Instance.ClosePanel("KeybindingsWindow");
+            }
         }
 
         public bool IsOpen() => _built && _root != null && _root.style.display.value == DisplayStyle.Flex;

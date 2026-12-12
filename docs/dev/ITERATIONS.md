@@ -2,6 +2,13 @@
 
 ## 12 декабря 2026
 
+**Тикет:** T-UI22 S1 (срез 1) — утечки стека UIManager закрыты, курсор владеет только стек.
+
+- `KeybindingsWindow.SetOpen(false)` не имел ветки закрытия: панель оставалась в стеке навсегда. `EscMenuWindow.Hide` не звал `ClosePanel` — `IsGameplayInputBlocked` залипал при закрытом меню. `SkillBindingWindow` регистрировался без `onClose` — Esc стека лочил курсор поверх видимого окна. Все три пути теперь снимают панель (`IsPanelOpen`-гард + `ClosePanel`), у SkillBinding добавлен колбэк.
+- Прямые установки курсора в EscMenu/SkillBinding убраны; `UIManager.ClosePanel` не лочит курсор поверх внешних окон (Craft/Comm/Chart…) и legacy P.
+- Проверка: компиляция 0 CS errors; Play Mode программная приёмка — после Hide всех трёх окон `IsPanelOpen=False`, `IsGameplayInputBlocked=False`; скриншоты базы «до» (CN-эталон и EscMenu под вуалью CN — sorting 0 против 200) в `_shots/tui22_baseline/`, Esc после среза — `_shots/tui22_s1/`. Play остановлен до правок, сцена редактора возвращена в WorldScene_0_0.
+- Осталось в S1: единый фокус-гард хоткеев, reduced-motion тумблер+провайдер, `cn-hit` в маркеры звука, `PlayError` на Fail.
+
 **Тикет:** T-UI22 — аудит всех UI-инстансов и дизайн единого Liquid Cloud стиля (этап S0).
 
 - Четыре параллельных аудита (все — muse-ember-1.1-free#max): CN-внутренности, UITK-окна вне CN, HUD/uGUI/UIv2, сквозной UX/адаптив. Главный вывод: настоящего backdrop-blur в UITK нет нигде (включая CN/PCMM) — «стекло» проекта = гамма-вуаль (Linear-коррекция `ProjectCMainMenuGamma`) + запечённые halo-рампы `CnRamps` + `CnMotion`.

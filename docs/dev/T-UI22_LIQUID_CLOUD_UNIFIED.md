@@ -152,6 +152,15 @@ CanvasGroup; доточить Gamma-дрифт при смене режима), 
 - **S1. Инфраструктура P0** — утечки стека (Keybindings/EscMenu/SkillBinding),
   единый фокус-гард, курсор только стек, reduced-motion тумблер в Esc-настройках +
   провайдер, `cn-hit` в маркеры звука + `PlayError` на Fail. Визуал: Esc-тоггл работает.
+  - Срез 1 (2026-12-12, закоммичен): утечки стека трёх окон закрыты (`SetOpen(false)` →
+    гард `IsPanelOpen` + `ClosePanel`; у SkillBinding добавлен `onClose` в `OpenPanel`),
+    прямые локи курсора в EscMenu/SkillBinding убраны, `UIManager.ClosePanel` не лочит
+    курсор поверх внешних окон и legacy P. Программная приёмка в Play: Esc/Keybindings/
+    SkillBinding после Hide — `IsPanelOpen=False`, `IsGameplayInputBlocked=False`;
+    скрин Esc «до» стиля — `_shots/tui22_s1/`. Осталось в S1: фокус-гард всех хоткеев,
+    reduced-motion тумблер+провайдер, `cn-hit` маркеры звука, `PlayError` на Fail.
+  - База «до» (Play, остановлен до правок): PCMM-меню, мир, CN (вуаль+изобары), EscMenu
+    **под** вуалью CN (sorting 0 против 200 — живое доказательство хаоса) — `_shots/tui22_baseline/`.
 - **S2. Стекло-хелпер `_Project`** — собственный `LiquidGlass` для standalone-окон
   (гамма-вуаль + рампы HaloShadow/HaloInner таблицей для каждого окна, без зависимости
   от Aura-модов как от API: те же значения токенов, свой маленький класс в `Scripts/UI`).

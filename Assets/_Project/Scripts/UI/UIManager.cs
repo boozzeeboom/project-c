@@ -465,9 +465,11 @@ namespace ProjectC.UI
             // Если панелей больше нет и игра идёт — блокируем курсор.
             // Вне живой сессии (главное меню, загрузка, возврат после «ВЫХОДА В МЕНЮ»)
             // курсор остаётся свободным: иначе меню остаётся без мыши и не нажимается.
+            // T-UI22 S1: курсор владеет только стек; не лочим поверх внешних окон
+            // (Craft/Comm/Chart/…) и legacy P — иначе «мышь пропала, окно открыто».
             if (_openPanels.Count == 0)
             {
-                if (HasLiveGameplaySession)
+                if (HasLiveGameplaySession && !IsAnyExternalWindowOpen() && !IsCharacterWindowVisible())
                 {
                     Cursor.lockState = CursorLockMode.Locked;
                     Cursor.visible = false;

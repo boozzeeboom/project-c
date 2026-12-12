@@ -364,7 +364,8 @@ namespace ProjectCCloudyNavigator.UI
         /// честная проверка достижимости (пешком рядом или радио с капитаном), сначала ClosePanel CN,
         /// потом RequestTalkToNpc. Сервер перепроверит дистанцию авторитативно.
         /// </summary>
-        private static CnActionResult TalkToNpc(string baseNpcId, string displayName)
+        // T-MCN01 P4: internal — секция «Рынок» зовёт тот же диплинк «Говорить» к последнему торговцу.
+        internal static CnActionResult TalkToNpc(string baseNpcId, string displayName)
         {
             if (string.IsNullOrEmpty(baseNpcId))
                 return CnActionResult.Fail("неизвестно, с кем говорить");

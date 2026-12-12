@@ -5279,3 +5279,197 @@
 .cn-craft__warn { color: #e8b26a; }
 .cn-craft__bad { color: #e08a72; }
 .cn-craft__dim { color: var(--cn-faint); }
+
+/* T-MCN01 P4: секция «Рынок» — классы в духе cn-craft (двухколоночная сетка заменена
+   одноколоночной лентой секций + деталью снизу; токены те же). */
+.cn-market {
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+    padding: 10px;
+}
+
+.cn-market__statusrow {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.cn-market__status {
+    color: var(--cn-brass);
+    font-size: 12px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-market__credits {
+    color: var(--cn-ink);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.cn-market__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cn-market__search {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 28px;
+}
+
+.cn-market__search .unity-text-field__input {
+    background-color: var(--cn-surface);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 5px;
+    color: var(--cn-ink);
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.cn-market__scroll {
+    flex-grow: 1;
+    min-height: 0;
+    margin-top: 8px;
+}
+
+.cn-market__rows {
+    flex-direction: column;
+}
+
+.cn-market__sect {
+    margin-top: 10px;
+    margin-bottom: 4px;
+}
+
+.cn-market-row {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--cn-line);
+}
+
+.cn-market-row:hover {
+    background-color: var(--cn-engaged);
+}
+
+.cn-market-row--sel {
+    background-color: var(--cn-engaged);
+    border-left-width: 2px;
+    border-left-color: var(--cn-brass);
+}
+
+.cn-market-row__texts {
+    flex-direction: column;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cn-market-row__name {
+    color: var(--cn-ink);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-market-row__sub {
+    color: var(--cn-faint);
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cn-market__badge {
+    color: var(--cn-brass);
+    font-size: 9px;
+    -unity-font-style: bold;
+    white-space: nowrap;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+.cn-market__empty {
+    color: var(--cn-faint);
+    font-size: 11px;
+    white-space: normal;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+.cn-market__more {
+    color: var(--cn-faint);
+    font-size: 10px;
+    padding-top: 4px;
+}
+
+.cn-market__dimline {
+    color: var(--cn-faint);
+    font-size: 10px;
+    white-space: normal;
+}
+
+.cn-market__refused {
+    color: #e08a72;
+    font-size: 11px;
+    white-space: normal;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.cn-market__mhead {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 6px;
+    padding-right: 6px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--cn-line);
+}
+
+.cn-market__detscroll {
+    max-height: 150px;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.cn-market__det {
+    flex-direction: column;
+    border-top-width: 1px;
+    border-top-color: var(--cn-line);
+    padding-top: 8px;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+.cn-market-det__title {
+    color: var(--cn-ink);
+    font-size: 13px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.cn-market-det__line {
+    color: var(--cn-faint);
+    font-size: 11px;
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.cn-market__acts {
+    flex-direction: row;
+    margin-top: 8px;
+}

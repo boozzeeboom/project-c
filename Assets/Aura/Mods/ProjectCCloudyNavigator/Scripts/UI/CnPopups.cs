@@ -207,7 +207,8 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>T-MCN01 P2: окно «Рынок» — контекст зона-рынка (строки товаров/контрактов — P4).</summary>
         public void OpenMarket(string focusItemName = null)
         {
-            _market ??= new CnMarketPanel(_actions, Report, _tip, _motion);
+            _market ??= new CnMarketPanel(_actions, Report, _tip, _motion,
+                focusContract => OpenQuests(focusContract, true));
             _section = Section.Market;
             _market.Open(focusItemName);
             _popup.Show("Рынок", "Цены · склад · контракты · торговцы", _market.Build(), ResetSection, 10);

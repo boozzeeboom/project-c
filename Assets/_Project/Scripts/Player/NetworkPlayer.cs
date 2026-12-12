@@ -611,10 +611,8 @@ namespace ProjectC.Player
                 // T-INP-01: SkillInputService (owner-only). Единая точка "нажата кнопка → выполнить навык".
                 InitializeSkillInputService();
 
-                // T-INP-08: SkillAnimationPlayer (owner-only). Проигрывает AnimationClip из SkillNodeConfig.attackClip
-                // через AnimatorOverrideController. Animation Event OnAttackImpact на 60% клипа вызывает
-                // SkillInputService.TryActivate(slot, skipAnimation:true) для RPC на сервер.
-                InitializeSkillAnimationPlayer();
+                // T-CB20 S3: SkillAnimationPlayer инициализируется ВНЕ IsOwner-блока ниже (презентация
+                // кастов нужна и на не-owner клиентах по бродкасту SkillCastStarted).
 
                 // T-G07 / T-MINE-REV01: подписка на события сбора ТОЛЬКО для локального владельца (IsOwner),
                 // чтобы чужие NetworkPlayer в сцене не проигрывали локальную анимацию добычи.
@@ -628,6 +626,10 @@ namespace ProjectC.Player
             {
                 _controller.enabled = false;
             }
+
+            // T-CB20 S3: анимационный презентер — на ВСЕХ спавнах (owner — предикция, не-owner —
+            // презентация по SkillCastStarted). Раньше создавался только owner'у: каст видели лишь кастеры.
+            InitializeSkillAnimationPlayer();
 
             // T-RTC06: Регистрация IAttacker/IDamageTarget в CombatServer (server-side only).
             // Add-only: PlayerAttacker + PlayerTarget как компоненты, register/unregister в lifecycle.

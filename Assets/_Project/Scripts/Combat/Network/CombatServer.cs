@@ -36,6 +36,36 @@ namespace ProjectC.Combat
         // (attackerId, sourceId) → readyTime (Time.unscaledTime)
         private readonly Dictionary<(ulong, ulong), float> _cooldowns = new Dictionary<(ulong, ulong), float>();
 
+        // === T-CB20 S3: серверный планировщик каста (hitMomentSeconds) ===
+        // Валидация и кулдаун — в момент запроса; урон — в момент удара по снапшоту.
+        // Сервер НЕ читает AnimationClip: момент задаёт SkillNodeConfig.hitMomentSeconds.
+        private struct PendingSkillCast
+        {
+            public float ResolveTime;
+            public float ScheduleTime;
+            public ulong AttackerId;
+            public string SkillId;
+            public ulong PrimaryTargetId;
+            public ulong SourceId;
+            public Vector3? TargetPoint;
+            public Vector3 ForwardOverride; // T-CB20-04: направление на момент каста, а не на момент удара
+            public ulong CastSeq;
+        }
+        private readonly List<PendingSkillCast> _pendingCasts = new List<PendingSkillCast>();
+
+        private void Update()
+        {
+            if (!IsServer || _pendingCasts.Count == 0) return;
+            float now = Time.unscaledTime;
+            for (int i = _pendingCasts.Count - 1; i >= 0; i--)
+            {
+                if (_pendingCasts[i].ResolveTime > now) continue;
+                var pending = _pendingCasts[i];
+                _pendingCasts.RemoveAt(i);
+                ResolvePendingCast(pending);
+            }
+        }
+
         // === Rate limit (anti-spam, 10 ops/sec per client) ===
         private readonly Dictionary<ulong, float> _nextAllowedTime = new Dictionary<ulong, float>();
         private const float RATE_LIMIT_INTERVAL = 0.1f;
@@ -162,19 +192,34 @@ namespace ProjectC.Combat
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void RequestSkillCastRpc(string skillId, ulong primaryTargetId, ulong sourceId, RpcParams rpcParams = default)
+        public void RequestSkillCastRpc(string skillId, ulong primaryTargetId, ulong sourceId, ulong castSeq = 0, RpcParams rpcParams = default)
         {
             ulong attackerId = rpcParams.Receive.SenderClientId;
             if (!RateLimit(attackerId)) return;
-            ResolveSkillCast(attackerId, skillId, primaryTargetId, sourceId, null);
+            ResolveSkillCast(attackerId, skillId, primaryTargetId, sourceId, null, castSeq);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        public void RequestSkillCastAtPointRpc(string skillId, Vector3 targetPoint, ulong sourceId, RpcParams rpcParams = default)
+        public void RequestSkillCastAtPointRpc(string skillId, Vector3 targetPoint, ulong sourceId, ulong castSeq = 0, RpcParams rpcParams = default)
         {
             ulong attackerId = rpcParams.Receive.SenderClientId;
             if (!RateLimit(attackerId)) return;
-            ResolveSkillCast(attackerId, skillId, 0UL, sourceId, targetPoint);
+            ResolveSkillCast(attackerId, skillId, 0UL, sourceId, targetPoint, castSeq);
+        }
+
+        // T-CB20 S3: бродкаст старта каста всем клиентам — презентация анимации у наблюдателей
+        // (владелец играет предиктивно и свой бродкаст игнорирует). Раньше каст видел только кастер.
+        [Rpc(SendTo.SpecifiedInParams)]
+        public void SkillCastStartedTargetRpc(ulong casterId, string skillId, ulong castSeq, RpcParams rpcParams)
+        {
+            var state = CombatClientState.Instance;
+            if (state != null) state.HandleSkillCastStarted(casterId, skillId, castSeq);
+        }
+
+        private void BroadcastSkillCastStarted(ulong casterId, string skillId, ulong castSeq)
+        {
+            var rpcParams = new RpcParams { Send = new RpcSendParams { Target = RpcTarget.Everyone } };
+            SkillCastStartedTargetRpc(casterId, skillId, castSeq, rpcParams);
         }
 
         public void ResolveAttack(ulong attackerId, ulong targetId, ulong sourceId)
@@ -253,6 +298,9 @@ namespace ProjectC.Combat
                     Debug.Log($"[DamageCalculator] attacker={attackerId} → target={targetId}, source={source.GetDisplayName()}: MISS (hitChance={result.hitChance:F2})");
             }
 
+            // T-CB20 S3: базовая атака тоже анонсируется наблюдателям (legacy-свинг на их клиентах).
+            BroadcastSkillCastStarted(attackerId, "", 0);
+
             if (result.isHit) target.ApplyDamage(result, attackerId);
 
             var dto = DamageResultDto.FromResult(result);
@@ -304,7 +352,7 @@ namespace ProjectC.Combat
             if (_debugLog && ProjectLog.Verbose) Debug.Log($"[CombatServer] AttackError → client={clientId}: {code}");
         }
 
-        public void ResolveSkillCast(ulong attackerId, string skillId, ulong primaryTargetId, ulong sourceId, Vector3? targetPoint = null)
+        public void ResolveSkillCast(ulong attackerId, string skillId, ulong primaryTargetId, ulong sourceId, Vector3? targetPoint = null, ulong castSeq = 0)
         {
             if (string.IsNullOrEmpty(skillId))
             {
@@ -437,12 +485,89 @@ namespace ProjectC.Combat
                 ConsumeThrowableFromInventory(attackerId, consumeCount);
             }
 
+            // T-CB20 S3: валидация пройдена, каст закоммичен (предметы/боезапас уже списаны выше).
+            // Сервер владеет hit-moment: при hitMomentSeconds>0 урон откладывается на серверный
+            // таймер по СНАПШОТУ цели/точки — клиентская анимация момент удара больше не определяет.
+            BroadcastSkillCastStarted(attackerId, skillId, castSeq);
+            float hitDelay = skillConfig.hitMomentSeconds;
+            if (hitDelay > 0.01f)
+            {
+                float baseCdAtSchedule = skillConfig.cooldownSeconds > 0.05f ? skillConfig.cooldownSeconds : source.GetCooldownSeconds();
+                attacker.SetCooldown(source, now + ComputeAdjustedCooldown(attacker, baseCdAtSchedule, skillConfig));
+                Vector3 snapshotForward = Vector3.forward;
+                if (attacker is MonoBehaviour mbSnap && mbSnap.transform != null) snapshotForward = mbSnap.transform.forward;
+                _pendingCasts.Add(new PendingSkillCast
+                {
+                    ResolveTime = now + hitDelay,
+                    ScheduleTime = now,
+                    AttackerId = attackerId,
+                    SkillId = skillId,
+                    PrimaryTargetId = primaryTargetId,
+                    SourceId = sourceId,
+                    TargetPoint = targetPoint,
+                    ForwardOverride = snapshotForward,
+                    CastSeq = castSeq,
+                });
+                if (_debugLog) Debug.Log($"[CombatServer/T-CB20] SkillCast scheduled: skill='{skillId}' caster={attackerId} seq={castSeq} hitDelay={hitDelay:F2}s");
+                return;
+            }
+
+            ResolveSkillCastResolved(attackerId, skillId, primaryTargetId, sourceId, targetPoint,
+                skillConfig, source, attacker, useTargetPoint, now, cooldownAlreadySet: false, forwardOverride: null);
+        }
+
+        // T-CB20 S3: отложенный резолв по расписанию. Кулдаун уже списан в момент schedule.
+        private void ResolvePendingCast(PendingSkillCast pending)
+        {
+            if (!_attackers.TryGetValue(pending.AttackerId, out var attacker))
+            {
+                if (_debugLog) Debug.LogWarning($"[CombatServer/T-CB20] PendingCast dropped: attacker {pending.AttackerId} not registered (skill='{pending.SkillId}').");
+                return;
+            }
+            if (!attacker.IsAlive())
+            {
+                if (_debugLog) Debug.Log($"[CombatServer/T-CB20] PendingCast dropped: attacker {pending.AttackerId} dead before hitMoment (skill='{pending.SkillId}').");
+                return;
+            }
+            var skillsWorld = ProjectC.Skills.SkillsWorld.Instance;
+            if (skillsWorld == null || !skillsWorld.TryGetSkill(pending.SkillId, out var skillConfig) || skillConfig == null)
+            {
+                if (_debugLog) Debug.LogWarning($"[CombatServer/T-CB20] PendingCast dropped: skill '{pending.SkillId}' no longer resolvable.");
+                return;
+            }
+
+            // Источник перерезолвим на момент удара (оружие могли сменить за время замаха).
+            var source = attacker.GetDamageSource(pending.SourceId);
+            if (source == null && pending.SourceId != 0 && attacker is PlayerAttacker pa)
+            {
+                pa.RebuildSources();
+                source = attacker.GetDamageSource(pending.SourceId);
+            }
+            bool useTargetPoint = pending.TargetPoint.HasValue && pending.TargetPoint.Value.sqrMagnitude > 0.01f;
+            if (useTargetPoint && (source == null || source.GetDisplayName() == "Unarmed") && attacker.IsPlayer())
+                source = ResolveThrowableSourceFromInventory(pending.AttackerId);
+            if (source == null)
+            {
+                if (_debugLog) Debug.LogWarning($"[CombatServer/T-CB20] PendingCast dropped: source {pending.SourceId} gone at hitMoment (skill='{pending.SkillId}').");
+                return;
+            }
+
+            ResolveSkillCastResolved(pending.AttackerId, pending.SkillId, pending.PrimaryTargetId, pending.SourceId,
+                pending.TargetPoint, skillConfig, source, attacker, useTargetPoint, pending.ScheduleTime, cooldownAlreadySet: true, forwardOverride: pending.ForwardOverride);
+        }
+
+        // Тело резолва скилла (цели → расчёт → broadcast). Вынесено из ResolveSkillCast без смены логики (T-CB20 S3).
+        private void ResolveSkillCastResolved(ulong attackerId, string skillId, ulong primaryTargetId, ulong sourceId,
+            Vector3? targetPoint, ProjectC.Skills.SkillNodeConfig skillConfig, IDamageSource source, IAttacker attacker,
+            bool useTargetPoint, float now, bool cooldownAlreadySet, Vector3? forwardOverride)
+        {
             Vector3 aoeOrigin;
             if (useTargetPoint) { aoeOrigin = targetPoint.Value; }
             else { aoeOrigin = attacker.GetPosition() + Vector3.up * 1.2f; }
 
             Vector3 forward = Vector3.forward;
-            if (attacker is MonoBehaviour mb && mb.transform != null) { forward = mb.transform.forward; }
+            if (forwardOverride.HasValue) forward = forwardOverride.Value;
+            else if (attacker is MonoBehaviour mb && mb.transform != null) { forward = mb.transform.forward; }
 
             if (_debugLog) Debug.Log($"[CombatServer] ResolveSkillCast: skill='{skillId}' aoeOrigin={aoeOrigin} aoeSize={skillConfig.aoeSize} useTargetPoint={useTargetPoint} targetsInRegistry={_targets.Count}");
 
@@ -537,9 +662,13 @@ namespace ProjectC.Combat
                 return;
             }
 
-            float baseSkillCd = skillConfig.cooldownSeconds > 0.05f ? skillConfig.cooldownSeconds : source.GetCooldownSeconds();
-            float skillCooldown = ComputeAdjustedCooldown(attacker, baseSkillCd, skillConfig);
-            attacker.SetCooldown(source, now + skillCooldown);
+            // T-CB20 S3: для отложенного каста кулдаун уже списан в момент schedule — не продлеваем.
+            if (!cooldownAlreadySet)
+            {
+                float baseSkillCd = skillConfig.cooldownSeconds > 0.05f ? skillConfig.cooldownSeconds : source.GetCooldownSeconds();
+                float skillCooldown = ComputeAdjustedCooldown(attacker, baseSkillCd, skillConfig);
+                attacker.SetCooldown(source, now + skillCooldown);
+            }
 
             int hitsLanded = 0;
             for (int i = 0; i < results.Count; i++)
@@ -640,6 +769,7 @@ namespace ProjectC.Combat
                 }
 
                 var dto = DamageResultDto.FromResult(result);
+                dto.skillId = skillId; // T-CB20-16
                 var rpcParams = new RpcParams { Send = new RpcSendParams { Target = RpcTarget.Everyone } };
                 AttackLandedTargetRpc(dto, rpcParams);
 

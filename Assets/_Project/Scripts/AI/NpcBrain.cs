@@ -153,6 +153,10 @@ namespace ProjectC.AI
         private float _animSpeed;
         private float _lastSentAnimSpeed = -1f;
         private bool _lastSentIsAttacking;
+
+        // T-CB20/T-CB20-14: кеш override-контроллеров NPC по InstanceID клипа (раньше новый на каждый каст).
+        private readonly System.Collections.Generic.Dictionary<int, AnimatorOverrideController> _npcOverrideCache
+            = new System.Collections.Generic.Dictionary<int, AnimatorOverrideController>();
         private bool _groundedSent;
         private Vector3 _lastProxySentDest = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
 
@@ -1504,6 +1508,10 @@ namespace ProjectC.AI
             bool isRanged = skillConfig.subtype == CombatSubtype.Bows
                          || skillConfig.subtype == CombatSubtype.Crossbows;
 
+            // T-CB20/T-CB20-14: презентация СТАРТУЕТ до резолва (серверный планировщик применит
+            // урон в hitMoment, а не в этом кадре). Раньше урон шёл мгновенно, анимация догоняла.
+            PlaySkillAnimation(skillSource);
+
             if (isThrowable)
             {
                 Vector3 targetPoint = CalculateThrowTarget(skillConfig.throwRange);
@@ -1544,14 +1552,12 @@ namespace ProjectC.AI
 
             _lastAttackTime = Time.unscaledTime;
 
-            // T-VFX01: Cast VFX для NPC (muzzle flash / заряд) — перед анимацией
+            // T-VFX01: Cast VFX для NPC (muzzle flash / заряд)
             var npcVfxService = ProjectC.Skills.Vfx.SkillVfxService.Instance;
             if (npcVfxService != null && skillConfig != null)
             {
                 npcVfxService.PlayCastVfx(skillConfig, transform);
             }
-
-            PlaySkillAnimation(skillSource);
 
             // E1: AOE debug visualization (Editor/Dev only)
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -1723,22 +1729,34 @@ namespace ProjectC.AI
 
             if (clip != null)
             {
-                // Используем AnimatorOverrideController для стейта "Skill"
-                // Если стейта нет — fallback на SetTrigger
-                var overrideController = _animator.runtimeAnimatorController as AnimatorOverrideController;
-                if (overrideController == null)
+                // T-CB20/T-CB20-14: override по имени placeholder-КЛИПА стейта Skill.
+                // Раньше стояло overrideController["Skill"] — в Unity 6 индексатор ищет имя клипа,
+                // поэтому это был тихий no-op (играл placeholder). Кеш по клипу + разворачивание
+                // цепочки override до базового контроллера (без рекурсии вложенных override).
+                int cacheKey = (int)EntityId.ToULong(clip.GetEntityId());
+                if (!_npcOverrideCache.TryGetValue(cacheKey, out var overrideController))
                 {
-                    // Попробовать создать override из базового контроллера
-                    var baseController = _animator.runtimeAnimatorController;
+                    RuntimeAnimatorController baseController = _animator.runtimeAnimatorController;
+                    while (baseController is AnimatorOverrideController aoc) baseController = aoc.runtimeAnimatorController;
                     if (baseController != null)
                     {
-                        overrideController = new AnimatorOverrideController(baseController);
-                        _animator.runtimeAnimatorController = overrideController;
+                        var created = new AnimatorOverrideController(baseController);
+                        string placeholder = ResolveNpcSkillPlaceholder(created);
+                        if (!string.IsNullOrEmpty(placeholder))
+                        {
+                            created[placeholder] = clip;
+                            _npcOverrideCache[cacheKey] = created;
+                            overrideController = created;
+                        }
+                        else
+                        {
+                            Debug.LogWarning($"[NpcBrain/T-CB20] NPC '{name}': placeholder-клип стейта Skill не найден в '{baseController.name}' — fallback Attack.");
+                        }
                     }
                 }
                 if (overrideController != null)
                 {
-                    overrideController["Skill"] = clip;
+                    _animator.runtimeAnimatorController = overrideController;
                     _animator.SetFloat(s_SkillSpeedHash, speed);
                     _animator.SetTrigger(s_SkillHash);
                     _animator.SetBool(s_IsAttackingHash, true);
@@ -1751,6 +1769,22 @@ namespace ProjectC.AI
             _animator.SetTrigger(s_AttackHash);
             _animator.SetBool(s_IsAttackingHash, true);
             _lastSentIsAttacking = true;
+        }
+
+        // Имя оригинального placeholder-клипа стейта Skill: "Attack" либо первый клип со словом Attack.
+        private static string ResolveNpcSkillPlaceholder(AnimatorOverrideController overrideController)
+        {
+            var pairs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+            overrideController.GetOverrides(pairs);
+            string attackFallback = null;
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                if (pairs[i].Key == null) continue;
+                if (pairs[i].Key.name == "Attack") return "Attack";
+                if (attackFallback == null && pairs[i].Key.name.IndexOf("Attack", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    attackFallback = pairs[i].Key.name;
+            }
+            return attackFallback;
         }
 
         // === Dead ===

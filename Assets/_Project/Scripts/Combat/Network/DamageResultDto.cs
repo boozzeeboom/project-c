@@ -30,6 +30,7 @@ namespace ProjectC.Combat.Network
         public ulong attackerId;
         public ulong targetId;
         public ulong sourceId;
+        public string skillId; // T-CB20-16: какой скилл нанёс урон ("" = базовая атака); для skill-специфичных VFX/иконок у наблюдателей
         public Vector3 attackerPosition;
         public Vector3 targetPosition;
 
@@ -53,6 +54,7 @@ namespace ProjectC.Combat.Network
             serializer.SerializeValue(ref attackerId);
             serializer.SerializeValue(ref targetId);
             serializer.SerializeValue(ref sourceId);
+            serializer.SerializeValue(ref skillId);
             serializer.SerializeValue(ref attackerPosition);
             serializer.SerializeValue(ref targetPosition);
         }
@@ -79,6 +81,7 @@ namespace ProjectC.Combat.Network
                 attackerId = r.attackerId,
                 targetId = r.targetId,
                 sourceId = r.sourceId,
+                skillId = "",
                 attackerPosition = r.attackerPosition,
                 targetPosition = r.targetPosition,
             };

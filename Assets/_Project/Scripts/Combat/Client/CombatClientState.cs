@@ -6,6 +6,7 @@
 // Server broadcast DamageResultDto → AttackLandedTargetRpc → CombatClientState.HandleAttackLanded.
 
 using System;
+using Unity.Netcode;
 using UnityEngine;
 using ProjectC.Combat.Core;
 using ProjectC.Combat.Network;
@@ -111,6 +112,33 @@ namespace ProjectC.Combat.Client
         {
             OnAttackError?.Invoke(code);
             if (ProjectLog.Verbose && Debug.isDebugBuild) Debug.Log($"[CombatClientState] AttackError: {code}");
+        }
+
+        // T-CB20 S3: презентация каста у наблюдателей. Владелец играет предиктивно по инпуту
+        // (SkillInputService) и свой бродкаст игнорирует. NPC сюда не попадают (их анимацию
+        // реплицирует NetworkAnimator) — резолв только по игрокам.
+        public void HandleSkillCastStarted(ulong casterId, string skillId, ulong castSeq)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return;
+            if (nm.IsClient && nm.LocalClientId == casterId) return;
+            var playerObj = nm.SpawnManager.GetPlayerNetworkObject(casterId);
+            if (playerObj == null) return;
+
+            var animPlayer = playerObj.GetComponent<ProjectC.Skills.SkillAnimationPlayer>();
+            if (animPlayer == null) return;
+
+            if (!string.IsNullOrEmpty(skillId) &&
+                ProjectC.Skills.SkillsClientState.Instance != null &&
+                ProjectC.Skills.SkillsClientState.Instance.TryGetSkillConfig(skillId, out var cfg) &&
+                cfg != null && cfg.attackClip != null)
+            {
+                animPlayer.Play(cfg, ProjectC.Skills.SkillInputSlot.None, presentationOnly: true);
+            }
+            else
+            {
+                animPlayer.PlayLegacyAttackTrigger();
+            }
         }
 
         private static DamageResult ToResult(DamageResultDto dto)

@@ -75,6 +75,9 @@ namespace ProjectC.Skills
         // Impact timing.
         private bool _impactFired;
 
+        // T-CB20 S3: презентация без права на RPC (наблюдатели + предикция владельца после немедленной отправки каста).
+        private bool _presentationOnly;
+
         // Trigger schedule: после подмены контроллера ждём LateUpdate для SetTrigger.
         private bool _triggerScheduled;
 
@@ -263,11 +266,14 @@ namespace ProjectC.Skills
         }
 
         /// <summary>T-CB20-05: возвращает false, если каст НЕ стартовал (busy / нет Animator /
-        /// override не применился) — вызывающий НЕ должен списывать кулдаун и обязан уйти в legacy-путь.</summary>
-        public bool Play(SkillNodeConfig skill, SkillInputSlot originalSlot)
+        /// override не применился) — вызывающий НЕ должен списывать кулдаун и обязан уйти в legacy-путь.
+        /// T-CB20 S3: presentationOnly=true — чисто показ (RPC шлёт SkillInputService сразу по инпуту,
+        /// сервер владеет hit-moment); события клипа RPC не порождают.</summary>
+        public bool Play(SkillNodeConfig skill, SkillInputSlot originalSlot, bool presentationOnly = false)
         {
             if (!Coordinates.CanSimulate) return false;
             if (skill == null || skill.attackClip == null) return false;
+            if (_animator == null) ResolveAnimator();
             if (_animator == null || _animator.runtimeAnimatorController == null) return false;
             if (_waitForFinish && _isCasting)
             {
@@ -283,6 +289,7 @@ namespace ProjectC.Skills
 
             CurrentSkill = skill;
             OriginalSlot = originalSlot;
+            _presentationOnly = presentationOnly;
             _impactFired = false;
             _isCasting = true;
             _castingStartTime = Time.unscaledTime;
@@ -356,8 +363,25 @@ namespace ProjectC.Skills
             OriginalSlot = SkillInputSlot.None;
         }
 
+        // T-CB20 S3: legacy-свинг наблюдателю по бродкасту каста без клипа / базовой атаки.
+        public void PlayLegacyAttackTrigger()
+        {
+            if (!Coordinates.CanSimulate) return;
+            if (_animator == null) ResolveAnimator();
+            if (_animator != null) _animator.SetTrigger("Attack");
+        }
+
+        private void ResolveAnimator()
+        {
+            foreach (var a in GetComponentsInChildren<Animator>(false))
+            {
+                if (a != null && a.runtimeAnimatorController != null) { _animator = a; break; }
+            }
+        }
+
         private void FireImpactRpc()
         {
+            if (_presentationOnly) return; // T-CB20 S3: показ не порождает RPC — его шлёт инпут сразу
             if (!Coordinates.CanSimulate) return;
             var sis = Coordinates.Required ? GetComponent<SkillInputService>() : SkillInputService.Instance;
             if (sis != null) sis.TryActivate(OriginalSlot, skipAnimation: true);

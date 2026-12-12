@@ -69,6 +69,9 @@ namespace ProjectC.Skills
         private readonly System.Collections.Generic.Dictionary<SkillInputSlot, float> _slotCooldownUntil
             = new System.Collections.Generic.Dictionary<SkillInputSlot, float>();
 
+        // T-CB20 S3: монотонный seq исполнения каста (группирует точки броска одного каста, задел под реконсиляцию).
+        private ulong _nextCastSeq;
+
         // Текущий target finder. NetworkPlayer задаёт свой (например "nearest NpcTarget в 15м").
         // Signature: returns ulong targetId (0 = no target).
         // Используем System.Func<ulong> вместо custom delegate — упрощает lambda conversion.
@@ -465,6 +468,10 @@ namespace ProjectC.Skills
             }
 
             // 7) Animation: T-INP-08 data-driven path preferred.
+            // T-CB20 S3: анимация — ТОЛЬКО предиктивная презентация. RPC уходит СРАЗУ ниже (не из
+            // события/normalizedTime анимации): сервер владеет hit-moment (hitMomentSeconds),
+            // контекст каста (цель/точка/scatter) фиксируется сейчас, а не перевыбирается на 60% клипа.
+            bool clipPresentationPlayed = false;
 
             if (!skipAnimation && skillConfig != null && skillConfig.attackClip != null)
             {
@@ -473,8 +480,9 @@ namespace ProjectC.Skills
                 {
                     // T-CB20-05: Play вернул false (busy/кривой контроллер) — НЕ списываем кулдаун
                     // и не возвращаем true: падаем в legacy-путь ниже (мгновенный RPC), а не в тишину.
-                    if (animPlayer.Play(skillConfig, slot))
+                    if (animPlayer.Play(skillConfig, slot, presentationOnly: true))
                     {
+                        clipPresentationPlayed = true;
                         _slotCooldownUntil[slot] = Time.unscaledTime + skillConfig.cooldownSeconds;
                         PlayPlayerAttackSound(skillConfig);
                         // T-CB20-15: cast VFX и на clip-пути (был после early-return — только legacy играл вспышку).
@@ -486,11 +494,13 @@ namespace ProjectC.Skills
                         }
                         if (ProjectLog.Verbose && Debug.isDebugBuild)
                         {
-                            Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC will fire from OnAttackImpact event");
+                            Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC уходит сразу, сервер планирует hitMoment");
                         }
-                        return true;
                     }
-                    Debug.LogWarning($"[SkillInputService/T-CB20] Play('{skillId}') не стартовал (busy/no-state) — legacy fallback RPC");
+                    else
+                    {
+                        Debug.LogWarning($"[SkillInputService/T-CB20] Play('{skillId}') не стартовал (busy/no-state) — legacy fallback RPC");
+                    }
                 }
                 if (Debug.isDebugBuild)
                 {
@@ -498,15 +508,17 @@ namespace ProjectC.Skills
                 }
             }
 
-            // Legacy path: SetTrigger (без attackClip, или SkillAnimationPlayer missing)
-            if (!skipAnimation && _animator != null)
+            // Legacy path: SetTrigger (без attackClip, или SkillAnimationPlayer missing).
+            // T-CB20 S3: на clip-пути триггер уже сыгран презентером — не дублируем.
+            if (!skipAnimation && !clipPresentationPlayed && _animator != null)
             {
                 _animator.SetTrigger(trigger);
                 PlayPlayerAttackSound(skillConfig);
             }
 
             // 7.5) T-VFX01: Cast VFX (muzzle flash / заряд) — сразу после анимации, до RPC.
-            if (!skipAnimation && skillConfig != null)
+            // (на clip-пути уже сыгран выше — T-CB20-15)
+            if (!skipAnimation && !clipPresentationPlayed && skillConfig != null)
             {
                 var vfxService = SkillVfxService.Instance;
                 if (vfxService != null)
@@ -516,7 +528,9 @@ namespace ProjectC.Skills
                 }
             }
 
-            // 8) RPC на сервер.
+            // 8) RPC на сервер. T-CB20 S3: сразу по инпуту (не ждём анимацию), со снапшотом
+            // контекста этого прохода (цель/точка/scatter вычислены выше/здесь один раз).
+            ulong castSeq = ++_nextCastSeq;
             try
             {
                 bool isThrownAoe = skillConfig != null
@@ -588,7 +602,7 @@ namespace ProjectC.Skills
                             }
                         }
 
-                        server.RequestSkillCastAtPointRpc(skillId, targetPoint, 0UL);
+                        server.RequestSkillCastAtPointRpc(skillId, targetPoint, 0UL, castSeq);
                     }
                 }
                 else if (isRangedProjectile)
@@ -598,11 +612,11 @@ namespace ProjectC.Skills
                     {
                         Debug.Log($"[SkillInputService/R5] Ranged projectile: skill='{skillId}' target={targetId} weaponSourceId={weaponSourceId} — routing to RequestSkillCastRpc");
                     }
-                    server.RequestSkillCastRpc(skillId, targetId, weaponSourceId);
+                    server.RequestSkillCastRpc(skillId, targetId, weaponSourceId, castSeq);
                 }
                 else if (skillConfig != null && skillConfig.aoeFormula != ProjectC.Skills.AoeFormula.SingleTarget)
                 {
-                    server.RequestSkillCastRpc(skillId, targetId, 0UL);
+                    server.RequestSkillCastRpc(skillId, targetId, 0UL, castSeq);
                 }
                 else
                 {

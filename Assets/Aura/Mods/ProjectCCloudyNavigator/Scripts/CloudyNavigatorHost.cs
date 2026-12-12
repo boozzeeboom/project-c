@@ -94,6 +94,14 @@ namespace ProjectCCloudyNavigator
                 return;
             }
 
+            // T-MCN01 P1: та же защита для маркета — если он показался поверх нас, закрываемся сами.
+            var market = ProjectC.Trade.Client.MarketWindow.Instance;
+            if (market != null && market.IsVisible())
+            {
+                Hide();
+                return;
+            }
+
             if (_window == null) return;
             if (document == null || document.rootVisualElement == null) return;
             if (document.rootVisualElement.panel == null) return;
@@ -110,6 +118,10 @@ namespace ProjectCCloudyNavigator
             // Серверный шаг диалога сам закроет CN из стека при показе (DialogWindow.RegisterPanel).
             var dialog = ProjectC.Quests.UI.DialogWindow.Instance;
             if (dialog != null && dialog.IsOpen) return;
+
+            // T-MCN01 P1: и поверх открытого маркета не открываемся — маркет взаимоисключён с навигатором.
+            var market = ProjectC.Trade.Client.MarketWindow.Instance;
+            if (market != null && market.IsVisible()) return;
 
             if (!EnsureMounted()) return;
 

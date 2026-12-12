@@ -41,6 +41,13 @@ namespace ProjectC.Trade.Client
         private bool _visible;
         private string _activeTab = "market";
 
+        // T-MCN01 P1: регистрация в стеке UIManager (как DialogWindow/CN) — Esc закрывает только
+        // верхнее окно, единый input-lock и курсор. Приоритет 65: выше CN (60), ниже диалога (70).
+        public const string PanelName = "MarketWindow";
+        public const int PanelPriority = 65;
+        private const string CnPanelName = "CloudyNavigator";
+        private bool _panelRegistered;
+
         protected bool LifecycleDisabled { get; private set; }
         public string ActiveTab => _activeTab;
         public bool IsWindowVisible => _visible;
@@ -100,6 +107,13 @@ namespace ProjectC.Trade.Client
 
         private void OnDestroy()
         {
+            // T-MCN01 P1: не оставлять висящую панель в стеке UIManager.
+            if (_panelRegistered)
+            {
+                _panelRegistered = false;
+                var ui = ProjectC.UI.UIManager.Instance;
+                if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+            }
             UnsubscribeControllers();
             DestroyWindow();
         }
@@ -108,8 +122,11 @@ namespace ProjectC.Trade.Client
         {
             if (LifecycleDisabled) return;
 
+            // T-MCN01 P1: Esc основного пути — стек UIManager (CloseTopPanel → OnPanelCloseRequested).
+            // Собственный поллинг — только фолбэк, если панель не зарегистрирована;
+            // иначе Esc срабатывал дважды: закрывал и CN, и маркет.
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && IsVisible())
+            if (!_panelRegistered && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && IsVisible())
             {
                 Hide();
             }
@@ -310,8 +327,17 @@ namespace ProjectC.Trade.Client
             }
             else
             {
+                // T-MCN01 P1: не лочить курсор, если поверх открыто ещё одно окно (CN/диалог/рация) —
+                // как в DialogWindow.Close (T-DCN01 P1). CN и маркет взаимоисключены, но CN мог
+                // открыться диплинком из маркета уже после Hide.
                 var networkManager = Unity.Netcode.NetworkManager.Singleton;
-                if (networkManager != null && networkManager.IsListening)
+                var uiNow = ProjectC.UI.UIManager.Instance;
+                bool cnOpen = uiNow != null && uiNow.IsPanelOpen(CnPanelName);
+                var dialogNow = ProjectC.Quests.UI.DialogWindow.Instance;
+                bool dialogOpen = dialogNow != null && dialogNow.IsOpen;
+                bool commOpen = ProjectC.Docking.UI.CommPanelWindow.Instance != null
+                    && ProjectC.Docking.UI.CommPanelWindow.Instance.IsOpen;
+                if (networkManager != null && networkManager.IsListening && !cnOpen && !dialogOpen && !commOpen)
                 {
                     UnityEngine.Cursor.lockState = CursorLockMode.Locked;
                     UnityEngine.Cursor.visible = false;
@@ -353,8 +379,9 @@ namespace ProjectC.Trade.Client
 
         public void Toggle()
         {
-            if (!_built || !IsLayoutValid()) EnsureBuilt();
-            SetVisible(!_visible);
+            // T-MCN01 P1: через Show/Hide, чтобы регистрация в стеке UIManager всегда была в синхроне.
+            if (IsVisible()) Hide();
+            else Show();
         }
 
         public void Show()
@@ -364,8 +391,15 @@ namespace ProjectC.Trade.Client
                 EnsureBuilt();
                 SubscribeControllers();
             }
+
+            // T-MCN01 P1: CN поверх маркета (PanelSettings 200 > 0) — сначала закрываем CN из стека,
+            // как DialogWindow.Show (T-DCN01 P1).
+            var uiEarly = ProjectC.UI.UIManager.Instance;
+            if (uiEarly != null && uiEarly.IsPanelOpen(CnPanelName)) uiEarly.ClosePanel(CnPanelName);
+
             if (_root != null) _root.pickingMode = PickingMode.Position;
             SetVisible(true);
+            RegisterPanel();
 
             if (MarketState == null || !MarketState.CurrentSnapshot.HasValue)
                 SetMessage(Loc.Get("ui.market.loading"));
@@ -379,10 +413,38 @@ namespace ProjectC.Trade.Client
             _exchangeTab?.RefreshData();
         }
 
+        // T-MCN01 P1: зарегистрироваться в стеке UIManager один раз на показ.
+        // Если UIManager недоступен — НЕ регистрируемся: сработает фолбэк-Esc в Update().
+        private void RegisterPanel()
+        {
+            if (_panelRegistered) return;
+            var ui = ProjectC.UI.UIManager.Instance ?? ProjectC.UI.UIManager.EnsureExists();
+            if (ui == null) return;
+            ui.OpenPanel(PanelName, PanelPriority, OnPanelCloseRequested, gameObject);
+            _panelRegistered = ui.IsPanelOpen(PanelName);
+        }
+
+        // T-MCN01 P1: стек закрыл нас по Esc/CloseAllPanels. ClosePanel уже снял панель до колбэка,
+        // поэтому просто прячем окно (повторный Hide идемпотентен).
+        private void OnPanelCloseRequested()
+        {
+            _panelRegistered = false;
+            Hide();
+        }
+
         public void Hide()
         {
             if (_root != null) _root.pickingMode = PickingMode.Ignore;
             SetVisible(false);
+
+            // T-MCN01 P1: снять панель стека. ClosePanel вызовет OnPanelCloseRequested → Hide()
+            // повторно, но _panelRegistered к этому моменту уже false — рекурсии нет.
+            if (_panelRegistered)
+            {
+                _panelRegistered = false;
+                var ui = ProjectC.UI.UIManager.Instance;
+                if (ui != null && ui.IsPanelOpen(PanelName)) ui.ClosePanel(PanelName);
+            }
         }
 
         public bool IsVisible()

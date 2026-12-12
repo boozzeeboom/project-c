@@ -55,6 +55,11 @@ namespace ProjectCCloudyNavigator
             var dialog = ProjectC.Quests.UI.DialogWindow.Instance;
             if (dialog != null && dialog.IsOpen) return false;
 
+            // T-MCN01 P1: и поверх открытого маркета навигатор не открываем (тот же конфликт,
+            // что с диалогом: Esc закрывал бы оба окна, маркет остался бы невидимым под вуалью).
+            var market = ProjectC.Trade.Client.MarketWindow.Instance;
+            if (market != null && market.IsVisible()) return false;
+
             return !IsTypingInField();
         }
 

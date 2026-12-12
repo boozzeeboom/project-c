@@ -142,12 +142,18 @@ Hub (круглая, yaw −45°)
 ## 9. Постановка в сцену и Floating Origin
 
 1. Перетащить префаб под `WorldRoot_0_0` (например, в `Primum_farms`) в
-   `Assets/_Project/Scenes/World/WorldScene_0_0.unity`.
+   `Assets/_Project/Scenes/World/WorldScene_0_0.unity`, выставить Y и имя инстанса.
 2. На корне префаба уже есть `NetworkObject`, поэтому объект — **сетевой**:
    обязательна регистрация в FO-каталоге.
-3. Запустить `ProjectC → World → Floating Origin → Bake Pilot Catalog (Preview + Apply)`
+3. Собрать адаптивные опоры до террейна: выделить корень фермы →
+   `Tools/ProjectC/World/Farm Supports/2. Dry run selected farm` (оценка просветов,
+   ничего не создаёт) → `1. Build/Rebuild under selected farm`. Инструмент печёт
+   башни в позициях штатных `Support_*`/`PadSupport_*` под группой-сиблингом
+   `<Ферма>_AdaptiveSupports` и скрывает штатные сегменты там, где башни построены.
+   Подробно: `docs/dev/farm-support-truss.md`.
+4. Сохранить сцену, затем запустить `ProjectC → World → Floating Origin → Bake Pilot Catalog (Preview + Apply)`
    → «Ребейк (сделать всё автоматически)».
-4. Проверить консоль: 0 errors; Host стартует.
+5. Проверить консоль: 0 errors; Host стартует.
 
 Маркер `GlobalSceneSourceMarker` ставится только на корень с `NetworkObject`.
 Не добавлять маркер на вложенные префабы — это даёт `invalid_or_duplicate_observation`.

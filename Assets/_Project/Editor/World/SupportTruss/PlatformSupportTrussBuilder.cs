@@ -180,11 +180,21 @@ namespace ProjectC.EditorTools
         /// <summary>Пересобрать опоры. dryRun = true — только план и статистика, без объектов и ассетов.</summary>
         public static string Rebuild(PlatformSupportTruss target, bool dryRun = false)
         {
+            return Rebuild(target, null, dryRun);
+        }
+
+        /// <summary>
+        /// Пересобрать опоры по явно заданным мировым XZ (T-FARMGEN02, вариант A′):
+        /// сетка-кандидаты городского пути пропускаются, каждая точка идёт в TryAddTower
+        /// с minShaftHeight = 3 м. forcedXZWorld == null — обычный городской путь.
+        /// </summary>
+        public static string Rebuild(PlatformSupportTruss target, IReadOnlyList<Vector2> forcedXZWorld, bool dryRun = false)
+        {
             if (target == null) return "[Supports] Нет PlatformSupportTruss.";
 
             PlatformSupportTrussTool.ApplyDefaultMaterials(target);
 
-            SupportPlan plan = CreatePlan(target);
+            SupportPlan plan = CreatePlan(target, forcedXZWorld);
             var sb = new StringBuilder();
             sb.AppendLine(DescribePlan(target, plan));
 
@@ -295,6 +305,16 @@ namespace ProjectC.EditorTools
 
         public static SupportPlan CreatePlan(PlatformSupportTruss target)
         {
+            return CreatePlan(target, null);
+        }
+
+        /// <summary>
+        /// План опор. forcedXZWorld != null — башни ставятся только в заданных точках
+        /// (мировые XZ штатных Support_*/PadSupport_* фермы, T-FARMGEN02 A′);
+        /// null — городской путь по сетке у кромки настила.
+        /// </summary>
+        public static SupportPlan CreatePlan(PlatformSupportTruss target, IReadOnlyList<Vector2> forcedXZWorld)
+        {
             var plan = new SupportPlan();
             Transform platform = target.Platform;
             if (platform == null)
@@ -326,6 +346,43 @@ namespace ProjectC.EditorTools
             plan.deckColliders = deck.Count;
 
             Terrain[] terrains = CollectTerrains();
+
+            if (forcedXZWorld != null)
+            {
+                // A′: точки заданы явно — высоту низа настила берём как в сеточном пути
+                // (коллайдеры настила → проба-меш → минимум границ), сетка/полоса не нужны.
+                plan.edgeCandidates = forcedXZWorld.Count;
+                plan.coveredCells = forcedXZWorld.Count;
+                DeckProbe forcedProbe = TryCreateDeckProbe(target);
+                try
+                {
+                    for (int i = 0; i < forcedXZWorld.Count; i++)
+                    {
+                        float x = forcedXZWorld[i].x;
+                        float z = forcedXZWorld[i].y;
+                        float deckBottom;
+                        if (TryGetDeckBottom(deck, platformBounds, target.RectangleFallback, x, z, out float colliderDeck))
+                            deckBottom = colliderDeck;
+                        else if (forcedProbe != null &&
+                                 forcedProbe.TryGetUnderside(x, z, platformBounds, out float underside))
+                            deckBottom = underside;
+                        else
+                            deckBottom = platformBounds.min.y;
+
+                        TryAddTower(target, plan, terrains, x, z, deckBottom,
+                                    Mathf.RoundToInt(x), Mathf.RoundToInt(z), 3f);
+                    }
+                }
+                finally
+                {
+                    forcedProbe?.Dispose();
+                }
+
+                if ((target.LateralTies && target.TieLevels > 0) || target.Arches || target.MegaDiagonals)
+                    BuildConnections(target, plan, terrains);
+
+                return plan;
+            }
 
             float spacing = Mathf.Max(20f, target.Spacing);
             float cell = Mathf.Clamp(spacing / 10f, 5f, 18f);
@@ -548,7 +605,8 @@ namespace ProjectC.EditorTools
         }
 
         private static bool TryAddTower(PlatformSupportTruss target, SupportPlan plan, Terrain[] terrains,
-                                        float x, float z, float deckBottom, int ix, int iz)
+                                        float x, float z, float deckBottom, int ix, int iz,
+                                        float minShaftHeight = 12f)
         {
             float terrainY = SampleTerrain(terrains, deckBottom, x, z);
             if (float.IsNaN(terrainY))
@@ -596,7 +654,7 @@ namespace ProjectC.EditorTools
             float shaftTop = deckBottom - capitalHeight;
             float shaftBottom = footingTop - 2f;
             float shaftHeight = shaftTop - shaftBottom;
-            if (shaftHeight < 12f)
+            if (shaftHeight < minShaftHeight)
             {
                 plan.skippedShallow++;
                 return false;

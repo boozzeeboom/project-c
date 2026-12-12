@@ -297,6 +297,13 @@ namespace ProjectC.UI.Toast
         /// <summary>Скрыть с коротким затуханием.</summary>
         public void Hide()
         {
+            // T-UI22 S1: reduced-motion — уход без затухания.
+            if (ProjectC.UI.UiMotion.Reduced && Root.panel != null)
+            {
+                HideNow();
+                return;
+            }
+
             if (Root.panel == null)
             {
                 HideNow();
@@ -361,6 +368,14 @@ namespace ProjectC.UI.Toast
 
         private void PlayReveal()
         {
+            // T-UI22 S1: reduced-motion — тост сразу виден, без rise-анимации.
+            if (ProjectC.UI.UiMotion.Reduced)
+            {
+                _dismissing = false;
+                Card.style.opacity = 1f;
+                Card.style.translate = new StyleTranslate(new Translate(0f, 0f));
+                return;
+            }
             float start = Time.unscaledTime;
             _motion?.Pause();
             _dismissing = false;

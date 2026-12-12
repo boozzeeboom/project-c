@@ -3570,6 +3570,17 @@ private void SubscribeLocale()
         private void PlayPanelIn()
         {
             if (_panel == null) return;
+            // T-UI22 S1: reduced-motion — мгновенный показ без slide/zoom (раньше Craft флаг игнорировал).
+            if (ProjectC.UI.UiMotion.Reduced)
+            {
+                _panelFade?.Pause();
+                _panel.style.display = DisplayStyle.Flex;
+                if (_root != null) _root.style.opacity = 1f;
+                _panel.style.opacity = 1f;
+                _panel.style.translate = new StyleTranslate(new Translate(0f, 0f, 0f));
+                _panel.style.scale = new StyleScale(new Scale(Vector2.one));
+                return;
+            }
             // Если панель ещё не в иерархии UI Toolkit, анимация не запустится — не оставляем окно прозрачным
             if (_panel.panel == null)
             {
@@ -3610,6 +3621,13 @@ private void SubscribeLocale()
             if (_root == null) return;
             if (_panel == null || _root.resolvedStyle.display == DisplayStyle.None)
             {
+                HidePanelImmediate();
+                return;
+            }
+            // T-UI22 S1: reduced-motion — уход без анимации.
+            if (ProjectC.UI.UiMotion.Reduced)
+            {
+                _panelFade?.Pause();
                 HidePanelImmediate();
                 return;
             }

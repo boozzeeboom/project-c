@@ -59,7 +59,6 @@ namespace ProjectCCloudyNavigator.UI
 
         public CnMotion()
         {
-            Reduced = PlayerPrefs.GetInt(ReducedMotionKey, 0) == 1;
 
             _layer = new VisualElement { name = "cn-motion", pickingMode = PickingMode.Ignore };
             _layer.AddToClassList("cn-motion");
@@ -77,8 +76,11 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Слой движения: кладётся последним ребёнком корня, чтобы ghost-копии шли поверх панелей.</summary>
         public VisualElement Layer => _layer;
 
-        /// <summary>Уменьшенное движение: без сдвига, остаётся fade.</summary>
-        public bool Reduced { get; private set; }
+        /// <summary>Уменьшенное движение: без сдвига, остаётся fade.
+        /// T-UI22 S1: живой геттер от PlayerPrefs-ключа (ключ зеркалит UiMotion из
+        /// SettingsManager тогла EscMenu) — раньше кэш из конструктора не обновлялся
+        /// при смене тумблера на живом окне.</summary>
+        public bool Reduced => PlayerPrefs.GetInt(ReducedMotionKey, 0) == 1;
 
         /// <summary>Есть ли незавершённые проявления (по этому флагу хост решает, когда прятать корень).</summary>
         public bool Busy => _reveals.Count > 0;
@@ -87,7 +89,8 @@ namespace ProjectCCloudyNavigator.UI
 
         public void SetReduced(bool reduced)
         {
-            Reduced = reduced;
+            // T-UI22 S1: Reduced теперь живой геттер; достаточно записать ключ
+            // (канонический путь — ProjectC.UI.UiMotion.SetReduced из EscMenu).
             PlayerPrefs.SetInt(ReducedMotionKey, reduced ? 1 : 0);
         }
 

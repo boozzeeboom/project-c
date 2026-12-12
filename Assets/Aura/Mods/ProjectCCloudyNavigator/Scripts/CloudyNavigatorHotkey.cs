@@ -69,16 +69,9 @@ namespace ProjectCCloudyNavigator
 
         private static bool IsTypingInField()
         {
-            var es = EventSystem.current;
-            if (es == null) return false;
-
-            var selected = es.currentSelectedGameObject;
-            if (selected == null) return false;
-
-            if (selected.TryGetComponent(out InputField _)) return true;
-
-            // TMP_InputField живёт в пакетной сборке TextMeshPro: ищем по имени типа, без прямой ссылки.
-            return selected.GetComponent("TMP_InputField") != null;
+            // T-UI22 S1: единый гард по всем панелям. Раньше здесь была только проверка
+            // uGUI-селекта: "[" в UITK-поиске самого CN закрывал навигатор под себя.
+            return ProjectC.UI.UIManager.IsAnyTextInputFocused();
         }
     }
 }

@@ -352,6 +352,8 @@ namespace ProjectC.Trade.Client
             _messageLabel.style.color = isError
                 ? new StyleColor(new Color(0.95f, 0.4f, 0.4f))
                 : new StyleColor(new Color(0.9f, 0.9f, 0.9f));
+            // T-UI22 S1: ошибочные сообщения рынка звучат (PlayError раньше не вызывался нигде).
+            if (isError) ProjectC.UI.UIManager.Instance?.PlayError();
         }
 
         internal void RequestMarketRefresh()

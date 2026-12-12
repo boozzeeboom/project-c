@@ -161,6 +161,8 @@ namespace ProjectCCloudyNavigator.UI
             _signal.AddToClassList("is-live");
             _signalTime = 4f;
             _ribbon.Pulse();
+            // T-UI22 S1: отказ обязан звучать (PlayError раньше не вызывался нигде в проекте).
+            if (!success) ProjectC.UI.UIManager.Instance?.PlayError();
         }
 
         public void SetCourse(int course) => _stamp.text = course > 0 ? course.ToString("00") : "LC";

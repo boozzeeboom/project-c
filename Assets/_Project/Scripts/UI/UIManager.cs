@@ -399,6 +399,66 @@ namespace ProjectC.UI
         }
 
         /// <summary>
+        /// T-UI22 S1: единый фокус-гард текстовых полей по ВСЕМ панелям (UITK focusController
+        /// + uGUI EventSystem). Раньше проверялись только 2 поля (Chart/P из T-QKN01) и только
+        /// uGUI-селект в хоткее CN: буква m/p/t/[ в поиске CN/Craft/Market открывала чужие окна.
+        /// </summary>
+        public static bool IsAnyTextInputFocused()
+        {
+            // uGUI: InputField / TMP_InputField у выбранного объекта (TMP ищем по имени типа).
+            var eventSystem = EventSystem.current;
+            if (eventSystem != null)
+            {
+                var selected = eventSystem.currentSelectedGameObject;
+                if (selected != null)
+                {
+                    if (selected.TryGetComponent(out InputField _)) return true;
+                    if (selected.GetComponent("TMP_InputField") != null) return true;
+                }
+            }
+
+            // UITK: сфокусированный TextField в любой зарегистрированной панели.
+            // Панели без регистрации (Craft/Comm/Chart…) ищем полным сканом документов —
+            // метод зовётся только в кадре нажатия хоткея, не каждый кадр.
+            if (Instance != null)
+            {
+                for (int i = 0; i < Instance._uiDocuments.Count; i++)
+                    if (IsTextFieldFocused(Instance._uiDocuments[i])) return true;
+            }
+            else
+            {
+                var documents = FindObjectsByType<UnityEngine.UIElements.UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                for (int i = 0; i < documents.Length; i++)
+                    if (IsTextFieldFocused(documents[i])) return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsTextFieldFocused(UnityEngine.UIElements.UIDocument document)
+        {
+            if (document == null || !document.isActiveAndEnabled) return false;
+
+            UnityEngine.UIElements.VisualElement root;
+            try { root = document.rootVisualElement; }
+            catch { return false; }
+            if (root == null || root.panel == null) return false;
+
+            var focused = root.panel.focusController?.focusedElement;
+            if (!(focused is UnityEngine.UIElements.TextField)) return false;
+
+            // Сфокусированное, но скрытое поле (окно закрыто) печатать не может — не гард.
+            // focusedElement — Focusable; VisualElement нужен для обхода родителей.
+            var focusedElement = focused as UnityEngine.UIElements.VisualElement;
+            for (var el = focusedElement; el != null; el = el.parent)
+            {
+                if (el.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Конвертировать KeyCode в Key (Input System)
         /// </summary>
         private static UnityEngine.InputSystem.Key KeyCodeToInputKey(KeyCode keyCode)
@@ -894,7 +954,9 @@ namespace ProjectC.UI
 
         private static readonly string[] InteractiveMarkers =
         {
-            "btn", "button", "-tab", "_tab", "menu-item", "menu_action", "menu-action",
+            // T-UI22 S1: cn-hit — маркер кликабельности CN (CnStyle.Control/Tag); без него
+            // значительная часть CN-элементов (VisualElement с ClickEvent) была беззвучной.
+            "btn", "button", "-tab", "_tab", "menu-item", "menu_action", "menu-action", "cn-hit",
         };
 
         private static bool IsInteractiveMarked(UnityEngine.UIElements.VisualElement element)

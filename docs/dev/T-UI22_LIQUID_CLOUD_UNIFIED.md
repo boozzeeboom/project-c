@@ -157,8 +157,25 @@ CanvasGroup; доточить Gamma-дрифт при смене режима), 
     прямые локи курсора в EscMenu/SkillBinding убраны, `UIManager.ClosePanel` не лочит
     курсор поверх внешних окон и legacy P. Программная приёмка в Play: Esc/Keybindings/
     SkillBinding после Hide — `IsPanelOpen=False`, `IsGameplayInputBlocked=False`;
-    скрин Esc «до» стиля — `_shots/tui22_s1/`. Осталось в S1: фокус-гард всех хоткеев,
-    reduced-motion тумблер+провайдер, `cn-hit` маркеры звука, `PlayError` на Fail.
+    скрин Esc «до» стиля — `_shots/tui22_s1/`.
+  - Срез 2 (2026-12-12): (а) единый фокус-гард `UIManager.IsAnyTextInputFocused()`
+    (UITK `focusController` по всем документам + uGUI) подключён в обёртку NetworkPlayer
+    (P/M), туда же добавлен отсутствовавший гард у T (CommPanel), и в хоткей CN `[`
+    (раньше `[` в UITK-поиске CN закрывал навигатор). (б) Reduced-motion: тумблер в EscMenu
+    уже существовал (`SettingsManager.ReduceMotion`), но UI жил на мёртвом отдельном ключе
+    CnMotion — заведён провайдер `ProjectC.UI.UiMotion` (источник правды SettingsManager,
+    зеркало в CN-ключ, живой геттер в CnMotion); подключены Craft (панель in/out), EscMenu
+    stagger, CloudToastView, Dialog typewriter (мгновенный текст). (в) Маркер `cn-hit` в
+    `FindUiToolkitInteractive`; `PlayError()` подключён в `CnPopup.Signal` (Fail) и
+    `MarketWindowHost.SetMessage` (isError) — раньше не вызывался нигде. (г) Таблица sorting
+    в ассетах: окна 100 (Esc/Market/ShipCargo/Dialog/Craft/Comm/Gathering/InventoryWheel),
+    промпты 300 (Keybindings/SkillBinding/Rebind), QuestTracker 40; runtime-оверрайды
+    ShipCargo/Repair/Comm 10→100; CN 200, Chart 100, ShipHud 50, тосты 900, P-excluded —
+    без изменений. Приёмка в Play: гард False→True→False на живом TextField; мост
+    `SetReduceMotion(true)` → `UiMotion.Reduced=True` + CN-ключ=1 (нашёлся и починен баг
+    зеркала с отсутствующим ключом); `panelSettings.sortingOrder` по всем 27 документам
+    соответствует таблице (порядок отрисовки задаёт ассет, не `UIDocument.sortingOrder`).
+    Скриншоты — `_shots/tui22_s1b/`. **S1 закрыт.**
   - База «до» (Play, остановлен до правок): PCMM-меню, мир, CN (вуаль+изобары), EscMenu
     **под** вуалью CN (sorting 0 против 200 — живое доказательство хаоса) — `_shots/tui22_baseline/`.
 - **S2. Стекло-хелпер `_Project`** — собственный `LiquidGlass` для standalone-окон

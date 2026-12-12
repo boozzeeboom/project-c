@@ -2,6 +2,14 @@
 
 ## 12 декабря 2026
 
+**Тикет:** T-UI22 S1 (срез 2) — фокус-гард всех хоткеев, живой reduced-motion, звук ошибок, таблица sorting. S1 закрыт.
+
+- Единый `UIManager.IsAnyTextInputFocused()` (UITK focusController + uGUI) подключён в NetworkPlayer (P/M + добавлен отсутствовавший гард у T/CommPanel) и в хоткей CN `[` — раньше буква в UITK-поиске закрывала навигатор, а M/P-гард покрывал только 2 поля.
+- Reduced-motion: тумблер в EscMenu уже был (`SettingsManager.ReduceMotion`), но UI сидел на мёртвом отдельном ключе CnMotion (`SetReduced` никто не звал). Заведён `ProjectC.UI.UiMotion` — источник правды SettingsManager + зеркало в CN-ключ; CnMotion переведён на живой геттер. Подключены потребители: Craft (in/out без анимации), EscMenu stagger, CloudToastView, Dialog typewriter (текст сразу).
+- Звук: маркер `cn-hit` добавлен в `FindUiToolkitInteractive` (CN-элементы с ClickEvent больше не тихие); `PlayError()` подключён в `CnPopup.Signal` и Market `SetMessage(isError)` — раньше не вызывался нигде в проекте.
+- Sorting по таблице в ассетах PanelSettings: окна 100, промпты 300 (Keybindings/SkillBinding/Rebind), QuestTracker 40; runtime-оверрайды ShipCargo/Repair/Comm подняты 10→100. CN 200, Chart 100, ShipHud 50, ShipKey/Meta 900, legacy P — без изменений.
+- Проверка: компиляция 0 CS errors (поправлены 2 ошибки в новом коде гарда); Play Mode — гард False→True→False на живом TextField, мост reduced-motion (нашёлся баг зеркала при отсутствующем ключе, починен HasKey-проверкой, перепроверен CNkey=1), sorting ассетов по всем 27 UIDocument в Play совпал с таблицей. Play остановлен до правок, сцена возвращена, скриншоты `_shots/tui22_s1b/`.
+
 **Тикет:** T-UI22 S1 (срез 1) — утечки стека UIManager закрыты, курсор владеет только стек.
 
 - `KeybindingsWindow.SetOpen(false)` не имел ветки закрытия: панель оставалась в стеке навсегда. `EscMenuWindow.Hide` не звал `ClosePanel` — `IsGameplayInputBlocked` залипал при закрытом меню. `SkillBindingWindow` регистрировался без `onClose` — Esc стека лочил курсор поверх видимого окна. Все три пути теперь снимают панель (`IsPanelOpen`-гард + `ClosePanel`), у SkillBinding добавлен колбэк.

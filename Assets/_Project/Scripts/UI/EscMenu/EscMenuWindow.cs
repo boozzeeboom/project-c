@@ -218,6 +218,8 @@ namespace ProjectC.UI.EscMenu
 
         private void AnimateEntrance(VisualElement panel)
         {
+            // T-UI22 S1: reduced-motion — без stagger (элементы и так в видимом состоянии USS).
+            if (ProjectC.UI.UiMotion.Reduced) return;
             var children = panel.Children();
             float delay = 0f;
             foreach (var child in children)

@@ -1049,6 +1049,13 @@ StartTypewriter(locText ?? "");
  }
  _fullText = fullText;
  _displayedCharCount =0;
+ // T-UI22 S1: reduced-motion — текст сразу целиком, без печатной машинки.
+ if (ProjectC.UI.UiMotion.Reduced)
+ {
+ _textLabel.text = fullText;
+ _displayedCharCount = fullText.Length;
+ return;
+ }
  _typewriterCoroutine = StartCoroutine(TypewriterRoutine(fullText));
  if (ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Typewriter started: '{Truncate(fullText,40)}' ({fullText.Length} chars @ {charsPerSecond}/sec)");
  }

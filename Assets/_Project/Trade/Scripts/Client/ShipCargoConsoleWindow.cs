@@ -133,7 +133,8 @@ namespace ProjectC.Trade.Client
             if (_uss != null && !_root.styleSheets.Contains(_uss))
                 _root.styleSheets.Add(_uss);
 
-            _doc.sortingOrder = 10;
+            // T-UI22 S1: единая таблица sorting (окна — 100), как в PanelSettings ассета.
+            _doc.sortingOrder = 100;
 
             _backdrop = _root.Q<VisualElement>("root") ?? _root;
             _panel = _root.Q<VisualElement>("panel");

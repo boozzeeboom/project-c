@@ -187,7 +187,8 @@ private void OnDestroy()
                     }
 
                     // FIX T-DOCK-07: sortingOrder
-                    _doc.sortingOrder = 10;
+                    // T-UI22 S1: единая таблица sorting (окна — 100).
+                    _doc.sortingOrder = 100;
                     GameplayUiFont.ApplyTree(_root);
 
                     // TemplateContainer(CloneTree результат) или rootVE — оба имеют класс .comm-panel-root.

@@ -1350,9 +1350,12 @@ namespace ProjectC.Player
 
             // T-DOCK-08 / T-COMM-01: T — Бортовая рация (Диспетчер + Сканер пилотов).
             // Открывается всегда, когда игрок пилотирует корабль (и в зоне порта, и в открытом небе).
+            // T-UI22 S1: тот же фокус-гард, что у P/M (раньше T в тексте открывал рацию
+            // поверх поля ввода — и наоборот, буква t в рации печаталась в мир).
             if (IsActionJustPressed(InputBindingsConfig.GameAction.CommPanel)
                 && NetworkManager.Singleton != null
-                && IsSpawned)
+                && IsSpawned
+                && !IsTextInputFocusedForWindowToggle())
             {
                 // Q10: T игнорируется если игрок не пилотирует корабль
                 if (!ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip())
@@ -3360,9 +3363,13 @@ namespace ProjectC.Player
         /// <summary>
         /// T-QKN01: фокус в текстовом поле карты/P-окна. Сырые хоткеи P/M без этого гарда
         /// срабатывали от букв при печати (M в названии метки закрывал карту).
+        /// T-UI22 S1: поверх точечных проверок — единый гард по всем панелям
+        /// (UIManager.IsAnyTextInputFocused: UITK focusController + uGUI), иначе буква
+        /// в поиске CN/Craft/Market открывала P/M поверх.
         /// </summary>
         private bool IsTextInputFocusedForWindowToggle()
         {
+            if (ProjectC.UI.UIManager.IsAnyTextInputFocused()) return true;
             var chart = ProjectC.UI.Chart.ChartWindow.Instance;
             if (chart != null && chart.IsPlaceNameFocused()) return true;
             var cw = ProjectC.UI.Client.CharacterWindow.Instance;

@@ -397,7 +397,8 @@ private void Update()
                     panelRoot.styleSheets.Add(repairUss);
             }
 
-            _doc.sortingOrder = 10;
+            // T-UI22 S1: единая таблица sorting (окна — 100), как в Market-ассете панели.
+            _doc.sortingOrder = 100;
 
             // T-RCN02 R3 (F17): фолбэк шрифта (эмодзи/глифы ⚒🛠🚀 есть только в Segoe fallback) — как DialogWindow.
             if (_fontRoot != _root)

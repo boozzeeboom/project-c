@@ -157,7 +157,7 @@ namespace ProjectCCloudyNavigator.UI
                 {
                     var s = ships[i];
                     sb.Append(s.displayName).Append(s.className).Append(s.cargoUsed).Append('/').Append(s.cargoMax)
-                      .Append(s.hullCurrent).Append(s.isDocked ? 'D' : '-').Append(';'); // T-RCN01 P3: докинг в сигнатуре списка
+                      .Append(s.hullCurrent).Append(';'); // T-RCN02 R2 (F27): isDocked нужен только обзору (BodySignature)
                 }
             }
 
@@ -357,14 +357,18 @@ namespace ProjectCCloudyNavigator.UI
             acts.Add(modules);
 
             // T-RCN01 P3: бирка «ремонт» — в секцию «Ремонт» с этим кораблём (по образцу «багаж»).
-            var repair = CnStyle.Tag("ремонт");
-            int repairKeyId = ship.keyInstanceId;
-            repair.RegisterCallback<ClickEvent>(evt =>
+            // T-RCN02 R2 (F27): без колбэка бирка не рисуется (не тихий no-op).
+            if (_onOpenRepairKey != null)
             {
-                evt.StopPropagation();
-                _onOpenRepairKey?.Invoke(repairKeyId);
-            });
-            acts.Add(repair);
+                var repair = CnStyle.Tag("ремонт");
+                int repairKeyId = ship.keyInstanceId;
+                repair.RegisterCallback<ClickEvent>(evt =>
+                {
+                    evt.StopPropagation();
+                    _onOpenRepairKey.Invoke(repairKeyId);
+                });
+                acts.Add(repair);
+            }
 
             var bag = CnStyle.Tag("багаж");
             bag.RegisterCallback<ClickEvent>(evt =>

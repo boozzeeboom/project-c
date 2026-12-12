@@ -639,10 +639,7 @@ namespace ProjectCCloudyNavigator.Data
             if (stats != null && stats.CurrentStats.HasValue)
                 intelligenceTier = stats.CurrentStats.Value.intelligenceTier;
 
-            Vector3? playerPos = null;
-            var nm = NetworkManager.Singleton;
-            if (nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null)
-                playerPos = nm.LocalClient.PlayerObject.transform.position;
+            Vector3? playerPos = EffectivePlayerPosition(); // T-RCN02 R2 (F2): пилот = корень корабля, не замороженная нода игрока
 
             var rows = new List<CnCraftStationRow>();
             var stations = InteractableManager.GetCraftingStations();
@@ -697,6 +694,18 @@ namespace ProjectCCloudyNavigator.Data
             craftStations = rows.ToArray();
         }
 
+        /// <summary>T-RCN02 R2 (F2): эффективная позиция локального игрока. `PlayerObject.transform.position`
+        /// в кабине заморожена в точке посадки (NetworkPlayer.cs:344 запрещает так мерить дистанции);
+        /// `GetEffectivePosition()` пилота берёт корень корабля, пешего — самого игрока.</summary>
+        private static Vector3? EffectivePlayerPosition()
+        {
+            var nm = NetworkManager.Singleton;
+            var playerObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (playerObj == null) return null;
+            var np = playerObj.GetComponent<NetworkPlayer>();
+            return np != null ? np.GetEffectivePosition() : playerObj.transform.position;
+        }
+
         /// <summary>T-RCN01 P2: живые ремонтники (доки) + скидка «Полевой ремонт».
         /// Реестр InteractableManager покрывает только триггер-зону — ищем по сцене в момент опроса;
         /// позиции живые (FO-safe), сортировка по дистанции до локального игрока.</summary>
@@ -709,18 +718,16 @@ namespace ProjectCCloudyNavigator.Data
             }
             catch (System.Exception) { /* профиль навыков может быть недоступен до снапшота — превью без скидки */ }
 
-            Vector3? playerPos = null;
-            var nm = NetworkManager.Singleton;
-            if (nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null)
-                playerPos = nm.LocalClient.PlayerObject.transform.position;
+            Vector3? playerPos = EffectivePlayerPosition(); // T-RCN02 R2 (F2)
 
             var rows = new List<CnRepairStationRow>();
-            var managers = UnityEngine.Object.FindObjectsByType<RepairManager>();
+            // T-RCN02 R2 (F24): только активные и включённые менеджеры (отключённый контейнер не считаем доком).
+            var managers = UnityEngine.Object.FindObjectsByType<RepairManager>(FindObjectsInactive.Exclude);
             if (managers != null)
             {
                 foreach (var m in managers)
                 {
-                    if (m == null) continue;
+                    if (m == null || !m.isActiveAndEnabled) continue;
                     float dist = -1f;
                     bool inRadius = false;
                     if (playerPos.HasValue)

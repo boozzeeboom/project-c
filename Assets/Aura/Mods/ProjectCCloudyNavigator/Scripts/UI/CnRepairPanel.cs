@@ -40,6 +40,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnDataFeed _feed;
         private string _signature = string.Empty;
         private int _focusKeyId = -1; // корабль из диплинка (keyInstanceId), применяется на ближайшем Refresh
+        private int _selectedKeyId = -1; // T-RCN02 R2 (F20): якорь выбора ключом (индекс плывёт при респавнах)
 
         public CnRepairPanel(CnActions actions, Action<CnActionResult> onResult, CnTip tip, CnMotion motion,
             CnViewState view, Action<string> focusQuest = null, Action openSkillsSocial = null,
@@ -97,9 +98,14 @@ namespace ProjectCCloudyNavigator.UI
         public void Open(string focus)
         {
             _focusKeyId = -1;
+            _selectedKeyId = -1; // T-RCN02 R2: выбор на это открытие усыновляем из общего selectedShip (Ship-секция)
             if (!string.IsNullOrEmpty(focus))
             {
-                if (int.TryParse(focus, out int keyId)) _focusKeyId = keyId;
+                if (int.TryParse(focus, out int keyId))
+                {
+                    _focusKeyId = keyId;
+                    _search.SetValueWithoutNotify(string.Empty); // F19: старый поиск не прячет сфокусированный корабль
+                }
                 else _search.SetValueWithoutNotify(focus);
             }
             _signature = string.Empty;
@@ -123,16 +129,28 @@ namespace ProjectCCloudyNavigator.UI
             {
                 if (feed.ships[i].keyInstanceId != _focusKeyId) continue;
                 if (_view != null) _view.selectedShip = i;
+                _selectedKeyId = _focusKeyId;
+                _focusKeyId = -1; // T-RCN02 R2 (F19): сбрасываем только когда корабль нашёлся; иначе retry на след. Refresh
                 break;
             }
-            _focusKeyId = -1;
         }
 
         private int SelectedIndex(CnDataFeed feed)
         {
             if (feed == null || feed.ships == null || feed.ships.Length == 0) return -1;
+            // T-RCN02 R2 (F20): якорь ключом переживает смену порядка/респавн между poll'ами.
+            if (_selectedKeyId > 0)
+            {
+                for (int i = 0; i < feed.ships.Length; i++)
+                {
+                    if (feed.ships[i].keyInstanceId != _selectedKeyId) continue;
+                    if (_view != null) _view.selectedShip = i;
+                    return i;
+                }
+            }
             int index = _view != null ? Mathf.Clamp(_view.selectedShip, 0, feed.ships.Length - 1) : 0;
             if (_view != null) _view.selectedShip = index;
+            _selectedKeyId = feed.ships[index].keyInstanceId;
             return index;
         }
 
@@ -147,7 +165,8 @@ namespace ProjectCCloudyNavigator.UI
             if (feed != null && feed.hasRepairStation)
             {
                 var st = feed.nearestRepairStation;
-                sb.Append(st.displayName).Append(':').Append(Mathf.RoundToInt(st.distance)).Append(':')
+                // T-RCN02 R2 (F19): дистанцию бакетим до 5 м — иначе Rebuild до 2 раз/сек при движении.
+                sb.Append(st.displayName).Append(':').Append(Mathf.RoundToInt(st.distance / 5f)).Append(':')
                   .Append(st.inRadius ? '1' : '0').Append(':').Append(st.hullRepairCost)
                   .Append(':').Append(st.repaintCost).Append(':').Append(st.shipRecallCost).Append('|');
             }
@@ -156,11 +175,15 @@ namespace ProjectCCloudyNavigator.UI
             {
                 foreach (var s in feed.ships)
                 {
-                    sb.Append(s.keyInstanceId).Append(':').Append(s.hullCurrent).Append('/').Append(s.hullMax)
+                    // T-RCN02 R2 (F7/F19): имя/класс/netId в сигнатуре — заголовок, поиск и захваченный netId не протухают.
+                    sb.Append(s.keyInstanceId).Append(':').Append(s.shipNetworkObjectId).Append(':')
+                      .Append(s.displayName).Append(':').Append(s.className).Append(':')
+                      .Append(s.hullCurrent).Append('/').Append(s.hullMax)
                       .Append(s.isDocked ? 'D' : '-').Append(s.isBroken ? 'B' : '-').Append(';');
                     if (s.modules != null)
                         foreach (var m in s.modules)
-                            sb.Append(m.slotType).Append(m.isOccupied ? m.moduleId : string.Empty).Append(';');
+                            sb.Append(m.slotType).Append(m.isOccupied ? m.moduleId : string.Empty)
+                              .Append(m.isOccupied ? m.displayName : string.Empty).Append(m.costCredits).Append(';');
                 }
             }
             sb.Append('|');
@@ -168,7 +191,7 @@ namespace ProjectCCloudyNavigator.UI
             var mira = FindMiraRepairGoal(feed);
             sb.Append(mira.stageId).Append(':').Append(mira.active ? '1' : '0').Append(':').Append(mira.goalCompleted ? '1' : '0').Append('|');
             var skill = FindRepairSkill(feed);
-            sb.Append(skill.learned ? 'L' : '-').Append(skill.known ? 'K' : '-').Append(skill.canLearn ? 'C' : '-');
+            sb.Append(skill.found ? 'F' : '-').Append(skill.learned ? 'L' : '-').Append(skill.known ? 'K' : '-').Append(skill.canLearn ? 'C' : '-'); // T-RCN02 R2 (F1): found — переход пустоты в контекст
             return sb.ToString();
         }
 
@@ -281,6 +304,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 evt.StopPropagation();
                 if (_view != null) _view.selectedShip = captured;
+                _selectedKeyId = capturedShip.keyInstanceId; // T-RCN02 R2 (F20)
                 _signature = string.Empty;
                 Rebuild();
             });
@@ -320,6 +344,12 @@ namespace ProjectCCloudyNavigator.UI
             if (_feed == null || _feed.ships == null || _feed.ships.Length == 0)
             {
                 _detail.Add(CnStyle.Label("Выберите корабль выше — здесь появятся корпус, модули и действия.", "cn-repair__empty"));
+                // T-RCN02 R2 (F21): новичку без корабля навигация к доку нужна не меньше — бирки без корабля.
+                var emptyActs = CnStyle.Row("cn-repair__acts");
+                emptyActs.style.flexWrap = Wrap.Wrap;
+                emptyActs.Add(Tag("Открыть в доке", null, null, null, () => _actions.OpenRepairStation(-1, null, null)));
+                emptyActs.Add(Tag("Метка", null, null, null, () => _actions.MarkRepairStation()));
+                _detail.Add(emptyActs);
                 return;
             }
 
@@ -350,6 +380,16 @@ namespace ProjectCCloudyNavigator.UI
                 _detail.Add(CnStyle.Label("Слотов модулей на корабле нет.", "cn-repair-det__line"));
             }
 
+            // T-RCN02 R2 (F21): цены сервисных действий дока видны в CN (исполнение — в окне).
+            if (_feed != null && _feed.hasRepairStation)
+            {
+                _detail.Add(CnStyle.Label(
+                    "Вызов корабля на ближайший пад: " + _feed.nearestRepairStation.shipRecallCost + " CR — в окне дока.",
+                    "cn-repair-det__line"));
+                _detail.Add(CnStyle.Label(
+                    "Покраска: " + _feed.nearestRepairStation.repaintCost + " CR — в окне дока.",
+                    "cn-repair-det__line"));
+            }
             _detail.Add(CnStyle.Label("Установка, продажа, покраска и вызов — в окне дока.", "cn-repair__dimline"));
 
             int baseCost = PreviewBase();
@@ -413,18 +453,20 @@ namespace ProjectCCloudyNavigator.UI
             _detail.Add(acts);
         }
 
-        /// <summary>Матрица блокирующего действия (одно первое): док → докинг → корпус → кредиты.</summary>
+        /// <summary>Матрица блокирующего действия (одно первое): ключ → докинг → корпус → кредиты (T-RCN02 R2 F3/F5/F20).
+        /// Дистанция до дока больше не блокирует пристыкованный корабль: пады в сцене дальше радиуса NPC,
+        /// гейт места в CnActions — «в зоне дока ИЛИ корабль в доке» (сервер валидирует док+ключ).</summary>
         private string BlockingReason(CnShipRow ship, int total)
         {
-            if (_feed == null || !_feed.hasRepairStation)
-                return "док не загружен в этой зоне";
-            if (!_feed.nearestRepairStation.inRadius)
-                return "подойдите к доку «" + _feed.nearestRepairStation.displayName + "»";
+            if (ship.keyInstanceId <= 0)
+                return "корабль без ключа — ремонт недоступен";
             if (!ship.isDocked)
                 return "корабль не в доке";
             if (ship.hullCurrent >= ship.hullMax)
                 return "корпус целый — ремонт не нужен";
-            if (_feed.hasCredits && _feed.credits < total)
+            if (_feed == null || !_feed.hasCredits)
+                return "баланс неизвестен — откройте рынок, чтобы увидеть кредиты";
+            if (_feed.credits < total)
                 return "не хватает кредитов (нужно " + total + ", есть " + Mathf.FloorToInt(_feed.credits) + ")";
             return null;
         }

@@ -221,7 +221,8 @@ namespace ProjectCCloudyNavigator
             using (ReadModelMarker.Auto())
             {
                 _feed.Tick(step, _popups.RelationGraphActive,
-                    section == CnPopups.Section.Skills || section == CnPopups.Section.Social);
+                    section == CnPopups.Section.Skills || section == CnPopups.Section.Social
+                    || section == CnPopups.Section.Repair); // T-RCN02 R2 (F1): секции ремонта нужен узел скидки
                 _actions.Tick(step);
             }
 

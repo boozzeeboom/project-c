@@ -74,6 +74,7 @@ namespace ProjectCCloudyNavigator.Actions
         private const float ConsoleRange = 3f;
 
         private float _zoneTimer;
+        private float _lastRepairRequestAt = -100f; // T-RCN02 R2 (F23): debounce повторных кликов «Починить»
 
         /// <summary>Последняя прочитанная зона — только для подписи; действия зовут <see cref="ReadZone"/> сами.</summary>
         public CnExchangeZone Zone { get; private set; }
@@ -138,6 +139,9 @@ namespace ProjectCCloudyNavigator.Actions
             if (mm == null) return CnActionResult.Fail("карта недоступна");
             string label = station.Config.DisplayName;
             mm.AddMark(station.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            // T-RCN02 R2 (F4): карта (sorting 100) под вуалью CN (200) невидима — закрываем CN первым.
+            var uiClose = ProjectC.UI.UIManager.Instance;
+            if (uiClose != null && uiClose.IsPanelOpen(CloudyNavigatorHost.PanelName)) uiClose.ClosePanel(CloudyNavigatorHost.PanelName);
             var chart = ProjectC.UI.Chart.ChartWindow.Instance;
             if (chart != null)
             {
@@ -207,6 +211,9 @@ namespace ProjectCCloudyNavigator.Actions
             if (mm == null) return CnActionResult.Fail("карта недоступна");
             string label = zone.DisplayName;
             mm.AddMark(zone.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            // T-RCN02 R2 (F4): закрываем CN перед картой (иначе карта под вуалью навигатора).
+            var uiClose = ProjectC.UI.UIManager.Instance;
+            if (uiClose != null && uiClose.IsPanelOpen(CloudyNavigatorHost.PanelName)) uiClose.ClosePanel(CloudyNavigatorHost.PanelName);
             var chart = ProjectC.UI.Chart.ChartWindow.Instance;
             if (chart != null)
             {
@@ -216,21 +223,31 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok("метка: " + label);
         }
 
+        // T-RCN02 R2 (F2): эффективная позиция игрока (пилот = корень корабля; нода игрока в кабине заморожена).
+        private static Vector3? EffectivePlayerPosition()
+        {
+            var nm = NetworkManager.Singleton;
+            var playerObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+            if (playerObj == null) return null;
+            var np = playerObj.GetComponent<ProjectC.Player.NetworkPlayer>();
+            return np != null ? np.GetEffectivePosition() : playerObj.transform.position;
+        }
+
         // T-RCN01 P2: ремонт — живой менеджер по сцене (реестр InteractableManager покрывает только триггер-зону).
         public static ProjectC.Ship.RepairManager FindNearestRepairManager(out float distance)
         {
             distance = -1f;
-            var nm = NetworkManager.Singleton;
-            var player = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
-            if (player == null) return null;
-            var managers = UnityEngine.Object.FindObjectsByType<ProjectC.Ship.RepairManager>();
+            var playerPos = EffectivePlayerPosition();
+            if (playerPos == null) return null;
+            // T-RCN02 R2 (F24): только активные и включённые менеджеры.
+            var managers = UnityEngine.Object.FindObjectsByType<ProjectC.Ship.RepairManager>(FindObjectsInactive.Exclude);
             if (managers == null) return null;
             ProjectC.Ship.RepairManager best = null;
             float bestDist = float.MaxValue;
             foreach (var m in managers)
             {
-                if (m == null) continue;
-                float d = Vector3.Distance(player.transform.position, m.transform.position);
+                if (m == null || !m.isActiveAndEnabled) continue;
+                float d = Vector3.Distance(playerPos.Value, m.transform.position);
                 if (d < bestDist) { bestDist = d; best = m; }
             }
             if (best != null) distance = bestDist;
@@ -271,6 +288,9 @@ namespace ProjectCCloudyNavigator.Actions
             if (mm == null) return CnActionResult.Fail("карта недоступна");
             string label = RepairStationLabel(manager);
             mm.AddMark(manager.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            // T-RCN02 R2 (F4): закрываем CN перед картой (иначе карта под вуалью навигатора).
+            var uiClose = ProjectC.UI.UIManager.Instance;
+            if (uiClose != null && uiClose.IsPanelOpen(CloudyNavigatorHost.PanelName)) uiClose.ClosePanel(CloudyNavigatorHost.PanelName);
             var chart = ProjectC.UI.Chart.ChartWindow.Instance;
             if (chart != null)
             {
@@ -285,10 +305,10 @@ namespace ProjectCCloudyNavigator.Actions
         // корпус секция перечитает опросом (Notify*ClientRpc — заглушки, результата клиенту нет).
         public CnActionResult RequestRepairHull(int shipKeyInstanceId, ulong shipNetworkObjectId, string shipName, int previewCost)
         {
-            var manager = FindNearestRepairManager(out float dist);
-            if (manager == null) return CnActionResult.Fail("ремонтный менеджер не загружен в этой зоне");
-            if (dist > manager.InteractionRadius + 0.5f)
-                return CnActionResult.Fail("подойди к ремонтному менеджеру «" + RepairStationLabel(manager) + "»");
+            // T-RCN02 R2 (F23): debounce — повторный клик до обновления телеметрии не плодит RPC.
+            float now = Time.unscaledTime;
+            if (now - _lastRepairRequestAt < 1f)
+                return CnActionResult.Fail("запрос уже отправлен — подождите секунду");
 
             var nm = NetworkManager.Singleton;
             if (nm == null || nm.SpawnManager == null || !nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetworkObjectId, out var netObj) || netObj == null)
@@ -296,12 +316,34 @@ namespace ProjectCCloudyNavigator.Actions
             var sc = netObj.GetComponent<ProjectC.Player.ShipController>();
             if (sc == null) return CnActionResult.Fail("корабль не найден");
             if (!sc.IsDocked) return CnActionResult.Fail("корабль не в доке");
-            var hull = sc.Hull;
-            if (hull == null) return CnActionResult.Fail("корпус не найден");
-            if (hull.CurrentHull >= hull.MaxHull) return CnActionResult.Fail("корпус целый");
+
+            // T-RCN02 R2 (F6): Hull на чистом клиенте всегда null (server-only) — корпус читаем из телеметрии;
+            // серверный гейт полного корпуса остаётся авторитетом.
+            var telemetry = sc.TelemetryState;
+            int hullCur = telemetry.hullCurrent;
+            int hullMax = telemetry.hullMax;
+            if (sc.Hull != null) { hullCur = sc.Hull.CurrentHull; hullMax = sc.Hull.MaxHull; }
+            if (hullMax > 0 && hullCur >= hullMax) return CnActionResult.Fail("корпус целый");
+
+            // T-RCN02 R2 (F3): гейт места — в зоне дока ИЛИ корабль честно пристыкован (пады дальше радиуса NPC в сцене).
+            var manager = FindNearestRepairManager(out float dist);
+            bool atDock = manager != null && dist <= manager.InteractionRadius + 0.5f;
+            if (!atDock && !sc.IsDocked)
+                return CnActionResult.Fail(manager != null
+                    ? "подойди к ремонтному менеджеру «" + RepairStationLabel(manager) + "»"
+                    : "ремонтный менеджер не загружен в этой зоне");
+
+            // T-RCN02 R2 (F5): пре-чек кредитов по тому же снимку, что читает CnDataFeed (иначе серверный отказ невидим).
+            var marketState = MarketClientState.Instance;
+            var marketSnap = marketState != null ? marketState.CurrentSnapshot : null;
+            if (!marketSnap.HasValue)
+                return CnActionResult.Fail("баланс неизвестен — откройте рынок, чтобы увидеть кредиты");
+            if (marketSnap.Value.credits < previewCost)
+                return CnActionResult.Fail("не хватает кредитов (нужно " + previewCost + ")");
 
             var server = sc.GetComponent<ProjectC.Ship.ShipModuleServer>();
             if (server == null) return CnActionResult.Fail("сервер ремонта недоступен на корабле");
+            _lastRepairRequestAt = now;
             server.RequestRepairHull(shipKeyInstanceId, previewCost);
             return CnActionResult.Ok("запрос на ремонт корпуса отправлен: " + shipName);
         }

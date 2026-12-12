@@ -44,6 +44,10 @@ namespace ProjectCCloudyNavigator.UI
         {
             _focusItemName = focusItemName ?? string.Empty;
             _signature = string.Empty;
+            // T-MCN01 P3: снимок зоны без открытия окна маркета (результат молча — секция открывается
+            // и вне зоны, статус ниже честно это покажет).
+            _actions.SubscribeMarketHere();
+            _actions.RequestContractsHere();
         }
 
         public void Refresh(CnDataFeed feed)

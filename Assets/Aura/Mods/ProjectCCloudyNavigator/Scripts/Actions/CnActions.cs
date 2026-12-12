@@ -174,6 +174,26 @@ namespace ProjectCCloudyNavigator.Actions
             return OpenMarket("contracts", null, contractId);
         }
 
+        // T-MCN01 P3: подписка на снимок рынка текущей зоны (свежая ReadZone, не поллинг-кэш) —
+        // секции CN читают снимок без открытия окна маркета.
+        public CnActionResult SubscribeMarketHere()
+        {
+            var zone = ReadZone();
+            if (!zone.allowed || !zone.isMarket) return CnActionResult.Fail("подойдите к рынку");
+            MarketClientState.Instance?.RequestSubscribeMarket(zone.marketLocationId);
+            return CnActionResult.Ok(zone.label);
+        }
+
+        // T-MCN01 P3: свежий список контрактов своей зоны. Раньше CN список не запрашивал никогда —
+        // Журнал читал только то, что прислали после визита в маркет/P (дыра свежести).
+        public CnActionResult RequestContractsHere()
+        {
+            var zone = ReadZone();
+            if (!zone.allowed || !zone.isMarket) return CnActionResult.Fail("подойдите к рынку");
+            ContractClientState.Instance?.RequestList(zone.marketLocationId);
+            return CnActionResult.Ok(zone.label);
+        }
+
         // T-MCN01 P2: метка на карте к зоне рынка (образец MarkCraftingStation) — работает и вне зоны.
         public CnActionResult MarkMarket(string locationId)
         {

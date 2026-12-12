@@ -89,6 +89,46 @@ namespace ProjectCCloudyNavigator.Data
         public bool isActive;
     }
 
+    /// <summary>Строка товара зона-рынка — проекция <c>ItemPriceDto</c> + кол-во на складе зоны.</summary>
+    public struct CnMarketItemRow
+    {
+        public string itemId;
+        public string displayName;
+        public float price;
+        public int stock;
+        public int warehouseQty;
+    }
+
+    /// <summary>Позиция последнего NPC-торговца — проекция <c>MerchantItemDto</c>.</summary>
+    public struct CnMerchantItemRow
+    {
+        public int itemId;
+        public string itemName;
+        public int buyPrice;
+        public int sellPrice;
+        public int stock;
+        public int playerOwnedCount;
+        public bool isUnlocked;
+        public string lockedReason;
+    }
+
+    /// <summary>Последний NPC-торговец — проекция <c>MerchantShopSnapshotDto</c> (снимок последнего разговора).</summary>
+    public struct CnMerchantShopRow
+    {
+        public string npcId;
+        public string shopTitle;
+        public string factionDisplayName;
+        public float npcAttitudeExact;
+        public float factionReputationExact;
+        public int discountPercent;
+        public byte standingTier;
+        public float standingScore;
+        public bool isTradeRefused;
+        public string tradeRefusedReason;
+        public bool allowPlayerSell;
+        public CnMerchantItemRow[] items;
+    }
+
     /// <summary>Предмет багажа — проекция <c>InventoryItemDto</c> + вес из <c>ItemData</c>.</summary>
     public struct CnBagItem
     {
@@ -281,6 +321,12 @@ namespace ProjectCCloudyNavigator.Data
         private QuestProgressDto[] _questSnapshotRows;
         private ContractDto[] _activeContractSnapshotRows;
         private ContractDto[] _availableContractSnapshotRows;
+        // T-MCN01 P3: кэш ссылок снимков рынка/торговца (перестройка только на новом массиве).
+        private ItemPriceDto[] _marketItemsRef;
+        private WarehouseEntryDto[] _marketWarehouseRef;
+        private MerchantItemDto[] _merchantItemsRef;
+        private string _merchantNpcRef;
+        private float _merchantScoreRef;
         private InventoryItemDto[] _inventorySnapshotRows;
         private InventoryServer _inventoryServer;
         private InventoryWorld _inventoryWorld;
@@ -324,6 +370,17 @@ namespace ProjectCCloudyNavigator.Data
 
         public CnContractRow[] contracts { get; private set; }
         public bool canAcceptContracts { get; private set; }
+
+        // T-MCN01 P3: проекция зона-рынка и последнего NPC-торговца (без новых RPC).
+        public string marketLocationId { get; private set; }
+        public string marketDisplayName { get; private set; }
+        public CnMarketItemRow[] marketItems { get; private set; }
+        public bool hasMarketSnapshot { get; private set; }
+        public int marketVersion { get; private set; }
+        public float marketTimeMultiplier { get; private set; }
+        public float marketSecondsUntilTick { get; private set; }
+        public CnMerchantShopRow merchantShop { get; private set; }
+        public bool hasMerchantShop { get; private set; }
         public float secondsUntilNextTick { get; private set; }
         public float debtAmount { get; private set; }
         public int debtLevel { get; private set; }
@@ -415,6 +472,9 @@ namespace ProjectCCloudyNavigator.Data
             _log = log;
             quests = System.Array.Empty<CnQuestRow>();
             contracts = System.Array.Empty<CnContractRow>();
+            marketItems = System.Array.Empty<CnMarketItemRow>();
+            marketLocationId = string.Empty;
+            marketDisplayName = string.Empty;
             bagItems = System.Array.Empty<CnBagItem>();
             craftStations = System.Array.Empty<CnCraftStationRow>();
             ships = new CnShipRow[0];
@@ -441,6 +501,7 @@ namespace ProjectCCloudyNavigator.Data
             ReadEquipment();
             ReadQuests();
             ReadContracts();
+            ReadMarket();
             ReadInventory();
 
             _relationsTimer -= dt;
@@ -827,6 +888,126 @@ namespace ProjectCCloudyNavigator.Data
                 isReceiptContract = c.isReceiptContract,
                 receiptCargoIssued = c.receiptCargoIssued,
                 isActive = isActive
+            };
+        }
+
+        // ------------------------------------------------------------------ рынок (T-MCN01 P3)
+
+        private void ReadMarket()
+        {
+            ReadZoneMarket();
+            ReadLastMerchantShop();
+        }
+
+        private void ReadZoneMarket()
+        {
+            var state = MarketClientState.Instance;
+            var snap = state != null ? state.CurrentSnapshot : null;
+            if (!snap.HasValue)
+            {
+                hasMarketSnapshot = false;
+                marketLocationId = string.Empty;
+                marketDisplayName = string.Empty;
+                if (marketItems == null || marketItems.Length != 0) marketItems = System.Array.Empty<CnMarketItemRow>();
+                _marketItemsRef = null;
+                _marketWarehouseRef = null;
+                return;
+            }
+
+            var dto = snap.Value;
+            hasMarketSnapshot = true;
+            marketLocationId = dto.locationId ?? string.Empty;
+            marketDisplayName = dto.displayName ?? string.Empty;
+            marketVersion = dto.marketVersion;
+            marketTimeMultiplier = dto.marketTimeMultiplier;
+            marketSecondsUntilTick = dto.secondsUntilNextTick;
+
+            if (ReferenceEquals(dto.items, _marketItemsRef) && ReferenceEquals(dto.warehouse, _marketWarehouseRef)) return;
+            _marketItemsRef = dto.items;
+            _marketWarehouseRef = dto.warehouse;
+
+            var items = dto.items ?? System.Array.Empty<ItemPriceDto>();
+            var rows = items.Length == 0 ? System.Array.Empty<CnMarketItemRow>() : new CnMarketItemRow[items.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                rows[i] = new CnMarketItemRow
+                {
+                    itemId = items[i].itemId,
+                    displayName = items[i].displayName,
+                    price = items[i].currentPrice,
+                    stock = items[i].availableStock,
+                    warehouseQty = FindWarehouseQty(dto.warehouse, items[i].itemId)
+                };
+            }
+            marketItems = rows;
+        }
+
+        private static int FindWarehouseQty(WarehouseEntryDto[] warehouse, string itemId)
+        {
+            if (warehouse == null || string.IsNullOrEmpty(itemId)) return 0;
+            for (int i = 0; i < warehouse.Length; i++)
+                if (string.Equals(warehouse[i].itemId, itemId, System.StringComparison.OrdinalIgnoreCase))
+                    return warehouse[i].quantity;
+            return 0;
+        }
+
+        private void ReadLastMerchantShop()
+        {
+            var state = QuestClientState.Instance;
+            var snap = state != null ? state.CurrentMerchantShop : null;
+            if (!snap.HasValue)
+            {
+                hasMerchantShop = false;
+                _merchantItemsRef = null;
+                _merchantNpcRef = null;
+                return;
+            }
+
+            var dto = snap.Value;
+            if (!dto.isMerchant)
+            {
+                hasMerchantShop = false;
+                return;
+            }
+
+            hasMerchantShop = true;
+            if (ReferenceEquals(dto.shopItems, _merchantItemsRef) && dto.npcId == _merchantNpcRef
+                && dto.standingScore == _merchantScoreRef) return;
+            _merchantItemsRef = dto.shopItems;
+            _merchantNpcRef = dto.npcId;
+            _merchantScoreRef = dto.standingScore;
+
+            var src = dto.shopItems ?? System.Array.Empty<MerchantItemDto>();
+            var rows = src.Length == 0 ? System.Array.Empty<CnMerchantItemRow>() : new CnMerchantItemRow[src.Length];
+            for (int i = 0; i < src.Length; i++)
+            {
+                rows[i] = new CnMerchantItemRow
+                {
+                    itemId = src[i].itemId,
+                    itemName = src[i].itemName,
+                    buyPrice = src[i].buyPrice,
+                    sellPrice = src[i].sellPrice,
+                    stock = src[i].stock,
+                    playerOwnedCount = src[i].playerOwnedCount,
+                    isUnlocked = src[i].isUnlocked,
+                    lockedReason = src[i].lockedReason
+                };
+            }
+
+            merchantShop = new CnMerchantShopRow
+            {
+                npcId = dto.npcId,
+                shopTitle = dto.shopTitle,
+                factionDisplayName = dto.factionDisplayName,
+                npcAttitudeExact = dto.npcAttitudeExact,
+                factionReputationExact = dto.factionReputationExact,
+                discountPercent = dto.discountPercent,
+                standingTier = dto.standingTier,
+                standingScore = dto.standingScore,
+                isTradeRefused = dto.isTradeRefused,
+                tradeRefusedReason = dto.tradeRefusedReason,
+                allowPlayerSell = dto.allowPlayerSell,
+                items = rows
             };
         }
 

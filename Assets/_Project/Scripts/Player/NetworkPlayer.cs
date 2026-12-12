@@ -3122,7 +3122,9 @@ namespace ProjectC.Player
         [Rpc(SendTo.Owner)]
         public void ReceiveRecipeKnowledgeTargetRpc(ProjectC.Crafting.Dto.RecipeKnowledgeDto dto, RpcParams rpcParams = default)
         {
-            if (Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveRecipeKnowledge: {dto.knownRecipeIds?.Length ?? 0} recipes known");
+            // T-CONSOLE01: лог только на финальной странице (при 3187 id страниц ~50).
+            bool isFinalChunk = dto.chunkCount <= 1 || dto.chunkIndex >= dto.chunkCount - 1;
+            if (isFinalChunk && Debug.isDebugBuild) Debug.Log($"[NetworkPlayer:{OwnerClientId}] ReceiveRecipeKnowledge: {dto.knownRecipeIds?.Length ?? 0} recipes known (final chunk {dto.chunkIndex + 1}/{System.Math.Max(1, dto.chunkCount)})");
             ProjectC.Crafting.RecipeKnowledgeClientState.Instance?.OnRecipeKnowledgeReceived(dto);
         }
 

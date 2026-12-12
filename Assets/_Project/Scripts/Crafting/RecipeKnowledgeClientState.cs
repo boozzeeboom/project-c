@@ -41,14 +41,34 @@ namespace ProjectC.Crafting
             if (Instance == this) Instance = null;
         }
 
+        // T-CONSOLE01: аккамулятор постраничной передачи (см. RecipeKnowledgeDto).
+        // chunkIndex==0 начинает новую передачу, последняя страница публикует.
+        private HashSet<string> _pendingChunkIds;
+
         /// <summary>
         /// Server -> client handler. Вызывается из NetworkPlayer.ReceiveRecipeKnowledgeTargetRpc.
         /// </summary>
         public void OnRecipeKnowledgeReceived(RecipeKnowledgeDto dto)
         {
-            KnownRecipeIds = dto.knownRecipeIds != null
-                ? new HashSet<string>(dto.knownRecipeIds)
-                : new HashSet<string>();
+            if (dto.chunkIndex == 0)
+                _pendingChunkIds = new HashSet<string>();
+            if (_pendingChunkIds == null)
+                _pendingChunkIds = new HashSet<string>();
+
+            if (dto.knownRecipeIds != null)
+            {
+                for (int i = 0; i < dto.knownRecipeIds.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(dto.knownRecipeIds[i]))
+                        _pendingChunkIds.Add(dto.knownRecipeIds[i]);
+                }
+            }
+
+            bool isFinal = dto.chunkCount <= 1 || dto.chunkIndex >= dto.chunkCount - 1;
+            if (!isFinal) return;
+
+            KnownRecipeIds = _pendingChunkIds;
+            _pendingChunkIds = null;
             OnRecipeKnowledgeUpdated?.Invoke(KnownRecipeIds);
             if (Debug.isDebugBuild)
             {
@@ -59,6 +79,7 @@ namespace ProjectC.Crafting
         public void ClearState()
         {
             KnownRecipeIds.Clear();
+            _pendingChunkIds = null;
         }
     }
 }

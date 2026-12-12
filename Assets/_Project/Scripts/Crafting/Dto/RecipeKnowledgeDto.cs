@@ -12,8 +12,17 @@ namespace ProjectC.Crafting.Dto
     {
         public string[] knownRecipeIds;
 
+        // T-CONSOLE01: постраничная передача. Полный список (3187 id в захвате
+        // 2026-12-12) не влезает в один RPC (OverflowException FastBufferWriter).
+        // chunkCount <= 0 —legacy/одиночная посылка (совместимость), >= 1 — номер
+        // страницы в передаче из chunkCount страниц; клиент публикует на последней.
+        public int chunkIndex;
+        public int chunkCount;
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
+            serializer.SerializeValue(ref chunkIndex);
+            serializer.SerializeValue(ref chunkCount);
             int len = knownRecipeIds?.Length ?? 0;
             serializer.SerializeValue(ref len);
             if (serializer.IsReader)
@@ -31,6 +40,7 @@ namespace ProjectC.Crafting.Dto
 
         public bool Equals(RecipeKnowledgeDto other)
         {
+            if (chunkIndex != other.chunkIndex || chunkCount != other.chunkCount) return false;
             if ((knownRecipeIds == null) != (other.knownRecipeIds == null)) return false;
             if (knownRecipeIds == null) return true;
             if (knownRecipeIds.Length != other.knownRecipeIds.Length) return false;

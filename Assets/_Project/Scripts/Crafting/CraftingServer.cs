@@ -745,12 +745,32 @@ namespace ProjectC.Crafting
             }
 
             var knownIds = CraftingWorld.GetKnownRecipeIds(clientId);
-            var dto = new Dto.RecipeKnowledgeDto
+            SendRecipeKnowledgeInChunks(netPlayer, knownIds);
+            if (_debugMode) Debug.Log($"[CraftingServer] SendRecipeKnowledge: client={clientId} known={knownIds?.Count ?? 0}");
+        }
+
+        // T-CONSOLE01: размер страницы передачи знаний. Полный список из
+        // нескольких тысяч id одним RPC давал OverflowException (захват 2026-12-12).
+        private const int RecipeKnowledgeChunkSize = 64;
+
+        /// <summary>Отправка знаний рецептов постранично (reliable RPC идут по порядку).</summary>
+        private static void SendRecipeKnowledgeInChunks(ProjectC.Player.NetworkPlayer netPlayer, System.Collections.Generic.ICollection<string> knownIds)
+        {
+            var ids = knownIds != null ? new List<string>(knownIds).ToArray() : System.Array.Empty<string>();
+            int chunkCount = System.Math.Max(1, (ids.Length + RecipeKnowledgeChunkSize - 1) / RecipeKnowledgeChunkSize);
+            for (int chunk = 0; chunk < chunkCount; chunk++)
             {
-                knownRecipeIds = new List<string>(knownIds).ToArray(),
-            };
-            netPlayer.ReceiveRecipeKnowledgeTargetRpc(dto);
-            if (_debugMode) Debug.Log($"[CraftingServer] SendRecipeKnowledge: client={clientId} known={dto.knownRecipeIds.Length}");
+                int start = chunk * RecipeKnowledgeChunkSize;
+                int len = System.Math.Min(RecipeKnowledgeChunkSize, ids.Length - start);
+                var part = new string[len];
+                if (len > 0) System.Array.Copy(ids, start, part, 0, len);
+                netPlayer.ReceiveRecipeKnowledgeTargetRpc(new Dto.RecipeKnowledgeDto
+                {
+                    knownRecipeIds = part,
+                    chunkIndex = chunk,
+                    chunkCount = chunkCount,
+                });
+            }
         }
 
         /// <summary>
@@ -791,11 +811,8 @@ namespace ProjectC.Crafting
                 if (netPlayer != null)
                 {
                     var knownIds = CraftingWorld.GetKnownRecipeIds(clientId);
-                    var dto = new Dto.RecipeKnowledgeDto
-                    {
-                        knownRecipeIds = new List<string>(knownIds).ToArray(),
-                    };
-                    netPlayer.ReceiveRecipeKnowledgeTargetRpc(dto);
+                    // T-CONSOLE01: тот же постраничный путь, что и в SendRecipeKnowledgeToClient.
+                    SendRecipeKnowledgeInChunks(netPlayer, knownIds);
                     yield break;
                 }
                 yield return null;

@@ -59,6 +59,17 @@ namespace ProjectC.Quests.Editor
                         property.FindPropertyRelative("factionRef"), new GUIContent("Faction (asset)"));
                     y += lineH + 2;
                     break;
+
+                // T-MCN02 P12: контракты — фильтры маршрута/товара + количество (0 = 1).
+                case QuestPrerequisiteType.ContractCompleted:
+                    EditorGUI.PropertyField(new Rect(position.x, y, w, lineH),
+                        property.FindPropertyRelative("contractFromLocationId"), new GUIContent("From location (пусто=любая)"));
+                    y += lineH + 2;
+                    EditorGUI.PropertyField(new Rect(position.x, y, w, lineH),
+                        property.FindPropertyRelative("contractItemId"), new GUIContent("Item ID (пусто=любой)"));
+                    y += lineH + 2;
+                    DrawIntParam(property, position, ref y, w, lineH, "Qty (0=1)");
+                    break;
             }
 
             EditorGUI.EndProperty();
@@ -88,6 +99,8 @@ namespace ProjectC.Quests.Editor
                     lines += 2; break;
                 case QuestPrerequisiteType.FlagIsSet:
                     lines += 1; break;
+                case QuestPrerequisiteType.ContractCompleted:
+                    lines += 3; break; // T-MCN02 P12: from + item + qty
             }
 
             return (EditorGUIUtility.singleLineHeight + 2) * lines;

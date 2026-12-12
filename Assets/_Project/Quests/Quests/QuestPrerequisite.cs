@@ -28,7 +28,9 @@ namespace ProjectC.Quests
         /// <summary>Global flag stringParam is set.</summary>
         FlagIsSet = 5,
         /// <summary>Player faction is stringParam (deprecated — usually use ReputationAtLeast).</summary>
-        PlayerFaction = 6
+        PlayerFaction = 6,
+        /// <summary>T-MCN02 P12: завершено >= max(1,intParam) контрактов (lifetime, фильтры ниже).</summary>
+        ContractCompleted = 7
     }
 
     /// <summary>
@@ -56,6 +58,12 @@ namespace ProjectC.Quests
 
         [Tooltip("Legacy faction param (для ReputationAtLeast).")]
         public FactionId factionParam = FactionId.None;
+
+        [Tooltip("T-MCN02 P12: локация отправления для ContractCompleted (пусто = любая).")]
+        public string contractFromLocationId = "";
+
+        [Tooltip("T-MCN02 P12: фильтр товара (Trade itemId, пусто = любой) для ContractCompleted.")]
+        public string contractItemId = "";
 
         public int EffectiveFactionWireId => factionRef != null ? factionRef.EffectiveWireId : (int)factionParam;
     }

@@ -21,7 +21,12 @@ namespace ProjectC.Quests
         HaveItem = 4,
         ReputationAtLeast = 5,
         WaitForEvent = 6,
-        EventDriven = 7
+        EventDriven = 7,
+        // T-MCN02 P12: контрактные цели (мост ContractMetaBridge). requiredQuantity — сколько
+        // distinct контрактов завершить/принять ПОСЛЕ начала стадии (baseline захватывается
+        // при первом evaluate и персистится в objectiveProgress.contractBaseline).
+        CompleteContract = 8,
+        AcceptContract = 9
     }
 
     [Serializable]
@@ -42,8 +47,11 @@ namespace ProjectC.Quests
         [Tooltip("NPC definition (для TalkToNpc, DeliverItem). Перетащи .asset из Data/Npcs/. Приоритетнее targetNpcId.")]
         public NpcDefinition targetNpc;
 
-        [Tooltip("Trade item id (для DeliverItem, HaveItem). Оставлено для CSV-импорта. pickupItem приоритетнее.")]
+        [Tooltip("Trade item id (для DeliverItem, HaveItem; фильтр товара для CompleteContract/AcceptContract, пусто = любой). Оставлено для CSV-импорта. pickupItem приоритетнее.")]
         public string itemTradeItemId = "";
+
+        [Tooltip("T-MCN02 P12: локация отправления для CompleteContract/AcceptContract (пусто = любая). ID как в MarketConfig.locationId.")]
+        public string contractFromLocationId = "";
 
         [Tooltip("Pickable item (ItemData) для HaveItem/DeliverItem. Перетащи .asset из Resources/Items/.")]
         public ItemData pickupItem;

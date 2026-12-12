@@ -1438,6 +1438,9 @@ namespace ProjectC.Quests
                     return GetFlag(clientId, prereq.stringParam);
                 case QuestPrerequisiteType.PlayerFaction:
                     return false; // deprecated в v2 — use ReputationAtLeast
+                case QuestPrerequisiteType.ContractCompleted: // T-MCN02 P12
+                    return CountContractEvents(clientId, true, prereq.contractFromLocationId, prereq.contractItemId)
+                        >= Mathf.Max(1, prereq.intParam);
                 default:
                     return true; // unknown type — пропускаем (не блокируем)
             }
@@ -1478,6 +1481,10 @@ namespace ProjectC.Quests
                         QuestPrerequisiteType.NpcAttitudeAtLeast => Loc.Format("ui.quest.prereq.npc_attitude", p.requiredNpc != null ? p.requiredNpc.displayName : (p.stringParam ?? "?"), p.intParam),
                         QuestPrerequisiteType.HaveItem => Loc.Format("ui.quest.prereq.have_item", p.stringParam ?? "", p.intParam),
                         QuestPrerequisiteType.FlagIsSet => Loc.Format("ui.quest.prereq.flag", p.stringParam ?? ""),
+                        // T-MCN02 P12: ключа в таблицах пока нет — fallback-шаблон в Loc.Get.
+                        QuestPrerequisiteType.ContractCompleted => string.Format(
+                            Loc.Get("ui.quest.prereq.contract_completed", "Сначала завершите хотя бы {0} контракт(ов)"),
+                            Mathf.Max(1, p.intParam)),
                         _ => Loc.Format("ui.quest.prereq.unknown", i)
                     };
                     return (false, reason);
@@ -2176,6 +2183,46 @@ namespace ProjectC.Quests
             if (set.Add(contractId)) SavePlayer(clientId); // T-Q18
         }
 
+        /// <summary>
+        /// T-MCN02 P12: lifetime-счётчик distinct contractId по фильтрам.
+        /// Формат id: contract_{FROM}_{itemId}_{rand4} (FROM нормализован при генерации;
+        /// itemId может содержать '_', поэтому режем первый и последний разделители).
+        /// Пустой фильтр = любой. Это lifetime-значение: цели вычитают baseline стадии,
+        /// предусловие ContractCompleted использует как есть (как QuestCompleted).
+        /// </summary>
+        private int CountContractEvents(ulong clientId, bool completed, string fromLocationId, string itemId)
+        {
+            HashSet<string> set = null;
+            if (completed) _contractsCompleted.TryGetValue(clientId, out set);
+            else _contractsAccepted.TryGetValue(clientId, out set);
+            if (set == null) return 0;
+
+            int count = 0;
+            foreach (var contractId in set)
+            {
+                if (string.IsNullOrEmpty(contractId)) continue;
+                string rest = contractId.StartsWith("contract_", StringComparison.OrdinalIgnoreCase)
+                    ? contractId.Substring("contract_".Length)
+                    : contractId;
+                int lastSep = rest.LastIndexOf('_');
+                if (lastSep > 0) rest = rest.Substring(0, lastSep); // отрезаем _rand4
+                string fromPart = rest;
+                string itemPart = null;
+                int firstSep = rest.IndexOf('_');
+                if (firstSep > 0)
+                {
+                    fromPart = rest.Substring(0, firstSep);
+                    itemPart = rest.Substring(firstSep + 1);
+                }
+                if (!string.IsNullOrEmpty(fromLocationId)
+                    && !string.Equals(fromPart, fromLocationId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.IsNullOrEmpty(itemId)
+                    && !string.Equals(itemPart, itemId, StringComparison.OrdinalIgnoreCase)) continue;
+                count++;
+            }
+            return count;
+        }
+
         public bool HasNpcTalkedTo(ulong clientId, string npcId)
         {
             if (string.IsNullOrEmpty(npcId)) return false;
@@ -2563,6 +2610,25 @@ namespace ProjectC.Quests
                 case QuestObjectiveType.EventDriven:
                     return HasEventOccurred(clientId, obj.eventId);
 
+                case QuestObjectiveType.CompleteContract:
+                case QuestObjectiveType.AcceptContract:
+                {
+                    // T-MCN02 P12: baseline захватывается при первом evaluate стадии (как transient
+                    // TalkToNpc — история до стадии не засчитывается) и персистится с прогрессом.
+                    bool completed = obj.objectiveType == QuestObjectiveType.CompleteContract;
+                    int lifetime = CountContractEvents(clientId, completed, obj.contractFromLocationId, obj.itemTradeItemId);
+                    if (progress.contractBaseline < 0)
+                    {
+                        progress.contractBaseline = lifetime;
+                        progress.currentCount = 0;
+                    }
+                    else
+                    {
+                        progress.currentCount = Mathf.Max(0, lifetime - progress.contractBaseline);
+                    }
+                    return progress.currentCount >= Mathf.Max(1, obj.requiredQuantity);
+                }
+
                 case QuestObjectiveType.KillEntity:
                 {
                     string entityId = obj.targetEntity != null ? obj.targetEntity.npcId : obj.targetEntityType;
@@ -2720,7 +2786,8 @@ namespace ProjectC.Quests
                             {
                                 objectiveId = op.objectiveId,
                                 currentCount = op.currentCount,
-                                completed = op.completed
+                                completed = op.completed,
+                                contractBaseline = op.contractBaseline
                             });
                         }
                     }
@@ -2911,7 +2978,8 @@ namespace ProjectC.Quests
                             {
                                 objectiveId = op.objectiveId,
                                 currentCount = op.currentCount,
-                                completed = op.completed
+                                completed = op.completed,
+                                contractBaseline = op.contractBaseline
                             });
                         }
                     }

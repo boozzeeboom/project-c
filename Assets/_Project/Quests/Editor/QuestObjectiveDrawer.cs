@@ -91,6 +91,15 @@ namespace ProjectC.Quests.Editor
                     DrawIntField(property, "requiredQuantity", position, ref y, w, lineH, "Qty");
                     DrawOptionalRequired(property, position, ref y, w, lineH);
                     break;
+
+                // T-MCN02 P12: контрактные цели — фильтры маршрута/товара + количество.
+                case QuestObjectiveType.CompleteContract:
+                case QuestObjectiveType.AcceptContract:
+                    DrawStringField(property, "contractFromLocationId", position, ref y, w, lineH, "From location (пусто=любая)");
+                    DrawStringField(property, "itemTradeItemId", position, ref y, w, lineH, "Item ID (пусто=любой)");
+                    DrawIntField(property, "requiredQuantity", position, ref y, w, lineH, "Qty");
+                    DrawOptionalRequired(property, position, ref y, w, lineH);
+                    break;
             }
 
             EditorGUI.EndProperty();
@@ -131,6 +140,10 @@ namespace ProjectC.Quests.Editor
                 case QuestObjectiveType.KillEntity:
                     lines += 3; // entity + qty + optional/required
                     if (property.FindPropertyRelative("targetEntity").objectReferenceValue == null) lines += 1;
+                    break;
+                case QuestObjectiveType.CompleteContract:
+                case QuestObjectiveType.AcceptContract:
+                    lines += 4; // from + item + qty + optional/required (T-MCN02 P12)
                     break;
                 default:
                     lines += 1;

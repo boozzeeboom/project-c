@@ -25,6 +25,8 @@ namespace ProjectC.Quests.Persistence
         public string objectiveId = "";
         public int currentCount = 0;
         public bool completed = false;
+        // T-MCN02 P12: baseline контрактных целей (additive — старые сейвы дают -1 = захватить при первом evaluate).
+        public int contractBaseline = -1;
     }
 
     [Serializable]

@@ -52,6 +52,9 @@ namespace ProjectC.Quests
             public string objectiveId = "";
             public int currentCount = 0;
             public bool completed = false;
+            // T-MCN02 P12: baseline lifetime-счётчика контрактов для Complete/AcceptContract
+            // (-1 = ещё не захвачен; захватывается при первом evaluate стадии и персистится).
+            public int contractBaseline = -1;
         }
 
         // ============ Helpers ============

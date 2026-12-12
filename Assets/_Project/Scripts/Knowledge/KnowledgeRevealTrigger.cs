@@ -54,16 +54,32 @@ namespace ProjectC.Knowledge
             if (triggerOnce && _triggeredClients.Contains(clientId)) return;
 
             var allAssets = CollectAssets();
+            int unlocked = 0;
             if (KnowledgeManager.Instance != null)
-                KnowledgeManager.Instance.UnlockAll(clientId, allAssets);
+                unlocked = KnowledgeManager.Instance.UnlockAll(clientId, allAssets);
 
             if (triggerOnce) _triggeredClients.Add(clientId);
-            onRevealed?.Invoke();
+            // T-QKN01: событие — только при реально открытых знаниях (раньше VFX/звук
+            // срабатывали и при нуле новых, и при отсутствующем менеджере).
+            if (unlocked > 0) onRevealed?.Invoke();
         }
+
+        // T-QKN01: пустой playerTags раньше означал «любой коллайдер» (мусор, животное —
+        // триггер срабатывал от любого объекта с NetworkObject). Теперь — никто,
+        // с однократным предупреждением в лог.
+        private bool _warnedEmptyTags;
 
         private bool MatchesPlayerTag(Collider other)
         {
-            if (playerTags == null || playerTags.Length == 0) return true;
+            if (playerTags == null || playerTags.Length == 0)
+            {
+                if (!_warnedEmptyTags)
+                {
+                    _warnedEmptyTags = true;
+                    Debug.LogWarning($"[KnowledgeRevealTrigger] {name}: playerTags пуст — триггер никого не пропускает (укажите тег игрока).", this);
+                }
+                return false;
+            }
             for (int i = 0; i < playerTags.Length; i++)
             {
                 if (other.CompareTag(playerTags[i])) return true;

@@ -96,6 +96,7 @@ namespace ProjectC.Knowledge
 
             int unlocked = 0;
             bool anyChanged = false;
+            bool anySkill = false;
 
             foreach (var asset in assets)
             {
@@ -104,6 +105,7 @@ namespace ProjectC.Knowledge
                 {
                     unlocked++;
                     anyChanged = true;
+                    if (asset is SkillNodeConfig) anySkill = true;
                 }
             }
 
@@ -120,6 +122,10 @@ namespace ProjectC.Knowledge
 
                 // V3.1: знания сохраняются сразу
                 QuestWorld.Instance?.SavePlayer(clientId);
+                // T-QKN01: навык-знания живут в отдельном character-файле и раньше
+                // писались только на learn/forget/disconnect — краш после unlock
+                // по триггеру/предмету терял знание, хотя рецепты уже были в сейве.
+                if (anySkill) ProjectC.Stats.StatsServer.Instance?.SaveCharacter(clientId);
 
                 // V3.7: рассылаем снапшоты существующими методами
                 SendSnapshots(clientId);

@@ -1044,6 +1044,20 @@ namespace ProjectC.World.FloatingOrigin.Network
                 try { shifted += marks.ApplyRebaseTranslation(translation); }
                 catch (Exception) { }
             }
+            // T-QKN01: дома на карте (ApplyRebaseTranslation существовал, но никем не вызывался —
+            // после ребайза в той же сессии точки домов уезжали); клиентский ChartWindow singleton.
+            var houses = ProjectC.World.HouseDiscovery.Instance;
+            if (houses != null)
+            {
+                try { shifted += houses.ApplyRebaseTranslation(translation); }
+                catch (Exception) { }
+            }
+            var chartWindow = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chartWindow != null)
+            {
+                try { shifted += chartWindow.ApplyRebaseTranslation(translation); }
+                catch (Exception) { }
+            }
             return shifted;
         }
 

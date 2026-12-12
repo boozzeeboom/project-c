@@ -3237,29 +3237,63 @@ namespace ProjectC.Quests
 
         // ============ T-KNOWLEDGE-V2: Death Knowledge Loss ============
 
+        // T-QKN01: KnowledgeLossConfig подключён (раньше ассет существовал, но шанс
+        // считался хардкодом PlayerTarget и применялся одинаково ко всем типам).
+        // Пропорция: переданные шансы PlayerTarget уже включают защиту (INT/соц.),
+        // поэтому конфиг-шамсы масштабируются отношением lossChance/0.25.
+        // Поля фракций/NPC конфига сознательно НЕ применены (фракции и NPC пока
+        // никогда не забываются — нужен отдельный дизайн minRetain/neverForget).
+        private static KnowledgeLossConfig _deathLossConfig;
+        private static bool _deathLossConfigLoaded;
+
+        private static KnowledgeLossConfig LoadDeathLossConfig()
+        {
+            if (_deathLossConfigLoaded) return _deathLossConfig;
+            _deathLossConfigLoaded = true;
+            _deathLossConfig = UnityEngine.Resources.Load<KnowledgeLossConfig>("Knowledge/KnowledgeLossConfig");
+            return _deathLossConfig;
+        }
+
         /// <summary>
         /// При смерти персонажа — потеря знания (рецепты/навыки) с вероятностью lossChance.
+        /// T-QKN01: per-type шансы из KnowledgeLossConfig (skillKnowledgeLossChance=0 по ADR-7 —
+        /// знания навыков при смерти больше не теряются; раньше терялись с шансом рецептов).
         /// Вызывается из PlayerTarget.TriggerDeathRespawn.
         /// Возвращает количество потерянных знаний (recipes + skills суммарно).
         /// </summary>
         public int ApplyDeathKnowledgeLoss(ulong clientId, float lossChance, System.Random rng)
         {
-            int totalLost = 0;
+            var cfg = LoadDeathLossConfig();
+            if (cfg != null && !cfg.enabled) return 0;
+
+            float scale = lossChance > 0f ? lossChance / 0.25f : 0f;
+            float recipeChance = cfg != null ? Mathf.Clamp(cfg.recipeLossChance * scale, 0f, 1f) : lossChance;
+            // Без конфига — 0 (ADR-7 по умолчанию), НЕ legacy «как у рецептов».
+            float skillChance = cfg != null ? Mathf.Clamp(cfg.skillKnowledgeLossChance * scale, 0f, 1f) : 0f;
+
+            int lostRecipes = 0;
+            int lostSkills = 0;
 
             // Recipe loss (CraftingWorld)
-            if (Crafting.CraftingWorld.IsInitialized)
-                totalLost += Crafting.CraftingWorld.ApplyDeathRecipeLoss(clientId, lossChance, rng);
+            if (Crafting.CraftingWorld.IsInitialized && recipeChance > 0f)
+                lostRecipes = Crafting.CraftingWorld.ApplyDeathRecipeLoss(clientId, recipeChance, rng);
 
             // Skill knowledge loss (SkillsWorld)
-            if (Skills.SkillsWorld.Instance != null)
-                totalLost += Skills.SkillsWorld.Instance.ApplyDeathSkillKnowledgeLoss(clientId, lossChance, rng);
+            if (Skills.SkillsWorld.Instance != null && skillChance > 0f)
+                lostSkills = Skills.SkillsWorld.Instance.ApplyDeathSkillKnowledgeLoss(clientId, skillChance, rng);
+
+            int totalLost = lostRecipes + lostSkills;
 
             if (totalLost > 0 && Debug.isDebugBuild)
-                Debug.Log($"[QuestWorld] ApplyDeathKnowledgeLoss: client={clientId} totalLost={totalLost}");
+                Debug.Log($"[QuestWorld] ApplyDeathKnowledgeLoss: client={clientId} totalLost={totalLost} (recipes={lostRecipes}, skills={lostSkills})");
 
             if (totalLost > 0)
             {
                 SavePlayer(clientId);
+                // T-QKN01: навык-снапшот клиенту (раньше UI навыков не обновлялся до реконнекта)
+                // + немедленный сейв character-файла, иначе краш вернёт потерянные знания.
+                if (lostSkills > 0) Skills.SkillsServer.Instance?.SendSnapshotToOwner(clientId);
+                ProjectC.Stats.StatsServer.Instance?.SaveCharacter(clientId);
                 ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
             }
 

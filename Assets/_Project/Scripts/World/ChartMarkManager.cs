@@ -74,12 +74,30 @@ namespace ProjectC.World
         /// <summary>Поставить метку. Возвращает id (и сразу выбирает её).</summary>
         public int AddMark(Vector3 worldPos, ChartMarkType type, string text)
         {
+            string cleanText = string.IsNullOrWhiteSpace(text) ? DefaultName(type) : text.Trim();
+
+            // T-QKN01: дедуп — та же подпись+тип в радиусе 5 м = существующая метка
+            // (диплинки «метка станции» плодили дубли на каждый клик и сейвили каждый).
+            for (int i = 0; i < _marks.Count; i++)
+            {
+                var existing = _marks[i];
+                if (existing.type != type) continue;
+                if (!string.Equals(existing.text, cleanText, System.StringComparison.OrdinalIgnoreCase)) continue;
+                float dx = existing.worldPos.x - worldPos.x;
+                float dz = existing.worldPos.z - worldPos.z;
+                if (dx * dx + dz * dz <= 25f)
+                {
+                    SelectedId = existing.id;
+                    return existing.id;
+                }
+            }
+
             var mark = new ChartMark
             {
                 id = _nextId++,
                 worldPos = worldPos,
                 type = type,
-                text = string.IsNullOrWhiteSpace(text) ? DefaultName(type) : text.Trim(),
+                text = cleanText,
                 utcSeconds = ChartTrackRecorder.NowUtcSeconds(),
                 source = ChartTrackSource.Self,
             };

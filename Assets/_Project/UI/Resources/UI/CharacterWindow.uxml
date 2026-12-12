@@ -177,10 +177,13 @@
    <ui:ListView name="knowledge-factions-list" class="item-list" />
    <ui:Label text="— Отношения к NPC" class="knowledge-section-title" />
    <ui:ListView name="knowledge-npc-list" class="item-list" />
+   <ui:Label name="knowledge-npc-empty" text="—" class="knowledge-empty-note" style="display: none;" />
    <ui:Label text="— Навыки" class="knowledge-section-title" />
    <ui:ListView name="knowledge-skills-list" class="item-list" />
+   <ui:Label name="knowledge-skills-empty" text="—" class="knowledge-empty-note" style="display: none;" />
    <ui:Label text="— Рецепты" class="knowledge-section-title" />
    <ui:ListView name="knowledge-recipes-list" class="item-list" />
+   <ui:Label name="knowledge-recipes-empty" text="—" class="knowledge-empty-note" style="display: none;" />
   </ui:ScrollView>
  </ui:VisualElement>
 

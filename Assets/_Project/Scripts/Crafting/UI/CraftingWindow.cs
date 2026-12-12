@@ -653,7 +653,13 @@ private void SubscribeLocale()
                 return;
             }
             mm.AddMark(found.transform.position, ProjectC.World.ChartMarkType.Destination, found.Config.DisplayName);
-            ProjectC.UI.Chart.ChartWindow.Instance?.SetOpen(true);
+            // T-QKN01: фокус карты на станцию (как CnActions.MarkCraftingStation); без него карта открывалась на себе.
+            var chartWin = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chartWin != null)
+            {
+                chartWin.FocusWorld(found.transform.position);
+                chartWin.SetOpen(true);
+            }
         }
 
         public void Close()

@@ -81,6 +81,14 @@ private const int MaxMarkLabels = 24;
             new System.Collections.Generic.List<Label>();
         private const int MaxTowerLabels = 12;
 
+        // T-QKN01: подписи портов (имя коридора в пейнт считалось и не использовалось — анонимные круги)
+        private readonly System.Collections.Generic.List<Label> _portLabels =
+            new System.Collections.Generic.List<Label>();
+        private const int MaxPortLabels = 10;
+
+        // T-QKN01: кэш корня ферм Примума (раньше GameObject.Find на каждый пейнт)
+        private GameObject _farmsRootCache;
+
         // WORLD-MAP-PAN: свободный осмотр (иначе только слежение)
         private bool _follow = true;
         private float _freeX, _freeZ;
@@ -137,6 +145,8 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (IsOpen && kb != null && kb.escapeKey.wasPressedThisFrame)
             {
+                // T-QKN01: Esc в поле названия сначала снимает фокус, а не закрывает карту.
+                if (IsPlaceNameFocused()) { _placeNameField?.Blur(); return; }
                 SetOpen(false);
                 return;
             }
@@ -148,6 +158,9 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             if (Time.unscaledTime - _lastPaint > 0.1f)
             {
                 _lastPaint = Time.unscaledTime;
+                // T-QKN01: подписи домов — тем же троттлом (раньше обновлялись только при пане/discovery
+                // и отставали от точек при следовании за игроком).
+                UpdateHouseLabels();
                 _canvas?.MarkDirtyRepaint();
             }
         }
@@ -183,8 +196,11 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             }
             else
             {
+                // T-QKN01: не лочим курсор, если поверх открыто другое окно (P-окно).
+                var cw = ProjectC.UI.Client.CharacterWindow.Instance;
+                bool otherWindowOpen = cw != null && cw.IsVisible();
                 var nm = Unity.Netcode.NetworkManager.Singleton;
-                if (nm != null && nm.IsListening)
+                if (!otherWindowOpen && nm != null && nm.IsListening)
                 {
                     UnityEngine.Cursor.lockState = CursorLockMode.Locked;
                     UnityEngine.Cursor.visible = false;
@@ -512,6 +528,23 @@ ProjectC.World.ChartMarkManager.EnsureExists();
                 _towerLabels.Add(tl);
             }
 
+            // T-QKN01: подписи портов
+            for (int i = 0; i < MaxPortLabels; i++)
+            {
+                var pl = new Label { text = "" };
+                pl.style.position = Position.Absolute;
+                pl.style.fontSize = 10;
+                pl.style.color = Accent;
+                pl.style.unityFontStyleAndWeight = FontStyle.Bold;
+                pl.style.backgroundColor = new Color(0.93f, 0.87f, 0.72f, 0.85f);
+                pl.style.paddingLeft = 2;
+                pl.style.paddingRight = 2;
+                pl.pickingMode = PickingMode.Ignore;
+                pl.style.display = DisplayStyle.None;
+                _canvas.Add(pl);
+                _portLabels.Add(pl);
+            }
+
             _built = true;
         }
 
@@ -695,6 +728,25 @@ ProjectC.World.ChartMarkManager.EnsureExists();
         {
             ChangeZoom(evt.delta.y > 0f ? 1.2f : 1f / 1.2f);
             evt.StopPropagation();
+        }
+
+        /// <summary>
+        /// T-QKN01: сдвиг сессионной свободной точки и циркуля вместе с миром
+        /// (вызывает FO-слайс ShiftChartJournal; раньше после F8 они оставались в старом кадре).
+        /// </summary>
+        public int ApplyRebaseTranslation(Vector3 translation)
+        {
+            int shifted = 0;
+            if (_hasFree) { _freeX += translation.x; _freeZ += translation.z; shifted++; }
+            if (_hasDivider) { _dividerWorld += translation; shifted++; }
+            return shifted;
+        }
+
+        /// <summary>T-QKN01: фокус в поле названия метки (NetworkPlayer не тогглит карту по M во время печати).</summary>
+        public bool IsPlaceNameFocused()
+        {
+            return _placeNameField != null && _placeNameField.panel != null && _placeNameField.panel.focusController != null
+                && _placeNameField.panel.focusController.focusedElement == _placeNameField;
         }
 
         /// <summary>T-CN01: центрировать карту на мировой точке (свободный режим; слежение за собой выключается).</summary>
@@ -924,6 +976,9 @@ UpdateHouseLabels();
                 _tracksDot.style.backgroundColor = live
                     ? Accent
                     : new Color(0.25f, 0.18f, 0.10f, 0.25f);
+                // T-QKN01: ожившая строка легенды больше не приглушена (цвет задавался только при билде).
+                if (_tracksLabel != null)
+                    _tracksLabel.style.color = live ? Ink : new Color(0.25f, 0.18f, 0.10f, 0.45f);
             }
 
             // Кнопка удаления видна только при выборе метки
@@ -940,11 +995,50 @@ UpdateHouseLabels();
                 _marksDot.style.backgroundColor = marksLive
                     ? Accent
                     : new Color(0.25f, 0.18f, 0.10f, 0.25f);
+                if (_marksLabel != null)
+                    _marksLabel.style.color = marksLive ? Ink : new Color(0.25f, 0.18f, 0.10f, 0.45f); // T-QKN01
             }
 
             // Подписи меток из пула (проекция каждый кадр, карта живая)
             UpdateMarkLabels();
             UpdateTowerLabels();
+            UpdatePortLabels(); // T-QKN01
+        }
+
+        /// <summary>T-QKN01: имена портов рядом с кругами (пул, проекция как у башен).</summary>
+        private void UpdatePortLabels()
+        {
+            if (_canvas == null || _portLabels.Count == 0) return;
+            var rect = _canvas.contentRect;
+            float w = rect.width, h = rect.height;
+            if (w <= 1f || h <= 1f) return;
+            if (!GetCenter(out float cx, out float cz)) return;
+
+            if (_corridorSystem == null)
+                _corridorSystem = FindAnyObjectByType<ProjectC.Ship.AltitudeCorridorSystem>();
+
+            int shown = 0;
+            if (_corridorSystem != null && _corridorSystem.corridors != null)
+            {
+                Vector3 north = ProjectC.World.WorldNorth.NorthDirection;
+                float k = 1f / _metersPerPixel;
+                foreach (var c in _corridorSystem.corridors)
+                {
+                    if (shown >= _portLabels.Count) break;
+                    if (c == null || !c.HasValidCityZone) continue;
+                    string name = string.IsNullOrEmpty(c.displayName) ? c.corridorId : c.displayName;
+                    Vector3 center = c.RuntimeCityCenter;
+                    WorldToMap(center.x, center.z, cx, cz, north, k, w, h, out float px, out float py);
+                    if (px < -60 || py < -30 || px > w + 60 || py > h + 30) continue;
+                    var lb = _portLabels[shown++];
+                    lb.text = name;
+                    lb.style.left = px + 8f;
+                    lb.style.top = py - 9f;
+                    lb.style.display = DisplayStyle.Flex;
+                }
+            }
+            for (int i = shown; i < _portLabels.Count; i++)
+                _portLabels[i].style.display = DisplayStyle.None;
         }
 
         // ==================== T-COMMT10: БАШНИ СВЯЗИ ====================
@@ -1181,7 +1275,9 @@ UpdateHouseLabels();
                 }
             }
             // Фермы Примума (всегда видны как поселения)
-            var farmRoot = GameObject.Find("Primum_farms");
+            // T-QKN01: корень кэшируем (Unity fake-null сам сбросит после выгрузки сцены).
+            if (_farmsRootCache == null) _farmsRootCache = GameObject.Find("Primum_farms");
+            var farmRoot = _farmsRootCache;
             if (farmRoot != null)
             {
                 foreach (Transform child in farmRoot.transform)

@@ -1311,21 +1311,41 @@ namespace ProjectC.Player
 
             // P — открыть/закрыть CharacterWindow ("P"ress / "P"rofile / "P"erson)
             // (CharacterMenu v1, 2026-06-05: docs/Character-menu/00_OVERVIEW.md §7)
+            // T-QKN01: во время печати в текстовом поле P/M не тогглят окна (буква в тексте
+            // раньше закрывала карту/открывала окно поверх); P и M взаимоисключены.
             if (IsActionJustPressed(InputBindingsConfig.GameAction.OpenCharacter)
                 && NetworkManager.Singleton != null
-                && IsSpawned)
+                && IsSpawned
+                && !IsTextInputFocusedForWindowToggle())
             {
                 var cw = ProjectC.UI.Client.CharacterWindow.Instance;
-                if (cw != null) cw.Toggle();
+                if (cw != null)
+                {
+                    if (!cw.IsVisible())
+                    {
+                        var chartToClose = ProjectC.UI.Chart.ChartWindow.Instance;
+                        if (chartToClose != null && chartToClose.IsOpen) chartToClose.SetOpen(false);
+                    }
+                    cw.Toggle();
+                }
             }
 
             // WORLD-MAP: M — морская карта (и пешком, и в корабле, без условий).
             if (IsActionJustPressed(InputBindingsConfig.GameAction.OpenChart)
                 && NetworkManager.Singleton != null
-                && IsSpawned)
+                && IsSpawned
+                && !IsTextInputFocusedForWindowToggle())
             {
                 var chart = ProjectC.UI.Chart.ChartWindow.Instance;
-                if (chart != null) chart.ToggleOpen();
+                if (chart != null)
+                {
+                    if (!chart.IsOpen)
+                    {
+                        var cwToClose = ProjectC.UI.Client.CharacterWindow.Instance;
+                        if (cwToClose != null && cwToClose.IsVisible()) cwToClose.Hide();
+                    }
+                    chart.ToggleOpen();
+                }
             }
 
             // T-DOCK-08 / T-COMM-01: T — Бортовая рация (Диспетчер + Сканер пилотов).
@@ -3327,6 +3347,19 @@ namespace ProjectC.Player
                 if (b.mouseButtonRaw == 3 && Mouse.current.middleButton.wasPressedThisFrame) return true;
             }
             if (b.key != Key.None && Keyboard.current != null && Keyboard.current[b.key].wasPressedThisFrame) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// T-QKN01: фокус в текстовом поле карты/P-окна. Сырые хоткеи P/M без этого гарда
+        /// срабатывали от букв при печати (M в названии метки закрывал карту).
+        /// </summary>
+        private bool IsTextInputFocusedForWindowToggle()
+        {
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null && chart.IsPlaceNameFocused()) return true;
+            var cw = ProjectC.UI.Client.CharacterWindow.Instance;
+            if (cw != null && cw.IsFilterSearchFocused()) return true;
             return false;
         }
 

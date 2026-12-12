@@ -189,11 +189,16 @@ namespace ProjectC.Knowledge
             _subscribed = false;
         }
 
+        // T-QKN01: первый снапшот каждого источника только «праймит» prev-сет без тоста —
+        // иначе ветеран при логине видит «ОТКРЫТО ЗНАНИЕ» по всем уже известным записям.
+        private bool _primedSkills, _primedRecipes, _primedRep, _primedNpc;
+
         private void OnSkillsUpdated(HashSet<string> learnedSkills)
         {
             var state = SkillsClientState.Instance;
             if (state == null) return;
             var current = state.KnownSkillIds ?? new HashSet<string>();
+            if (!_primedSkills) { _primedSkills = true; _prevKnownSkills = new HashSet<string>(current); return; }
             DiffAndToast(Loc.Get("ui.knowledge.category_skill", "Skill"), _prevKnownSkills, current, GetSkillDisplayName);
             _prevKnownSkills = new HashSet<string>(current);
         }
@@ -201,6 +206,7 @@ namespace ProjectC.Knowledge
         private void OnRecipesUpdated(HashSet<string> knownRecipes)
         {
             var current = knownRecipes ?? new HashSet<string>();
+            if (!_primedRecipes) { _primedRecipes = true; _prevKnownRecipes = new HashSet<string>(current); return; }
             DiffAndToast(Loc.Get("ui.knowledge.category_recipe", "Recipe"), _prevKnownRecipes, current, GetRecipeDisplayName);
             _prevKnownRecipes = new HashSet<string>(current);
         }
@@ -210,6 +216,7 @@ namespace ProjectC.Knowledge
             var state = ReputationClientState.Instance;
             if (state == null) return;
             var current = state.KnownFactionIds ?? new HashSet<byte>();
+            if (!_primedRep) { _primedRep = true; _prevKnownFactions = new HashSet<byte>(current); return; }
             DiffAndToastByte(Loc.Get("ui.knowledge.category_faction", "Faction"), _prevKnownFactions, current, GetFactionDisplayName);
             _prevKnownFactions = new HashSet<byte>(current);
         }
@@ -219,6 +226,7 @@ namespace ProjectC.Knowledge
             var state = NpcAttitudeClientState.Instance;
             if (state == null) return;
             var current = state.KnownNpcIds ?? new HashSet<string>();
+            if (!_primedNpc) { _primedNpc = true; _prevKnownNpcs = new HashSet<string>(current); return; }
             DiffAndToast(Loc.Get("ui.knowledge.category_npc", "NPC"), _prevKnownNpcs, current, GetNpcDisplayName);
             _prevKnownNpcs = new HashSet<string>(current);
         }

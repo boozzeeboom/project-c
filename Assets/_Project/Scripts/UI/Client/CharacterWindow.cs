@@ -643,6 +643,8 @@ private void SubscribeLocale()
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame && IsVisible())
             {
+                // T-QKN01: Esc в поисковом поле сначала снимает фокус, а не закрывает окно.
+                if (IsFilterSearchFocused()) { _filterSearch?.Blur(); return; }
                 Hide();
                 return;
             }
@@ -1331,6 +1333,9 @@ private void SubscribeLocale()
                 _knowledgeNpcList.itemsSource = _npcAttitudeCache;
                 _knowledgeNpcList.Rebuild();
             }
+            // T-QKN01: пустое состояние (раньше — молча пустой список).
+            SetKnowledgeEmptyNote("knowledge-npc-empty", _npcAttitudeCache.Count == 0,
+                "ui.character.knowledge.npc_empty", "Знакомых людей пока нет — заговорите с кем-нибудь (E).");
         }
 
         // T-P19/T-NAME01: единый резолвер имени (снапшот → локальный NPC → ассет → короткий fallback).
@@ -1949,59 +1954,87 @@ private void SubscribeLocale()
                 RefreshRecipesKnowledgeCache();
             }
 
+            // T-QKN01: пустое состояние подсписка знаний (UXML-лейбл по имени).
+            private void SetKnowledgeEmptyNote(string labelName, bool show, string locKey, string fallback)
+            {
+                var lbl = _root != null ? _root.Q<Label>(labelName) : null;
+                if (lbl == null) return;
+                lbl.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+                if (show) lbl.text = Loc.Get(locKey, fallback);
+            }
+
             private void RefreshSkillsKnowledgeCache()
             {
                 _skillsKnowledgeCache.Clear();
                 var state = SkillsClientState.Instance;
-                if (state == null) return;
 
-                var knownIds = state.KnownSkillIds;
-                if (knownIds == null || knownIds.Count == 0) return;
-
-                foreach (var skillId in knownIds)
+                // T-QKN01: без early-return — пустой набор обязан перерисовать список
+                // (раньше после потери всех знаний висяли старые строки).
+                if (state != null)
                 {
-                    if (!state.TryGetSkillConfig(skillId, out var cfg)) continue;
-                    _skillsKnowledgeCache.Add(new SkillKnowledgeItem
+                    var knownIds = state.KnownSkillIds;
+                    if (knownIds != null)
                     {
-                        skillId = skillId,
-                        displayName = cfg.displayName ?? skillId,
-                        unlockHint = cfg.knowledgeUnlockDescription ?? "",
-                    });
+                        foreach (var skillId in knownIds)
+                        {
+                            if (!state.TryGetSkillConfig(skillId, out var cfg)) continue;
+                            _skillsKnowledgeCache.Add(new SkillKnowledgeItem
+                            {
+                                skillId = skillId,
+                                displayName = cfg.displayName ?? skillId,
+                                unlockHint = cfg.knowledgeUnlockDescription ?? "",
+                            });
+                        }
+                    }
                 }
+
+                // T-QKN01: порядок HashSet случаен — сортируем по имени для игрока.
+                _skillsKnowledgeCache.Sort((a, b) => string.Compare(a.displayName, b.displayName, System.StringComparison.Ordinal));
 
                 if (_knowledgeSkillsList != null)
                 {
                     _knowledgeSkillsList.itemsSource = _skillsKnowledgeCache;
                     _knowledgeSkillsList.Rebuild();
                 }
+                SetKnowledgeEmptyNote("knowledge-skills-empty", _skillsKnowledgeCache.Count == 0,
+                    "ui.character.knowledge.skills_empty", "Знаний о навыках пока нет — изучайте чертежи, книги и людей.");
             }
 
             private void RefreshRecipesKnowledgeCache()
             {
                 _recipesKnowledgeCache.Clear();
                 var state = Crafting.RecipeKnowledgeClientState.Instance;
-                if (state == null) return;
-                Crafting.RecipeClientRegistry.EnsureLoaded();
 
-                var knownIds = state.KnownRecipeIds;
-                if (knownIds == null || knownIds.Count == 0) return;
-
-                foreach (var recipeId in knownIds)
+                // T-QKN01: без early-return (см. RefreshSkillsKnowledgeCache).
+                if (state != null)
                 {
-                    var recipe = Crafting.RecipeClientRegistry.GetRecipe(recipeId);
-                    if (recipe == null) continue;
-                    _recipesKnowledgeCache.Add(new RecipeKnowledgeItem
+                    Crafting.RecipeClientRegistry.EnsureLoaded();
+
+                    var knownIds = state.KnownRecipeIds;
+                    if (knownIds != null)
                     {
-                        recipeId = recipeId,
-                        displayName = recipe.DisplayName ?? recipeId,
-                    });
+                        foreach (var recipeId in knownIds)
+                        {
+                            var recipe = Crafting.RecipeClientRegistry.GetRecipe(recipeId);
+                            if (recipe == null) continue;
+                            _recipesKnowledgeCache.Add(new RecipeKnowledgeItem
+                            {
+                                recipeId = recipeId,
+                                displayName = recipe.DisplayName ?? recipeId,
+                            });
+                        }
+                    }
                 }
+
+                _recipesKnowledgeCache.Sort((a, b) => string.Compare(a.displayName, b.displayName, System.StringComparison.Ordinal));
 
                 if (_knowledgeRecipesList != null)
                 {
                     _knowledgeRecipesList.itemsSource = _recipesKnowledgeCache;
                     _knowledgeRecipesList.Rebuild();
                 }
+                SetKnowledgeEmptyNote("knowledge-recipes-empty", _recipesKnowledgeCache.Count == 0,
+                    "ui.character.knowledge.recipes_empty", "Рецептов пока нет — ищите чертежи и мастеров.");
             }
 
             // ============================================================
@@ -3839,8 +3872,12 @@ private void SubscribeLocale()
                 if (_activeTab == "inventory") _inventoryTab?.RefreshIfDirty();
                 if (refreshKnowledge)
                 {
+                    // T-QKN01: все подсписки, а не только rep+NPC (раньше skills/recipes
+                    // освежались только при SwitchTab).
                     RefreshReputationCache();
                     RefreshNpcAttitudeCache();
+                    RefreshSkillsKnowledgeCache();
+                    RefreshRecipesKnowledgeCache();
                 }
             }
             finally
@@ -3884,6 +3921,13 @@ private void SubscribeLocale()
         public bool IsVisible()
         {
             return _mainContainer != null && _mainContainer.style.display == DisplayStyle.Flex;
+        }
+
+        /// <summary>T-QKN01: фокус в поисковом поле фильтра (NetworkPlayer не должен тогглить окно по P во время печати).</summary>
+        public bool IsFilterSearchFocused()
+        {
+            return _filterSearch != null && _filterSearch.panel != null && _filterSearch.panel.focusController != null
+                && _filterSearch.panel.focusController.focusedElement == _filterSearch;
         }
 
         private void SetVisible(bool v)

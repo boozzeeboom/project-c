@@ -1514,6 +1514,15 @@
     margin-top: 8px !important;
     margin-bottom: 2px !important;
 }
+/* T-QKN01: пустые состояния подсписков знаний (класс отдельный, чтобы не ломать
+   индексную релокализацию knowledge-section-title в CharacterWindow.cs). */
+.knowledge-empty-note {
+    font-size: 11px !important;
+    color: rgba(160, 200, 240, 0.55) !important;
+    margin-top: 4px !important;
+    margin-bottom: 6px !important;
+    padding-left: 6px !important;
+}
 .knowledge-row {
     flex-direction: row !important;
     align-items: center !important;

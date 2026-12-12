@@ -205,6 +205,10 @@ namespace ProjectCCloudyNavigator.UI
 
             string sub = Mathf.FloorToInt(item.price) + " CR · сток " + (item.stock < 0 ? "∞" : item.stock.ToString());
             if (item.warehouseQty > 0) sub += " · на складе " + item.warehouseQty;
+            // T-MCN02 P9: режим товара честно в строке.
+            if (!item.allowBuy && !item.allowSell) sub += " · недоступно";
+            else if (!item.allowBuy) sub += " · только продажа";
+            else if (!item.allowSell) sub += " · только покупка";
             var subLbl = CnStyle.Label(sub, "cn-market-row__sub");
             texts.Add(subLbl);
             row.Add(texts);

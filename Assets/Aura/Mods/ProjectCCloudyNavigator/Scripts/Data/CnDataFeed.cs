@@ -97,6 +97,8 @@ namespace ProjectCCloudyNavigator.Data
         public float price;
         public int stock;
         public int warehouseQty;
+        public bool allowBuy;   // T-MCN02 P9
+        public bool allowSell;  // T-MCN02 P9
     }
 
     /// <summary>Позиция последнего NPC-торговца — проекция <c>MerchantItemDto</c>.</summary>
@@ -936,7 +938,9 @@ namespace ProjectCCloudyNavigator.Data
                     displayName = items[i].displayName,
                     price = items[i].currentPrice,
                     stock = items[i].availableStock,
-                    warehouseQty = FindWarehouseQty(dto.warehouse, items[i].itemId)
+                    warehouseQty = FindWarehouseQty(dto.warehouse, items[i].itemId),
+                    allowBuy = items[i].allowBuy,
+                    allowSell = items[i].allowSell
                 };
             }
             marketItems = rows;

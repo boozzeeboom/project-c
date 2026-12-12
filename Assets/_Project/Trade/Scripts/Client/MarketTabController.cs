@@ -217,9 +217,25 @@ namespace ProjectC.Trade.Client
                 if (!string.Equals(_marketItemsCache[i].itemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
                 _selectedMarketItem = i;
                 if (_itemList != null) _itemList.selectedIndex = i;
+                UpdateActionButtons(); // T-MCN02 P9: программный выбор мог не стрельнуть selectionChanged
                 return true;
             }
             return false;
+        }
+
+        // T-MCN02 P9: доступность КУПИТЬ/ПРОДАТЬ по allowBuy/allowSell выбранного товара и режиму рынка
+        // (tradeMode: 0=BuyAndSell, 1=BuyOnly, 2=SellOnly — сервер enforced те же правила в TradeWorld).
+        private void UpdateActionButtons()
+        {
+            bool hasItem = _selectedMarketItem >= 0 && _selectedMarketItem < _marketItemsCache.Length;
+            byte tradeMode = 0;
+            var snap = State != null ? State.CurrentSnapshot : null;
+            if (snap.HasValue) tradeMode = snap.Value.tradeMode;
+            bool modeAllowsBuy = tradeMode != 2;
+            bool modeAllowsSell = tradeMode != 1;
+            ItemPriceDto item = hasItem ? _marketItemsCache[_selectedMarketItem] : default;
+            if (_buyBtn != null) _buyBtn.SetEnabled(hasItem && item.allowBuy && modeAllowsBuy);
+            if (_sellBtn != null) _sellBtn.SetEnabled(hasItem && item.allowSell && modeAllowsSell);
         }
 
         /// <summary>T-MCN01 P2: имя выбранного товара — фокус обратного диплинка в CN.</summary>
@@ -239,6 +255,7 @@ namespace ProjectC.Trade.Client
                 _itemList.selectionChanged += selectedItems =>
                 {
                     _selectedMarketItem = FindSelectedItemIndex<ItemPriceDto>(_itemList, selectedItems);
+                    UpdateActionButtons(); // T-MCN02 P9
                 };
             }
             if (_warehouseList != null)
@@ -324,8 +341,12 @@ namespace ProjectC.Trade.Client
             var item = (ItemPriceDto)source[index];
             var snapshot = State != null ? State.CurrentSnapshot : null;
             int warehouseQuantity = snapshot.HasValue ? FindWarehouseQty(snapshot.Value.warehouse, item.itemId) : 0;
+            // T-MCN02 P9: честный режим товара (сервер enforced ещё до этого — клиент обязан показать заранее).
+            string modeSuffix = !item.allowBuy && !item.allowSell ? "  (недоступно)"
+                : !item.allowBuy ? "  (только продажа)"
+                : !item.allowSell ? "  (только покупка)" : string.Empty;
             row.Q<Label>("row-label").text =
-                $"{item.displayName}  —  {item.currentPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity})";
+                $"{item.displayName}  —  {item.currentPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity}){modeSuffix}";
             row.style.backgroundColor = index == _selectedMarketItem
                 ? new StyleColor(new Color(0.4f, 0.6f, 0.9f, 0.4f))
                 : StyleKeyword.Null;
@@ -379,6 +400,9 @@ namespace ProjectC.Trade.Client
             {
                 int seconds = Mathf.CeilToInt(snapshot.secondsUntilNextTick);
                 _timeInfoLabel.text = $"Скорость рынка: x{snapshot.marketTimeMultiplier:F1} | Тик через: {seconds}с";
+                // T-MCN02 P9: режим рынка в шапке (BuyOnly=1 / SellOnly=2).
+                if (snapshot.tradeMode == 1) _timeInfoLabel.text += " | только покупка";
+                else if (snapshot.tradeMode == 2) _timeInfoLabel.text += " | только продажа";
             }
 
             ulong currentShipId = GetSelectedShipId();
@@ -417,6 +441,8 @@ namespace ProjectC.Trade.Client
             // T-MCN01 P2: отложенный фокус диплинка — один раз на первом снимке с товаром.
             if (!string.IsNullOrEmpty(_pendingFocusItemId) && TryFocusItemNow(_pendingFocusItemId))
                 _pendingFocusItemId = null;
+
+            UpdateActionButtons(); // T-MCN02 P9: кнопки под новый снимок/выбор
         }
 
         private void HandleTradeResult(TradeResultDto result)

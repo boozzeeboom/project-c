@@ -421,13 +421,118 @@ namespace ProjectC.Trade.Network
                 cargo = cargoDtos,
                 shipCargos = shipCargosList.ToArray(),
                 marketTimeMultiplier = _timeService != null ? _timeService.MarketTimeMultiplier : 1f,
-                secondsUntilNextTick = _timeService != null ? _timeService.SecondsUntilNextTick : 0f
+                secondsUntilNextTick = _timeService != null ? _timeService.SecondsUntilNextTick : 0f,
+                tradeMode = market.config != null ? (byte)market.config.tradeMode : (byte)ProjectC.Trade.Config.MarketTradeMode.BuyAndSell
             };
+
+            // T-MCN02 P9: бюджет RPC 64КБ — обрезка хвостов до сериализации (см. EnforceSnapshotBudget).
+            EnforceSnapshotBudget(clientId, zone.LocationId, selectedShipId, ref snapshot);
 
             // Выбираем целевого NetworkPlayer, чтобы SendTo.Owner попал именно ему
             var target = FindNetworkPlayer(clientId);
             if (target == null) return;
             target.ReceiveMarketSnapshotTargetRpc(snapshot);
+        }
+
+        // T-MCN02 P9: бюджет RPC 64КБ. Полный снимок рынка (товары + склад + cargo ВСЕХ кораблей
+        // зоны) при больших конфигах не влезал бы в лимит — OverflowException ронял бы отправку
+        // целиком (как у Миры в T-DCN01 P6). Режем хвосты по приоритету: cargo чужих кораблей →
+        // товары → склад → cargo выбранного корабля (последний рубеж). Обычные рынки не режутся.
+        private const int SnapshotBudgetBytes = 46000;
+
+        private static int StrBytes(string s) => s != null ? s.Length * 2 + 8 : 8;
+
+        private static int EstimateEntry(WarehouseEntryDto e)
+            => 24 + StrBytes(e.itemId) + StrBytes(e.displayName);
+
+        private static int EstimateSnapshotBytes(MarketSnapshotDto s)
+        {
+            int est = 256 + StrBytes(s.locationId) + StrBytes(s.displayName);
+            if (s.items != null)
+                foreach (var it in s.items) est += 40 + StrBytes(it.itemId) + StrBytes(it.displayName);
+            if (s.warehouse != null)
+                foreach (var e in s.warehouse) est += EstimateEntry(e);
+            if (s.nearbyShips != null)
+                foreach (var sh in s.nearbyShips) est += 96 + StrBytes(sh.displayName) + StrBytes(sh.shipClassName);
+            if (s.cargo != null)
+                foreach (var e in s.cargo) est += EstimateEntry(e);
+            if (s.shipCargos != null)
+                foreach (var sc in s.shipCargos)
+                {
+                    est += 16;
+                    if (sc.cargo != null)
+                        foreach (var e in sc.cargo) est += EstimateEntry(e);
+                }
+            return est;
+        }
+
+        private static void EnforceSnapshotBudget(ulong clientId, string locationId, ulong selectedShipId, ref MarketSnapshotDto snapshot)
+        {
+            int est = EstimateSnapshotBytes(snapshot);
+            if (est <= SnapshotBudgetBytes) return;
+
+            int trimmedItems = 0, trimmedWarehouse = 0, trimmedCargo = 0;
+
+            // 1. Cargo кораблей, кроме выбранного — самая тяжёлая и наименее нужная часть.
+            bool progress = true;
+            while (est > SnapshotBudgetBytes && progress)
+            {
+                progress = false;
+                if (snapshot.shipCargos == null) break;
+                int bestIdx = -1, bestLen = 0;
+                for (int i = 0; i < snapshot.shipCargos.Length; i++)
+                {
+                    var sc = snapshot.shipCargos[i];
+                    if (sc.shipNetworkObjectId == selectedShipId) continue;
+                    int len = sc.cargo != null ? sc.cargo.Length : 0;
+                    if (len > bestLen) { bestLen = len; bestIdx = i; }
+                }
+                if (bestIdx >= 0 && bestLen > 0)
+                {
+                    var cargo = snapshot.shipCargos[bestIdx].cargo;
+                    est -= EstimateEntry(cargo[cargo.Length - 1]);
+                    var trimmed = new WarehouseEntryDto[cargo.Length - 1];
+                    Array.Copy(cargo, trimmed, trimmed.Length);
+                    snapshot.shipCargos[bestIdx].cargo = trimmed;
+                    trimmedCargo++;
+                    progress = true;
+                }
+            }
+
+            // 2. Хвост товаров рынка.
+            while (est > SnapshotBudgetBytes && snapshot.items != null && snapshot.items.Length > 1)
+            {
+                var last = snapshot.items[snapshot.items.Length - 1];
+                est -= 40 + StrBytes(last.itemId) + StrBytes(last.displayName);
+                var trimmed = new ItemPriceDto[snapshot.items.Length - 1];
+                Array.Copy(snapshot.items, trimmed, trimmed.Length);
+                snapshot.items = trimmed;
+                trimmedItems++;
+            }
+
+            // 3. Хвост склада игрока.
+            while (est > SnapshotBudgetBytes && snapshot.warehouse != null && snapshot.warehouse.Length > 1)
+            {
+                est -= EstimateEntry(snapshot.warehouse[snapshot.warehouse.Length - 1]);
+                var trimmed = new WarehouseEntryDto[snapshot.warehouse.Length - 1];
+                Array.Copy(snapshot.warehouse, trimmed, trimmed.Length);
+                snapshot.warehouse = trimmed;
+                trimmedWarehouse++;
+            }
+
+            // 4. Последний рубеж: cargo выбранного корабля (всегда оставляем хотя бы пустой массив).
+            while (est > SnapshotBudgetBytes && snapshot.cargo != null && snapshot.cargo.Length > 0)
+            {
+                est -= EstimateEntry(snapshot.cargo[snapshot.cargo.Length - 1]);
+                var trimmed = new WarehouseEntryDto[snapshot.cargo.Length - 1];
+                Array.Copy(snapshot.cargo, trimmed, trimmed.Length);
+                snapshot.cargo = trimmed;
+                trimmedCargo++;
+            }
+
+            Debug.LogWarning($"[MarketServer] T-MCN02: снимок рынка '{locationId}' для client={clientId} обрезан " +
+                $"под лимит RPC 64КБ (оценка {est} байт): товары -{trimmedItems}, склад -{trimmedWarehouse}, cargo -{trimmedCargo}. " +
+                "Непоказанные позиции в UI недоступны до следующего полного снимка.");
         }
 
         private void SendTradeResultToOwner(ulong clientId, TradeResultDto dto)
@@ -454,7 +559,9 @@ namespace ProjectC.Trade.Network
                     displayName = _resolver.GetDisplayName(kv.Key),
                     currentPrice = s.currentPrice,
                     availableStock = s.availableStock,
-                    version = s.version
+                    version = s.version,
+                    allowBuy = s.config.allowBuy,
+                    allowSell = s.config.allowSell
                 });
             }
             return list.ToArray();

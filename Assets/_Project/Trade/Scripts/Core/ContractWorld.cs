@@ -1536,7 +1536,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             var active = GetActiveForPlayer(clientId);
             var debt = GetOrCreateDebt(clientId);
 
-            return new ContractSnapshotDto
+            var snapshot = new ContractSnapshotDto
             {
                 locationId = locationId,
                 displayName = displayName,
@@ -1548,6 +1548,41 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 marketTimeMultiplier = timeMultiplier,
                 secondsUntilNextTick = secondsUntilNextTick
             };
+
+            // T-MCN02 P9: бюджет RPC 64КБ (доска мала — по типам каталога, но защита обязательна:
+            // активные контракты резать нельзя последними, available режется с хвоста).
+            EnforceContractSnapshotBudget(clientId, ref snapshot);
+            return snapshot;
+        }
+
+        private static int EstimateContractBytes(ContractDto c)
+        {
+            int Str(string s) => s != null ? s.Length * 2 + 8 : 8;
+            return 110 + Str(c.contractId) + Str(c.itemId) + Str(c.displayName)
+                + Str(c.fromLocationId) + Str(c.toLocationId) + Str(c.typeLocalizationKey) + Str(c.typeUiClass);
+        }
+
+        private static void EnforceContractSnapshotBudget(ulong clientId, ref ContractSnapshotDto snapshot)
+        {
+            const int budgetBytes = 46000;
+            int est = 256;
+            if (snapshot.available != null)
+                foreach (var c in snapshot.available) est += EstimateContractBytes(c);
+            if (snapshot.active != null)
+                foreach (var c in snapshot.active) est += EstimateContractBytes(c);
+            if (est <= budgetBytes) return;
+
+            int trimmed = 0;
+            while (est > budgetBytes && snapshot.available != null && snapshot.available.Length > 0)
+            {
+                est -= EstimateContractBytes(snapshot.available[snapshot.available.Length - 1]);
+                var copy = new ContractDto[snapshot.available.Length - 1];
+                Array.Copy(snapshot.available, copy, copy.Length);
+                snapshot.available = copy;
+                trimmed++;
+            }
+            Debug.LogWarning($"[ContractWorld] T-MCN02: снимок контрактов client={clientId} обрезан под лимит RPC 64КБ " +
+                $"(оценка {est} байт): available -{trimmed}.");
         }
 
         /// <summary>Конвертировать ContractData[] в ContractDto[] для передачи клиенту.</summary>

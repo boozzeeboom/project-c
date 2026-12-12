@@ -60,6 +60,16 @@ namespace ProjectC.Trade.Dto
         public float marketTimeMultiplier;
         public float secondsUntilNextTick;
 
+        // T-MCN02 P9: режим рынка (MarketTradeMode: 0=BuyAndSell, 1=BuyOnly, 2=SellOnly) —
+        // раньше клиент не знал и показывал обе кнопки, отказ приходил только по результату сделки.
+        public byte tradeMode;
+
+        // T-MCN02 P11: фракция-владелец рынка (0 = нейтральный). Заполняет сервер; пусто при wireId=0.
+        public byte factionWireId;
+        public string factionDisplayName;
+        public float factionReputation;
+        public int factionDiscountPercent; // <0 скидка, >0 наценка (конвенция NPC-магазина)
+
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref locationId);
@@ -71,6 +81,11 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref warehouseMaxTypes);
             serializer.SerializeValue(ref marketTimeMultiplier);
             serializer.SerializeValue(ref secondsUntilNextTick);
+            serializer.SerializeValue(ref tradeMode);
+            serializer.SerializeValue(ref factionWireId);
+            serializer.SerializeValue(ref factionDisplayName);
+            serializer.SerializeValue(ref factionReputation);
+            serializer.SerializeValue(ref factionDiscountPercent);
 
             // массивы
             SerializeArray<T, ItemPriceDto>(ref items, serializer);
@@ -105,6 +120,9 @@ namespace ProjectC.Trade.Dto
         public float currentPrice;
         public int availableStock;
         public int version;
+        // T-MCN02 P9: сервер enforced allowBuy/allowSell ещё до этого — клиент теперь знает заранее.
+        public bool allowBuy;
+        public bool allowSell;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -113,6 +131,8 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref currentPrice);
             serializer.SerializeValue(ref availableStock);
             serializer.SerializeValue(ref version);
+            serializer.SerializeValue(ref allowBuy);
+            serializer.SerializeValue(ref allowSell);
         }
     }
 

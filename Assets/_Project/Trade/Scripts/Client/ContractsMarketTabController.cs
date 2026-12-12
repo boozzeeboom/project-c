@@ -30,6 +30,7 @@ namespace ProjectC.Trade.Client
         private ContractClientState _state;
         private ContractDto[] _contractsCache = Array.Empty<ContractDto>();
         private int _selectedContractItem = -1;
+        private string _pendingFocusContractId; // T-MCN01 P2: отложенный фокус диплинка CN
         private bool _subscribed;
 
         public ContractsMarketTabController(MarketWindowHost host)
@@ -167,6 +168,9 @@ namespace ProjectC.Trade.Client
             _contractsCache = combined.ToArray();
             SetListSource(_contractsList, _contractsCache);
             _selectedContractItem = -1;
+            // T-MCN01 P2: отложенный фокус диплинка — один раз на первом снимке с контрактом.
+            if (!string.IsNullOrEmpty(_pendingFocusContractId) && TryFocusContractNow(_pendingFocusContractId))
+                _pendingFocusContractId = null;
             UpdateActionButtons();
 
             if (_messageLabel != null && _host.IsVisible() && _host.ActiveTab == "contracts")
@@ -199,6 +203,30 @@ namespace ProjectC.Trade.Client
             // complete и fail, включая failure result.
             RequestList();
         }
+
+        // T-MCN01 P2: фокус строки по contractId (диплинк из CN/Журнала). Если снимок ещё не пришёл
+        // или контракт не из этой зоны — pending применится на следующем HandleSnapshot один раз.
+        public void FocusContract(string contractId)
+        {
+            if (string.IsNullOrEmpty(contractId)) { _pendingFocusContractId = null; return; }
+            if (TryFocusContractNow(contractId)) _pendingFocusContractId = null;
+            else _pendingFocusContractId = contractId;
+        }
+
+        private bool TryFocusContractNow(string contractId)
+        {
+            for (int i = 0; i < _contractsCache.Length; i++)
+            {
+                if (!string.Equals(_contractsCache[i].contractId, contractId, StringComparison.OrdinalIgnoreCase)) continue;
+                _selectedContractItem = i;
+                if (_contractsList != null) _contractsList.selectedIndex = i;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>T-MCN01 P2: contractId выбранной строки — фокус обратного диплинка в Журнал CN.</summary>
+        public string SelectedContractId => TryGetSelected(out var contract) ? contract.contractId : null;
 
         private void RequestList()
         {

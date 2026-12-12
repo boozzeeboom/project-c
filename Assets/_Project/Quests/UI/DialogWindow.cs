@@ -524,6 +524,11 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
          _blacksmithStatusText = "";
          _serviceLayoutMode = ServiceLayoutMode.Both;
      }
+     // T-MCN01 P2: гонка OpenMarket — результат действия шлётся до перехода ноды, и следующий
+     // шаг мог пере-Show() диалог поверх открытого маркета. Пока маркет видимо — молча обновляем
+     // состояние шага (выше), но экран не показываем; серверная сессия при этом не рвётся.
+     var marketNow = ProjectC.Trade.Client.MarketWindow.Instance;
+     if (marketNow != null && marketNow.IsVisible()) return;
      Show();
      BuildUI();
      if (!sameServices)
@@ -594,12 +599,22 @@ public NpcDialogContextDto? CurrentContext => _currentStep.hasContext ? _current
      if (Debug.isDebugBuild && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[DialogWindow] Action result: {_lastActionMessage}");
 
      // T-Q17: client-side dispatch по action type.
-     // OpenMarket → close dialog + MarketInteractor.TryOpenMarket (использует local player zone).
+     // OpenMarket → MarketInteractor.TryOpenMarket (зона из action.stringParam → resultData).
+     // T-MCN01 P2: диалог закрываем ТОЛЬКО при успехе — раньше зона терялась, а диалог закрывался вслепую.
      if (result.success && result.actionType == (byte)ProjectC.Dialogue.DialogueActionType.OpenMarket)
      {
-         if (Debug.isDebugBuild) Debug.Log("[DialogWindow] Action result: OpenMarket → close dialog + TryOpenMarket");
-         Close();
-         ProjectC.Trade.Client.MarketInteractor.TryOpenMarket();
+         if (Debug.isDebugBuild) Debug.Log("[DialogWindow] Action result: OpenMarket → TryOpenMarket");
+         bool opened = ProjectC.Trade.Client.MarketInteractor.TryOpenMarket(result.resultData);
+         if (opened)
+         {
+             Close();
+         }
+         else
+         {
+             _lastActionMessage = "Рынок рядом не найден — подойдите к зоне рынка и попробуйте ещё раз.";
+             _lastActionMessageTime = Time.time;
+             UpdateToast();
+         }
      }
      else if (result.success && result.actionType == (byte)ProjectC.Dialogue.DialogueActionType.OpenService)
      {

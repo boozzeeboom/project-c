@@ -18,6 +18,7 @@
 // которые получились из реального курса.
 //
 // Ни один файл Assets/_Project не правится: используются только публичные члены существующих систем.
+using System; // T-MCN01 P2: StringComparison в OpenMarketAtContract
 using ProjectC.Core;
 using ProjectC.Equipment;
 using ProjectC.Items.Client;
@@ -141,6 +142,51 @@ namespace ProjectCCloudyNavigator.Actions
             if (chart != null)
             {
                 chart.FocusWorld(station.transform.position);
+                chart.SetOpen(true);
+            }
+            return CnActionResult.Ok("метка: " + label);
+        }
+
+        // T-MCN01 P2: диплинк CN → окно рынка (образец OpenCraftingStation): честный Fail вне зоны,
+        // сначала ClosePanel CN, потом MarketWindow.OpenAt (окно само подпишется на снимок).
+        public CnActionResult OpenMarket(string tab, string focusItemId, string focusContractId)
+        {
+            var zone = ReadZone();
+            if (!zone.allowed || !zone.isMarket) return CnActionResult.Fail("подойдите к рынку — здесь торговля недоступна");
+            var win = ProjectC.Trade.Client.MarketWindow.Instance;
+            if (win == null) return CnActionResult.Fail("окно рынка недоступно");
+            var ui = ProjectC.UI.UIManager.Instance;
+            if (ui != null && ui.IsPanelOpen(CloudyNavigatorHost.PanelName)) ui.ClosePanel(CloudyNavigatorHost.PanelName);
+            win.OpenAt(tab, focusItemId, focusContractId);
+            return CnActionResult.Ok(zone.label);
+        }
+
+        // T-MCN01 P2: открыть рынок сразу на карточке контракта (из Журнала/главной линии).
+        // Неактивный контракт берут только на рынке отправления — честный Fail с именем рынка;
+        // активный виден в любом рынке (как вкладка маркета).
+        public CnActionResult OpenMarketAtContract(string contractId, string fromLocationId, string fromName, bool isActive)
+        {
+            if (string.IsNullOrEmpty(contractId)) return CnActionResult.Fail(Messages.NoContract);
+            var zone = ReadZone();
+            if (!zone.allowed || !zone.isMarket) return CnActionResult.Fail("откройте рынок — карточка контракта доступна там");
+            if (!isActive && !string.Equals(zone.marketLocationId, fromLocationId, StringComparison.OrdinalIgnoreCase))
+                return CnActionResult.Fail("взять контракт можно на рынке «" + fromName + "»");
+            return OpenMarket("contracts", null, contractId);
+        }
+
+        // T-MCN01 P2: метка на карте к зоне рынка (образец MarkCraftingStation) — работает и вне зоны.
+        public CnActionResult MarkMarket(string locationId)
+        {
+            var zone = MarketZoneRegistry.Get(locationId);
+            if (zone == null) return CnActionResult.Fail("рынок не загружен в этой зоне");
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            if (mm == null) return CnActionResult.Fail("карта недоступна");
+            string label = zone.DisplayName;
+            mm.AddMark(zone.transform.position, ProjectC.World.ChartMarkType.Destination, label);
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null)
+            {
+                chart.FocusWorld(zone.transform.position);
                 chart.SetOpen(true);
             }
             return CnActionResult.Ok("метка: " + label);

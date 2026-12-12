@@ -22,9 +22,23 @@ namespace ProjectC.Trade.Client
         /// E «поглощён» для открытия рынка (NetworkPlayer должен тогда не
         /// делать pickup).
         /// </summary>
-        public static bool TryOpenMarket()
+        public static bool TryOpenMarket(string preferredLocationId = null)
         {
             var zone = MarketZoneRegistry.LocalPlayerZone;
+
+            // T-MCN01 P2: предпочитаемая зона (действие диалога OpenMarket несёт её в stringParam) —
+            // раньше она терялась. Берём её только если игрок реально в её радиусе, иначе прежний fallback.
+            if (!string.IsNullOrEmpty(preferredLocationId) && (zone == null
+                || !string.Equals(zone.LocationId, preferredLocationId, System.StringComparison.OrdinalIgnoreCase)))
+            {
+                var preferred = MarketZoneRegistry.Get(preferredLocationId);
+                if (preferred != null && IsPlayerInZone(preferred))
+                {
+                    zone = preferred;
+                    MarketZoneRegistry.LocalPlayerZone = preferred;
+                    Debug.Log($"[MarketInteractor] TryOpenMarket: preferred zone='{preferred.LocationId}'");
+                }
+            }
             // DIAG: всегда логируем состояние Registry при попытке открыть рынок
             Debug.Log($"[MarketInteractor] TryOpenMarket: enter — LocalPlayerZone={(zone == null ? "null" : zone.LocationId)}, Registry.All.Count={MarketZoneRegistry.All.Count}");
             if (zone == null)
@@ -112,6 +126,15 @@ namespace ProjectC.Trade.Client
             diag.Append($"=> best={(best == null ? "null" : best.LocationId)}");
             Debug.Log(diag.ToString());
             return best;
+        }
+
+        // T-MCN01 P2: игрок в tradeRadius зоны (для предпочитаемой зоны из диалога).
+        private static bool IsPlayerInZone(MarketZone zone)
+        {
+            var localPlayer = FindLocalPlayer();
+            if (localPlayer == null || zone == null) return false;
+            float r = zone.TradeRadius;
+            return (zone.transform.position - localPlayer.GetEffectivePosition()).sqrMagnitude <= r * r;
         }
 
         private static ProjectC.Player.NetworkPlayer FindLocalPlayer()

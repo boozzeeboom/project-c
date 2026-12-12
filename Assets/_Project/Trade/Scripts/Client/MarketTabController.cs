@@ -62,6 +62,7 @@ namespace ProjectC.Trade.Client
         private int _marketQty = 1;
         private int _warehouseQty = 1;
         private int _selectedMarketItem = -1;
+        private string _pendingFocusItemId; // T-MCN01 P2: отложенный фокус диплинка CN
         private int _selectedWarehouseItem = -1;
         private int _selectedCargoItem = -1;
         private int _selectedShipIndex;
@@ -192,6 +193,39 @@ namespace ProjectC.Trade.Client
             if (_warehouseQtyLabel != null && _warehouseQtyLabel.parent != null)
                 _warehouseQtyLabel.parent.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
         }
+
+        // T-MCN01 P2: фокус строки по itemId (диплинк из CN). Если снимок ещё не пришёл —
+        // pending применится на следующем HandleSnapshot один раз.
+        public void FocusItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return;
+            if (TryFocusItemNow(itemId)) _pendingFocusItemId = null;
+            else _pendingFocusItemId = itemId;
+        }
+
+        private bool TryFocusItemNow(string itemId)
+        {
+            // Индекс выбора — в itemsSource; при фильтре «мои товары» он не совпадает с кэшем.
+            if (_myItemsOnly)
+            {
+                _myItemsOnly = false;
+                if (_myItemsToggle != null) _myItemsToggle.text = Loc.Get("ui.market.show_mine");
+                SetListSource(_itemList, _marketItemsCache);
+            }
+            for (int i = 0; i < _marketItemsCache.Length; i++)
+            {
+                if (!string.Equals(_marketItemsCache[i].itemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
+                _selectedMarketItem = i;
+                if (_itemList != null) _itemList.selectedIndex = i;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>T-MCN01 P2: имя выбранного товара — фокус обратного диплинка в CN.</summary>
+        public string SelectedItemName =>
+            _selectedMarketItem >= 0 && _selectedMarketItem < _marketItemsCache.Length
+                ? _marketItemsCache[_selectedMarketItem].displayName : null;
 
         private void ConfigureLists()
         {
@@ -379,6 +413,10 @@ namespace ProjectC.Trade.Client
                     _shipSelectorContainer.style.display = snapshot.nearbyShips.Length > 1 && _host.ActiveTab == "warehouse"
                         ? DisplayStyle.Flex : DisplayStyle.None;
             }
+
+            // T-MCN01 P2: отложенный фокус диплинка — один раз на первом снимке с товаром.
+            if (!string.IsNullOrEmpty(_pendingFocusItemId) && TryFocusItemNow(_pendingFocusItemId))
+                _pendingFocusItemId = null;
         }
 
         private void HandleTradeResult(TradeResultDto result)

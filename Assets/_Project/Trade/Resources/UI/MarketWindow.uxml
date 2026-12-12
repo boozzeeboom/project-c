@@ -6,6 +6,8 @@
         <ui:VisualElement class="header">
             <ui:Label name="location-label" text="Рынок" class="location-label" />
             <ui:Label name="time-info-label" text="Скорость рынка: x1.0 | Тик: —" class="time-label" />
+            <!-- T-MCN01 P2: обратный диплинк в Cloud Navigator (секция «Рынок»/Журнал) -->
+            <ui:Button name="open-cn-btn" text="В навигаторе" class="nav-cn-btn" />
         </ui:VisualElement>
 
         <!-- Информация -->

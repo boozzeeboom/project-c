@@ -111,6 +111,18 @@ namespace ProjectCCloudyNavigator
             _popups.OpenDialog(focusNpcId);
         }
 
+        /// <summary>T-MCN01 P2: открыть навигатор сразу на секции «Рынок» (диплинк из окна маркета, кнопка «В навигаторе»).</summary>
+        public void OpenMarketSection(string focusItemName)
+        {
+            _popups.OpenMarket(focusItemName);
+        }
+
+        /// <summary>T-MCN01 P2: открыть навигатор сразу на Журнале с фокусом (диплинк из вкладки контрактов маркета).</summary>
+        public void OpenQuestsSection(string focusId, bool contracts)
+        {
+            _popups.OpenQuests(focusId, contracts);
+        }
+
         public void Mount(VisualElement parent)
         {
             if (parent == null) return;

@@ -236,6 +236,14 @@ namespace ProjectC.Trade.Client
                 closeButton.clicked += Hide;
             }
 
+            // T-MCN01 P2: обратный диплинк в CN (текст — литерал, как у CraftingWindow).
+            var navCnButton = _root.Q<Button>("open-cn-btn");
+            if (navCnButton != null)
+            {
+                navCnButton.text = "В навигаторе";
+                navCnButton.clicked += OpenNavigatorMarket;
+            }
+
             var sectionTitle = _root.Q<VisualElement>("item-section")?.Q<Label>(className: "section-title");
             if (sectionTitle != null) sectionTitle.text = Loc.Get("ui.market.section.items");
             sectionTitle = _root.Q<VisualElement>("warehouse-section")?.Q<Label>(className: "section-title");
@@ -430,6 +438,36 @@ namespace ProjectC.Trade.Client
         {
             _panelRegistered = false;
             Hide();
+        }
+
+        // T-MCN01 P2: публичный диплинк из CN (образец CraftingWindow.OpenAt, T-CN01).
+        // Пустые focus* = просто открыть вкладку; фокус применится на следующем снимке (pending).
+        public void OpenAt(string tab, string focusItemId, string focusContractId)
+        {
+            Show();
+            if (!string.IsNullOrEmpty(focusContractId)) tab = "contracts";
+            SwitchTab(string.IsNullOrEmpty(tab) ? _activeTab : tab);
+            if (!string.IsNullOrEmpty(focusContractId)) _contractsTab?.FocusContract(focusContractId);
+            else if (!string.IsNullOrEmpty(focusItemId)) _marketTab?.FocusItem(focusItemId);
+        }
+
+        // T-MCN01 P2: обратный диплинк в CN (образец CraftingWindow.OpenNavigatorCraft).
+        // Серверной сессии у маркета нет — сначала честно прячем окно, потом показываем CN.
+        private void OpenNavigatorMarket()
+        {
+            string focusItemName = _marketTab?.SelectedItemName;
+            string focusContractId = _activeTab == "contracts" ? _contractsTab?.SelectedContractId : null;
+            Hide();
+            var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
+            if (host == null)
+            {
+                SetMessage("Навигатор сейчас недоступен", true);
+                return;
+            }
+            host.Show();
+            if (host.Window == null) return;
+            if (!string.IsNullOrEmpty(focusContractId)) host.Window.OpenQuestsSection("c:" + focusContractId, true);
+            else host.Window.OpenMarketSection(focusItemName);
         }
 
         public void Hide()

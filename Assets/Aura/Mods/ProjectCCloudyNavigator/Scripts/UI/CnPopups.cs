@@ -31,7 +31,8 @@ namespace ProjectCCloudyNavigator.UI
             Courses = 8,
             Customisation = 9,
             Craft = 10,
-            Dialog = 11
+            Dialog = 11,
+            Market = 12
         }
 
         private readonly CnPopup _popup;
@@ -52,6 +53,7 @@ namespace ProjectCCloudyNavigator.UI
         private CnCustomisationPanel _customisation;
         private CnCraftPanel _craft;
         private CnDialogPanel _dialog;
+        private CnMarketPanel _market;
 
         private Section _section = Section.None;
 
@@ -100,6 +102,7 @@ namespace ProjectCCloudyNavigator.UI
                     case Section.Rel: OpenRel(); break;
                     case Section.Craft: OpenCraft(null); break;
                     case Section.Dialog: OpenDialog(null); break;
+                    case Section.Market: OpenMarket(null); break;
                 }
             });
             _section = Section.Courses;
@@ -199,6 +202,15 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Диалог", "Собеседник · фракция · задания", _dialog.Build(), ResetSection, 9);
         }
 
+        /// <summary>T-MCN01 P2: окно «Рынок» — контекст зона-рынка (строки товаров/контрактов — P4).</summary>
+        public void OpenMarket(string focusItemName = null)
+        {
+            _market ??= new CnMarketPanel(_actions, Report, _tip, _motion);
+            _section = Section.Market;
+            _market.Open(focusItemName);
+            _popup.Show("Рынок", "Цены · склад · контракты · торговцы", _market.Build(), ResetSection, 10);
+        }
+
         public void Refresh(CnDataFeed feed, float dt)
         {
             if (!_popup.IsOpen) return;
@@ -218,6 +230,7 @@ namespace ProjectCCloudyNavigator.UI
             else if (_section == Section.Customisation) _customisation.Refresh();
             else if (_section == Section.Craft) _craft.Refresh(feed);
             else if (_section == Section.Dialog) _dialog.Refresh(feed);
+            else if (_section == Section.Market) _market.Refresh(feed);
         }
 
         public void Close() => _popup.Close();

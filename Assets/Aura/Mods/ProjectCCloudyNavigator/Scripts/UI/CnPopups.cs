@@ -169,10 +169,10 @@ namespace ProjectCCloudyNavigator.UI
             _popup.Show("Календарь", "События · сроки · личные записи", _calendar.Build(), ResetSection, 3);
         }
 
-        /// <summary>Отношения: репутация фракций и отношение людей.</summary>
+        /// <summary>Отношения: репутация фракций, отношение людей и знания о заводах (T-KNFACT01).</summary>
         public void OpenRel()
         {
-            _rel ??= new CnRelPanel(_tip);
+            _rel ??= new CnRelPanel(_tip, _actions, Report); // T-KNFACT01: доступ к CnActions для «НА КАРТЕ»
             _section = Section.Rel;
             _rel.Open();
             _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection, 1);

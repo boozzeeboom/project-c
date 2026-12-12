@@ -1,11 +1,14 @@
+using System;
 using System.Text;
+using ProjectCCloudyNavigator.Actions;
 using ProjectCCloudyNavigator.Data;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace ProjectCCloudyNavigator.UI
 {
-    /// <summary>Репутация фракций и отношение людей: список с значениями, тирами и шкалами.</summary>
+    /// <summary>Репутация фракций и отношение людей: список с значениями, тирами и шкалами.
+    /// T-KNFACT01: третья вкладка «Заводы» — подгруппа знаний о заводах VEIL (координаты + метка на карте).</summary>
     public sealed class CnRelPanel
     {
         private readonly VisualElement _root;
@@ -14,18 +17,26 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnRelGraphView _graph;
         private readonly Button _tabGraph;
         private readonly Button _tabLists;
+        private readonly Button _tabFactories; // T-KNFACT01
         private readonly VisualElement _body;
         private readonly VisualElement _lists;
+        private readonly VisualElement _factoriesRoot; // T-KNFACT01
+        private readonly VisualElement _factoriesList; // T-KNFACT01
+        private readonly CnActions _actions; // T-KNFACT01: диплинк «НА КАРТЕ»
+        private readonly Action<CnActionResult> _onResult; // T-KNFACT01
         private readonly Label _npcCount;
         private readonly VisualElement _factions;
         private readonly VisualElement _npcs;
 
         private string _signature = string.Empty;
-        public bool GraphActive { get; private set; }
+        private int _mode; // T-KNFACT01: 0 граф, 1 репутация, 2 заводы (был bool GraphActive)
+        public bool GraphActive => _mode == 0;
 
-        public CnRelPanel(CnTip tip)
+        public CnRelPanel(CnTip tip, CnActions actions = null, Action<CnActionResult> onResult = null)
         {
             _tip = tip;
+            _actions = actions;
+            _onResult = onResult;
             _root = CnStyle.Box("cn-relp");
 
             var head = CnStyle.Row("cn-relp__head");
@@ -61,11 +72,18 @@ namespace ProjectCCloudyNavigator.UI
             _lists.Add(head);
             _lists.Add(cols);
 
+            // T-KNFACT01: корень вкладки заводов (список в скролле, как у фракций/людей)
+            _factoriesRoot = CnStyle.Box("cn-relp__factories");
+            _factoriesList = CnStyle.Box("cn-relp__rows");
+            _factoriesRoot.Add(Wrap(_factoriesList));
+
             var tabs = CnStyle.Row("cn-relp__tabs");
-            _tabGraph = CnStyle.Waypoint("01", "Карта связей", true, () => SetMode(true));
-            _tabLists = CnStyle.Waypoint("02", "Репутация", false, () => SetMode(false));
+            _tabGraph = CnStyle.Waypoint("01", "Карта связей", true, () => SetMode(0));
+            _tabLists = CnStyle.Waypoint("02", "Репутация", false, () => SetMode(1));
+            _tabFactories = CnStyle.Waypoint("03", "Заводы", false, () => SetMode(2)); // T-KNFACT01
             tabs.Add(_tabGraph);
             tabs.Add(_tabLists);
+            tabs.Add(_tabFactories);
 
             _graph = new CnRelGraphView(tip);
 
@@ -74,19 +92,21 @@ namespace ProjectCCloudyNavigator.UI
             _root.Add(tabs);
             _root.Add(_body);
 
-            SetMode(true);
+            SetMode(0);
         }
 
-        /// <summary>Вкладка графа или списков. Граф — главный вид, списки остаются справкой по числам.</summary>
-        private void SetMode(bool graph)
+        /// <summary>Вкладка графа, списков репутации или заводов. Граф — главный вид, списки — справка по числам.</summary>
+        private void SetMode(int mode)
         {
-            if (GraphActive == graph && _body.childCount > 0) return;
-            GraphActive = graph;
+            if (_mode == mode && _body.childCount > 0) return;
+            _mode = mode;
             _tip?.Hide();
             _body.Clear();
-            _body.Add(graph ? _graph.Root : _lists);
-            _tabGraph.EnableInClassList("is-on", graph);
-            _tabLists.EnableInClassList("is-on", !graph);
+            _body.Add(mode == 0 ? _graph.Root : mode == 1 ? _lists : _factoriesRoot);
+            _tabGraph.EnableInClassList("is-on", mode == 0);
+            _tabLists.EnableInClassList("is-on", mode == 1);
+            _tabFactories.EnableInClassList("is-on", mode == 2);
+            _signature = string.Empty; // T-KNFACT01: перестройка списка при входе на вкладку
         }
 
         public VisualElement Build() => _root;
@@ -105,9 +125,17 @@ namespace ProjectCCloudyNavigator.UI
                 return;
             }
 
-            string signature = Signature(feed);
+            string signature = Signature(feed) + "|" + _mode;
             if (signature == _signature) return;
             _signature = signature;
+
+            // T-KNFACT01: вкладка заводов (дистанция в сигнатуре — с запасом: пересборка не чаще,
+            // чем игрок пролетает 250 м, чтобы видеть живые числа без дёргания списка).
+            if (_mode == 2)
+            {
+                RefreshFactories(feed);
+                return;
+            }
 
             var factions = feed.factions ?? new CnFactionRow[0];
             var npcs = feed.npcs ?? new CnNpcRow[0];
@@ -156,7 +184,78 @@ namespace ProjectCCloudyNavigator.UI
                     sb.Append(npcs[i].npcId).Append(':').Append(npcs[i].displayName).Append(':').Append(npcs[i].value).Append(';');
             }
 
+            // T-KNFACT01: заводы — id + имя + корзина дистанции (250 м).
+            sb.Append('#');
+            var factories = feed.factories;
+            if (factories != null)
+            {
+                for (int i = 0; i < factories.Length; i++)
+                {
+                    int distBucket = factories[i].distance < 0f ? -1 : (int)(factories[i].distance / 250f);
+                    sb.Append(factories[i].factoryId).Append(':').Append(factories[i].displayName).Append(':').Append(distBucket).Append(';');
+                }
+            }
+
             return sb.ToString();
+        }
+
+        // ------------------------------------------------------------------ T-KNFACT01: заводы VEIL
+
+        private void RefreshFactories(CnDataFeed feed)
+        {
+            _factoriesList.Clear();
+            var factories = feed.factories ?? new CnFactoryRow[0];
+            if (factories.Length == 0)
+            {
+                _factoriesList.Add(CnStyle.Label("нет известных заводов — подлетайте ближе к заводам VEIL в низинах, знание запишется само", "cn-relp__empty"));
+                return;
+            }
+
+            for (int i = 0; i < factories.Length; i++) _factoriesList.Add(FactoryRow(factories[i], i == 0));
+        }
+
+        private static string FormatFactoryDistance(float distance)
+        {
+            if (distance < 0f) return "—";
+            if (distance < 1000f) return distance.ToString("0") + " м";
+            return (distance / 1000f).ToString("0.0") + " км";
+        }
+
+        /// <summary>Завод: глиф+имя, дистанция, карточка и диплинк «НА КАРТЕ» (метка + фокус карты M).</summary>
+        private VisualElement FactoryRow(CnFactoryRow factory, bool first)
+        {
+            var row = CnStyle.Box("cn-relp__row");
+            if (first) row.AddToClassList("is-first");
+
+            var top = CnStyle.Row("cn-relp__top");
+            top.Add(CnStyle.Label("▣ " + factory.glyph + "  " + factory.displayName, "cn-rep__name"));
+            top.Add(CnStyle.Label(FormatFactoryDistance(factory.distance), "cn-rep__val"));
+            row.Add(top);
+
+            string variantLabel = ProjectC.World.VeilFactory.VeilFactoryWorldSpawner.VariantLabel(factory.variant);
+            row.AddText(CnStyle.Dim, variantLabel + " · знание о координатах", 12);
+
+            var card = CnTipCard.Make(factory.displayName, FormatFactoryDistance(factory.distance));
+            card.Row("вариант", variantLabel);
+            card.Row("дистанция", FormatFactoryDistance(factory.distance));
+            card.Foot("Кнопка ниже поставит метку на карте (M). Знание можно также получить у NPC.");
+            _tip?.Hover(row, () => card);
+
+            if (_actions != null)
+            {
+                var btnRow = CnStyle.Row(string.Empty);
+                btnRow.style.marginTop = 6;
+                string factoryId = factory.factoryId;
+                var mapBtn = CnStyle.Control("НА КАРТЕ", string.Empty, () =>
+                {
+                    var result = _actions.MarkVeilFactory(factoryId);
+                    _onResult?.Invoke(result);
+                    _signature = string.Empty;
+                });
+                btnRow.Add(mapBtn);
+                row.Add(btnRow);
+            }
+            return row;
         }
 
         private static ScrollView Wrap(VisualElement content)

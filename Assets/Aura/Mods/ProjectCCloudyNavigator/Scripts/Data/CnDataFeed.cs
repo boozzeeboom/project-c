@@ -280,6 +280,17 @@ namespace ProjectCCloudyNavigator.Data
         public bool negative;   // вражда либо минус в награде/поведении
     }
 
+    /// <summary>T-KNFACT01: известный завод VEIL — проекция FactoryKnowledgeClientState + живая позиция спавнера.</summary>
+    public struct CnFactoryRow
+    {
+        public string factoryId;
+        public string displayName;
+        public byte variant;
+        public string glyph;     // M/B/C/D
+        public Vector3 position; // live runtime (FO-кадр сейчас)
+        public float distance;   // до локального игрока, -1 если позицию не достать
+    }
+
     /// <summary>Слот навыка — проекция <c>SkillInputService.GetSkillForSlot</c> + имени из <c>SkillNodeConfig</c>.</summary>
     public struct CnSkillSlotRow
     {
@@ -424,6 +435,10 @@ namespace ProjectCCloudyNavigator.Data
         public int bagMaxSlots { get; private set; }
         public string bagLocationId { get; private set; }
 
+        // T-KNFACT01: известные заводы VEIL (сортированы по дистанции)
+        public CnFactoryRow[] factories { get; private set; }
+        public int knownFactoryCount => factories != null ? factories.Length : 0;
+
         // T-CN01: крафт — живые станции, сет знаний (ссылка на клиентский кеш), INT-тир игрока
         public CnCraftStationRow[] craftStations { get; private set; }
         public HashSet<string> knownRecipeIds { get; private set; }
@@ -517,6 +532,7 @@ namespace ProjectCCloudyNavigator.Data
             marketLocationId = string.Empty;
             marketDisplayName = string.Empty;
             bagItems = System.Array.Empty<CnBagItem>();
+            factories = System.Array.Empty<CnFactoryRow>(); // T-KNFACT01
             craftStations = System.Array.Empty<CnCraftStationRow>();
             repairStations = System.Array.Empty<CnRepairStationRow>(); // T-RCN01 P2
             ships = new CnShipRow[0];
@@ -578,6 +594,7 @@ namespace ProjectCCloudyNavigator.Data
             {
                 _craftTimer = CraftPollInterval;
                 ReadCrafting();
+                ReadFactories(); // T-KNFACT01: тем же интервалом (позиции и дистанции живые)
             }
 
             // T-RCN01 P2: ремонт-проекция по интервалу (доки живые — позиция каждый опрос, FO-safe)
@@ -692,6 +709,47 @@ namespace ProjectCCloudyNavigator.Data
                 }
             }
             craftStations = rows.ToArray();
+        }
+
+        /// <summary>
+        /// T-KNFACT01: известные заводы VEIL из клиентского стейта знаний; позиция живая
+        /// (спавнер TransformPoint, до скана — authored + кумулятив — см. TryGetRuntimePosition).
+        /// Сортировка по дистанции. Только чтение клиентских стейтов, без RPC.
+        /// </summary>
+        private void ReadFactories()
+        {
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null || state.KnownCount == 0)
+            {
+                factories = System.Array.Empty<CnFactoryRow>();
+                return;
+            }
+
+            Vector3? playerPos = EffectivePlayerPosition(); // T-RCN02 R2 (F2)
+
+            var rows = new List<CnFactoryRow>();
+            foreach (var kv in state.Known)
+            {
+                var e = kv.Value;
+                bool hasPos = state.TryGetRuntimePosition(e, out Vector3 pos);
+                float dist = hasPos && playerPos.HasValue ? Vector3.Distance(playerPos.Value, pos) : -1f;
+                rows.Add(new CnFactoryRow
+                {
+                    factoryId = e.factoryId,
+                    displayName = string.IsNullOrEmpty(e.displayName) ? e.factoryId : e.displayName,
+                    variant = e.variant,
+                    glyph = ProjectC.World.VeilFactory.VeilFactoryWorldSpawner.VariantGlyph(e.variant),
+                    position = pos,
+                    distance = dist,
+                });
+            }
+            rows.Sort((a, b) =>
+            {
+                float da = a.distance < 0f ? float.MaxValue : a.distance;
+                float db = b.distance < 0f ? float.MaxValue : b.distance;
+                return da.CompareTo(db);
+            });
+            factories = rows.ToArray();
         }
 
         /// <summary>T-RCN02 R2 (F2): эффективная позиция локального игрока. `PlayerObject.transform.position`
@@ -820,6 +878,8 @@ namespace ProjectCCloudyNavigator.Data
                 if (f.hasTiers) sb.Append(" · ").Append(f.tier);
                 else sb.Append(" · тиры не заданы");
             }
+
+            sb.Append('\n').Append("Заводы VEIL (известно): ").Append(knownFactoryCount); // T-KNFACT01
 
             sb.Append('\n').Append("Люди: ").Append(npcs.Length);
             for (int i = 0; i < npcs.Length; i++)

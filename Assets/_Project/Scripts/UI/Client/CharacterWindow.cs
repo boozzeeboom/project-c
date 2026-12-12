@@ -113,6 +113,7 @@ private bool _built;
         private ListView _knowledgeNpcList;
         private ListView _knowledgeSkillsList;
         private ListView _knowledgeRecipesList;
+        private ListView _knowledgeFactoriesList; // T-KNFACT01
         private ListView _inventoryList;  // Сессия 2 ROLLBACK: обратно на ListView
         private ListView _questsActiveList;
         private ListView _questsCompletedList;
@@ -196,6 +197,7 @@ private bool _built;
         private List<NpcAttitudeListItem> _npcAttitudeCache = new List<NpcAttitudeListItem>(); // T-Q13
         private List<SkillKnowledgeItem> _skillsKnowledgeCache = new List<SkillKnowledgeItem>();
         private List<RecipeKnowledgeItem> _recipesKnowledgeCache = new List<RecipeKnowledgeItem>();
+        private List<FactoryKnowledgeItem> _factoriesKnowledgeCache = new List<FactoryKnowledgeItem>(); // T-KNFACT01
         private List<QuestListItem> _questsActiveCache = new List<QuestListItem>();
         private List<QuestListItem> _questsCompletedCache = new List<QuestListItem>();
         private List<QuestListItem> _questsFailedCache = new List<QuestListItem>();
@@ -272,6 +274,14 @@ private bool _built;
         {
             public string recipeId;
             public string displayName;
+        }
+
+        // T-KNFACT01: factory knowledge row (клик строки → карта на заводе)
+        private struct FactoryKnowledgeItem
+        {
+            public string factoryId;
+            public string displayName;
+            public string hint; // «вариант · дистанция»
         }
 
         // T-Q11: quest log projection для4 под-секций (Active/Completed/Failed/Discovered).
@@ -368,6 +378,11 @@ private void OnDisable()
             UnsubscribeStats();
             // T-P17: Unsubscribe EquipmentClientState (2 события).
             UnsubscribeEquipment();
+            // T-QKN01: knowledge-подписки тоже отписываем (раньше не отписывались никогда),
+            // T-KNFACT01: + заводы.
+            UnsubscribeSkillsKnowledge();
+            UnsubscribeRecipeKnowledge();
+            UnsubscribeFactoryKnowledge();
         }
 
         private bool _isInventorySubscribed = false;
@@ -377,6 +392,7 @@ private void OnDisable()
         // T-KNOWLEDGE-V2: subscribe flags
         private bool _isSkillsKnowledgeSubscribed = false;
         private bool _isRecipeKnowledgeSubscribed = false;
+        private bool _isFactoryKnowledgeSubscribed = false; // T-KNFACT01
 
         // BUGFIX 2026-06-05: lazy-subscribe встроен в Update ниже (строка 255+).
         // Helpers Subscribe/Unsubscribe оставлены для идемпотентности.
@@ -472,6 +488,24 @@ private void OnDisable()
             if (state == null) { _isRecipeKnowledgeSubscribed = false; return; }
             state.OnRecipeKnowledgeUpdated -= HandleRecipeKnowledgeSnapshot;
             _isRecipeKnowledgeSubscribed = false;
+        }
+
+        // T-KNFACT01: Factory knowledge subscription (паттерн RecipeKnowledge выше).
+        private void SubscribeFactoryKnowledge()
+        {
+            if (_isFactoryKnowledgeSubscribed) return;
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null) return;
+            state.OnFactoryKnowledgeUpdated += HandleFactoryKnowledgeSnapshot;
+            _isFactoryKnowledgeSubscribed = true;
+        }
+        private void UnsubscribeFactoryKnowledge()
+        {
+            if (!_isFactoryKnowledgeSubscribed) return;
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null) { _isFactoryKnowledgeSubscribed = false; return; }
+            state.OnFactoryKnowledgeUpdated -= HandleFactoryKnowledgeSnapshot;
+            _isFactoryKnowledgeSubscribed = false;
         }
 
         private void OnDestroy()
@@ -590,6 +624,15 @@ private void SubscribeLocale()
                 {
                     SubscribeRecipeKnowledge();
                     Debug.Log("[CharacterWindow] Lazy-subscribed to RecipeKnowledgeClientState.OnRecipeKnowledgeUpdated");
+                }
+            }
+            if (_built && !_isFactoryKnowledgeSubscribed) // T-KNFACT01
+            {
+                var factoryState = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+                if (factoryState != null)
+                {
+                    SubscribeFactoryKnowledge();
+                    Debug.Log("[CharacterWindow] Lazy-subscribed to FactoryKnowledgeClientState.OnFactoryKnowledgeUpdated");
                 }
             }
 
@@ -779,6 +822,7 @@ private void SubscribeLocale()
             _knowledgeNpcList = _root.Q<ListView>("knowledge-npc-list");
             _knowledgeSkillsList = _root.Q<ListView>("knowledge-skills-list");
             _knowledgeRecipesList = _root.Q<ListView>("knowledge-recipes-list");
+            _knowledgeFactoriesList = _root.Q<ListView>("knowledge-factories-list"); // T-KNFACT01
             _inventoryList = _root.Q<ListView>("inventory-list");
             _questsActiveList = _root.Q<ListView>("quests-active-list");
             _questsCompletedList = _root.Q<ListView>("quests-completed-list");
@@ -871,6 +915,20 @@ private void SubscribeLocale()
                 _knowledgeRecipesList.makeItem = MakeKnowledgeRecipeRow;
                 _knowledgeRecipesList.bindItem = BindKnowledgeRecipeRow;
                 _knowledgeRecipesList.fixedItemHeight = 28;
+            }
+            if (_knowledgeFactoriesList != null) // T-KNFACT01
+            {
+                _knowledgeFactoriesList.makeItem = MakeKnowledgeFactoryRow;
+                _knowledgeFactoriesList.bindItem = BindKnowledgeFactoryRow;
+                _knowledgeFactoriesList.fixedItemHeight = 28;
+                _knowledgeFactoriesList.selectionType = SelectionType.Single;
+                _knowledgeFactoriesList.selectionChanged += selectedItems =>
+                {
+                    // Клик по строке завода → карта на заводе (как диплинк CN «НА КАРТЕ»).
+                    var idx = FindSelectedItemIndex<FactoryKnowledgeItem>(_knowledgeFactoriesList, selectedItems);
+                    if (idx >= 0 && idx < _factoriesKnowledgeCache.Count)
+                        OpenFactoryOnChart(_factoriesKnowledgeCache[idx].factoryId);
+                };
             }
 
             // ---- Quest journal: filtered master list + selected detail pane ----
@@ -1054,7 +1112,7 @@ private void SubscribeLocale()
         if (isShip) {
             if (_myShipsTab != null) _myShipsTab.OnTabShown();
         }
-        if (isKnowledge) { RefreshReputationCache(); RefreshNpcAttitudeCache(); RefreshSkillsKnowledgeCache(); RefreshRecipesKnowledgeCache(); }
+        if (isKnowledge) { RefreshReputationCache(); RefreshNpcAttitudeCache(); RefreshSkillsKnowledgeCache(); RefreshRecipesKnowledgeCache(); RefreshFactoriesKnowledgeCache(); } // T-KNFACT01: +заводы
         // T-P19: Contracts/Inventory refresh — в OnTabShown табов
         if (isQuests) RefreshQuestsCache();
         }
@@ -1896,6 +1954,98 @@ private void SubscribeLocale()
             ItemIconResolver.Apply(row.Q<VisualElement>("kr-icon"), ItemIconResolver.GetRecipeIcon(item.recipeId));
             var name = row.Q<Label>("kr-name");
             if (name != null) name.text = item.displayName;
+        }
+
+        // T-KNFACT01: factory knowledge rows (имя + вариант/дистанция; клик — в картине selectionChanged).
+        private VisualElement MakeKnowledgeFactoryRow()
+        {
+            var row = new VisualElement();
+            row.AddToClassList("knowledge-row");
+            var glyph = new Label { name = "kf-glyph" }; glyph.AddToClassList("knowledge-name"); row.Add(glyph);
+            var name = new Label { name = "kf-name" }; name.AddToClassList("knowledge-name"); row.Add(name);
+            var hint = new Label { name = "kf-hint" }; hint.AddToClassList("knowledge-hint"); row.Add(hint);
+            return row;
+        }
+
+        private void BindKnowledgeFactoryRow(VisualElement row, int index)
+        {
+            if (_knowledgeFactoriesList == null) return;
+            var src = _knowledgeFactoriesList.itemsSource as List<FactoryKnowledgeItem>;
+            if (src == null || index < 0 || index >= src.Count) return;
+            var item = src[index];
+            var glyph = row.Q<Label>("kf-glyph");
+            if (glyph != null) glyph.text = "▣";
+            var name = row.Q<Label>("kf-name");
+            if (name != null) name.text = item.displayName;
+            var hint = row.Q<Label>("kf-hint");
+            if (hint != null) hint.text = item.hint;
+        }
+
+        private void HandleFactoryKnowledgeSnapshot(ProjectC.Quests.Dto.FactoryKnowledgeSnapshotDto snapshot)
+        {
+            RefreshFactoriesKnowledgeCache();
+        }
+
+        /// <summary>T-KNFACT01: кэш подгруппы «Заводы» (имя + вариант/дистанция, сортировка по имени).</summary>
+        private void RefreshFactoriesKnowledgeCache()
+        {
+            _factoriesKnowledgeCache.Clear();
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state != null)
+            {
+                Vector3? playerPos = null;
+                var nm = NetworkManager.Singleton;
+                var localObj = nm != null && nm.LocalClient != null ? nm.LocalClient.PlayerObject : null;
+                var localPlayer = localObj != null ? localObj.GetComponent<NetworkPlayer>() : null;
+                if (localPlayer != null) playerPos = localPlayer.GetEffectivePosition();
+
+                foreach (var kv in state.Known)
+                {
+                    var e = kv.Value;
+                    string distText = "—";
+                    if (playerPos.HasValue && state.TryGetRuntimePosition(e, out Vector3 pos))
+                    {
+                        float d = Vector3.Distance(playerPos.Value, pos);
+                        distText = d < 1000f ? d.ToString("0") + " м" : (d / 1000f).ToString("0.0") + " км";
+                    }
+                    string variantLabel = ProjectC.World.VeilFactory.VeilFactoryWorldSpawner.VariantLabel(e.variant);
+                    _factoriesKnowledgeCache.Add(new FactoryKnowledgeItem
+                    {
+                        factoryId = e.factoryId,
+                        displayName = string.IsNullOrEmpty(e.displayName) ? e.factoryId : e.displayName,
+                        hint = variantLabel + " · " + distText,
+                    });
+                }
+            }
+
+            _factoriesKnowledgeCache.Sort((a, b) => string.Compare(a.displayName, b.displayName, System.StringComparison.Ordinal));
+
+            if (_knowledgeFactoriesList != null)
+            {
+                _knowledgeFactoriesList.itemsSource = _factoriesKnowledgeCache;
+                _knowledgeFactoriesList.Rebuild();
+            }
+            SetKnowledgeEmptyNote("knowledge-factories-empty", _factoriesKnowledgeCache.Count == 0,
+                "ui.character.knowledge.factories_empty", "Заводов пока не знаю — подлетайте ближе к заводам VEIL в низинах.");
+        }
+
+        /// <summary>T-KNFACT01: клик по строке завода → метка Destination + карта с фокусом на заводе.</summary>
+        private void OpenFactoryOnChart(string factoryId)
+        {
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null || !state.TryGet(factoryId, out var entry)) return;
+            if (!state.TryGetRuntimePosition(entry, out Vector3 pos)) return;
+
+            Hide(); // T-QKN01: окна взаимоисключены — игрок увидит чистую карту
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            mm?.AddMark(pos, ProjectC.World.ChartMarkType.Destination,
+                string.IsNullOrEmpty(entry.displayName) ? entry.factoryId : entry.displayName);
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null)
+            {
+                chart.FocusWorld(pos);
+                chart.SetOpen(true);
+            }
         }
 
         // ============================================================
@@ -3816,6 +3966,9 @@ private void SubscribeLocale()
                 kTitles[1].text = Loc.Get("ui.character.knowledge.npc");
                 kTitles[2].text = Loc.Get("ui.character.knowledge.skills");
                 kTitles[3].text = Loc.Get("ui.character.knowledge.recipes");
+                // T-KNFACT01: пятая подгруппа
+                if (kTitles.Count >= 5)
+                    kTitles[4].text = Loc.Get("ui.character.knowledge.factories", "Заводы");
             }
 
             // Inventory tab
@@ -3878,6 +4031,7 @@ private void SubscribeLocale()
                     RefreshNpcAttitudeCache();
                     RefreshSkillsKnowledgeCache();
                     RefreshRecipesKnowledgeCache();
+                    RefreshFactoriesKnowledgeCache(); // T-KNFACT01
                 }
             }
             finally

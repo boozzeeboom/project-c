@@ -89,6 +89,14 @@ private const int MaxMarkLabels = 24;
         // T-QKN01: кэш корня ферм Примума (раньше GameObject.Find на каждый пейнт)
         private GameObject _farmsRootCache;
 
+        // T-KNFACT01: слой известных заводов VEIL (производный от FactoryKnowledgeClientState)
+        private VisualElement _factoriesDot;
+        private Label _factoriesLabel;
+        private readonly System.Collections.Generic.List<Label> _factoryLabels =
+            new System.Collections.Generic.List<Label>();
+        private const int MaxFactoryLabels = 48;
+        private string _selectedFactoryId; // сессионный выбор завода кликом (для readout)
+
         // WORLD-MAP-PAN: свободный осмотр (иначе только слежение)
         private bool _follow = true;
         private float _freeX, _freeZ;
@@ -122,6 +130,8 @@ private const int MaxMarkLabels = 24;
             ProjectC.World.HouseDiscovery.OnHouseDiscovered += _ => { if (IsOpen) UpdateHouseLabels(); };
 ProjectC.World.HouseDiscovery.EnsureExists();
 ProjectC.World.ChartMarkManager.EnsureExists();
+ProjectC.Knowledge.FactoryKnowledgeClientState.EnsureExists(); // T-KNFACT01
+ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.EnsureExists(); // T-KNFACT01
 
             if (_doc == null) _doc = GetComponent<UIDocument>();
             if (_doc != null && _doc.panelSettings == null)
@@ -311,6 +321,11 @@ ProjectC.World.ChartMarkManager.EnsureExists();
             _marksDot = marksRow.childCount > 0 ? marksRow[0] : null;
             _marksLabel = marksRow.childCount > 1 ? marksRow[1] as Label : null;
             legend.Add(marksRow);
+            // T-KNFACT01: известные заводы VEIL
+            var factoriesRow = MakeLayerRow("▣ Заводы", false, true);
+            _factoriesDot = factoriesRow.childCount > 0 ? factoriesRow[0] : null;
+            _factoriesLabel = factoriesRow.childCount > 1 ? factoriesRow[1] as Label : null;
+            legend.Add(factoriesRow);
             legend.Add(MakeLayerRow("⇴ Ветра (скоро)", false, true));
 
             // --- Постановка метки ---
@@ -543,6 +558,23 @@ ProjectC.World.ChartMarkManager.EnsureExists();
                 pl.style.display = DisplayStyle.None;
                 _canvas.Add(pl);
                 _portLabels.Add(pl);
+            }
+
+            // T-KNFACT01: подписи заводов
+            for (int i = 0; i < MaxFactoryLabels; i++)
+            {
+                var fl = new Label { text = "" };
+                fl.style.position = Position.Absolute;
+                fl.style.fontSize = 10;
+                fl.style.color = Ink;
+                fl.style.unityFontStyleAndWeight = FontStyle.Bold;
+                fl.style.backgroundColor = new Color(0.93f, 0.87f, 0.72f, 0.85f);
+                fl.style.paddingLeft = 2;
+                fl.style.paddingRight = 2;
+                fl.pickingMode = PickingMode.Ignore;
+                fl.style.display = DisplayStyle.None;
+                _canvas.Add(fl);
+                _factoryLabels.Add(fl);
             }
 
             _built = true;
@@ -828,10 +860,19 @@ UpdateHouseLabels();
             {
                 var marks = ProjectC.World.ChartMarkManager.Instance;
                 marks?.Select(pickedId);
+                _selectedFactoryId = null; // T-KNFACT01
+            }
+            else if (TryPickFactory(local.x, local.y, out string pickedFactoryId))
+            {
+                // T-KNFACT01: клик по ромбу завода = выбор завода (readout важнее циркуля)
+                ProjectC.World.ChartMarkManager.Instance?.Deselect();
+                _selectedFactoryId = pickedFactoryId;
+                _hasDivider = false;
             }
             else
             {
                 ProjectC.World.ChartMarkManager.Instance?.Deselect();
+                _selectedFactoryId = null; // T-KNFACT01
                 if (MapToWorld(local.x, local.y, out float wx, out float wz))
                 {
                     _dividerWorld = new Vector3(wx, 0f, wz);
@@ -840,6 +881,28 @@ UpdateHouseLabels();
             }
             UpdateReadout();
             _canvas.MarkDirtyRepaint();
+        }
+
+        /// <summary>T-KNFACT01: завод под курсором (тот же экранный порог 14px, что у меток).</summary>
+        private bool TryPickFactory(float px, float py, out string pickedFactoryId)
+        {
+            pickedFactoryId = null;
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null || state.KnownCount == 0 || _canvas == null) return false;
+            if (!GetCenter(out float cx, out float cz)) return false;
+            Vector3 north = ProjectC.World.WorldNorth.NorthDirection;
+            float k = 1f / _metersPerPixel;
+            float w = _canvas.contentRect.width, h = _canvas.contentRect.height;
+            float best = 14f * 14f;
+            foreach (var kv in state.Known)
+            {
+                var entry = kv.Value;
+                if (!state.TryGetRuntimePosition(entry, out Vector3 pos)) continue;
+                WorldToMap(pos.x, pos.z, cx, cz, north, k, w, h, out float mx, out float my);
+                float d2 = (mx - px) * (mx - px) + (my - py) * (my - py);
+                if (d2 < best) { best = d2; pickedFactoryId = entry.factoryId; }
+            }
+            return pickedFactoryId != null;
         }
 
         /// <summary>Метка под курсором (экранный порог 14px), ближайшая.</summary>
@@ -932,6 +995,11 @@ UpdateHouseLabels();
                 markManager.TryGetMark(markManager.SelectedId, out var sel);
                 _readoutLabel.text = $"✕ {ProjectC.World.ChartMarkManager.TypeName(sel.type)}: {sel.text}";
             }
+            else if (!string.IsNullOrEmpty(_selectedFactoryId) && TryGetSelectedFactoryReadout(out string factoryReadout))
+            {
+                // T-KNFACT01: выбранный завод (клик по ромбу) — имя + пеленг/дистанция живьём.
+                _readoutLabel.text = factoryReadout;
+            }
             else if (_hasDivider && GetOwnXZ(out float ox, out float oz))
             {
                 Vector3 dir = _dividerWorld - new Vector3(ox, 0f, oz);
@@ -999,10 +1067,81 @@ UpdateHouseLabels();
                     _marksLabel.style.color = marksLive ? Ink : new Color(0.25f, 0.18f, 0.10f, 0.45f); // T-QKN01
             }
 
+            // T-KNFACT01: легенда заводов (счётчик + оживление строки)
+            var factoryState = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            int factoryCount = factoryState != null ? factoryState.KnownCount : 0;
+            if (_factoriesLabel != null)
+                _factoriesLabel.text = factoryCount > 0 ? $"▣ Заводы ({factoryCount})" : "▣ Заводы (подлетайте к низинам)";
+            if (_factoriesDot != null)
+            {
+                bool factoriesLive = factoryCount > 0;
+                _factoriesDot.style.backgroundColor = factoriesLive
+                    ? Accent
+                    : new Color(0.25f, 0.18f, 0.10f, 0.25f);
+                if (_factoriesLabel != null)
+                    _factoriesLabel.style.color = factoriesLive ? Ink : new Color(0.25f, 0.18f, 0.10f, 0.45f);
+            }
+
             // Подписи меток из пула (проекция каждый кадр, карта живая)
             UpdateMarkLabels();
             UpdateTowerLabels();
             UpdatePortLabels(); // T-QKN01
+            UpdateFactoryLabels(); // T-KNFACT01
+        }
+
+        /// <summary>T-KNFACT01: строка readout выбранного завода (живая позиция, FO-безопасно).</summary>
+        private bool TryGetSelectedFactoryReadout(out string text)
+        {
+            text = null;
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null || !state.TryGet(_selectedFactoryId, out var entry)) return false;
+            if (!state.TryGetRuntimePosition(entry, out Vector3 pos)) return false;
+            if (!GetOwnXZ(out float ox, out float oz)) return false;
+            Vector3 dir = pos - new Vector3(ox, 0f, oz);
+            dir.y = 0f;
+            float dist = dir.magnitude;
+            string name = string.IsNullOrEmpty(entry.displayName) ? entry.factoryId : entry.displayName;
+            if (dist > 1f)
+            {
+                float bearing = ProjectC.World.WorldNorth.GetHeadingDegrees(dir);
+                string rumba = ProjectC.World.WorldNorth.GetCardinalLabel(bearing);
+                text = $"▣ {name}: пеленг {bearing:F0}° {rumba} • {dist:F0} м";
+            }
+            else text = $"▣ {name}";
+            return true;
+        }
+
+        /// <summary>T-KNFACT01: подписи известных заводов (пул, проекция как у башен).</summary>
+        private void UpdateFactoryLabels()
+        {
+            if (_canvas == null || _factoryLabels.Count == 0) return;
+            var rect = _canvas.contentRect;
+            float w = rect.width, h = rect.height;
+            if (w <= 1f || h <= 1f) return;
+            if (!GetCenter(out float cx, out float cz)) return;
+
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            int shown = 0;
+            if (state != null && state.KnownCount > 0)
+            {
+                Vector3 north = ProjectC.World.WorldNorth.NorthDirection;
+                float k = 1f / _metersPerPixel;
+                foreach (var kv in state.Known)
+                {
+                    if (shown >= _factoryLabels.Count) break;
+                    var entry = kv.Value;
+                    if (!state.TryGetRuntimePosition(entry, out Vector3 pos)) continue;
+                    WorldToMap(pos.x, pos.z, cx, cz, north, k, w, h, out float fx, out float fy);
+                    if (fx < -60 || fy < -30 || fx > w + 60 || fy > h + 30) continue;
+                    var lb = _factoryLabels[shown++];
+                    lb.text = "▣ " + (string.IsNullOrEmpty(entry.displayName) ? entry.factoryId : entry.displayName);
+                    lb.style.left = fx + 8f;
+                    lb.style.top = fy - 9f;
+                    lb.style.display = DisplayStyle.Flex;
+                }
+            }
+            for (int i = shown; i < _factoryLabels.Count; i++)
+                _factoryLabels[i].style.display = DisplayStyle.None;
         }
 
         /// <summary>T-QKN01: имена портов рядом с кругами (пул, проекция как у башен).</summary>
@@ -1392,6 +1531,47 @@ UpdateHouseLabels();
                         painter.lineWidth = 1.5f;
                         painter.BeginPath();
                         painter.Arc(c, 13f, 0, 360);
+                        painter.Stroke();
+                    }
+                }
+            }
+
+            // --- T-KNFACT01: известные заводы VEIL (ромб с трубой; слой производный от знаний) ---
+            var factoryState = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (factoryState != null && factoryState.KnownCount > 0)
+            {
+                var factoryFill = new Color(0.35f, 0.20f, 0.08f, 0.95f);
+                foreach (var kv in factoryState.Known)
+                {
+                    var entry = kv.Value;
+                    if (!factoryState.TryGetRuntimePosition(entry, out Vector3 fpos)) continue;
+                    WorldToMap(fpos.x, fpos.z, cx, cz, north, k, w, h, out float fx, out float fy);
+                    if (fx < -20 || fy < -20 || fx > w + 20 || fy > h + 20) continue;
+                    // Ромб 7px
+                    painter.fillColor = factoryFill;
+                    painter.strokeColor = Parchment;
+                    painter.lineWidth = 1.5f;
+                    painter.BeginPath();
+                    painter.MoveTo(new Vector2(fx, fy - 7f));
+                    painter.LineTo(new Vector2(fx + 7f, fy));
+                    painter.LineTo(new Vector2(fx, fy + 7f));
+                    painter.LineTo(new Vector2(fx - 7f, fy));
+                    painter.ClosePath();
+                    painter.Fill();
+                    painter.Stroke();
+                    // «Труба» — мелкая риска вверх от ромба (дымящийся завод читается сразу)
+                    painter.strokeColor = factoryFill;
+                    painter.lineWidth = 1.5f;
+                    painter.BeginPath();
+                    painter.MoveTo(new Vector2(fx, fy - 7f));
+                    painter.LineTo(new Vector2(fx, fy - 12f));
+                    painter.Stroke();
+                    if (entry.factoryId == _selectedFactoryId)
+                    {
+                        painter.strokeColor = Accent;
+                        painter.lineWidth = 1.5f;
+                        painter.BeginPath();
+                        painter.Arc(new Vector2(fx, fy), 13f, 0, 360);
                         painter.Stroke();
                     }
                 }

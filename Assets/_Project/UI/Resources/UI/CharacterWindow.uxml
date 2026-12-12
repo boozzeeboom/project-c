@@ -184,6 +184,9 @@
    <ui:Label text="— Рецепты" class="knowledge-section-title" />
    <ui:ListView name="knowledge-recipes-list" class="item-list" />
    <ui:Label name="knowledge-recipes-empty" text="—" class="knowledge-empty-note" style="display: none;" />
+   <ui:Label text="— Заводы" class="knowledge-section-title" />
+   <ui:ListView name="knowledge-factories-list" class="item-list" />
+   <ui:Label name="knowledge-factories-empty" text="—" class="knowledge-empty-note" style="display: none;" />
   </ui:ScrollView>
  </ui:VisualElement>
 

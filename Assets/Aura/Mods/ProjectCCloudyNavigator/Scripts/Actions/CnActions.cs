@@ -300,6 +300,32 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok("метка: " + label);
         }
 
+        // T-KNFACT01: метка известного завода на карте неба (образец MarkCraftingStation):
+        // позиция живая из клиентского стейта знаний, дубль отсекает ChartMarkManager.AddMark.
+        public CnActionResult MarkVeilFactory(string factoryId)
+        {
+            if (string.IsNullOrEmpty(factoryId)) return CnActionResult.Fail("неизвестный завод");
+            var state = ProjectC.Knowledge.FactoryKnowledgeClientState.Instance;
+            if (state == null || !state.TryGet(factoryId, out var entry))
+                return CnActionResult.Fail("завод не в знаниях — подойдите к нему ближе");
+            if (!state.TryGetRuntimePosition(entry, out var pos))
+                return CnActionResult.Fail("позиция завода недоступна");
+            var mm = ProjectC.World.ChartMarkManager.Instance;
+            if (mm == null) return CnActionResult.Fail("карта недоступна");
+            string label = string.IsNullOrEmpty(entry.displayName) ? factoryId : entry.displayName;
+            mm.AddMark(pos, ProjectC.World.ChartMarkType.Destination, label);
+            // T-RCN02 R2 (F4): закрываем CN перед картой (иначе карта под вуалью навигатора).
+            var uiClose = ProjectC.UI.UIManager.Instance;
+            if (uiClose != null && uiClose.IsPanelOpen(CloudyNavigatorHost.PanelName)) uiClose.ClosePanel(CloudyNavigatorHost.PanelName);
+            var chart = ProjectC.UI.Chart.ChartWindow.Instance;
+            if (chart != null)
+            {
+                chart.FocusWorld(pos);
+                chart.SetOpen(true);
+            }
+            return CnActionResult.Ok("метка: " + label);
+        }
+
         // T-RCN01 P2: «Починить корпус» из CN (D1 плана): одношаговое действие только у дока.
         // Сервер сам проверит ключ/IsDocked/кредиты; честный результат — «запрос отправлен»,
         // корпус секция перечитает опросом (Notify*ClientRpc — заглушки, результата клиенту нет).

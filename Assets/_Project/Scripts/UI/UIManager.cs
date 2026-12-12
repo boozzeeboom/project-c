@@ -218,6 +218,14 @@ namespace ProjectC.UI
                     EscMenu.EscMenuWindow.Instance.NavigateBack();
                     return;
                 }
+                // T-RCN02 R3 (F7): Esc в поиске модулей окна ремонта не закрывает окно — сначала Blur поля.
+                if (_openPanels[0].PanelName == ProjectC.Ship.UI.RepairManagerWindow.PanelName
+                    && ProjectC.Ship.UI.RepairManagerWindow.Instance != null
+                    && ProjectC.Ship.UI.RepairManagerWindow.Instance.IsModuleSearchFocused())
+                {
+                    ProjectC.Ship.UI.RepairManagerWindow.Instance.BlurModuleSearch();
+                    return;
+                }
                 CloseTopPanel();
                 return;
             }

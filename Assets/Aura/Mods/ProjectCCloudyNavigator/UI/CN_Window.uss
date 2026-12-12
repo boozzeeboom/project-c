@@ -5641,7 +5641,7 @@
 }
 
 .cn-repair__detscroll {
-    max-height: 150px;
+    max-height: 240px; /* T-RCN02 R3 (F18): деталь ремонта выше маркетовской — кнопки не должны тонуть */
     flex-shrink: 0;
     margin-top: 8px;
 }

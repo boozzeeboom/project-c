@@ -34,6 +34,12 @@ namespace ProjectC.Ship.UI
         public const int PanelPriority = 65;
         private const string CnPanelName = "CloudyNavigator";
         private bool _panelRegistered;
+        // T-RCN02 R3 (F8/F16): wiring по идентичности элементов + шрифт применён к этому root.
+        private VisualElement _wiredSearchField;
+        private VisualElement _wiredPanel;
+        private VisualElement _wiredHullBtn;
+        private VisualElement _fontRoot;
+        private int _sessionGen; // F12: поколение сессии Show/Hide для DelayedRefresh
 
         [Header("UI Assets (назначить в Inspector ОБЯЗАТЕЛЬНО)")]
         [SerializeField] private VisualTreeAsset repairUxml;
@@ -151,6 +157,8 @@ private void OnDisable()
         {
             UnsubscribeLocale();
             if (IsOpen) SetOpen(false);
+            // T-RCN02 R3 (F15): Update у disabled не тикает — close-анимацию доводим сразу.
+            if (_animCloseStart >= 0f) FinishCloseVisualNow();
             // T-RCN01 P1: отключённое окно не остаётся в стеке UIManager (образец MarketWindowHost).
             if (_panelRegistered)
             {
@@ -280,6 +288,23 @@ private void Update()
             return false;
         }
 
+        // T-RCN02 R3 (F7): поиск модулей в фокусе — UIManager по этому признаку не закрывает окно по Esc.
+        public bool IsModuleSearchFocused()
+        {
+            if (_searchField == null || !IsTextFocused()) return false;
+            var focused = _root != null && _root.panel != null ? _root.panel.focusController.focusedElement as VisualElement : null;
+            for (var ve = focused; ve != null; ve = ve.parent)
+            {
+                if (ve == _searchField) return true;
+            }
+            return false;
+        }
+
+        public void BlurModuleSearch()
+        {
+            _searchField?.Blur();
+        }
+
         // T-RCN01 P4: анимации окна (образец DialogWindow.TickDialogAnimations / Market T-MCN03 P3).
         private static float AnimDuration(float baseDuration)
         {
@@ -374,6 +399,13 @@ private void Update()
 
             _doc.sortingOrder = 10;
 
+            // T-RCN02 R3 (F17): фолбэк шрифта (эмодзи/глифы ⚒🛠🚀 есть только в Segoe fallback) — как DialogWindow.
+            if (_fontRoot != _root)
+            {
+                _fontRoot = _root;
+                ProjectC.UI.GameplayUiFont.ApplyTree(_root);
+            }
+
             _container = _root.Q<VisualElement>("repair-root");
             _closeBtn = _root.Q<Button>("repair-close-btn");
             _shipDropdownContainer = _root.Q<VisualElement>("repair-ship-dropdown-container");
@@ -396,14 +428,18 @@ private void Update()
             _navBtn = _root.Q<Button>("repair-nav-btn");
             _searchField = _root.Q<TextField>("repair-modules-search");
             _headerHull = _root.Q<Label>("repair-header-hull");
-            if (_tip == null) { _tip = new RepairTip(); _tip.Mount(_root); }
+            // T-RCN02 R3 (F16): карточка — потомок .repair-root, иначе токены --rcn-* не наследуются.
+            if (_tip == null) _tip = new RepairTip();
+            _tip.Mount(_container != null ? _container : _root);
             if (_navBtn != null)
             {
                 _navBtn.clicked -= OpenNavigatorRepair;
                 _navBtn.clicked += OpenNavigatorRepair;
             }
-            if (_searchField != null)
+            // T-RCN02 R3 (F8): регистрируемся только при смене инстанса элемента (EnsureBuilt зовётся из OnEnable).
+            if (_searchField != null && _wiredSearchField != _searchField)
             {
+                _wiredSearchField = _searchField;
                 _searchField.textEdition.placeholder = Loc.Get("ui.repair.search_modules", "Поиск по модулям…");
                 _searchField.RegisterValueChangedCallback(evt =>
                 {
@@ -412,16 +448,18 @@ private void Update()
                         RenderCompatibleModules(_selectedSlotName);
                 });
             }
-            if (_panel != null)
+            if (_panel != null && _wiredPanel != _panel)
             {
+                _wiredPanel = _panel;
                 _panel.RegisterCallback<GeometryChangedEvent>(evt =>
                 {
                     // T-RCN01 P4: narrow <860 — одна колонка со скроллом (образец T-MCN03 D7).
                     _panel.EnableInClassList("repair-narrow", evt.newRect.width > 1f && evt.newRect.width < 860f);
                 });
             }
-            if (_hullBtn != null)
+            if (_hullBtn != null && _wiredHullBtn != _hullBtn)
             {
+                _wiredHullBtn = _hullBtn;
                 // T-RCN01 P4: ховер кнопки корпуса — одна регистрация, контент по текущему состоянию.
                 _tip.Hover(_hullBtn, () =>
                 {
@@ -501,7 +539,8 @@ private void Update()
             var target = _container != null ? _container : _root;
             bool wasOpen = IsOpen;
             // T-RCN01 P4: close-анимация держит корень видимым до FinishCloseVisualNow (picking сразу Ignore).
-            bool closingAnimated = !open && wasOpen && _panel != null && AnimDuration(0.16f) > 0.011f;
+            // T-RCN02 R3 (F9): второй SetOpen(false) из колбэка стека не должен мгновенно гасить анимацию.
+            bool closingAnimated = !open && (wasOpen || _animCloseStart >= 0f) && _panel != null && AnimDuration(0.16f) > 0.011f;
             if (target != null)
             {
                 target.style.display = (open || closingAnimated) ? DisplayStyle.Flex : DisplayStyle.None;
@@ -516,18 +555,19 @@ private void Update()
                 UnityEngine.Cursor.visible = true;
 
                 // T-RCN01 P4: open-анимация (fade+slide, как DialogWindow P7); повторный показ поверх close — отменяем.
+                // T-RCN02 R3: повторный Show поверх уже открытого окна анимацию не перезапускает.
                 _animCloseStart = -1f;
-                if (_panel != null && AnimDuration(0.24f) > 0.011f)
+                if (!wasOpen && _panel != null && AnimDuration(0.24f) > 0.011f)
                 {
                     _panel.style.opacity = 0f;
                     SetPanelTranslateY(16f);
                     _animOpenStart = Time.unscaledTime;
                 }
-                else
+                else if (_animOpenStart < 0f)
                 {
-                    _animOpenStart = -1f;
                     if (_panel != null) { _panel.style.opacity = 1f; SetPanelTranslateY(0f); }
                 }
+                // else: повторный Show посреди open-анимации — даём ей докатиться (F16-ревью).
 
                 // Кэшируем камеру игрока при открытии
                 CachePlayerCamera();
@@ -575,6 +615,7 @@ private void Update()
 
         public void Show(ModuleShopDatabase database, int repaintCost = 0, int shipRecallCost = 500, int hullRepairCost = 300)
         {
+            _sessionGen++; // T-RCN02 R3 (F12)
             _activeDatabase = database ?? shopDatabase;
             _repaintCost = repaintCost;
             _shipRecallCost = shipRecallCost;
@@ -594,11 +635,13 @@ private void Update()
             // T-RCN01 P4: поиск каталога сбрасываем на каждое открытие (pending прошлого открытия не течёт).
             _modulesSearchText = string.Empty;
             _searchField?.SetValueWithoutNotify(string.Empty);
+            _modulesSection?.RemoveFromClassList("repair-col--focus"); // T-RCN02 R3 (F10): акцент прошлого диплинка не течёт
 
             RefreshShipList();
             RefreshCredits();
             SetOpen(true);
             RegisterPanel();
+            UpdatePaintUI(); // T-RCN02 R3 (F25): цена покраски этого NPC видна сразу, не сотая клика по цвету
             ApplyPendingFocus();
         }
 
@@ -637,10 +680,17 @@ private void Update()
             string slot = _pendingSlotName;
             _pendingSlotName = null;
             if (_selectedKeyId > 0 && _shipByKeyId.ContainsKey(_selectedKeyId))
+            {
                 OnSlotSelected(slot);
-            // T-RCN01 P4: акцент колонки каталога на время диплинк-фокуса (снимается ручным выбором слота).
-            _modulesSection?.AddToClassList("repair-col--focus");
-            // _pendingModuleId применяется в RenderCompatibleModules (класс фокуса строки).
+                // T-RCN01 P4: акцент колонки каталога на время диплинк-фокуса (снимается ручным выбором слота).
+                _modulesSection?.AddToClassList("repair-col--focus");
+            }
+            else
+            {
+                // T-RCN02 R3 (F10): корабль не найден — pending-модуль не протекает в следующую сессию.
+                _pendingModuleId = null;
+            }
+            // _pendingModuleId применяется снэпшотом в RenderCompatibleModules (класс фокуса строки).
         }
 
         private void RefreshCredits()
@@ -660,6 +710,7 @@ private void Update()
 
         public void Hide()
         {
+            _sessionGen++; // T-RCN02 R3 (F12): отложенные рефреши прошлой сессии не стреляют в новую
             SetOpen(false);
 
             // T-RCN01 P1: снять панель стека. ClosePanel вызовет OnPanelCloseRequested → Hide()
@@ -690,6 +741,15 @@ private void Update()
             }
             Hide();
             host.Show();
+            // T-RCN02 R3 (F14): CN отказал (диалог/маркет поверх, первый показ не смонтировался) —
+            // возвращаем окно дока с прежними ценами и честным статусом, игрок не остаётся без UI.
+            if (!host.IsOpen)
+            {
+                Show(_activeDatabase, _repaintCost, _shipRecallCost, _hullRepairCost);
+                if (_statusLabel != null)
+                    _statusLabel.text = Loc.Get("ui.repair.navigator_unavailable", "Навигатор сейчас недоступен");
+                return;
+            }
             if (host.Window == null) return;
             host.Window.OpenRepairSection(focus);
         }
@@ -868,10 +928,14 @@ private void Update()
 
             if (hull == null)
             {
-                if (_headerHull != null) _headerHull.text = string.Empty;
+                if (_headerHull != null) { _headerHull.text = string.Empty; _headerHull.style.display = DisplayStyle.None; }
                 if (_hullLabel != null) _hullLabel.text = Loc.Get("ui.ship.hull_empty");
                 if (_hullBarFill != null) _hullBarFill.style.width = Length.Percent(0);
-                if (_hullBtn != null) _hullBtn.SetEnabled(false);
+                if (_hullBtn != null)
+                {
+                    _hullBtn.SetEnabled(false);
+                    _hullBtn.text = Loc.Get("ui.repair.btn.repair", "🔧 Починить"); // F13: не старый ценник прошлого корабля
+                }
                 return;
             }
 
@@ -911,7 +975,13 @@ private void Update()
             if (_headerHull != null)
             {
                 int pctInt = Mathf.RoundToInt(pct * 100f);
-                _headerHull.text = "Корпус " + pctInt + "% · " + (sc.IsDocked ? "в доке" : "не в доке");
+                // T-RCN02 R3: чип через Loc-ключи с русским фолбэком (таблицы — X6 в 05_E2E_REVIEW).
+                string dockText = sc.IsDocked
+                    ? Loc.Get("ui.repair.docked", "в доке")
+                    : Loc.Get("ui.repair.not_docked", "не в доке");
+                string chipFmt = Loc.Get("ui.repair.header_hull", "Корпус {0}% · {1}");
+                _headerHull.text = string.Format(chipFmt, pctInt, dockText);
+                _headerHull.style.display = DisplayStyle.Flex;
             }
         }
 
@@ -926,7 +996,7 @@ private void Update()
                 server.RequestRepairHull(_selectedKeyId, GetSocialHullRepairCost());
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Get("ui.repair.hull_request");
-                StartCoroutine(DelayedRefresh(0.5f));
+                StartCoroutine(DelayedRefresh(0.5f, _sessionGen));
             }
         }
 
@@ -998,7 +1068,7 @@ private void Update()
                 sc.RecallShipToPadServerRpc(nearestPad.transform.position, _shipRecallCost);
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Format("ui.repair.recalled", nearestPad.PadId);
-                StartCoroutine(DelayedRefresh(1f));
+                StartCoroutine(DelayedRefresh(1f, _sessionGen));
             }
             else
             {
@@ -1014,8 +1084,14 @@ private void Update()
             if (_hullLabel != null) _hullLabel.text = Loc.Get("ui.ship.hull_empty");
             if (_hullBarFill != null) _hullBarFill.style.width = Length.Percent(0);
             if (_hullBtn != null) _hullBtn.SetEnabled(false);
+            // T-RCN02 R3 (F13): чип корпуса и цвет установленного не переживают сброс списка кораблей.
+            if (_headerHull != null) { _headerHull.text = string.Empty; _headerHull.style.display = DisplayStyle.None; }
+            if (_installedLabel != null)
+            {
+                _installedLabel.text = Loc.Format("ui.repair.installed_label", Loc.Get("ui.character.no_data"));
+                _installedLabel.style.color = new StyleColor(new Color(0.702f, 0.761f, 0.851f));
+            }
             if (_slotDropdownContainer != null) _slotDropdownContainer.Clear();
-            if (_installedLabel != null) _installedLabel.text = Loc.Format("ui.repair.installed_label", Loc.Get("ui.character.no_data"));
             if (_installedActions != null) _installedActions.Clear();
             ClearModulesView();
         }
@@ -1031,13 +1107,19 @@ private void Update()
 
             if (string.IsNullOrEmpty(_selectedSlotName) || _selectedKeyId <= 0)
             {
+                _installedLabel.style.color = new StyleColor(new Color(0.702f, 0.761f, 0.851f)); // T-RCN02 R3 (F22): сброс цвета редкости
                 _installedLabel.text = Loc.Format("ui.repair.installed_label", Loc.Get("ui.character.no_data"));
                 return;
             }
 
             if (!_shipByKeyId.TryGetValue(_selectedKeyId, out var sc)) return;
             var mm = sc.ShipModuleManager;
-            if (mm == null) { _installedLabel.text = Loc.Format("ui.repair.installed_label", Loc.Get("ui.character.no_data")); return; }
+            if (mm == null)
+            {
+                _installedLabel.style.color = new StyleColor(new Color(0.702f, 0.761f, 0.851f));
+                _installedLabel.text = Loc.Format("ui.repair.installed_label", Loc.Get("ui.character.no_data"));
+                return;
+            }
 
             ModuleSlot targetSlot = null;
             foreach (var slot in mm.slots)
@@ -1048,6 +1130,7 @@ private void Update()
 
             if (targetSlot == null || !targetSlot.isOccupied)
             {
+                _installedLabel.style.color = new StyleColor(new Color(0.702f, 0.761f, 0.851f)); // T-RCN02 R3 (F22)
                 _installedLabel.text = Loc.Get("ui.repair.slot_empty");
                 return;
             }
@@ -1090,7 +1173,7 @@ private void Update()
                 server.RequestSellModule(_selectedKeyId, slotName, sellCredits);
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Format("ui.repair.sell_status", slotName, sellCredits);
-                StartCoroutine(DelayedRefresh(0.5f));
+                StartCoroutine(DelayedRefresh(0.5f, _sessionGen));
             }
             else
             {
@@ -1117,6 +1200,9 @@ private void Update()
         private void RenderCompatibleModules(string slotName)
         {
             if (_modulesContainer == null) return;
+            // T-RCN02 R3 (F10): pending-модуль потребляется первым рендером (снэпшот), не протекает между сессиями.
+            string pendingModule = _pendingModuleId;
+            _pendingModuleId = null;
             _modulesContainer.Clear();
 
             if (_modulesHeader != null)
@@ -1254,20 +1340,15 @@ private void Update()
                 if (!canInstall)
                 {
                     installBtn.SetEnabled(false);
-                    // T-RCN01 P4: причина отказа — hover-карточка с danger-foot, не нативный tooltip.
-                    string capturedReason = failReason;
-                    string capturedModuleName = ResolveModuleName(mod);
-                    _tip?.Hover(installBtn, () => RepairTipCard.Make(capturedModuleName)
-                        .Row("состояние", "недоступно")
-                        .FootText(capturedReason, 2), 0.25f);
+                    // T-RCN02 R3 (F11): вложенный hover на кнопку ломал карточку строки —
+                    // причина отказа уже несёт карточка строки (danger-foot ниже).
                 }
 
                 row.Add(installBtn);
-                // T-RCN01 P1: pending-фокус модуля из диплинка CN (один раз).
-                if (!string.IsNullOrEmpty(_pendingModuleId) && _pendingModuleId == mod.moduleId)
+                // T-RCN01 P1: pending-фокус модуля из диплинка CN (снэпшот выше, один раз).
+                if (!string.IsNullOrEmpty(pendingModule) && pendingModule == mod.moduleId)
                 {
                     row.AddToClassList("repair-module-row--focus");
-                    _pendingModuleId = null;
                 }
                 // T-RCN01 P4: hover-карточка строки модуля (эффекты/цена/описание), контент — в момент показа.
                 {
@@ -1292,7 +1373,10 @@ private void Update()
 
             if (!any)
             {
-                var none = new Label(Loc.Get("ui.repair.no_modules"));
+                // T-RCN02 R3 (F26): пустой поиск — не «нет совместимых», а честное «не найдено по запросу».
+                var none = new Label(_modulesSearchText.Length > 0
+                    ? Loc.Get("ui.repair.search_empty", "По запросу ничего не найдено")
+                    : Loc.Get("ui.repair.no_modules"));
                 none.AddToClassList("repair-empty-label");
                 _modulesContainer.Add(none);
             }
@@ -1309,7 +1393,7 @@ private void Update()
                 server.RequestInstallModule(_selectedKeyId, slotName, moduleId);
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Format("ui.repair.install_request", moduleId, slotName);
-                StartCoroutine(DelayedRefresh(0.5f));
+                StartCoroutine(DelayedRefresh(0.5f, _sessionGen));
             }
             else
             {
@@ -1332,15 +1416,18 @@ private void Update()
             return trade.Repository.GetCredits(myId);
         }
 
-        private IEnumerator DelayedRefresh(float delay)
+        private IEnumerator DelayedRefresh(float delay, int gen)
         {
             yield return new WaitForSeconds(delay);
-            if (IsOpen && _selectedKeyId > 0)
+            // T-RCN02 R3 (F12): рефреш прошлой сессии (закрыли/переоткрыли за задержку) не стреляет в новую;
+            // слот восстанавливаем после RenderShip (паттерн HandleLocaleChanged) — иначе список модулей пустел.
+            if (IsOpen && gen == _sessionGen && _selectedKeyId > 0)
             {
                 RefreshCredits();
+                string slot = _selectedSlotName;
                 RenderShip();
-                if (!string.IsNullOrEmpty(_selectedSlotName))
-                    RenderCompatibleModules(_selectedSlotName);
+                if (!string.IsNullOrEmpty(slot))
+                    OnSlotSelected(slot);
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Get("ui.repair.done");
             }
@@ -1574,7 +1661,7 @@ private void UpdatePaintUI()
                 server.RequestRepaintShip(_selectedKeyId, _selectedPaintColor.Value, _repaintCost);
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Get("ui.repair.paint_request");
-                StartCoroutine(DelayedRefresh(0.5f));
+                StartCoroutine(DelayedRefresh(0.5f, _sessionGen));
             }
             else
             {

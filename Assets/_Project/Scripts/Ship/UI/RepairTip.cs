@@ -48,7 +48,17 @@ namespace ProjectC.Ship.UI
 
         public void Mount(VisualElement root)
         {
-            if (_card != null || root == null) return;
+            if (root == null) return;
+            // T-RCN02 R3 (F16/F10-ревью): панель могла пересоздать дерево — карточку пересаживаем, не теряем подсказки.
+            if (_card != null)
+            {
+                if (_card.parent != root)
+                {
+                    _card.parent?.Remove(_card);
+                    root.Add(_card);
+                }
+                return;
+            }
             _card = new VisualElement { pickingMode = PickingMode.Ignore };
             _card.AddToClassList("repair-tip-card");
             // Инлайн-стили поверх USS: токены --rcn-* (veil-mid #142031 / brass #b9915a) —

@@ -6,16 +6,6 @@
          Имена repair-* сохранены как были (контроллер находит элементы по name). -->
     <ui:VisualElement name="repair-root" class="repair-root">
 
-        <!-- Camera rotation arrows (right side, outside panel) -->
-        <ui:VisualElement name="camera-arrows" class="camera-arrows">
-            <ui:Button name="cam-arrow-up"    text="▲" class="cam-arrow-btn" />
-            <ui:VisualElement class="cam-arrows-horiz">
-                <ui:Button name="cam-arrow-left"  text="◀" class="cam-arrow-btn" />
-                <ui:Button name="cam-arrow-right" text="▶" class="cam-arrow-btn" />
-            </ui:VisualElement>
-            <ui:Button name="cam-arrow-down"  text="▼" class="cam-arrow-btn" />
-        </ui:VisualElement>
-
         <ui:VisualElement name="main-container" class="repair-panel">
 
             <!-- Header (one line): dock plate · hull chip · credits are in footer · navigator · close -->
@@ -99,6 +89,16 @@
                 <ui:Label name="repair-status-label" text="" class="repair-status-label" />
             </ui:VisualElement>
 
+        </ui:VisualElement>
+
+        <!-- Camera rotation arrows (T-RCN02 R3 F22: после панели в DOM — панель на 96% их больше не накрывает) -->
+        <ui:VisualElement name="camera-arrows" class="camera-arrows">
+            <ui:Button name="cam-arrow-up"    text="▲" class="cam-arrow-btn" />
+            <ui:VisualElement class="cam-arrows-horiz">
+                <ui:Button name="cam-arrow-left"  text="◀" class="cam-arrow-btn" />
+                <ui:Button name="cam-arrow-right" text="▶" class="cam-arrow-btn" />
+            </ui:VisualElement>
+            <ui:Button name="cam-arrow-down"  text="▼" class="cam-arrow-btn" />
         </ui:VisualElement>
 
     </ui:VisualElement>

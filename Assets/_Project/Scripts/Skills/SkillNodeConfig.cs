@@ -199,6 +199,19 @@ namespace ProjectC.Skills
                  "Полезно для быстрых лёгких атак (1.2) или медленных тяжёлых ударов (0.8).")]
         [Range(0.1f, 3.0f)] public float attackClipSpeed = 1.0f;
 
+        // === T-CB20: серверный контракт каста (подготовка к Mixamo-вехе) ===
+        [Tooltip("T-CB20: АБСОЛЮТНЫЙ момент эффекта (урона/VFX-удара) в секундах от старта каста. " +
+                 "Сервер планирует ResolveAt на serverNow + hitMomentSeconds и НЕ читает AnimationClip. " +
+                 "0 = немедленный резолв (legacy). Для Mixamo-клипа: время до кадра контакта, делённое на attackClipSpeed.")]
+        [Min(0f)] public float hitMomentSeconds = 0f;
+
+        [Tooltip("T-CB20: Длительность каста в секундах (блокировка/прерывание). 0 = не задано, берётся из клипа на клиенте.")]
+        [Min(0f)] public float castDurationSeconds = 0f;
+
+        [Tooltip("T-CB20: Применять root motion клипа к персонажу. Для in-place Mixamo-клипов — ВЫКЛ " +
+                 "(иначе корень дёргает CharacterController/NetworkTransform). Default true = legacy-поведение.")]
+        public bool applyRootMotion = true;
+
         // === T-INP-02: AOE Formula ===
         [Header("AOE Formula (T-INP-02, active skills only)")]
         [Tooltip("SingleTarget = одиночная цель (raycast от камеры). " +

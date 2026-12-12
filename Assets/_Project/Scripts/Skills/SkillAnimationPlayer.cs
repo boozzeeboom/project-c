@@ -69,6 +69,9 @@ namespace ProjectC.Skills
         // Состояние applyRootMotion до подмены.
         private bool _savedApplyRootMotion;
 
+        // T-CB20-06: скорость Animator до подмены (attackClipSpeed применяется на время каста и восстанавливается).
+        private float _savedAnimatorSpeed = 1f;
+
         // Impact timing.
         private bool _impactFired;
 
@@ -210,6 +213,9 @@ namespace ProjectC.Skills
             {
                 if (Debug.isDebugBuild)
                     Debug.Log($"[SkillAnimationPlayer] Watchdog: elapsed={elapsed:F2} >= max={_castMaxDuration:F2} — restoring");
+                // T-CB20-05: анимация не дошла до impact (нет стейта Skill / кривой контроллер) —
+                // удар НЕ должен теряться молча: fallback-RPC + warning.
+                FireImpactFallbackOnce("watchdog");
                 Restore();
                 return;
             }
@@ -234,6 +240,7 @@ namespace ProjectC.Skills
                 // Переход ИЗ Skill (exit transition) — анимация закончена
                 if (Debug.isDebugBuild)
                     Debug.Log($"[SkillAnimationPlayer] Transition away from Skill — restoring");
+                FireImpactFallbackOnce("transition-away");
                 Restore();
                 return;
             }
@@ -250,21 +257,29 @@ namespace ProjectC.Skills
             // NormalizedTime >= 1 — анимация завершена (без transition — маловероятно, но safety)
             if (si.normalizedTime >= 1.0f)
             {
+                FireImpactFallbackOnce("normalized-end");
                 Restore();
             }
         }
 
-        public void Play(SkillNodeConfig skill, SkillInputSlot originalSlot)
+        /// <summary>T-CB20-05: возвращает false, если каст НЕ стартовал (busy / нет Animator /
+        /// override не применился) — вызывающий НЕ должен списывать кулдаун и обязан уйти в legacy-путь.</summary>
+        public bool Play(SkillNodeConfig skill, SkillInputSlot originalSlot)
         {
-            if (!Coordinates.CanSimulate) return;
-            if (skill == null || skill.attackClip == null) return;
-            if (_animator == null || _animator.runtimeAnimatorController == null) return;
+            if (!Coordinates.CanSimulate) return false;
+            if (skill == null || skill.attackClip == null) return false;
+            if (_animator == null || _animator.runtimeAnimatorController == null) return false;
             if (_waitForFinish && _isCasting)
             {
                 if (Debug.isDebugBuild)
                     Debug.Log($"[SkillAnimationPlayer] Busy, ignoring Play('{skill.skillId}')");
-                return;
+                return false;
             }
+
+            // Создаём override-controller для этого клипа (кешируем). null = placeholder-контракт
+            // контроллера нарушен (T-CB20-13): явная ошибка в GetOrCreateOverride, не тихий no-op.
+            var overrideController = GetOrCreateOverride(skill.attackClip);
+            if (overrideController == null) return false;
 
             CurrentSkill = skill;
             OriginalSlot = originalSlot;
@@ -277,16 +292,16 @@ namespace ProjectC.Skills
             float speed = Mathf.Max(0.01f, skill.attackClipSpeed);
             _castMaxDuration = (clipLength / speed) + _restoreTimeBuffer;
 
-            // Создаём override-controller для этого клипа (кешируем).
-            var overrideController = GetOrCreateOverride(skill.attackClip);
-
             // Сохраняем оригинал (один раз).
             if (_originalController == null) _originalController = _animator.runtimeAnimatorController;
 
-            // Включаем applyRootMotion — кастомные клипы могут содержать вращение
-            // (Standing Melee Attack 360 Low) и горизонтальное движение.
+            // T-CB20-12: root motion — политика скилла (applyRootMotion в конфиге), не форсится всем клипам.
             _savedApplyRootMotion = _animator.applyRootMotion;
-            _animator.applyRootMotion = true;
+            _animator.applyRootMotion = skill.applyRootMotion;
+
+            // T-CB20-06: attackClipSpeed реально применяется к Animator на время каста.
+            _savedAnimatorSpeed = _animator.speed;
+            _animator.speed = speed;
 
             // Сохраняем Y позиции для защиты от ухода под пол (Root Transform Position Y в клипе).
             _castStartY = transform.position.y;
@@ -300,6 +315,16 @@ namespace ProjectC.Skills
 
             if (Debug.isDebugBuild)
                 Debug.Log($"[SkillAnimationPlayer] Playing '{skill.skillId}' clip='{skill.attackClip.name}' len={clipLength:F2}s speed={speed:F2} maxDuration={_castMaxDuration:F2} — trigger scheduled for LateUpdate");
+            return true;
+        }
+
+        // T-CB20-05: единственный fallback-impact, если анимация завершилась без события/0.6.
+        private void FireImpactFallbackOnce(string reason)
+        {
+            if (_impactFired || !_isCasting) return;
+            _impactFired = true;
+            Debug.LogWarning($"[SkillAnimationPlayer/T-CB20] '{reason}': impact не сработал по анимации — fallback RPC для '{CurrentSkill?.skillId}'");
+            FireImpactRpc();
         }
 
         /// <summary>Вызывается из Animation Event в клипе (если есть).</summary>
@@ -322,6 +347,7 @@ namespace ProjectC.Skills
             {
                 _animator.runtimeAnimatorController = _originalController;
                 _animator.applyRootMotion = _savedApplyRootMotion;
+                _animator.speed = _savedAnimatorSpeed; // T-CB20-06: вернуть скорость Animator
                 if (Debug.isDebugBuild)
                     Debug.Log($"[SkillAnimationPlayer] Restored original controller");
             }
@@ -347,13 +373,40 @@ namespace ProjectC.Skills
 
             // Unity 6: AnimatorOverrideController.this[string] работает ТОЛЬКО по имени клипа,
             // не по имени состояния (T-INP-08). Используем имя оригинального клипа для Skill state.
-            if (!string.IsNullOrEmpty(_defaultSkillClipName))
-                overrideCtrl[_defaultSkillClipName] = clip;
-            else
-                overrideCtrl[_skillStateName] = clip; // fallback (старые версии Unity)
+            // T-CB20-13: валидируем рантайм-резолвом — раньше при несовпадении имени placeholder
+            // (female-контроллер, чужой риг) override молча не применялся и играл placeholder.
+            string placeholderName = ResolvePlaceholderClipName(overrideCtrl);
+            if (string.IsNullOrEmpty(placeholderName))
+            {
+                Debug.LogError($"[SkillAnimationPlayer/T-CB20] Не найден placeholder-клип стейта '{_skillStateName}' " +
+                               $"(ожидался '{_defaultSkillClipName}') в контроллере '{baseCtrl.name}'. " +
+                               $"Клип '{clip.name}' НЕ будет проигран. Проверьте Animator Controller игрока.");
+                return null;
+            }
 
+            overrideCtrl[placeholderName] = clip;
             _overrideCache[key] = overrideCtrl;
             return overrideCtrl;
+        }
+
+        // Рантайм-резолв имени placeholder-клипа: сначала сериализованное имя, затем любой
+        // оригинальный клип со словом Attack в имени (покрывает female-override цепочки).
+        private string ResolvePlaceholderClipName(AnimatorOverrideController overrideCtrl)
+        {
+            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+            overrideCtrl.GetOverrides(pairs);
+            if (pairs.Count == 0) return !string.IsNullOrEmpty(_defaultSkillClipName) ? _defaultSkillClipName : null;
+
+            if (!string.IsNullOrEmpty(_defaultSkillClipName))
+            {
+                for (int i = 0; i < pairs.Count; i++)
+                    if (pairs[i].Key != null && pairs[i].Key.name == _defaultSkillClipName)
+                        return _defaultSkillClipName;
+            }
+            for (int i = 0; i < pairs.Count; i++)
+                if (pairs[i].Key != null && pairs[i].Key.name.IndexOf("Attack", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return pairs[i].Key.name;
+            return null;
         }
     }
 }

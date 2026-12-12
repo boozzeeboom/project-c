@@ -471,14 +471,26 @@ namespace ProjectC.Skills
                 var animPlayer = _ownerPlayer != null ? _ownerPlayer.GetComponent<SkillAnimationPlayer>() : null;
                 if (animPlayer != null)
                 {
-                    animPlayer.Play(skillConfig, slot);
-                    _slotCooldownUntil[slot] = Time.unscaledTime + skillConfig.cooldownSeconds;
-                    PlayPlayerAttackSound(skillConfig);
-                    if (ProjectLog.Verbose && Debug.isDebugBuild)
+                    // T-CB20-05: Play вернул false (busy/кривой контроллер) — НЕ списываем кулдаун
+                    // и не возвращаем true: падаем в legacy-путь ниже (мгновенный RPC), а не в тишину.
+                    if (animPlayer.Play(skillConfig, slot))
                     {
-                        Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC will fire from OnAttackImpact event");
+                        _slotCooldownUntil[slot] = Time.unscaledTime + skillConfig.cooldownSeconds;
+                        PlayPlayerAttackSound(skillConfig);
+                        // T-CB20-15: cast VFX и на clip-пути (был после early-return — только legacy играл вспышку).
+                        var vfxOnClip = SkillVfxService.Instance;
+                        if (vfxOnClip != null)
+                        {
+                            Transform characterOnClip = _ownerPlayer != null ? _ownerPlayer.transform : transform;
+                            vfxOnClip.PlayCastVfx(skillConfig, characterOnClip);
+                        }
+                        if (ProjectLog.Verbose && Debug.isDebugBuild)
+                        {
+                            Debug.Log($"[SkillInputService] TryActivate: slot={slot} skill='{skillId}' [T-INP-08 clip-path] attackClip='{skillConfig.attackClip.name}' cooldown={skillConfig.cooldownSeconds:F1}s — RPC will fire from OnAttackImpact event");
+                        }
+                        return true;
                     }
-                    return true;
+                    Debug.LogWarning($"[SkillInputService/T-CB20] Play('{skillId}') не стартовал (busy/no-state) — legacy fallback RPC");
                 }
                 if (Debug.isDebugBuild)
                 {

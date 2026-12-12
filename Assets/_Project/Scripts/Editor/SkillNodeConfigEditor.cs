@@ -44,6 +44,9 @@ namespace ProjectC.Editor
 
         private SerializedProperty _attackClip;
         private SerializedProperty _attackClipSpeed;
+        private SerializedProperty _hitMomentSeconds;
+        private SerializedProperty _castDurationSeconds;
+        private SerializedProperty _applyRootMotion;
 
         private SerializedProperty _aoeFormula;
         private SerializedProperty _aoeSize;
@@ -127,6 +130,9 @@ namespace ProjectC.Editor
 
             _attackClip = serializedObject.FindProperty("attackClip");
             _attackClipSpeed = serializedObject.FindProperty("attackClipSpeed");
+            _hitMomentSeconds = serializedObject.FindProperty("hitMomentSeconds");
+            _castDurationSeconds = serializedObject.FindProperty("castDurationSeconds");
+            _applyRootMotion = serializedObject.FindProperty("applyRootMotion");
 
             _aoeFormula = serializedObject.FindProperty("aoeFormula");
             _aoeSize = serializedObject.FindProperty("aoeSize");
@@ -306,6 +312,9 @@ namespace ProjectC.Editor
                     {
                         EditorGUILayout.PropertyField(_attackClip);
                         EditorGUILayout.PropertyField(_attackClipSpeed);
+                        EditorGUILayout.PropertyField(_hitMomentSeconds);
+                        EditorGUILayout.PropertyField(_castDurationSeconds);
+                        EditorGUILayout.PropertyField(_applyRootMotion);
                     }
                     EditorGUILayout.EndFoldoutHeaderGroup();
 

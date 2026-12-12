@@ -614,3 +614,118 @@ MonoBehaviour:
     inventoryQty: 100
     displayName: "\u041C\u0435\u0434\u043D\u044B\u0439 \u0441\u043B\u0438\u0442\u043E\u043A
       (\u043A\u043E\u0440\u043E\u0431\u043A\u0430)"
+  - warehouseItemId: resource_mountain_honey_box
+    warehouseQty: 1
+    inventoryItemName: Mountain Honey
+    inventoryQty: 100
+    displayName: Mountain Honey Box
+  - warehouseItemId: resource_honeycomb_box
+    warehouseQty: 1
+    inventoryItemName: Honeycomb
+    inventoryQty: 100
+    displayName: Honeycomb Box
+  - warehouseItemId: resource_chicken_eggs_box
+    warehouseQty: 1
+    inventoryItemName: Chicken Eggs
+    inventoryQty: 100
+    displayName: Chicken Eggs Box
+  - warehouseItemId: resource_boiled_condensed_milk_box
+    warehouseQty: 1
+    inventoryItemName: Boiled Condensed Milk
+    inventoryQty: 100
+    displayName: Boiled Condensed Milk Box
+  - warehouseItemId: resource_salted_pork_fat_box
+    warehouseQty: 1
+    inventoryItemName: Salted Pork Fat
+    inventoryQty: 100
+    displayName: Salted Pork Fat Box
+  - warehouseItemId: resource_flight_dried_meat_box
+    warehouseQty: 1
+    inventoryItemName: Flight Dried Meat
+    inventoryQty: 100
+    displayName: Flight Dried Meat Box
+  - warehouseItemId: resource_apple_jam_box
+    warehouseQty: 1
+    inventoryItemName: Apple Jam
+    inventoryQty: 100
+    displayName: Apple Jam Box
+  - warehouseItemId: resource_cherry_preserves_box
+    warehouseQty: 1
+    inventoryItemName: Cherry Preserves
+    inventoryQty: 100
+    displayName: Cherry Preserves Box
+  - warehouseItemId: resource_dry_apple_cider_box
+    warehouseQty: 1
+    inventoryItemName: Dry Apple Cider
+    inventoryQty: 100
+    displayName: Dry Apple Cider Box
+  - warehouseItemId: resource_greenhouse_fruits_box
+    warehouseQty: 1
+    inventoryItemName: Greenhouse Fruits
+    inventoryQty: 100
+    displayName: Greenhouse Fruits Box
+  - warehouseItemId: resource_wheat_flour_grade_1_box
+    warehouseQty: 1
+    inventoryItemName: Wheat Flour Grade 1
+    inventoryQty: 100
+    displayName: Wheat Flour Grade 1 Box
+  - warehouseItemId: resource_sunflower_seeds_box
+    warehouseQty: 1
+    inventoryItemName: Sunflower Seeds
+    inventoryQty: 100
+    displayName: Sunflower Seeds Box
+  - warehouseItemId: resource_fresh_farm_vegetables_box
+    warehouseQty: 1
+    inventoryItemName: Fresh Farm Vegetables
+    inventoryQty: 100
+    displayName: Fresh Farm Vegetables Box
+  - warehouseItemId: resource_rye_bread_primium_box
+    warehouseQty: 1
+    inventoryItemName: Rye Bread Primium
+    inventoryQty: 100
+    displayName: Rye Bread Primium Box
+  - warehouseItemId: resource_hard_mountain_cheese_box
+    warehouseQty: 1
+    inventoryItemName: Hard Mountain Cheese
+    inventoryQty: 100
+    displayName: Hard Mountain Cheese Box
+  - warehouseItemId: resource_butter_pretzel_box
+    warehouseQty: 1
+    inventoryItemName: Butter Pretzel
+    inventoryQty: 100
+    displayName: Butter Pretzel Box
+  - warehouseItemId: resource_honey_gingerbread_box
+    warehouseQty: 1
+    inventoryItemName: Honey Gingerbread
+    inventoryQty: 100
+    displayName: Honey Gingerbread Box
+  - warehouseItemId: resource_oak_barrel_50l_box
+    warehouseQty: 1
+    inventoryItemName: Oak Barrel 50L
+    inventoryQty: 100
+    displayName: Oak Barrel 50L Box
+  - warehouseItemId: resource_fiberboard_box
+    warehouseQty: 1
+    inventoryItemName: Fiberboard
+    inventoryQty: 100
+    displayName: Fiberboard Box
+  - warehouseItemId: resource_mountain_herbal_tea_box
+    warehouseQty: 1
+    inventoryItemName: Mountain Herbal Tea
+    inventoryQty: 100
+    displayName: Mountain Herbal Tea Box
+  - warehouseItemId: resource_sea_buckthorn_tea_box
+    warehouseQty: 1
+    inventoryItemName: Sea Buckthorn Tea
+    inventoryQty: 100
+    displayName: Sea Buckthorn Tea Box
+  - warehouseItemId: resource_ginger_tea_box
+    warehouseQty: 1
+    inventoryItemName: Ginger Tea
+    inventoryQty: 100
+    displayName: Ginger Tea Box
+  - warehouseItemId: resource_chicory_box
+    warehouseQty: 1
+    inventoryItemName: Chicory
+    inventoryQty: 100
+    displayName: Chicory Box

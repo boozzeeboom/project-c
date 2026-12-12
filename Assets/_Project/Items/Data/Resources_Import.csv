@@ -466,6 +466,17 @@ Writing Paper,Tech,Лист А4. 70 г/м². Пачка 100 листов.,5,0.5
 Шлем Верес «Стеклянный купол»,Equipment,"Именная работа Богдана Верес. Композит, клеймо мастера. Второй такой же вещи в городе нет.",1,1.6
 Шлем Родригес «Железная роза»,Equipment,"Именная работа Ана Родригес. Сталь, клеймо мастера. Второй такой же вещи в городе нет.",1,1.6
 Шлем Сафиной с бронзовой насечкой,Equipment,"Именная работа Айгуль Сафина. Бронза, клеймо мастера. Второй такой же вещи в городе нет.",1,1.6
+Honeycomb,Food,Кусок соты 200 г. С пасек Секунда.,10,0.3
+Chicken Eggs,Equipment,От птицеферм на фермерских угодьях. 10 шт. в лотке.,5,0.5
+Cherry Preserves,Food,Косточки удалены. К чаю.,10,0.3
+Sunflower Seeds,Food,"Жареные, солёные.",10,0.3
+Rye Bread Primium,Food,Кислый хлеб с тмином. Выпекается в городских пекарнях.,10,0.3
+Hard Mountain Cheese,Food,Выдержка 12 месяцев. Сырные фермы Секунда.,10,0.3
+Honey Gingerbread,Food,Глазированный пряник. С новогодними узорами.,10,0.3
+Oak Barrel 50L,Equipment,Для вина и шнапса. С обручами.,10,0.3
+Fiberboard,Tech,Прессованная бумага для чемоданов.,5,0.5
+Sea Buckthorn Tea,Food,"Горячий, с мёдом. От простуды.",10,0.3
+Chicory,Food,"Напиток, напоминающий кофе. Без кофеина.",10,0.3
 
 # block=tradeItems
 tradeItemId,displayName,basePrice,weight,volume,slots,isDangerous,isFragile,isContraband,requiredFaction
@@ -582,6 +593,29 @@ resource_underwear_knit_box,Underwear Knit Box,100,15,0.3,4,n,n,n,None
 resource_universal_solvent_ru_5_box,Universal Solvent RU-5 Box,170,25,0.18,4,n,n,n,None
 resource_vegetable_oil_box,Vegetable Oil Box,75,25,0.25,4,n,n,n,None
 resource_wood_box,Ящик древесины,40,30,0.1,4,n,n,n,None
+resource_mountain_honey_box,Mountain Honey Box,130,20,0.12,4,n,n,n,None
+resource_honeycomb_box,Honeycomb Box,120,15,0.12,4,n,n,n,None
+resource_chicken_eggs_box,Chicken Eggs Box,60,20,0.15,4,n,n,n,None
+resource_boiled_condensed_milk_box,Boiled Condensed Milk Box,90,20,0.15,4,n,n,n,None
+resource_salted_pork_fat_box,Salted Pork Fat Box,110,25,0.2,4,n,n,n,None
+resource_flight_dried_meat_box,Flight Dried Meat Box,150,15,0.15,4,n,n,n,None
+resource_apple_jam_box,Apple Jam Box,80,20,0.12,4,n,n,n,None
+resource_cherry_preserves_box,Cherry Preserves Box,90,20,0.12,4,n,n,n,None
+resource_dry_apple_cider_box,Dry Apple Cider Box,120,25,0.2,4,n,n,n,None
+resource_greenhouse_fruits_box,Greenhouse Fruits Box,70,25,0.25,4,n,n,n,None
+resource_wheat_flour_grade_1_box,Wheat Flour Grade 1 Box,50,30,0.2,4,n,n,n,None
+resource_sunflower_seeds_box,Sunflower Seeds Box,60,20,0.18,4,n,n,n,None
+resource_fresh_farm_vegetables_box,Fresh Farm Vegetables Box,55,25,0.25,4,n,n,n,None
+resource_rye_bread_primium_box,Rye Bread Primium Box,50,20,0.2,4,n,n,n,None
+resource_hard_mountain_cheese_box,Hard Mountain Cheese Box,180,20,0.15,4,n,n,n,None
+resource_butter_pretzel_box,Butter Pretzel Box,70,15,0.15,4,n,n,n,None
+resource_honey_gingerbread_box,Honey Gingerbread Box,75,15,0.15,4,n,n,n,None
+resource_oak_barrel_50l_box,Oak Barrel 50L Box,200,40,0.5,4,n,n,n,None
+resource_fiberboard_box,Fiberboard Box,90,30,0.25,4,n,n,n,None
+resource_mountain_herbal_tea_box,Mountain Herbal Tea Box,100,15,0.2,4,n,n,n,None
+resource_sea_buckthorn_tea_box,Sea Buckthorn Tea Box,100,15,0.2,4,n,n,n,None
+resource_ginger_tea_box,Ginger Tea Box,90,15,0.2,4,n,n,n,None
+resource_chicory_box,Chicory Box,70,20,0.18,4,n,n,n,None
 
 # block=marketItems
 tradeItemId,locationId,basePrice,initialStock,regenPerTick,factionRestriction,allowBuy,allowSell
@@ -1741,4 +1775,27 @@ resource_cafeteria_menu_buffet_no5_box,Cafeteria Menu Buffet No.5,1,100,Cafeteri
 resource_colored_glass_plumb_box,Colored Glass Plumb,1,100,Colored Glass Plumb Box
 resource_mezium_fuel_m_100_box,Mezium Fuel M-100,1,100,Mezium Fuel M-100 Box
 resource_cover_tarp_box,Cover Tarp,1,100,Cover Tarp Box
+resource_mountain_honey_box,Mountain Honey,1,100,Mountain Honey Box
+resource_honeycomb_box,Honeycomb,1,100,Honeycomb Box
+resource_chicken_eggs_box,Chicken Eggs,1,100,Chicken Eggs Box
+resource_boiled_condensed_milk_box,Boiled Condensed Milk,1,100,Boiled Condensed Milk Box
+resource_salted_pork_fat_box,Salted Pork Fat,1,100,Salted Pork Fat Box
+resource_flight_dried_meat_box,Flight Dried Meat,1,100,Flight Dried Meat Box
+resource_apple_jam_box,Apple Jam,1,100,Apple Jam Box
+resource_cherry_preserves_box,Cherry Preserves,1,100,Cherry Preserves Box
+resource_dry_apple_cider_box,Dry Apple Cider,1,100,Dry Apple Cider Box
+resource_greenhouse_fruits_box,Greenhouse Fruits,1,100,Greenhouse Fruits Box
+resource_wheat_flour_grade_1_box,Wheat Flour Grade 1,1,100,Wheat Flour Grade 1 Box
+resource_sunflower_seeds_box,Sunflower Seeds,1,100,Sunflower Seeds Box
+resource_fresh_farm_vegetables_box,Fresh Farm Vegetables,1,100,Fresh Farm Vegetables Box
+resource_rye_bread_primium_box,Rye Bread Primium,1,100,Rye Bread Primium Box
+resource_hard_mountain_cheese_box,Hard Mountain Cheese,1,100,Hard Mountain Cheese Box
+resource_butter_pretzel_box,Butter Pretzel,1,100,Butter Pretzel Box
+resource_honey_gingerbread_box,Honey Gingerbread,1,100,Honey Gingerbread Box
+resource_oak_barrel_50l_box,Oak Barrel 50L,1,100,Oak Barrel 50L Box
+resource_fiberboard_box,Fiberboard,1,100,Fiberboard Box
+resource_mountain_herbal_tea_box,Mountain Herbal Tea,1,100,Mountain Herbal Tea Box
+resource_sea_buckthorn_tea_box,Sea Buckthorn Tea,1,100,Sea Buckthorn Tea Box
+resource_ginger_tea_box,Ginger Tea,1,100,Ginger Tea Box
+resource_chicory_box,Chicory,1,100,Chicory Box
 

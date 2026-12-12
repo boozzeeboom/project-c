@@ -47,6 +47,10 @@ namespace ProjectC.EditorTools.FarmParts
             public DoorController.HingeSide HingeSide = DoorController.HingeSide.Right;
             public DoorController.SlideSide SlideSide = DoorController.SlideSide.Right;
             public float OpenDuration = 0.9f;
+            // Пространственный подбор створки по точке шарнира (Unity, оси корня):
+            // у новых зданий все створки в FBX под одним префиксом DoorLeaf_*.
+            public Vector3 HingePos;
+            public bool UseSpatialHinge;
         }
 
         private sealed class PartSpec
@@ -74,6 +78,24 @@ namespace ProjectC.EditorTools.FarmParts
                 OpenAngle = angle,
                 HingeSide = side,
                 OpenDuration = 0.9f,
+            };
+        }
+
+        private static DoorSpec SpatialHinge(string zone, Vector3 center, Vector3 size, Vector3 hingePos,
+            DoorController.HingeSide side = DoorController.HingeSide.Right)
+        {
+            return new DoorSpec
+            {
+                ZoneName = zone,
+                Type = DoorController.DoorType.HingedSingle,
+                PrefixA = "DoorLeaf",
+                ZoneCenter = center,
+                ZoneSize = size,
+                OpenAngle = 95f,
+                HingeSide = side,
+                OpenDuration = 0.9f,
+                HingePos = hingePos,
+                UseSpatialHinge = true,
             };
         }
 
@@ -147,6 +169,55 @@ namespace ProjectC.EditorTools.FarmParts
             new PartSpec("PM_FRM_PROP_BARREL"),
             new PartSpec("PM_FRM_PROP_CONTAINER_S"),
             new PartSpec("PM_FRM_PROP_PALLET"),
+
+            // ---- T-FARMGEN02 v2 (build_farm_parts_v2.py): здания ----
+            // Зоны дверей: центр из farm_parts_v2_colliders.json (Blender->Unity (-x,z,-y)),
+            // размер с запасом как у старых (+0.16/+0.10, глубина 0.36); шарниры — door_leaf(...) в скрипте.
+            new PartSpec("PM_FRM_PT_WORKSHOP_8X6",
+                SpatialHinge("DoorZone", new Vector3(1.50f, 1.19f, 3.06f), new Vector3(1.16f, 2.20f, 0.36f),
+                    new Vector3(1.97f, 0.16f, 3.10f))),
+            new PartSpec("PM_FRM_PT_GREENHOUSE_12X8",
+                SpatialHinge("DoorZone", new Vector3(0f, 1.19f, 4.06f), new Vector3(1.16f, 2.20f, 0.36f),
+                    new Vector3(0.48f, 0.16f, 4.08f))),
+            new PartSpec("PM_FRM_PT_SAWMILL_12X8"),
+            new PartSpec("PM_FRM_PT_ORCHARD_DOME",
+                SpatialHinge("DoorZone", new Vector3(0f, 1.14f, 4.56f), new Vector3(1.16f, 2.10f, 0.36f),
+                    new Vector3(0.50f, 0.16f, 4.46f))),
+            new PartSpec("PM_FRM_PT_BARN_12X8",
+                SpatialHinge("DoorZone_BigL", new Vector3(1.80f, 1.34f, 4.06f), new Vector3(1.32f, 2.50f, 0.36f),
+                    new Vector3(2.38f, 0.16f, 4.10f), DoorController.HingeSide.Right),
+                SpatialHinge("DoorZone_BigR", new Vector3(0.60f, 1.34f, 4.06f), new Vector3(1.32f, 2.50f, 0.36f),
+                    new Vector3(0.02f, 0.16f, 4.10f), DoorController.HingeSide.Left),
+                SpatialHinge("DoorZone_Personnel", new Vector3(-3.00f, 1.19f, 4.06f), new Vector3(1.11f, 2.20f, 0.36f),
+                    new Vector3(-2.55f, 0.16f, 4.10f), DoorController.HingeSide.Right)),
+            new PartSpec("PM_FRM_PT_COOP_6X4",
+                SpatialHinge("DoorZone", new Vector3(0f, 0.94f, 2.06f), new Vector3(0.96f, 1.70f, 0.36f),
+                    new Vector3(0.38f, 0.16f, 2.10f))),
+            new PartSpec("PM_FRM_PT_APIARY_SHED_6X4"),
+            new PartSpec("PM_FRM_PT_COOPERAGE_8X6"),
+
+            // ---- T-FARMGEN02 v2: пропсы ----
+            new PartSpec("PM_FRM_PROP_FENCE_4M"),
+            new PartSpec("PM_FRM_PROP_GATE_4M"),
+            new PartSpec("PM_FRM_PROP_CROPBED_2X6"),
+            new PartSpec("PM_FRM_PROP_FLOWERBED_2X6"),
+            new PartSpec("PM_FRM_PROP_TREE_PINE"),
+            new PartSpec("PM_FRM_PROP_TREE_OAK"),
+            new PartSpec("PM_FRM_PROP_TREE_FRUIT"),
+            new PartSpec("PM_FRM_PROP_HIVE"),
+            new PartSpec("PM_FRM_PROP_LOGPILE"),
+            new PartSpec("PM_FRM_PROP_HAYBALE"),
+            new PartSpec("PM_FRM_PROP_SAWMILL_FRAME"),
+            new PartSpec("PM_FRM_PROP_LOOM"),
+            new PartSpec("PM_FRM_PROP_BAKERY_OVEN"),
+            new PartSpec("PM_FRM_PROP_DAIRY_BOXES"),
+            new PartSpec("PM_FRM_PROP_WORKBENCH"),
+            new PartSpec("PM_FRM_PROP_DRYING_RACK"),
+            new PartSpec("PM_FRM_PROP_HONEY_CRATE"),
+            new PartSpec("PM_FRM_PROP_WOOL_BALE"),
+            new PartSpec("PM_FRM_PROP_FRUIT_CRATE"),
+            new PartSpec("PM_FRM_PROP_TROUGH"),
+            new PartSpec("PM_FRM_PROP_SMOKER"),
         };
 
         // ---------------------------------------------------------------- menu
@@ -323,10 +394,13 @@ namespace ProjectC.EditorTools.FarmParts
                 SetLayer(instance, StructureLayer);
                 AssignMaterials(instance, problems);
                 FlipHouseStair(instance, root.transform, part.Name, problems);
-                AddMeshColliders(instance);
 
                 foreach (var doorSpec in part.Doors)
                     BuildDoor(root.transform, instance.transform, doorSpec, problems);
+
+                // T-FARMGEN02: семантические боксы COL + LOD1 вместо MeshCollider'ов.
+                FarmPartsOptimizer.ApplyCollidersOnRoot(root.transform, part.Name, problems);
+                FarmPartsOptimizer.BakeLodOnRoot(root.transform, part.Name, problems);
 
                 string prefabPath = PrefabDir + "/" + part.Name + ".prefab";
                 var saved = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
@@ -370,7 +444,9 @@ namespace ProjectC.EditorTools.FarmParts
             {
                 case DoorController.DoorType.HingedSingle:
                 {
-                    var leaves = FindLeaves(model, spec.PrefixA);
+                    var leaves = spec.UseSpatialHinge
+                        ? FindLeavesNear(model, spec.HingePos)
+                        : FindLeaves(model, spec.PrefixA);
                     if (leaves.Count == 0)
                     {
                         problems.Add(spec.ZoneName + ": не найдена створка " + spec.PrefixA);
@@ -452,6 +528,19 @@ namespace ProjectC.EditorTools.FarmParts
             return result;
         }
 
+        /// <summary>Створки по точке шарнира: mesh-GO створки стоят в точке петли (finish(location=hinge)).
+        /// Корень билдера — identity, поэтому world-позиция GO равна координате в осях корня.</summary>
+        private static List<Transform> FindLeavesNear(Transform model, Vector3 hingePos)
+        {
+            var result = new List<Transform>();
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("DoorLeaf", StringComparison.Ordinal)) continue;
+                if (Vector3.Distance(t.position, hingePos) < 0.75f) result.Add(t);
+            }
+            return result;
+        }
+
         private static Transform CreatePivot(Transform root, List<Transform> leaves, string name)
         {
             var pivot = new GameObject(name).transform;
@@ -525,19 +614,12 @@ namespace ProjectC.EditorTools.FarmParts
                 { "M_PC_Concrete", "Assets/_Project/Materials/Concrete/M_PC_Concrete.mat" },
                 { "M_FRMPT_Steel_Teal", MaterialDir + "/M_FRMPT_Steel_Teal.mat" },
                 { "M_FRMPT_Steel_Ochre", MaterialDir + "/M_FRMPT_Steel_Ochre.mat" },
+                { "M_PC_Foliage", "Assets/_Project/Materials/Foliage/M_PC_Foliage.mat" },
+                { "M_PC_Bark", "Assets/_Project/Materials/Bark/M_PC_Bark.mat" },
+                { "M_PC_Fabric_Canvas", "Assets/_Project/Materials/Fabric/M_PC_Fabric_Canvas.mat" },
+                { "M_PC_Fabric_Cream", "Assets/_Project/Materials/Fabric/M_PC_Fabric_Cream.mat" },
+                { "M_PC_Fabric_Bordeaux", "Assets/_Project/Materials/Fabric/M_PC_Fabric_Bordeaux.mat" },
             };
-        }
-
-        private static void AddMeshColliders(GameObject instance)
-        {
-            foreach (var mf in instance.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (mf.sharedMesh == null) continue;
-                if (mf.GetComponent<Collider>() != null) continue;
-                var mc = mf.gameObject.AddComponent<MeshCollider>();
-                mc.sharedMesh = mf.sharedMesh;
-                mc.convex = false;
-            }
         }
 
         // ---------------------------------------------------------------- 2F stair flip
@@ -790,21 +872,21 @@ namespace ProjectC.EditorTools.FarmParts
         {
             int renderers = 0;
             int missing = 0;
-            int colliders = 0;
 
             foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
             {
+                // LOD1 намеренно на общем HLOD-материале, не из M_PC_*-библиотеки (как Steamworks).
+                if (r.transform.name == FarmPartsOptimizer.LodChildName) continue;
                 renderers++;
                 foreach (var m in r.sharedMaterials)
                     if (m == null) missing++;
             }
 
-            foreach (var c in prefab.GetComponentsInChildren<MeshCollider>(true))
-                colliders++;
-
             if (renderers == 0) problems.Add(spec.Name + ": нет рендереров");
             if (missing > 0) problems.Add(spec.Name + ": пустых слотов материалов " + missing);
-            if (colliders == 0) problems.Add(spec.Name + ": нет MeshCollider");
+
+            // T-FARMGEN02: MeshCollider запрещены; COL-боксы/LOD сверяет оптимизатор с таблицей.
+            bool optOk = FarmPartsOptimizer.VerifyPrefab(prefab, spec.Name, problems);
 
             var doors = prefab.GetComponentsInChildren<DoorController>(true);
             if (doors.Length != spec.Doors.Length)
@@ -821,8 +903,9 @@ namespace ProjectC.EditorTools.FarmParts
                 foreach (var w in warnings) problems.Add("[warn] " + spec.Name + "/" + door.name + ": " + w);
             }
 
-            if (doors.Length == spec.Doors.Length && missing == 0 && colliders > 0)
-                problems.Add("[ok] " + spec.Name + " (renderers " + renderers + ", colliders " + colliders + ")");
+            if (doors.Length == spec.Doors.Length && missing == 0 && optOk)
+                problems.Add("[ok] " + spec.Name + " (renderers " + renderers + ", COL-боксов " +
+                             FarmPartsOptimizer.ExpectedBoxCount(spec.Name) + ")");
         }
 
         // ---------------------------------------------------------------- util

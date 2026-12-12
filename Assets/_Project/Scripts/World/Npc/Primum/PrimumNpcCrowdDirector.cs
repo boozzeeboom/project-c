@@ -147,9 +147,8 @@ namespace ProjectC.World.NpcPrimum
         // локальный UnityEngine.Random (визуальное расхождение тел допустимо, серверная правда — хост).
         private System.Random _spawnRandom;
 
-        /// <summary>База синтетических targetId толпы (proxy): город +0, фермы +1 млн (индекс спавна внутри зоны).</summary>
+        /// <summary>База синтетических targetId толпы (proxy): город +spawned; фермы — диапазон зоны от zoneId (T-FARMGEN02).</summary>
         private const ulong HitTargetBase = 1UL << 60;
-        private const ulong HitTargetFarmOffset = 1000000UL;
 
         private readonly System.Diagnostics.Stopwatch _tickClock = new System.Diagnostics.Stopwatch();
 
@@ -596,7 +595,10 @@ namespace ProjectC.World.NpcPrimum
                     var controller = ResolveController(model);
 
                     var go = Instantiate(config.npcTemplate, EnsureContainer(zoneId), false);
-                    string crowdId = ResolveUniqueCrowdId(definition, spawned, usedCrowdIds);
+                    // T-FARMGEN02 (Task E): в Farm-режиме crowdId префиксуется zoneId — генеративные
+                    // фермы (своя namespaceId-зона) не сталкиваются с ручными farm_0_* и городом.
+                    string crowdId = ResolveUniqueCrowdId(definition, spawned, usedCrowdIds,
+                        zoneKind == CrowdZoneKind.Farm ? zoneId : null);
                     go.name = crowdId;
 
                     var npc = go.GetComponent<PrimumCrowdNpc>();
@@ -611,9 +613,14 @@ namespace ProjectC.World.NpcPrimum
                     Vector3 homeLocal = _worldRoot.InverseTransformPoint(homeCenter);
                     float phase = (spawned * 0.137f) % 1f;
                     // T-CROWD-DET01: детерминированный targetId (зона + индекс спавна) вместо глобального счётчика.
+                    // T-FARMGEN02 (Task E): в Farm-режиме диапазон зоны выводится из zoneId —
+                    // (StableHash(zoneId)%90000 + 1)*100000 + spawned; бакет +1, чтобы зона с хэшем 0
+                    // не легла на городской диапазон Base+spawned. Для farm_0_0..farm_0_4 хэши различны
+                    // (50346..50350 после +1 — проверено), поведение ручных ферм не меняется, id уникальны на зону.
                     ulong hitTargetId = HitTargetBase
-                        + (zoneKind == CrowdZoneKind.Farm ? HitTargetFarmOffset : 0UL)
-                        + (ulong)spawned;
+                        + (zoneKind == CrowdZoneKind.Farm
+                            ? (ulong)(StableHash(zoneId ?? string.Empty) % 90000 + 1) * 100000UL + (ulong)spawned
+                            : (ulong)spawned);
                     npc.Initialize(this, config, definition, crowdId, hitTargetId, houseId, chunkId, homeLocal, finalSpawn, model, controller, phase);
                     _hitRegistrationSweepNeeded = true;
 
@@ -697,7 +704,26 @@ namespace ProjectC.World.NpcPrimum
         }
 
         private int SpawnSeed()
-            => StableHash(zoneKind == CrowdZoneKind.Farm ? "primum_farm_crowd_v1" : "primum_city_crowd_v1") ^ 0x5F356495;
+        {
+            // T-FARMGEN02 (Task E): Farm-режим XOR-ит хэши zoneId всех зон директора (у генеративной
+            // фермы зона одна — её namespaceId; у ручного директора — пять farm_0_*). Город — без изменений.
+            if (zoneKind != CrowdZoneKind.Farm)
+                return StableHash("primum_city_crowd_v1") ^ 0x5F356495;
+            int seed = StableHash("primum_farm_crowd_v1") ^ 0x5F356495;
+            if (farmZones != null)
+            {
+                for (int i = 0; i < farmZones.Length; i++)
+                {
+                    var zone = farmZones[i];
+                    if (zone == null) continue;
+                    string zoneId = !string.IsNullOrEmpty(zone.zoneId)
+                        ? zone.zoneId
+                        : (zone.farmRoot != null ? zone.farmRoot.name : string.Empty);
+                    seed ^= StableHash(zoneId);
+                }
+            }
+            return seed;
+        }
 
         private System.Random EnsureSpawnRandom()
         {
@@ -907,11 +933,13 @@ namespace ProjectC.World.NpcPrimum
         /// T-CROWD-ID: уникальный id тела. Первый проход по базовому npcId как есть;
         /// повторы (тел больше определений / бакеты разного размера) получают суффикс порядкового номера.
         /// </summary>
-        private static string ResolveUniqueCrowdId(NpcDefinition definition, int spawned, HashSet<string> used)
+        private static string ResolveUniqueCrowdId(NpcDefinition definition, int spawned, HashSet<string> used, string zonePrefix = null)
         {
+            // T-FARMGEN02 (Task E): Farm-режим префиксует id зоной (null в городе — поведение без изменений).
             string baseId = definition != null && !string.IsNullOrEmpty(definition.npcId)
                 ? definition.npcId
                 : "primum_crowd";
+            if (!string.IsNullOrEmpty(zonePrefix)) baseId = zonePrefix + "_" + baseId;
             string candidate = used.Add(baseId) ? baseId : baseId + "_" + spawned.ToString("D5");
             used.Add(candidate);
             return candidate;

@@ -11,6 +11,16 @@ namespace ProjectC.Editor.FarmGenerator
 {
     public static partial class FarmGenerator
     {
+        // T-FARMGEN02 (Task B): товары, которые фермы НЕ скупают (sell-список темы исключения не даёт).
+        // Сверено с Trade/Data/Items (DB 143): gt_* — 7 файлов TradeItem_gt_*.asset,
+        // resource_skol_* — 3 boxed, mesium_canister_v01 (TradeItem_Mesium_v01.asset).
+        private static readonly HashSet<string> FarmBuyExcluded = new HashSet<string>
+        {
+            "gt_as", "gt_cr", "gt_crx", "gt_lt", "gt_pr", "gt_sm", "gt_wm",
+            "resource_skol_5_bronze_box", "resource_skol_10_silver_box", "resource_skol_25_gold_silver_box",
+            "mesium_canister_v01"
+        };
+
         private static DockStationDefinition CreateDockDefinition(FarmGenerationSettings s, GenerationReport report)
         {
             EnsureFolder(DockDefsFolder);
@@ -52,7 +62,8 @@ namespace ProjectC.Editor.FarmGenerator
                 if (item.isContraband) continue;
                 if (item.requiredFaction != Faction.None) continue;
                 if (themeIds.Contains(item.itemId)) sell.Add(item);
-                else buy.Add(item);
+                // T-FARMGEN02: gt_*/skol_*/mesium_canister_v01 ферма не скупает — пропускаем обе ветки.
+                else if (!FarmBuyExcluded.Contains(item.itemId)) buy.Add(item);
             }
 
             if (sell.Count == 0)

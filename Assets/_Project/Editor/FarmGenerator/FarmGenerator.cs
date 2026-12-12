@@ -18,6 +18,8 @@ using ProjectC.Docking.Stations;
 using ProjectC.Docking.Zones;
 using ProjectC.Ship;
 using ProjectC.Trade;
+using ProjectC.World.NpcPrimum;
+using UnityEngine.AI;
 using ProjectC.Trade.Config;
 using ProjectC.Trade.Network;
 using Unity.Netcode;
@@ -26,15 +28,20 @@ using UnityEngine;
 
 namespace ProjectC.Editor.FarmGenerator
 {
+    // T-FARMGEN02: 9 фермерских специальностей. Числа оставшихся членов НЕ перенумеровываем
+    // (пробелы 2,3,4,6 — удалённые Metal/Chemistry/Antigrav/Technical): enum нигде не сериализуется,
+    // но номера Timber=0/Crops=1/Fiber=5 стабильны для любых ручных мест.
     public enum FarmMarketTheme
     {
         Timber = 0,
-        Food = 1,
-        Metal = 2,
-        Chemistry = 3,
-        Antigrav = 4,
-        Textile = 5,
-        Technical = 6
+        Crops = 1,
+        Fiber = 5,
+        Orchard = 7,
+        Livestock = 8,
+        Apiary = 9,
+        Artisan = 10,
+        Carpentry = 11,
+        Herbal = 12
     }
 
     public sealed class FarmGenerationSettings
@@ -64,6 +71,9 @@ namespace ProjectC.Editor.FarmGenerator
         public int bridges;
         public int stairs;
         public int props;
+        // T-FARMGEN02: модель торговца рынка и целевое число жителей толпы (аудит/отчёт).
+        public string marketNpcModel;
+        public int crowdTarget;
         public readonly List<string> problems = new List<string>();
         public readonly List<string> notes = new List<string>();
 
@@ -80,6 +90,13 @@ namespace ProjectC.Editor.FarmGenerator
         public const string GlobalBuyPricesPath = "Assets/_Project/Trade/Data/GlobalBuyPrices_Road.asset";
         public const string ModuleShopDbPath = "Assets/_Project/Data/Modules/ModuleShopDatabase.asset";
         public const string MarketNpcPrefabPath = "Assets/_Project/Prefabs/NPC_ZONES/Npc_peacfull_market_zone Variant.prefab";
+        // T-FARMGEN02: пул фермеров-торговцев (PrimumFarmMerchantBuilder) и конфиг фермерской толпы.
+        public const string FarmMerchantFolder = "Assets/_Project/Prefabs/NPC/PrimumCrowd/FarmMerchant";
+        public const string FarmCrowdConfigPath = "Assets/_Project/Data/NPC/PrimumFarmCrowdConfig.asset";
+        // T-FARMGEN02: кит торгового места на хабе (City/props/Market).
+        public const string StallCounterPath = "Assets/_Project/Prefabs/City/props/Market/PM_PROP_STALL_COUNTER_A.prefab";
+        public const string StallCanopyPath = "Assets/_Project/Prefabs/City/props/Market/PM_PROP_STALL_CANOPY_A.prefab";
+        public const string StallScalePath = "Assets/_Project/Prefabs/City/props/Market/PM_PROP_SCALE_STALL_A.prefab";
 
         private const float RectHalfX = 12f;
         private const float RectHalfZ = 8f;
@@ -108,79 +125,214 @@ namespace ProjectC.Editor.FarmGenerator
 
         private static readonly Dictionary<string, Bounds> BoundsCache = new Dictionary<string, Bounds>();
 
+        // T-FARMGEN02: названия 9 специальностей (пул §4 T-FARMGEN02_SPECIALTIES_OPTIMIZATION).
         private static readonly Dictionary<FarmMarketTheme, string> ThemeNames = new Dictionary<FarmMarketTheme, string>
         {
-            { FarmMarketTheme.Timber, "Лесопильня: древесина, бумага, воск, чай" },
-            { FarmMarketTheme.Food, "Провизия: крупы, масло, вино" },
-            { FarmMarketTheme.Metal, "Металлургия: железо, медь, сталь, крепёж" },
-            { FarmMarketTheme.Chemistry, "Химия: мезий, растворители, герметики" },
-            { FarmMarketTheme.Antigrav, "Антиграв: сырьё, слитки, пластины, чипы" },
-            { FarmMarketTheme.Textile, "Текстиль: войлок, ткань, брезент, одежда" },
-            { FarmMarketTheme.Technical, "Техника: магазины, инструмент, расходники" }
+            { FarmMarketTheme.Timber, "Лесозаготовка и лесопилка" },
+            { FarmMarketTheme.Crops, "Поля и теплицы" },
+            { FarmMarketTheme.Orchard, "Плодовый сад и дендрарий" },
+            { FarmMarketTheme.Livestock, "Скотоводство и птицеводство" },
+            { FarmMarketTheme.Apiary, "Пасека" },
+            { FarmMarketTheme.Fiber, "Волокно и ткачество" },
+            { FarmMarketTheme.Artisan, "Пекарня, сыроварня и консервация" },
+            { FarmMarketTheme.Carpentry, "Столярная и бондарная мастерская" },
+            { FarmMarketTheme.Herbal, "Травы, цветы и чаи" }
+        };
+
+        // T-FARMGEN02: разрешённые темы для случайного выбора (вместо старого Next(0,7)).
+        private static readonly FarmMarketTheme[] RandomThemes =
+        {
+            FarmMarketTheme.Timber, FarmMarketTheme.Crops, FarmMarketTheme.Fiber,
+            FarmMarketTheme.Orchard, FarmMarketTheme.Livestock, FarmMarketTheme.Apiary,
+            FarmMarketTheme.Artisan, FarmMarketTheme.Carpentry, FarmMarketTheme.Herbal
         };
 
         private static readonly Dictionary<FarmMarketTheme, string[]> ThemeItems = new Dictionary<FarmMarketTheme, string[]>
         {
+            // T-FARMGEN02: все id сверены с Trade/Data/Items (DB 143 на 2026-12-12, пропусков нет).
             { FarmMarketTheme.Timber, new[]
                 {
-                    "resource_wood_box", "resource_farm_timber_box", "resource_aviation_plywood_box",
-                    "resource_oak_veneer_box", "resource_teak_beam_box", "resource_pressed_cork_box",
-                    "resource_shellac_varnish_box", "resource_beeswax_box", "resource_technical_cardboard_box",
-                    "resource_corrugated_cardboard_box_box", "resource_book_poetry_above_the_clouds_box",
-                    "resource_poster_caution_mezium_box"
+                    "resource_wood_box", "resource_farm_timber_box", "resource_pressed_cork_box"
                 } },
-            { FarmMarketTheme.Food, new[]
+            { FarmMarketTheme.Crops, new[]
                 {
-                    "resource_buckwheat_porridge_with_butter_box", "resource_butter_pancakes_box",
-                    "resource_salted_butter_box", "resource_granulated_sugar_box",
-                    "resource_imported_olive_oil_box", "resource_vegetable_oil_box",
-                    "resource_black_leaf_tea_primium_box", "resource_dry_white_table_wine_box",
-                    "resource_red_table_wine_box", "resource_cafeteria_menu_buffet_no5_box"
+                    "resource_granulated_sugar_box", "resource_vegetable_oil_box",
+                    "resource_wheat_flour_grade_1_box", "resource_sunflower_seeds_box",
+                    "resource_fresh_farm_vegetables_box"
                 } },
-            { FarmMarketTheme.Metal, new[]
+            { FarmMarketTheme.Orchard, new[]
                 {
-                    "resource_iron_box", "resource_copper_box", "resource_gray_cast_iron_box",
-                    "resource_tin_bronze_box", "resource_duralumin_aluminum_box",
-                    "resource_galvanized_sheet_steel_box", "resource_brass_sheet_box",
-                    "resource_primium_forged_steel_box", "resource_steel_rivets_box",
-                    "resource_steel_frame_rib_box", "resource_steel_cable_6mm_box",
-                    "resource_cast_iron_bollard_box", "resource_steel_helmet_with_clips_box"
+                    "resource_apple_jam_box", "resource_cherry_preserves_box", "resource_dry_apple_cider_box",
+                    "resource_greenhouse_fruits_box", "resource_dry_white_table_wine_box",
+                    "resource_red_table_wine_box"
                 } },
-            { FarmMarketTheme.Chemistry, new[]
+            { FarmMarketTheme.Livestock, new[]
                 {
-                    "resource_raw_mezium_box", "resource_mezium_oil_box", "resource_mezium_fuel_m_100_box",
-                    "resource_refined_mezium_fuel_box", "resource_stabilized_mezium_m_1_box",
-                    "resource_mezium_neutralizer_n_7_box", "resource_mezium_skin_neutralizer_box",
-                    "resource_caustic_alkali_box", "resource_sulfuric_acid_box",
-                    "resource_universal_solvent_ru_5_box", "resource_seam_sealant_nm_300_box",
-                    "resource_mezium_resistant_sealant_hm_200_box", "resource_mezium_mag_concentrate_box"
+                    "resource_salted_butter_box", "resource_mountain_wool_box", "resource_chicken_eggs_box",
+                    "resource_boiled_condensed_milk_box", "resource_salted_pork_fat_box",
+                    "resource_flight_dried_meat_box"
                 } },
-            { FarmMarketTheme.Antigrav, new[]
+            { FarmMarketTheme.Apiary, new[]
                 {
-                    "resource_raw_antigrav_box", "resource_antigrav_box", "resource_antigrav_chips_box",
-                    "resource_rod_antigrav_box", "resource_sheet_antigrav_box",
-                    "resource_purified_antigrav_ag_1_box", "resource_technical_antigrav_ag_2_box",
-                    "resource_antigrav_brass_agl_8_box", "resource_antigrav_bronze_agb_12_box",
-                    "resource_antigrav_steel_ags_40_box", "antigrav_ingot_v01"
+                    "resource_beeswax_box", "resource_mountain_honey_box", "resource_honeycomb_box"
                 } },
-            { FarmMarketTheme.Textile, new[]
+            { FarmMarketTheme.Fiber, new[]
                 {
                     "resource_mountain_wool_box", "resource_filter_grade_silk_box", "resource_guild_cloth_box",
                     "resource_lightweight_canvas_box", "resource_canvas_tarpaulin_box",
-                    "resource_canvas_apron_box", "resource_underwear_knit_box", "resource_multilayer_felt_box",
-                    "resource_acoustic_felt_box", "resource_balaclava_mask_box", "resource_steel_heels_box",
-                    "resource_canvas_tape_measure_20m_box"
+                    "resource_canvas_apron_box", "resource_multilayer_felt_box", "resource_acoustic_felt_box"
                 } },
-            { FarmMarketTheme.Technical, new[]
+            { FarmMarketTheme.Artisan, new[]
                 {
-                    "resource_engineers_square_box", "resource_steel_ruler_500mm_box",
-                    "resource_technical_tweezers_box", "resource_technical_pressure_gauge_box",
-                    "resource_technical_graphite_box", "resource_technical_rubber_box",
-                    "resource_technical_paraffin_box", "resource_mag_graphite_brushes_box",
-                    "resource_industrial_mag_5_box", "resource_standard_mag_3_box",
-                    "resource_portable_mag_1_box", "resource_gmag_7_box", "resource_gmag_9_box",
-                    "resource_gmag_grease_s_4_box", "resource_mag_technical_passport_box"
+                    "resource_buckwheat_porridge_with_butter_box", "resource_butter_pancakes_box",
+                    "resource_cafeteria_menu_buffet_no5_box", "resource_salted_butter_box",
+                    "resource_rye_bread_primium_box", "resource_hard_mountain_cheese_box",
+                    "resource_butter_pretzel_box", "resource_honey_gingerbread_box"
+                } },
+            { FarmMarketTheme.Carpentry, new[]
+                {
+                    "resource_aviation_plywood_box", "resource_oak_veneer_box", "resource_teak_beam_box",
+                    "resource_shellac_varnish_box", "resource_technical_cardboard_box",
+                    "resource_corrugated_cardboard_box_box", "resource_oak_barrel_50l_box",
+                    "resource_fiberboard_box"
+                } },
+            { FarmMarketTheme.Herbal, new[]
+                {
+                    "resource_black_leaf_tea_primium_box", "resource_activated_charcoal_box",
+                    "resource_mountain_herbal_tea_box", "resource_sea_buckthorn_tea_box",
+                    "resource_ginger_tea_box", "resource_chicory_box"
                 } }
+        };
+
+        // ---- T-FARMGEN02 (Task C): постройки и пропсы по специальностям ----
+        // Фасад новых зданий — +Z Unity (дверные зоны в +Z, см. FarmPartsPrefabBuilder), поэтому
+        // обобщённая постановка ниже переиспользует старую логику ворот (doorSide=-ShedSide).
+
+        private sealed class InteriorPropSpec
+        {
+            public readonly string Prefab;
+            public readonly Vector3 Offset; // локально зданию: x — поперечно, z — вглубь от центра, y=0 (пол)
+            public readonly float Yaw;
+            public InteriorPropSpec(string prefab, float x, float z, float yaw = 0f)
+            {
+                Prefab = prefab; Offset = new Vector3(x, 0f, z); Yaw = yaw;
+            }
+        }
+
+        private sealed class YardPropSpec
+        {
+            public readonly string Prefab;
+            public readonly int Count;
+            public YardPropSpec(string prefab, int count) { Prefab = prefab; Count = count; }
+        }
+
+        private static readonly Dictionary<FarmMarketTheme, string> MainBuilding = new Dictionary<FarmMarketTheme, string>
+        {
+            { FarmMarketTheme.Timber, "PM_FRM_PT_SAWMILL_12X8" },
+            { FarmMarketTheme.Crops, "PM_FRM_PT_GREENHOUSE_12X8" },
+            { FarmMarketTheme.Orchard, "PM_FRM_PT_ORCHARD_DOME" },
+            { FarmMarketTheme.Livestock, "PM_FRM_PT_BARN_12X8" },
+            { FarmMarketTheme.Apiary, "PM_FRM_PT_APIARY_SHED_6X4" },
+            { FarmMarketTheme.Fiber, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Artisan, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Carpentry, "PM_FRM_PT_SAWMILL_12X8" },
+            { FarmMarketTheme.Herbal, "PM_FRM_PT_WORKSHOP_8X6" }
+        };
+
+        // Вторая пром-пара; третья и дальше — склад PM_FRM_PT_WAREHOUSE_2F (см. ResolveThemeBuilding).
+        private static readonly Dictionary<FarmMarketTheme, string> SecondaryBuilding = new Dictionary<FarmMarketTheme, string>
+        {
+            { FarmMarketTheme.Timber, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Crops, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Orchard, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Livestock, "PM_FRM_PT_COOP_6X4" },
+            { FarmMarketTheme.Apiary, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Fiber, "PM_FRM_PT_WORKSHOP_8X6" },
+            { FarmMarketTheme.Artisan, "PM_FRM_PT_WAREHOUSE_2F" },
+            { FarmMarketTheme.Carpentry, "PM_FRM_PT_COOPERAGE_8X6" },
+            { FarmMarketTheme.Herbal, "PM_FRM_PT_WORKSHOP_8X6" }
+        };
+
+        private static string AnnexBuildingFor(FarmMarketTheme theme)
+        {
+            // Annex-платформа 12x8 всегда последняя: пасека-бонус для всех тем, кроме самой Apiary
+            // (у неё главная уже пасечный сарай, а annex — восковая мастерская). Детерминированно, без rng.
+            return theme == FarmMarketTheme.Apiary ? "PM_FRM_PT_WORKSHOP_8X6" : "PM_FRM_PT_APIARY_SHED_6X4";
+        }
+
+        private static readonly Dictionary<FarmMarketTheme, InteriorPropSpec[]> InteriorMain = new Dictionary<FarmMarketTheme, InteriorPropSpec[]>
+        {
+            { FarmMarketTheme.Timber, new[] { new InteriorPropSpec("PM_FRM_PROP_SAWMILL_FRAME", 0f, 0f) } },
+            { FarmMarketTheme.Crops, new InteriorPropSpec[0] }, // столы теплицы встроены
+            { FarmMarketTheme.Orchard, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_TREE_FRUIT", -1.6f, -1.6f, 0f),
+                    new InteriorPropSpec("PM_FRM_PROP_TREE_FRUIT", 1.6f, -1.6f, 90f),
+                    new InteriorPropSpec("PM_FRM_PROP_TREE_FRUIT", 1.6f, 1.6f, 180f),
+                    new InteriorPropSpec("PM_FRM_PROP_TREE_FRUIT", -1.6f, 1.6f, 270f)
+                } },
+            { FarmMarketTheme.Livestock, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_TROUGH", -3f, -2.5f),
+                    new InteriorPropSpec("PM_FRM_PROP_TROUGH", 3f, -2.5f)
+                } },
+            { FarmMarketTheme.Apiary, new[] { new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", 1.5f, 0.5f) } },
+            { FarmMarketTheme.Fiber, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_LOOM", -1.8f, -0.5f, 180f),
+                    new InteriorPropSpec("PM_FRM_PROP_LOOM", 1.8f, -0.5f, 180f)
+                } },
+            { FarmMarketTheme.Artisan, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_BAKERY_OVEN", -2f, -1.5f),
+                    new InteriorPropSpec("PM_FRM_PROP_WORKBENCH", 1.5f, 1f)
+                } },
+            { FarmMarketTheme.Carpentry, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_WORKBENCH", -2f, -1f),
+                    new InteriorPropSpec("PM_FRM_PROP_WORKBENCH", 2f, -1f)
+                } },
+            { FarmMarketTheme.Herbal, new[] { new InteriorPropSpec("PM_FRM_PROP_DRYING_RACK", 0f, -1.5f) } }
+        };
+
+        private static readonly Dictionary<FarmMarketTheme, InteriorPropSpec[]> InteriorSecondary = new Dictionary<FarmMarketTheme, InteriorPropSpec[]>
+        {
+            { FarmMarketTheme.Timber, new[] { new InteriorPropSpec("PM_FRM_PROP_WORKBENCH", -2f, 1f) } },
+            { FarmMarketTheme.Crops, new[] { new InteriorPropSpec("PM_FRM_PROP_WORKBENCH", 2f, 1f) } },
+            { FarmMarketTheme.Orchard, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_FRUIT_CRATE", -1.5f, 0.5f),
+                    new InteriorPropSpec("PM_FRM_PROP_FRUIT_CRATE", 1.5f, 0.5f)
+                } },
+            { FarmMarketTheme.Livestock, new InteriorPropSpec[0] }, // курятник самодостаточен
+            { FarmMarketTheme.Apiary, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", -1.5f, 0.5f),
+                    new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", 1.5f, 0.5f)
+                } },
+            { FarmMarketTheme.Fiber, new InteriorPropSpec[0] },
+            { FarmMarketTheme.Artisan, new[] { new InteriorPropSpec("PM_FRM_PROP_DAIRY_BOXES", 0f, 2f) } },
+            { FarmMarketTheme.Carpentry, new[]
+                {
+                    new InteriorPropSpec("PM_FRM_PROP_BARREL", -1.5f, 0f),
+                    new InteriorPropSpec("PM_FRM_PROP_BARREL", 0f, 0f),
+                    new InteriorPropSpec("PM_FRM_PROP_BARREL", 1.5f, 0f)
+                } },
+            { FarmMarketTheme.Herbal, new InteriorPropSpec[0] }
+        };
+
+        // Двор пром-пары (площадка 24x16 без здания): расстановка вдоль краёв, центр — проход.
+        private static readonly Dictionary<FarmMarketTheme, YardPropSpec[]> YardProps = new Dictionary<FarmMarketTheme, YardPropSpec[]>
+        {
+            { FarmMarketTheme.Timber, new[] { new YardPropSpec("PM_FRM_PROP_TREE_PINE", 3), new YardPropSpec("PM_FRM_PROP_LOGPILE", 2) } },
+            { FarmMarketTheme.Crops, new[] { new YardPropSpec("PM_FRM_PROP_CROPBED_2X6", 4) } },
+            { FarmMarketTheme.Orchard, new[] { new YardPropSpec("PM_FRM_PROP_TREE_FRUIT", 4) } },
+            { FarmMarketTheme.Livestock, new[] { new YardPropSpec("PM_FRM_PROP_HAYBALE", 2), new YardPropSpec("PM_FRM_PROP_TROUGH", 1) } },
+            { FarmMarketTheme.Apiary, new[] { new YardPropSpec("PM_FRM_PROP_HIVE", 8) } },
+            { FarmMarketTheme.Fiber, new[] { new YardPropSpec("PM_FRM_PROP_CROPBED_2X6", 3), new YardPropSpec("PM_FRM_PROP_DRYING_RACK", 1) } },
+            { FarmMarketTheme.Artisan, new[] { new YardPropSpec("PM_FRM_PROP_SMOKER", 1), new YardPropSpec("PM_FRM_PROP_LOGPILE", 1) } },
+            { FarmMarketTheme.Carpentry, new[] { new YardPropSpec("PM_FRM_PROP_BARREL", 4), new YardPropSpec("PM_FRM_PROP_LOGPILE", 1) } },
+            { FarmMarketTheme.Herbal, new[] { new YardPropSpec("PM_FRM_PROP_FLOWERBED_2X6", 4) } }
         };
 
         private sealed class PlatformSpec
@@ -195,6 +347,10 @@ namespace ProjectC.Editor.FarmGenerator
             public int Index;
             public int Houses;
             public int Industrial;
+            // T-FARMGEN02: номер пром-пары (0=главная, 1=вторая, 2+=склад); -1 у непро­мышленных.
+            public int IndustrialPair = -1;
+            // T-FARMGEN02: кандидатов в дома, отклонённых из-за проёма в проходе перед дверью.
+            public int HousesRejectedOpening;
             // Направление на двор (+1/-1 по Z) для пром-пары «двор + склад»; 0 у остальных площадок.
             public float ShedSide;
             public Transform Root;
@@ -356,8 +512,13 @@ namespace ProjectC.Editor.FarmGenerator
 
             var plan = Plan(s);
             report.platforms = plan.Platforms.Count;
+            // T-FARMGEN02 (Task F): дома, отклонённые из-за проёма в проходе перед дверью, — только в notes.
+            int rejectedHouses = plan.Platforms.Sum(x => x.HousesRejectedOpening);
+            if (rejectedHouses > 0)
+                report.notes.Add("Домов отклонено из-за проёмов в проходе перед дверью: " + rejectedHouses);
 
-            var theme = s.randomTheme ? (FarmMarketTheme)new System.Random(s.seed).Next(0, 7) : s.theme;
+            // T-FARMGEN02: случайная тема — только из 9 разрешённых (Next(0,7) ломал новые номера enum).
+            var theme = s.randomTheme ? RandomThemes[new System.Random(s.seed).Next(RandomThemes.Length)] : s.theme;
             s.theme = theme;
             report.notes.Add($"Тема рынка: {theme} — {ThemeNames[theme]}");
 
@@ -379,6 +540,7 @@ namespace ProjectC.Editor.FarmGenerator
                 BuildBridges(root.transform, plan, report);
                 BuildPadsAndStairs(plan, report);
                 BuildManagers(root.transform, plan, s, marketConfig, report);
+                BuildCrowd(root.transform, s, report);
                 BuildProps(plan, s, report);
                 return SavePrefab(root, s, report);
             }
@@ -421,6 +583,12 @@ namespace ProjectC.Editor.FarmGenerator
                 report.problems.Add("Нет TradeItemDatabase: " + TradeDatabasePath);
             if (AssetDatabase.LoadAssetAtPath<ModuleShopDatabase>(ModuleShopDbPath) == null)
                 report.problems.Add("Нет ModuleShopDatabase: " + ModuleShopDbPath);
+            // T-FARMGEN02: ларёк и конфиг фермерской толпы — обязательны для генерации.
+            foreach (var stallPath in new[] { StallCounterPath, StallCanopyPath, StallScalePath })
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(stallPath) == null)
+                    report.problems.Add("Нет префаба ларька: " + stallPath);
+            if (AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(FarmCrowdConfigPath) == null)
+                report.problems.Add("Нет конфига фермерской толпы: " + FarmCrowdConfigPath);
 
             s.houses = Mathf.Clamp(s.houses, 3, 10);
             s.industrial = Mathf.Clamp(s.industrial, 2, 10);
@@ -449,7 +617,34 @@ namespace ProjectC.Editor.FarmGenerator
                 "PM_FRM_PROP_CRATE_S",
                 "PM_FRM_PROP_BARREL",
                 "PM_FRM_PROP_CONTAINER_S",
-                "PM_FRM_PROP_PALLET"
+                "PM_FRM_PROP_PALLET",
+                // T-FARMGEN02 (Task C): новые тематические здания и пропы (47-частный кит v2).
+                "PM_FRM_PT_WORKSHOP_8X6",
+                "PM_FRM_PT_GREENHOUSE_12X8",
+                "PM_FRM_PT_SAWMILL_12X8",
+                "PM_FRM_PT_ORCHARD_DOME",
+                "PM_FRM_PT_BARN_12X8",
+                "PM_FRM_PT_COOP_6X4",
+                "PM_FRM_PT_APIARY_SHED_6X4",
+                "PM_FRM_PT_COOPERAGE_8X6",
+                "PM_FRM_PROP_TREE_PINE",
+                "PM_FRM_PROP_TREE_FRUIT",
+                "PM_FRM_PROP_LOGPILE",
+                "PM_FRM_PROP_CROPBED_2X6",
+                "PM_FRM_PROP_FLOWERBED_2X6",
+                "PM_FRM_PROP_HIVE",
+                "PM_FRM_PROP_HAYBALE",
+                "PM_FRM_PROP_TROUGH",
+                "PM_FRM_PROP_SAWMILL_FRAME",
+                "PM_FRM_PROP_WORKBENCH",
+                "PM_FRM_PROP_FRUIT_CRATE",
+                "PM_FRM_PROP_HONEY_CRATE",
+                "PM_FRM_PROP_LOOM",
+                "PM_FRM_PROP_BAKERY_OVEN",
+                "PM_FRM_PROP_DAIRY_BOXES",
+                "PM_FRM_PROP_DRYING_RACK",
+                "PM_FRM_PROP_SMOKER",
+                "PM_FRM_PROP_WOOL_BALE"
             };
         }
 
@@ -573,9 +768,12 @@ namespace ProjectC.Editor.FarmGenerator
                 plan.HousesPlaced += p.Houses;
             }
 
+            int industrialPair = 0;
             foreach (var p in plan.Platforms.Where(x => x.Role == "Industrial"))
             {
                 p.Industrial = 1;
+                // T-FARMGEN02: порядок пар = порядок в плане (главная, вторая, далее склад).
+                p.IndustrialPair = industrialPair++;
                 plan.IndustrialPlaced++;
             }
 
@@ -724,7 +922,13 @@ namespace ProjectC.Editor.FarmGenerator
                     var body = Rect.MinMaxRect(cursorX + fp.xMin, pivotZ + fp.yMin,
                         cursorX + fp.xMax, pivotZ + fp.yMax);
                     var apron = Rect.MinMaxRect(body.xMin - 0.4f, apronLo, body.xMax + 0.4f, apronHi);
-                    if (IsFree(p, body) && IsApronFree(p, apron))
+                    // T-FARMGEN02 (Task F): проход перед дверью (DoorApron) не должен пересекать
+                    // проём в ограждении — иначе дом встанет поперёк входа с моста/лестницы.
+                    // Openings уже в осях площадки (Center — локальный XZ площадки).
+                    bool openingHit = ApronIntersectsOpening(p, apron);
+                    if (openingHit && IsFree(p, body) && IsApronFree(p, apron))
+                        p.HousesRejectedOpening++;
+                    if (!openingHit && IsFree(p, body) && IsApronFree(p, apron))
                     {
                         p.Occupied.Add(body);
                         p.Occupied.Add(apron);
@@ -838,6 +1042,35 @@ namespace ProjectC.Editor.FarmGenerator
             return true;
         }
 
+        /// <summary>
+        /// T-FARMGEN02 (Task F): пересекается ли проход-перед-дверью (Rect в осях площадки, y=z)
+        /// с каким-либо проёмом. Углы прохода переводим в оси проёма (обратный поворот на -Yaw
+        /// относительно Center, как Opening.ToFrame) и сравниваем с AABB проёма — консервативно.
+        /// </summary>
+        private static bool ApronIntersectsOpening(PlatformSpec p, Rect apron)
+        {
+            if (p.Openings.Count == 0) return false;
+            var corners = new[]
+            {
+                new Vector2(apron.xMin, apron.yMin), new Vector2(apron.xMax, apron.yMin),
+                new Vector2(apron.xMax, apron.yMax), new Vector2(apron.xMin, apron.yMax)
+            };
+            foreach (var o in p.Openings)
+            {
+                var min = new Vector2(float.MaxValue, float.MaxValue);
+                var max = new Vector2(float.MinValue, float.MinValue);
+                foreach (var c in corners)
+                {
+                    var f = RotateXZ(c - o.Center, -o.Yaw);
+                    min = Vector2.Min(min, f);
+                    max = Vector2.Max(max, f);
+                }
+                if (min.x <= o.Half.x && max.x >= -o.Half.x && min.y <= o.Half.y && max.y >= -o.Half.y)
+                    return true;
+            }
+            return false;
+        }
+
         private static bool RectInDeck(PlatformSpec p, Rect r)
         {
             return r.xMin >= -p.HalfX + 0.2f && r.xMax <= p.HalfX - 0.2f &&
@@ -890,6 +1123,9 @@ namespace ProjectC.Editor.FarmGenerator
                 Spawn(LoadPart(p.PrefabName), holder.transform, "Visual", Vector3.zero, 0f);
                 CutRailings(holder.transform, p.PrefabName, p.Openings);
                 VerifyPassages(p, report);
+                // T-FARMGEN02 (Task F): меш-коллайдеры кита сняты оптимизатором — перила/забор
+                // площадки получают бокс-коллайдеры здесь (проёмы режутся per-instance, в префаб нельзя).
+                AddRailingColliders(p, holder);
                 AddDeckCollider(p, holder);
                 BuildSupports(p, report);
                 BuildBuildings(p, s, report);
@@ -908,6 +1144,125 @@ namespace ProjectC.Editor.FarmGenerator
             box.center = new Vector3((b.min.x + b.max.x) * 0.5f, DeckTop - DeckColliderThickness * 0.5f,
                 (b.min.z + b.max.z) * 0.5f);
             box.size = new Vector3(b.size.x - 0.1f, DeckColliderThickness, b.size.z - 0.1f);
+        }
+
+        // ---- T-FARMGEN02 (Task F, дизайн §7): бокс-коллайдеры перил и забора настила ----
+        // Линии — из build_farm_parts.py (build_rect_platform/build_platform), Blender(x,y) -> Unity(-x,-y):
+        // rect: фасад-перила Unity z=+HalfZ-0.20 минус gap_front=min(4.2,L*0.24) по центру;
+        //   бока x=±(HalfX-0.20) минус gap_side=min(3.6,W*0.34), до y_back (Unity z=-(HalfZ-2.55));
+        //   задний забор h2.15 Unity z=-HalfZ+0.14 + боковые возвраты длиной 2.2 от задних углов.
+        // round: забор дуга Blender 10..170° R-0.12; перила дуги Blender (170,215),(235,305),(325,370) R-0.20.
+        // Сегменты режутся кусками ≤1.5 м (дуги — хордами ≤15°), куски внутри AABB проёмов пропускаются.
+        private const float RailingHeight = 1.10f;
+        private const float FenceHeight = 2.15f;
+
+        private static void AddRailingColliders(PlatformSpec p, GameObject holder)
+        {
+            var group = new GameObject("COL_Railings");
+            group.layer = StructureLayer;
+            group.transform.SetParent(holder.transform, false);
+            group.transform.localPosition = Vector3.zero;
+            group.transform.localRotation = Quaternion.identity;
+            group.transform.localScale = Vector3.one;
+
+            var openingRects = OpeningAabbs(p);
+            if (p.Round)
+            {
+                // Blender-точка (cos*R, sin*R) -> Unity (-x, -y).
+                AddArcColliders(group.transform, p, 10f, 170f, RoundHubRadius - 0.12f, FenceHeight, openingRects);
+                foreach (var arc in new[] { new Vector2(170f, 215f), new Vector2(235f, 305f), new Vector2(325f, 370f) })
+                    AddArcColliders(group.transform, p, arc.x, arc.y, RoundHubRadius - 0.20f, RailingHeight, openingRects);
+                return;
+            }
+
+            float hx = p.HalfX, hz = p.HalfZ;
+            float L = hx * 2f, W = hz * 2f;
+            float gapFront = Mathf.Min(4.2f, L * 0.24f);
+            float gapSide = Mathf.Min(3.6f, W * 0.34f);
+            float frontZ = hz - 0.20f;
+            float backZ = -hz + 0.14f;
+            // Фасад (+Z Unity): перила минус центральный gap_front.
+            AddRailingSegment(group.transform, p, new Vector2(-hx + 0.2f, frontZ), new Vector2(-gapFront * 0.5f, frontZ), RailingHeight, openingRects);
+            AddRailingSegment(group.transform, p, new Vector2(gapFront * 0.5f, frontZ), new Vector2(hx - 0.2f, frontZ), RailingHeight, openingRects);
+            // Бока: от фасада до -(HalfZ-2.55), минус центральный gap_side.
+            float sideBackZ = -(hz - 2.55f);
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                float ex = sx * (hx - 0.20f);
+                AddRailingSegment(group.transform, p, new Vector2(ex, frontZ), new Vector2(ex, -gapSide * 0.5f), RailingHeight, openingRects);
+                AddRailingSegment(group.transform, p, new Vector2(ex, gapSide * 0.5f), new Vector2(ex, sideBackZ), RailingHeight, openingRects);
+                // Боковой возврат заднего забора: 2.2 м от заднего угла вдоль бока.
+                float rx = sx * (hx - 0.14f);
+                AddRailingSegment(group.transform, p, new Vector2(rx, backZ), new Vector2(rx, backZ + 2.2f), FenceHeight, openingRects);
+            }
+            // Задний забор (-Z Unity) на всю ширину.
+            AddRailingSegment(group.transform, p, new Vector2(-hx + 0.3f, backZ), new Vector2(hx - 0.3f, backZ), FenceHeight, openingRects);
+        }
+
+        private static void AddArcColliders(Transform group, PlatformSpec p, float deg0, float deg1, float radius, float height, List<Rect> openingRects)
+        {
+            const float maxStepDeg = 15f;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(deg1 - deg0) / maxStepDeg));
+            Vector2 prev = default;
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = Mathf.Deg2Rad * (deg0 + (deg1 - deg0) * i / steps);
+                var pt = new Vector2(-Mathf.Cos(a) * radius, -Mathf.Sin(a) * radius); // Blender -> Unity
+                if (i > 0) AddRailingSegment(group, p, prev, pt, height, openingRects);
+                prev = pt;
+            }
+        }
+
+        /// <summary>AABB проёмов в осях площадки — как ReservePassages (проход от кромки с запасом 0.5), расширенные на 0.4 м.</summary>
+        private static List<Rect> OpeningAabbs(PlatformSpec p)
+        {
+            var rects = new List<Rect>();
+            foreach (var o in p.Openings)
+            {
+                var passage = o.DepthIsX
+                    ? new Vector2(PassageInset, o.Half.y + 0.5f)
+                    : new Vector2(o.Half.x + 0.5f, PassageInset);
+                var min = new Vector2(float.MaxValue, float.MaxValue);
+                var max = new Vector2(float.MinValue, float.MinValue);
+                for (int i = 0; i < 4; i++)
+                {
+                    var f = new Vector2((i & 1) == 0 ? -passage.x : passage.x,
+                        (i & 2) == 0 ? -passage.y : passage.y);
+                    var d = o.Center + RotateXZ(f, o.Yaw);
+                    min = Vector2.Min(min, d);
+                    max = Vector2.Max(max, d);
+                }
+                rects.Add(Rect.MinMaxRect(min.x - 0.4f, min.y - 0.4f, max.x + 0.4f, max.y + 0.4f));
+            }
+            return rects;
+        }
+
+        /// <summary>Сегмент в плоскости настила -> бокс(ы) длиной ≤1.5 м; куски в проёмах пропускаются.</summary>
+        private static void AddRailingSegment(Transform group, PlatformSpec p, Vector2 a, Vector2 b, float height, List<Rect> openingRects)
+        {
+            float len = Vector2.Distance(a, b);
+            if (len < 0.05f) return;
+            int chunks = Mathf.Max(1, Mathf.CeilToInt(len / 1.5f));
+            float thickness = height > RailingHeight + 0.01f ? 0.12f : 0.08f;
+            var dir = (b - a) / len;
+            float yaw = Mathf.Atan2(-dir.y, dir.x) * Mathf.Rad2Deg; // Unity Yaw: +X -> (cos, -sin)
+            for (int i = 0; i < chunks; i++)
+            {
+                var mid = a + dir * (len * (i + 0.5f) / chunks);
+                bool inOpening = false;
+                foreach (var r in openingRects)
+                    if (mid.x >= r.xMin && mid.x <= r.xMax && mid.y >= r.yMin && mid.y <= r.yMax) { inOpening = true; break; }
+                if (inOpening) continue;
+                var go = new GameObject("RailCol");
+                go.layer = StructureLayer;
+                go.transform.SetParent(group, false);
+                go.transform.localPosition = new Vector3(mid.x, height * 0.5f, mid.y);
+                go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                go.transform.localScale = Vector3.one;
+                var box = go.AddComponent<BoxCollider>();
+                box.center = Vector3.zero;
+                box.size = new Vector3(len / chunks, height, thickness);
+            }
         }
 
         private static void BuildSupports(PlatformSpec p, GenerationReport report)
@@ -987,34 +1342,63 @@ namespace ProjectC.Editor.FarmGenerator
         private static void BuildBuildings(PlatformSpec p, FarmGenerationSettings s, GenerationReport report)
         {
             var g = NewGroup("Buildings", p.Root);
-            var rng = new System.Random(unchecked(s.seed * 397) ^ (p.Index * 31));
 
+            // T-FARMGEN02 (Task C): тематические здания по парам — главная/вторая/склад.
             if (p.Role == "Industrial")
             {
-                bool warehouse = rng.Next(2) == 0;
-                string part = warehouse ? "PM_FRM_PT_WAREHOUSE_2F" : "PM_FRM_PT_PRODUCTION";
-                var b = MeasurePrefab(part);
-                var deck = MeasurePrefab(p.PrefabName);
-                float front = b.max.z;   // выступ порога ворот от пивота (9.41 / 9.21)
-                float back = -b.min.z;   // задняя стена от пивота (6.41 / 6.93)
+                string requested;
+                InteriorPropSpec[] interior;
+                if (p.IndustrialPair <= 0)
+                {
+                    requested = MainBuilding[s.theme];
+                    interior = InteriorMain[s.theme];
+                }
+                else if (p.IndustrialPair == 1)
+                {
+                    requested = SecondaryBuilding[s.theme];
+                    interior = InteriorSecondary[s.theme];
+                }
+                else
+                {
+                    requested = "PM_FRM_PT_WAREHOUSE_2F";
+                    interior = new InteriorPropSpec[0];
+                }
+                string part = ResolveBuildingPart(requested, report);
+                if (part != requested) interior = new InteriorPropSpec[0]; // fallback без тематического интерьера
 
-                // Ворота смотрят на двор (ShedSide указывает, где двор), а не в обрыв:
-                // весь корпус вместе с порогом обязан стоять на настиле своей площадки.
-                float doorSide = -p.ShedSide;
-                float yaw = doorSide < 0f ? 180f : 0f;
-                float z = doorSide < 0f
-                    ? deck.min.z + 0.15f + front
-                    : deck.max.z - 0.15f - front;
-
-                if (doorSide < 0f && z + back > deck.max.z - 0.15f) z = deck.max.z - 0.15f - back;
-                if (doorSide > 0f && z - back < deck.min.z + 0.15f) z = deck.min.z + 0.15f + back;
-
-                Spawn(LoadPart(part), g, warehouse ? "Warehouse_01" : "Production_01",
-                    new Vector3(0f, 0f, z), yaw);
+                var building = PlaceBuildingOnDeck(p, g, part, part + "_01", -p.ShedSide);
+                AddInteriorProps(building, interior, report);
                 report.industrial++;
 
                 // на площадке под зданием пропсов нет — их место на дворе
                 p.Reserved.Add(Rect.MinMaxRect(-p.HalfX, -p.HalfZ, p.HalfX, p.HalfZ));
+                return;
+            }
+
+            // T-FARMGEN02 (Task C): annex-платформа 12x8 (всегда последняя) — пасека-бонус
+            // или восковая мастерская у Apiary. Дверь — в +Z (сторона пада annex), пром не считаем.
+            if (p.Role == "Annex")
+            {
+                string requested = AnnexBuildingFor(s.theme);
+                string part = ResolveBuildingPart(requested, report);
+                var building = PlaceBuildingOnDeck(p, g, part, part + "_01", 1f);
+                InteriorPropSpec[] interior;
+                if (part == "PM_FRM_PT_APIARY_SHED_6X4")
+                    interior = new[] { new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", 1.5f, 0.5f) };
+                else if (part == "PM_FRM_PT_WORKSHOP_8X6")
+                    interior = new[]
+                    {
+                        new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", -1.5f, 0.5f),
+                        new InteriorPropSpec("PM_FRM_PROP_HONEY_CRATE", 1.5f, 0.5f)
+                    };
+                else interior = new InteriorPropSpec[0];
+                AddInteriorProps(building, interior, report);
+
+                // След здания в Occupied — иначе случайные пропсы встанут внутрь корпуса annex.
+                var bb = MeasurePrefab(part);
+                var lp = building.transform.localPosition;
+                p.Occupied.Add(Rect.MinMaxRect(lp.x - bb.extents.x - 0.3f, lp.z - bb.extents.z - 0.3f,
+                    lp.x + bb.extents.x + 0.3f, lp.z + bb.extents.z + 0.3f));
                 return;
             }
 
@@ -1025,6 +1409,56 @@ namespace ProjectC.Editor.FarmGenerator
                 var slot = p.HouseSlots[i];
                 Spawn(LoadPart(slot.PrefabName), g, "House_" + (i + 1).ToString("00"), slot.LocalPos, slot.Yaw);
                 report.houses++;
+            }
+        }
+
+        /// <summary>T-FARMGEN02 (Task C): отсутствующий тематический префаб — problem + старый PRODUCTION fallback, генерация не падает.</summary>
+        private static string ResolveBuildingPart(string requested, GenerationReport report)
+        {
+            if (LoadPart(requested) != null) return requested;
+            report.problems.Add("Нет тематического здания: " + requested + " — fallback PM_FRM_PT_PRODUCTION");
+            return "PM_FRM_PT_PRODUCTION";
+        }
+
+        /// <summary>
+        /// T-FARMGEN02 (Task C): обобщённая постановка пром-здания на настил (старая логика ворот
+        /// Warehouse/Production.index:998-1010): фасад префаба — +Z локально (проверено по дверным
+        /// зонам билдера), doorSide задаёт, куда фасад смотрит в осях площадки; корпус с порогом
+        /// целиком на настиле (clamp как раньше). Возвращает корень инстанса здания.
+        /// </summary>
+        private static GameObject PlaceBuildingOnDeck(PlatformSpec p, Transform parent, string part, string goName, float doorSide)
+        {
+            var b = MeasurePrefab(part);
+            var deck = MeasurePrefab(p.PrefabName);
+            float front = b.max.z;   // выступ фасада/порога от пивота в локальном +Z префаба
+            float back = -b.min.z;   // задняя стена от пивота
+
+            float yaw = doorSide < 0f ? 180f : 0f;
+            float z = doorSide < 0f
+                ? deck.min.z + 0.15f + front
+                : deck.max.z - 0.15f - front;
+
+            if (doorSide < 0f && z + back > deck.max.z - 0.15f) z = deck.max.z - 0.15f - back;
+            if (doorSide > 0f && z - back < deck.min.z + 0.15f) z = deck.min.z + 0.15f + back;
+
+            // Пивот новых корпусов симметричен по X — центрируем по измеренному центру на всякий случай.
+            float centerX = (b.min.x + b.max.x) * 0.5f;
+            return Spawn(LoadPart(part), parent, goName, new Vector3(-centerX, 0f, z), yaw);
+        }
+
+        /// <summary>T-FARMGEN02 (Task C): интерьерные пропсы — дети корня здания, смещения локально зданию.</summary>
+        private static void AddInteriorProps(GameObject building, InteriorPropSpec[] specs, GenerationReport report)
+        {
+            if (building == null || specs == null || specs.Length == 0) return;
+            foreach (var spec in specs)
+            {
+                var prefab = LoadPart(spec.Prefab);
+                if (prefab == null)
+                {
+                    report.problems.Add("Нет интерьерного пропа: " + spec.Prefab);
+                    continue;
+                }
+                Spawn(prefab, building.transform, spec.Prefab, spec.Offset, spec.Yaw);
             }
         }
 
@@ -1112,18 +1546,68 @@ namespace ProjectC.Editor.FarmGenerator
         {
             var hub = plan.Platforms[0];
 
+            // T-FARMGEN02 (Task D): пул фермеров-торговцев из PrimumFarmCrowdConfig (без Child-моделей).
+            // Выбор детерминирован по seed: idx=(uint)(seed*2654435761u)%count.
+            var merchantPool = ResolveMerchantPool(report);
+            int merchantIdx = -1;
+            GameObject merchantPrefab = null;
+            string merchantModel = null;
+            if (merchantPool != null && merchantPool.Count > 0)
+            {
+                merchantIdx = (int)(unchecked((uint)s.seed * 2654435761u) % (uint)merchantPool.Count);
+                merchantPrefab = MerchantPrefabForModel(merchantPool[merchantIdx], report, out merchantModel);
+            }
+            bool useMerchantPool = merchantPrefab != null;
+            if (!useMerchantPool)
+            {
+                report.problems.Add("Пул фермеров-торговцев недоступен — fallback на старого NPC маркета");
+                merchantPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MarketNpcPrefabPath);
+                merchantModel = "Npc_peacfull_market_zone (fallback)";
+            }
+            report.marketNpcModel = merchantModel;
+
             var dockings = NewGroup("Dockings", root);
             var rm = new GameObject("RepairManager");
             rm.transform.SetParent(dockings, false);
             rm.transform.localPosition = hub.Root.localPosition + new Vector3(3.2f, 0f, 0.6f);
             rm.transform.localScale = Vector3.one;
 
-            var mf = rm.AddComponent<MeshFilter>();
-            mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Capsule.fbx")
-                           ?? Resources.GetBuiltinResource<Mesh>("Capsule");
-            var mr = rm.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
-                "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Lit.mat");
+            // T-FARMGEN02 (Task D): визуал ремонтника — следующая модель пула как ребёнок RepairManager.
+            // Его Capsule/Sphere коллайдеры снимаем (триггер-зона ремонта — на родительском GO ниже);
+            // MarketZone у визуала нет. Не вышло — старый builtin-капсула fallback + problem в notes.
+            bool repairVisualOk = false;
+            if (useMerchantPool && merchantPool != null && merchantPool.Count > 0)
+            {
+                GameObject repairPrefab = MerchantPrefabForModel(
+                    merchantPool[(merchantIdx + 1) % merchantPool.Count], report, out var repairModel);
+                if (repairPrefab != null)
+                {
+                    var visual = (GameObject)PrefabUtility.InstantiatePrefab(repairPrefab, rm.transform);
+                    if (visual != null)
+                    {
+                        visual.name = "Visual";
+                        visual.transform.localPosition = Vector3.zero;
+                        visual.transform.localRotation = Quaternion.identity;
+                        visual.transform.localScale = Vector3.one;
+                        var requireCapsule = visual.GetComponent<CapsuleCollider>();
+                        if (requireCapsule != null) UnityEngine.Object.DestroyImmediate(requireCapsule);
+                        var requireSphere = visual.GetComponent<SphereCollider>();
+                        if (requireSphere != null) UnityEngine.Object.DestroyImmediate(requireSphere);
+                        repairVisualOk = true;
+                        report.notes.Add("Ремонтный менеджер: визуал " + repairModel);
+                    }
+                }
+            }
+            if (!repairVisualOk)
+            {
+                var mf = rm.AddComponent<MeshFilter>();
+                mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Capsule.fbx")
+                               ?? Resources.GetBuiltinResource<Mesh>("Capsule");
+                var mr = rm.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Lit.mat");
+                report.notes.Add("Ремонтный менеджер: визуал-капсула fallback (модель пула недоступна)");
+            }
 
             var capsule = rm.AddComponent<CapsuleCollider>();
             capsule.isTrigger = true;
@@ -1156,9 +1640,10 @@ namespace ProjectC.Editor.FarmGenerator
             // ещё до того, как мы выставим scale = 1 (как во всех инстансах сцены).
             zone.SetActive(false);
 
-            var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MarketNpcPrefabPath);
-            var npc = (GameObject)PrefabUtility.InstantiatePrefab(npcPrefab, zone.transform);
-            npc.name = "Npc_peacfull_market_zone";
+            // T-FARMGEN02 (Task D): фермер-торговец из пула (fallback — старый префаб выше).
+            // Yaw: фигура humanoid в Unity смотрит в +Z, прилавок стоит в +Z от торговца — yaw=0, лицом к прилавку/игроку.
+            var npc = (GameObject)PrefabUtility.InstantiatePrefab(merchantPrefab, zone.transform);
+            npc.name = useMerchantPool ? ("PrimumFarmMerchant_" + merchantModel) : "Npc_peacfull_market_zone";
             npc.transform.localPosition = Vector3.zero;
             npc.transform.localRotation = Quaternion.identity;
             npc.transform.localScale = Vector3.one;
@@ -1177,6 +1662,144 @@ namespace ProjectC.Editor.FarmGenerator
             PrefabUtility.RecordPrefabInstancePropertyModifications(mz);
             zone.SetActive(true);
             report.notes.Add("Менеджер маркета и ремонтный менеджер на хабе");
+            report.notes.Add("Торговец рынка: " + merchantModel + (useMerchantPool ? " (пул фермеров)" : " (fallback)"));
+
+            // T-FARMGEN02 (Task D): торговое место вокруг якоря торговца на хабе.
+            BuildMarketStall(root, hub, s, report);
+        }
+
+        /// <summary>T-FARMGEN02 (Task D): взрослый пул моделей PrimumFarmCrowdConfig (без Child).</summary>
+        private static List<GameObject> ResolveMerchantPool(GenerationReport report)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(FarmCrowdConfigPath);
+            if (config == null || config.modelCatalog == null)
+            {
+                report.problems.Add("Нет конфига пула торговцев: " + FarmCrowdConfigPath);
+                return null;
+            }
+            var pool = new List<GameObject>();
+            foreach (var model in config.modelCatalog)
+            {
+                if (model == null) continue;
+                if (model.name.IndexOf("Child", System.StringComparison.Ordinal) >= 0) continue;
+                pool.Add(model);
+            }
+            if (pool.Count == 0)
+            {
+                report.problems.Add("Пул торговцев пуст: в " + FarmCrowdConfigPath + " нет взрослых моделей");
+                return null;
+            }
+            return pool;
+        }
+
+        /// <summary>T-FARMGEN02 (Task D): префаб торговца по модели пула; null + problem, если файла нет.</summary>
+        private static GameObject MerchantPrefabForModel(GameObject model, GenerationReport report, out string shortName)
+        {
+            shortName = model != null ? model.name.Replace("_Rigged_NPC_Humanoid", string.Empty) : null;
+            string path = FarmMerchantFolder + "/PrimumFarmMerchant_" + shortName + ".prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+                report.problems.Add("Нет префаба торговца: " + path);
+            return prefab;
+        }
+
+        /// <summary>
+        /// T-FARMGEN02 (Task D): ларёк на хабе в корневых координатах фермы вокруг якоря торговца (-3,0,0.8).
+        /// Торговец стоит ЗА прилавком (якорь), прилавок — в +Z от него (центр z=+1.6 локально группы
+        /// ларька), навес центрирован над прилавком: его сплошной BoxCollider (2.7x2.05) не накрывает
+        /// торговца — дистанция торговец↔центр навеса 1.6 &gt; полуглубины навеса 1.025 + радиуса капсулы 0.35.
+        /// Игрок подходит с +Z; tradeRadius 14 (сфера торговца) перекрывает прилавок в любом случае.
+        /// </summary>
+        private static void BuildMarketStall(Transform root, PlatformSpec hub, FarmGenerationSettings s, GenerationReport report)
+        {
+            var stall = new GameObject("MarketStall");
+            stall.transform.SetParent(root, false);
+            stall.transform.localPosition = hub.Root.localPosition + new Vector3(-3.0f, 0f, 0.8f);
+            stall.transform.localRotation = Quaternion.identity;
+            stall.transform.localScale = Vector3.one;
+
+            SpawnFromPath(StallCounterPath, stall.transform, "PM_PROP_STALL_COUNTER_A", new Vector3(0f, 0f, 1.6f), 0f, report);
+            SpawnFromPath(StallCanopyPath, stall.transform, "PM_PROP_STALL_CANOPY_A", new Vector3(0f, 0f, 1.6f), 0f, report);
+            // Весы — на столешнице прилавка (верх 0.62 м) у правого конца.
+            SpawnFromPath(StallScalePath, stall.transform, "PM_PROP_SCALE_STALL_A", new Vector3(0.7f, 0.62f, 1.6f), 0f, report);
+
+            // Тематическая dressing справа от прилавка (на земле хаба).
+            string[] dressing;
+            switch (s.theme)
+            {
+                case FarmMarketTheme.Apiary: dressing = new[] { "PM_FRM_PROP_HONEY_CRATE" }; break;
+                case FarmMarketTheme.Orchard: dressing = new[] { "PM_FRM_PROP_FRUIT_CRATE" }; break;
+                case FarmMarketTheme.Fiber: dressing = new[] { "PM_FRM_PROP_WOOL_BALE" }; break;
+                case FarmMarketTheme.Livestock: dressing = new[] { "PM_FRM_PROP_CRATE_L", "PM_FRM_PROP_BARREL" }; break;
+                case FarmMarketTheme.Artisan: dressing = new[] { "PM_FRM_PROP_DAIRY_BOXES" }; break;
+                case FarmMarketTheme.Carpentry: dressing = new[] { "PM_FRM_PROP_LOGPILE" }; break;
+                case FarmMarketTheme.Herbal: dressing = new[] { "PM_FRM_PROP_DRYING_RACK" }; break;
+                default: dressing = new[] { "PM_FRM_PROP_CRATE_L" }; break; // Timber, Crops
+            }
+            for (int i = 0; i < dressing.Length; i++)
+            {
+                var prefab = LoadPart(dressing[i]);
+                if (prefab == null)
+                {
+                    report.problems.Add("Нет пропа для ларька (" + s.theme + "): " + dressing[i]);
+                    continue;
+                }
+                Spawn(prefab, stall.transform, dressing[i], new Vector3(2.1f + i * 1.1f, 0f, 1.6f), i * 35f);
+            }
+            report.notes.Add("Ларёк маркета на хабе: прилавок, навес, весы, dressing темы " + s.theme);
+        }
+
+        private static GameObject SpawnFromPath(string path, Transform parent, string name, Vector3 localPos, float localYaw, GenerationReport report)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                report.problems.Add("Нет префаба ларька: " + path);
+                return null;
+            }
+            return Spawn(prefab, parent, name, localPos, localYaw);
+        }
+
+        /// <summary>
+        /// T-FARMGEN02 (Task E): директор фермерской толпы на корень фермы (одна зона = namespaceId фермы).
+        /// Требования рантайма директора: запечённая навмеш под фермой и ферма под WorldRoot_0_0
+        /// (ResolveWorldRoot директора ищет корень сцены Floating Origin).
+        /// </summary>
+        private static void BuildCrowd(Transform root, FarmGenerationSettings s, GenerationReport report)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<PrimumCrowdConfig>(FarmCrowdConfigPath);
+            if (config == null)
+            {
+                report.problems.Add("Нет конфига фермерской толпы: " + FarmCrowdConfigPath);
+                return;
+            }
+
+            int target = Mathf.Clamp(4 + 2 * s.houses, 8, 24);
+            report.crowdTarget = target;
+
+            var go = new GameObject("PRIMUM_FARM_NPC_CROWD");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+
+            var director = go.AddComponent<PrimumNpcCrowdDirector>();
+            using (var so = new SerializedObject(director))
+            {
+                so.FindProperty("config").objectReferenceValue = config;
+                so.FindProperty("zoneKind").enumValueIndex = (int)PrimumNpcCrowdDirector.CrowdZoneKind.Farm;
+                var zones = so.FindProperty("farmZones");
+                zones.arraySize = 1;
+                var zone0 = zones.GetArrayElementAtIndex(0);
+                zone0.FindPropertyRelative("zoneId").stringValue = s.namespaceId;
+                zone0.FindPropertyRelative("farmRoot").objectReferenceValue = root;
+                zone0.FindPropertyRelative("targetCount").intValue = target;
+                so.FindProperty("spawnOnStart").boolValue = true;
+                so.ApplyModifiedProperties();
+            }
+            EditorUtility.SetDirty(director);
+            report.notes.Add("Толпа жителей: PRIMUM_FARM_NPC_CROWD target=" + target +
+                " (нужны запечённая навмеш и ферма под WorldRoot_0_0)");
         }
 
         /// <summary>
@@ -1220,6 +1843,9 @@ namespace ProjectC.Editor.FarmGenerator
             foreach (var p in plan.Platforms)
             {
                 ReservePassages(p);
+                // T-FARMGEN02 (Task C): тематические пропсы двора — до случайных, по краям площадки.
+                if (p.Role == "IndustrialYard")
+                    PlaceYardProps(p, s, report, propsRoot, rng);
                 int want = s.propsPerPlatform;
                 int placed = 0;
                 int attempts = 0;
@@ -1228,8 +1854,11 @@ namespace ProjectC.Editor.FarmGenerator
                     attempts++;
                     string name = propNames[rng.Next(propNames.Length)];
                     var b = MeasurePrefab(name);
-                    float rx = Mathf.Max(0.4f, b.extents.x);
-                    float rz = Mathf.Max(0.4f, b.extents.z);
+                    // T-FARMGEN02 (Task F known minor): при yaw 90/270 экстенты меняются местами.
+                    float propYaw = rng.Next(0, 4) * 90f;
+                    bool swapAxes = Mathf.Abs(propYaw % 180f - 90f) < 0.01f;
+                    float rx = Mathf.Max(0.4f, swapAxes ? b.extents.z : b.extents.x);
+                    float rz = Mathf.Max(0.4f, swapAxes ? b.extents.x : b.extents.z);
                     float x = Mathf.Lerp(-p.HalfX + 1.5f + rx, p.HalfX - 1.5f - rx, (float)rng.NextDouble());
                     float z = Mathf.Lerp(-p.HalfZ + 1.5f + rz, p.HalfZ - 1.5f - rz, (float)rng.NextDouble());
                     var r = Rect.MinMaxRect(x - rx - 0.4f, z - rz - 0.4f, x + rx + 0.4f, z + rz + 0.4f);
@@ -1237,11 +1866,92 @@ namespace ProjectC.Editor.FarmGenerator
 
                     p.Occupied.Add(r);
                     var go = Spawn(LoadPart(name), p.Root, p.Role + "_" + p.Index.ToString("00") + "_Prop_" + (placed + 1).ToString("00"),
-                        new Vector3(x, 0f, z), rng.Next(0, 4) * 90f);
+                        new Vector3(x, 0f, z), propYaw);
                     go.transform.SetParent(propsRoot, true);
                     placed++;
                     report.props++;
                 }
+            }
+        }
+
+        /// <summary>
+        /// T-FARMGEN02 (Task C): тематические пропсы пром-двора вдоль краёв настила (центр — проход
+        /// двор↔склад и мосты). Попытки случайны, но позиция всегда в полосе у одной из четырёх кромок;
+        /// занятость/проходы проверяются Occupied/Reserved/RectInDeck как у обычных пропсов.
+        /// Загоны Livestock сознательно НЕ сегментируются забором — читаются через корыто/сено.
+        /// Ульи сверх четырёх ставятся вторым ярусом (y+=0.95) на те же места.
+        /// </summary>
+        private static void PlaceYardProps(PlatformSpec p, FarmGenerationSettings s, GenerationReport report, Transform propsRoot, System.Random rng)
+        {
+            YardPropSpec[] specs;
+            if (!YardProps.TryGetValue(s.theme, out specs)) return;
+
+            foreach (var spec in specs)
+            {
+                var prefab = LoadPart(spec.Prefab);
+                if (prefab == null)
+                {
+                    report.problems.Add("Нет дворового пропа темы: " + spec.Prefab);
+                    continue;
+                }
+                var b = MeasurePrefab(spec.Prefab);
+                bool longAlongX = b.extents.x >= b.extents.z;
+                int placed = 0;
+                var placedPos = new List<Vector3>();
+
+                for (int i = 0; i < spec.Count; i++)
+                {
+                    if (spec.Prefab == "PM_FRM_PROP_HIVE" && i >= 4 && placedPos.Count > 0)
+                    {
+                        var basePos = placedPos[(i - 4) % placedPos.Count];
+                        var stacked = Spawn(prefab, p.Root,
+                            p.Role + "_" + p.Index.ToString("00") + "_YardProp_HIVE_" + (placed + 1).ToString("00"),
+                            new Vector3(basePos.x, placedPos.Count > 0 ? 0.95f : 0f, basePos.z), 0f);
+                        stacked.transform.SetParent(propsRoot, true);
+                        placed++;
+                        report.props++;
+                        continue;
+                    }
+
+                    for (int attempt = 0; attempt < 80 && placed <= i; attempt++)
+                    {
+                        int side = rng.Next(4); // 0=-Z, 1=+Z, 2=-X, 3=+X
+                        bool wantLongX = side < 2;
+                        float yaw = wantLongX == longAlongX ? 0f : 90f;
+                        bool swapAxes = Mathf.Abs(yaw % 180f - 90f) < 0.01f;
+                        float rx = Mathf.Max(0.4f, swapAxes ? b.extents.z : b.extents.x);
+                        float rz = Mathf.Max(0.4f, swapAxes ? b.extents.x : b.extents.z);
+                        float x, z;
+                        if (side < 2)
+                        {
+                            float lo = -p.HalfX + 1.2f + rx, hi = p.HalfX - 1.2f - rx;
+                            if (hi <= lo) continue;
+                            x = Mathf.Lerp(lo, hi, (float)rng.NextDouble());
+                            z = side == 0 ? -p.HalfZ + 0.9f + rz : p.HalfZ - 0.9f - rz;
+                        }
+                        else
+                        {
+                            float lo = -p.HalfZ + 1.2f + rz, hi = p.HalfZ - 1.2f - rz;
+                            if (hi <= lo) continue;
+                            z = Mathf.Lerp(lo, hi, (float)rng.NextDouble());
+                            x = side == 2 ? -p.HalfX + 0.9f + rx : p.HalfX - 0.9f - rx;
+                        }
+                        var r = Rect.MinMaxRect(x - rx - 0.4f, z - rz - 0.4f, x + rx + 0.4f, z + rz + 0.4f);
+                        if (!RectInDeck(p, r) || !IsFree(p, r)) continue;
+
+                        p.Occupied.Add(r);
+                        var go = Spawn(prefab, p.Root,
+                            p.Role + "_" + p.Index.ToString("00") + "_YardProp_" +
+                            spec.Prefab.Replace("PM_FRM_PROP_", string.Empty) + "_" + (placed + 1).ToString("00"),
+                            new Vector3(x, 0f, z), yaw);
+                        go.transform.SetParent(propsRoot, true);
+                        placedPos.Add(new Vector3(x, 0f, z));
+                        placed++;
+                        report.props++;
+                        break;
+                    }
+                }
+                report.notes.Add($"Двор #{p.Index} ({s.theme}): {spec.Prefab} размещено {placed}/{spec.Count}");
             }
         }
 
@@ -1332,7 +2042,7 @@ namespace ProjectC.Editor.FarmGenerator
         private const float PassageProbeYMax = 2.0f;
         // Версия правил прорезки входит в ключ кэша: без неё после правки правил
         // переиспользовался бы старый меш и проём оставался бы закрытым.
-        private const string CutMeshVersion = "cut2";
+        private const string CutMeshVersion = "cut3"; // T-FARMGEN02: меши без MeshCollider, LOD1 включён в нарезку
 
         private static readonly string[] DeckParts =
         {
@@ -1596,6 +2306,50 @@ namespace ProjectC.Editor.FarmGenerator
             if (mz == null) report.problems.Add("Нет MarketZone (NPC рынка)");
             else if (mz.Config == null) report.problems.Add("MarketZone без MarketConfig");
 
+            // T-FARMGEN02 (Task D): аудит торговца — стационарный фермер без боевой логики/агента.
+            if (mz != null)
+            {
+                var merchantGo = mz.gameObject;
+                if (merchantGo.GetComponentInChildren<Animator>(true) == null)
+                    report.problems.Add("Торговец " + merchantGo.name + ": нет Animator в детях");
+                var agent = merchantGo.GetComponentInChildren<NavMeshAgent>(true);
+                if (agent != null && agent.enabled)
+                    report.problems.Add("Торговец " + merchantGo.name + ": есть включённый NavMeshAgent");
+                foreach (var comp in merchantGo.GetComponentsInChildren<Component>(true))
+                {
+                    if (comp == null) continue;
+                    string typeName = comp.GetType().Name;
+                    if (typeName == "NpcBrain" || typeName == "NpcAttacker")
+                        report.problems.Add("Торговец " + merchantGo.name + ": есть " + typeName + " (нужен стационарный фермер)");
+                }
+            }
+
+            // T-FARMGEN02 (Task E): аудит толпы — директор, одна зона, farmRoot = корень префаба.
+            var crowdDirector = prefab.GetComponentInChildren<PrimumNpcCrowdDirector>(true);
+            if (crowdDirector == null) report.problems.Add("Нет PrimumNpcCrowdDirector (толпа жителей)");
+            else
+            {
+                if (crowdDirector.Config == null) report.problems.Add("Толпа: директор без конфига");
+                if (crowdDirector.Zone != PrimumNpcCrowdDirector.CrowdZoneKind.Farm)
+                    report.problems.Add("Толпа: zoneKind должен быть Farm");
+                using (var so = new SerializedObject(crowdDirector))
+                {
+                    var zones = so.FindProperty("farmZones");
+                    if (zones == null || zones.arraySize != 1)
+                        report.problems.Add("Толпа: ожидается ровно 1 farmZone, получено " + (zones != null ? zones.arraySize.ToString() : "null"));
+                    else
+                    {
+                        var zone0 = zones.GetArrayElementAtIndex(0);
+                        var farmRoot = zone0.FindPropertyRelative("farmRoot").objectReferenceValue as Transform;
+                        if (farmRoot != prefab.transform)
+                            report.problems.Add("Толпа: farmRoot зоны не равен корню фермы");
+                        if (report.crowdTarget > 0 &&
+                            zone0.FindPropertyRelative("targetCount").intValue != report.crowdTarget)
+                            report.problems.Add("Толпа: targetCount зоны не равен crowdTarget отчёта");
+                    }
+                }
+            }
+
             var repair = prefab.GetComponentInChildren<RepairManager>(true);
             if (repair == null) report.problems.Add("Нет RepairManager");
             else if (repair.GetComponent<StationRootReference>() == null)
@@ -1620,6 +2374,15 @@ namespace ProjectC.Editor.FarmGenerator
                     else boxes++;
                 }
                 report.notes.Add("Бокс-коллайдеров настила: " + boxes);
+                // T-FARMGEN02 (Task F): боксы перил/забора всех площадок (группа COL_Railings на холдере).
+                int railBoxes = 0;
+                foreach (Transform holder in platformsRoot)
+                {
+                    if (!holder.name.StartsWith("Platform_")) continue;
+                    var railGroup = holder.Find("COL_Railings");
+                    if (railGroup != null) railBoxes += railGroup.GetComponentsInChildren<BoxCollider>(true).Length;
+                }
+                report.notes.Add("Бокс-коллайдеров перил/забора (COL_Railings): " + railBoxes);
             }
         }
 
@@ -1692,7 +2455,12 @@ namespace ProjectC.Editor.FarmGenerator
                     foreach (Transform b in buildings)
                     {
                         if (b.name.StartsWith("House_")) houses++;
-                        else if (b.name.StartsWith("Warehouse_") || b.name.StartsWith("Production_")) industrial++;
+                        // T-FARMGEN02: тематические здания именуются именем префаба (PM_FRM_PT_*_01);
+                        // annex-корпус в счёт пром-единиц аудита не входит (бонусная площадка).
+                        else if (b.name.Contains("_PT_") || b.name.StartsWith("Warehouse_") || b.name.StartsWith("Production_"))
+                        {
+                            if (!holder.name.Contains("Annex")) industrial++;
+                        }
                         else { outLines.Add("  ! " + holder.name + ": неизвестное здание " + b.name); continue; }
 
                         var lb = LocalRendererBounds(b, holder);
@@ -1764,6 +2532,7 @@ namespace ProjectC.Editor.FarmGenerator
             if (!string.IsNullOrEmpty(r.marketConfigPath)) sb.AppendLine("  MarketConfig: " + r.marketConfigPath);
             sb.AppendLine("  Площадки: " + r.platforms + ", дома: " + r.houses + ", пром: " + r.industrial + ", пады: " + r.pads);
             sb.AppendLine("  Опоры: " + r.supports + ", мосты: " + r.bridges + ", лестницы: " + r.stairs + ", пропсы: " + r.props);
+            sb.AppendLine("  Торговец: " + (r.marketNpcModel ?? "?") + ", толпа target=" + r.crowdTarget);
             foreach (var n in r.notes) sb.AppendLine("  · " + n);
             foreach (var p in r.problems) sb.AppendLine("  ! " + p);
             if (r.Ok) Debug.Log(sb.ToString());

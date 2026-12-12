@@ -1078,8 +1078,33 @@ namespace ProjectC.AI
             if (_proxyGo != null)
             {
                 _proxyGo.SetActive(true);
-                // T-PERF02: распарковать (сюда входим только при готовом меше — см. guard выше).
-                if (_proxyAgent != null && !_proxyAgent.enabled) _proxyAgent.enabled = true;
+                if (_proxyAgent != null && !_proxyAgent.enabled)
+                {
+                    // T-CONSOLE01: прокси — корневой GO, ребейз мира его НЕ двигает:
+                    // палубный меш уехал с _deckNav, а позиция прокси осталась старой.
+                    // Безусловный enable спамил нативное "Failed to create agent"
+                    // пачками на каждый ребейз (51 шт. в захвате 2026-12-12).
+                    // Как и в пути создания ниже: сажаем прокси на найденный меш
+                    // до включения; не найден — остаёмся запаркованными с кулдауном.
+                    Vector3 reDeckLocal = _parentedToShip ? transform.localPosition : _deckNav.WorldToDeckLocal(transform.position);
+                    Vector3 reNavPos = _deckNav.DeckLocalToNav(reDeckLocal);
+                    bool landed = false;
+                    for (int i = 0; i < _deckNavWarpRadii.Length; i++)
+                    {
+                        if (NavMesh.SamplePosition(reNavPos, out NavMeshHit land, _deckNavWarpRadii[i], NavMesh.AllAreas))
+                        {
+                            _proxyGo.transform.position = land.position;
+                            landed = true;
+                            break;
+                        }
+                    }
+                    if (!landed)
+                    {
+                        _nextProxyAttemptTime = Time.unscaledTime + ProxyRetryInterval;
+                        return;
+                    }
+                    _proxyAgent.enabled = true;
+                }
                 return;
             }
             if (!ignoreRetryCooldown && Time.unscaledTime < _nextProxyAttemptTime) return;

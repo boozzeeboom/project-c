@@ -9,6 +9,7 @@
 //
 // Наград квестов в данных нет (03 §3): терминал квеста показывает прогресс целей, а не выдуманную награду.
 // Подписи состояний — Derived-перевод членов QuestState / ContractState / ContractType (D18).
+using System; // T-MCN02 P13: StringComparison в DeliveryHave
 using System.Collections.Generic;
 using System.Text;
 using ProjectC.Crafting;
@@ -311,9 +312,9 @@ namespace ProjectCCloudyNavigator.UI
 
             // Контракты: активные всегда; доступные — только в своём рынке (как ContractsMarketTabController).
             for (int i = 0; i < feed.contracts.Length; i++)
-                if (feed.contracts[i].isActive) list.Add(ContractLine(feed.contracts[i]));
+                if (feed.contracts[i].isActive) list.Add(ContractLine(feed.contracts[i], DeliveryHave(feed, feed.contracts[i])));
             for (int i = 0; i < feed.contracts.Length; i++)
-                if (!feed.contracts[i].isActive && CanAcceptHere(feed.contracts[i])) list.Add(ContractLine(feed.contracts[i]));
+                if (!feed.contracts[i].isActive && CanAcceptHere(feed.contracts[i])) list.Add(ContractLine(feed.contracts[i], DeliveryHave(feed, feed.contracts[i])));
 
             // T-CN01 C3: выбранная цель крафта — первой строкой ленты (шаги Чертёж → Сырьё → Станция → Сборка)
             var craftLine = BuildCraftLine(feed);
@@ -583,7 +584,28 @@ namespace ProjectCCloudyNavigator.UI
             return line;
         }
 
-        private CnLineModel ContractLine(CnContractRow c)
+        // T-MCN02 P13: наличие контрактного груза в трюмах (шаг «Доставка» раньше хардкодил «в пути»).
+        private static string DeliveryHave(CnDataFeed feed, CnContractRow c)
+        {
+            if (c.isActive && c.isReceiptContract && c.receiptCargoIssued) return "груз по расписке с собой";
+            int have = 0;
+            if (feed != null && feed.ships != null)
+            {
+                foreach (var ship in feed.ships)
+                {
+                    if (ship.cargoDetail == null) continue;
+                    foreach (var row in ship.cargoDetail)
+                    {
+                        if (string.Equals(row.itemId, c.itemId, StringComparison.OrdinalIgnoreCase) || string.Equals(row.displayName, c.displayName, StringComparison.OrdinalIgnoreCase))
+                            have += row.quantity;
+                    }
+                }
+            }
+            if (have >= c.quantity) return "груз с собой";
+            return have > 0 ? "частично ×" + have : "груза нет";
+        }
+
+        private CnLineModel ContractLine(CnContractRow c, string deliveryHave)
         {
             string type = c.type < ContractTypeLabels.Length ? ContractTypeLabels[c.type] : "?";
             string state = c.state < ContractStateLabels.Length ? ContractStateLabels[c.state] : "?";
@@ -626,7 +648,7 @@ namespace ProjectCCloudyNavigator.UI
             line.steps.Add(new CnStep
             {
                 label = "Доставка", sub = c.toName, done = false,
-                need = cargo + " в " + c.toName, have = "в пути", from = route, gives = "—"
+                need = cargo + " в " + c.toName, have = deliveryHave ?? "в пути", from = route, gives = "—"
             });
             line.steps.Add(new CnStep
             {

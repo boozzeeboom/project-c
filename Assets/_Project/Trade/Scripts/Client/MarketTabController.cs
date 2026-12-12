@@ -523,7 +523,11 @@ namespace ProjectC.Trade.Client
         {
             if (result.IsSuccess)
             {
-                _host.SetMessage($"{LocalizeOp(result.op)}: OK ({result.itemId} x{result.quantity})");
+                string msg = $"{LocalizeOp(result.op)}: OK ({result.itemId} x{result.quantity})";
+                // T-MCN02 P13: купленное падает на склад зоны, а не на корабль — подсказка пути новичка.
+                if (result.op == TradeOp.Buy)
+                    msg += " · " + Loc.Get("ui.market.bought_to_warehouse", "товар на складе — погрузите во вкладке «Склад/Трюм»");
+                _host.SetMessage(msg);
             }
             else
             {
@@ -689,6 +693,14 @@ namespace ProjectC.Trade.Client
             if (!snapshot.HasValue || snapshot.Value.nearbyShips == null)
             {
                 ResetCargoInfo();
+                return;
+            }
+            // T-MCN02 P13: ноль кораблей в зоне — честная подсказка вместо «— / —».
+            if (snapshot.Value.nearbyShips.Length == 0)
+            {
+                _cargoWeightLabel.text = Loc.Get("ui.market.no_ships_in_zone", "кораблей в зоне нет — подведите корабль");
+                _cargoSlotsLabel.text = "— / —";
+                _cargoBarFill.style.width = new StyleLength(Length.Percent(0f));
                 return;
             }
 

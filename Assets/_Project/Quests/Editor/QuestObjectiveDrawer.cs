@@ -93,12 +93,15 @@ namespace ProjectC.Quests.Editor
                     break;
 
                 // T-MCN02 P12: контрактные цели — фильтры маршрута/товара + количество.
+                // T-MCN02 P13: baseline-семантика обязана быть видна автору прямо здесь.
                 case QuestObjectiveType.CompleteContract:
                 case QuestObjectiveType.AcceptContract:
                     DrawStringField(property, "contractFromLocationId", position, ref y, w, lineH, "From location (пусто=любая)");
                     DrawStringField(property, "itemTradeItemId", position, ref y, w, lineH, "Item ID (пусто=любой)");
                     DrawIntField(property, "requiredQuantity", position, ref y, w, lineH, "Qty");
                     DrawOptionalRequired(property, position, ref y, w, lineH);
+                    EditorGUI.LabelField(new Rect(position.x, y, w, lineH), "Считаются контракты ПОСЛЕ начала стадии (baseline)");
+                    y += lineH + 2;
                     break;
             }
 
@@ -143,7 +146,7 @@ namespace ProjectC.Quests.Editor
                     break;
                 case QuestObjectiveType.CompleteContract:
                 case QuestObjectiveType.AcceptContract:
-                    lines += 4; // from + item + qty + optional/required (T-MCN02 P12)
+                    lines += 5; // from + item + qty + optional/required + baseline-хинт (T-MCN02 P12/P13)
                     break;
                 default:
                     lines += 1;

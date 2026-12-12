@@ -1,130 +1,142 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
     <ui:Style src="MarketWindow" />
+    <!-- T-MCN03 P1: единый экран маркета в концепте CN (без вкладок). Все name элементов
+         сохранены для существующих контроллеров; новые: market-search, mode-buy-btn,
+         mode-sell-btn, chip-all-btn, chip-needed-btn, detail-*, contracts-status-label,
+         contract-detail-label, col-goods/col-mid/col-side. -->
     <ui:VisualElement name="main-container" class="market-window">
-        <!-- Заголовок -->
-        <ui:VisualElement class="header">
+        <!-- Шапка единого экрана -->
+        <ui:VisualElement class="market-header">
             <ui:Label name="location-label" text="Рынок" class="location-label" />
+            <ui:Label name="faction-label" text="" class="faction-label" style="display: none;" />
+            <ui:VisualElement class="market-sp" />
             <ui:Label name="time-info-label" text="Скорость рынка: x1.0 | Тик: —" class="time-label" />
-            <!-- T-MCN01 P2: обратный диплинк в Cloud Navigator (секция «Рынок»/Журнал) -->
-            <ui:Button name="open-cn-btn" text="В навигаторе" class="nav-cn-btn" />
-        </ui:VisualElement>
-
-        <!-- Информация -->
-        <ui:VisualElement class="info-bar">
             <ui:Label name="credits-label" text="Кредиты: 0 CR" class="credits-label" />
             <ui:Label name="warehouse-info-label" text="Склад: 0/0 типов" class="warehouse-info" />
-            <!-- T-MCN02 P11: фракция-владелец рынка (виден только у фракционных рынков) -->
-            <ui:Label name="faction-label" text="" class="faction-label" style="display: none;" />
+            <ui:Button name="open-cn-btn" text="В навигаторе" class="nav-cn-btn" />
+            <ui:Button name="close-btn" text="ЗАКРЫТЬ" class="market-close-btn" />
         </ui:VisualElement>
 
-        <!-- Вкладки -->
-        <ui:VisualElement class="tabs">
-            <ui:Button name="tab-market" text="РЫНОК" class="tab-btn" />
-            <ui:Button name="tab-warehouse" text="СКЛАД / ТРЮМ" class="tab-btn" />
-            <ui:Button name="tab-contracts" text="КОНТРАКТЫ" class="tab-btn" />
-            <ui:Button name="tab-exchanger" text="ОБМЕННИК" class="tab-btn" />
-        </ui:VisualElement>
+        <!-- Тело: три колонки, всё видно сразу -->
+        <ui:VisualElement name="market-body" class="market-body">
 
-        <!-- Список товаров рынка (показывается на вкладке РЫНОК) -->
-        <ui:VisualElement name="item-section" class="list-section">
-            <ui:Label text="Товары на рынке" class="section-title" />
-            <ui:Button name="my-items-toggle" text="Показать мои товары" class="my-items-toggle" />
-            <ui:ListView name="item-list" class="item-list" />
-        </ui:VisualElement>
-
-        <!-- Количество РЫНОК (под списком товаров, над кнопками КУПИТЬ/ПРОДАТЬ) -->
-        <ui:VisualElement class="qty-row">
-            <ui:Button name="market-qty-min" text="MIN" class="qty-btn qty-btn-min" />
-            <ui:Button name="market-qty-minus10" text="-10" class="qty-btn qty-btn-minus" />
-            <ui:Button name="market-qty-minus1"  text="-1"  class="qty-btn qty-btn-minus" />
-            <ui:Label text="Кол-во:" class="qty-label" />
-            <ui:Label name="qty-label-value" text="1" class="qty-label-value" />
-            <ui:Button name="market-qty-plus1"   text="+1"  class="qty-btn qty-btn-plus" />
-            <ui:Button name="market-qty-plus10"  text="+10" class="qty-btn qty-btn-plus" />
-            <ui:Button name="market-qty-max" text="MAX" class="qty-btn qty-btn-max" />
-        </ui:VisualElement>
-
-        <!-- T-MCN02 P13: превью итогов сделки по эффективным ценам -->
-        <ui:Label name="buy-total-label" text="" class="price-total" />
-        <ui:Label name="sell-total-label" text="" class="price-total" />
-
-        <!-- Список склада (показывается на вкладке СКЛАД / ТРЮМ) -->
-        <ui:VisualElement name="warehouse-section" class="list-section">
-            <ui:Label text="Ваш склад" class="section-title" />
-            <ui:ListView name="warehouse-list" class="item-list" />
-        </ui:VisualElement>
-
-        <!-- Список груза (показывается на вкладке СКЛАД / ТРЮМ) -->
-        <ui:VisualElement name="cargo-section" class="list-section">
-            <ui:Label text="Груз корабля" class="section-title" />
-            <ui:VisualElement name="cargo-info-panel" class="cargo-info-panel">
-                <ui:Label name="cargo-weight-label" text="0 / 0 кг" class="cargo-weight-label" />
-                <ui:VisualElement name="cargo-weight-bar-bg" class="cargo-bar-bg">
-                    <ui:VisualElement name="cargo-weight-bar-fill" class="cargo-bar-fill" />
-                </ui:VisualElement>
-                <ui:Label name="cargo-slots-label" text="0 / 0 слотов" class="cargo-slots-label" />
-            </ui:VisualElement>
-            <ui:ListView name="cargo-list" class="item-list" />
-        </ui:VisualElement>
-
-        <!-- Количество СКЛАД/ТРЮМ (между списками и кнопками ПОГРУЗИТЬ/РАЗГРУЗИТЬ) -->
-        <ui:VisualElement name="warehouse-qty-row" class="qty-row" style="display: none;">
-            <ui:Button name="warehouse-qty-min" text="MIN" class="qty-btn qty-btn-min" />
-            <ui:Button name="warehouse-qty-minus10" text="-10" class="qty-btn qty-btn-minus" />
-            <ui:Button name="warehouse-qty-minus1"  text="-1"  class="qty-btn qty-btn-minus" />
-            <ui:Label text="Кол-во:" class="qty-label" />
-            <ui:Label name="warehouse-qty-label-value" text="1" class="qty-label-value" />
-            <ui:Button name="warehouse-qty-plus1"   text="+1"  class="qty-btn qty-btn-plus" />
-            <ui:Button name="warehouse-qty-plus10"  text="+10" class="qty-btn qty-btn-plus" />
-            <ui:Button name="warehouse-qty-max" text="MAX" class="qty-btn qty-btn-max" />
-        </ui:VisualElement>
-
-        <!-- C2-refactor: вкладка КОНТРАКТЫ -->
-        <ui:VisualElement name="contracts-section" class="list-section" style="display: none;">
-            <ui:Label text="Контракты НП" class="section-title" />
-            <ui:ListView name="contracts-list" class="item-list" />
-        </ui:VisualElement>
-
-        <!-- T-E04: Вкладка ОБМЕННИК (Resources Exchanger — Pack/Unpack) -->
-        <ui:VisualElement name="exchange-section" class="exchange-section" style="display: none;">
-            <ui:Label text="Ресурсы: конвертация пикаблов ↔ ящики" class="section-title" />
-            <ui:VisualElement class="exchange-panels">
-                <!-- Левая панель: инвентарь игрока (пикаблы) -->
-                <ui:VisualElement class="exchange-panel inventory-panel">
-                    <ui:Label text="Инвентарь (ресурсы)" class="exchange-panel-title" />
-                    <ui:ListView name="exchange-inventory-list" class="exchange-list" />
-                </ui:VisualElement>
-                <!-- Стрелки-кнопки между панелями -->
-                <ui:VisualElement class="exchange-arrows">
-                    <ui:Button name="pack-btn" text="→ УПАКОВАТЬ" class="action-btn pack-btn" />
-                    <ui:Button name="unpack-btn" text="← РАСПАКОВАТЬ" class="action-btn unpack-btn" />
-                </ui:VisualElement>
-                <!-- Правая панель: склад (ящики) -->
-                <ui:VisualElement class="exchange-panel warehouse-panel">
-                    <ui:Label text="Склад (ящики)" class="exchange-panel-title" />
-                    <ui:ListView name="exchange-warehouse-list" class="exchange-list" />
+            <!-- Колонка товаров -->
+            <ui:VisualElement name="col-goods" class="market-col market-col--goods">
+                <ui:VisualElement name="item-section" class="list-section market-goods">
+                    <ui:VisualElement class="market-secthead">
+                        <ui:Label text="Товары на рынке" class="section-title" />
+                        <ui:VisualElement class="market-sp" />
+                        <ui:Button name="mode-buy-btn" text="КУПИТЬ" class="market-seg market-seg--on" />
+                        <ui:Button name="mode-sell-btn" text="ПРОДАТЬ" class="market-seg" />
+                    </ui:VisualElement>
+                    <ui:TextField name="market-search" text="" class="market-search" />
+                    <ui:VisualElement class="market-chips">
+                        <ui:Button name="chip-all-btn" text="Все" class="market-chip market-chip--on" />
+                        <ui:Button name="my-items-toggle" text="Показать мои товары" class="market-chip" />
+                        <ui:Button name="chip-needed-btn" text="Нужные контрактам" class="market-chip" />
+                    </ui:VisualElement>
+                    <ui:ListView name="item-list" class="item-list" />
                 </ui:VisualElement>
             </ui:VisualElement>
-        </ui:VisualElement>
 
-        <!-- Multi-ship selector -->
-        <ui:VisualElement name="ship-selector-container" class="ship-selector-container" style="display: none;">
-            <ui:Label text="Корабль:" class="ship-selector-label" />
-            <ui:VisualElement name="ship-selector" />
-        </ui:VisualElement>
+            <!-- Средняя колонка: деталь товара + склад/трюм -->
+            <ui:VisualElement name="col-mid" class="market-col market-col--mid">
+                <ui:VisualElement name="item-detail-card" class="market-detail-card">
+                    <ui:Label name="detail-name" text="Выберите товар" class="market-detail-name" />
+                    <ui:Label name="detail-buy-label" text="" class="market-detail-line" />
+                    <ui:Label name="detail-sell-label" text="" class="market-detail-line" />
+                    <ui:Label name="detail-stock-label" text="" class="market-detail-line" />
+                    <ui:Label name="detail-wh-label" text="" class="market-detail-line" />
+                    <ui:VisualElement class="qty-row">
+                        <ui:Button name="market-qty-min" text="MIN" class="qty-btn qty-btn-min" />
+                        <ui:Button name="market-qty-minus10" text="-10" class="qty-btn qty-btn-minus" />
+                        <ui:Button name="market-qty-minus1"  text="-1"  class="qty-btn qty-btn-minus" />
+                        <ui:Label text="Кол-во:" class="qty-label" />
+                        <ui:Label name="qty-label-value" text="1" class="qty-label-value" />
+                        <ui:Button name="market-qty-plus1"   text="+1"  class="qty-btn qty-btn-plus" />
+                        <ui:Button name="market-qty-plus10"  text="+10" class="qty-btn qty-btn-plus" />
+                        <ui:Button name="market-qty-max" text="MAX" class="qty-btn qty-btn-max" />
+                    </ui:VisualElement>
+                    <ui:Label name="buy-total-label" text="" class="price-total" />
+                    <ui:Label name="sell-total-label" text="" class="price-total" />
+                    <ui:VisualElement class="market-actrow">
+                        <ui:Button name="buy-btn" text="КУПИТЬ" class="action-btn buy" />
+                        <ui:Button name="sell-btn" text="ПРОДАТЬ" class="action-btn sell" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
 
-        <!-- Кнопки действий -->
-        <ui:VisualElement class="actions">
-            <ui:Button name="buy-btn" text="КУПИТЬ" class="action-btn buy" />
-            <ui:Button name="sell-btn" text="ПРОДАТЬ" class="action-btn sell" />
-            <ui:Button name="load-btn" text="ПОГРУЗИТЬ" class="action-btn load" />
-            <ui:Button name="unload-btn" text="РАЗГРУЗИТЬ" class="action-btn unload" />
-            <ui:Button name="accept-btn" text="ВЗЯТЬ" class="action-btn accept" style="display: none;" />
-            <ui:Button name="receive-btn" text="ПОЛУЧИТЬ ГРУЗ" class="action-btn receive" style="display: none;" />
-            <ui:Button name="complete-btn" text="СДАТЬ" class="action-btn complete" style="display: none;" />
-            <ui:Button name="fail-btn" text="ПРОВАЛИТЬ" class="action-btn fail" style="display: none;" />
-            <ui:Button name="close-btn" text="ЗАКРЫТЬ" class="action-btn close" />
+                <ui:VisualElement name="warehouse-section" class="list-section market-stock">
+                    <ui:Label text="Ваш склад" class="section-title" />
+                    <ui:ListView name="warehouse-list" class="item-list" />
+                    <ui:VisualElement name="warehouse-qty-row" class="qty-row">
+                        <ui:Button name="warehouse-qty-min" text="MIN" class="qty-btn qty-btn-min" />
+                        <ui:Button name="warehouse-qty-minus10" text="-10" class="qty-btn qty-btn-minus" />
+                        <ui:Button name="warehouse-qty-minus1"  text="-1"  class="qty-btn qty-btn-minus" />
+                        <ui:Label text="Кол-во:" class="qty-label" />
+                        <ui:Label name="warehouse-qty-label-value" text="1" class="qty-label-value" />
+                        <ui:Button name="warehouse-qty-plus1"   text="+1"  class="qty-btn qty-btn-plus" />
+                        <ui:Button name="warehouse-qty-plus10"  text="+10" class="qty-btn qty-btn-plus" />
+                        <ui:Button name="warehouse-qty-max" text="MAX" class="qty-btn qty-btn-max" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="market-actrow">
+                        <ui:Button name="load-btn" text="ПОГРУЗИТЬ" class="action-btn load" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="cargo-section" class="list-section market-stock">
+                    <ui:Label text="Груз корабля" class="section-title" />
+                    <ui:VisualElement name="cargo-info-panel" class="cargo-info-panel">
+                        <ui:Label name="cargo-weight-label" text="0 / 0 кг" class="cargo-weight-label" />
+                        <ui:VisualElement name="cargo-weight-bar-bg" class="cargo-bar-bg">
+                            <ui:VisualElement name="cargo-weight-bar-fill" class="cargo-bar-fill" />
+                        </ui:VisualElement>
+                        <ui:Label name="cargo-slots-label" text="0 / 0 слотов" class="cargo-slots-label" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="ship-selector-container" class="ship-selector-container" style="display: none;">
+                        <ui:Label text="Корабль:" class="ship-selector-label" />
+                        <ui:VisualElement name="ship-selector" />
+                    </ui:VisualElement>
+                    <ui:ListView name="cargo-list" class="item-list" />
+                    <ui:VisualElement class="market-actrow">
+                        <ui:Button name="unload-btn" text="РАЗГРУЗИТЬ" class="action-btn unload" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Правая колонка: контракты + обменник -->
+            <ui:VisualElement name="col-side" class="market-col market-col--side">
+                <ui:VisualElement name="contracts-section" class="list-section market-contracts">
+                    <ui:Label text="Контракты" class="section-title" />
+                    <ui:Label name="contracts-status-label" text="" class="market-status-label" />
+                    <ui:ListView name="contracts-list" class="item-list" />
+                    <ui:Label name="contract-detail-label" text="" class="market-detail-line" />
+                    <ui:VisualElement class="market-actrow">
+                        <ui:Button name="accept-btn" text="ВЗЯТЬ" class="action-btn accept" />
+                        <ui:Button name="receive-btn" text="ПОЛУЧИТЬ ГРУЗ" class="action-btn receive" />
+                        <ui:Button name="complete-btn" text="СДАТЬ" class="action-btn complete" />
+                        <ui:Button name="fail-btn" text="ПРОВАЛИТЬ" class="action-btn fail" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="exchange-section" class="exchange-section market-exchange">
+                    <ui:Label text="Обменник: пикаблы ↔ ящики" class="section-title" />
+                    <ui:VisualElement class="exchange-panels">
+                        <ui:VisualElement class="exchange-panel inventory-panel">
+                            <ui:Label text="Инвентарь (ресурсы)" class="exchange-panel-title" />
+                            <ui:ListView name="exchange-inventory-list" class="exchange-list" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="exchange-arrows">
+                            <ui:Button name="pack-btn" text="→ УПАКОВАТЬ" class="action-btn pack-btn" />
+                            <ui:Button name="unpack-btn" text="← РАСПАКОВАТЬ" class="action-btn unpack-btn" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="exchange-panel warehouse-panel">
+                            <ui:Label text="Склад (ящики)" class="exchange-panel-title" />
+                            <ui:ListView name="exchange-warehouse-list" class="exchange-list" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Сообщение -->

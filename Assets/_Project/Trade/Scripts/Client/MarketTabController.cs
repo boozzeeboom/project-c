@@ -176,28 +176,21 @@ namespace ProjectC.Trade.Client
 
         public void SetTabVisible(string tab)
         {
-            bool isMarket = tab == "market";
-            bool isWarehouse = tab == "warehouse";
-
-            if (_itemSection != null) _itemSection.style.display = isMarket ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_warehouseSection != null) _warehouseSection.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_cargoSection != null) _cargoSection.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
-
-            if (_buyBtn != null) _buyBtn.style.display = isMarket ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_sellBtn != null) _sellBtn.style.display = isMarket ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_loadBtn != null) _loadBtn.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_unloadBtn != null) _unloadBtn.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
-
+            // T-MCN03 P1: единый экран — секции всегда видимы; таб больше ничего не прячет.
+            // (ship-selector показывается только по числу кораблей, см. HandleSnapshot.)
+            if (_itemSection != null) _itemSection.style.display = DisplayStyle.Flex;
+            if (_warehouseSection != null) _warehouseSection.style.display = DisplayStyle.Flex;
+            if (_cargoSection != null) _cargoSection.style.display = DisplayStyle.Flex;
+            if (_buyBtn != null) _buyBtn.style.display = DisplayStyle.Flex;
+            if (_sellBtn != null) _sellBtn.style.display = DisplayStyle.Flex;
+            if (_loadBtn != null) _loadBtn.style.display = DisplayStyle.Flex;
+            if (_unloadBtn != null) _unloadBtn.style.display = DisplayStyle.Flex;
             if (_shipSelectorContainer != null)
-            {
-                bool showShip = isWarehouse && IsShipSelectorVisible();
-                _shipSelectorContainer.style.display = showShip ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-
+                _shipSelectorContainer.style.display = IsShipSelectorVisible() ? DisplayStyle.Flex : DisplayStyle.None;
             if (_qtyLabel != null && _qtyLabel.parent != null)
-                _qtyLabel.parent.style.display = isMarket ? DisplayStyle.Flex : DisplayStyle.None;
+                _qtyLabel.parent.style.display = DisplayStyle.Flex;
             if (_warehouseQtyLabel != null && _warehouseQtyLabel.parent != null)
-                _warehouseQtyLabel.parent.style.display = isWarehouse ? DisplayStyle.Flex : DisplayStyle.None;
+                _warehouseQtyLabel.parent.style.display = DisplayStyle.Flex;
         }
 
         // T-MCN01 P2: фокус строки по itemId (диплинк из CN). Если снимок ещё не пришёл —
@@ -275,6 +268,9 @@ namespace ProjectC.Trade.Client
                 ? Loc.Get("ui.market.btn.sell", "ПРОДАТЬ") + " ×" + sellQty + " = " + Mathf.FloorToInt(effSell * sellQty) + " CR"
                 : string.Empty;
         }
+
+        // T-MCN03 P1: поставщик множества itemId, нужных контрактам (ставит хост; чип-фильтр — P2).
+        public Func<HashSet<string>> NeededItemsProvider;
 
         /// <summary>T-MCN01 P2: имя выбранного товара — фокус обратного диплинка в CN.</summary>
         public string SelectedItemName =>
@@ -502,7 +498,7 @@ namespace ProjectC.Trade.Client
                 if (choices.Count > 0 && _shipSelector.SelectedIndex < 0)
                     _shipSelector.SetSelectedIndex(0, fireEvent: true);
                 if (_shipSelectorContainer != null)
-                    _shipSelectorContainer.style.display = snapshot.nearbyShips.Length > 1 && _host.ActiveTab == "warehouse"
+                    _shipSelectorContainer.style.display = snapshot.nearbyShips.Length > 1 // T-MCN03 P1: без таб-гейта
                         ? DisplayStyle.Flex : DisplayStyle.None;
             }
 

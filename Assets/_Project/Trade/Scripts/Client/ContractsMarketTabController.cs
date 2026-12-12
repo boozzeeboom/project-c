@@ -27,6 +27,7 @@ namespace ProjectC.Trade.Client
         private bool _contractsTabVisible;
         private Label _creditsLabel;
         private Label _messageLabel;
+        private Label _statusLabel; // T-MCN03 P1: статус контрактов отдельным лейблом колонки
         private ContractClientState _state;
         private ContractDto[] _contractsCache = Array.Empty<ContractDto>();
         private int _selectedContractItem = -1;
@@ -45,6 +46,7 @@ namespace ProjectC.Trade.Client
             _creditsLabel = creditsLabel;
             _messageLabel = messageLabel;
             _contractsSection = root.Q<VisualElement>("contracts-section");
+            _statusLabel = root.Q<Label>("contracts-status-label"); // T-MCN03 P1
             _contractsList = root.Q<ListView>("contracts-list");
             _acceptBtn = root.Q<Button>("accept-btn");
             _receiveBtn = root.Q<Button>("receive-btn");
@@ -117,18 +119,25 @@ namespace ProjectC.Trade.Client
 
         public void SetTabVisible(bool visible)
         {
+            // T-MCN03 P1: единый экран — секция всегда видима; RequestList переехал в RefreshContracts()
+            // (зовёт Host.Show), здесь только перерисовка/кнопки.
             if (_contractsSection != null)
-                _contractsSection.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            _contractsTabVisible = visible;
-            if (_acceptBtn != null) _acceptBtn.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_receiveBtn != null) _receiveBtn.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_completeBtn != null) _completeBtn.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_failBtn != null) _failBtn.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                _contractsSection.style.display = DisplayStyle.Flex;
+            _contractsTabVisible = true;
+            if (_acceptBtn != null) _acceptBtn.style.display = DisplayStyle.Flex;
+            if (_receiveBtn != null) _receiveBtn.style.display = DisplayStyle.Flex;
+            if (_completeBtn != null) _completeBtn.style.display = DisplayStyle.Flex;
+            if (_failBtn != null) _failBtn.style.display = DisplayStyle.Flex;
 
-            if (!visible) return;
             if (_contractsList != null) _contractsList.MarkDirtyRepaint();
             RefreshFromCurrentSnapshot();
             UpdateActionButtons();
+        }
+
+        // T-MCN03 P1: свежий список контрактов при открытии окна (раньше — только вход на вкладку).
+        public void RefreshContracts()
+        {
+            RefreshFromCurrentSnapshot();
             RequestList();
         }
 
@@ -183,18 +192,20 @@ namespace ProjectC.Trade.Client
             }
             UpdateActionButtons();
 
-            if (_messageLabel != null && _host.IsVisible() && _host.ActiveTab == "contracts")
+            // T-MCN03 P1: статус — в выделенный лейбл колонки (без таб-гейта; раньше общий message-label).
+            var statusTarget = _statusLabel != null ? _statusLabel : _messageLabel;
+            if (statusTarget != null && _host.IsVisible())
             {
-                _messageLabel.text = active.Count == 0 && available.Count == 0
+                statusTarget.text = active.Count == 0 && available.Count == 0
                     ? Loc.Get("ui.market.no_contracts_here")
                     : Loc.Format("ui.character.active_available", active.Count, available.Count);
                 // T-MCN02 P13: долг виден до отказа, а не после (E2E major).
                 if (_debtAmount > 0f)
-                    _messageLabel.text += " · " + string.Format(
+                    statusTarget.text += " · " + string.Format(
                         Loc.Get("ui.market.contract_debt", "Долг: {0:F0} CR — приём новых ограничен"), _debtAmount);
                 if (snapshot.truncated)
-                    _messageLabel.text += " · " + Loc.Get("ui.market.snapshot_truncated", "часть позиций скрыта");
-                _messageLabel.style.color = new StyleColor(new Color(0.9f, 0.9f, 0.9f));
+                    statusTarget.text += " · " + Loc.Get("ui.market.snapshot_truncated", "часть позиций скрыта");
+                statusTarget.style.color = new StyleColor(new Color(0.9f, 0.9f, 0.9f));
             }
         }
 

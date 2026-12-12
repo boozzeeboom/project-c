@@ -51,9 +51,9 @@
     top: 5%;
     left: 50%;
     translate: -50% 0;
-    width: 640px;
-    max-width: 90%;   /* UI Toolkit НЕ поддерживает vw/vh — только px и % */
-    max-height: 90%;  /* max-height от родителя (rootVisualElement = весь экран) */
+    width: 1120px;    /* T-MCN03: стартовый размер; хост клампит адаптивно по экрану (clamp 900..1280) */
+    max-width: 96%;   /* UI Toolkit НЕ поддерживает vw/vh — только px и % */
+    max-height: 92%;  /* max-height от родителя (rootVisualElement = весь экран) */
     background-color: var(--mcn-veil-a);
     border-width: 2px;
     border-color: var(--mcn-line-a);
@@ -719,5 +719,269 @@
 .nav-cn-btn:hover {
     background-color: var(--mcn-veil-hi-a);
     color: var(--mcn-ink);
+}
+
+/* ============================================================
+   T-MCN03 P1: единый экран (без вкладок). Три колонки, деталь,
+   narrow-складка — классы этого блока позже в файле, чем легаси-правила выше.
+   ============================================================ */
+.market-header {
+    flex-direction: row;
+    align-items: center;
+    min-height: 34px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--mcn-line-soft);
+}
+
+.market-header .location-label {
+    font-size: 19px;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.market-header .faction-label {
+    margin-left: 10px;
+    padding: 3px 8px;
+    border-width: 1px;
+    border-color: var(--mcn-line-a);
+    border-radius: 10px;
+    background-color: var(--mcn-veil-soft-a);
+    font-size: 11px;
+}
+
+.market-sp {
+    flex-grow: 1;
+}
+
+.market-close-btn {
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 12px;
+    margin-left: 8px;
+    background-color: var(--mcn-close);
+    color: var(--mcn-ink);
+    border-width: 0;
+    border-radius: 4px;
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+.market-close-btn:hover {
+    background-color: var(--mcn-danger);
+}
+
+.market-body {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.market-col {
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin-right: 10px;
+    padding: 8px;
+    border-width: 1px;
+    border-color: var(--mcn-line-faint);
+    border-radius: 8px;
+    background-color: var(--mcn-veil-mid-a);
+}
+.market-col:last-child {
+    margin-right: 0;
+}
+.market-col--goods { flex-grow: 1.15; flex-basis: 330px; flex-shrink: 1; }
+.market-col--mid { flex-grow: 1; flex-basis: 300px; flex-shrink: 1; }
+.market-col--side { flex-grow: 1; flex-basis: 300px; flex-shrink: 1; }
+
+/* Фокус секции по OpenAt/диплинку (T-MCN03 D6): латунная кромка колонки. */
+.market-col--focus {
+    border-color: var(--mcn-brass);
+    background-color: var(--mcn-veil-soft-a);
+}
+
+.market-col .list-section {
+    min-height: 0;
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+.market-col .item-list {
+    flex-grow: 1;
+    min-height: 110px;
+    max-height: none;
+    background-color: var(--mcn-veil-a);
+}
+.market-col .section-title {
+    color: var(--mcn-brass);
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1.2px;
+    margin-bottom: 6px;
+}
+
+.market-secthead {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.market-secthead .section-title { margin-bottom: 0; }
+
+/* Сегмент Купить/Продать (режим цены строк) */
+.market-seg {
+    height: 24px;
+    padding: 0 10px;
+    margin-left: 6px;
+    background-color: var(--mcn-veil-soft-a);
+    color: var(--mcn-muted);
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    border-radius: 4px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+.market-seg:hover { color: var(--mcn-ink); border-color: var(--mcn-ice); }
+.market-seg:focus { border-color: var(--mcn-ice); }
+.market-seg--on {
+    background-color: var(--mcn-veil-hi-a);
+    border-color: var(--mcn-brass);
+    color: var(--mcn-brass);
+}
+
+/* Поиск товаров */
+.market-search {
+    min-height: 28px;
+    margin-bottom: 6px;
+}
+.market-search .unity-text-field__input {
+    background-color: var(--mcn-veil-a);
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    border-radius: 5px;
+    color: var(--mcn-ink);
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+.market-search:focus .unity-text-field__input { border-color: var(--mcn-ice); }
+
+/* Чипы фильтров */
+.market-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.market-chip {
+    height: 22px;
+    padding: 0 8px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    background-color: var(--mcn-veil-soft-a);
+    color: var(--mcn-muted);
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    border-radius: 11px;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+.market-chip:hover { color: var(--mcn-ink); border-color: var(--mcn-ice); }
+.market-chip:focus { border-color: var(--mcn-ice); }
+.market-chip--on {
+    background-color: var(--mcn-veil-hi-a);
+    border-color: var(--mcn-brass);
+    color: var(--mcn-brass);
+    -unity-font-style: bold;
+}
+
+/* Карточка детали товара */
+.market-detail-card {
+    flex-direction: column;
+    border-width: 1px;
+    border-color: var(--mcn-line-soft);
+    border-radius: 6px;
+    background-color: var(--mcn-veil-a);
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+}
+
+.market-detail-name {
+    color: var(--mcn-ink);
+    font-size: 14px;
+    -unity-font-style: bold;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.market-detail-line {
+    color: var(--mcn-muted);
+    font-size: 11px;
+    white-space: normal;
+    margin-bottom: 2px;
+}
+
+.market-actrow {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+.market-actrow .action-btn {
+    height: 32px;
+}
+
+/* Склад/трюм и контракты внутри колонок */
+.market-stock { margin-top: 10px; }
+.market-contracts { flex-grow: 1; }
+.market-exchange { margin-top: 10px; flex-shrink: 0; }
+
+.market-status-label {
+    color: var(--mcn-dim);
+    font-size: 11px;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+
+.market-window .exchange-panel {
+    min-width: 0;
+}
+.market-window .exchange-list {
+    min-height: 90px;
+    max-height: 150px;
+}
+.market-window .exchange-section {
+    min-height: 0;
+}
+
+/* Узкий экран: тело складывается в одну колонку со скроллом (класс ставит хост по GeometryChanged) */
+.market-window.market-narrow .market-body {
+    flex-direction: column;
+    overflow-y: auto;
+}
+.market-window.market-narrow .market-col {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    width: auto;
+    margin-right: 0;
+    margin-bottom: 10px;
+}
+.market-window.market-narrow .market-col .item-list {
+    max-height: 180px;
+}
+
+/* Фокус = рамка (outline в UITK запрещён); hover/focus одинаковы (CN-паттерн) */
+.action-btn:focus { border-width: 1px; border-color: var(--mcn-ice); }
+.qty-btn:focus { border-color: var(--mcn-ice); }
+.market-close-btn:focus { border-color: var(--mcn-ice); border-width: 1px; }
+.nav-cn-btn:focus { border-color: var(--mcn-ice); border-width: 1px; }
+
+/* T-MCN03: скроллбары — тонкие латунные (Dialog P7-оверрайд) */
+.unity-scroll-view .unity-scroller__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-scroller__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
 }
 

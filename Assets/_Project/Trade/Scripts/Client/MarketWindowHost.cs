@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic; // T-MCN03 P1: NeededItemsProvider
 using ProjectC.Localization;
 using ProjectC.Trade.Core;
 using ProjectC.Trade.Network;
@@ -35,6 +36,12 @@ namespace ProjectC.Trade.Client
         protected MarketTabController _marketTab;
         protected ContractsMarketTabController _contractsTab;
         protected ExchangeTabController _exchangeTab;
+
+        // T-MCN03 P1: колонки единого экрана и адаптивный размер (образец CraftingWindow).
+        private VisualElement _colGoods;
+        private VisualElement _colMid;
+        private VisualElement _colSide;
+        private bool _geometryHooked;
 
         private bool _built;
         private bool _visibilityInitialized;
@@ -172,6 +179,14 @@ namespace ProjectC.Trade.Client
             _doc.rootVisualElement.Add(_root);
 
             _mainContainer = _root.Q<VisualElement>("main-container");
+            _colGoods = _root.Q<VisualElement>("col-goods");
+            _colMid = _root.Q<VisualElement>("col-mid");
+            _colSide = _root.Q<VisualElement>("col-side");
+            if (!_geometryHooked && _doc.rootVisualElement != null)
+            {
+                _doc.rootVisualElement.RegisterCallback<GeometryChangedEvent>(OnPanelGeometry);
+                _geometryHooked = true;
+            }
             _locationLabel = _root.Q<Label>("location-label");
             _creditsLabel = _root.Q<Label>("credits-label");
             _warehouseInfoLabel = _root.Q<Label>("warehouse-info-label");
@@ -182,6 +197,7 @@ namespace ProjectC.Trade.Client
 
             _marketTab = new MarketTabController(this);
             _marketTab.BuildUI(_root, _locationLabel, _creditsLabel, _warehouseInfoLabel, _timeInfoLabel, _messageLabel);
+            _marketTab.NeededItemsProvider = BuildNeededItemsSet; // T-MCN03 P1: чип «нужные контрактам»
 
             _contractsTab = new ContractsMarketTabController(this);
             _contractsTab.BuildUI(_root, _creditsLabel, _messageLabel);
@@ -207,32 +223,9 @@ namespace ProjectC.Trade.Client
             if (_messageLabel != null)
                 _messageLabel.text = Loc.Get("ui.market.label.welcome");
 
-            var marketTabButton = _root.Q<Button>("tab-market");
-            var warehouseTabButton = _root.Q<Button>("tab-warehouse");
-            var contractsTabButton = _root.Q<Button>("tab-contracts");
-            var exchangeTabButton = _root.Q<Button>("tab-exchanger");
+            // T-MCN03 P1: вкладок больше нет — единый экран; SwitchTab теперь только фокус колонки.
             var closeButton = _root.Q<Button>("close-btn");
 
-            if (marketTabButton != null)
-            {
-                marketTabButton.text = Loc.Get("ui.market.tab.market");
-                marketTabButton.clicked += () => SwitchTab("market");
-            }
-            if (warehouseTabButton != null)
-            {
-                warehouseTabButton.text = Loc.Get("ui.market.tab.warehouse");
-                warehouseTabButton.clicked += () => SwitchTab("warehouse");
-            }
-            if (contractsTabButton != null)
-            {
-                contractsTabButton.text = Loc.Get("ui.market.tab.contracts");
-                contractsTabButton.clicked += () => SwitchTab("contracts");
-            }
-            if (exchangeTabButton != null)
-            {
-                exchangeTabButton.text = Loc.Get("ui.market.tab.exchanger");
-                exchangeTabButton.clicked += () => SwitchTab("exchange");
-            }
             if (closeButton != null)
             {
                 closeButton.text = Loc.Get("ui.market.btn.close");
@@ -287,14 +280,63 @@ namespace ProjectC.Trade.Client
             _exchangeTab?.Unsubscribe();
         }
 
+        // T-MCN03 P1: SwitchTab переосмыслен — фокус колонки единого экрана (видимость не меняется).
+        // Совместимость: OpenAt("contracts"/"warehouse"/"exchange") и _activeTab для диплинков живы.
         public void SwitchTab(string tab)
         {
             if (string.IsNullOrEmpty(tab)) tab = "market";
             _activeTab = tab;
 
             _marketTab?.SetTabVisible(tab);
-            _contractsTab?.SetTabVisible(tab == "contracts");
-            _exchangeTab?.SetTabVisible(tab == "exchange");
+            _contractsTab?.SetTabVisible(true);
+            _exchangeTab?.SetTabVisible(true);
+
+            ApplyColumnFocus(tab);
+        }
+
+        private void ApplyColumnFocus(string tab)
+        {
+            VisualElement focus = tab switch
+            {
+                "warehouse" => _colMid,
+                "contracts" => _colSide,
+                "exchange" => _colSide,
+                _ => _colGoods
+            };
+            if (_colGoods != null) _colGoods.EnableInClassList("market-col--focus", _colGoods == focus);
+            if (_colMid != null) _colMid.EnableInClassList("market-col--focus", _colMid == focus);
+            if (_colSide != null) _colSide.EnableInClassList("market-col--focus", _colSide == focus);
+        }
+
+        // T-MCN03 P1: адаптивный размер по экрану (образец CraftingWindow.ApplyAdaptivePanelSize)
+        // + narrow-класс при ширине < 880 (колонки складываются, см. MarketWindow.uss).
+        private void OnPanelGeometry(GeometryChangedEvent evt)
+        {
+            if (_mainContainer == null) return;
+            float w = evt.newRect.width;
+            float h = evt.newRect.height;
+            if (w < 200f || h < 200f) return;
+            float cw = Mathf.Clamp(w - 40f, 900f, 1280f);
+            float ch = Mathf.Clamp(h - 24f, 584f, 880f);
+            _mainContainer.style.width = cw;
+            _mainContainer.style.height = ch;
+            _mainContainer.EnableInClassList("market-narrow", cw < 880f);
+        }
+
+        // T-MCN03 P1: множество itemId, нужных контрактам (чип-фильтр колонки товаров, P2).
+        private HashSet<string> BuildNeededItemsSet()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var state = ContractClientState.Instance;
+            if (state == null || !state.CurrentSnapshot.HasValue) return set;
+            var snap = state.CurrentSnapshot.Value;
+            if (snap.available != null)
+                foreach (var c in snap.available)
+                    if (!string.IsNullOrEmpty(c.itemId)) set.Add(c.itemId);
+            if (snap.active != null)
+                foreach (var c in snap.active)
+                    if (!string.IsNullOrEmpty(c.itemId)) set.Add(c.itemId);
+            return set;
         }
 
         internal void SetMessage(string message, bool isError = false)
@@ -364,9 +406,9 @@ namespace ProjectC.Trade.Client
             main.style.top = new Length(5, LengthUnit.Percent);
             main.style.left = new Length(50, LengthUnit.Percent);
             main.style.translate = new StyleTranslate(new Translate(new Length(-50, LengthUnit.Percent), 0));
-            main.style.width = 640;
-            main.style.maxWidth = new Length(90, LengthUnit.Percent);
-            main.style.maxHeight = new Length(90, LengthUnit.Percent);
+            main.style.width = 1120; // T-MCN03 P1: стартовый размер; OnPanelGeometry клампит по экрану
+            main.style.maxWidth = new Length(96, LengthUnit.Percent);
+            main.style.maxHeight = new Length(92, LengthUnit.Percent);
             // T-MCN01 P6: fallback-значения = токены --mcn-* (veil #0c1420 / line #465970).
             main.style.backgroundColor = new Color(0.047f, 0.078f, 0.125f, 0.95f);
             main.style.borderTopWidth = 2;
@@ -429,6 +471,7 @@ namespace ProjectC.Trade.Client
 
             RequestInventoryRefresh();
             RequestMarketRefresh();
+            _contractsTab?.RefreshContracts(); // T-MCN03 P1: список контрактов свеж при открытии (было — только вход на вкладку)
             _exchangeTab?.RefreshData();
         }
 
@@ -467,7 +510,8 @@ namespace ProjectC.Trade.Client
         private void OpenNavigatorMarket()
         {
             string focusItemName = _marketTab?.SelectedItemName;
-            string focusContractId = _activeTab == "contracts" ? _contractsTab?.SelectedContractId : null;
+            // T-MCN03 P1: выбранный контракт ведёт в Журнал независимо от «активной вкладки»-фокуса.
+            string focusContractId = _contractsTab?.SelectedContractId;
             // T-MCN02 P13 (m6): хост ищем ДО Hide — иначе сообщение об отказе пишется в скрытое окно.
             var host = FindAnyObjectByType<ProjectCCloudyNavigator.CloudyNavigatorHost>();
             if (host == null)

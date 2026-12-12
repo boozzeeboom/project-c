@@ -121,10 +121,11 @@ namespace ProjectC.Trade.Client
 
         public void SetTabVisible(bool visible)
         {
+            // T-MCN03 P1: единый экран — обменник всегда виден.
             if (_exchangeSection != null)
-                _exchangeSection.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_packButton != null) _packButton.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_unpackButton != null) _unpackButton.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+                _exchangeSection.style.display = DisplayStyle.Flex;
+            if (_packButton != null) _packButton.style.display = DisplayStyle.Flex;
+            if (_unpackButton != null) _unpackButton.style.display = DisplayStyle.Flex;
             if (visible) RefreshData();
         }
 

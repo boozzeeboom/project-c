@@ -24,9 +24,34 @@ namespace ProjectC.Docking.Core
     {
         public static DockingWorld Instance { get; private set; }
 
+        // T-DOCKPAD02: срок подтверждения pending-назначения (Q7), сек.
+        // Раньше был голый хардкод 30f в Update — теперь единый источник для DTO/UI/сервера.
+        public const float PendingConfirmSeconds = 30f;
+
+        /// <summary>Сработало истечение pending/confirmed-окна: server шлёт Cancelled клиенту (T-DOCKPAD02).</summary>
+        public delegate void AssignmentExpiredHandler(ulong clientId, string stationId, string padId);
+        public event AssignmentExpiredHandler OnAssignmentExpired;
+
+        // T-DOCKPAD02 (P0-2): кто занимает pad — ТИПИЗИРОВАННО, а не голый ulong.
+        // Раньше clientId игрока, shipNetId (scan/auto-register) и npcInstanceId с сентинл-битом
+        // жили в одном ulong: хост (clientId=0) конфликтовал с сентинелом «никто», disconnect
+        // чистил не всё, fallback по shipNetId мог освободить чужой pad по числовому совпадению.
+        public enum PadOccupantKind : byte
+        {
+            PlayerClient = 0,  // id = clientId игрока (хост = 0 — валиден внутри struct)
+            NpcInstance = 1,   // id = npcInstanceId (сентинл-бит сохранён для stale-guard NPC)
+            ShipPhysical = 2,  // id = shipNetId: корабль физически найден сканом/auto-register без assignment
+        }
+
+        public struct PadOccupant
+        {
+            public ulong id;
+            public PadOccupantKind kind;
+            public PadOccupant(ulong id, PadOccupantKind kind) { this.id = id; this.kind = kind; }
+        }
+
         // === server-only state (Q3: SOT) ===
-        // Occupant = кто занимает pad. ulong = clientId для игрока, или NPC ID (Phase 2).
-        private readonly Dictionary<string, ulong> _occupiedPads = new Dictionary<string, ulong>();
+        private readonly Dictionary<string, PadOccupant> _occupiedPads = new Dictionary<string, PadOccupant>();
 
         // Pending assignments: ждут RequestConfirmAssignmentRpc от клиента
         private readonly Dictionary<ulong, ActiveAssignment> _pendingByClient = new Dictionary<ulong, ActiveAssignment>();
@@ -109,7 +134,8 @@ namespace ProjectC.Docking.Core
                             if (!_occupiedPads.ContainsKey(padKey))
                             {
                                 ulong shipId = ship.NetworkObject != null ? ship.NetworkObject.NetworkObjectId : 0;
-                                _occupiedPads[padKey] = shipId;
+                                // T-DOCKPAD02: физический скан — ShipPhysical, не player/NPC id.
+                                _occupiedPads[padKey] = new PadOccupant(shipId, PadOccupantKind.ShipPhysical);
                                 // Блокируем двигатель
                                 if (ship.IsServer) ship.EnterDocked();
                                 totalOccupied++;
@@ -118,7 +144,7 @@ namespace ProjectC.Docking.Core
                                 // T-DOCK-14b: синхронизация визуального маркера
                                 var sync = station.GetComponent<PadStateSync>();
                                 if (sync != null)
-                                    sync.UpdatePadState(tb.PadId, isOccupied: true, occupiedByClientId: shipId);
+                                    sync.UpdatePadState(tb.PadId, isOccupied: true, occupiedByClientId: shipId, occupiedIsNpc: false);
                             }
                         }
                     }
@@ -150,6 +176,11 @@ namespace ProjectC.Docking.Core
         {
             var def = station.StationDefinition;
             if (def == null) return MakeFail("STATION_NO_DEFINITION", ship.NetworkObjectId);
+
+            // T-DOCKPAD02 (P1-13): maxConcurrentLandings проверялся только в NPC-пути —
+            // игрок мог получить назначений больше лимита станции.
+            if (def.MaxConcurrentLandings > 0 && CountLandingsAtStation(def.StationId) >= def.MaxConcurrentLandings)
+                return MakeFail("STATION_FULL", ship.NetworkObjectId);
 
             // T-DOCK-SRV-5 (refactored): pads ТОЛЬКО из DockingPadTriggerBox в сцене.
             // DockPadLayout SO больше не используется — только scene-placed trigger boxes.
@@ -197,7 +228,8 @@ namespace ProjectC.Docking.Core
                         ulong shipNetId = foundShip.NetworkObject != null ? foundShip.NetworkObject.NetworkObjectId : 0;
                         if (!_occupiedPads.ContainsKey(padKey))
                         {
-                            _occupiedPads[padKey] = shipNetId;
+                            // T-DOCKPAD02: авто-регистрация — ShipPhysical (см. PadOccupant).
+                            _occupiedPads[padKey] = new PadOccupant(shipNetId, PadOccupantKind.ShipPhysical);
                             if (Debug.isDebugBuild && ProjectLog.Verbose)
                                 Debug.Log($"[DockingWorld] Pad {tb.PadId} auto-registered: ship={foundShip.name} netId={shipNetId} (was missing from _occupiedPads)");
                         }
@@ -215,6 +247,9 @@ namespace ProjectC.Docking.Core
                     approachAltitude = WorldAltitude.FromRuntimeY(station.transform.position.y) + 30f,
                     approachHeading = tb.transform.eulerAngles.y,
                     landingWindowSeconds = def.LandingWindowSeconds,
+                    // T-DOCKPAD02: UI раньше ставил дедлайн подтверждения = landingWindow (300с)
+                    // при серверных 30с — теперь TTL едет в DTO.
+                    pendingConfirmSeconds = PendingConfirmSeconds,
                     voiceLine = def.VoiceLines != null
                         ? def.VoiceLines.GetRandomLine("Assigning")
                         : "",
@@ -232,6 +267,20 @@ namespace ProjectC.Docking.Core
         public void RegisterPendingAssignment(ulong clientId, ulong shipNetId, DockingAssignmentDto assignment)
         {
             if (!assignment.success) return;
+
+            // T-DOCKPAD02 (P0-3): повторный запрос (Repark, двойной клик) раньше перезаписывал
+            // словари и оставлял орфан-pending/занятость старого пада. Чистим предыдущее явно.
+            if (_pendingByClient.TryGetValue(clientId, out var prevPending))
+            {
+                SyncPadMarker(prevPending.stationId, prevPending.padId, isPending: false);
+                _pendingByClient.Remove(clientId);
+                _pendingByShip.Remove(prevPending.shipNetId);
+            }
+            if (_assignmentsByClient.TryGetValue(clientId, out var prevAssigned))
+            {
+                ReleaseAssignment(clientId, prevAssigned.shipNetId);
+            }
+
             var a = new ActiveAssignment
             {
                 stationId = assignment.stationId,
@@ -251,17 +300,41 @@ namespace ProjectC.Docking.Core
             SyncPadMarker(a.stationId, a.padId, isPending: true);
         }
 
-        public void ConfirmAssignment(ulong clientId, ulong shipNetId)
+        // T-DOCKPAD02: возвращает false, если confirm отклонён (expired/гонка) — раньше
+        // вызывавший (AssignPadForNpc) не мог узнать, что резервирование не состоялось.
+        public bool ConfirmAssignment(ulong clientId, ulong shipNetId)
         {
-            if (!_pendingByClient.TryGetValue(clientId, out var a)) return;
-            if (a.shipNetId != shipNetId) return;
+            if (!_pendingByClient.TryGetValue(clientId, out var a)) return false;
+            if (a.shipNetId != shipNetId) return false;
             string padKey = PadKey(a.stationId, a.padId);
 
-            // T-NS08: если pad занят NPC — уведомить NpcShipWorld (player displacement)
-            if (_occupiedPads.TryGetValue(padKey, out ulong prevOccupant) && IsNpcInstanceId(prevOccupant))
+            // T-DOCKPAD02 (P1-8): ревалидация — pending мог истечь (30с), пока клиент думал.
+            // Раньше Confirm без проверки занимал pad и окно истекало задним числом.
+            if (Time.time - a.assignedAt > PendingConfirmSeconds)
             {
-                // Очищаем old assignment (но не снимаем kinematic — NPC FSM сделает сам)
-                _assignmentsByClient.Remove(prevOccupant);
+                CancelPendingAssignment(clientId, shipNetId);
+                if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] Confirm rejected: pending expired client={clientId} pad={a.padId}");
+                return false;
+            }
+
+            // T-DOCKPAD02: пад уже занят ДРУГИМ игроком (гонка подтверждений) — не воруем.
+            // ShipPhysical (кто-то просто стоит в зоне) не блокирует: борт-нарушитель без
+            // assignment всё равно получит Idle на touchdown; NPC — displacement ниже.
+            if (_occupiedPads.TryGetValue(padKey, out var prevOccupant)
+                && prevOccupant.kind == PadOccupantKind.PlayerClient
+                && prevOccupant.id != clientId)
+            {
+                CancelPendingAssignment(clientId, shipNetId);
+                if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] Confirm rejected: pad {a.padId} taken by player {prevOccupant.id}");
+                return false;
+            }
+
+            // T-NS08: если pad занят NPC — уведомить NpcShipWorld (player displacement)
+            if (_occupiedPads.TryGetValue(padKey, out var prevOcc) && prevOcc.kind == PadOccupantKind.NpcInstance)
+            {
+                // Очищаем old assignment (но не снимаем kinematic — NPC FSM сделает сам;
+                // stale-guard в Berthing увидит отсутствие assignment и перезапросит pad)
+                _assignmentsByClient.Remove(prevOcc.id);
                 foreach (var kv in _assignmentsByShip)
                 {
                     if (PadKey(kv.Value.stationId, kv.Value.padId) == padKey)
@@ -272,8 +345,12 @@ namespace ProjectC.Docking.Core
                 }
             }
 
-            // Q3: занимаем pad (SOT)
-            _occupiedPads[padKey] = clientId;
+            // T-DOCKPAD02: окно посадки стартует с ПОДТВЕРЖДЕНИЯ, не с pending-регистрации.
+            a.assignedAt = Time.time;
+
+            // Q3: занимаем pad (SOT) — типизированный occupant (хост clientId=0 валиден).
+            var kind = IsNpcInstanceId(clientId) ? PadOccupantKind.NpcInstance : PadOccupantKind.PlayerClient;
+            _occupiedPads[padKey] = new PadOccupant(clientId, kind);
             _assignmentsByClient[clientId] = a;
             _assignmentsByShip[shipNetId] = a;
             // Удаляем из pending
@@ -282,17 +359,21 @@ namespace ProjectC.Docking.Core
 
             // T-DOCK-14b: синхронизация визуального маркера
             SyncPadMarker(a.stationId, a.padId, isAssigned: true, assignedTo: clientId, isPending: false);
+            return true;
         }
 
         public void CancelPendingAssignment(ulong clientId, ulong shipNetId)
         {
+            // T-DOCKPAD02: чистим ОБА словаря по факту найденного pending (shipNetId вызывающего
+            // мог быть 0 на disconnect-пути — иначе _pendingByShip оставлял вечный IsPending).
             // T-DOCK-14b: снять pending с маркера
             if (_pendingByClient.TryGetValue(clientId, out var pa))
             {
                 SyncPadMarker(pa.stationId, pa.padId, isPending: false);
+                _pendingByShip.Remove(pa.shipNetId);
             }
             _pendingByClient.Remove(clientId);
-            _pendingByShip.Remove(shipNetId);
+            if (shipNetId != 0) _pendingByShip.Remove(shipNetId);
         }
 
         public ActiveAssignment? GetAssignment(ulong clientId, ulong shipNetId)
@@ -314,17 +395,28 @@ namespace ProjectC.Docking.Core
                 // Возвращаем Idle (НЕ WrongPad) — см. AUDIT_AND_REFACTOR.md §1.6.
                 return MakeStatus(DockingStatus.Idle, stationId, padId);
             }
-            // Есть assignment, но коснулся чужого pad'а
-            if (a.padId != padId)
+            // Есть assignment, но коснулся чужого pad'а (другой станции — тоже WrongPad:
+            // T-DOCKPAD02, раньше сверялся только padId, а `Pad_01` есть на каждой станции).
+            if (a.padId != padId || (!string.IsNullOrEmpty(stationId) && a.stationId != stationId))
             {
                 return MakeStatus(DockingStatus.WrongPad, stationId, padId);
             }
+
+            // T-DOCKPAD02 (P0-5): класс корабля должен быть совместим с падом физически —
+            // раньше ConfirmTouchdown класс не проверял вообще (генераторы ставили «все 4 класса»).
+            if (!IsShipClassCompatibleWithPad(a.stationId, padId, shipNetId))
+            {
+                if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] Touchdown rejected: ship class incompatible with pad {padId} station={a.stationId}");
+                return MakeStatus(DockingStatus.Idle, stationId, padId);
+            }
+
             a.used = true;
             _assignmentsByShip[shipNetId] = a;
             _assignmentsByClient[clientId] = a;
 
             // T-DOCK-14b: синхронизация визуального маркера — пад занят
-            SyncPadMarker(stationId, padId, isOccupied: true, occupiedBy: clientId);
+            // T-DOCKPAD02: NPC-флаг едет явным полем, а не сентинл-битом в ulong.
+            SyncPadMarker(stationId, padId, isOccupied: true, occupiedBy: clientId, occupiedIsNpc: IsNpcInstanceId(clientId));
 
             return MakeStatus(DockingStatus.Docked, stationId, padId);
         }
@@ -348,9 +440,11 @@ namespace ProjectC.Docking.Core
                 // T-DOCK-SRV-6: если assignment нет (корабль был зарегистрирован через
                 // ScanExistingOccupants, а не через формальное Assign+Confirm), ищем
                 // занятый pad по ship сетевому идентификатору.
+                // T-DOCKPAD02: ТОЛЬКО ShipPhysical-записи — числовое совпадение с чужим
+                // player-clientId больше не освобождает чужой пад.
                 foreach (var kv in _occupiedPads)
                 {
-                    if (kv.Value == shipNetId)
+                    if (kv.Value.kind == PadOccupantKind.ShipPhysical && kv.Value.id == shipNetId)
                     {
                         // Извлекаем stationId/padId из ключа "stationId/padId"
                         string pk = kv.Key;
@@ -365,9 +459,9 @@ namespace ProjectC.Docking.Core
                     }
                 }
             }
-            // Также чистим pending (если был)
-            _pendingByClient.Remove(clientId);
-            _pendingByShip.Remove(shipNetId);
+            // Также чистим pending (если был) — через CancelPending, чтобы не оставить
+            // висячую запись в _pendingByShip при shipNetId=0 (disconnect-путь).
+            CancelPendingAssignment(clientId, shipNetId);
 
             // T-DOCK-14b: синхронизация визуального маркера
             if (releasedStationId != null && releasedPadId != null)
@@ -404,13 +498,44 @@ namespace ProjectC.Docking.Core
             ulong? assignedTo = null,
             bool? isOccupied = null,
             ulong? occupiedBy = null,
-            bool? isPending = null)
+            bool? isPending = null,
+            bool? occupiedIsNpc = null)
         {
             var station = DockingZoneRegistry.GetStation(stationId);
             if (station == null) return;
             var sync = station.GetComponent<PadStateSync>();
             if (sync == null) return;
-            sync.UpdatePadState(padId, isOccupied, isPending, isAssigned, occupiedBy, assignedTo);
+            sync.UpdatePadState(padId, isOccupied, isPending, isAssigned, occupiedBy, assignedTo, occupiedIsNpc);
+        }
+
+        // T-DOCKPAD02: совместимость класса корабля с конкретным падом сцены (touchdown-гейт).
+        // Пад не найден / корабль не найден — не блокируем (совместимость уже отсеялась в AssignPad).
+        private static bool IsShipClassCompatibleWithPad(string stationId, string padId, ulong shipNetId)
+        {
+            var station = DockingZoneRegistry.GetStation(stationId);
+            if (station == null) return true;
+            var ship = FindShipByNetId(shipNetId);
+            if (ship == null) return true;
+            var boxes = station.GetComponentsInChildren<DockingPadTriggerBox>();
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                if (boxes[i].PadId != padId) continue;
+                var allowed = boxes[i].CompatibleShipClasses;
+                if (allowed == null || allowed.Length == 0) return true;
+                for (int j = 0; j < allowed.Length; j++)
+                    if (allowed[j] == ship.ShipFlightClass) return true;
+                return false;
+            }
+            return true;
+        }
+
+        private static ShipController FindShipByNetId(ulong shipNetId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return null;
+            return nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetId, out var no)
+                ? no.GetComponent<ShipController>()
+                : null;
         }
 
         private bool IsCompatible(ShipFlightClass[] allowed, ShipFlightClass shipClass)
@@ -446,12 +571,12 @@ namespace ProjectC.Docking.Core
             // NetworkingUtils lives in ProjectC.Trade.Network — fully qualified.
             if (!ProjectC.Trade.Network.NetworkingUtils.IsServerSafe()) return;
 
-            // Истечение pending assignment (клиент не подтвердил за 30 сек)
+            // Истечение pending assignment (клиент не подтвердил за PendingConfirmSeconds)
             using var expiredLease = ListPool<ulong>.Get(out var expired);
             float now = Time.time;
             foreach (var kv in _pendingByClient)
             {
-                if (now - kv.Value.assignedAt > 30f)
+                if (now - kv.Value.assignedAt > PendingConfirmSeconds)
                 {
                     expired.Add(kv.Key);
                 }
@@ -460,9 +585,11 @@ namespace ProjectC.Docking.Core
             {
                 if (_pendingByClient.TryGetValue(cId, out var a))
                 {
+                    string expStation = a.stationId, expPad = a.padId;
                     CancelPendingAssignment(cId, a.shipNetId);
-                    // T-DOCK-01 sends status to client. Skip RPC here — DockingServer
-                    // will be wired in T-DOCK-01; placeholder log for now.
+                    // T-DOCKPAD02 (P1-7): клиент раньше не узнавал об истечении и висел
+                    // в «ждём подтверждения» до 5 минут. DockingServer шлёт Cancelled.
+                    OnAssignmentExpired?.Invoke(cId, expStation, expPad);
                     if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] pending expired for client {cId}");
                 }
             }
@@ -480,7 +607,11 @@ namespace ProjectC.Docking.Core
             {
                 if (_assignmentsByClient.TryGetValue(cId, out var a))
                 {
+                    string expStation = a.stationId, expPad = a.padId;
                     ReleaseAssignment(cId, a.shipNetId);
+                    // T-DOCKPAD02: окно истекло без посадки — клиент должен узнать (Cancelled),
+                    // иначе UI показывал активный прогресс-бар при мёртвом назначении.
+                    OnAssignmentExpired?.Invoke(cId, expStation, expPad);
                     if (ProjectLog.Verbose) Debug.Log($"[DockingWorld] assigned window expired for client {cId}");
                 }
             }
@@ -579,7 +710,10 @@ namespace ProjectC.Docking.Core
             // RegisterPending + Confirm — резервируем пад, НО не вызываем EnterDocked.
             // NPC сам войдёт в Docked когда физически долетит до пада.
             RegisterPendingAssignment(npcInstanceId, ship.NetworkObjectId, assignment);
-            ConfirmAssignment(npcInstanceId, ship.NetworkObjectId);
+            // T-DOCKPAD02: confirm мог отклониться (гонка) — тогда padId НЕ возвращаем,
+            // иначе NPC летит на пад, который ему не принадлежит.
+            if (!ConfirmAssignment(npcInstanceId, ship.NetworkObjectId))
+                return null;
 
             return assignment.padId; // возвращаем padId, а не bool
         }

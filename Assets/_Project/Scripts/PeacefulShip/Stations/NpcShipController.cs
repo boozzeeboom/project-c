@@ -1809,10 +1809,18 @@ namespace ProjectC.PeacefulShip.Stations
                 // T-NS-PADS1: NPC-подтверждение касания — выставить used=true.
                 // ConfirmTouchdown раньше вызывался только из игрокового RPC-пути
                 // (DockingServer), поэтому окно NPC всегда истекало задним числом.
-                // stationId для used-флага не критичен (поиск идёт по shipNetId+padId).
-                var berthState = NpcShipWorld.Instance?.GetNpc(npcInstanceId);
-                string berthStationId = berthState != null ? berthState.CurrentRoute.toLocationId : string.Empty;
-                dwInstance.ConfirmTouchdown(npcInstanceId, ship.NetworkObjectId, AssignedPadId, berthStationId ?? string.Empty);
+                // T-DOCKPAD02 (P1-9/10): stationId берём из НАЗНАЧЕНИЯ (раньше слали locationId —
+                // SyncPadMarker не находил станцию, визуал не доходил до Occupied), а результат
+                // touchdown проверяем: при Idle/WrongPad корабль НЕ кинематичим вслепую.
+                var berthAssignment = dwInstance.GetAssignment(npcInstanceId, ship.NetworkObjectId);
+                string berthStationId = berthAssignment.HasValue ? berthAssignment.Value.stationId : string.Empty;
+                var touchdownStatus = dwInstance.ConfirmTouchdown(npcInstanceId, ship.NetworkObjectId, AssignedPadId, berthStationId);
+                if (touchdownStatus.status != ProjectC.Docking.Dto.DockingStatus.Docked)
+                {
+                    if (debugMode) Debug.Log($"[NpcShipController:NPC:{npcInstanceId:X}] Touchdown rejected status={touchdownStatus.status} pad={AssignedPadId} — aborting berth");
+                    AbortBerthApproach(rb);
+                    return;
+                }
                 ship.EnterDocked();
                 SetMode(NavMode.Docked, "touchdown");
                 return;

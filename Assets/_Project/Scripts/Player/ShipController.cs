@@ -2552,9 +2552,19 @@ namespace ProjectC.Player
                 }
             }
 
-            // Если пристыкован — отстыковать
+            // Если пристыкован — отстыковать И освободить pad в SOT.
+            // T-DOCKPAD02 (P0-1): раньше был только ExitDocked — при used=true окно никогда
+            // не истекало, пад навсегда оставался занят в DockingWorld и визуале.
             if (_netIsDocked.Value)
+            {
+                var dockingWorld = ProjectC.Docking.Core.DockingWorld.Instance;
+                if (dockingWorld != null)
+                {
+                    ulong ownerClientId = NetworkObject != null ? NetworkObject.OwnerClientId : clientId;
+                    dockingWorld.ReleaseAssignment(ownerClientId, NetworkObjectId);
+                }
                 ExitDocked();
+            }
 
             // Телепорт на серверную позицию свободного пада
             if (_rb != null)
@@ -2588,9 +2598,16 @@ namespace ProjectC.Player
 
             var pads = FindObjectsByType<ProjectC.Docking.Stations.DockingPadTriggerBox>(
                 FindObjectsInactive.Exclude);
+            // T-DOCKPAD02 (P1-15): IsShipInside локален и не видит назначений — сверяемся с SOT.
+            var dockingWorld = ProjectC.Docking.Core.DockingWorld.Instance;
             foreach (var pad in pads)
             {
                 if (pad == null || pad.IsShipInside) continue;
+                if (dockingWorld != null)
+                {
+                    var padStation = pad.GetComponentInParent<ProjectC.Docking.Network.DockStationController>();
+                    if (padStation != null && dockingWorld.IsPadOccupied(padStation.StationId, pad.PadId)) continue;
+                }
                 float dSq = (pad.transform.position - clientPadPosition).sqrMagnitude;
                 if (dSq <= bestDistSq)
                 {

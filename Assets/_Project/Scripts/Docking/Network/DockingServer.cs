@@ -55,6 +55,11 @@ namespace ProjectC.Docking.Network
             // Init server state machine
             DockingWorld.CreateAndInitialize();
 
+            // T-DOCKPAD02: истечение pending/окна — уведомляем клиента Cancelled, иначе
+            // UI висел в «ждём подтверждения» при мёртвом назначении.
+            if (DockingWorld.Instance != null)
+                DockingWorld.Instance.OnAssignmentExpired += OnWorldAssignmentExpired;
+
             // Cleanup on disconnect
             if (NetworkManager.Singleton != null)
             {
@@ -76,6 +81,9 @@ namespace ProjectC.Docking.Network
                 {
                     NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
                 }
+                // T-DOCKPAD02: отписка до Shutdown (мир уничтожается целиком).
+                if (DockingWorld.Instance != null)
+                    DockingWorld.Instance.OnAssignmentExpired -= OnWorldAssignmentExpired;
                 DockingWorld.Shutdown();
             }
             if (Instance == this) Instance = null;
@@ -88,6 +96,30 @@ namespace ProjectC.Docking.Network
                 // ReleaseAssignment чистит и pending, и confirmed
                 DockingWorld.Instance.ReleaseAssignment(clientId, 0);
             }
+        }
+
+        // T-DOCKPAD02: истечение окна/pending в DockingWorld → Cancelled конкретному клиенту.
+        // NPC-id (сентинл-бит) клиентами не являются — их FSM сам увидит отсутствие assignment.
+        private void OnWorldAssignmentExpired(ulong clientId, string stationId, string padId)
+        {
+            if (clientId > 0x7FFF_FFFF_FFFF_FFFFUL) return;
+            if (!IsSpawned) return;
+            var status = new DockingStatusDto
+            {
+                status = DockingStatus.Cancelled,
+                stationId = stationId ?? "",
+                padId = padId ?? "",
+                timestamp = Time.time
+            };
+            SendDockingStatusTargetRpc(clientId, status, ForClient(clientId));
+            if (debugMode) Debug.Log($"[DockingServer] Assignment expired → Cancelled sent to client {clientId} pad={padId}");
+        }
+
+        // T-DOCKPAD02 (P1-14): сервер доверял любому shipNetId — чужой клиент мог
+        // запросить посадку/отстыковку чужого корабля. Проверяем владельца.
+        private static bool IsShipOwnedBy(ShipController ship, ulong clientId)
+        {
+            return ship != null && ship.NetworkObject != null && ship.NetworkObject.OwnerClientId == clientId;
         }
 
         // ============================================================
@@ -160,6 +192,20 @@ namespace ProjectC.Docking.Network
                 return;
             }
 
+            // T-DOCKPAD02: чужой корабль запрашивать нельзя (UI уже умеет NOT_YOUR_SHIP).
+            if (!IsShipOwnedBy(ship, clientId))
+            {
+                if (debugMode) Debug.LogWarning($"[DockingServer] RequestDocking rejected: ship {shipNetworkObjectId} not owned by client {clientId}");
+                SendDockingAssignmentTargetRpc(clientId, MakeFail("NOT_YOUR_SHIP", shipNetworkObjectId), targetRpcParams);
+                return;
+            }
+
+            // T-DOCKPAD02 (Repark/двойной клик): предыдущее назначение/pending этого клиента
+            // освобождаем ДО нового AssignPad — иначе орфаны в SOT (P0-3, второй слой защиты:
+            // RegisterPendingAssignment также чистит свои словари).
+            DockingWorld.Instance.ReleaseAssignment(clientId, shipNetworkObjectId);
+            DockingWorld.Instance.CancelPendingAssignment(clientId, shipNetworkObjectId);
+
             // Назначить pad
             var assignment = DockingWorld.Instance.AssignPad(station, ship, ship.ShipFlightClass);
             if (assignment.success)
@@ -211,6 +257,20 @@ namespace ProjectC.Docking.Network
                     if (debugMode) Debug.Log($"[DockingServer] Confirmed: pad={status.padId} client={clientId}");
                     SendDockingStatusTargetRpc(clientId, status, targetRpcParams);
                 }
+                else
+                {
+                    // T-DOCKPAD02: Confirm отклонён (expired/гонка) — клиент обязан узнать,
+                    // иначе UI останется в AwaitingConfirmation навсегда.
+                    var status = new DockingStatusDto
+                    {
+                        status = DockingStatus.Cancelled,
+                        stationId = "",
+                        padId = "",
+                        timestamp = Time.time
+                    };
+                    if (debugMode) Debug.LogWarning($"[DockingServer] Confirm rejected (expired/taken) client={clientId}");
+                    SendDockingStatusTargetRpc(clientId, status, targetRpcParams);
+                }
             }
             else
             {
@@ -243,11 +303,19 @@ namespace ProjectC.Docking.Network
             if (!CheckRateLimit(clientId)) return;
             if (DockingWorld.Instance == null) return;
 
+            // T-DOCKPAD02 (P1-14): отстыковывать можно только свой корабль.
+            // Корабль не найден — всё равно чистим assignment клиента (битый shipNetId после recall и т.п.).
+            var takingOffShip = FindNetworkObject(shipNetworkObjectId)?.GetComponent<ShipController>();
+            if (takingOffShip != null && !IsShipOwnedBy(takingOffShip, clientId))
+            {
+                if (debugMode) Debug.LogWarning($"[DockingServer] RequestTakeoff rejected: ship {shipNetworkObjectId} not owned by client {clientId}");
+                return;
+            }
+
             DockingWorld.Instance.ReleaseAssignment(clientId, shipNetworkObjectId);
             if (debugMode) Debug.Log($"[DockingServer] Released assignment for client {clientId}");
 
             // T-DOCK-09: снимаем флаг IsDocked
-            var takingOffShip = FindNetworkObject(shipNetworkObjectId)?.GetComponent<ShipController>();
             if (takingOffShip != null) takingOffShip.ExitDocked();
 
             SendTakeoffApprovedTargetRpc(clientId, shipNetworkObjectId, targetRpcParams);
@@ -267,6 +335,14 @@ namespace ProjectC.Docking.Network
 
             if (!CheckRateLimit(clientId)) return;
             if (DockingWorld.Instance == null) return;
+
+            // T-DOCKPAD02 (P1-14): touchdown чужого корабля не засчитываем.
+            var touchdownShip = FindNetworkObject(shipNetworkObjectId)?.GetComponent<ShipController>();
+            if (touchdownShip != null && !IsShipOwnedBy(touchdownShip, clientId))
+            {
+                if (debugMode) Debug.LogWarning($"[DockingServer] NotifyTouchedDown rejected: ship {shipNetworkObjectId} not owned by client {clientId}");
+                return;
+            }
 
             var status = DockingWorld.Instance.ConfirmTouchdown(clientId, shipNetworkObjectId, padId, stationId);
             if (debugMode) Debug.Log($"[DockingServer] Touchdown status: {status.status} client={clientId}");

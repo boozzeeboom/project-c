@@ -63,6 +63,8 @@ namespace ProjectC.Docking.Dto
         public float approachAltitude;
         public float approachHeading;        // градусы, Y rotation
         public float landingWindowSeconds;
+        // T-DOCKPAD02: TTL pending-подтверждения отдельно от окна посадки (UI-дедлайн Q7).
+        public float pendingConfirmSeconds;
         public string voiceLine;             // уже выбранная фраза диспетчера
         public ulong shipNetworkObjectId;    // к которому привязано назначение
         public bool success;                 // false = отказ (см. reason)
@@ -84,6 +86,7 @@ namespace ProjectC.Docking.Dto
             s.SerializeValue(ref approachAltitude);
             s.SerializeValue(ref approachHeading);
             s.SerializeValue(ref landingWindowSeconds);
+            s.SerializeValue(ref pendingConfirmSeconds);
             s.SerializeValue(ref _voiceLine);
             s.SerializeValue(ref shipNetworkObjectId);
             s.SerializeValue(ref success);

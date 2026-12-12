@@ -1,5 +1,23 @@
 # Итерации — Docking Stations
 
+## Итерация от 2026-12-12 — T-DOCKPAD02: фиксы SOT (P0/P1), без визуала
+
+**Задача:** закрыть P0-1…P0-3, P0-5, P0-6 и P1 аудита T-DOCKPAD01 минимальными диффами; старый квад-маркер ещё жив, платформа — следующий этап.
+
+**Изменения:**
+- `DockingWorld.cs` — типизированный `PadOccupant` (PlayerClient/NpcInstance/ShipPhysical) вместо голого ulong (P0-2); `PendingConfirmSeconds=30` константа источника правды; `OnAssignmentExpired` событие; ревалидация в `ConfirmAssignment` (bool-возврат, отказ при expired/занятом чужим игроком паде, окно от подтверждения); очистка орфанов в `RegisterPending`; touchdown сверяет stationId + класс корабля с падом (P0-5); `maxConcurrentLandings` и в игроковом пути; fallback-release только по ShipPhysical
+- `DockingServer.cs` — подписка на expiry → Cancelled клиенту; проверки владения для Docking/Takeoff/TouchedDown (`NOT_YOUR_SHIP`); Repark-очистка перед AssignPad; Confirm-rejected → Cancelled
+- `PadStateSync.cs` — поле `occupiedIsNpc` в снапшоте; клиент запрашивает перепосылку при спавне (ретраи ×10) — поздние клиенты больше не видят вечный «Free»
+- `DockingPadTriggerBox.cs` — `HashSet<ShipController>` вместо bool; ретрай touchdown 20×0.5с при недоступном сервере (P0-6/B-006)
+- `DockPadVisualMarker.cs` — NPC по флагу снапшота; хост видит AssignedToMe
+- `DockingDto.cs` — `pendingConfirmSeconds` в назначении; `CommPanelWindow.cs` — дедлайн подтверждения от pending-TTL, окно от подтверждения, прогресс-бар от реальной длительности (не хардкод 90)
+- `NpcShipController.cs` — touchdown со stationId из назначения + проверка результата (AbortBerth при отказе)
+- `ShipController.cs` — Recall освобождает pad в SOT (`ReleaseAssignment`, P0-1); `TryResolveFreePad` сверяется с SOT
+
+**Проверка:** Compile 0 errors (консоль редактора, MCP). Play Mode — NOT RUN, проверяет пользователь: запросить посадку → подтвердить → сесть на свой пад (Docked, кнопка Undock); повторно запросить (Repark) — старый пад освобождён; не подтверждать 30с — панель получает Cancelled; Recall пристыкованного корабля — пад свободен для нового запроса; NPC-корабли садятся/улетают как раньше.
+
+---
+
 ## Итерация от 2026-12-12 — T-DOCKPAD01: аудит и дизайн финальной системы падов (этап 0)
 
 **Задача:** довести заглушку «корабли паркуются, пады меняют цвет» до финального вида: невидимая зона + забор с большой номерной табличкой + подъезжающая снизу платформа с тросами к днищу.

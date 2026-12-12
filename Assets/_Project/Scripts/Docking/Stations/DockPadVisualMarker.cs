@@ -166,17 +166,19 @@ namespace ProjectC.Docking.Stations
 
             if (_padBox.IsShipInside || (hasState && state.Value.isOccupied))
             {
-                ulong occ = hasState ? state.Value.occupiedByClientId : 0;
-                return occ > 0x7FFF_FFFF_FFFF_FFFFUL
-                    ? PadVisualState.OccupiedNpc
-                    : PadVisualState.OccupiedPlayer;
+                // T-DOCKPAD02: NPC-занятость — явный флаг снапшота, не сентинл-бит.
+                // Локальный IsShipInside без снапшота считаем игроком (свой борт виден всегда).
+                bool isNpc = hasState && state.Value.occupiedIsNpc;
+                return isNpc ? PadVisualState.OccupiedNpc : PadVisualState.OccupiedPlayer;
             }
 
             if (hasState && state.Value.isAssigned)
             {
                 ulong localId = Unity.Netcode.NetworkManager.Singleton != null
                     ? Unity.Netcode.NetworkManager.Singleton.LocalClientId : 0;
-                return (state.Value.assignedToClientId == localId && localId != 0)
+                // T-DOCKPAD02: убрано `localId != 0` — хост (id=0) раньше никогда не видел
+                // «мой пад». От «никого» отличает сам флаг isAssigned.
+                return state.Value.assignedToClientId == localId
                     ? PadVisualState.AssignedToMe
                     : PadVisualState.AssignedOther;
             }

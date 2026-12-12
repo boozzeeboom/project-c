@@ -67,6 +67,9 @@ namespace ProjectC.Docking.UI
         private string _currentStationId;
         private string _currentPadId;
         private float _windowExpireTime;
+        // T-DOCKPAD02: полная длительность текущего окна для прогресс-бара
+        // (раньше делили на хардкод 90с — бар врал при окне 300с).
+        private float _windowTotalSeconds;
 
         // Q7: AwaitingConfirmation — отдельное состояние UI (между request и confirm)
         private DockingAssignmentDto? _awaitingConfirmation;
@@ -370,7 +373,9 @@ private void OnDestroy()
             _awaitingConfirmation = assignment;
             _currentStationId = assignment.stationId;
             _currentPadId = assignment.padId;
-            _windowExpireTime = Time.time + assignment.landingWindowSeconds;
+            // T-DOCKPAD02: дедлайн подтверждения = pending-TTL сервера (30с), а не окно посадки.
+            _windowTotalSeconds = assignment.pendingConfirmSeconds > 0f ? assignment.pendingConfirmSeconds : 30f;
+            _windowExpireTime = Time.time + _windowTotalSeconds;
             UpdateUI();
         }
 
@@ -400,11 +405,19 @@ private void OnDestroy()
 
                     if (status.status == DockingStatus.Assigned)
                     {
+                        // T-DOCKPAD02: окно посадки стартует с подтверждения (сервер так считает) —
+                        // раньше _windowExpireTime оставался от pending и бар съедал время подтверждения.
+                        if (_awaitingConfirmation.HasValue)
+                        {
+                            _windowTotalSeconds = Mathf.Max(1f, _awaitingConfirmation.Value.landingWindowSeconds);
+                            _windowExpireTime = Time.time + _windowTotalSeconds;
+                        }
                         _awaitingConfirmation = null;
                     }
                     else if (status.status == DockingStatus.Cancelled)
                     {
                         _awaitingConfirmation = null;
+                        _windowTotalSeconds = 0f;
                     }
                     // T-DOCK-UI-4: WrongPad → toast. После рефакторинга ConfirmTouchdown
                     // НЕ возвращает WrongPad без assignment — этот toast только для
@@ -591,7 +604,8 @@ private void OnDestroy()
                 if (active)
                 {
                     float remain = Mathf.Max(0f, _windowExpireTime - Time.time);
-                    float total = Mathf.Max(1f, _windowExpireTime - (_windowExpireTime - 90f));
+                    // T-DOCKPAD02: реальная длительность окна вместо хардкода 90с.
+                    float total = Mathf.Max(1f, _windowTotalSeconds);
                     _progressBar.value = (remain / total) * 100f;
                     _progressBar.title = $"{(int)remain / 60}:{(int)remain % 60:D2}";
                 }
@@ -1386,7 +1400,8 @@ private void OnDestroy()
             if (_currentStatus == DockingStatus.Assigned && _progressBar != null)
             {
                 float remain = Mathf.Max(0f, _windowExpireTime - Time.time);
-                float total = Mathf.Max(1f, _windowExpireTime - (_windowExpireTime - 90f));
+                // T-DOCKPAD02: длительность окна из состояния, не хардкод 90с.
+                float total = Mathf.Max(1f, _windowTotalSeconds);
                 _progressBar.value = (remain / total) * 100f;
                 _progressBar.title = $"{(int)remain / 60}:{(int)remain % 60:D2}";
 

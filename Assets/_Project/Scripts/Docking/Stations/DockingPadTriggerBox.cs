@@ -4,6 +4,8 @@
 //
 // Q4 (принято 2026-06-19): padId и compatibleShipClasses — дизайнер задаёт в Inspector.
 
+using System.Collections;
+using System.Collections.Generic;
 using ProjectC.Docking.Network; // DockStationController, DockingServer
 using ProjectC.Network;          // NetworkPlayerSpawner
 using ProjectC.Player;           // ShipController, NetworkPlayer
@@ -27,11 +29,19 @@ namespace ProjectC.Docking.Stations
         /// <summary>T-DOCK-SRV-5: публичный геттер для override совместимости (используется в DockingWorld.AssignPad).</summary>
         public ShipFlightClass[] CompatibleShipClasses => compatibleShipClasses;
 
+        // T-DOCKPAD02 (P1-15): множество кораблей вместо bool — выход одного борта из бокса
+        // с двумя кораблями раньше рисовал «пусто» и recall/repair считали пад свободным.
+        private readonly HashSet<ShipController> _shipsInside = new HashSet<ShipController>();
+
         /// <summary>T-DOCK-13 v2.2: true если внутри trigger-бокса есть ShipController (любой).</summary>
-        public bool IsShipInside { get; private set; }
+        public bool IsShipInside => _shipsInside.Count > 0;
 
         private BoxCollider _box;
         private DockStationController _stationController;
+
+        // T-DOCKPAD02 (P0-6/B-006): ретрай NotifyTouchedDown, пока борт внутри и сервер недоступен.
+        private ShipController _retryShip;
+        private Coroutine _retryRoutine;
 
         private void Awake()
         {
@@ -52,8 +62,10 @@ namespace ProjectC.Docking.Stations
             var ship = body.GetComponent<ShipController>();
             if (ship == null) return;
 
-            // T-DOCK-13 v2.2: флаг для DockPadVisualMarker
-            IsShipInside = true;
+            // T-DOCK-13 v2.2: флаг для DockPadVisualMarker / T-DOCKPAD02: множество бортов
+            bool firstInside = _shipsInside.Count == 0;
+            _shipsInside.Add(ship);
+            if (!firstInside) return;
 
             // Только владелец корабля отправляет RPC
             var localPlayer = FindLocalPlayer();
@@ -63,8 +75,22 @@ namespace ProjectC.Docking.Stations
             if (!localPlayer.IsInShip) return;
             if (localPlayer.CurrentShip != ship) return;
 
+            if (!TryNotifyTouchedDown(ship))
+            {
+                // T-DOCKPAD02 (P0-6): сервер ещё не заспавнился — раньше касание терялось
+                // безвозвратно. Повторяем, пока борт внутри (до ~10 сек).
+                if (_retryRoutine == null)
+                {
+                    _retryShip = ship;
+                    _retryRoutine = StartCoroutine(RetryNotifyTouchedDown());
+                }
+            }
+        }
+
+        private bool TryNotifyTouchedDown(ShipController ship)
+        {
             var server = DockingServer.Instance;
-            if (server == null || !server.IsSpawned) return;
+            if (server == null || !server.IsSpawned) return false;
 
             server.NotifyTouchedDownRpc(
                 ship.NetworkObjectId,
@@ -75,7 +101,20 @@ namespace ProjectC.Docking.Stations
             // Debug-лог (важно для QA)
             Debug.Log(
                 $"[DockingPadTriggerBox:{padId}] OnTriggerEnter — ship={ship.name} " +
-                $"owner={localPlayer.OwnerClientId}, sent NotifyTouchedDownRpc");
+                $"sent NotifyTouchedDownRpc");
+            return true;
+        }
+
+        private IEnumerator RetryNotifyTouchedDown()
+        {
+            var ship = _retryShip;
+            for (int i = 0; i < 20; i++)
+            {
+                yield return new WaitForSeconds(0.5f);
+                if (ship == null || !_shipsInside.Contains(ship)) yield break;
+                if (TryNotifyTouchedDown(ship)) yield break;
+            }
+            Debug.LogWarning($"[DockingPadTriggerBox:{padId}] touchdown retry exhausted — DockingServer unavailable for 10s");
         }
 
         private void OnTriggerExit(Collider other)
@@ -85,9 +124,21 @@ namespace ProjectC.Docking.Stations
             var ship = body.GetComponent<ShipController>();
             if (ship != null)
             {
-                // T-DOCK-13 v2.2: снимаем флаг для DockPadVisualMarker
-                IsShipInside = false;
+                _shipsInside.Remove(ship);
+                if (_retryShip == ship && _retryRoutine != null)
+                {
+                    StopCoroutine(_retryRoutine);
+                    _retryRoutine = null;
+                    _retryShip = null;
+                }
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (_retryRoutine != null) StopCoroutine(_retryRoutine);
+            _retryRoutine = null;
+            _retryShip = null;
         }
 
         private static NetworkPlayer FindLocalPlayer()

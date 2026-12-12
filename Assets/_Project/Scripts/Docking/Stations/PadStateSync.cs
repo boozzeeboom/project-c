@@ -27,8 +27,11 @@ namespace ProjectC.Docking.Stations
         public bool isOccupied;
         public bool isPending;
         public bool isAssigned;
-        public ulong occupiedByClientId;   // 0 = никто
-        public ulong assignedToClientId;   // 0 = никто
+        public ulong occupiedByClientId;   // 0 = никто (для NPC здесь npcInstanceId)
+        public ulong assignedToClientId;   // 0 = никто (хост тоже 0 — отличает только isAssigned)
+        // T-DOCKPAD02: явный флаг NPC-занятости вместо сентинл-бита в ulong
+        // (игрок vs NPC перестал угадываться по `> 0x7FFF…`).
+        public bool occupiedIsNpc;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -38,6 +41,7 @@ namespace ProjectC.Docking.Stations
             s.SerializeValue(ref isAssigned);
             s.SerializeValue(ref occupiedByClientId);
             s.SerializeValue(ref assignedToClientId);
+            s.SerializeValue(ref occupiedIsNpc);
         }
     }
 
@@ -157,6 +161,38 @@ namespace ProjectC.Docking.Stations
             {
                 InitializeFromScene();
             }
+            else
+            {
+                // T-DOCKPAD02 (P1-11): серверный broadcast уходит только при серверном
+                // спавне станции — поздний клиент/стриминг сцены навсегда видел всех «Free».
+                // Клиент сам запрашивает снапшот (с ретраями, пока сервер не инициализировался).
+                StartCoroutine(RequestSnapshotRetry());
+            }
+        }
+
+        private System.Collections.IEnumerator RequestSnapshotRetry()
+        {
+            for (int i = 0; i < 10 && !_initialized; i++)
+            {
+                if (!IsSpawned) yield break;
+                RequestSnapshotRpc();
+                yield return new WaitForSeconds(1f);
+            }
+        }
+
+        /// <summary>T-DOCKPAD02: клиент просит актуальный снапшот (поздний джоин/стриминг).</summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void RequestSnapshotRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer || !_initialized) return;
+            ulong targetClient = rpcParams.Receive.SenderClientId;
+            var nm = NetworkManager.Singleton;
+            if (nm == null) return;
+            var targetParams = new RpcParams
+            {
+                Send = new RpcSendParams { Target = nm.RpcTarget.Single(targetClient, RpcTargetUse.Temp) }
+            };
+            SendSnapshotClientRpc(BuildSnapshot(), targetParams);
         }
 
         // ============================================================
@@ -220,7 +256,8 @@ namespace ProjectC.Docking.Stations
             bool? isPending = null,
             bool? isAssigned = null,
             ulong? occupiedByClientId = null,
-            ulong? assignedToClientId = null)
+            ulong? assignedToClientId = null,
+            bool? occupiedIsNpc = null)
         {
             if (!IsServer)
             {
@@ -239,6 +276,7 @@ namespace ProjectC.Docking.Stations
             if (isAssigned.HasValue) entry.isAssigned = isAssigned.Value;
             if (occupiedByClientId.HasValue) entry.occupiedByClientId = occupiedByClientId.Value;
             if (assignedToClientId.HasValue) entry.assignedToClientId = assignedToClientId.Value;
+            if (occupiedIsNpc.HasValue) entry.occupiedIsNpc = occupiedIsNpc.Value;
             _serverState[padId] = entry;
 
             BroadcastState();
@@ -258,6 +296,7 @@ namespace ProjectC.Docking.Stations
                 entry.isAssigned = false;
                 entry.occupiedByClientId = 0;
                 entry.assignedToClientId = 0;
+                entry.occupiedIsNpc = false;
                 _serverState[key] = entry;
             }
             BroadcastState();
@@ -269,20 +308,28 @@ namespace ProjectC.Docking.Stations
         private void BroadcastState()
         {
             if (!IsServer || !_initialized) return;
+            SyncStateClientRpc(BuildSnapshot());
+        }
 
+        /// <summary>T-DOCKPAD02: собрать снапшот из серверного состояния (broadcast + точечная пересылка).</summary>
+        private PadStateSnapshot BuildSnapshot()
+        {
             var snapshot = new PadStateSnapshot
             {
                 stationId = ResolveStationId(),
-                padCount = _padOrder.Length
+                padCount = _padOrder != null ? _padOrder.Length : 0
             };
 
-            for (int i = 0; i < _padOrder.Length; i++)
+            if (_padOrder != null)
             {
-                if (_serverState.TryGetValue(_padOrder[i], out var entry))
-                    snapshot.SetPad(i, entry);
+                for (int i = 0; i < _padOrder.Length; i++)
+                {
+                    if (_serverState.TryGetValue(_padOrder[i], out var entry))
+                        snapshot.SetPad(i, entry);
+                }
             }
 
-            SyncStateClientRpc(snapshot);
+            return snapshot;
         }
 
         /// <summary>
@@ -366,6 +413,18 @@ namespace ProjectC.Docking.Stations
 
         [Rpc(SendTo.NotServer)]
         private void SyncStateClientRpc(PadStateSnapshot snapshot)
+        {
+            ApplySnapshot(snapshot);
+        }
+
+        /// <summary>T-DOCKPAD02: точечная пересылка снапшота по запросу клиента (RequestSnapshotRpc).</summary>
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void SendSnapshotClientRpc(PadStateSnapshot snapshot, RpcParams rpcParams = default)
+        {
+            ApplySnapshot(snapshot);
+        }
+
+        private void ApplySnapshot(PadStateSnapshot snapshot)
         {
             _clientState.Clear();
             for (int i = 0; i < snapshot.padCount; i++)

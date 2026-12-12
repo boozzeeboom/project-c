@@ -1,5 +1,18 @@
 # Итерации — Docking Stations
 
+## Итерация от 2026-12-12 — T-DOCKPAD05: импорт FBX и префабы DockPad_<Class>
+
+**Задача:** FBX из Blender (T-DOCKPAD04) → материалы палитры `M_PC_*` ремапом по имени → 4 префаба с триггером по классу, мувером, драйвером ламп и LODGroup.
+
+**Изменения:**
+- `Assets/_Project/Editor/Docking/DockPadPipeline.cs` (новый, меню `ProjectC/Docking Pads/1-3`): импорт-настройки канона новых билдеров (`ImportViaMaterialDescription`, globalScale 1, без коллайдеров/ридабл), ремап embedded→палитра по образцу `PrimumPortV3Pipeline`, сборка префабов в preview-сцене, Verify-отчёт
+- Префабы `Assets/_Project/Prefabs/Docking/DockPad_{Light,Medium,Heavy,HeavyII}.prefab` (в gitignore/Lore, как порт): корень scale 1 + FBX-модель ребёнком с ротацией −90° по X (экспорт без bake — оси Blender; забор на −Z, высота по +Y), BoxCollider-триггер размером класса (18×12×26 … 120×60×380), `DockingPadTriggerBox` с конфигом класса (contactHeight 4.05/5.70/7.24/10.12, времена 3.5–7с), `PadTriggerReference`, `DockPadVisualMarker`, `DockPadPlatformMover` (parkOffset в осях Blender родителя PlatformRoot), LODGroup (0.07/0.014/0.001; LOD1 без цифр/тросов/барабанов, LOD2 силуэт), цифры по умолчанию «01», лампы cyan вкл/amber выкл
+- Итоги Verify: bounds Y-up корректны (Light 30.5×4.9×42.6, HeavyII 180.7×22.4×454.5), embedded=0, urpLit=0, null=0, материалов 8 на класс
+
+**Проверка:** меню 1–3 выполнены в редакторе, логи чистые. Play Mode — NOT RUN. Визуальная приёмка — в полном плейтеста пользователем.
+
+---
+
 ## Итерация от 2026-12-12 — T-DOCKPAD03: код платформы (фазы, снап, драйвер таблички)
 
 **Задача:** платформа снизу к днищу по решению пользователя: touchdown → сервер снапит борт в позу пада → платформа выезжает и стыкуется → Docked; отстыковка: сначала платформа уезжает в парк, потом борт свободен.

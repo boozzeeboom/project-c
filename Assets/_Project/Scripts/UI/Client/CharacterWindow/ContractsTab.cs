@@ -410,41 +410,50 @@ public void RefreshLocalization()
         // Button handlers
         // ============================================================
 
+        // T-MCN01 P5: выбор — индекс в ОТФИЛЬТРОВАННЫЙ itemsSource (FindSelectedItemIndex);
+        // раньше хендлеры индексировали неотфильтрованный _contractsCache — при фильтре
+        // действие уходило не тому контракту.
+        private bool TryGetSelectedContract(out ContractDto contract)
+        {
+            contract = default;
+            var src = _contractsList != null ? _contractsList.itemsSource as List<ContractDto> : null;
+            if (src == null || _selectedContractItem < 0 || _selectedContractItem >= src.Count) return false;
+            contract = src[_selectedContractItem];
+            return true;
+        }
+
         private void OnAcceptContractClicked()
         {
-            if (_selectedContractItem < 0 || _selectedContractItem >= _contractsCache.Count)
+            if (!TryGetSelectedContract(out var c))
             {
                 if (_messageLabel != null)
                     _messageLabel.text = Loc.Get("ui.character.select_contract");
                 return;
             }
-            var c = _contractsCache[_selectedContractItem];
             if (_contractState != null)
                 _contractState.RequestAccept(c.contractId);
         }
 
         private void OnCompleteContractClicked()
         {
-            if (_selectedContractItem < 0 || _selectedContractItem >= _contractsCache.Count)
+            if (!TryGetSelectedContract(out var c))
             {
                 if (_messageLabel != null)
                     _messageLabel.text = Loc.Get("ui.character.select_contract");
                 return;
             }
-            var c = _contractsCache[_selectedContractItem];
             if (_contractState != null)
                 _contractState.RequestComplete(c.contractId);
         }
 
         private void OnFailContractClicked()
         {
-            if (_selectedContractItem < 0 || _selectedContractItem >= _contractsCache.Count)
+            if (!TryGetSelectedContract(out var c))
             {
                 if (_messageLabel != null)
                     _messageLabel.text = Loc.Get("ui.character.select_contract");
                 return;
             }
-            var c = _contractsCache[_selectedContractItem];
             if (_contractState != null)
                 _contractState.RequestFail(c.contractId);
         }

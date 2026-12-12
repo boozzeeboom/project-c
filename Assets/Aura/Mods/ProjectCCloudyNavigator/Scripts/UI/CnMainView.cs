@@ -654,6 +654,15 @@ namespace ProjectCCloudyNavigator.UI
             if (active)
                 line.extra.Add(new CnLineAction { verb = "провалить", modifier = "cn-tag--danger", run = () => _actions.FailContract(id, st) });
 
+            // T-MCN01 P5: вторичное действие линии — открыть карточку контракта в окне рынка.
+            if (pending || active)
+            {
+                string fromLoc = c.fromLocationId;
+                string fromName = c.fromName;
+                bool isActive = active;
+                line.extra.Add(new CnLineAction { verb = "рынок", run = () => _actions.OpenMarketAtContract(id, fromLoc, fromName, isActive) });
+            }
+
             line.signature = line.id + c.state + c.receiptCargoIssued + Mathf.FloorToInt(c.timeRemaining) + c.reward;
             return line;
         }

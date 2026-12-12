@@ -539,6 +539,10 @@ namespace ProjectCCloudyNavigator.UI
             string id = c.contractId;
             byte st = c.state;
 
+            // T-MCN01 P5: диплинк в окно рынка на эту карточку (честный Fail вне зоны — в CnActions).
+            acts.Add(Tag("ОТКРЫТЬ В РЫНКЕ", "+" + c.reward.ToString("0") + " CR", "cn-tag--brass", null,
+                () => _actions.OpenMarketAtContract(id, c.fromLocationId, c.fromName, active)));
+
             if (pending)
             {
                 bool here = _actions.Zone.allowed && _actions.Zone.isMarket &&

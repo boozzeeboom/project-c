@@ -41,9 +41,9 @@ MonoBehaviour:
   cooldownSeconds: 0.5
   attackClip: {fileID: -203655887218126122, guid: ac609e33f41bc8143bcbb8666763c264, type: 3}
   attackClipSpeed: 1
-  aoeFormula: 3
+  aoeFormula: 1
   aoeSize: 2
-  aoeConeAngleDeg: 60
+  aoeConeAngleDeg: 360
   aoeWidth: 1
   debugVisualizeAoe: 0
   debugVisualizeDuration: 0.6

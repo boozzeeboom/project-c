@@ -262,32 +262,9 @@ namespace ProjectC.Skills.UI
 
         private bool IsSkillVisible(SkillNodeConfig s, HashSet<string> learned, HashSet<string> knownIds)
         {
-            // AlwaysVisible = виден всем без открытия
-            if (s.knowledgeUnlockType == KnowledgeUnlockType.AlwaysVisible) return true;
-            // Learned = implicitly known
-            if (learned != null && learned.Contains(s.skillId)) return true;
-            // Explicitly known
-            if (knownIds != null && knownIds.Contains(s.skillId)) return true;
-            // Стартовые корневые навыки (бесплатные и без prerequisites) или навыки, чьи prerequisites уже изучены (при пустом внешнем ключе)
-            if (string.IsNullOrEmpty(s.knowledgeUnlockId))
-            {
-                if (s.LearnXpCost <= 0f && (s.prerequisites == null || s.prerequisites.Length == 0))
-                    return true;
-                if (s.prerequisites != null && s.prerequisites.Length > 0 && learned != null)
-                {
-                    bool allPrereqsLearned = true;
-                    for (int i = 0; i < s.prerequisites.Length; i++)
-                    {
-                        if (s.prerequisites[i] != null && !learned.Contains(s.prerequisites[i].skillId))
-                        {
-                            allPrereqsLearned = false;
-                            break;
-                        }
-                    }
-                    if (allPrereqsLearned) return true;
-                }
-            }
-            return false;
+            // T-CB20/K04: единый предикат с серверным гейтом TryLearnSkill.
+            // Корень без источника знания видим всегда (платный — через XP/тиры на сервере).
+            return SkillVisibility.IsVisible(s, learned, knownIds);
         }
 
         private bool MatchesDiscipline(SkillNodeConfig s)

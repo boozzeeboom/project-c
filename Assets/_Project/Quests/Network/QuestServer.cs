@@ -1731,6 +1731,10 @@ namespace ProjectC.Quests
                     // PlayerObject уже есть; ранний вызов из OnClientConnectedForSnapshot терялся.
                     BroadcastBothChange(clientId);
                     BroadcastFactoryKnowledgeChange(clientId); // T-KNFACT01
+                    // T-CB20/K08: skills-снапшот в том же deferred-retry. Раньше ранний вызов
+                    // SendSnapshotToOwner терялся навсегда (retry покрывал рецепты/заводы, не скиллы).
+                    if (ProjectC.Skills.SkillsServer.Instance != null)
+                        ProjectC.Skills.SkillsServer.Instance.SendSnapshotToOwner(clientId);
                     _initialQuestSnapshotPending.Remove(clientId);
                     yield break;
                 }

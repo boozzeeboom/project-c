@@ -2782,6 +2782,9 @@ private void SubscribeLocale()
         {
             if (string.IsNullOrEmpty(recipeId)) return false;
             if (ProjectC.Admin.AdminRuntimeWindow.OpenAllRecipes) return true;
+            // T-CB20/K06: тип None виден всегда без знания (зеркало серверного гейта).
+            var recipeDef = CraftingWorld.GetRecipe(recipeId);
+            if (recipeDef != null && recipeDef.KnowledgeUnlockType == RecipeKnowledgeUnlockType.None) return true;
             var ks = RecipeKnowledgeClientState.Instance?.KnownRecipeIds;
             return ks != null && ks.Contains(recipeId);
         }

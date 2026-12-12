@@ -342,6 +342,15 @@ namespace ProjectC.Combat
                 return;
             }
 
+            // T-CB20/K02: серверный гейт изученного навыка. Раньше любой клиент мог прямым
+            // RPC кастовать любой активный скилл, не изучая его (проверка была только на клиенте).
+            // NPC-атакеры не затрагиваем: их скиллы выдаёт NpcSkillSet, не изучение игроком.
+            if (attacker.IsPlayer() && !skillsWorld.HasLearnedSkill(attackerId, skillId))
+            {
+                SendErrorToClient(attackerId, "SkillNotLearned");
+                return;
+            }
+
             var source = attacker.GetDamageSource(sourceId);
             
             // R5: If source not found but sourceId looks like an equipped weapon (non-zero, non-thrown),
@@ -373,11 +382,51 @@ namespace ProjectC.Combat
                 return;
             }
 
+            // T-CB20/T-CB20-01: серверная проверка requiredWeaponMask (раньше — только клиент
+            // в SkillInputService.CheckWeaponMask). Класс оружия берём по эффективному sourceId
+            // источника: для throwable-пути это itemId из инвентаря (WeaponDamageSource хранит его).
+            if (attacker.IsPlayer() && skillConfig.requiredWeaponMask != ProjectC.Equipment.WeaponClassMask.None)
+            {
+                var weaponBit = ProjectC.Equipment.WeaponClassMask.None;
+                ulong effectiveSourceId = source.GetSourceId();
+                var invForMask = InventoryWorld.Instance;
+                if (effectiveSourceId != 0 && invForMask != null &&
+                    invForMask.GetItemDefinition((int)effectiveSourceId) is ProjectC.Equipment.WeaponItemData wid)
+                {
+                    weaponBit = (ProjectC.Equipment.WeaponClassMask)(1 << (int)wid.weaponClass);
+                }
+                if ((skillConfig.requiredWeaponMask & weaponBit) == 0)
+                {
+                    SendErrorToClient(attackerId, "WeaponMismatch");
+                    return;
+                }
+            }
+
             float now = Time.unscaledTime;
             if (!attacker.CanAttack(source, now))
             {
                 SendErrorToClient(attackerId, "OnCooldown");
                 return;
+            }
+
+            // T-CB20-02/T-CB20-09: точка броска — в пределах throwRange (±2м допуск на лаг),
+            // боезапас строго ≥ throwCount. Раньше: граната в любую точку мира и частичное
+            // списание при касте «вникуда».
+            if (useTargetPoint && attacker.IsPlayer())
+            {
+                float throwRange = skillConfig.throwRange > 0f ? skillConfig.throwRange : 25f;
+                float distToPoint = Vector3.Distance(attacker.GetPosition(), targetPoint.Value);
+                if (distToPoint > throwRange + 2f)
+                {
+                    SendErrorToClient(attackerId, "OutOfRange");
+                    return;
+                }
+                int needThrowables = Mathf.Max(1, skillConfig.throwCount);
+                if (CountThrowablesInInventory(attackerId) < needThrowables)
+                {
+                    SendErrorToClient(attackerId, "NoAmmo");
+                    return;
+                }
             }
 
             // R4: consume throwable(s) BEFORE target collection.
@@ -614,7 +663,7 @@ namespace ProjectC.Combat
             ProjectC.Skills.AoeFormula formula, float size, float coneAngleDeg, float width,
             System.Collections.Generic.List<ProjectC.Combat.Core.IDamageTarget> outResults,
             System.Collections.Generic.List<Vector3> outHitPoints,
-            ulong attackerId = 0, bool allowSelfDamage = false)
+            ulong attackerId = ulong.MaxValue, bool allowSelfDamage = false)
         {
             var seen = new HashSet<ulong>();
             int totalChecked = 0, aliveCount = 0, inRangeCount = 0;
@@ -627,7 +676,8 @@ namespace ProjectC.Combat
                 aliveCount++;
 
                 // Self-damage filter: skip the attacker unless the skill explicitly allows self-damage.
-                if (!allowSelfDamage && attackerId != 0 && target.GetTargetId() == attackerId)
+                // T-CB20: sentinel ulong.MaxValue вместо 0 — иначе хост (clientId=0) попадал в собственные сферы.
+                if (!allowSelfDamage && attackerId != ulong.MaxValue && target.GetTargetId() == attackerId)
                     continue;
 
                 Vector3 targetPos = target.GetPosition();
@@ -715,6 +765,29 @@ namespace ProjectC.Combat
             }
 
             return Mathf.Max(0.15f, cd);
+        }
+
+        // T-CB20-09: суммарное количество throwable-предметов в инвентаре (строгий precheck
+        // перед кастом: частичное списание + каст с нехваткой запрещены новым гейтом NoAmmo).
+        private int CountThrowablesInInventory(ulong attackerId)
+        {
+            var inv = ProjectC.Items.InventoryWorld.Instance;
+            if (inv == null) return 0;
+
+            int total = 0;
+            var data = inv.GetOrCreate(attackerId);
+            foreach (ItemType type in System.Enum.GetValues(typeof(ItemType)))
+            {
+                var ids = data.GetIdsForType(type);
+                if (ids == null) continue;
+                foreach (int itemId in ids)
+                {
+                    var def = inv.GetItemDefinition(itemId);
+                    if (def is ProjectC.Equipment.WeaponItemData w && w.weaponClass == ProjectC.Equipment.WeaponClass.Throwable)
+                        total += inv.CountOf(attackerId, itemId);
+                }
+            }
+            return total;
         }
 
         private IDamageSource ResolveThrowableSourceFromInventory(ulong attackerId)

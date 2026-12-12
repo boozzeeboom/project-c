@@ -313,28 +313,9 @@ private void LocalizeStaticTexts()
 
         private bool IsSkillVisible(SkillNodeConfig s, HashSet<string> learned, HashSet<string> knownIds)
         {
-            if (s.knowledgeUnlockType == KnowledgeUnlockType.AlwaysVisible) return true;
-            if (learned != null && learned.Contains(s.skillId)) return true;
-            if (knownIds != null && knownIds.Contains(s.skillId)) return true;
-            if (string.IsNullOrEmpty(s.knowledgeUnlockId))
-            {
-                if (s.LearnXpCost <= 0f && (s.prerequisites == null || s.prerequisites.Length == 0))
-                    return true;
-                if (s.prerequisites != null && s.prerequisites.Length > 0 && learned != null)
-                {
-                    // T-SOC-50: показываем следующий грейд, как только изучен/известен
-                    // хотя бы один его prerequisite (сам узел всё равно заблокирован,
-                    // пока не выполнены ВСЕ требования — см. CanLearn).
-                    for (int i = 0; i < s.prerequisites.Length; i++)
-                    {
-                        var prereq = s.prerequisites[i];
-                        if (prereq == null) continue;
-                        if (learned.Contains(prereq.skillId)) return true;
-                        if (knownIds != null && knownIds.Contains(prereq.skillId)) return true;
-                    }
-                }
-            }
-            return false;
+            // T-CB20/K04: единый предикат с серверным гейтом TryLearnSkill
+            // (раньше здесь был any-prereq fallback — другой, чем в боевом дереве).
+            return SkillVisibility.IsVisible(s, learned, knownIds);
         }
 
         private bool MatchesSearch(SkillNodeConfig s)

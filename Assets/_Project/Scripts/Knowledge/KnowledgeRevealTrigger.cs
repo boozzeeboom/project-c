@@ -72,7 +72,13 @@ namespace ProjectC.Knowledge
                 }
             }
 
-            if (triggerOnce) _triggeredClients.Add(clientId);
+            // T-CB20/K07: помечаем сработавшим только при осмысленной попытке. Раньше Add стоял
+            // безоговорочно: ранний вход до готовности менеджера/сканера заводов навсегда
+            // «съедал» триггер в этой серверной сессии. Теперь: unlocked>0 — готово; менеджер
+            // был готов и заводов в триггере нет (0 новых = уже известно) — готово; иначе повтор при следующем входе.
+            bool veilPending = veilFactoryIdsToReveal != null && veilFactoryIdsToReveal.Length > 0 && unlocked == 0;
+            if (triggerOnce && !veilPending && (unlocked > 0 || KnowledgeManager.Instance != null))
+                _triggeredClients.Add(clientId);
             // T-QKN01: событие — только при реально открытых знаниях (раньше VFX/звук
             // срабатывали и при нуле новых, и при отсутствующем менеджере).
             if (unlocked > 0) onRevealed?.Invoke();

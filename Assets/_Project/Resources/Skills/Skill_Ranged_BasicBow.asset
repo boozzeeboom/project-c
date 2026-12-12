@@ -38,7 +38,7 @@ MonoBehaviour:
   treeY: 200
   _allowSelfDamage: 0
   isActive: 1
-  cooldownSeconds: 0.1
+  cooldownSeconds: 1.5
   attackClip: {fileID: 0}
   attackClipSpeed: 1
   aoeFormula: 0

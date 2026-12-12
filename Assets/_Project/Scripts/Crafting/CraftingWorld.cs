@@ -217,6 +217,15 @@ namespace ProjectC.Crafting
             return GetKnownRecipeSet(clientId).Contains(recipeId);
         }
 
+        // T-CB20/K06: рецепт типа None всегда доступен без знания (задокументировано в V3,
+        // но не было реализовано ни на сервере, ни на клиенте — новый None-рецепт молча исчезал).
+        public static bool IsRecipeKnownOrAlwaysVisible(ulong clientId, RecipeData recipe)
+        {
+            if (recipe == null) return false;
+            if (recipe.KnowledgeUnlockType == RecipeKnowledgeUnlockType.None) return true;
+            return IsRecipeKnown(clientId, recipe.RecipeId);
+        }
+
         public static bool UnlockRecipeKnowledge(ulong clientId, string recipeId)
         {
             if (string.IsNullOrEmpty(recipeId)) return false;

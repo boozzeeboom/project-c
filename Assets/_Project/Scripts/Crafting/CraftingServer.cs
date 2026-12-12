@@ -326,7 +326,8 @@ namespace ProjectC.Crafting
             if (recipe == null) { SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.NotFound, "Рецепт не найден", stationNetId)); return; }
 
             // T-KNOWLEDGE-V2: проверка знания рецепта (серверный гейт); T-GT01: админ-сессия F12 обходит только знание, не INT
-            bool knownBefore = CraftingWorld.IsRecipeKnown(clientId, recipeId);
+            // T-CB20/K06: тип None = всегда доступен без знания.
+            bool knownBefore = CraftingWorld.IsRecipeKnownOrAlwaysVisible(clientId, recipe);
             if (!knownBefore && !_adminOpenAllRecipeClients.Contains(clientId))
             {
                 SendResultToClient(clientId, CraftingResultDto.Denied(CraftingResultCode.MetaReqDenied, "Рецепт неизвестен — сначала изучите знание этого чертежа", stationNetId));
@@ -446,10 +447,8 @@ namespace ProjectC.Crafting
             SendResultToClient(clientId, CraftingResultDto.Ok(stationNetId));
             SendSnapshotToClient(clientId, BuildSnapshot(stationNetId));
 
-            // T-KNOWLEDGE-V2: auto-unlock recipe knowledge + broadcast.
-            // T-GT01 review: старт только по админ-флагу НЕ персистим в сейв — F12 остаётся сессионным.
-            if (knownBefore && CraftingWorld.UnlockRecipeKnowledge(clientId, recipeId))
-                SendRecipeKnowledgeToClient(clientId);
+            // T-CB20/K06: мёртвая ветка auto-unlock удалена (knownBefore=true → Add=false;
+            // false → ранний return выше; админ-путь тоже knownBefore=false). Крафт знание не выдаёт.
 
             Debug.Log($"[CraftingServer] StartCraft: client={clientId} station={stationNetId} recipe={recipeId} duration={duration}s");
         }

@@ -30,10 +30,10 @@ MonoBehaviour:
   knowledgeUnlockType: 0
   knowledgeUnlockId: 
   knowledgeUnlockDescription: 
-  _learnXpCost: 0
+  _learnXpCost: 200
   _requiredStrengthTier: 0
   _requiredDexterityTier: 0
-  _requiredIntelligenceTier: 0
+  _requiredIntelligenceTier: 3
   treeX: 300
   treeY: 50
   _allowSelfDamage: 0

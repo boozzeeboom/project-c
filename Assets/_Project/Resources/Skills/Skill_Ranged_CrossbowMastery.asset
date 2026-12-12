@@ -18,8 +18,8 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 3c79f7fb4adeb084f971c4be67f35971, type: 3}
   category: 1
   discipline: 3
-  subtype: 0
-  requiredWeaponMask: 0
+  subtype: 4
+  requiredWeaponMask: 16
   prerequisites: []
   effects:
   - type: 0
@@ -30,10 +30,10 @@ MonoBehaviour:
   knowledgeUnlockType: 0
   knowledgeUnlockId: 
   knowledgeUnlockDescription: 
-  _learnXpCost: 0
+  _learnXpCost: 150
   _requiredStrengthTier: 0
   _requiredDexterityTier: 0
-  _requiredIntelligenceTier: 0
+  _requiredIntelligenceTier: 2
   treeX: 50
   treeY: 250
   _allowSelfDamage: 0

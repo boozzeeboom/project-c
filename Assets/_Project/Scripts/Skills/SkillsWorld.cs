@@ -231,6 +231,16 @@ namespace ProjectC.Skills
                 return false;
             }
 
+            // 2.5. T-CB20/K01: серверный гейт знания — единый предикат SkillVisibility
+            // (раньше знание было только UI-фильтром: скрытый скилл учился прямым RPC).
+            if (!SkillVisibility.IsVisible(skill, learned, GetKnownSkillIds(clientId)))
+            {
+                reason = !string.IsNullOrEmpty(skill.knowledgeUnlockDescription)
+                    ? skill.knowledgeUnlockDescription
+                    : "Сначала откройте знание об этом навыке";
+                return false;
+            }
+
             // 3. Prerequisites met?
             if (skill.prerequisites != null)
             {

@@ -71,6 +71,9 @@ namespace ProjectC.Dialogue
         UnlockRecipe = 55,
         /// <summary>T-CRAFT-REV01: Сбросить (забыть) все известные рецепты для тестирования закрытости знаний.</summary>
         ResetRecipes = 56,
+        /// <summary>T-KNFACT01: Выдать знание о заводе VEIL (stringParam = factoryId, можно список через запятую).
+        /// NPC-версия будущей выдачи координат: «спроси меня про заводы» → действие в диалоге.</summary>
+        UnlockVeilFactory = 57,
         /// <summary>Close the dialog window. No params. Use on edge with targetNodeId == "" as "Goodbye" option.</summary>
         EndConversation = 60
     }

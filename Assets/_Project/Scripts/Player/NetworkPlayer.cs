@@ -2960,6 +2960,13 @@ namespace ProjectC.Player
             ProjectC.Reputation.NpcAttitudeClientState.Instance?.OnNpcAttitudeSnapshotReceived(snapshot);
         }
 
+        // T-KNFACT01: знания о заводах VEIL (сервер → клиент, как knownNpcIds выше).
+        [Rpc(SendTo.Owner)]
+        public void ReceiveFactoryKnowledgeTargetRpc(ProjectC.Quests.Dto.FactoryKnowledgeSnapshotDto snapshot, RpcParams rpcParams = default)
+        {
+            ProjectC.Knowledge.FactoryKnowledgeClientState.Instance?.OnFactoryKnowledgeSnapshotReceived(snapshot);
+        }
+
         // T-G03: Gather result — server pushes tick updates to owner client.
         // GatheringClientState (T-G04) подпишется на это и поднимет events для UI.
         [Rpc(SendTo.Owner)]

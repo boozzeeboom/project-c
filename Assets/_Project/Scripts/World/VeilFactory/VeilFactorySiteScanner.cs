@@ -36,6 +36,10 @@ namespace ProjectC.World.VeilFactory
             public float groundY;
             /// <summary>Перепад рельефа под пятном (max - min), м. Нужен для цоколя.</summary>
             public float relief;
+            /// <summary>T-KNFACT01: индекс ячейки грубой сетки (i,j) — основа стабильного factoryId:
+            /// id/yaw/variant все функции ячейки, отказ соседа по занятости не сдвигает остальных.</summary>
+            public int cellI;
+            public int cellJ;
         }
 
         public struct Stats
@@ -234,6 +238,8 @@ namespace ProjectC.World.VeilFactory
                         slope = slope,
                         groundY = minFootprint,
                         relief = maxFootprint - minFootprint,
+                        cellI = i, // T-KNFACT01
+                        cellJ = j,
                     });
                 }
             }

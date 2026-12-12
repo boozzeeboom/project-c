@@ -16,15 +16,47 @@
 // и digest пилота не нужны. Раскладка детерминирована сидом, у всех клиентов
 // одинаковая.
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using ProjectC.Player;
+using ProjectC.World.FloatingOrigin.Network; // T-KNFACT01: CumulativeRebaseOffset для authored-позиции
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UScene = UnityEngine.SceneManagement.Scene;
 
 namespace ProjectC.World.VeilFactory
 {
+    /// <summary>
+    /// T-KNFACT01: публичный неизменяемый снимок одного сайта завода для системы знаний.
+    /// Позиции: LocalPosition — локально контейнеру (FO-безопасно, едет со сдвигом сам),
+    /// AuthoredPosition — в authored-кадре (runtime минус кумулятив на момент скана) для сейвов.
+    /// </summary>
+    public readonly struct VeilFactoryInfo
+    {
+        public string FactoryId { get; }
+        public int Index { get; }        // порядок скана (имя GO VeilFactory_NNN)
+        public int Variant { get; }      // индекс в prefabNames: 0=Mega, 1=B, 2=C, 3=D
+        public string PrefabName { get; }
+        public string DisplayName { get; } // «Завод Вейл-B №2» (порядковый внутри варианта)
+        public float Yaw { get; }
+        public Vector3 LocalPosition { get; }
+        public Vector3 AuthoredPosition { get; }
+
+        public VeilFactoryInfo(string factoryId, int index, int variant, string prefabName,
+            string displayName, float yaw, Vector3 localPosition, Vector3 authoredPosition)
+        {
+            FactoryId = factoryId;
+            Index = index;
+            Variant = variant;
+            PrefabName = prefabName;
+            DisplayName = displayName;
+            Yaw = yaw;
+            LocalPosition = localPosition;
+            AuthoredPosition = authoredPosition;
+        }
+    }
+
     [DisallowMultipleComponent]
     public sealed class VeilFactoryWorldSpawner : MonoBehaviour
     {
@@ -46,6 +78,68 @@ namespace ProjectC.World.VeilFactory
         public int SiteCount => _sites.Count;
         public int ActiveCount { get; private set; }
         public bool ScanFinished => _scanFinished;
+
+        // T-KNFACT01: реестр сайтов для системы знаний (заполняется один раз после скана;
+        // Knowledge перечитывает только его — повторный Scan запрещён, он синхронный и дорогой).
+        private readonly List<VeilFactoryInfo> _factoryInfos = new List<VeilFactoryInfo>();
+        private readonly Dictionary<string, VeilFactoryInfo> _factoryById = new Dictionary<string, VeilFactoryInfo>();
+
+        /// <summary>Все сайты после скана (пуст до ScanFinished).</summary>
+        public IReadOnlyList<VeilFactoryInfo> Factories => _factoryInfos;
+
+        /// <summary>Скан завершён, реестр готов (клиентские вотчеры знаний подписываются здесь).</summary>
+        public event Action SitesReady;
+
+        public bool TryGetFactory(string factoryId, out VeilFactoryInfo info)
+        {
+            info = default;
+            return !string.IsNullOrEmpty(factoryId) && _factoryById.TryGetValue(factoryId, out info);
+        }
+
+        public bool TryGetFactory(int index, out VeilFactoryInfo info)
+        {
+            info = default;
+            if (index < 0 || index >= _factoryInfos.Count) return false;
+            info = _factoryInfos[index];
+            return true;
+        }
+
+        /// <summary>Живая runtime-позиция сайта в текущем FO-кадре (TransformPoint контейнера).</summary>
+        public Vector3 GetRuntimePosition(in VeilFactoryInfo info) => transform.TransformPoint(info.LocalPosition);
+
+        /// <summary>Стабильный id завода: функция только (seed, ячейка) — не сдвигается отказами соседей.</summary>
+        public static string MakeFactoryId(int seed, int cellI, int cellJ)
+            => $"veilfactory-{seed}-{cellI:D2}-{cellJ:D2}";
+
+        /// <summary>Человеческое имя варианта для UI/знаний.</summary>
+        public static string VariantLabel(int variant)
+        {
+            switch (variant)
+            {
+                case 0: return "мега-завод «Вейл»";
+                case 1: return "завод «Вейл-B»";
+                case 2: return "завод «Вейл-C»";
+                case 3: return "завод «Вейл-D»";
+                default: return "завод «Вейл»";
+            }
+        }
+
+        /// <summary>Глиф варианта для карты/списков (M/B/C/D).</summary>
+        public static string VariantGlyph(int variant)
+        {
+            switch (variant)
+            {
+                case 0: return "M";
+                case 1: return "B";
+                case 2: return "C";
+                case 3: return "D";
+                default: return "?";
+            }
+        }
+
+        /// <summary>Имя завода с порядковым номером внутри варианта (детерминировано порядком скана).</summary>
+        public static string MakeDisplayName(int variant, int ordinalWithinVariant)
+            => $"{VariantLabel(variant)} №{Mathf.Max(1, ordinalWithinVariant)}";
 
         private VeilFactoryWorldConfig _config;
         private Terrain _terrain;
@@ -228,6 +322,11 @@ namespace ProjectC.World.VeilFactory
 
             _sites.Clear();
             _active.Clear();
+            // T-KNFACT01: реестр знаний тем же проходом (authored = runtime − кумулятив на момент скана).
+            _factoryInfos.Clear();
+            _factoryById.Clear();
+            var variantOrdinals = new Dictionary<int, int>();
+            Vector3 cumulativeAtScan = GlobalMotionControlledRebaseSlice.CumulativeRebaseOffset;
             for (int i = 0; i < found.Count; i++)
             {
                 _sites.Add(new Site
@@ -238,9 +337,26 @@ namespace ProjectC.World.VeilFactory
                     relief = found[i].relief,
                 });
                 _active.Add(null);
+
+                int variant = Mathf.Clamp(found[i].variant, 0, _config.prefabNames.Length - 1);
+                variantOrdinals.TryGetValue(variant, out int ordinal);
+                ordinal++;
+                variantOrdinals[variant] = ordinal;
+                var info = new VeilFactoryInfo(
+                    MakeFactoryId(_config.seed, found[i].cellI, found[i].cellJ),
+                    i,
+                    variant,
+                    _config.prefabNames[variant],
+                    MakeDisplayName(variant, ordinal),
+                    found[i].yaw,
+                    _sites[i].localPos,
+                    found[i].worldPos - cumulativeAtScan);
+                _factoryInfos.Add(info);
+                _factoryById[info.FactoryId] = info;
             }
 
             _scanFinished = true;
+            SitesReady?.Invoke(); // T-KNFACT01
             Debug.Log($"[VeilWorld] Скан {size.x:0}×{size.z:0} м: семплов {stats.heightSamples}, " +
                       $"низин {stats.basins} (берег {stats.basinsCoastal}), заводов {_sites.Count} (уклон {stats.rejectedSlope}, " +
                       $"занято {stats.rejectedOccupied}, интервал {stats.rejectedSpacing}, ниже650 {stats.rejectedHeightLow}, берегОтказ {stats.rejectedShore}); " +
@@ -441,7 +557,7 @@ namespace ProjectC.World.VeilFactory
 
             GameObject skirt = GameObject.CreatePrimitive(PrimitiveType.Cube);
             skirt.name = "FoundationSkirt";
-            Object.Destroy(skirt.GetComponent<Collider>());
+            UnityEngine.Object.Destroy(skirt.GetComponent<Collider>()); // T-KNFACT01: using System конфликтует с UnityEngine.Object
             skirt.transform.SetParent(instance.transform, false);
             skirt.transform.localPosition =
                 new Vector3(bounds.center.x, (top + bottom) * 0.5f, bounds.center.z);

@@ -30,6 +30,37 @@ namespace ProjectC.Knowledge
             Instance = null;
         }
 
+        /// <summary>T-KNFACT01: ленивое получение инстанса (раньше его создавал только SkillsServer —
+        /// вызовы до его инициализации молча пропускали выдачу знаний).</summary>
+        public static KnowledgeManager EnsureCreated()
+        {
+            return Instance ?? new KnowledgeManager();
+        }
+
+        /// <summary>
+        /// T-KNFACT01: выдать знание о заводе VEIL по стабильному id (сервер).
+        /// Точка входа будущих NPC-диалогов и клиентского proximity-сбора:
+        /// резолв в серверном спавнере, при новом знании — INT-XP (как UnlockAll), сейв и снапшоты.
+        /// false = спавнер/скан ещё не готовы или завод уже известен (вызывающий может повторить).
+        /// </summary>
+        public bool UnlockFactoryKnowledge(ulong clientId, string factoryId)
+        {
+            var qw = QuestWorld.Instance;
+            if (qw == null) return false;
+            if (!qw.UnlockFactoryKnowledge(clientId, factoryId)) return false;
+
+            var stats = ProjectC.Stats.StatsServer.Instance;
+            if (stats != null)
+            {
+                float mult = SocialSkillService.GetProfile(clientId).KnowledgeXpMult;
+                stats.ApplyXpDirect(clientId, ProjectC.Stats.StatType.Intelligence, 2f * mult, out _);
+            }
+
+            qw.SavePlayer(clientId);
+            SendSnapshots(clientId);
+            return true;
+        }
+
         /// <summary>
         /// Открыть знание об одном ассете. Автоматически определяет тип.
         /// Возвращает true если реально открыли новое знание.

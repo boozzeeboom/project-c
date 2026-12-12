@@ -2159,6 +2159,10 @@ namespace ProjectC.Quests
         /// знание может открываться через книги/квесты, а не только через диалог.</summary>
         private readonly Dictionary<ulong, HashSet<string>> _knownNpcs = new();
 
+        /// <summary>T-KNFACT01: какие заводы VEIL игрок «знает» (factoryId → снапшот знания).
+        /// Выдаётся сервером (близость/NPC/триггер); смертью не теряется (см. ApplyDeathKnowledgeLoss).</summary>
+        private readonly Dictionary<ulong, Dictionary<string, ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry>> _knownFactories = new();
+
         /// <summary>Per-player set of custom event ids that have occurred (DialogueAction.EmitEvent).</summary>
         private readonly Dictionary<ulong, HashSet<string>> _eventsOccurred = new Dictionary<ulong, HashSet<string>>();
 
@@ -2449,6 +2453,58 @@ namespace ProjectC.Quests
             bool added = set.Add(npcId);
             // NOT calling SavePlayer — caller already does
             return added;
+        }
+
+        // ============ T-KNFACT01: знания о заводах VEIL ============
+
+        public bool IsFactoryKnown(ulong clientId, string factoryId)
+        {
+            if (string.IsNullOrEmpty(factoryId)) return false;
+            return _knownFactories.TryGetValue(clientId, out var map) && map.ContainsKey(factoryId);
+        }
+
+        /// <summary>
+        /// Открыть знание о заводе по стабильному id. Резолвит через СЕРВЕРНЫЙ спавнер
+        /// (авторитетный реестр после скана) и копирует снапшот в знание игрока.
+        /// false, если спавнер/сцены ещё нет или id неизвестен — вызывающий повторит позже
+        /// (NPC-диалог при следующем разговоре). SavePlayer НЕ вызывает — фасад KnowledgeManager это делает.
+        /// </summary>
+        public bool UnlockFactoryKnowledge(ulong clientId, string factoryId)
+        {
+            if (string.IsNullOrEmpty(factoryId)) return false;
+            if (IsFactoryKnown(clientId, factoryId)) return false;
+
+            var spawner = ProjectC.World.VeilFactory.VeilFactoryWorldSpawner.Instance;
+            if (spawner == null || !spawner.ScanFinished) return false;
+            if (!spawner.TryGetFactory(factoryId, out var info)) return false;
+
+            if (!_knownFactories.TryGetValue(clientId, out var map))
+            {
+                map = new Dictionary<string, ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry>();
+                _knownFactories[clientId] = map;
+            }
+            map[info.FactoryId] = new ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry
+            {
+                factoryId = info.FactoryId,
+                displayName = info.DisplayName,
+                variant = info.Variant,
+                prefabName = info.PrefabName,
+                authoredX = info.AuthoredPosition.x,
+                authoredY = info.AuthoredPosition.y,
+                authoredZ = info.AuthoredPosition.z,
+            };
+            if (ProjectLog.Verbose)
+                Debug.Log($"[QuestWorld] Factory knowledge unlocked: player={clientId} factory={info.DisplayName} ({info.FactoryId})");
+            return true;
+        }
+
+        /// <summary>Снапшот известных заводов игрока (копия списка для DTO/сервера).</summary>
+        public System.Collections.Generic.List<ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry> GetKnownFactories(ulong clientId)
+        {
+            var result = new System.Collections.Generic.List<ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry>();
+            if (_knownFactories.TryGetValue(clientId, out var map))
+                result.AddRange(map.Values);
+            return result;
         }
 
         public bool HasEventOccurred(ulong clientId, string eventId)
@@ -2972,6 +3028,12 @@ namespace ProjectC.Quests
                 data.knownNpcs.AddRange(knownNpcsSet);
             }
 
+            // T-KNFACT01: known factories (снапшоты с authored-позицией)
+            if (_knownFactories.TryGetValue(clientId, out var knownFactoriesMap) && knownFactoriesMap.Count > 0)
+            {
+                data.knownFactories.AddRange(knownFactoriesMap.Values);
+            }
+
             // T-KNOW: Neutral is resolved through the faction registry, not a numeric literal.
             int neutralWireId = GetNeutralWireId();
             if (neutralWireId > 0 && !data.knownFactions.Contains(neutralWireId))
@@ -3066,6 +3128,7 @@ namespace ProjectC.Quests
             _npcTalkEvents.Remove(clientId);
             _knownFactions.Remove(clientId);
             _knownNpcs.Remove(clientId);
+            _knownFactories.Remove(clientId); // T-KNFACT01
             var flagToRemove = new List<(ulong, string)>();
             foreach (var kv in _worldFlags) if (kv.Key.Item1 == clientId) flagToRemove.Add(kv.Key);
             foreach (var k in flagToRemove) _worldFlags.Remove(k);
@@ -3195,6 +3258,21 @@ namespace ProjectC.Quests
             else
             {
                 _knownNpcs[clientId] = new HashSet<string>();
+            }
+
+            // T-KNFACT01: restore known factories (пустые id режем; остальное сохраняемо как есть —
+            // реестры могут разойтись между версиями, знание всё равно валидно)
+            {
+                var factories = new Dictionary<string, ProjectC.Quests.Persistence.VeilFactoryKnowledgeEntry>();
+                if (data.knownFactories != null)
+                {
+                    foreach (var e in data.knownFactories)
+                    {
+                        if (e == null || string.IsNullOrEmpty(e.factoryId)) continue;
+                        factories[e.factoryId] = e;
+                    }
+                }
+                _knownFactories[clientId] = factories;
             }
 
             // T-KNOWLEDGE-V2: restore known recipes
@@ -3332,6 +3410,7 @@ namespace ProjectC.Quests
             _worldFlags.Clear();
             _knownFactions.Clear();
             _knownNpcs.Clear();
+            _knownFactories.Clear(); // T-KNFACT01
             _dialogByPlayer.Clear();
             _npcTradeRepRemainder.Clear();
             _factionTradeRepRemainder.Clear();

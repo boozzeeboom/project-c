@@ -1605,7 +1605,80 @@ namespace ProjectC.Quests
             SendReputationSnapshotToClient(clientId, snapshot);
             var npcSnapshot = BuildNpcAttitudeSnapshot(clientId);
             SendNpcAttitudeSnapshotToClient(clientId, npcSnapshot);
+            // T-KNFACT01: заводы едут тем же knowledge-каналом (UnlockFactoryKnowledge шлёт отсюда).
+            BroadcastFactoryKnowledgeChange(clientId);
             if (debugMode && ProjectLog.Verbose) Debug.Log($"[QuestServer] BroadcastKnowledgeChange: client={clientId}");
+        }
+
+        // ============ T-KNFACT01: знания о заводах VEIL ============
+
+        private FactoryKnowledgeSnapshotDto BuildFactoryKnowledgeSnapshot(ulong clientId)
+        {
+            var w = QuestWorld.Instance;
+            if (w == null) return new FactoryKnowledgeSnapshotDto { entries = null };
+            var known = w.GetKnownFactories(clientId);
+            var arr = new FactoryKnowledgeEntryDto[known.Count];
+            for (int i = 0; i < known.Count; i++)
+            {
+                var e = known[i];
+                arr[i] = new FactoryKnowledgeEntryDto
+                {
+                    factoryId = e.factoryId ?? "",
+                    displayName = e.displayName ?? e.factoryId ?? "",
+                    variant = (byte)Mathf.Clamp(e.variant, 0, 255),
+                    prefabName = e.prefabName ?? "",
+                    authoredX = e.authoredX,
+                    authoredY = e.authoredY,
+                    authoredZ = e.authoredZ,
+                };
+            }
+            return new FactoryKnowledgeSnapshotDto { entries = arr };
+        }
+
+        private void SendFactoryKnowledgeToClient(ulong clientId, FactoryKnowledgeSnapshotDto snapshot)
+        {
+            var netPlayer = FindNetworkPlayer(clientId);
+            if (netPlayer == null) return;
+            netPlayer.ReceiveFactoryKnowledgeTargetRpc(snapshot);
+        }
+
+        /// <summary>T-KNFACT01: push завод-снапшота одному клиенту (выдача знания / initial sync).</summary>
+        public void BroadcastFactoryKnowledgeChange(ulong clientId)
+        {
+            if (!IsServer) return;
+            SendFactoryKnowledgeToClient(clientId, BuildFactoryKnowledgeSnapshot(clientId));
+            if (debugMode && ProjectLog.Verbose) Debug.Log($"[QuestServer] BroadcastFactoryKnowledgeChange: client={clientId}");
+        }
+
+        /// <summary>
+        /// T-KNFACT01: клиент просит выдать знание о заводе рядом с игроком (proximity-сбор).
+        /// Сервер авторитетно проверяет: завод существует в реестре спавнера И игрок в радиусе.
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestUnlockFactoryKnowledgeRpc(string factoryId, RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            if (!CheckRateLimit(clientId)) { SendRateLimitedResult(clientId, ""); return; }
+            if (QuestWorld.Instance == null) return;
+            if (string.IsNullOrEmpty(factoryId)) return;
+            if (QuestWorld.Instance.IsFactoryKnown(clientId, factoryId)) return;
+
+            var spawner = ProjectC.World.VeilFactory.VeilFactoryWorldSpawner.Instance;
+            if (spawner == null || !spawner.ScanFinished) return; // watcher повторит позже
+            if (!spawner.TryGetFactory(factoryId, out var info)) return;
+
+            var netPlayer = FindNetworkPlayer(clientId);
+            if (netPlayer == null) return;
+            Vector3 playerPos = netPlayer.GetEffectivePosition();
+            Vector3 sitePos = spawner.GetRuntimePosition(info);
+            if (Vector3.Distance(playerPos, sitePos) > ProjectC.Knowledge.VeilFactoryDiscoveryWatcher.DiscoveryRadius)
+            {
+                if (debugMode && ProjectLog.Verbose)
+                    Debug.Log($"[QuestServer] RequestUnlockFactoryKnowledge: client {clientId} too far from '{factoryId}' — rejected");
+                return;
+            }
+
+            ProjectC.Knowledge.KnowledgeManager.EnsureCreated().UnlockFactoryKnowledge(clientId, factoryId);
         }
 
         /// <summary>T-Q13: NetworkManager.OnClientConnectedCallback handler. Push initial snapshots новому клиенту.
@@ -1657,6 +1730,7 @@ namespace ProjectC.Quests
                     // T-KNOWLEDGE-FIX: knownNpcIds/knownFactions доезжают до клиента только когда
                     // PlayerObject уже есть; ранний вызов из OnClientConnectedForSnapshot терялся.
                     BroadcastBothChange(clientId);
+                    BroadcastFactoryKnowledgeChange(clientId); // T-KNFACT01
                     _initialQuestSnapshotPending.Remove(clientId);
                     yield break;
                 }
@@ -2363,6 +2437,40 @@ namespace ProjectC.Quests
                             actionType = (byte)action.type,
                             success = unlockedAny,
                             resultData = recipeKey ?? ""
+                        });
+                    }
+                    break;
+                case DialogueActionType.UnlockVeilFactory:
+                    {
+                        // T-KNFACT01: NPC выдаёт знание о заводе(ах) — stringParam = factoryId
+                        // (список через запятую допустим, как у UnlockRecipe). Тост придёт
+                        // diff'ом KnowledgeToast по снапшоту; здесь — только результат действия.
+                        string keys = action.stringParam ?? "";
+                        bool unlockedAny = false;
+                        var names = new System.Collections.Generic.List<string>();
+                        if (!string.IsNullOrEmpty(keys))
+                        {
+                            var parts = keys.Split(new[] { ',', ';' }, System.StringSplitOptions.RemoveEmptyEntries);
+                            var km = ProjectC.Knowledge.KnowledgeManager.EnsureCreated();
+                            for (int pi = 0; pi < parts.Length; pi++)
+                            {
+                                string fid = parts[pi].Trim();
+                                if (string.IsNullOrEmpty(fid)) continue;
+                                if (km.UnlockFactoryKnowledge(clientId, fid))
+                                {
+                                    unlockedAny = true;
+                                    var entry = QuestWorld.Instance != null
+                                        ? QuestWorld.Instance.GetKnownFactories(clientId).Find(e => e.factoryId == fid)
+                                        : null;
+                                    names.Add(entry != null && !string.IsNullOrEmpty(entry.displayName) ? entry.displayName : fid);
+                                }
+                            }
+                        }
+                        SendDialogActionResultToClient(clientId, new DialogActionResultDto
+                        {
+                            actionType = (byte)action.type,
+                            success = unlockedAny,
+                            resultData = string.Join(", ", names)
                         });
                     }
                     break;

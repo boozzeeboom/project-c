@@ -22,6 +22,10 @@ namespace ProjectC.Knowledge
         public FactionDefinition[] factionsToReveal;
         public NpcDefinition[] npcsToReveal;
 
+        [Header("Заводы VEIL (T-KNFACT01)")]
+        [Tooltip("Стабильные factoryId вида veilfactory-{seed}-{i:D2}-{j:D2} (реестр спавнера после скана).")]
+        public string[] veilFactoryIdsToReveal;
+
         [Header("Активация")]
         [Tooltip("Сработать только один раз (рекомендуется для зон).")]
         public bool triggerOnce = true;
@@ -57,6 +61,16 @@ namespace ProjectC.Knowledge
             int unlocked = 0;
             if (KnowledgeManager.Instance != null)
                 unlocked = KnowledgeManager.Instance.UnlockAll(clientId, allAssets);
+
+            // T-KNFACT01: заводы тем же триггером (знания-снапшоты шлёт сам фасад).
+            if (veilFactoryIdsToReveal != null && veilFactoryIdsToReveal.Length > 0)
+            {
+                var km = KnowledgeManager.EnsureCreated();
+                for (int i = 0; i < veilFactoryIdsToReveal.Length; i++)
+                {
+                    if (km.UnlockFactoryKnowledge(clientId, veilFactoryIdsToReveal[i])) unlocked++;
+                }
+            }
 
             if (triggerOnce) _triggeredClients.Add(clientId);
             // T-QKN01: событие — только при реально открытых знаниях (раньше VFX/звук

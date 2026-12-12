@@ -77,6 +77,18 @@ namespace ProjectC.Quests.Persistence
         public List<string> values = new List<string>();
     }
 
+    /// <summary>T-KNFACT01: знание о заводе VEIL (снапшот на момент выдачи — authored-позиция,
+    /// НЕ runtime: ребайз FO не должен ломать сохранённую точку).</summary>
+    [Serializable]
+    public class VeilFactoryKnowledgeEntry
+    {
+        public string factoryId = "";
+        public string displayName = "";
+        public int variant = 0;
+        public string prefabName = "";
+        public float authoredX, authoredY, authoredZ;
+    }
+
     /// <summary>Full player state snapshot. Saved as one JSON file per clientId.</summary>
     [Serializable]
     public class QuestSaveData
@@ -97,6 +109,9 @@ namespace ProjectC.Quests.Persistence
 
         // === T-KNOWLEDGE-V3: Recipe knowledge (string keys) ===
         public List<string> knownRecipes = new List<string>();  // recipeId (string, V3 stable key)
+
+        // === T-KNFACT01: знания о заводах VEIL (подгруппа «Заводы», смертью не теряются) ===
+        public List<VeilFactoryKnowledgeEntry> knownFactories = new List<VeilFactoryKnowledgeEntry>();
 
         // === T-MERCH01: Дробные накопители репутации от торговли с NPC (+0.1 за 100 CR) ===
         public List<NpcTradeRepSaveEntry> npcTradeRepRemainders = new List<NpcTradeRepSaveEntry>();

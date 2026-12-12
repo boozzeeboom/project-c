@@ -34,6 +34,7 @@ namespace ProjectC.Knowledge
         private HashSet<string> _prevKnownRecipes = new HashSet<string>();
         private HashSet<byte> _prevKnownFactions = new HashSet<byte>();
         private HashSet<string> _prevKnownNpcs = new HashSet<string>();
+        private HashSet<string> _prevKnownFactories = new HashSet<string>(); // T-KNFACT01
 
         private readonly struct ToastEntry
         {
@@ -173,11 +174,23 @@ namespace ProjectC.Knowledge
                 }
             }
 
-            _subscribed = _subSkills && _subRecipes && _subRep && _subNpc;
+            // T-KNFACT01: заводы — пятый источник (стейт автоспавнится на старте приложения).
+            if (!_subFactory)
+            {
+                var factoryState = FactoryKnowledgeClientState.Instance;
+                if (factoryState != null)
+                {
+                    factoryState.OnFactoryKnowledgeUpdated += OnFactoryKnowledgeUpdated;
+                    _prevKnownFactories = new HashSet<string>(factoryState.Known.Keys);
+                    _subFactory = true;
+                }
+            }
+
+            _subscribed = _subSkills && _subRecipes && _subRep && _subNpc && _subFactory;
         }
 
         // T-QKN01: флаги по источникам (см. TrySubscribe).
-        private bool _subSkills, _subRecipes, _subRep, _subNpc;
+        private bool _subSkills, _subRecipes, _subRep, _subNpc, _subFactory;
 
         private void TryUnsubscribe()
         {
@@ -185,7 +198,8 @@ namespace ProjectC.Knowledge
             if (_subRecipes && RecipeKnowledgeClientState.Instance != null) RecipeKnowledgeClientState.Instance.OnRecipeKnowledgeUpdated -= OnRecipesUpdated;
             if (_subRep && ReputationClientState.Instance != null) ReputationClientState.Instance.OnReputationUpdated -= OnReputationUpdated;
             if (_subNpc && NpcAttitudeClientState.Instance != null) NpcAttitudeClientState.Instance.OnNpcAttitudeUpdated -= OnNpcAttitudeUpdated;
-            _subSkills = _subRecipes = _subRep = _subNpc = false;
+            if (_subFactory && FactoryKnowledgeClientState.Instance != null) FactoryKnowledgeClientState.Instance.OnFactoryKnowledgeUpdated -= OnFactoryKnowledgeUpdated;
+            _subSkills = _subRecipes = _subRep = _subNpc = _subFactory = false;
             _subscribed = false;
         }
 
@@ -229,6 +243,27 @@ namespace ProjectC.Knowledge
             if (!_primedNpc) { _primedNpc = true; _prevKnownNpcs = new HashSet<string>(current); return; }
             DiffAndToast(Loc.Get("ui.knowledge.category_npc", "NPC"), _prevKnownNpcs, current, GetNpcDisplayName);
             _prevKnownNpcs = new HashSet<string>(current);
+        }
+
+        // T-KNFACT01: тост «открыто: завод N» — имя из клиентского стейта (снапшот сервера).
+        private bool _primedFactory;
+
+        private void OnFactoryKnowledgeUpdated(ProjectC.Quests.Dto.FactoryKnowledgeSnapshotDto dto)
+        {
+            var state = FactoryKnowledgeClientState.Instance;
+            if (state == null) return;
+            var current = new HashSet<string>(state.Known.Keys);
+            if (!_primedFactory) { _primedFactory = true; _prevKnownFactories = new HashSet<string>(current); return; }
+            DiffAndToast(Loc.Get("ui.knowledge.category_factory", "Завод"), _prevKnownFactories, current, GetFactoryDisplayName);
+            _prevKnownFactories = new HashSet<string>(current);
+        }
+
+        private string GetFactoryDisplayName(string factoryId)
+        {
+            var state = FactoryKnowledgeClientState.Instance;
+            if (state != null && state.TryGet(factoryId, out var entry) && !string.IsNullOrEmpty(entry.displayName))
+                return entry.displayName;
+            return factoryId;
         }
 
         private void DiffAndToast(string category, HashSet<string> prev, HashSet<string> current,

@@ -700,6 +700,51 @@ namespace ProjectC.Admin
                 int idx = i;
                 AddButton($"→ {farms[i].Label}", () => Facade().TeleportPlayerToFarm(idx));
             }
+
+            // T-ADM-14: генеративные фермы Гималайя (HimalayaEast_Generated).
+            // Список фасада собирается из сцены при открытии вкладки (только коды/имена,
+            // без мировых координат), якорь телепорта резолвится при нажатии — FO-безопасно.
+            AddSection("Гималайские фермы");
+            var generated = Facade().GetGeneratedFarmPoints();
+            if (generated.Count == 0)
+            {
+                AddLabel("HimalayaEast_Generated не найден (WorldScene_0_0 не загружена?).", 12);
+            }
+            else
+            {
+                AddLabel($"Найдено ферм: {generated.Count} (центральные k-0 + ветки).", 12);
+                int currentCentral = -1;
+                VisualElement row = null;
+                int inRow = 0;
+                foreach (var point in generated)
+                {
+                    if (point.Central != currentCentral)
+                    {
+                        currentCentral = point.Central;
+                        row = null;
+                        inRow = 0;
+                        var header = AddLabel($"— Ветка {point.Central}-0 —", 12);
+                        header.style.color = TextDim;
+                        header.style.marginTop = 6;
+                    }
+                    if (row == null || inRow >= 3)
+                    {
+                        row = new VisualElement();
+                        row.style.flexDirection = FlexDirection.Row;
+                        row.style.marginBottom = 4;
+                        _content.Add(row);
+                        inRow = 0;
+                    }
+                    string code = point.Code;
+                    var btn = CreateContentButton(code, () => Facade().TeleportPlayerToGeneratedFarm(code));
+                    btn.style.flexGrow = 1;
+                    btn.style.flexBasis = 0;
+                    btn.style.minWidth = 0;
+                    btn.style.marginRight = 4;
+                    row.Add(btn);
+                    inRow++;
+                }
+            }
         }
 
         // ==================== Вкладка «Выдача» (T-ADM-10) ====================

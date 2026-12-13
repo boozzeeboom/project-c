@@ -169,11 +169,11 @@ namespace ProjectC.Admin
             return peak.name;
         }
 
-        // ==================== Телепорт: основные фермы (T-ADM-11) ====================
+        // ==================== Телепорт: фермы (T-ADM-11, T-ADM-14) ====================
 
         /// <summary>
         /// T-ADM-11: точка телепорта к ферме. ZoneName — имя зоны-маркера в WorldScene_0_0
-        /// (уникально: Market_zone_farm_0_0 / Market_zone_Primium_farm_0_1…0_4),
+        /// (уникально: Market_zone_farm_0_0 / Market_zone_Primium_farm_0_1…0_4 / mega),
         /// Label — подпись кнопки. Сами координаты не храним: трансформ ищется в момент
         /// нажатия, поэтому сдвиг Floating Origin подхватывается автоматически.
         /// </summary>
@@ -196,6 +196,7 @@ namespace ProjectC.Admin
             new FarmPoint("Ферма 0_2", "Market_zone_Primium_farm_0_2"),
             new FarmPoint("Ферма 0_3", "Market_zone_Primium_farm_0_3"),
             new FarmPoint("Ферма 0_4", "Market_zone_Primium_farm_0_4"),
+            new FarmPoint("Мега-ферма", "Market_zone_Primium_farm_mega_1"),
         };
 
         /// <summary>Над уровнем зоны: CharacterController не застревает в полу/навесах.</summary>
@@ -220,13 +221,122 @@ namespace ProjectC.Admin
                 return null;
             }
 
+            return TeleportPlayerToAnchor(anchor, farm.Label) ? farm.Label : null;
+        }
+
+        /// <summary>Общий телепорт игрока к якорю фермы: +FarmTeleportHeight над зоной,
+        /// на host — через PlayerPositionServer, иначе локально (CC-safe).</summary>
+        private bool TeleportPlayerToAnchor(Transform anchor, string label)
+        {
             Vector3 pos = anchor.position + Vector3.up * FarmTeleportHeight;
-            // Как и у кнопки координат: на host — через PlayerPositionServer, иначе локально.
             var p = LocalPlayer();
             bool ok = p != null ? AdminTeleportPlayer(p.OwnerClientId, pos) : TeleportLocalPlayer(pos);
-            if (!ok) return null;
-            Debug.Log($"[AdminFacade] Player teleported to farm '{farm.Label}' at {pos} (anchor={anchor.name})");
-            return farm.Label;
+            if (!ok) return false;
+            Debug.Log($"[AdminFacade] Player teleported to '{label}' at {pos} (anchor={anchor.name})");
+            return true;
+        }
+
+        // ---- T-ADM-14: генеративные фермы HimalayaEast (центральные 1-0…10-0 + ветки) ----
+
+        private const string WorldRootName = "WorldRoot_0_0";
+        private const string GeneratedFarmsContainerName = "HimalayaEast_Generated";
+
+        /// <summary>
+        /// T-ADM-14: точка телепорта к генеративной ферме Гималайя. Code — «k-i»
+        /// (центральный узел k-0 и фермы его ветки), Central/Branch — для сортировки
+        /// и группировки в UI. Мировых координат не храним: список собирается из сцены
+        /// при открытии вкладки, трансформ якоря резолвится в момент нажатия (FO-безопасно).
+        /// </summary>
+        public readonly struct GeneratedFarmPoint
+        {
+            public readonly string Code;
+            public readonly int Central;
+            public readonly int Branch;
+
+            public GeneratedFarmPoint(string code, int central, int branch)
+            {
+                Code = code;
+                Central = central;
+                Branch = branch;
+            }
+        }
+
+        /// <summary>
+        /// T-ADM-14: все генеративные фермы из WorldRoot_0_0/HimalayaEast_Generated
+        /// (дети Farm_{k}_{i}; группы опор *_SupportsV2 пропускаются), по порядку
+        /// ветка→индекс. Пустой список, если фермы не загружены.
+        /// </summary>
+        public List<GeneratedFarmPoint> GetGeneratedFarmPoints()
+        {
+            var result = new List<GeneratedFarmPoint>();
+            var container = FindGeneratedFarmsContainer();
+            if (container == null) return result;
+
+            foreach (Transform child in container)
+            {
+                if (TryParseGeneratedFarmName(child.name, out int central, out int branch, out string code))
+                    result.Add(new GeneratedFarmPoint(code, central, branch));
+            }
+
+            result.Sort((a, b) => a.Central != b.Central
+                ? a.Central.CompareTo(b.Central)
+                : a.Branch.CompareTo(b.Branch));
+            return result;
+        }
+
+        /// <summary>Телепорт игрока к генеративной ферме по коду «k-i». Возвращает подпись или null.</summary>
+        public string TeleportPlayerToGeneratedFarm(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return null;
+            var anchor = ResolveGeneratedFarmAnchor(code);
+            if (anchor == null)
+            {
+                Debug.LogWarning($"[AdminFacade] TeleportPlayerToGeneratedFarm: якорь '{code}' не найден (WorldScene_0_0 не загружена?)");
+                return null;
+            }
+            string label = "Гималайя " + code;
+            return TeleportPlayerToAnchor(anchor, label) ? label : null;
+        }
+
+        private static Transform FindGeneratedFarmsContainer()
+        {
+            var worldRoot = GameObject.Find(WorldRootName);
+            if (worldRoot == null) return null;
+            return worldRoot.transform.Find(GeneratedFarmsContainerName);
+        }
+
+        /// <summary>Якорь генеративной фермы: Market-зона фермы (уровень палубы),
+        /// иначе корень фермы; fallback — поиск зоны по сцене.</summary>
+        private static Transform ResolveGeneratedFarmAnchor(string code)
+        {
+            string suffix = code.Replace("-", "_");
+            var container = FindGeneratedFarmsContainer();
+            if (container != null)
+            {
+                var farm = container.Find("Farm_" + suffix);
+                if (farm != null)
+                {
+                    var zone = farm.Find("Market_zone_Himalaya_" + suffix);
+                    return zone != null ? zone : farm;
+                }
+            }
+            return FindSceneTransform("Market_zone_Himalaya_" + suffix);
+        }
+
+        /// <summary>Имя инстанса Farm_{k}_{i} → код «k-i» + индексы; прочие дети контейнера — мимо.</summary>
+        private static bool TryParseGeneratedFarmName(string childName, out int central, out int branch, out string code)
+        {
+            central = 0; branch = 0; code = null;
+            if (string.IsNullOrEmpty(childName) || !childName.StartsWith("Farm_")) return false;
+            if (childName.EndsWith("_SupportsV2")) return false; // группы опор — не фермы
+
+            string suffix = childName.Substring("Farm_".Length);
+            int sep = suffix.IndexOf('_');
+            if (sep <= 0 || sep >= suffix.Length - 1) return false;
+            if (!int.TryParse(suffix.Substring(0, sep), out central)) return false;
+            if (!int.TryParse(suffix.Substring(sep + 1), out branch)) return false;
+            code = central + "-" + branch;
+            return true;
         }
 
         /// <summary>

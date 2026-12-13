@@ -160,3 +160,15 @@ PerfHUD (вкл/выкл), SceneDebugHUD (вкл/выкл — новый `SetVis
 - Ввод: `AdminRuntimeWindow.IsTypingText` (по `FocusController`, лениво) гасит игровые
   хоткеи во время набора — `NetworkPlayer.Update`, `SkillInputService`, `TestStormSpawner`
   (T/Y/U). P/M/T/F/K больше не открывают окна и не запускают действия из поля поиска.
+
+---
+
+## T-ADM-14 — телепорты на все фермы (2026-12-13)
+
+- Вкладка «Телепорт»: ручной список ферм дополнен мега-фермой; ниже — секция
+  «Гималайские фермы» со всеми генеративными фермами `HimalayaEast_Generated`
+  (59: центральные 1-0…10-0 + ветки), группировка по веткам k-0, сетка 3 кнопки в ряд.
+- `AdminFacade.GetGeneratedFarmPoints()` собирает список из сцены при открытии вкладки
+  (коды из имён `Farm_k_i`, `*_SupportsV2` пропускаются); `TeleportPlayerToGeneratedFarm(code)`
+  резолвит якорь `Market_zone_Himalaya_<код>` в момент нажатия (+3 м, как у ручных ферм,
+  общий `TeleportPlayerToAnchor`) — мировых координат не хранится, FO-безопасно.

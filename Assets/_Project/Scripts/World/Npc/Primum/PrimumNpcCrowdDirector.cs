@@ -16,6 +16,8 @@ namespace ProjectC.World.NpcPrimum
     ///    навмеш улицы вокруг случайного дома района с минимальной дистанцией между NPC;
     ///    «дом» NPC = его же точка спавна (wander-якорь), houseId/chunkId — метаданные;
     ///  • фермы (T-FARM-NPC01): якоря-точки на навмешах пяти ферм, ёмкость 1, свой контейнер на ферму;
+    ///  • T-HIMALAYA01 (этап 3.1): если у зоны задан residentDefinitions — житель зоны получает
+    ///    определение только своей зоны (привязка для квестов/поиска по ферме); без набора — общий пул;
     ///  • спавнит NPC батчами по бюджету времени и тикает их по фазовому расписанию с кадровым бюджетом;
     ///  • следит за сдвигом WorldRoot_0_0 (Floating Origin) и пере-выдаёт агентам цели.
     ///
@@ -58,6 +60,11 @@ namespace ProjectC.World.NpcPrimum
             public Transform farmRoot;
 
             [Min(1)] public int targetCount = 12;
+
+            [Tooltip("T-HIMALAYA01 (этап 3.1): определения жителей именно этой зоны. Если заданы — " +
+                     "раздача идёт только внутри зоны (житель фермы носит своё определение этой фермы); " +
+                     "пусто — общий пул конфига (город, ручные фермы, встроенные директоры префабов).")]
+            public NpcDefinition[] residentDefinitions;
         }
 
         [Header("Конфиг")]
@@ -237,6 +244,9 @@ namespace ProjectC.World.NpcPrimum
         public PrimumCrowdConfig Config => config;
         public CrowdTier Tier => tier;
         public CrowdZoneKind Zone => zoneKind;
+
+        /// <summary>T-HIMALAYA01: зоны фермерского директора (для редакторского аудита/билдеров).</summary>
+        public FarmCrowdZone[] FarmZones => farmZones;
 
         /// <summary>T-FARM-NPC01: все живые директора толпы (город + фермы) — для аудио и отладки.</summary>
         public static readonly List<PrimumNpcCrowdDirector> Instances = new List<PrimumNpcCrowdDirector>();
@@ -552,6 +562,12 @@ namespace ProjectC.World.NpcPrimum
             BuildDefinitionGenderBuckets(defs, catalog, maleDefs, femaleDefs, neutralDefs);
             int maleDefCursor = 0, femaleDefCursor = 0, neutralDefCursor = 0;
 
+            // T-HIMALAYA01 (этап 3.1): зоны со своим набором определений раздаются локально —
+            // житель фермы получает определение своей зоны, а не из глобального пула конфига.
+            // Зоны без набора (город, ручные фермы, встроенные директоры префабов) в словарь
+            // не попадают и идут прежним глобальным путём ниже.
+            var zoneBindings = BuildZoneBindings(catalog);
+
             // T-CROWD-ID: уникальный рантайм-id на тело. Базовых определений 100, тел — до 10000:
             // без уникальности реестр NpcController перезаписывает тела (E-диалог лишь у ~100 из 300).
             var usedCrowdIds = new HashSet<string>();
@@ -563,7 +579,8 @@ namespace ProjectC.World.NpcPrimum
 
             if (logStats)
                 Debug.Log($"[PrimumCrowd] spawn start: target={target} zone={zoneKind} tier={tier} " +
-                          $"anchors={_houses.Count} districts={_districts.Count} cap={TotalCapacity()} intervalScale={intervalScale:F2}");
+                          $"anchors={_houses.Count} districts={_districts.Count} cap={TotalCapacity()} " +
+                          $"boundZones={zoneBindings.Count} intervalScale={intervalScale:F2}");
 
             while (spawned < target)
             {
@@ -590,10 +607,22 @@ namespace ProjectC.World.NpcPrimum
                     }
                     consecutiveFails = 0;
 
-                    var model = (catalog != null && catalog.Length > 0) ? catalog[spawned % catalog.Length] : null;
-                    var definition = PickDefinitionForModel(model, defs, spawned,
-                        maleDefs, femaleDefs, neutralDefs,
-                        ref maleDefCursor, ref femaleDefCursor, ref neutralDefCursor);
+                    GameObject model;
+                    NpcDefinition definition;
+                    if (zoneId != null && zoneBindings.TryGetValue(zoneId, out var binding))
+                    {
+                        // Локальная раздача зоны: модель — по локальному счётчику зоны,
+                        // определение — из набора этой зоны того же пола.
+                        model = binding.NextModel(catalog);
+                        definition = binding.PickDefinition(model);
+                    }
+                    else
+                    {
+                        model = (catalog != null && catalog.Length > 0) ? catalog[spawned % catalog.Length] : null;
+                        definition = PickDefinitionForModel(model, defs, spawned,
+                            maleDefs, femaleDefs, neutralDefs,
+                            ref maleDefCursor, ref femaleDefCursor, ref neutralDefCursor);
+                    }
                     var controller = ResolveController(model);
 
                     var go = Instantiate(config.npcTemplate, EnsureContainer(zoneId), false);
@@ -863,6 +892,125 @@ namespace ProjectC.World.NpcPrimum
             return female || !n.Contains("Male")
                 ? (config.animatorControllerFemale != null ? config.animatorControllerFemale : config.animatorControllerMale)
                 : (config.animatorControllerMale != null ? config.animatorControllerMale : config.animatorControllerFemale);
+        }
+
+        /// <summary>
+        /// T-HIMALAYA01 (этап 3.1): локальная раздача одной зоны фермы. Определение с локальным
+        /// индексом i внутри зоны сгенерировано под модель catalog[(ModelOffset + i) % Length] —
+        /// билдер (GeneratedFarmCrowdBuilder.CreateDefinitions) считает это смещение тем же
+        /// FarmZoneModelOffset, поэтому пол имени совпадает с полом модели, а каждое тело зоны
+        /// получает своё определение зоны без глобального пула. Пара NextModel + PickDefinition
+        /// вызывается строго последовательно на одно тело.
+        /// </summary>
+        public sealed class FarmZoneDefinitionBinding
+        {
+            private readonly NpcDefinition[] _definitions;
+            private readonly List<NpcDefinition> _male = new List<NpcDefinition>();
+            private readonly List<NpcDefinition> _female = new List<NpcDefinition>();
+            private readonly List<NpcDefinition> _neutral = new List<NpcDefinition>();
+            private int _maleCursor;
+            private int _femaleCursor;
+            private int _neutralCursor;
+            private int _fallbackCursor;
+            private int _spawnedInZone;
+
+            internal FarmZoneDefinitionBinding(NpcDefinition[] definitions, GameObject[] catalog, string zoneId)
+            {
+                _definitions = definitions;
+                ZoneId = zoneId ?? string.Empty;
+                ModelOffset = FarmZoneModelOffset(ZoneId, catalog != null ? catalog.Length : 0);
+
+                if (definitions == null) return;
+                for (int i = 0; i < definitions.Length; i++)
+                {
+                    var def = definitions[i];
+                    if (def == null) continue;
+                    var model = catalog != null && catalog.Length > 0
+                        ? catalog[(ModelOffset + i) % catalog.Length]
+                        : null;
+                    switch (PrimumNpcModelGenderUtil.Resolve(model))
+                    {
+                        case PrimumNpcModelGender.Male: _male.Add(def); break;
+                        case PrimumNpcModelGender.Female: _female.Add(def); break;
+                        default: _neutral.Add(def); break;
+                    }
+                }
+            }
+
+            public string ZoneId { get; }
+            public int ModelOffset { get; }
+            public int DefinitionCount => _definitions != null ? _definitions.Length : 0;
+            public int SpawnedInZone => _spawnedInZone;
+            public int MaleCount => _male.Count;
+            public int FemaleCount => _female.Count;
+            public int NeutralCount => _neutral.Count;
+
+            /// <summary>Модель следующего тела зоны (локальный круг каталога со смещением зоны).</summary>
+            public GameObject NextModel(GameObject[] catalog)
+            {
+                if (catalog == null || catalog.Length == 0) return null;
+                return catalog[(ModelOffset + _spawnedInZone) % catalog.Length];
+            }
+
+            /// <summary>Определение того же пола, что и модель; курсоры идут по набору зоны по кругу.</summary>
+            public NpcDefinition PickDefinition(GameObject model)
+            {
+                NpcDefinition picked = null;
+                switch (PrimumNpcModelGenderUtil.Resolve(model))
+                {
+                    case PrimumNpcModelGender.Male: picked = PickFromBucket(_male, ref _maleCursor); break;
+                    case PrimumNpcModelGender.Female: picked = PickFromBucket(_female, ref _femaleCursor); break;
+                    default: picked = PickFromBucket(_neutral, ref _neutralCursor); break;
+                }
+
+                if (picked == null && _definitions != null && _definitions.Length > 0)
+                    picked = _definitions[_fallbackCursor++ % _definitions.Length];
+
+                _spawnedInZone++;
+                return picked;
+            }
+        }
+
+        /// <summary>
+        /// T-HIMALAYA01 (этап 3.1): стартовое смещение круга моделей зоны — общее для билдера
+        /// определений и рантайма, чтобы полы сходились внутри каждой зоны при любом порядке
+        /// зон в сцене и у каждого клиента одинаково.
+        /// </summary>
+        public static int FarmZoneModelOffset(string zoneId, int catalogLength)
+            => catalogLength <= 0 ? 0 : StableHash(zoneId ?? string.Empty) % catalogLength;
+
+        /// <summary>Биндинг зоны по её набору определений; null — набора нет (глобальный пул).</summary>
+        public static FarmZoneDefinitionBinding BuildFarmZoneBinding(
+            NpcDefinition[] definitions, GameObject[] catalog, string zoneId)
+            => definitions != null && definitions.Length > 0
+                ? new FarmZoneDefinitionBinding(definitions, catalog, zoneId)
+                : null;
+
+        /// <summary>Зоны со своим набором определений (режим Farm); ключ — zoneId агрегатов якорей.</summary>
+        private Dictionary<string, FarmZoneDefinitionBinding> BuildZoneBindings(GameObject[] catalog)
+        {
+            var result = new Dictionary<string, FarmZoneDefinitionBinding>();
+            if (zoneKind != CrowdZoneKind.Farm || farmZones == null) return result;
+
+            for (int i = 0; i < farmZones.Length; i++)
+            {
+                var zone = farmZones[i];
+                if (zone == null || zone.residentDefinitions == null || zone.residentDefinitions.Length == 0)
+                    continue;
+
+                // Тот же фолбэк, что в BuildFarmAnchorIndex: aggregate.zoneId, по которому
+                // TryPlace возвращает зону спавна.
+                string zoneId = !string.IsNullOrEmpty(zone.zoneId)
+                    ? zone.zoneId
+                    : (zone.farmRoot != null ? zone.farmRoot.name : string.Empty);
+                if (result.ContainsKey(zoneId))
+                {
+                    Debug.LogWarning($"[PrimumCrowd] зона '{zoneId}': дублирующийся набор определений — оставлен первый.");
+                    continue;
+                }
+                result[zoneId] = BuildFarmZoneBinding(zone.residentDefinitions, catalog, zoneId);
+            }
+            return result;
         }
 
         /// <summary>

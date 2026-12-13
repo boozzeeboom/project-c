@@ -18,6 +18,11 @@ namespace ProjectC.EditorTools.Npc
     /// T-HIMALAYA01 этап 3: жители генеративных ферм одной глобальной толпой
     /// GENERATED_FARM_CROWD (по типу ручной PRIMUM_FARM_NPC_CROWD).
     ///
+    /// T-HIMALAYA01 (этап 3.1): определения каждой зоны дополнительно записываются в саму зону
+    /// директора сцены (FarmCrowdZone.residentDefinitions) — житель фермы получает определение
+    /// своей фермы (поиск по ферме для квестов). Пол имени считается по локальному кругу моделей
+    /// зоны со смещением FarmZoneModelOffset — тому же, что использует рантайм.
+    ///
     /// Зоны = фермы HimalayaEast_Generated из раскладки HimalayaEastBuilder; target —
     /// формула FarmGenerator.BuildCrowd (clamp(4 + 2*дома, 8, 24)). Свой конфиг и свои
     /// NpcDefinition (уникальные имена). Встроенные по-префабные директоры
@@ -196,15 +201,30 @@ namespace ProjectC.EditorTools.Npc
             var zonesProperty = so.FindProperty("farmZones");
             zonesProperty.arraySize = specs.Count;
             int missing = 0;
+            int zoneDefMismatch = 0;
             for (int i = 0; i < specs.Count; i++)
             {
                 var farm = container.Find("Farm_" + specs[i].Code.Replace("-", "_"));
                 if (farm == null) missing++;
 
+                // T-HIMALAYA01 (этап 3.1): блок определений этой зоны из конфига (по префиксу npcId) —
+                // рантайм раздаёт его только телам этой фермы.
+                var block = ZoneDefinitionsOf(config, specs[i].Id);
+                if (block.Count != specs[i].Target)
+                {
+                    zoneDefMismatch++;
+                    Debug.LogWarning($"[GeneratedFarmCrowdBuilder] зона {specs[i].Code} ({specs[i].Id}): " +
+                                     $"определений в конфиге {block.Count}, цель {specs[i].Target} — сначала пункт 1) Build.");
+                }
+
                 var element = zonesProperty.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("zoneId").stringValue = specs[i].Id;
                 element.FindPropertyRelative("farmRoot").objectReferenceValue = farm;
                 element.FindPropertyRelative("targetCount").intValue = specs[i].Target;
+                var defsProperty = element.FindPropertyRelative("residentDefinitions");
+                defsProperty.arraySize = block.Count;
+                for (int j = 0; j < block.Count; j++)
+                    defsProperty.GetArrayElementAtIndex(j).objectReferenceValue = block[j];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -229,17 +249,35 @@ namespace ProjectC.EditorTools.Npc
 
             Debug.Log($"[GeneratedFarmCrowdBuilder] {CrowdRootName} под {WorldRootName} сохранён: " +
                       $"зон={specs.Count}, не найдено корней={missing}, NPC={TotalTargetOf(specs)}, " +
+                      $"зон с неполным набором определений={zoneDefMismatch}, " +
                       $"выключено встроенных директоров={disabledEmbedded}.");
         }
 
-        [MenuItem("Tools/Project C/NPC/Generated Farm Crowd/3) Audit anchors (no Play Mode)", priority = 322)]
+        /// <summary>Блок определений зоны из конфига по префиксу npcId (generated_&lt;zoneId&gt;_NNN), по порядку.</summary>
+        private static List<NpcDefinition> ZoneDefinitionsOf(PrimumCrowdConfig config, string zoneId)
+        {
+            var result = new List<NpcDefinition>();
+            if (config == null || config.residentDefinitions == null) return result;
+            string prefix = "generated_" + zoneId.ToLowerInvariant() + "_";
+            foreach (var def in config.residentDefinitions)
+            {
+                if (def != null && !string.IsNullOrEmpty(def.npcId) &&
+                    def.npcId.StartsWith(prefix, System.StringComparison.Ordinal))
+                    result.Add(def);
+            }
+            result.Sort((a, b) => string.CompareOrdinal(a.npcId, b.npcId));
+            return result;
+        }
+
+        [MenuItem("Tools/Project C/NPC/Generated Farm Crowd/3) Audit anchors + zone definitions (no Play Mode)", priority = 322)]
         public static void AuditAnchorsMenu()
         {
             Debug.Log(AuditAnchors());
         }
 
         /// <summary>Проверка без Play Mode: регистрирует запечённый навмеш каждой фермы и считает
-        /// якоря сэмплером директора (тот же сид от zoneId). Данные после проверки снимаются.</summary>
+        /// якоря сэмплером директора (тот же сид от zoneId). Данные после проверки снимаются.
+        /// Плюс аудит привязки определений к зонам (AuditZoneDefinitions).</summary>
         public static string AuditAnchors()
         {
             var sb = new StringBuilder();
@@ -250,11 +288,12 @@ namespace ProjectC.EditorTools.Npc
 
             var crowd = worldRoot.transform.Find(CrowdRootName);
             sb.AppendLine($"[GeneratedFarmCrowd] корень в сцене: {(crowd != null ? "OK" : "НЕТ (пункт 2)")}");
+            PrimumNpcCrowdDirector director = null;
             if (crowd != null)
             {
-                var dir = crowd.GetComponent<PrimumNpcCrowdDirector>();
-                sb.AppendLine($"[scene] director={(dir != null ? "OK" : "НЕТ")} zone={(dir != null ? dir.Zone.ToString() : "-")} " +
-                              $"config={(dir != null && dir.Config != null ? dir.Config.name : "NULL")} target={(dir != null ? dir.TargetCount.ToString() : "0")}");
+                director = crowd.GetComponent<PrimumNpcCrowdDirector>();
+                sb.AppendLine($"[scene] director={(director != null ? "OK" : "НЕТ")} zone={(director != null ? director.Zone.ToString() : "-")} " +
+                              $"config={(director != null && director.Config != null ? director.Config.name : "NULL")} target={(director != null ? director.TargetCount.ToString() : "0")}");
             }
 
             var specs = BuildSpecs();
@@ -288,9 +327,10 @@ namespace ProjectC.EditorTools.Npc
                 }
             }
             sb.AppendLine($"[anchors] total={totalFound}/{totalTarget} (цель — по зонам в сцене; сумма зон конфига={TotalTargetOf(specs)})");
+            sb.AppendLine(AuditZoneDefinitions(director, specs, problemLines, ref problems));
             if (problemLines.Count > 0)
             {
-                sb.AppendLine($"[problems] ферм с недобором/без навмеша: {problems}");
+                sb.AppendLine($"[problems] ферм с недобором/без навмеша/без привязки определений: {problems}");
                 foreach (var l in problemLines) sb.AppendLine(l);
             }
             else
@@ -298,6 +338,133 @@ namespace ProjectC.EditorTools.Npc
                 sb.AppendLine("[problems] нет — все зоны дают полный target якорей.");
             }
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// T-HIMALAYA01 (этап 3.1): каждая зона сцены обязана нести ровно свой блок определений
+        /// (префикс npcId, без дублей между зонами), а локальная раздача директора (та же пара
+        /// NextModel/PickDefinition, что в SpawnRoutine) обязана отдать каждое определение зоны
+        /// ровно один раз и совпадающим с моделью полом. Проблемы дописываются в общий список.
+        /// </summary>
+        private static string AuditZoneDefinitions(
+            PrimumNpcCrowdDirector director, List<GeneratedFarmZoneSpec> specs,
+            List<string> problemLines, ref int problems)
+        {
+            if (director == null)
+            {
+                problems++;
+                return "[zone-defs] директор в сцене не найден — сначала пункт 2).";
+            }
+
+            var zones = director.FarmZones;
+            if (zones == null || zones.Length == 0)
+            {
+                problems++;
+                return "[zone-defs] farmZones пуст.";
+            }
+
+            var catalog = director.Config != null ? director.Config.modelCatalog : null;
+            var specById = new Dictionary<string, GeneratedFarmZoneSpec>();
+            foreach (var spec in specs) specById[spec.Id] = spec;
+
+            var seenDefs = new HashSet<NpcDefinition>();
+            var seenIds = new HashSet<string>();
+            int boundZones = 0;
+            int checkedDefs = 0;
+
+            foreach (var zone in zones)
+            {
+                if (zone == null) continue;
+                string zoneId = !string.IsNullOrEmpty(zone.zoneId)
+                    ? zone.zoneId
+                    : (zone.farmRoot != null ? zone.farmRoot.name : string.Empty);
+                var defs = zone.residentDefinitions;
+                if (defs == null || defs.Length == 0)
+                {
+                    problemLines.Add($"  {zoneId}: нет набора определений в зоне (глобальный пул) — пункт 2)");
+                    problems++;
+                    continue;
+                }
+                boundZones++;
+
+                int expected = specById.TryGetValue(zoneId, out var spec) ? spec.Target : zone.targetCount;
+                if (defs.Length != expected)
+                {
+                    problemLines.Add($"  {zoneId}: определений {defs.Length}, ожидалось {expected}");
+                    problems++;
+                }
+
+                string prefix = "generated_" + zoneId.ToLowerInvariant() + "_";
+                int prefixBad = 0;
+                foreach (var def in defs)
+                {
+                    if (def == null)
+                    {
+                        problemLines.Add($"  {zoneId}: null в наборе определений");
+                        problems++;
+                        continue;
+                    }
+                    if (!seenDefs.Add(def))
+                    {
+                        problemLines.Add($"  {zoneId}: определение {def.npcId} встречается повторно (межзонный дубль)");
+                        problems++;
+                    }
+                    if (!string.IsNullOrEmpty(def.npcId) && !seenIds.Add(def.npcId))
+                    {
+                        problemLines.Add($"  {zoneId}: npcId {def.npcId} дублируется");
+                        problems++;
+                    }
+                    if (string.IsNullOrEmpty(def.npcId) ||
+                        !def.npcId.StartsWith(prefix, System.StringComparison.Ordinal))
+                        prefixBad++;
+                }
+                if (prefixBad > 0)
+                {
+                    problemLines.Add($"  {zoneId}: определений с чужим префиксом npcId: {prefixBad}");
+                    problems++;
+                }
+
+                // Симуляция локальной раздачи директора на target тел зоны.
+                var binding = PrimumNpcCrowdDirector.BuildFarmZoneBinding(defs, catalog, zoneId);
+                var seenInZone = new HashSet<NpcDefinition>();
+                int genderMismatch = 0;
+                int bodies = Mathf.Max(1, zone.targetCount);
+                for (int local = 0; local < bodies; local++)
+                {
+                    var model = binding.NextModel(catalog);
+                    var def = binding.PickDefinition(model);
+                    if (def == null)
+                    {
+                        problemLines.Add($"  {zoneId}: локальная раздача вернула null на теле {local}");
+                        problems++;
+                        break;
+                    }
+                    if (local >= defs.Length) continue;
+                    if (!seenInZone.Add(def))
+                    {
+                        problemLines.Add($"  {zoneId}: тело {local} повторно получило {def.npcId}");
+                        problems++;
+                    }
+                    int defIndex = System.Array.IndexOf(defs, def);
+                    if (catalog != null && catalog.Length > 0 && defIndex >= 0)
+                    {
+                        var intended = catalog[(binding.ModelOffset + defIndex) % catalog.Length];
+                        if (PrimumNpcModelGenderUtil.Resolve(model) !=
+                            PrimumNpcModelGenderUtil.Resolve(intended))
+                            genderMismatch++;
+                    }
+                }
+                if (genderMismatch > 0)
+                {
+                    problemLines.Add($"  {zoneId}: полов модели/определения не совпало: {genderMismatch} — перегенерируй определения (пункт 1)");
+                    problems++;
+                }
+
+                checkedDefs += defs.Length;
+            }
+
+            return $"[zone-defs] зон с набором: {boundZones}/{zones.Length}, " +
+                   $"определений проверено: {checkedDefs}/{TotalTargetOf(specs)}";
         }
 
         // ---------------------------------------------------------------- личности
@@ -347,10 +514,13 @@ namespace ProjectC.EditorTools.Npc
             for (int z = 0; z < specs.Count; z++)
             {
                 var zone = specs[z];
+                // Пол имени — по локальному кругу моделей зоны (не по глобальному индексу):
+                // рантайм раздаёт модели зоны с тем же смещением от zoneId.
+                int modelOffset = PrimumNpcCrowdDirector.FarmZoneModelOffset(zone.Id, models.Count);
                 for (int i = 0; i < zone.Target; i++, index++)
                 {
                     string npcId = $"generated_{zone.Id.ToLowerInvariant()}_{i + 1:D3}";
-                    var model = models[index % models.Count];
+                    var model = models[(modelOffset + i) % models.Count];
                     var gender = PrimumCrowdBuilder.ResolveModelGender(model);
                     string fullName = PrimumCrowdBuilder.MakeUniqueName(index + 9000, usedNames, gender);
                     string greeting = BuildGreeting(index, fullName);

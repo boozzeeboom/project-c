@@ -127,21 +127,36 @@ namespace ProjectCCloudyNavigator.UI
             _tip?.BringToFront();   // подсказка окна остаётся выше попапа (в моде .tip z-index 80)
         }
 
-        /// <summary>Закрытие: тело освобождается, вызывающий получает callback (перерисовать ленту, снять фокус).</summary>
+        /// <summary>Закрытие: тело освобождается, вызывающий получает callback (перерисовать ленту, снять фокус).
+        /// T-UI22 S6: уход — fade через CnMotion.Close (раньше мгновенный display:None на фоне fade главного окна);
+        /// reduced — сразу. Повторный Show во время fade не прячется старым колбэком (гард IsOpen).</summary>
         public void Close()
         {
             if (!IsOpen) return;
 
             IsOpen = false;
             _tip?.Hide();
-            _root.style.display = DisplayStyle.None;
-            _body.Clear();
 
             if (_returnFocus?.panel != null) _returnFocus.Focus();
             _returnFocus = null;
 
             var callback = _onClose;
             _onClose = null;
+
+            if (_motion != null && !_motion.Reduced && _root.panel != null)
+            {
+                _motion.Close(_root, () =>
+                {
+                    if (IsOpen) return; // успели переоткрыть — старый fade не прячет новый показ
+                    _root.style.display = DisplayStyle.None;
+                    _body.Clear();
+                    callback?.Invoke();
+                });
+                return;
+            }
+
+            _root.style.display = DisplayStyle.None;
+            _body.Clear();
             callback?.Invoke();
         }
 

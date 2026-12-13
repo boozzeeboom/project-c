@@ -400,8 +400,8 @@ namespace ProjectC.UI.EscMenu
             var message = new Label("ui.esc_menu.exit_confirm");
             ProjectC.Localization.Loc.Bind(message, "ui.esc_menu.exit_confirm");
             message.style.color = new Color(0.85f, 0.85f, 0.85f);
-            message.style.fontSize = 22; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
-            message.style.marginBottom = 32;
+            message.style.fontSize = 18; // T-UI22 S2: ×1.33 под единый PanelSettings 1920×1080
+            message.style.marginBottom = 27;
             message.style.unityTextAlign = TextAnchor.MiddleCenter;
             message.style.whiteSpace = WhiteSpace.Normal;
             panel.Add(message);
@@ -413,13 +413,13 @@ namespace ProjectC.UI.EscMenu
             var confirmBtn = new Button(ExecuteExitToMenu) { text = ProjectC.Localization.Loc.Get("ui.esc_menu.button.confirm_exit") };
             confirmBtn.AddToClassList("esc-btn");
             confirmBtn.AddToClassList("esc-btn-warning");
-            confirmBtn.style.width = 224; // T-UI22 S2: ×1.6 под единый PanelSettings 1920×1080
-            confirmBtn.style.marginRight = 19;
+            confirmBtn.style.width = 187; // T-UI22 S2: ×1.33 под единый PanelSettings 1920×1080
+            confirmBtn.style.marginRight = 16;
             btnRow.Add(confirmBtn);
 
             var cancelBtn = new Button(NavigateBack) { text = ProjectC.Localization.Loc.Get("ui.esc_menu.button.cancel") };
             cancelBtn.AddToClassList("esc-btn");
-            cancelBtn.style.width = 224;
+            cancelBtn.style.width = 187;
             btnRow.Add(cancelBtn);
 
             panel.Add(btnRow);

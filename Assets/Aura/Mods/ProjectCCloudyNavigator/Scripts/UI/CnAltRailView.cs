@@ -40,6 +40,8 @@ namespace ProjectCCloudyNavigator.UI
         private float _corridorMax;
         private bool _hasDomain;
         private string _signature = string.Empty;
+        private float _smoothAltitude; // T-UI22 S6: сглаженная высота маркера (без телепортов)
+        private bool _hasSmoothAltitude;
         private float _scaleHeight = -1f;
         private int _status = -1;
 
@@ -102,6 +104,7 @@ namespace ProjectCCloudyNavigator.UI
 
             if (!feed.hasAltitude)
             {
+                _hasSmoothAltitude = false; // T-UI22 S6: следующее появление — без рывка от старого значения
                 _value.text = "—";
                 _root.tooltip = null;
                 _card = CnTipCard.Make("ВЫСОТА", "нет данных").Row("корабль", "не найден");
@@ -203,7 +206,19 @@ namespace ProjectCCloudyNavigator.UI
             float height = _scale.layout.height;
             if (float.IsNaN(height) || height <= 0f || !_hasDomain) return;
 
-            float y = Mathf.Clamp(Y(altitude, height), MarkerPad, height - MarkerPad);
+            // T-UI22 S6: маркер догоняет высоту сглаженно (Refresh зовётся поллингом фида —
+            // телепорты между тиками читались как дёргание шкалы). Число в шапке остаётся точным.
+            if (!_hasSmoothAltitude)
+            {
+                _smoothAltitude = altitude;
+                _hasSmoothAltitude = true;
+            }
+            else
+            {
+                _smoothAltitude = Mathf.Lerp(_smoothAltitude, altitude, 0.45f);
+            }
+
+            float y = Mathf.Clamp(Y(_smoothAltitude, height), MarkerPad, height - MarkerPad);
             _mark.style.top = y - 7f;   // середина строки значения 11 px на высоте маркера
         }
     }

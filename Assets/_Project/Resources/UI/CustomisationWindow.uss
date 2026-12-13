@@ -212,3 +212,104 @@
 .unity-scroll-view .unity-base-slider__dragger:hover {
     background-color: rgba(120, 180, 240, 0.6) !important;
 }
+
+/* ============================================================
+   T-UI22 S6: единый Liquid-проход Customisation standalone
+   (окно открывается из P; палитра была согласована с легаси-P,
+   теперь — CN: вуаль, волосяные рамки, призрачные кнопки,
+   латунные слайдеры как в CN-внешности).
+   ============================================================ */
+
+.cw-root {
+    background-color: rgba(12, 20, 32, 0.94);
+    border-width: 1px;
+    border-color: #465970;
+    border-radius: 16px 4px 16px 4px;
+    max-width: 94%;
+    max-height: 92%;
+}
+.cw-title {
+    color: #edf3fb;
+}
+.cw-section-title {
+    color: #b9915a;
+}
+.cw-body-card {
+    background-color: rgba(28, 42, 62, 0.5);
+    border-width: 1px;
+    border-color: rgba(70, 89, 112, 0.5);
+    border-radius: 10px 4px 10px 4px;
+}
+.cw-body-card:hover {
+    border-color: #98c8e1;
+    background-color: rgba(38, 55, 78, 0.85);
+}
+.cw-body-card.cw-body-card-active {
+    border-color: #54a373;
+    background-color: rgba(47, 124, 80, 0.18);
+}
+.cw-body-card.cw-body-card-active:hover {
+    border-color: #54a373;
+}
+.cw-body-card-title {
+    color: #edf3fb;
+}
+.cw-body-card-desc {
+    color: #8fa4bf;
+}
+.cw-message {
+    color: #8fa4bf;
+}
+.cw-slider-label {
+    color: #b2c2d8;
+}
+.cw-slider-value {
+    color: #b9915a;
+}
+.cw-btn-reset {
+    background-color: rgba(38, 55, 78, 0.55);
+    border-color: #465970;
+    color: #b2c2d8;
+    border-radius: 6px;
+}
+.cw-btn-reset:hover {
+    background-color: rgba(28, 42, 62, 0.92);
+    border-color: #98c8e1;
+    color: #edf3fb;
+}
+.cw-btn-reset:focus, .cw-btn:focus {
+    border-color: #98c8e1;
+}
+.cw-btn-reset:disabled, .cw-btn:disabled {
+    opacity: 0.42;
+}
+.cw-slider-flex .unity-slider__tracker {
+    background-color: #26374e;
+}
+.cw-slider-flex .unity-slider__dragger {
+    background-color: #b9915a;
+}
+.cw-slider-flex .unity-slider__dragger:hover {
+    background-color: #e6bd7e;
+}
+.cw-bottom {
+    border-top-color: rgba(70, 89, 112, 0.4);
+}
+.cw-btn {
+    border-radius: 6px;
+}
+.cw-btn-close {
+    background-color: rgba(38, 55, 78, 0.55);
+    border-color: #465970;
+    color: #edf3fb;
+}
+.cw-btn-close:hover {
+    background-color: rgba(28, 42, 62, 0.92);
+    border-color: #98c8e1;
+}
+.unity-scroll-view .unity-base-slider__dragger {
+    background-color: rgba(185, 145, 90, 0.45) !important;
+}
+.unity-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgba(230, 189, 126, 0.65) !important;
+}

@@ -55,6 +55,15 @@
 - Анимация открытия/закрытия fade+slide .22/.16 (reduced — мгновенно), фокус кнопки закрытия при открытии; PanelSettings Match .5.
 - Проверка: компиляция 0 CS errors (поправлен тип IVisualElementScheduledItem); Bootstrap-direct скриншот (`_shots/tui22_chart/`). Карта с живыми данными (порты/метки в мире) — NOT RUN, проверка владельца в игре (M).
 
+**Тикет:** T-UI22 S6+S7 — остатки CN, SkillTree-код, Customisation, финал: CN на P, легаси-P выключено; исправлен маппинг ScaleMode.
+
+- SkillTree (код, после освобождения файлов параллельной T-CB20): стекло LiquidGlass, fade-in, фокус поиска, emoji в чипсах UXML убраны, PanelSettings → ScaleWithScreenSize 1920 Match .5. Визуал в Bootstrap по-прежнему развален их кодом (USS-правила корня не применяются в этом режиме — было до моих правок): NOT RUN.
+- CN остатки: CnPopup.Close — fade через CnMotion.Close с гардом повторного Show; маркер альтиметра сглажен (Lerp .45/тик, сброс при потере высоты); HaloInner детали журнала; `--cn-ice` USS сведён к CnStyle.Ice `#98c8e1` (оттенки латуни оставлены ролями, зафиксировано в ноте); лампа двигателя glow уже работала по состоянию — правка не понадобилась.
+- Customisation standalone: палитра CN оверрайдами + ScaleMode в стандарт.
+- **ScaleMode correction:** enum PanelScaleMode — 1 это ConstantPhysicalSize, 2 это ScaleWithScreenSize (аудит №4 маппил наоборот). Esc-кластер/Comm (исходно Physical 72dpi) пересчитаны нетто ×1.33 и переведены в mode=2; InventoryWheel (исходно настоящий ScaleWithScreen 1200) — ×1.6 в mode=2; ShipCargo/SkillTree/Customisation (ConstantPixel) — mode=2 без пересчёта px; ShipHud/Chart оставлены ConstantPhysicalSize-исключениями (Match инертен). Esc-скриншот после фикса: панель снова проектного размера.
+- **S7:** Cloud Navigator теперь на физической клавише P (CloudyNavigatorHotkey), легаси-окно персонажа на P выключено константой `LegacyCharacterWindowEnabled=false` в NetworkPlayer (код не удалён), подпись в шапке CN — «P / Esc В игру».
+- Проверка: компиляция 0 CS errors; Bootstrap-direct финальные скрины CN (легенда P) и Esc после фикса масштаба (`_shots/tui22_final/`). Полный проход с живыми данными и проверка P→CN в игре — за владельцем (чек-лист в T-UI22 §6).
+
 **Тикет:** T-UI22 S2 (EscMenu+настройки) — полный проход Esc-кластера: единый ScaleMode 1920, палитра CN, стекло, фокус, PCMM-выход.
 
 - ScaleMode унифицирован по решению владельца: PanelSettings Esc/Keybindings/Rebind/SkillBinding → ScaleWithScreenSize 1920×1080 Match .5; все пять USS кластера пересчитаны ×1.6 (физический размер на 1080p сохранён), инлайн-px в коде кластера ×1.6 вручную.

@@ -128,7 +128,7 @@ namespace ProjectCCloudyNavigator.UI
             legend.Add(CnStyle.Label("МАРШРУТЫ", "cn-atlas-kicker"));
             legend.Add(CnStyle.Label("Остановки задания · текущая цель · награда", "cn-hdr__lt"));
             legend.Add(CnStyle.Box("cn-grow"));
-            legend.Add(CnStyle.Label("[  /  Esc   В игру", "cn-hdr__key"));
+            legend.Add(CnStyle.Label("P  /  Esc   В игру", "cn-hdr__key"));
             _header.Add(legend);
             _root.Add(_header);
 

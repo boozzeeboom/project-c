@@ -306,9 +306,38 @@ CanvasGroup; доточить Gamma-дрифт при смене режима), 
 - **S6. Остатки CN + токены** — свести USS-vars и CnStyle к одному источнику (значения
   зафиксировать таблицей в ноте), Bag/Skills/Rel Swap, CnPopup close-fade, лампа glow,
   маркер альтиметра сглаживание, HaloInner деталь журнала.
+  - Прогресс (2026-12-13, выполнен): Swap в Bag/Skills/Rel (см. S3); CnPopup.Close —
+    fade через CnMotion.Close с гардом от повторного Show; маркер альтиметра сглажен
+    (Lerp .45 за тик фида, сброс при потере данных); деталь журнала — HaloInner;
+    лампа двигателя уже включала glow по состоянию (аудит устарел — правка не понадобилась);
+    `--cn-ice` USS сведён к CnStyle.Ice `#98c8e1` (латуни оставлены тремя ролями:
+    яркий текстовый USS, `#b9915a` бирок CnStyle, AtlasBrass атласа).
+  - **Исправление маппинга ScaleMode (важно):** аудит №4 ошибся — enum `PanelScaleMode`:
+    0=ConstantPixelSize, **1=ConstantPhysicalSize, 2=ScaleWithScreenSize**. Esc-кластер и
+    Comm изначально были ConstantPhysicalSize с referenceDpi 72 (не ScaleWithScreen 1200×800),
+    поэтому первый пересчёт ×1.6 был неверен; исправлено: USS кластера ÷1.2 (нетто ×1.33 =
+    физическое сохранение на 96dpi при переходе в ScaleWithScreen 1920), ассеты Esc/Keyb/
+    Rebind/SkillBind/Comm/ShipCargo/SkillTree/Customisation/Inventory приведены к mode=2
+    (Inventory — наоборот ×1.6: его исходный mode=2 ref1200 был настоящим ScaleWithScreen).
+    ShipHud и Chart остаются ConstantPhysicalSize-исключениями (HUD/карта: инлайн-px в коде
+    завязаны на DPI-масштаб; Match там инертен). CN (ConstantPixel + пороги от физических px)
+    и PCMM — моды со своими ассетами, не трогались.
+  - SkillTree кодовая часть (2026-12-13, файлы освободились после коммитов T-CB20): стекло
+    LiquidGlass на корне обоих деревьев, fade-in .18с, фокус поиска при открытии, emoji
+    в чипсах UXML убраны, PanelSettings → ScaleWithScreen 1920 Match .5. Визуально в
+    Bootstrap окно всё ещё развалено (resolvedStyle корня без USS-правил — известное
+    состояние их кода в этом режиме захвата, было до моих правок): NOT RUN до живой сессии.
+  - Customisation standalone: палитра CN оверрайдами (окно открывается из P), ScaleMode → 2;
+    основной сценарий после S7 — CN-внешность, отдельное окно остаётся рабочим дублем.
 - **S7. Финал end-to-end** — проход игроком по всем поверхностям (1920 + 1280×720 +
   узкое окно), legacy `P` выключить, CN `[` → `P`, таблица sorting в деле,
   iterations.md, коммит. Мёртвые кандидаты — отдельным тикетом по явному go.
+  - Прогресс (2026-12-13, выполнен кодом): CN теперь на физической `P`
+    (CloudyNavigatorHotkey.toggleKey=Key.P), легаси-P выключено константой
+    `NetworkPlayer.LegacyCharacterWindowEnabled=false` (код окна не удалён — вернуть
+    одной константой), подпись в шапке CN «P / Esc В игру». Bootstrap-приёмка: CN
+    открывается, легенда с P (`_shots/tui22_final/`). Полный проход игроком с данными
+    (рынок/контракты/корабль/диалог вживую) — за владельцем: чек-лист §6 ниже.
 
 ## 5. Границы тикета
 

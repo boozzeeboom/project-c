@@ -407,6 +407,8 @@ namespace ProjectCCloudyNavigator.UI
         private void BuildDetail(CnDataFeed feed)
         {
             _detail.Clear();
+            // T-UI22 S6: стеклянная кромка детали (как у Market/Repair, образец CnPopup)
+            CnStyle.HaloInner(_detail, 12, CnStyle.Ice, 0.10f);
 
             if (_mode == ModeContracts) BuildContractDetail(feed);
             else BuildQuestDetail(feed);

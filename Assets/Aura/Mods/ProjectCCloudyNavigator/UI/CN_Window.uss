@@ -15,7 +15,7 @@
     --cn-ink: #edf6f1;
     --cn-muted: #b5c9ca;
     --cn-faint: #92adaf;
-    --cn-ice: #92dbd2;
+    --cn-ice: #98c8e1; /* T-UI22 S6: сведён с CnStyle.Ice (был #92dbd2 — дрейф токенов); латуни три оттенка оставлены ролями: --cn-brass яркий текстовый, CnStyle.Brass #b9915a бирок, AtlasBrass акцент атласа */
     --cn-brass: #f1c789;
     --cn-depth: #0b1820;
     --cn-surface: #12242e;

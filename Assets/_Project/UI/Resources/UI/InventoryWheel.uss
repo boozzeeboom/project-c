@@ -2,7 +2,7 @@
    InventoryWheel.uss — стили TAB-колеса инвентаря (Project C: The Clouds)
    =====================================================================================
    Phase 4 (INVENTORY_V2_REFACTOR.md): UI Toolkit стили для InventoryWheel.uxml.
-   Phase 10.2 (2026-06-05): компактный layout — wheel 320×320, sector 75×75, кнопки 28px.
+   Phase 10.2 (2026-06-05): компактный layout — wheel 320×320, sector 75×75, кнопки 44.8px.
    Раньше: wheel 380×380 + sector 110×110 → кнопки уезжали за экран, sector'ы пересекались.
 
    Pitfall #24 (unity-mcp-orchestrator skill): UnityDefaultRuntimeTheme перебивает
@@ -15,14 +15,14 @@
     top: 4% !important;
     left: 50% !important;
     translate: -50% 0 !important;
-    width: 640px !important;
+    width: 1024px !important;
     max-width: 88% !important;
     max-height: 86% !important;
     background-color: rgba(20, 25, 35, 0.92) !important;
-    border-width: 2px !important;
+    border-width: 3.2px !important;
     border-color: rgba(120, 150, 200, 0.7) !important;
-    border-radius: 8px !important;
-    padding: 10px 12px !important;
+    border-radius: 12.8px !important;
+    padding: 16px 19.2px !important;
     flex-direction: column !important;
 }
 
@@ -31,21 +31,21 @@
     flex-direction: row !important;
     justify-content: space-between !important;
     align-items: center !important;
-    margin-bottom: 8px !important;
-    padding-bottom: 6px !important;
-    border-bottom-width: 1px !important;
+    margin-bottom: 12.8px !important;
+    padding-bottom: 9.6px !important;
+    border-bottom-width: 1.6px !important;
     border-bottom-color: rgba(120, 150, 200, 0.4) !important;
 }
 
 .wheel-title {
     color: rgb(220, 220, 230) !important;
-    font-size: 16px !important;
+    font-size: 25.6px !important;
     -unity-font-style: bold !important;
 }
 
 .wheel-hint {
     color: rgb(140, 140, 160) !important;
-    font-size: 10px !important;
+    font-size: 16px !important;
     -unity-font-style: italic !important;
 }
 
@@ -58,8 +58,8 @@
 
 /* === Wheel (круг) === */
 .wheel {
-    width: 280px !important;
-    height: 280px !important;
+    width: 448px !important;
+    height: 448px !important;
     flex-shrink: 0 !important;
     align-items: center !important;
     justify-content: center !important;
@@ -69,13 +69,13 @@
 /* === Sector (базовый) === */
 .sector {
     position: absolute !important;
-    width: 60px !important;
-    height: 60px !important;
+    width: 96px !important;
+    height: 96px !important;
     /* sector-0..7 ниже — поворот + отступ от центра */
     background-color: rgba(60, 60, 60, 0.6) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(120, 120, 120, 0.5) !important;
-    border-radius: 6px !important;
+    border-radius: 9.6px !important;
     align-items: center !important;
     justify-content: center !important;
     transition-property: scale, background-color, border-color !important;
@@ -101,7 +101,7 @@
 .sector-selected {
     scale: 1.12 1.12 !important;
     border-color: rgb(255, 240, 130) !important;
-    border-width: 2px !important;
+    border-width: 3.2px !important;
     background-color: rgba(220, 180, 60, 0.7) !important;
 }
 
@@ -118,16 +118,16 @@
      N=5 (135°): top=140+67.2-30=177, left=140-67.2-30=43
      N=6 (180°): top=140-30=110,      left=140-95-30=15
      N=7 (225°): top=140-67.2-30=43,  left=140-67.2-30=43
-   Диагональное расстояние между соседними секторами: ~26px (нет пересечений).
+   Диагональное расстояние между соседними секторами: ~41.6px (нет пересечений).
 */
-.sector-0 { top: 15px;  left: 110px; }  /* верх */
-.sector-1 { top: 43px;  left: 177px; }  /* верх-право */
-.sector-2 { top: 110px; left: 205px; }  /* право */
-.sector-3 { top: 177px; left: 177px; }  /* низ-право */
-.sector-4 { top: 205px; left: 110px; }  /* низ */
-.sector-5 { top: 177px; left: 43px;  }  /* низ-лево */
-.sector-6 { top: 110px; left: 15px;  }  /* лево */
-.sector-7 { top: 43px;  left: 43px;  }  /* верх-лево */
+.sector-0 { top: 24px;  left: 176px; }  /* верх */
+.sector-1 { top: 68.8px;  left: 283.2px; }  /* верх-право */
+.sector-2 { top: 176px; left: 328px; }  /* право */
+.sector-3 { top: 283.2px; left: 283.2px; }  /* низ-право */
+.sector-4 { top: 328px; left: 176px; }  /* низ */
+.sector-5 { top: 283.2px; left: 68.8px;  }  /* низ-лево */
+.sector-6 { top: 176px; left: 24px;  }  /* лево */
+.sector-7 { top: 68.8px;  left: 68.8px;  }  /* верх-лево */
 
 /* === Sector labels (внутри sector'а, child-элемент) ===
    BUGFIX 2026-06-05 (Phase 10.2): label теперь child sector'а (был sibling
@@ -136,7 +136,7 @@
    если кто-то вложит вне sector. */
 .sector-label {
     color: rgb(220, 220, 230) !important;
-    font-size: 8px !important;
+    font-size: 12.8px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
     width: 100% !important;
@@ -154,14 +154,14 @@
 /* === Center (центр колеса) === */
 .wheel-center {
     position: absolute !important;
-    top: 110px !important;
-    left: 110px !important;
-    width: 60px !important;
-    height: 60px !important;
+    top: 176px !important;
+    left: 176px !important;
+    width: 96px !important;
+    height: 96px !important;
     background-color: rgba(30, 35, 50, 0.95) !important;
-    border-width: 2px !important;
+    border-width: 3.2px !important;
     border-color: rgba(150, 180, 220, 0.7) !important;
-    border-radius: 30px !important;
+    border-radius: 48px !important;
     align-items: center !important;
     justify-content: center !important;
     flex-direction: column !important;
@@ -169,13 +169,13 @@
 
 .center-type-label {
     color: rgb(180, 200, 220) !important;
-    font-size: 8px !important;
+    font-size: 12.8px !important;
     -unity-text-align: middle-center !important;
 }
 
 .center-count-label {
     color: rgb(255, 240, 130) !important;
-    font-size: 16px !important;
+    font-size: 25.6px !important;
     -unity-font-style: bold !important;
     -unity-text-align: middle-center !important;
 }
@@ -183,37 +183,37 @@
 /* === Sublist (правая панель) === */
 .sublist-panel {
     flex-grow: 1 !important;
-    margin-left: 12px !important;
+    margin-left: 19.2px !important;
     background-color: rgba(30, 40, 60, 0.4) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(80, 100, 130, 0.4) !important;
-    border-radius: 4px !important;
-    padding: 6px !important;
+    border-radius: 6.4px !important;
+    padding: 9.6px !important;
     flex-direction: column !important;
 }
 
 .sublist-title {
     color: rgb(180, 200, 220) !important;
-    font-size: 11px !important;
-    margin-bottom: 4px !important;
+    font-size: 17.6px !important;
+    margin-bottom: 6.4px !important;
     -unity-font-style: bold !important;
 }
 
 .sublist-list {
     flex-grow: 1 !important;
     background-color: rgba(20, 25, 35, 0.5) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: rgba(60, 80, 100, 0.4) !important;
-    border-radius: 3px !important;
+    border-radius: 4.8px !important;
 }
 
 /* Sublist row template */
 .sublist-row {
     flex-direction: row !important;
     align-items: center !important;
-    height: 26px !important;
-    padding: 0 6px !important;
-    border-bottom-width: 1px !important;
+    height: 41.6px !important;
+    padding: 0 9.6px !important;
+    border-bottom-width: 1.6px !important;
     border-bottom-color: rgba(80, 100, 130, 0.2) !important;
 }
 
@@ -222,9 +222,9 @@
 }
 
 .sublist-row-icon {
-    width: 20px !important;
-    height: 20px !important;
-    margin-right: 5px !important;
+    width: 32px !important;
+    height: 32px !important;
+    margin-right: 8px !important;
     background-color: rgba(60, 70, 90, 0.5) !important;
     -unity-background-scale-mode: scale-to-fit !important;
 }
@@ -232,16 +232,16 @@
 .sublist-row-name {
     flex-grow: 1 !important;
     color: rgb(220, 220, 230) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     white-space: normal !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
 }
 
 .sublist-row-qty {
-    width: 32px !important;
+    width: 51.2px !important;
     color: rgb(180, 200, 220) !important;
-    font-size: 10px !important;
+    font-size: 16px !important;
     -unity-text-align: middle-right !important;
     -unity-font-style: bold !important;
 }
@@ -249,19 +249,19 @@
 /* === Actions === */
 .actions {
     flex-direction: row !important;
-    margin-top: 8px !important;
-    min-height: 28px !important;
+    margin-top: 12.8px !important;
+    min-height: 44.8px !important;
 }
 
 .action-btn {
     flex-grow: 1 !important;
-    height: 28px !important;
-    margin: 0 3px !important;
+    height: 44.8px !important;
+    margin: 0 4.8px !important;
     color: rgb(240, 240, 240) !important;
-    font-size: 11px !important;
+    font-size: 17.6px !important;
     -unity-font-style: bold !important;
     border-width: 0 !important;
-    border-radius: 3px !important;
+    border-radius: 4.8px !important;
     transition-property: scale !important;
     transition-duration: 0.1s !important;
 }
@@ -274,30 +274,30 @@
 
 /* === Message === */
 .message-label {
-    margin-top: 6px !important;
-    padding: 4px !important;
+    margin-top: 9.6px !important;
+    padding: 6.4px !important;
     color: rgb(220, 220, 230) !important;
-    font-size: 10px !important;
+    font-size: 16px !important;
     background-color: rgba(0, 0, 0, 0.3) !important;
-    border-radius: 3px !important;
+    border-radius: 4.8px !important;
     -unity-text-align: middle-center !important;
 }
 
 /* === T-CARGO-UI-SCROLL: тонкие скролбары === */
 .unity-scroll-view .unity-scroller {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
     background-color: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
 }
 .unity-scroll-view .unity-scroller--vertical {
-    width: 6px !important;
-    max-width: 6px !important;
+    width: 9.6px !important;
+    max-width: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller--horizontal {
-    height: 6px !important;
-    max-height: 6px !important;
+    height: 9.6px !important;
+    max-height: 9.6px !important;
 }
 .unity-scroll-view .unity-scroller__low-button,
 .unity-scroll-view .unity-scroller__high-button {
@@ -330,11 +330,11 @@
 }
 .unity-scroll-view .unity-base-slider__dragger {
     background-color: rgba(100, 160, 220, 0.4) !important;
-    border-radius: 3px !important;
-    width: 4px !important;
-    max-width: 4px !important;
-    min-width: 4px !important;
-    min-height: 24px !important;
+    border-radius: 4.8px !important;
+    width: 6.4px !important;
+    max-width: 6.4px !important;
+    min-width: 6.4px !important;
+    min-height: 38.4px !important;
     border-width: 0 !important;
 }
 .unity-scroll-view .unity-base-slider__dragger:hover {
@@ -351,9 +351,9 @@
 
 .wheel-container {
     background-color: rgba(12, 20, 32, 0.94) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: #465970 !important;
-    border-radius: 16px 4px 16px 4px !important;
+    border-radius: 25.6px 6.4px 25.6px 6.4px !important;
 }
 .header {
     border-bottom-color: rgba(70, 89, 112, 0.4) !important;
@@ -367,7 +367,7 @@
 .sector {
     background-color: rgba(38, 55, 78, 0.45) !important;
     border-color: rgba(70, 89, 112, 0.5) !important;
-    border-radius: 8px !important;
+    border-radius: 12.8px !important;
 }
 .sector-empty {
     background-color: rgba(28, 42, 62, 0.35) !important;
@@ -390,11 +390,11 @@
 }
 .sector-label {
     color: #b2c2d8 !important;
-    font-size: 9px !important;
+    font-size: 14.4px !important;
 }
 .wheel-center {
     background-color: #0c1420 !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: #465970 !important;
 }
 .center-type-label {
@@ -406,7 +406,7 @@
 .sublist-panel {
     background-color: rgba(20, 32, 49, 0.55) !important;
     border-color: rgba(70, 89, 112, 0.4) !important;
-    border-radius: 10px 4px 10px 4px !important;
+    border-radius: 16px 6.4px 16px 6.4px !important;
 }
 .sublist-title {
     color: #b9915a !important;
@@ -414,7 +414,7 @@
 .sublist-list {
     background-color: rgba(12, 20, 32, 0.75) !important;
     border-color: rgba(70, 89, 112, 0.3) !important;
-    border-radius: 6px !important;
+    border-radius: 9.6px !important;
 }
 .sublist-row {
     border-bottom-color: rgba(70, 89, 112, 0.2) !important;
@@ -430,11 +430,11 @@
 }
 .action-btn {
     background-color: rgba(38, 55, 78, 0.55) !important;
-    border-width: 1px !important;
+    border-width: 1.6px !important;
     border-color: #465970 !important;
     color: #edf3fb !important;
-    border-radius: 6px !important;
-    height: 30px !important;
+    border-radius: 9.6px !important;
+    height: 48px !important;
     transition-property: background-color, border-color, scale !important;
     transition-duration: 0.15s !important;
 }
@@ -465,7 +465,7 @@
 }
 .message-label {
     background-color: transparent !important;
-    border-top-width: 1px !important;
+    border-top-width: 1.6px !important;
     border-top-color: rgba(70, 89, 112, 0.4) !important;
     border-radius: 0 !important;
     color: #8fa4bf !important;

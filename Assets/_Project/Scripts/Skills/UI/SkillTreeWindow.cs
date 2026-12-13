@@ -125,6 +125,8 @@ namespace ProjectC.Skills.UI
 
             // Cache UI refs
             _rootInner = _rootContainer.Q<VisualElement>("skill-tree-root");
+            // T-UI22 S3: стеклянный объём окна дерева (тень + кромка, как CN-попап).
+            ProjectC.UI.LiquidGlass.ApplyWindow(_rootInner);
             _skillListContainer = _rootContainer.Q<VisualElement>("skill-list-container");
             _treeContent = _rootContainer.Q<VisualElement>("tree-content");
             _treeContent.generateVisualContent += OnTreePaintEdges;
@@ -164,6 +166,33 @@ namespace ProjectC.Skills.UI
         public void Show() => SetOpen(true);
         public void Hide() => SetOpen(false);
 
+        // T-UI22 S3: появление дерева — fade .18с (reduced — мгновенно).
+        private void PlayTreeIn()
+        {
+            if (_rootInner == null) return;
+            if (ProjectC.UI.UiMotion.Reduced || _rootInner.panel == null)
+            {
+                _rootInner.style.opacity = 1f;
+                return;
+            }
+            _rootInner.style.opacity = 0f;
+            float t = 0f;
+            const float duration = 0.18f;
+            IVisualElementScheduledItem item = null;
+            item = _rootInner.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                _rootInner.style.opacity = e;
+                if (k >= 1f)
+                {
+                    item?.Pause();
+                    _rootInner.style.opacity = 1f;
+                }
+            }).Every(16);
+        }
+
         private void SetOpen(bool open)
         {
             if (!_built) EnsureBuilt();
@@ -176,6 +205,7 @@ namespace ProjectC.Skills.UI
                 UnityEngine.Cursor.visible = true;
                 _rootContainer.MarkDirtyRepaint();
                 _rootContainer.schedule.Execute(() => _rootContainer.MarkDirtyRepaint()).StartingIn(50);
+                PlayTreeIn(); // T-UI22 S3: fade появления (раньше мгновенный display-тоггл)
                 // T-CB20/UX-13: стек UIManager — курсор/Esc владеет только стек (раньше лочили
                 // курсор при закрытии поверх открытого CharacterWindow).
                 if (ProjectC.UI.UIManager.Instance != null)
@@ -183,6 +213,7 @@ namespace ProjectC.Skills.UI
                 LoadAllSkills();
                 ApplyFilterAndSearch();
                 RebuildSlotOverview();  // T-INP-10
+                _searchField?.Focus(); // T-UI22 S3: клавиатура сразу в поиске
             }
             else
             {

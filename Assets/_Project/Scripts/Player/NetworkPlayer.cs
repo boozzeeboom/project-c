@@ -1318,6 +1318,7 @@ namespace ProjectC.Player
             if (IsActionJustPressed(InputBindingsConfig.GameAction.OpenCharacter)
                 && NetworkManager.Singleton != null
                 && IsSpawned
+                && LegacyCharacterWindowEnabled
                 && !IsTextInputFocusedForWindowToggle())
             {
                 var cw = ProjectC.UI.Client.CharacterWindow.Instance;
@@ -3371,6 +3372,12 @@ namespace ProjectC.Player
             if (b.key != Key.None && Keyboard.current != null && Keyboard.current[b.key].wasPressedThisFrame) return true;
             return false;
         }
+
+        /// <summary>
+        /// T-UI22 S7 (финал): легаси-окно персонажа на P выключено — P открывает Cloud Navigator
+        /// (CloudyNavigatorHotkey, Key.P). Код окна не удалён: вернуть — поменять константу на true.
+        /// </summary>
+        private const bool LegacyCharacterWindowEnabled = false;
 
         /// <summary>
         /// T-QKN01: фокус в текстовом поле карты/P-окна. Сырые хоткеи P/M без этого гарда

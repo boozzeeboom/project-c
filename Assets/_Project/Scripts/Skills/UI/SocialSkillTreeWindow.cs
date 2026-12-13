@@ -159,6 +159,8 @@ private void LocalizeStaticTexts()
             if (uss != null && !_rootContainer.styleSheets.Contains(uss))
                 _rootContainer.styleSheets.Add(uss);
             _doc.rootVisualElement.Add(_rootContainer);
+            // T-UI22 S3: стеклянный объём окна (тот же .stw-root).
+            ProjectC.UI.LiquidGlass.ApplyWindow(_rootContainer.Q<VisualElement>("skill-tree-root") ?? _rootContainer);
 
             _rootContainer.style.position = Position.Absolute;
             _rootContainer.style.left = 0;
@@ -217,6 +219,34 @@ private void LocalizeStaticTexts()
         public void Show() => SetOpen(true);
         public void Hide() => SetOpen(false);
 
+        // T-UI22 S3: появление дерева — fade .18с (reduced — мгновенно).
+        private void PlayTreeIn()
+        {
+            var target = _rootContainer.Q<VisualElement>("skill-tree-root") ?? _rootContainer;
+            if (target == null) return;
+            if (ProjectC.UI.UiMotion.Reduced || target.panel == null)
+            {
+                target.style.opacity = 1f;
+                return;
+            }
+            target.style.opacity = 0f;
+            float t = 0f;
+            const float duration = 0.18f;
+            IVisualElementScheduledItem item = null;
+            item = target.schedule.Execute(() =>
+            {
+                t += 0.016f;
+                float k = Mathf.Clamp01(t / duration);
+                float e = 1f - (1f - k) * (1f - k) * (1f - k);
+                target.style.opacity = e;
+                if (k >= 1f)
+                {
+                    item?.Pause();
+                    target.style.opacity = 1f;
+                }
+            }).Every(16);
+        }
+
         private void SetOpen(bool open)
         {
             if (!_built) EnsureBuilt();
@@ -229,11 +259,13 @@ private void LocalizeStaticTexts()
                 UnityEngine.Cursor.visible = true;
                 _rootContainer.MarkDirtyRepaint();
                 _rootContainer.schedule.Execute(() => _rootContainer.MarkDirtyRepaint()).StartingIn(50);
+                PlayTreeIn(); // T-UI22 S3: fade появления
                 // T-CB20/UX-13: стек UIManager владеет курсором/Esc (как боевое дерево).
                 if (ProjectC.UI.UIManager.Instance != null)
                     ProjectC.UI.UIManager.Instance.OpenPanel("SocialSkillTreeWindow", 300, () => SetOpen(false), gameObject);
                 LoadAllSkills();
                 ApplyFilterAndSearch();
+                _searchField?.Focus(); // T-UI22 S3: клавиатура сразу в поиске
             }
             else
             {

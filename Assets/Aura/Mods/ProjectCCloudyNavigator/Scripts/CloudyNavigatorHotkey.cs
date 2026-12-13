@@ -1,9 +1,9 @@
-// Тестовая клавиша нового окна — шаг 2 плана переноса (docs/UI/full rebuild plans/Cloudy_redesign/02 §3).
+// Клавиша Cloud Navigator (T-UI22 S7 финал: по решению владельца поставили на P,
+// легаси-окно персонажа на P в NetworkPlayer выключено константой).
 //
 // Клавиша читается напрямую из Keyboard.current (как AdminRuntimeWindow делает для F12), поэтому
-// InputBindingsConfig и NetworkPlayer не трогаются вовсе: пока окно отлаживается, P остаётся за легаси.
-// Решение пользователя (2026-10-28): клавиша "[" — Key.LeftBracket (на русской раскладке та же физическая
-// клавиша даёт "х"); в Assets/_Project совпадений по Key.LeftBracket не найдено — клавиша свободна.
+// InputBindingsConfig и NetworkPlayer не трогаются: CN живёт на физической P независимо от ребиндов легаси.
+// История: до T-UI22 S7 клавиша была "[" (Key.LeftBracket), пока окно отлаживалось рядом с легаси-P.
 //
 // Условия срабатывания те же, что у P: есть сетевая сессия и заспавнен локальный игрок.
 // Пока фокус в поле ввода, клавиша не перехватывается.
@@ -20,8 +20,8 @@ namespace ProjectCCloudyNavigator
     [DefaultExecutionOrder(-90)]
     public class CloudyNavigatorHotkey : MonoBehaviour
     {
-        [Tooltip("Клавиша открытия/закрытия окна. По умолчанию \"[\" (Key.LeftBracket).")]
-        [SerializeField] private Key toggleKey = Key.LeftBracket;
+        [Tooltip("Клавиша открытия/закрытия окна. По умолчанию P (T-UI22 S7).")]
+        [SerializeField] private Key toggleKey = Key.P;
 
         private CloudyNavigatorHost _host;
 

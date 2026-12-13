@@ -105,3 +105,20 @@ Pending-доски перегенерируются по новым правил
 матрица полна, кандидаты есть у всех 72 точек по всем типам; Unity refresh + validate_script ×6 —
 0 errors; в редакторе `ContractCatalog.Validate()` = True (72 enabled/2556 distances); Play Mode NOT RUN —
 чек-лист ручной проверки в `05_CONTRACTS.md` §7.
+
+## T-ECON11 — уборка сирот/dev-рынков, шаги a–d (2026-12-13)
+
+Аудит сабагентом по GUID-ссылкам (вся папка Assets, включая gitignored сцены), перепроверено основным
+агентом тем же грепом — совпало 1-в-1. Удалено (ни одной входящей GUID-ссылки): `MarketConfig_test_Timber`,
+`test_Livestock`, `test_Apiary`, `Premium_farm_gen_sample` (меню `FarmGenerator.GenerateSample`
+пересоздаёт при необходимости) и `Premium_farm_1_1` (фантом: ни зоны, ни инстанса в сценах — вердикт
+T-ECON05 ниже). Сняты инертные `globalBuyPriceConfig`-ссылки у живых `Premium_farm_mega_1` и
+`Premium_farm_0_0` (у обоих `buyAnyItem=0`, функционально нейтрально), после чего удалены
+`GlobalBuyPrices_PrimiumMega` и `GlobalBuyPrices_Warehouse` (113 легаси-записей против актуальных 143).
+Проверка: после чистки GUID-греп по удалённым = 0 входящих; Unity refresh — без битых ссылок и
+CS-ошибок. ОСТАЁТСЯ (шаги e–f, отдельным коммитом через редактор): убрать `PRIMIUM_TEST_ZONE` из
+ручного `MarketServer.marketConfigs` в BootstrapScene и удалить `MarketConfig_Primium_test.asset`
+(плоские 120 CR, зоны нет; сейчас Bootstrap загружена в редакторе рядом с пользовательским WIP —
+правку сцены не делаем на ходу). Строковые остатки (`ContractCatalog` disabled-записи test-рынков,
+`DockStation_*test*`) этим коммитом не тронуты — их судьба у владельца контрактов/T-CON. Массовые
+инертные Road-ссылки у `buyAnyItem=0` ферм (64 шт. от FarmGenerator) не чистятся: отдельный патч-скрипт.

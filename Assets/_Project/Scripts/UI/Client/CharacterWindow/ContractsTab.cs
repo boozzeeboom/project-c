@@ -334,7 +334,9 @@ public void RefreshLocalization()
                 timerLbl.RemoveFromClassList("timer-ok");
                 timerLbl.RemoveFromClassList("timer-warn");
                 timerLbl.RemoveFromClassList("timer-danger");
-                timerLbl.AddToClassList(remaining < 60f ? "timer-danger" : remaining < 300f ? "timer-warn" : "timer-ok");
+                // T-CON01: доли вместо абсолютных 60/300 с — сроки теперь дистанционные (15 мин … часы).
+                float pct = c.timeLimit > 0f ? remaining / c.timeLimit : 1f;
+                timerLbl.AddToClassList(pct < 0.1f ? "timer-danger" : pct < 0.3f ? "timer-warn" : "timer-ok");
             }
             else
             {

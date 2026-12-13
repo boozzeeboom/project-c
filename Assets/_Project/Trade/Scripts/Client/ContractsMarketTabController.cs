@@ -399,10 +399,12 @@ namespace ProjectC.Trade.Client
                 return;
             }
             float shownReward = c.rewardEffective > 0f ? c.rewardEffective : c.reward;
+            // T-CON01: у Pending GetContractTimeRemainingString уже возвращает готовую фразу
+            // «срок N мин после взятия» — обёртка форматом давала дубль «срок срок …».
             string term = c.timeLimit <= 0f
                 ? Loc.Get("ui.market.contract_no_term", "без срока")
                 : c.state == (byte)ContractState.Pending
-                    ? string.Format(Loc.Get("ui.market.contract_term_after_take_fmt", "срок {0} после взятия"), GetContractTimeRemainingString(c))
+                    ? GetContractTimeRemainingString(c)
                     : string.Format(Loc.Get("ui.market.contract_left_fmt", "осталось {0}"), GetContractTimeRemainingString(c));
             string text = $"{c.fromLocationId} → {c.toLocationId}"
                 + (c.distanceKm > 0f ? $" · {c.distanceKm:F0} км" : string.Empty)

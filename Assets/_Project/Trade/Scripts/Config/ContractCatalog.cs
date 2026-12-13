@@ -46,9 +46,35 @@ namespace ProjectC.Trade.Config
             [Min(0f)]
             public float rewardMultiplier = 1f;
 
-            [Tooltip("Time limit for this contract type in seconds. 0 = no limit.")]
+            [Tooltip("Legacy fixed time limit in seconds. Used only when referenceSpeedMps <= 0. 0 = no limit.")]
             [Min(0f)]
             public float timeLimitSeconds = 300f;
+
+            // T-CON01: срок от дистанции (см. docs/world/economics/05_CONTRACTS.md §4).
+            [Tooltip("Опорная скорость игрока (м/с) для расчёта срока от дистанции. 0 = срок из timeLimitSeconds (легаси).")]
+            [Min(0f)]
+            public float referenceSpeedMps;
+
+            [Tooltip("Множитель чистого времени перелёта (distanceKm*1000/referenceSpeedMps).")]
+            [Min(0f)]
+            public float timeLimitFactor = 1f;
+
+            [Tooltip("Буфер в секундах поверх перелёта: закупка груза, стыковка, выдача по расписке.")]
+            [Min(0f)]
+            public float timeBufferSeconds;
+
+            [Tooltip("Минимальный срок в секундах даже на коротком плече.")]
+            [Min(0f)]
+            public float minTimeLimitSeconds;
+
+            /// <summary>T-CON01: срок контракта по дистанции маршрута; легаси-режим — из timeLimitSeconds.</summary>
+            public float ComputeTimeLimitSeconds(float distanceKm)
+            {
+                if (referenceSpeedMps <= 0f) return Mathf.Max(0f, timeLimitSeconds);
+                float travelSeconds = Mathf.Max(0f, distanceKm) * 1000f / referenceSpeedMps;
+                float limit = travelSeconds * Mathf.Max(0f, timeLimitFactor) + Mathf.Max(0f, timeBufferSeconds);
+                return Mathf.Max(Mathf.Max(0f, minTimeLimitSeconds), limit);
+            }
 
             [Tooltip("Contract-owned cargo is issued by the server through the Receipt acceptance flow.")]
             public bool isReceiptContract;
@@ -113,6 +139,11 @@ namespace ProjectC.Trade.Config
             return result;
         }
 
+        // T-CON01: кэш пар дистанций. Полная матрица на 72 локации = 2556 записей; без кэша
+        // Validate() (вызывается при спавне сервера) делает ~6.5M нормализаций строк.
+        // Каталог immutable-at-runtime; в редакторе кэш сбрасывается в OnValidate.
+        private readonly Dictionary<string, float> _distanceCache = new Dictionary<string, float>();
+
         public bool TryGetDistance(string fromLocationId, string toLocationId, out float distanceKm)
         {
             string fromKey = MarketConfigCollector.NormalizeLocationId(fromLocationId);
@@ -121,6 +152,40 @@ namespace ProjectC.Trade.Config
 
             if (string.IsNullOrEmpty(fromKey) || string.IsNullOrEmpty(toKey) || distances == null)
                 return false;
+
+            string cacheKey = string.CompareOrdinal(fromKey, toKey) <= 0
+                ? fromKey + "|" + toKey
+                : toKey + "|" + fromKey;
+            if (_distanceCache.TryGetValue(cacheKey, out float cached))
+            {
+                distanceKm = cached;
+                return true;
+            }
+
+            // Холодный кэш: построить всю таблицу одним проходом (2556 записей),
+            // иначе Validate() платит линейный скан на каждую пару.
+            if (_distanceCache.Count == 0)
+            {
+                for (int i = 0; i < distances.Count; i++)
+                {
+                    var entry = distances[i];
+                    if (entry == null) continue;
+                    string a = MarketConfigCollector.NormalizeLocationId(entry.fromLocationId);
+                    string b = MarketConfigCollector.NormalizeLocationId(entry.toLocationId);
+                    if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a == b) continue;
+                    string key = string.CompareOrdinal(a, b) <= 0 ? a + "|" + b : b + "|" + a;
+                    if (!_distanceCache.ContainsKey(key))
+                        _distanceCache[key] = Mathf.Max(0f, entry.distanceKm);
+                }
+
+                if (_distanceCache.TryGetValue(cacheKey, out cached))
+                {
+                    distanceKm = cached;
+                    return true;
+                }
+
+                return false;
+            }
 
             for (int i = 0; i < distances.Count; i++)
             {
@@ -133,6 +198,7 @@ namespace ProjectC.Trade.Config
                     || (entryFrom == toKey && entryTo == fromKey))
                 {
                     distanceKm = Mathf.Max(0f, distance.distanceKm);
+                    _distanceCache[cacheKey] = distanceKm;
                     return true;
                 }
             }
@@ -276,6 +342,15 @@ namespace ProjectC.Trade.Config
                         errors.Add($"contractTypes[{i}] rewardMultiplier must be >= 0");
                     if (definition.timeLimitSeconds < 0f)
                         errors.Add($"contractTypes[{i}] timeLimitSeconds must be >= 0");
+                    // T-CON01: поля дистанционного срока.
+                    if (definition.referenceSpeedMps < 0f)
+                        errors.Add($"contractTypes[{i}] referenceSpeedMps must be >= 0");
+                    if (definition.timeLimitFactor < 0f)
+                        errors.Add($"contractTypes[{i}] timeLimitFactor must be >= 0");
+                    if (definition.timeBufferSeconds < 0f)
+                        errors.Add($"contractTypes[{i}] timeBufferSeconds must be >= 0");
+                    if (definition.minTimeLimitSeconds < 0f)
+                        errors.Add($"contractTypes[{i}] minTimeLimitSeconds must be >= 0");
                 }
             }
 
@@ -302,14 +377,16 @@ namespace ProjectC.Trade.Config
                 new LocationDefinition { locationId = "QUARTUS" }
             };
 
+            // T-CON01: те же городские дистанции, что в shipped ContractCatalog.asset
+            // (раньше здесь были выдуманные 100–200 км — фолбэк вежливо врал).
             catalog.distances = new List<DistanceDefinition>
             {
-                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "SECUNDUS", distanceKm = 120f },
-                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "TERTIUS", distanceKm = 200f },
-                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "QUARTUS", distanceKm = 180f },
-                new DistanceDefinition { fromLocationId = "SECUNDUS", toLocationId = "TERTIUS", distanceKm = 150f },
-                new DistanceDefinition { fromLocationId = "SECUNDUS", toLocationId = "QUARTUS", distanceKm = 160f },
-                new DistanceDefinition { fromLocationId = "TERTIUS", toLocationId = "QUARTUS", distanceKm = 100f }
+                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "SECUNDUS", distanceKm = 31.706f },
+                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "TERTIUS", distanceKm = 51.99f },
+                new DistanceDefinition { fromLocationId = "PRIMIUM", toLocationId = "QUARTUS", distanceKm = 46.965f },
+                new DistanceDefinition { fromLocationId = "SECUNDUS", toLocationId = "TERTIUS", distanceKm = 60.067f },
+                new DistanceDefinition { fromLocationId = "SECUNDUS", toLocationId = "QUARTUS", distanceKm = 60.597f },
+                new DistanceDefinition { fromLocationId = "TERTIUS", toLocationId = "QUARTUS", distanceKm = 98.762f }
             };
 
             catalog.contractTypes = new List<ContractTypeDefinition>
@@ -319,7 +396,11 @@ namespace ProjectC.Trade.Config
                     type = ContractType.Standard,
                     publishable = true,
                     rewardMultiplier = 1f,
-                    timeLimitSeconds = 300f,
+                    timeLimitSeconds = 0f,
+                    referenceSpeedMps = 20f,
+                    timeLimitFactor = 1f,
+                    timeBufferSeconds = 600f,
+                    minTimeLimitSeconds = 900f,
                     isReceiptContract = false,
                     localizationKey = "ui.contract.type.standard",
                     uiClass = "type-standard",
@@ -331,7 +412,11 @@ namespace ProjectC.Trade.Config
                     type = ContractType.Urgent,
                     publishable = true,
                     rewardMultiplier = 1.5f,
-                    timeLimitSeconds = 150f,
+                    timeLimitSeconds = 0f,
+                    referenceSpeedMps = 40f,
+                    timeLimitFactor = 1f,
+                    timeBufferSeconds = 420f,
+                    minTimeLimitSeconds = 900f,
                     isReceiptContract = false,
                     localizationKey = "ui.contract.type.urgent",
                     uiClass = "type-urgent",
@@ -343,7 +428,11 @@ namespace ProjectC.Trade.Config
                     type = ContractType.Receipt,
                     publishable = true,
                     rewardMultiplier = 1f,
-                    timeLimitSeconds = 600f,
+                    timeLimitSeconds = 0f,
+                    referenceSpeedMps = 25f,
+                    timeLimitFactor = 1f,
+                    timeBufferSeconds = 900f,
+                    minTimeLimitSeconds = 1200f,
                     isReceiptContract = true,
                     localizationKey = "ui.contract.type.receipt",
                     uiClass = "type-receipt",
@@ -358,6 +447,7 @@ namespace ProjectC.Trade.Config
 #if UNITY_EDITOR
         private void OnValidate()
         {
+            _distanceCache.Clear();
             if (locations != null)
             {
                 for (int i = 0; i < locations.Count; i++)

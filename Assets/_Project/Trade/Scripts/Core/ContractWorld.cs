@@ -126,6 +126,12 @@ namespace ProjectC.Trade.Core
                 GenerateContractsForAllLocations();
                 SaveAll();
             }
+            else if (loadStatus == RepositoryLoadStatus.Loaded || loadStatus == RepositoryLoadStatus.ValidEmptySave)
+            {
+                // T-CON01: сохранённые контракты старого режима (фиксированные сроки по типу)
+                // переводятся на дистанционный срок; Pending-доски перегенерируются по новым правилам.
+                MigrateStaleContractLimitsIfNeeded();
+            }
 
             IsInitialized = true;
             Debug.Log($"[ContractWorld] инициализирован: items={_itemBasePrice.Count}, contracts={_runtimeStore.ContractsById.Count}, loadStatus={loadStatus}");
@@ -432,7 +438,8 @@ namespace ProjectC.Trade.Core
 
         /// <summary>
         /// Сгенерировать доступные delivery-контракты для локации.
-        /// Публикуемые варианты и их параметры берутся из ContractCatalog.
+        /// T-CON01: каждый тип подбирает товар независимо — продаётся в отправлении и покупается
+        /// в назначении (см. TryPickContractOffer); срок считается от дистанции (ComputeTimeLimitSeconds).
         /// Receipt публикуется только если он явно включён в каталоге.
         /// </summary>
         public void GenerateContractsForLocation(string fromLocationId)
@@ -463,33 +470,36 @@ namespace ProjectC.Trade.Core
                 }
             }
 
-            var allItemIds = Resolver != null ? Resolver.AllItemIds : new List<string>();
-            if (allItemIds == null || allItemIds.Count == 0)
+            // T-CON01: осмысленная генерация — товар обязан продаваться здесь (отправление),
+            // а в пункте назначения он должен покупаться (вход/жизнь/профиль или buyAnyItem-рынок).
+            // Случайный товар/случайная точка (прежняя логика) давал ~90% невыполнимых офферов,
+            // включая призрачные itemId из дефолтного пула резолвера.
+            var originMarket = TradeWorld.Instance != null ? TradeWorld.Instance.GetMarket(fromLocationId) : null;
+            if (originMarket == null)
             {
-                Debug.LogWarning($"[ContractWorld] GenerateContractsForLocation({fromLocationId}): нет товаров, пропускаю");
+                // Рынок ещё не зарегистрирован (сцена не догружена / порядок спавна).
+                // Доска соберётся при первом RequestList игрока в зоне (авторегенерация в ContractServer).
+                Debug.Log($"[ContractWorld] GenerateContractsForLocation({fromLocationId}): рынок ещё не зарегистрирован — доска остаётся пустой до первого открытия");
                 return;
             }
-
-            var destinations = _catalog.GetEnabledLocationIds();
-            destinations.Remove(fromLocationId);
-            if (destinations.Count == 0)
-            {
-                Debug.LogWarning($"[ContractWorld] GenerateContractsForLocation({fromLocationId}): нет доступных destinations");
-                return;
-            }
-
-            string itemId = allItemIds[Random.Range(0, allItemIds.Count)];
-            int quantity = Random.Range(2, 8);
-            string toLocationId = destinations[Random.Range(0, destinations.Count)];
-            float distance = GetDistance(fromLocationId, toLocationId);
-            float basePrice = GetItemBasePrice(itemId);
 
             foreach (var definition in _catalog.GetPublishableContractTypes())
             {
                 if (definition == null)
                     continue;
 
-                float timeLimit = Mathf.Max(0f, definition.timeLimitSeconds);
+                if (!TryPickContractOffer(fromLocationId, originMarket, definition,
+                        out string itemId, out int quantity, out string toLocationId,
+                        out float originUnitPrice, out float canonicalPrice))
+                {
+                    Debug.LogWarning($"[ContractWorld] GenerateContractsForLocation({fromLocationId}): нет осмысленного оффера для типа {definition.type} (товар отправления × покупатель назначения), тип пропущен");
+                    continue;
+                }
+
+                float distance = GetDistance(fromLocationId, toLocationId);
+                float basePrice = canonicalPrice;
+                // T-CON01: срок от дистанции и опорной скорости типа (не константа).
+                float timeLimit = definition.ComputeTimeLimitSeconds(distance);
 
                 // T-MCN02 P13: id из Random(1000..9999) мог коллидировать с существующим
                 // (перезапись в сторе + distinct-счётчик целей). Retry до 10 раз.
@@ -506,7 +516,8 @@ namespace ProjectC.Trade.Core
                         distance,
                         definition.rewardMultiplier,
                         timeLimit,
-                        definition.isReceiptContract);
+                        definition.isReceiptContract,
+                        originUnitPrice);
                     if (!_runtimeStore.ContractsById.ContainsKey(candidate.contractId))
                     {
                         contract = candidate;
@@ -520,6 +531,156 @@ namespace ProjectC.Trade.Core
                 }
                 _runtimeStore.AddPendingOffer(fromLocationId, contract);
             }
+        }
+
+        // T-CON01: подобрать один осмысленный оффер для типа: товар продаётся в отправлении
+        // (allowBuy, цена <= 2.0×V канонической — отсекает 10.8×V-накопление Примума), а пункт
+        // назначения его покупает (allowSell или buyAnyItem). Receipt стока не требует (груз выдаёт сервер).
+        private bool TryPickContractOffer(
+            string fromLocationId,
+            MarketState originMarket,
+            ContractCatalog.ContractTypeDefinition definition,
+            out string itemId,
+            out int quantity,
+            out string toLocationId,
+            out float originUnitPrice,
+            out float canonicalPrice)
+        {
+            itemId = null;
+            quantity = 0;
+            toLocationId = null;
+            originUnitPrice = 0f;
+            canonicalPrice = 0f;
+
+            var candidates = new List<MarketItemState>();
+            foreach (var item in originMarket.Items.Values)
+            {
+                var cfg = item != null ? item.config : null;
+                if (cfg == null || string.IsNullOrEmpty(cfg.itemId) || !cfg.allowBuy || cfg.basePrice <= 0f)
+                    continue;
+
+                float canonical = GetItemBasePrice(cfg.itemId);
+                if (canonical <= 0f || cfg.basePrice > 2.0f * canonical)
+                    continue;
+
+                if (!definition.isReceiptContract && item.availableStock <= 0)
+                    continue;
+
+                candidates.Add(item);
+            }
+
+            if (candidates.Count == 0) return false;
+
+            // Несколько попыток: у части товаров может не оказаться покупателя назначения.
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                var picked = candidates[Random.Range(0, candidates.Count)];
+                var destinations = GetRelevantDestinations(fromLocationId, picked.ItemId);
+                if (destinations.Count == 0) continue;
+
+                itemId = picked.ItemId;
+                toLocationId = destinations[Random.Range(0, destinations.Count)];
+                originUnitPrice = picked.config.basePrice;
+                canonicalPrice = GetItemBasePrice(itemId);
+
+                if (definition.isReceiptContract)
+                {
+                    quantity = Random.Range(2, 6); // 2..5 — влезает в трюм даже Light по типовым товарам
+                }
+                else
+                {
+                    int maxQty = Mathf.Min(6, picked.availableStock);
+                    quantity = maxQty <= 2 ? Mathf.Max(1, maxQty) : Random.Range(2, maxQty + 1);
+                }
+
+                return quantity > 0;
+            }
+
+            return false;
+        }
+
+        // T-CON01: пункты назначения, которые реально купят itemId (allowSell в их рынке
+        // или buyAnyItem — Примум/дороги скупают всё).
+        private List<string> GetRelevantDestinations(string fromLocationId, string itemId)
+        {
+            var result = new List<string>();
+            var tradeWorld = TradeWorld.Instance;
+            if (tradeWorld == null || _catalog == null) return result;
+
+            foreach (var locationId in _catalog.GetEnabledLocationIds())
+            {
+                if (locationId == fromLocationId) continue;
+
+                var destMarket = tradeWorld.GetMarket(locationId);
+                if (destMarket == null) continue;
+
+                if (destMarket.config != null && destMarket.config.buyAnyItem)
+                {
+                    result.Add(locationId);
+                    continue;
+                }
+
+                var destItem = destMarket.GetItem(itemId);
+                if (destItem != null && destItem.config != null && destItem.config.allowSell)
+                    result.Add(locationId);
+            }
+
+            return result;
+        }
+
+        private float ComputeExpectedTimeLimit(string fromLocationId, string toLocationId, ContractType type)
+        {
+            if (_catalog == null) return 0f;
+            if (!_catalog.TryGetContractType(type, out var definition) || definition == null) return 0f;
+
+            float distanceKm = _catalog.TryGetDistance(fromLocationId, toLocationId, out var d) ? d : 0f;
+            return definition.ComputeTimeLimitSeconds(distanceKm);
+        }
+
+        // T-CON01: миграция сейва старого режима — сроки пересчитываются по формуле каталога.
+        // Active сохраняет долю остатка; Pending вместе со сроками перегенерируются по новым
+        // правилам (это не принятые обязательства — снос безопасен), Active не трогаем.
+        private void MigrateStaleContractLimitsIfNeeded()
+        {
+            bool anyStale = false;
+            bool anyPending = false;
+
+            foreach (var contract in _runtimeStore.ContractsById.Values)
+            {
+                if (contract == null || contract.state == ContractState.Completed || contract.state == ContractState.Failed)
+                    continue;
+
+                float expected = ComputeExpectedTimeLimit(contract.fromLocationId, contract.toLocationId, contract.type);
+                if (expected <= 0f || Mathf.Abs(contract.timeLimit - expected) <= 1f)
+                    continue;
+
+                anyStale = true;
+                if (contract.state == ContractState.Pending)
+                {
+                    anyPending = true;
+                    contract.timeLimit = expected;
+                    contract.timeRemaining = expected;
+                    continue;
+                }
+
+                float fraction = contract.timeLimit > 0f
+                    ? Mathf.Clamp01(contract.timeRemaining / contract.timeLimit)
+                    : 1f;
+                contract.timeLimit = expected;
+                contract.timeRemaining = expected * fraction;
+            }
+
+            if (!anyStale) return;
+
+            Debug.Log($"[ContractWorld] T-CON01: миграция сроков контрактов старого режима на дистанционную формулу (pendingRefresh={anyPending})");
+
+            if (anyPending && _catalog != null)
+            {
+                foreach (var locationId in _catalog.GetEnabledLocationIds())
+                    GenerateContractsForLocation(locationId);
+            }
+
+            SaveAll();
         }
 
         // ========================================================

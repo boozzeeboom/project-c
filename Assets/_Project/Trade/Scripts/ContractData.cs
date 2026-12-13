@@ -129,7 +129,10 @@ namespace ProjectC.Trade
             float distanceKm,
             float rewardMultiplier,
             float timeLimitSeconds,
-            bool isReceiptContract)
+            bool isReceiptContract,
+            // T-CON01: цена покупки единицы груза в точке отправления (для Standard/Urgent —
+            // награда считается от неё, чтобы контракт окупал закупку; cargoValue/Receipt — от itemBasePrice).
+            float deliveryUnitPrice = -1f)
         {
             fromLocationId = MarketConfigCollector.NormalizeLocationId(fromLocationId);
             toLocationId = MarketConfigCollector.NormalizeLocationId(toLocationId);
@@ -148,12 +151,27 @@ namespace ProjectC.Trade
             };
 
             contract.cargoValue = itemBasePrice * quantity;
-            float baseReward = contract.cargoValue * 0.3f;
-            float distanceMultiplier = 1.0f + (distanceKm / 100f) * 0.5f;
+            if (isReceiptContract)
+            {
+                // T-CON01: Receipt — легаси-формула без изменений (груз бесплатный, база — канонический V).
+                float baseReward = contract.cargoValue * 0.3f;
+                float distanceMultiplier = 1.0f + (distanceKm / 100f) * 0.5f;
 
-            contract.reward = baseReward
-                * distanceMultiplier
-                * Mathf.Max(0f, rewardMultiplier);
+                contract.reward = baseReward
+                    * distanceMultiplier
+                    * Mathf.Max(0f, rewardMultiplier);
+            }
+            else
+            {
+                // T-CON01: Standard/Urgent покупают груз у продуцента — награда обязана окупать
+                // закупку: originPrice × qty × (1.25 + 0.75×dist/100) × rewardMult
+                // (3 км ≈1.27× цены закупки, 30 км ≈1.48×, 100 км ≈2.0×).
+                float unitPrice = deliveryUnitPrice >= 0f ? deliveryUnitPrice : itemBasePrice;
+                float purchaseCost = unitPrice * quantity;
+                float distanceFactor = 1.25f + (Mathf.Max(0f, distanceKm) / 100f) * 0.75f;
+
+                contract.reward = purchaseCost * distanceFactor * Mathf.Max(0f, rewardMultiplier);
+            }
             contract.timeLimit = Mathf.Max(0f, timeLimitSeconds);
             contract.timeRemaining = contract.timeLimit;
 

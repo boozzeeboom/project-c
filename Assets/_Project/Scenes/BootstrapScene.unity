@@ -10091,6 +10091,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2082704824}
   - component: {fileID: 2082704825}
+  - component: {fileID: 2082704826}
   m_Layer: 0
   m_Name: '[MarketClientState]'
   m_TagString: Untagged
@@ -10126,6 +10127,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.Trade.Client.MarketClientState
   dontDestroyOnLoad: 1
+--- !u!114 &2082704826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2082704823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff57e456464b2e84cb42ef64156a5710, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.FloatingOrigin.Network.GlobalSceneSourceMarker
+  _sourceId: 336a190646b19bc46b22dd4e78f99800:2082704823:0
+  _frameId: 0
+  _activateWhenReady: 0
 --- !u!1 &2129841567
 GameObject:
   m_ObjectHideFlags: 0
@@ -10283,3 +10299,4 @@ SceneRoots:
   - {fileID: 1835397970}
   - {fileID: 603430278}
   - {fileID: 1267011583}
+  - {fileID: 2082704824}

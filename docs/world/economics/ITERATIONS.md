@@ -36,3 +36,17 @@ buyAny-рынков (игрок+NPC); частичная покупка NPC + pr
 флот NPC **+10.30 млн CR** против −1.23 млрд в baseline; игрок-арбитражёр +11.71 млн CR (верхняя граница).
 Флагман Гигант (химия→Secundus) +6.38 млн CR; единственный убыточный — субсидируемый Мастодонт-скупщик.
 Детали и честные допущения модели — `04_SIMULATION.md`. Ручная проверка в редакторе — чек-лист там же.
+
+## T-ECON16 — превью цены продажи на buyAny-рынках (2026-12-13)
+
+`MarketServer.BuildItemPriceDtos` считал `effectiveSellPrice` от `currentPrice` листинга, а `TradeWorld.TrySellCore`
+на buyAny-рынках платит глобал-цену скупки: превью Примума обещало ~10.8×V при реальной выплате 0.18×V
+(пример: `antigrav_ingot_v01` — 5400 CR в UI против 90 CR по факту), дорог — 1.8×V против 0.30×V
+(пример: `resource_cafeteria_menu_buffet_no5_box` — 90 против 15 CR). Фикс по семантике `TrySellCore`:
+база превью продажи = `GlobalBuyPriceConfig.GetBuyPrice` при `buyAnyItem && globalBuyPriceConfig != null`
+(множители те же: sellCommission × соцпрофиль × фракционный sellFactor — превью теперь равно выплате за единицу);
+нет глобал-записи → `allowSell=false`, превью 0 (клиентский фолбэк на `currentPrice` в этом случае не применяется).
+`effectiveBuyPrice` не тронут (покупка везде от `currentPrice`). Проверено по ассетам: buyAny-рынков ровно 4
+(Примум 143/143 листингов покрыты глобалом, дороги 18/18 ×3, нулевых глобал-цен нет); симулятор уже моделировал
+глобал-выплату — прогон не требуется. Проверка: Unity refresh + `validate_script` по трём файлам — 0 errors,
+Play Mode NOT RUN — пункты превью добавлены в чек-лист `04_SIMULATION.md` (T-ECON04).

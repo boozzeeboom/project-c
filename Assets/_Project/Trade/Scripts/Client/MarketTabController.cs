@@ -256,7 +256,9 @@ namespace ProjectC.Trade.Client
             var item = _marketItemsCache[_selectedMarketItem];
             _detailName.text = item.displayName ?? item.itemId;
             float effBuy = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
-            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice;
+            // T-ECON16: effectiveSellPrice=0 при allowSell=false — сервер честно сказал «не продаётся»
+            // (buyAny без глобал-цены); фолбэк на currentPrice не воскрешаем.
+            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : (item.allowSell ? item.currentPrice : 0f);
             if (_detailBuyLabel != null)
                 _detailBuyLabel.text = string.Format(Loc.Get("ui.market.detail_buy", "Покупка: {0:F0} CR"), effBuy);
             if (_detailSellLabel != null)
@@ -411,7 +413,7 @@ namespace ProjectC.Trade.Client
                 return;
             }
             float effBuy = item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice;
-            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice;
+            float effSell = item.effectiveSellPrice > 0f ? item.effectiveSellPrice : (item.allowSell ? item.currentPrice : 0f); // T-ECON16
             int buyQty = Mathf.Min(GetMarketQty(), Mathf.Max(0, item.availableStock));
             int sellQty = Mathf.Min(GetMarketQty(), Mathf.Max(0, warehouseQty));
             _buyTotalLabel.text = buyQty > 0
@@ -535,7 +537,7 @@ namespace ProjectC.Trade.Client
             // T-MCN02 P13 + T-MCN03 P2: эффективная цена под сегмент (Купить — покупка, Продать — скупка).
             float shownPrice = _buyMode
                 ? (item.effectiveBuyPrice > 0f ? item.effectiveBuyPrice : item.currentPrice)
-                : (item.effectiveSellPrice > 0f ? item.effectiveSellPrice : item.currentPrice);
+                : (item.effectiveSellPrice > 0f ? item.effectiveSellPrice : (item.allowSell ? item.currentPrice : 0f)); // T-ECON16
             row.Q<Label>("row-label").text =
                 $"{item.displayName}  —  {shownPrice:F0} CR  (сток: {item.availableStock})  (у вас: {warehouseQuantity}){modeSuffix}";
             row.style.backgroundColor = index == _selectedMarketItem

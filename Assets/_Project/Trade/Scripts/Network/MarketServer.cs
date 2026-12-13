@@ -633,11 +633,32 @@ namespace ProjectC.Trade.Network
             var profile = ProjectC.Skills.SocialSkillService.GetProfile(clientId);
             float buyCommission = market.config != null ? market.config.buyCommission : 1f;
             float sellCommission = market.config != null ? market.config.sellCommission : 0.8f;
-            bool buyAnyItem = market.config != null && market.config.buyAnyItem;
+            // T-ECON16: семантика ровно как TrySellCore — buyAnyItem работает только с
+            // не-null глобал-конфигом, а цена продажи берётся из него, не из currentPrice
+            // листинга (Примум: скупка 0.18×V против продажи накопленного 10.8×V; дороги: 0.30×V).
+            bool isBuyAnyItem = market.config != null && market.config.buyAnyItem && market.config.globalBuyPriceConfig != null;
             foreach (var kv in market.Items)
             {
                 var s = kv.Value;
                 if (s == null || s.config == null) continue;
+                float sellBasePrice = s.currentPrice;
+                bool allowSell = s.config.allowSell;
+                if (isBuyAnyItem)
+                {
+                    float globalPrice = market.config.globalBuyPriceConfig.GetBuyPrice(kv.Key);
+                    if (globalPrice >= 0f)
+                    {
+                        sellBasePrice = globalPrice;
+                        allowSell = true;
+                    }
+                    else
+                    {
+                        // TrySellCore по такой позиции отказывает ItemNotInMarket ('no global buy price') —
+                        // не обещаем ни цену, ни кнопку Sell.
+                        sellBasePrice = 0f;
+                        allowSell = false;
+                    }
+                }
                 list.Add(new ItemPriceDto
                 {
                     itemId = kv.Key,
@@ -646,11 +667,9 @@ namespace ProjectC.Trade.Network
                     availableStock = s.availableStock,
                     version = s.version,
                     allowBuy = s.config.allowBuy,
-                    // T-MCN02 P13: buyAnyItem-рынок скупает и allowSell=false товары по глобальной
-                    // цене (TrySellCore) — DTO не должен врать кнопке Sell.
-                    allowSell = s.config.allowSell || buyAnyItem,
+                    allowSell = allowSell,
                     effectiveBuyPrice = s.currentPrice * buyCommission * profile.TradeBuyMult * factors.buyFactor,
-                    effectiveSellPrice = s.currentPrice * sellCommission * profile.TradeSellMult * factors.sellFactor
+                    effectiveSellPrice = sellBasePrice * sellCommission * profile.TradeSellMult * factors.sellFactor
                 });
             }
             return list.ToArray();

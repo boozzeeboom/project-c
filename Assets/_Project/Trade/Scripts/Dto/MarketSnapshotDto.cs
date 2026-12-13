@@ -128,7 +128,9 @@ namespace ProjectC.Trade.Dto
         public bool allowBuy;
         public bool allowSell;
         // T-MCN02 P13: эффективная цена за 1 шт. именно для этого клиента (комиссии конфига +
-        // соцнавыки + фракционный фактор; без bulk-скидки за количество). 0 = берите currentPrice.
+        // соцнавыки + фракционный фактор; без bulk-скидки за количество). Продажа на buyAnyItem-рынке
+        // считается от глобал-цены скупки, не currentPrice (T-ECON16). 0 при allowSell=false =
+        // «не продаётся», 0 при allowSell=true = легаси-фолбэк «берите currentPrice».
         public float effectiveBuyPrice;
         public float effectiveSellPrice;
 

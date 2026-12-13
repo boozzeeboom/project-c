@@ -13,18 +13,40 @@ MonoBehaviour:
   m_Name: NpcShipSchedule_Light_Default
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.PeacefulShip.Stations.NpcShipSchedule
   scheduleId: SCH-NPC-LIGHT-DEFAULT
-  displayName: "\u0420\u0430\u0441\u043F\u0438\u0441\u0430\u043D\u0438\u0435 Light
-    (\u043F\u0443\u0441\u0442\u043E\u0435)"
+  displayName: "\u0422\u043E\u043F\u043B\u0438\u0432\u043D\u044B\u0439 \u0447\u0435\u043B\u043D\u043E\u043A \u043C\u0435\u0433\u0430\u0444\u0435\u0440\u043C\u044B"
   scheduleType: 0
-  routes: []
+  routes:
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: PRIMIUM_FARM_0_0
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 0
+    demandCategory: 0
+  - fromLocationId: PRIMIUM_FARM_0_0
+    toLocationId: PRIMIUM_FARM_MEGA_1
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 0
+    demandCategory: 0
   meanArrivalIntervalSec: 480
   arrivalIntervalStdDev: 90
   minArrivalSpacingSec: 60
   minDwellTimeSec: 60
-  maxDwellTimeSec: 90
+  maxDwellTimeSec: 120
   cargoTrade:
-    useUnlimitedCredits: 1
+    useUnlimitedCredits: 0
+    startingCredits: 8000
     sellAllOnArrival: 1
     buyConfiguredItemsAfterSell: 1
-    randomTradeItems: 1
-    buyItems: []
+    randomTradeItems: 0
+    buyItems:
+    - tradeItem: {fileID: 0}
+      itemId: resource_mezium_fuel_m_100_box
+      desiredQuantity: 5
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3

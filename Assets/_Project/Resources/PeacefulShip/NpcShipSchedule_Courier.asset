@@ -13,75 +13,160 @@ MonoBehaviour:
   m_Name: NpcShipSchedule_Courier
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.PeacefulShip.Stations.NpcShipSchedule
   scheduleId: SCH-NPC-001
-  displayName: "\u041A\u0443\u0440\u044C\u0435\u0440 \u041F\u0440\u0438\u043C\u0443\u043C-\u0422\u0435\u0441\u0442"
+  displayName: "\u041A\u043E\u043B\u044C\u0446\u043E \u0444\u0435\u0440\u043C \u041F\u0440\u0438\u043C\u0443\u043C\u0430"
   scheduleType: 0
   routes:
-  - fromLocationId: PRIMIUM
-    toLocationId: PRIMIUM_FARM_0_0
-    dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
-    flightDurationSec: 0
-    preferredShipClass: 3
-    demandCategory: 0
   - fromLocationId: PRIMIUM_FARM_0_0
+    toLocationId: PRIMIUM_FARM_0_3
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 1
+    demandCategory: 0
+  - fromLocationId: PRIMIUM_FARM_0_3
     toLocationId: PRIMIUM_FARM_0_1
     dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
     flightDurationSec: 0
-    preferredShipClass: 3
+    preferredShipClass: 1
     demandCategory: 0
   - fromLocationId: PRIMIUM_FARM_0_1
     toLocationId: PRIMIUM_FARM_0_2
     dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
     flightDurationSec: 0
-    preferredShipClass: 3
+    preferredShipClass: 1
     demandCategory: 0
   - fromLocationId: PRIMIUM_FARM_0_2
-    toLocationId: PRIMIUM_FARM_0_3
-    dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
-    flightDurationSec: 0
-    preferredShipClass: 3
-    demandCategory: 0
-  - fromLocationId: PRIMIUM_FARM_0_3
     toLocationId: PRIMIUM_FARM_0_4
     dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
     flightDurationSec: 0
-    preferredShipClass: 3
+    preferredShipClass: 1
     demandCategory: 0
   - fromLocationId: PRIMIUM_FARM_0_4
-    toLocationId: PRIMIUM
+    toLocationId: PRIMIUM_FARM_0_0
     dwellTimeSec: 60
-    dwellRandomAddMinSec: 20
-    dwellRandomAddMaxSec: 1000
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
     flightDurationSec: 0
-    preferredShipClass: 3
+    preferredShipClass: 1
     demandCategory: 0
   meanArrivalIntervalSec: 480
   arrivalIntervalStdDev: 90
   minArrivalSpacingSec: 60
   minDwellTimeSec: 60
-  maxDwellTimeSec: 90
+  maxDwellTimeSec: 120
   cargoTrade:
-    useUnlimitedCredits: 1
+    useUnlimitedCredits: 0
+    startingCredits: 25000
     sellAllOnArrival: 1
     buyConfiguredItemsAfterSell: 1
-    randomTradeItems: 1
+    randomTradeItems: 0
     buyItems:
     - tradeItem: {fileID: 0}
-      itemId: resource_mezium_box
+      itemId: resource_aviation_plywood_box
       desiredQuantity: 3
       sellOnArrival: 1
       maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
     - tradeItem: {fileID: 0}
-      itemId: resource_antigrav_box
+      itemId: resource_buckwheat_porridge_with_butter_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_cafeteria_menu_buffet_no5_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_dry_white_table_wine_box
+      desiredQuantity: 3
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_farm_timber_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_fresh_farm_vegetables_box
+      desiredQuantity: 5
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_granulated_sugar_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_guild_cloth_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_imported_olive_oil_box
+      desiredQuantity: 3
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_mountain_wool_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_oak_barrel_50l_box
       desiredQuantity: 2
       sellOnArrival: 1
       maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_red_table_wine_box
+      desiredQuantity: 3
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_rye_bread_primium_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_salted_butter_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_vegetable_oil_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_wheat_flour_grade_1_box
+      desiredQuantity: 5
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_wood_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3

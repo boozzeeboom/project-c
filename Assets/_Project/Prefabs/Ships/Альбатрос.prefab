@@ -37831,9 +37831,9 @@ MonoBehaviour:
   _globalWindEnabled: 1
   _globalWindForceScale: 8
   _globalWindVerticalFactor: 0
-  baseMaxCargoSlots: 100000
-  baseMaxCargoWeight: 28657
-  baseMaxCargoVolume: 70
+  baseMaxCargoSlots: 360
+  baseMaxCargoWeight: 3500
+  baseMaxCargoVolume: 24
   baseCargoPenaltyFactor: 0.05
   moduleManager: {fileID: 3451482694004836881}
   meziyActivator: {fileID: 5216754013966223226}

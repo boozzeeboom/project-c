@@ -51,7 +51,7 @@ def load_items():
 
 def load_global_buys():
     out = {}
-    for p in sorted(glob.glob(os.path.join(ROOT, "Assets/_Project/Trade/Data/GlobalBuyPrices*.asset"))):
+    for p in sorted(glob.glob(os.path.join(ROOT, "Assets/_Project/Trade/Data/GlobalBuyPrice*.asset"))):
         t = read(p)
         ents = {}
         for m in re.finditer(r"- itemId: (\S+).*?\n\s+definition:.*?\n\s+buyPrice: ([\d.]+)", t, re.S):
@@ -86,7 +86,7 @@ def guid_to_global():
     """asset guid (из .meta) -> имя GlobalBuyPrices файла -> цены."""
     res = {}
     globals_ = load_global_buys()
-    for p in glob.glob(os.path.join(ROOT, "Assets/_Project/Trade/Data/GlobalBuyPrices*.asset")):
+    for p in glob.glob(os.path.join(ROOT, "Assets/_Project/Trade/Data/GlobalBuyPrice*.asset")):
         meta = p + ".meta"
         if os.path.exists(meta):
             m = re.search(r"guid: (\w+)", read(meta))
@@ -183,8 +183,12 @@ def load_schedules():
             base, a, b = float(m.group(1)), float(m.group(2)), float(m.group(3))
             dwells.append(min(max(base + (a + b) / 2.0, dmin), max(dmax, dmin)))
         buy = []
-        for m in re.finditer(r"(?:^|-) itemId: (\S+).*?desiredQuantity: (\d+)", t, re.S):
-            buy.append((m.group(1), int(m.group(2))))
+        if "maxBuyPriceFactor" in t:
+            for m in re.finditer(r"itemId: (\S+)\s*\n\s*desiredQuantity: (\d+)\s*\n\s*sellOnArrival: \d+\s*\n\s*maxKeepQuantity: \d+\s*\n\s*maxBuyPriceFactor: ([\d.]+)", t):
+                buy.append((m.group(1), int(m.group(2)), float(m.group(3))))
+        else:
+            for m in re.finditer(r"itemId: (\S+).*?desiredQuantity: (\d+)", t, re.S):
+                buy.append((m.group(1), int(m.group(2)), 0.0))
         sched_id = (g("scheduleId", "?") or "?").strip('"')
         meta = p + ".meta"
         guid = None
@@ -208,6 +212,16 @@ class Market:
         self.cfg = cfg; self.loc = cfg["loc"]
         self.global_buys = global_buys.get(cfg["gbGuid"], {}) if cfg["buyAny"] else {}
         self.items = {e["id"]: ItemState(e) for e in cfg["items"]}
+        self.last_decay = 0.0
+    def decay_to(self, t):
+        """Непрерывное затухание demand/supply как в игре (тики 300 с -> экспонента по dt)."""
+        if t <= self.last_decay: return
+        hl = self.cfg["halfLife"]
+        f = math.pow(0.5, (t - self.last_decay) / hl) if hl > 0 else 0.0
+        if f < 1.0:
+            for st in self.items.values():
+                st.demand *= f; st.supply *= f
+        self.last_decay = t
     def price(self, st):
         base = st.cfg["base"]
         if base <= 0: return 0.0
@@ -273,16 +287,17 @@ class Sim:
                 return mkt.global_buys[iid] * mkt.cfg["sellComm"]
             return price_before * mkt.cfg["sellComm"]
         return None  # current: после ApplySell x0.8 — считает вызывающий
-    def dwell(self, ship, loc):
+    def dwell(self, ship, loc, t=0.0):
         mkt = self.markets.get(loc)
         if not mkt: return
+        mkt.decay_to(t)
         s = ship["sched"]
         traded = False
         # unload
         if s["random"] or True:  # sellAllOnArrival у всех текущих ассетов = 1
             keep = {}
             if not s["random"]:
-                for iid, q in s["buyItems"]:
+                for iid, q, *_g in s["buyItems"]:
                     keep[iid] = q  # maxKeepQuantity в ассетах текущих = 0; поле не парсится — допущение 0
             for iid in list(ship["cargo"].keys()):
                 qty = ship["cargo"][iid]
@@ -312,13 +327,13 @@ class Sim:
         # load
         if self.mode == "tuned" and ship["wallet"] < 0.2 * ship["seed"] and ship["seed"] > 0:
             ship["wallet"] = ship["seed"]; ship["topups"] += 1
-        def try_buy(iid, desired):
+        def try_buy(iid, desired, item_guard=0.0):
             nonlocal traded
             st = mkt.items.get(iid)
             if not st or not st.cfg["allowBuy"]: return 0
             price = mkt.price(st)
             if price <= 0: return 0
-            guard = self.args.price_guard
+            guard = item_guard if (self.mode == "tuned" and item_guard and item_guard > 0) else self.args.price_guard
             if self.mode == "tuned" and guard > 0 and iid in self.items_db and price > guard * self.items_db[iid]["V"]:
                 return 0
             qty = min(desired, st.stock, self.max_by_capacity(ship["cargo"], ship["cls"], iid, ship))
@@ -342,8 +357,8 @@ class Sim:
             for iid in cand:
                 try_buy(iid, 10 ** 9)
         else:
-            for iid, q in s["buyItems"]:
-                try_buy(iid, q)
+            for iid, q, g in s["buyItems"]:
+                try_buy(iid, q, g)
         ship["trips"] += 1
         if not traded: ship["empty_trips"] += 1
         _, _, _ = self.cargo_totals(ship["cargo"])
@@ -360,11 +375,10 @@ class Sim:
             if q > 0:
                 sa.stock -= q; sa.demand = min(1.5, sa.demand + q * 0.02)
                 sb.stock += q; sb.supply = min(1.5, sb.supply + q * 0.02)
-    def end_of_day(self):
+    def end_of_day(self, t_end=None):
         for mkt in self.markets.values():
-            decay = math.pow(0.5, 3600.0 / mkt.cfg["halfLife"]) if mkt.cfg["halfLife"] > 0 else 0.25
+            if t_end is not None: mkt.decay_to(t_end)
             for iid, st in mkt.items.items():
-                st.demand *= decay; st.supply *= decay
                 if st.stock < st.cfg["cap"] and st.cfg["regen"] > 0:
                     st.regen_acc += st.cfg["cap"] * st.cfg["regen"] * mkt.cfg["regenMult"] * 12
                     add = int(st.regen_acc); st.regen_acc -= add
@@ -382,16 +396,18 @@ class Sim:
             for iid, db in self.items_db.items():
                 buy_m = buy_p = sell_m = sell_p = None
                 for loc, mkt in self.markets.items():
+                    if loc == "PRIMIUM_TEST_ZONE": continue  # dev-рынок без зоны, игроку недоступен
                     st = mkt.items.get(iid)
                     if st and st.cfg["allowBuy"] and st.stock > 0:
                         p = mkt.price(st) * mkt.cfg["buyComm"]
                         if buy_p is None or p < buy_p: buy_p, buy_m = p, (mkt, st)
-                    if st and st.cfg["allowSell"]:
+                    # buyAnyItem: продажа всегда по глобал-цене (как TrySellCore), листинг — только накопление
+                    if mkt.cfg["buyAny"] and iid in mkt.global_buys:
+                        p = mkt.global_buys[iid] * mkt.cfg["sellComm"]
+                        if sell_p is None or p > sell_p: sell_p, sell_m = p, (mkt, st)
+                    elif st and st.cfg["allowSell"]:
                         p = mkt.price(st) * mkt.cfg["sellComm"]
                         if sell_p is None or p > sell_p: sell_p, sell_m = p, (mkt, st)
-                    elif mkt.cfg["buyAny"] and iid in mkt.global_buys:
-                        p = mkt.global_buys[iid] * mkt.cfg["sellComm"]
-                        if sell_p is None or p > sell_p: sell_p, sell_m = p, (mkt, None)
                 cap = CAP_TUNED[cls] if self.capacity_mode == "tuned" else CAP_PREFAB_CURRENT[cls]
                 if buy_p and sell_p and sell_p > buy_p and buy_m[0] is not sell_m[0]:
                     q = min(buy_m[1].stock, int(cap[0] // max(1, db["slots"])),
@@ -418,10 +434,10 @@ class Sim:
                 self.day += 1
                 if self.mode == "current": self.ghost_traders()
                 self.player_trips_per_day()
-                self.end_of_day()
+                self.end_of_day(next_day_mark)
                 next_day_mark += DAY
             sh = self.fleet[i]; loc = sh["loop"][sh["idx"]]
-            self.dwell(sh, loc)
+            self.dwell(sh, loc, t)
             nxt = sh["loop"][(sh["idx"] + 1) % len(sh["loop"])]
             sh["idx"] = (sh["idx"] + 1) % len(sh["loop"])
             trav = dist_m(loc, nxt) / max(1.0, CRUISE[sh["cls"]] * self.args.speed_factor)
@@ -432,7 +448,7 @@ class Sim:
                 cycle = max(cycle, self.args.gate * sh["sched"]["gate"])
             heapq.heappush(heap, (t + cycle, i))
         while self.day < self.args.days:
-            self.day += 1; self.end_of_day()
+            self.day += 1; self.end_of_day(self.day * 3600.0)
         return self.report()
     def report(self):
         rows = []
@@ -462,7 +478,7 @@ def main():
     ap.add_argument("--ships-per-schedule", type=int, default=1)
     ap.add_argument("--gate", type=float, default=0.5, help="доля meanArrivalIntervalSec как мин. цикла лега (0=выкл)")
     ap.add_argument("--speed-factor", type=float, default=1.0)
-    ap.add_argument("--price-guard", type=float, default=1.8, help="tuned: не покупать дороже factor x V товара")
+    ap.add_argument("--price-guard", type=float, default=2.4, help="tuned: дефолт price-guard factor x V (перекрывается полем ассета)")
     ap.add_argument("--player-trips", type=int, default=3)
     ap.add_argument("--out", default="")
     args = ap.parse_args()

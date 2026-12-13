@@ -197,19 +197,22 @@ namespace ProjectC.Trade.Core
                 return TradeResult.Fail(TradeResultCode.InvalidArgs, "cargo=null (npc ship not registered?)", 0f, null, null);
 
             // 5. Pre-check cargo limits (force-register через NetworkManager если ещё не в реестре)
+            // T-ECON02: кредиты уже списаны выше — при отказе груза возвращаем оборотку, иначе она сгорает молча.
             if (TryCheckEffectiveCargoLimits(npcShipNetworkObjectId, cargo, itemId, quantity, out var effFail))
             {
+                if (!useUnlimitedCredits) Repository.TryModifyCredits(npcClientId, totalCost, out _, out _);
                 return TradeResult.Fail(MapCargoFail(effFail), effFail, 0f, null, cargo);
             }
 
             if (!cargo.TryAdd(itemId, quantity, Resolver, out var cargoFail))
             {
+                if (!useUnlimitedCredits) Repository.TryModifyCredits(npcClientId, totalCost, out _, out _);
                 return TradeResult.Fail(MapCargoFail(cargoFail), cargoFail, 0f, null, cargo);
             }
 
             // 6. Commit: stock update + price formula + persist cargo
             item.availableStock -= quantity;
-            PriceFormula.ApplyBuy(item, quantity);
+            PriceFormula.ApplyBuy(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
             Repository.SetCargo(npcShipNetworkObjectId, cargo.SaveToList());
             SaveAll();
 
@@ -271,10 +274,21 @@ namespace ProjectC.Trade.Core
             if (market.config != null && market.config.tradeMode == MarketTradeMode.BuyOnly)
                 return TradeResult.Fail(TradeResultCode.NotAllowed, "market is buy-only", 0f, null, null);
             var item = market.GetItem(itemId);
-            if (item == null || item.config == null)
-                return TradeResult.Fail(TradeResultCode.ItemNotInMarket, "item not in market", 0f, null, null);
-            if (!item.config.allowSell)
-                return TradeResult.Fail(TradeResultCode.ItemSellDisabled, "sell disabled", 0f, null, null);
+            // T-ECON02: buyAnyItem-рынки (Примум/дороги) принимают любой товар по глобальной цене скупки;
+            // листингованная позиция при этом накапливает сток (см. шаг 4).
+            bool useGlobal = false; float globalPrice = -1f;
+            if (market.config != null && market.config.buyAnyItem && market.config.globalBuyPriceConfig != null)
+            {
+                globalPrice = market.config.globalBuyPriceConfig.GetBuyPrice(itemId);
+                useGlobal = globalPrice >= 0f;
+            }
+            if (!useGlobal)
+            {
+                if (item == null || item.config == null)
+                    return TradeResult.Fail(TradeResultCode.ItemNotInMarket, "item not in market", 0f, null, null);
+                if (!item.config.allowSell)
+                    return TradeResult.Fail(TradeResultCode.ItemSellDisabled, "sell disabled", 0f, null, null);
+            }
 
             // 2. Cargo remove
             var cargo = GetOrLoadCargo(npcShipNetworkObjectId, shipClass);
@@ -284,9 +298,11 @@ namespace ProjectC.Trade.Core
             if (!cargo.TryRemove(itemId, quantity, out var cargoFail))
                 return TradeResult.Fail(MapCargoFail(cargoFail), cargoFail, 0f, null, cargo);
 
-            // 3. Market update + price formula
-            item.RecalculatePrice();
-            if (item.currentPrice <= 0f)
+            // 3. Market update + price formula. Цена фиксируется ДО ApplySell (как у игрока) —
+            //    раньше бралась уже просевшая цена × жёсткие 0.8, что ломало экономику Примума (12×).
+            if (item != null) item.RecalculatePrice(market.PriceFloorRatio, market.PriceCeilingRatio);
+            float priceBefore = useGlobal ? globalPrice : (item != null ? item.currentPrice : 0f);
+            if (priceBefore <= 0f)
             {
                 // откат cargo
                 cargo.TryAdd(itemId, quantity, Resolver, out _);
@@ -294,14 +310,17 @@ namespace ProjectC.Trade.Core
             }
 
             // 4. Stock update + price formula + persist
-            item.availableStock += quantity;
-            PriceFormula.ApplySell(item, quantity);
+            if (item != null)
+            {
+                item.availableStock += quantity;
+                PriceFormula.ApplySell(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
+            }
             Repository.SetCargo(npcShipNetworkObjectId, cargo.SaveToList());
             SaveAll();
 
-            // 5. Credits — начисляем только если НЕ unlimited (для будущей экономики NPC).
-            //    Сейчас не начисляем (у нас useUnlimited=true), но код пишем готовый.
-            float revenue = item.currentPrice * quantity * 0.8f; // 80% от цены (NPC-маржа)
+            // 5. Credits — комиссия рынка та же, что у игрока; при unlimited кошелёк не трогаем.
+            float sellCommission = market.config != null ? market.config.sellCommission : 0.8f;
+            float revenue = priceBefore * quantity * sellCommission;
             if (!useUnlimitedCredits)
             {
                 Repository.TryModifyCredits(npcClientId, revenue, out _, out _);
@@ -538,23 +557,10 @@ namespace ProjectC.Trade.Core
 
         private void InitDefaultNPCTraders()
         {
-            // T-X1: NPCTrader.CreateDefault → MarketTrader.CreateDefault.
-            _npcTraders.Add(MarketTrader.CreateDefault(
-                "npc_state_convoy", "ГосКонвой",
-                "primium", "tertius", "mesium_canister_v01",
-                5, 8, TradeCondition.Always));
-            _npcTraders.Add(MarketTrader.CreateDefault(
-                "npc_wind_trader", "Ветер",
-                "primium", "secundus", "antigrav_ingot_v01",
-                3, 5, TradeCondition.Always));
-            _npcTraders.Add(MarketTrader.CreateDefault(
-                "npc_caravan", "Караванщик",
-                "tertius", "quartus", "latex_roll_v01",
-                8, 12, TradeCondition.SupplyThreshold, 0.3f));
-            _npcTraders.Add(MarketTrader.CreateDefault(
-                "npc_shuttle", "Челнок",
-                "secundus", "primium", "mesium_canister_v01",
-                2, 4, TradeCondition.PriceThreshold, 1.3f));
+            // T-ECON02: ghost-трейдеры отключены. Прежние 4 дефолта были мёртвы (пустые рынки
+            // Secundus/Tertius/Quartus, несуществующий latex_roll_v01), а сам механизм телепорт-
+            // перекидывания стока мимо кораблей/бюджетов дублирует NPC-флот PeacefulShip.
+            // Класс MarketTrader и ExecuteTrade оставлены для возможного будущего использования.
         }
 
         private void InitDefaultMarketEvents()
@@ -765,6 +771,9 @@ namespace ProjectC.Trade.Core
                 if (globalPrice < 0f)
                     return TradeResult.Fail(TradeResultCode.ItemNotInMarket, $"no global buy price for '{itemId}'", Repository.GetCredits(clientId), null, null);
                 sellPrice = globalPrice;
+                // T-ECON02: листингованная позиция накапливает сток от продажи —
+                // Примум продаёт именно накопленное; раньше item оставался null и сток не рос.
+                item = market.GetItem(itemId);
             }
             else
             {
@@ -1321,7 +1330,8 @@ namespace ProjectC.Trade.Core
                     if (s == null) continue;
                     s.demandFactor = PriceFormula.DecayFactor(s.demandFactor, dtSeconds, halfLife);
                     s.supplyFactor = PriceFormula.DecayFactor(s.supplyFactor, dtSeconds, halfLife);
-                    PriceFormula.RegenerateStock(s, market.RegenMultiplier);
+                    // T-ECON02: реген тика — тоже мутация; раньше терялась при крахе (dirty ставился только событиями).
+                    if (PriceFormula.RegenerateStock(s, market.RegenMultiplier)) _marketDirty = true;
                     s.RecalculatePrice(market.PriceFloorRatio, market.PriceCeilingRatio);
                 }
             }

@@ -2755,9 +2755,9 @@ MonoBehaviour:
   _globalWindEnabled: 1
   _globalWindForceScale: 8
   _globalWindVerticalFactor: 0
-  baseMaxCargoSlots: 2000
-  baseMaxCargoWeight: 3000
-  baseMaxCargoVolume: 4
+  baseMaxCargoSlots: 140
+  baseMaxCargoWeight: 1200
+  baseMaxCargoVolume: 8
   baseCargoPenaltyFactor: 0.05
   moduleManager: {fileID: 5684051122986266200}
   meziyActivator: {fileID: 7376895081355151610}
@@ -3073,7 +3073,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.PeacefulShip.Stations.NpcShipController
   ShowTopMostFoldoutHeaderGroup: 1
-  schedule: {fileID: 11400000, guid: 1c116bc5217d9a141a0b667f2596aca3, type: 2}
+  schedule: {fileID: 11400000, guid: cdc50645d41fa114da4fa8b1bf1ecec1, type: 2}
   npcInstanceId: 0
   npcThrustMult: 0.6
   npcYawMult: 0.4

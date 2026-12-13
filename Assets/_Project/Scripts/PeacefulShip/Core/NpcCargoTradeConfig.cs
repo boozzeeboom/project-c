@@ -43,6 +43,11 @@ namespace ProjectC.PeacefulShip.Core
         [Tooltip("Защита от случайной продажи: не продавать больше этого количества за 1 unload. " +
                  "0 = продать весь доступный стек. Use case: оставить 1-2 единицы 'на расход'.")]
         [Min(0)] public int maxKeepQuantity;
+
+        [Tooltip("T-ECON02: ценовой потолок покупки. 0 = без ограничения. Иначе покупку пропускаем, " +
+                 "если текущая цена рынка > factor × basePrice товара (TradeItemDefinition). " +
+                 "Отсекает покупки у Примума (12×) и перегретых рынков.")]
+        [Min(0f)] public float maxBuyPriceFactor;
     }
 
     /// <summary>
@@ -57,6 +62,10 @@ namespace ProjectC.PeacefulShip.Core
         [Tooltip("True = NPC игнорирует проверку credits при покупке (безлимитный кошелёк для тестов). " +
                  "False = проверяется Repository.GetCredits(npcInstanceId) — и если не хватает, покупка отклоняется.")]
         public bool useUnlimitedCredits = true;
+
+        [Tooltip("T-ECON02: стартовый бюджет (оборотка) при первом контакте с репозиторием и топ-ап " +
+                 "«авансом гильдии» при балансе <20% сида. 0 = легаси-поведение (1000 CR).")]
+        public float startingCredits = 0f;
 
 
         [Tooltip("True = при прилёте на станцию сначала продать ВСЁ cargo NPC-корабля на рынок этой станции. " +

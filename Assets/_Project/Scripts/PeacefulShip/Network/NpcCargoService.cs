@@ -107,6 +107,9 @@ namespace ProjectC.PeacefulShip.Network
                 return report;
             }
 
+            // T-ECON02: бюджет корабля — сид при первом контакте + топ-ап при банкротстве.
+            EnsureNpcBudget(npcInstanceId, tw, trade);
+
             // ----- Phase 1: Unload (cargo → market.stock) -----
             if (trade.sellAllOnArrival || trade.randomTradeItems)
             {
@@ -214,11 +217,29 @@ namespace ProjectC.PeacefulShip.Network
                         continue;
                     }
 
-                    var r = tw.TryNpcBuy(npcInstanceId, locationId, itemId, bi.desiredQuantity,
-                                         shipNetworkObjectId, shipClass, trade.useUnlimitedCredits);
-                    if (r.IsSuccess)
+                    // T-ECON02 price-guard: не покупаем дороже factor×V товара (Примум 12×, перегретые рынки).
+                    if (bi.maxBuyPriceFactor > 0f && tw.Resolver != null
+                        && tw.Resolver.TryGet(itemId, out var def) && def != null && def.basePrice > 0f)
                     {
-                        report.bought.Add((itemId, bi.desiredQuantity, bi.desiredQuantity));
+                        var mktNow = tw.GetMarket(locationId);
+                        var stNow = mktNow != null ? mktNow.GetItem(itemId) : null;
+                        if (stNow != null)
+                        {
+                            stNow.RecalculatePrice(mktNow.PriceFloorRatio, mktNow.PriceCeilingRatio);
+                            if (stNow.currentPrice > bi.maxBuyPriceFactor * def.basePrice)
+                            {
+                                report.skipReasons.Add($"load {itemId} → price guard ({stNow.currentPrice:F0} > {bi.maxBuyPriceFactor:F2}x{def.basePrice:F0})");
+                                continue;
+                            }
+                        }
+                    }
+
+                    // T-ECON02: частичная покупка (best-effort) вместо атомарного отказа при нехватке стока/кредитов.
+                    bool boughtOk = TryNpcBuyBestEffort(tw, npcInstanceId, locationId, itemId, bi.desiredQuantity,
+                        shipNetworkObjectId, shipClass, trade.useUnlimitedCredits, out int boughtQty, out var r);
+                    if (boughtOk)
+                    {
+                        report.bought.Add((itemId, boughtQty, bi.desiredQuantity));
                         // Обновим слоты/вес
                         if (tw.Resolver != null && cargo != null)
                         {
@@ -266,6 +287,28 @@ namespace ProjectC.PeacefulShip.Network
             }
 
             return report;
+        }
+
+        /// <summary>
+        /// T-ECON02: конечный бюджет NPC. Первый контакт (нет сохранённого аккаунта) — сид
+        /// startingCredits (0 = легаси 1000). Баланс &lt;20% сида — топ-ап до сида («аванс гильдии»):
+        /// корабль не уходит в вечный простой без оборотки, но и безлимитом не является.
+        /// Работает только при useUnlimitedCredits=false.
+        /// </summary>
+        private static void EnsureNpcBudget(ulong npcInstanceId, TradeWorld tw, NpcCargoTradeListConfig trade)
+        {
+            if (trade == null || trade.useUnlimitedCredits) return;
+            var repo = tw.Repository;
+            if (repo == null) return;
+            float seed = trade.startingCredits > 0f ? trade.startingCredits : 1000f;
+            if (!repo.HasSavedCredits(npcInstanceId))
+            {
+                repo.SetCredits(npcInstanceId, seed);
+            }
+            else if (repo.GetCredits(npcInstanceId) < seed * 0.2f)
+            {
+                repo.SetCredits(npcInstanceId, seed);
+            }
         }
 
         private struct CargoLoadLimits

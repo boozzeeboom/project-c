@@ -13,16 +13,24 @@ MonoBehaviour:
   m_Name: NpcShipSchedule_Trader
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.PeacefulShip.Stations.NpcShipSchedule
   scheduleId: SCH-NPC-002
-  displayName: "\u0422\u043E\u0440\u0433\u043E\u0432\u0435\u0446 \u0422\u0435\u0441\u0442\u0417\u043E\u043D\u0430-\u041F\u0440\u0438\u043C\u0443\u043C"
+  displayName: "\u0427\u0435\u043B\u043D\u043E\u043A \u041F\u0440\u0438\u043C\u0443\u043C \u2014 \u043F\u043E\u043B\u044F \u2014 \u043F\u0435\u043A\u0430\u0440\u043D\u044F"
   scheduleType: 0
   routes:
-  - fromLocationId: PRIMIUM
-    toLocationId: PRIMIUM_FARM_0_0
-    dwellTimeSec: 90
+  - fromLocationId: PRIMIUM_FARM_0_0
+    toLocationId: PRIMIUM_FARM_0_3
+    dwellTimeSec: 60
     dwellRandomAddMinSec: 0
-    dwellRandomAddMaxSec: 0
-    flightDurationSec: 120
-    preferredShipClass: 3
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 0
+    demandCategory: 0
+  - fromLocationId: PRIMIUM_FARM_0_3
+    toLocationId: PRIMIUM_FARM_0_0
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 0
     demandCategory: 0
   meanArrivalIntervalSec: 600
   arrivalIntervalStdDev: 120
@@ -30,18 +38,39 @@ MonoBehaviour:
   minDwellTimeSec: 60
   maxDwellTimeSec: 120
   cargoTrade:
-    useUnlimitedCredits: 1
+    useUnlimitedCredits: 0
+    startingCredits: 8000
     sellAllOnArrival: 1
     buyConfiguredItemsAfterSell: 1
-    randomTradeItems: 1
+    randomTradeItems: 0
     buyItems:
     - tradeItem: {fileID: 0}
-      itemId: resource_copper_wire_box
-      desiredQuantity: 5
+      itemId: resource_buckwheat_porridge_with_butter_box
+      desiredQuantity: 3
       sellOnArrival: 1
       maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
     - tradeItem: {fileID: 0}
-      itemId: resource_brass_sheet_box
+      itemId: resource_fresh_farm_vegetables_box
       desiredQuantity: 4
       sellOnArrival: 1
       maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_granulated_sugar_box
+      desiredQuantity: 3
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_rye_bread_primium_box
+      desiredQuantity: 3
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_wheat_flour_grade_1_box
+      desiredQuantity: 4
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3

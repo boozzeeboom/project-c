@@ -42,6 +42,8 @@ namespace ProjectC.Trade.Repository
         // --- Credits ---
         float GetCredits(ulong clientId);
         bool SetCredits(ulong clientId, float credits);
+        /// <summary>T-ECON02: есть ли сохранённый аккаунт кредитов (отличает «никогда не было» от баланса 1000 по умолчанию) — для сида бюджетов NPC.</summary>
+        bool HasSavedCredits(ulong clientId);
         bool TryModifyCredits(ulong clientId, float delta, out float newCredits, out string failReason);
 
         // --- Warehouse (привязан к локации) ---

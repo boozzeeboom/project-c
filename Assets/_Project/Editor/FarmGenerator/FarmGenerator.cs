@@ -186,14 +186,16 @@ namespace ProjectC.Editor.FarmGenerator
                 } },
             { FarmMarketTheme.Fiber, new[]
                 {
-                    "resource_mountain_wool_box", "resource_filter_grade_silk_box", "resource_guild_cloth_box",
+                    // T-ECON02: mountain_wool — продукт Livestock; у Fiber это вход (ThemeInputs).
+                    "resource_filter_grade_silk_box", "resource_guild_cloth_box",
                     "resource_lightweight_canvas_box", "resource_canvas_tarpaulin_box",
                     "resource_canvas_apron_box", "resource_multilayer_felt_box", "resource_acoustic_felt_box"
                 } },
             { FarmMarketTheme.Artisan, new[]
                 {
+                    // T-ECON02: salted_butter — продукт Livestock; у Artisan это вход (ThemeInputs).
                     "resource_buckwheat_porridge_with_butter_box", "resource_butter_pancakes_box",
-                    "resource_cafeteria_menu_buffet_no5_box", "resource_salted_butter_box",
+                    "resource_cafeteria_menu_buffet_no5_box",
                     "resource_rye_bread_primium_box", "resource_hard_mountain_cheese_box",
                     "resource_butter_pretzel_box", "resource_honey_gingerbread_box"
                 } },
@@ -210,6 +212,48 @@ namespace ProjectC.Editor.FarmGenerator
                     "resource_mountain_herbal_tea_box", "resource_sea_buckthorn_tea_box",
                     "resource_ginger_tea_box", "resource_chicory_box"
                 } }
+        };
+
+        // T-ECON02 (docs/world/economics/02_DESIGN_RULES.md §4-5): ферма покупает ТОЛЬКО входы
+        // своего производства + товары жизни; продаёт финалы темы (ThemeItems) и 1 редкий товар.
+        // Те же таблицы использует патчер существующих ассетов (docs/world/economics/tools/patch_economy.py).
+        private static readonly string[] LifeItems =
+        {
+            "resource_cafeteria_menu_buffet_no5_box", "resource_rye_bread_primium_box",
+            "resource_buckwheat_porridge_with_butter_box", "resource_hard_mountain_cheese_box",
+            "resource_flight_dried_meat_box", "resource_salted_pork_fat_box",
+            "resource_apple_jam_box", "resource_cherry_preserves_box",
+            "resource_black_leaf_tea_primium_box", "resource_mountain_herbal_tea_box",
+            "resource_ginger_tea_box", "resource_sea_buckthorn_tea_box", "resource_chicory_box",
+            "resource_dry_white_table_wine_box", "resource_red_table_wine_box",
+            "resource_surgical_silk_suture_box", "resource_activated_charcoal_box",
+            "resource_mezium_fuel_m_100_box"
+        };
+
+        private static readonly Dictionary<FarmMarketTheme, string[]> ThemeInputs = new Dictionary<FarmMarketTheme, string[]>
+        {
+            { FarmMarketTheme.Timber, new[] { "resource_activated_charcoal_box", "resource_vegetable_oil_box", "resource_technical_rubber_box" } },
+            { FarmMarketTheme.Crops, new[] { "resource_activated_charcoal_box", "resource_glass_vial_50ml_box", "resource_mountain_honey_box" } },
+            { FarmMarketTheme.Orchard, new[] { "resource_granulated_sugar_box", "resource_pressed_cork_box", "resource_oak_barrel_50l_box", "resource_glass_vial_50ml_box" } },
+            { FarmMarketTheme.Livestock, new[] { "resource_fresh_farm_vegetables_box", "resource_sunflower_seeds_box", "resource_wheat_flour_grade_1_box", "resource_vegetable_oil_box" } },
+            { FarmMarketTheme.Apiary, new[] { "resource_greenhouse_fruits_box", "resource_fresh_farm_vegetables_box" } },
+            { FarmMarketTheme.Fiber, new[] { "resource_mountain_wool_box", "resource_activated_charcoal_box", "resource_vegetable_oil_box" } },
+            { FarmMarketTheme.Artisan, new[] { "resource_wheat_flour_grade_1_box", "resource_granulated_sugar_box", "resource_vegetable_oil_box", "resource_salted_butter_box", "resource_chicken_eggs_box", "resource_boiled_condensed_milk_box", "resource_mountain_honey_box", "resource_fresh_farm_vegetables_box", "resource_wood_box", "resource_farm_timber_box" } },
+            { FarmMarketTheme.Carpentry, new[] { "resource_wood_box", "resource_farm_timber_box", "resource_pressed_cork_box", "resource_vegetable_oil_box" } },
+            { FarmMarketTheme.Herbal, new[] { "resource_wood_box", "resource_fresh_farm_vegetables_box", "resource_greenhouse_fruits_box" } }
+        };
+
+        private static readonly Dictionary<FarmMarketTheme, string> ThemeRare = new Dictionary<FarmMarketTheme, string>
+        {
+            { FarmMarketTheme.Timber, "resource_raw_antigrav_box" },
+            { FarmMarketTheme.Crops, "resource_raw_mezium_box" },
+            { FarmMarketTheme.Orchard, "resource_honeycomb_box" },
+            { FarmMarketTheme.Livestock, "resource_beeswax_box" },
+            { FarmMarketTheme.Apiary, "resource_chicory_box" },
+            { FarmMarketTheme.Fiber, "resource_surgical_silk_suture_box" },
+            { FarmMarketTheme.Artisan, "resource_skol_5_bronze_box" },
+            { FarmMarketTheme.Carpentry, "resource_book_poetry_above_the_clouds_box" },
+            { FarmMarketTheme.Herbal, "resource_glass_vial_50ml_box" }
         };
 
         // ---- T-FARMGEN02 (Task C): постройки и пропсы по специальностям ----

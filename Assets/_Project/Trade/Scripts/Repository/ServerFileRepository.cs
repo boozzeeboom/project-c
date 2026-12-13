@@ -35,6 +35,14 @@ namespace ProjectC.Trade.Repository
 
         public IDisposable AcquireTransactionLock() => RepositoryTransactionScope.Acquire();
 
+        // T-ECON02: сид бюджетов NPC — факт наличия файла/кеша аккаунта.
+        public bool HasSavedCredits(ulong clientId)
+        {
+            string key = clientId.ToString();
+            if (_creditsCache.ContainsKey(key)) return true;
+            return File.Exists(Path.Combine(_rootDir, $"credits_{clientId}.txt"));
+        }
+
         public float GetCredits(ulong clientId)
         {
             string key = clientId.ToString();

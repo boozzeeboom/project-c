@@ -37,25 +37,26 @@ namespace ProjectC.Ship
         [Tooltip("Лимиты для каждого класса корабля. Должны включать все 4 ShipClass.")]
         public ShipCargoLimitEntry[] entries = new ShipCargoLimitEntry[]
         {
+            // T-ECON02: та же лестница, что ShipClassLimits.Get (docs/world/economics/02 §10).
             new ShipCargoLimitEntry
             {
                 shipClass = ShipClass.Light,
-                maxSlots = 4, maxWeight = 100f, maxVolume = 3f, penaltyFactor = 0.05f
+                maxSlots = 48, maxWeight = 400f, maxVolume = 3f, penaltyFactor = 0.05f
             },
             new ShipCargoLimitEntry
             {
                 shipClass = ShipClass.Medium,
-                maxSlots = 10, maxWeight = 500f, maxVolume = 12f, penaltyFactor = 0.08f
+                maxSlots = 140, maxWeight = 1200f, maxVolume = 8f, penaltyFactor = 0.08f
             },
             new ShipCargoLimitEntry
             {
                 shipClass = ShipClass.HeavyI,
-                maxSlots = 20, maxWeight = 2000f, maxVolume = 40f, penaltyFactor = 0.10f
+                maxSlots = 360, maxWeight = 3500f, maxVolume = 24f, penaltyFactor = 0.10f
             },
             new ShipCargoLimitEntry
             {
                 shipClass = ShipClass.HeavyII,
-                maxSlots = 30, maxWeight = 5000f, maxVolume = 80f, penaltyFactor = 0.12f
+                maxSlots = 720, maxWeight = 7000f, maxVolume = 48f, penaltyFactor = 0.12f
             },
         };
 

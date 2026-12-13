@@ -39,6 +39,12 @@ namespace ProjectC.Trade.Repository
             return PlayerPrefs.GetFloat(CreditsKey(clientId), STARTING_CREDITS);
         }
 
+        // T-ECON02: сид бюджетов NPC — нужен факт наличия ключа, а не значение по умолчанию.
+        public bool HasSavedCredits(ulong clientId)
+        {
+            return PlayerPrefs.HasKey(CreditsKey(clientId));
+        }
+
         public bool SetCredits(ulong clientId, float credits)
         {
             try

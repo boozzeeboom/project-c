@@ -461,9 +461,9 @@ namespace ProjectC.Player
 
         [Header("Cargo (T-CARGO-06, базовые лимиты)")]
         [Tooltip("Базовое максимальное количество грузовых слотов. Модули с cargoSlotsBonus добавляют flat.")]
-        [Min(0)] [SerializeField] private int baseMaxCargoSlots = 4;
+        [Min(0)] [SerializeField] private int baseMaxCargoSlots = 48; // T-ECON02 лестница §10 (Light)
         [Tooltip("Базовый максимальный вес груза (кг). Модули с cargoWeightBonus добавляют flat.")]
-        [Min(0f)] [SerializeField] private float baseMaxCargoWeight = 100f;
+        [Min(0f)] [SerializeField] private float baseMaxCargoWeight = 400f;
         [Tooltip("Базовый максимальный объём груза (м³). Модули с cargoVolumeBonus добавляют flat.")]
         [Min(0f)] [SerializeField] private float baseMaxCargoVolume = 3f;
         [Tooltip("Базовый коэффициент штрафа скорости от груза (0..1). Модули с cargoPenaltyReduction (отрицательный) уменьшают.")]

@@ -306,11 +306,11 @@ namespace ProjectC.Trade.Core
         {
             switch (cls)
             {
-                case ShipClass.Light:   return new Limits { maxSlots = 4,  maxWeight = 100f,  maxVolume = 3f,  penaltyFactor = 0.05f };
-                case ShipClass.Medium:  return new Limits { maxSlots = 10, maxWeight = 500f,  maxVolume = 12f, penaltyFactor = 0.08f };
-                case ShipClass.HeavyI:  return new Limits { maxSlots = 20, maxWeight = 2000f, maxVolume = 40f, penaltyFactor = 0.10f };
-                case ShipClass.HeavyII: return new Limits { maxSlots = 30, maxWeight = 5000f, maxVolume = 80f, penaltyFactor = 0.12f };
-                default: return new Limits { maxSlots = 4, maxWeight = 100f, maxVolume = 3f, penaltyFactor = 0.05f };
+                case ShipClass.Light:   return new Limits { maxSlots = 48,  maxWeight = 400f,  maxVolume = 3f,  penaltyFactor = 0.05f }; // T-ECON02 лестница §10
+                case ShipClass.Medium:  return new Limits { maxSlots = 140, maxWeight = 1200f, maxVolume = 8f,  penaltyFactor = 0.08f };
+                case ShipClass.HeavyI:  return new Limits { maxSlots = 360, maxWeight = 3500f, maxVolume = 24f, penaltyFactor = 0.10f };
+                case ShipClass.HeavyII: return new Limits { maxSlots = 720, maxWeight = 7000f, maxVolume = 48f, penaltyFactor = 0.12f };
+                default: return new Limits { maxSlots = 48, maxWeight = 400f, maxVolume = 3f, penaltyFactor = 0.05f };
             }
         }
     }

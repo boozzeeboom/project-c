@@ -92,17 +92,24 @@ namespace ProjectC.Trade.Service
 
         /// <summary>
         /// Пассивная регенерация стока (вызывается каждый tick).
+        /// T-ECON02: дробный аккумулятор вместо max(1, round) — суточная выработка =
+        /// cap × regenPerTick × regenMult × тиков/сутки, без гарантированного +1/тик
+        /// на мелких позициях. Возвращает true, если сток реально вырос (для dirty-персиста тика).
         /// </summary>
-        public static void RegenerateStock(MarketItemState s, float regenMultiplier = 1.0f)
+        public static bool RegenerateStock(MarketItemState s, float regenMultiplier = 1.0f)
         {
-            if (s == null || s.config == null) return;
-            if (regenMultiplier <= 0f) return; // regen disabled
+            if (s == null || s.config == null) return false;
+            if (regenMultiplier <= 0f) return false; // regen disabled
             int cap = s.config.initialStock;
-            if (s.availableStock >= cap) return;
+            if (s.availableStock >= cap) { s.regenAccumulator = 0f; return false; }
             float effectiveRegen = Mathf.Clamp01(s.config.regenPerTick * regenMultiplier);
-            int add = Mathf.Max(1, Mathf.RoundToInt(cap * effectiveRegen));
+            s.regenAccumulator += cap * effectiveRegen;
+            int add = Mathf.FloorToInt(s.regenAccumulator);
+            if (add <= 0) return false;
+            s.regenAccumulator -= add;
             s.availableStock = Mathf.Min(cap, s.availableStock + add);
             s.version++;
+            return true;
         }
     }
 }

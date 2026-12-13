@@ -29,6 +29,8 @@ namespace ProjectC.Trade.Core
         public float supplyFactor;
         public float eventMultiplier = 1f;
         public int version;
+        // T-ECON02: дробный остаток регена (не персистится — потеря <1 ед. на рестарт допустима).
+        public float regenAccumulator;
 
         public MarketItemState(MarketItemConfig config)
         {

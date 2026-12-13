@@ -13,18 +13,62 @@ MonoBehaviour:
   m_Name: NpcShipSchedule_Heavy_Default
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.PeacefulShip.Stations.NpcShipSchedule
   scheduleId: SCH-NPC-HEAVY-DEFAULT
-  displayName: "\u0420\u0430\u0441\u043F\u0438\u0441\u0430\u043D\u0438\u0435 Heavy
-    (\u043F\u0443\u0441\u0442\u043E\u0435)"
+  displayName: "\u0412\u043E\u0441\u0442\u043E\u043A \u0438 \u0445\u0438\u043C\u0438\u044F"
   scheduleType: 0
-  routes: []
+  routes:
+  - fromLocationId: HIMALAYA_5_0
+    toLocationId: HIMALAYA_7_0
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 2
+    demandCategory: 0
+  - fromLocationId: HIMALAYA_7_0
+    toLocationId: PRIMIUM_FARM_MEGA_1
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 2
+    demandCategory: 0
+  - fromLocationId: PRIMIUM_FARM_MEGA_1
+    toLocationId: HIMALAYA_10_0
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 2
+    demandCategory: 0
+  - fromLocationId: HIMALAYA_10_0
+    toLocationId: HIMALAYA_5_0
+    dwellTimeSec: 60
+    dwellRandomAddMinSec: 0
+    dwellRandomAddMaxSec: 60
+    flightDurationSec: 0
+    preferredShipClass: 2
+    demandCategory: 0
   meanArrivalIntervalSec: 480
   arrivalIntervalStdDev: 90
   minArrivalSpacingSec: 60
   minDwellTimeSec: 60
-  maxDwellTimeSec: 90
+  maxDwellTimeSec: 120
   cargoTrade:
-    useUnlimitedCredits: 1
+    useUnlimitedCredits: 0
+    startingCredits: 60000
     sellAllOnArrival: 1
     buyConfiguredItemsAfterSell: 1
-    randomTradeItems: 1
-    buyItems: []
+    randomTradeItems: 0
+    buyItems:
+    - tradeItem: {fileID: 0}
+      itemId: resource_mezium_fuel_m_100_box
+      desiredQuantity: 9
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3
+    - tradeItem: {fileID: 0}
+      itemId: resource_raw_mezium_box
+      desiredQuantity: 6
+      sellOnArrival: 1
+      maxKeepQuantity: 0
+      maxBuyPriceFactor: 1.3

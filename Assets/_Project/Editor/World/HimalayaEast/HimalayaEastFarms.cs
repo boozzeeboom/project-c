@@ -277,11 +277,11 @@ namespace ProjectC.EditorTools.HimalayaEast
         private static Transform GetOrCreateAnchor(FarmSite site, Vector2 routeDirXZ, Transform worldRoot, ref int anchorsCreated)
         {
             string name = "Station_" + site.Code.Replace("-", "_");
-            var existing = worldRoot.Find(name);
+            var existing = FindStationAnchor(worldRoot, site.Code);
             if (existing != null) return existing;
 
             var go = new GameObject(name);
-            go.transform.SetParent(worldRoot, false);
+            go.transform.SetParent(StationsParent(worldRoot, true), false);
 
             // Точка у кромки фермы: центр bounds + перпендикулярно маршруту на пол-диагонали.
             Vector2 centerXZ = site.XZ;
@@ -547,7 +547,7 @@ namespace ProjectC.EditorTools.HimalayaEast
             if (worldRoot == null) return "[HimalayaEast] ERROR: WorldRoot_0_0 не найден";
             var containerT = worldRoot.transform.Find(ContainerName);
             var farm = containerT != null ? containerT.Find("Farm_" + code.Replace("-", "_")) : null;
-            var anchor = worldRoot.transform.Find("Station_" + code.Replace("-", "_"));
+            var anchor = FindStationAnchor(worldRoot.transform, code);
             if (farm == null) return $"[HimalayaEast] ERROR: ферма {code} не найдена";
             if (anchor == null) return $"[HimalayaEast] ERROR: станция {code} не найдена";
             var prev = anchor.Find("__PREVIEW_StationVisual");
@@ -894,6 +894,8 @@ namespace ProjectC.EditorTools.HimalayaEast
                 if (t.name.StartsWith("Station_") || t.name == "ParomRoute_Central" || t.name.StartsWith("ParomRoute_Branch_"))
                     toDelete.Add(t.gameObject);
             }
+            var stationsT = worldRoot.transform.Find(StationsContainerName);
+            if (stationsT != null) toDelete.Add(stationsT.gameObject);
             foreach (var go in toDelete) { Undo.DestroyObjectImmediate(go); removed++; }
             EditorSceneManager.MarkSceneDirty(worldRoot.scene);
             EditorSceneManager.SaveScene(worldRoot.scene);

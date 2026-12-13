@@ -19,8 +19,13 @@ namespace ProjectC.Trade.Dto
     [Serializable]
     public class MarketSaveData
     {
-        /// <summary>Current market save schema. Legacy snapshots without this field are schema 0.</summary>
-        public const int CurrentSchemaVersion = 1;
+        /// <summary>Current market save schema. Legacy snapshots without this field are schema 0.
+        /// v2 (T-ECON08): legacy snapshots (&lt;2) carry pre-T-ECON02 Primum stock — repositories zero
+        /// it during migration, so old shelves cannot be sold at the new 10.8xV price as a windfall.</summary>
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>Schema threshold for the legacy Primum stock reset (snapshots below it are reset on migration).</summary>
+        public const int LegacyPrimumStockResetSchemaVersion = 2;
         public int schemaVersion = CurrentSchemaVersion;
 
         /// <summary>Per-location market item states.</summary>

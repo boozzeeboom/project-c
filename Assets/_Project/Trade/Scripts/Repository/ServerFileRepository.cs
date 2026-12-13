@@ -284,6 +284,9 @@ namespace ProjectC.Trade.Repository
             }
 
             bool migrated = data.schemaVersion != MarketSaveData.CurrentSchemaVersion;
+            int clearedPrimumStock = 0;
+            if (data.schemaVersion < MarketSaveData.LegacyPrimumStockResetSchemaVersion)
+                clearedPrimumStock = ResetLegacyPrimumStock(data);
             data.schemaVersion = MarketSaveData.CurrentSchemaVersion;
             if (data.markets == null) data.markets = new List<MarketLocationSaveEntry>();
             if (data.events == null) data.events = new List<MarketEventSaveEntry>();
@@ -291,9 +294,34 @@ namespace ProjectC.Trade.Repository
             if (migrated)
             {
                 Debug.Log($"[ServerFileRepository] migrated markets snapshot to schema {MarketSaveData.CurrentSchemaVersion}");
+                if (clearedPrimumStock > 0)
+                    Debug.Log($"[ServerFileRepository] T-ECON08: cleared {clearedPrimumStock} units of legacy Primum stock (pre-reset snapshot, shelves restart empty by design)");
                 PersistMigratedSnapshot(path, JsonUtility.ToJson(data), "markets");
             }
             return data.HasData ? RepositoryLoadStatus.Loaded : RepositoryLoadStatus.ValidEmptySave;
+        }
+
+        // T-ECON08: обнулить сток Примума в до-реформенном снапшоте. Старые конфиги держали
+        // initialStock=40/позицию; после T-ECON02 Примум продаёт только накопленное по 10.8xV —
+        // оверлей старого стока дарил бы витрину по 12x фермы из воздуха. Синхронно с
+        // PlayerPrefsRepository.ResetLegacyPrimumStock (логика нормализации рынков продублирована).
+        private static int ResetLegacyPrimumStock(MarketSaveData data)
+        {
+            int cleared = 0;
+            if (data == null || data.markets == null) return 0;
+
+            foreach (var loc in data.markets)
+            {
+                if (loc == null || loc.items == null) continue;
+                if (!string.Equals(loc.locationId != null ? loc.locationId.Trim() : null, "PRIMUM", StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (var item in loc.items)
+                {
+                    if (item == null || item.availableStock <= 0) continue;
+                    cleared += item.availableStock;
+                    item.availableStock = 0;
+                }
+            }
+            return cleared;
         }
 
         private static RepositoryLoadStatus TryMigrateContracts(ContractSaveData data, string path)

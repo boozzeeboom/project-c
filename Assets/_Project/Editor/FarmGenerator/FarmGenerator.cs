@@ -1,8 +1,10 @@
 // T-FARMGEN01: процедурная сборка префаба фермы из набора Farm_parts.
 //
 // Собирает из подпрефабов (Assets/_Project/Prefabs/Farm_parts):
-//   площадки (круглая + прямоугольные), мостики, опоры, стыковочные площадки,
+//   площадки (круглая + прямоугольные), мостики, стыковочные площадки,
 //   жилые дома, склады/производство, лестницы и пропсы.
+// T-FARMGEN03: фиксированных опор PM_FRM_PT_PLATFORM_SUPPORT в префабе больше нет —
+// адаптивные башни до террейна печёт в сцене FarmPlatformSupportTool (как Примум).
 // Плюс фермерская обвязка по эталону других ферм:
 //   DockStationDefinition + MarketConfig + DockStationController + OuterCommZone,
 //   менеджер маркета (NPC), ремонтный менеджер, пады со DockingPadTriggerBox.
@@ -109,9 +111,15 @@ namespace ProjectC.Editor.FarmGenerator
         private const float DoorApron = 3.0f;
         private const float RowGap = 0.0f;
         private const float PadDrop = 3.5f;
-        private const float PadStairRun = 4.2f;
-        private const float PadStairLanding = 1.2f;
+        // T-FARMGEN03: глубина старого кит-пада — нужна только позиции лестницы-чайлда и аудиту;
+        // привязка рута пада к площадке считается от забора пада (FNC_Rails), см. AddPad.
         private const float PadDepth = 12f;
+        // T-FARMGEN03: зазор между кромкой площадки (номинальная HalfZ) и наружной гранью
+        // забора пада (DPME_FNC_Rails). Замерено по ручной правке gen_01: 0.65–0.8 м.
+        private const float PadRailGap = 0.8f;
+        private const string PadPrefabPath = "Assets/_Project/Prefabs/Docking/DockPad_Medium.prefab";
+        // Расстояние от рута пада до наружной грани FNC_Rails (локальный −Z); меряется один раз из префаба.
+        private static float? _padRailFaceDistance;
         // Пром-двор: две площадки 24x16 встык (настил площадки 16.21 м, шов перекрыт на 0.11 м).
         private const float IndustrialYardDepth = 16.1f;
         // Ширина проёма в заборе на стыке двора и настила склада (полуширина).
@@ -521,6 +529,8 @@ namespace ProjectC.Editor.FarmGenerator
             var theme = s.randomTheme ? RandomThemes[new System.Random(s.seed).Next(RandomThemes.Length)] : s.theme;
             s.theme = theme;
             report.notes.Add($"Тема рынка: {theme} — {ThemeNames[theme]}");
+            // T-FARMGEN03: опор в префабе нет — после постановки в сцену их печёт Farm Supports.
+            report.notes.Add("Опоры в префаб не встроены (T-FARMGEN03): адаптивные башни — Tools/ProjectC/World/Farm Supports в сцене");
 
             var dockDef = CreateDockDefinition(s, report);
             var marketConfig = CreateMarketConfig(s, theme, report);
@@ -604,7 +614,7 @@ namespace ProjectC.Editor.FarmGenerator
                 "PM_FRM_PT_PLATFORM",
                 "PM_FRM_PT_PLATFORM_RECT_24X16",
                 "PM_FRM_PT_PLATFORM_RECT_12X8",
-                "PM_FRM_PT_PLATFORM_SUPPORT",
+                // T-FARMGEN03: PM_FRM_PT_PLATFORM_SUPPORT больше не спавнится (опоры — адаптивный бейк в сцене).
                 "PM_FRM_PT_BRIDGE_6M",
                 "PM_FRM_PT_BRIDGE_12M",
                 "PM_FRM_PT_DOCKING_PAD",
@@ -676,7 +686,7 @@ namespace ProjectC.Editor.FarmGenerator
             };
             plan.Platforms.Add(hub);
 
-            // Плаза хаба: маркет, ремонтный менеджер и подход к паду — без пропсов.
+            // Плаза хаба: маркет, ремонтный менеджер и кромка без пада (T-FARMGEN03) — без пропсов.
             hub.Reserved.Add(Rect.MinMaxRect(-5.5f, -2.0f, 5.5f, 3.5f));
             hub.Reserved.Add(Rect.MinMaxRect(-2.5f, 8.0f, 2.5f, 12.0f));
 
@@ -777,9 +787,25 @@ namespace ProjectC.Editor.FarmGenerator
                 plan.IndustrialPlaced++;
             }
 
-            AddPad(hub, plan, "Pad_Hub", 1f);
+            // T-FARMGEN03: пады — только к прямоугольным пром-платформам (IndustrialYard/Shed).
+            // Круглая Hub падов не получает: она только соединяет площадки мостами
+            // (в будущем на неё может заходить паром и т.п.).
+            // Слоты: сначала наружные +Z (фасадные) кромки пром-пар по порядку плана —
+            // северная площадка пары (Yard или Shed, кто севернее); затем наружные −Z кромки;
+            // последним — Annex (+Z). Для gen_01 это даёт Yard_03 (+Z) и Shed_06 (+Z), как в ручной правке.
+            var northSlots = new List<PlatformSpec>();
+            var southSlots = new List<PlatformSpec>();
             foreach (var yard in plan.Platforms.Where(x => x.Role == "IndustrialYard"))
-                if (plan.PadsPlaced < plan.PadsRequested) AddPad(yard, plan, "Pad_" + yard.Index.ToString("00"), -yard.ShedSide);
+            {
+                var shed = plan.Platforms.FirstOrDefault(x => x.Role == "Industrial" && x.Index == yard.Index + 1);
+                if (shed == null) continue;
+                if (yard.ShedSide > 0f) { northSlots.Add(shed); southSlots.Add(yard); }
+                else { northSlots.Add(yard); southSlots.Add(shed); }
+            }
+            foreach (var p in northSlots)
+                if (plan.PadsPlaced < plan.PadsRequested) AddPad(p, plan, "Pad_" + p.Index.ToString("00"), 1f);
+            foreach (var p in southSlots)
+                if (plan.PadsPlaced < plan.PadsRequested) AddPad(p, plan, "Pad_" + p.Index.ToString("00"), -1f);
             if (plan.PadsPlaced < plan.PadsRequested) AddPad(annex, plan, "Pad_Annex", 1f);
 
             return plan;
@@ -953,10 +979,21 @@ namespace ProjectC.Editor.FarmGenerator
             return placed;
         }
 
+        /// <summary>
+        /// T-FARMGEN03: привязка пада к площадке — по забору пада, а не по глубине старого кит-пада.
+        /// Нос корабля при посадке смотрит на платформу (SnapYawOffset 180°), забор FNC_Rails
+        /// стоит на стороне носа (локальный −Z пада): наружную грань рельсов ставим в PadRailGap
+        /// за кромкой площадки, рут — дальше на измеренное расстояние рут→рельсы. Формула работает
+        /// для пада любого класса: расстояние меряется из префаба (PadRailFaceDistance), не хардкодится.
+        /// Следствие: направляющие парковки PRK_Guides (локальный −Z от палубы) уходят под площадку
+        /// на уровне рута (−PadDrop) — так задумано (замерено по ручной правке gen_01).
+        /// Лестница-чайлд остаётся на (0,0,−PadDepth/2) от рута пада, как была (T-FARMGEN03: к площадке
+        /// она при такой длине пада не дотягивается — известный разрыв, см. docs/dev/T-FARMGEN03).
+        /// </summary>
         private static void AddPad(PlatformSpec p, FarmPlan plan, string id, float side)
         {
             if (plan.PadsPlaced >= plan.PadsRequested) return;
-            float z = side * (p.HalfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f);
+            float z = side * (p.HalfZ + PadRailGap + PadRailFaceDistance());
             p.Pads.Add(new PadSpec
             {
                 Owner = p,
@@ -965,9 +1002,46 @@ namespace ProjectC.Editor.FarmGenerator
                 Yaw = side > 0f ? 0f : 180f,
                 Side = side
             });
-            // Лестница пада поднимается к самому краю настила — прорезаем перила под неё.
+            // Проём в ограждении площадки на оси пада — прорезаем перила под неё.
             OpenSideZ(p, side, PadStairHalfWidth);
             plan.PadsPlaced++;
+        }
+
+        /// <summary>
+        /// T-FARMGEN03: расстояние от рута DockPad_* до наружной (к платформе) грани забора
+        /// FNC_Rails в локальном −Z префаба пада. Для Medium: рельсы z −47.14…−46.48 → 47.14.
+        /// Меряется один раз LoadPrefabContents; нет рельсов — фолбэк по общему min.z модели.
+        /// </summary>
+        private static float PadRailFaceDistance()
+        {
+            if (_padRailFaceDistance.HasValue) return _padRailFaceDistance.Value;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PadPrefabPath);
+            if (prefab == null)
+                throw new InvalidOperationException("Не найден префаб пада: " + PadPrefabPath);
+            var root = PrefabUtility.LoadPrefabContents(PadPrefabPath);
+            try
+            {
+                Renderer rails = null;
+                foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r.gameObject.name.Contains("FNC_Rails")) { rails = r; break; }
+                }
+                Bounds b;
+                if (rails != null)
+                {
+                    b = LocalRendererBounds(rails.transform, root.transform);
+                }
+                else
+                {
+                    b = LocalRendererBounds(root.transform, root.transform);
+                }
+                _padRailFaceDistance = -b.min.z;
+                return _padRailFaceDistance.Value;
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         /// <summary>
@@ -1127,7 +1201,8 @@ namespace ProjectC.Editor.FarmGenerator
                 // площадки получают бокс-коллайдеры здесь (проёмы режутся per-instance, в префаб нельзя).
                 AddRailingColliders(p, holder);
                 AddDeckCollider(p, holder);
-                BuildSupports(p, report);
+                // T-FARMGEN03: опоры в префаб не ставим (Support_*-сегменты удалены) —
+                // адаптивные башни печёт FarmPlatformSupportTool в сцене (forced из геометрии холдеров).
                 BuildBuildings(p, s, report);
             }
         }
@@ -1265,79 +1340,8 @@ namespace ProjectC.Editor.FarmGenerator
             }
         }
 
-        private static void BuildSupports(PlatformSpec p, GenerationReport report)
-        {
-            var g = NewGroup("Supports", p.Root);
-
-            // Верх опоры цепляем к низу настила, а не к константе 12: реальная высота
-            // подпрефаба — 12.26 м, низ настила круглого хаба — -1.07, прямоугольных — -1.02.
-            // Раньше опора стояла на +0.26 и вылезала сквозь пол площадки/пада.
-            var supportBounds = MeasurePrefab("PM_FRM_PT_PLATFORM_SUPPORT");
-            var deckBounds = MeasurePrefab(p.PrefabName);
-            float supportTop = supportBounds.max.y;
-            float supportPivotY = deckBounds.min.y - supportTop;
-            float supportHalfX = supportBounds.extents.x;
-            float supportHalfZ = supportBounds.extents.z;
-            float supportHalfDiag = new Vector2(supportHalfX, supportHalfZ).magnitude;
-
-            var offsets = new List<Vector3>();
-            if (p.Round)
-            {
-                // Квадратная опора 6.4x6.4 при радиусе 5.5 уходила углом на радиус 10.03
-                // при диске R=9, т.е. торчала за край площадки.
-                float radius = Mathf.Min(4.2f, Mathf.Max(1.5f, p.HalfX - 0.25f - supportHalfDiag));
-                for (int i = 0; i < 3; i++)
-                {
-                    float a = Mathf.PI * 0.5f + i * Mathf.PI * 2f / 3f;
-                    offsets.Add(new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
-                }
-            }
-            else if (p.Role == "Annex")
-            {
-                offsets.Add(Vector3.zero);
-            }
-            else
-            {
-                float x = Mathf.Max(0f, p.HalfX - 0.25f - supportHalfX);
-                float z = Mathf.Max(0f, p.HalfZ - 0.25f - supportHalfZ);
-                offsets.Add(new Vector3(-x, 0f, -z));
-                offsets.Add(new Vector3(x, 0f, -z));
-                offsets.Add(new Vector3(-x, 0f, z));
-                offsets.Add(new Vector3(x, 0f, z));
-            }
-
-            int n = 0;
-            foreach (var off in offsets)
-            {
-                Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "Support_" + (n + 1).ToString("00"),
-                    new Vector3(off.x, supportPivotY, off.z), 0f);
-                n++;
-                report.supports++;
-            }
-
-            if (p.Pads.Count == 0) return;
-
-            var padBounds = MeasurePrefab("PM_FRM_PT_DOCKING_PAD");
-            float padPivotY = padBounds.min.y - supportTop;
-            float padHalfX = Mathf.Max(0f, padBounds.extents.x - 1.5f - supportHalfX);
-            float padHalfZ = Mathf.Max(0f, padBounds.extents.z - 1.5f - supportHalfZ);
-
-            foreach (var pad in p.Pads)
-            {
-                var padOffsets = new[]
-                {
-                    new Vector3(-padHalfX, 0f, -padHalfZ), new Vector3(padHalfX, 0f, -padHalfZ),
-                    new Vector3(-padHalfX, 0f, padHalfZ), new Vector3(padHalfX, 0f, padHalfZ)
-                };
-                foreach (var off in padOffsets)
-                {
-                    Spawn(LoadPart("PM_FRM_PT_PLATFORM_SUPPORT"), g, "PadSupport_" + (n + 1).ToString("00"),
-                        new Vector3(pad.LocalCenter.x + off.x, pad.LocalCenter.y + padPivotY, pad.LocalCenter.z + off.z), 0f);
-                    n++;
-                    report.supports++;
-                }
-            }
-        }
+        // T-FARMGEN03: BuildSupports удалён — фиксированные сегменты опор в префаб не ставятся;
+        // FarmPlatformSupportTool выводит forced-точки из геометрии Visual холдеров в сцене.
 
         private static void BuildBuildings(PlatformSpec p, FarmGenerationSettings s, GenerationReport report)
         {
@@ -1484,8 +1488,7 @@ namespace ProjectC.Editor.FarmGenerator
                     // T-DOCKPAD06: пад — инстанс префаба класса (DockPad_Medium для ферм:
                     // зона/платформа/забор/табличка/мувер внутри), а не кодогенерация 8×3×8 + квад.
                     // Совместимость по-прежнему все 4 класса (фермерские пады принимают любой борт).
-                    var padPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                        "Assets/_Project/Prefabs/Docking/DockPad_Medium.prefab");
+                    var padPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PadPrefabPath);
                     if (padPrefab == null)
                         throw new InvalidOperationException("Не найден префаб DockPad_Medium (T-DOCKPAD05)");
                     var padRoot = Spawn(padPrefab, g, pad.PadId, pad.LocalCenter, pad.Yaw);
@@ -2397,29 +2400,13 @@ namespace ProjectC.Editor.FarmGenerator
                 var visual = holder.Find("Visual");
                 if (visual == null) outLines.Add("  ! " + holder.name + ": нет Visual (вложенного префаба)");
 
+                // T-FARMGEN03: фиксированных опор в префабе быть не должно (адаптивные башни в сцене).
                 var sup = holder.Find("Supports");
                 int supCount = sup != null ? sup.childCount : 0;
                 supports += supCount;
-                if (supCount == 0) outLines.Add("  ! " + holder.name + ": нет опор");
-                else
-                {
-                    // Низ настила у каждой площадки свой (−1.02 / −1.07), а опоры падов
-                    // крепятся к низу самого пада (−3.5 − 0.88 = −4.38), не к настилу.
-                    var deckB = MeasurePrefab(DeckPrefabFor(holder.name));
-                    var padB = MeasurePrefab("PM_FRM_PT_DOCKING_PAD");
-                    float deckBottom = deckB.min.y;
-                    float padBottom = -PadDrop + padB.min.y;
-                    foreach (Transform s in sup)
-                    {
-                        bool padSupport = s.name.StartsWith("PadSupport_");
-                        float target = padSupport ? padBottom : deckBottom;
-                        var sb = LocalRendererBounds(s, holder);
-                        if (sb.max.y > target + 0.05f || sb.max.y < target - 0.25f)
-                            outLines.Add($"  ! {holder.name}/{s.name}: опора не примыкает к низу " +
-                                         $"{(padSupport ? "пада" : "настила")} " +
-                                         $"(верх {sb.max.y:0.00}, низ {target:0.00})");
-                    }
-                }
+                if (supCount > 0)
+                    outLines.Add("  ! " + holder.name + ": в префабе остались фиксированные опоры (" + supCount +
+                                 ") — T-FARMGEN03: опоры печёт Farm Supports в сцене, сегменты из префаба убрать");
 
                 var buildings = holder.Find("Buildings");
                 if (buildings != null)
@@ -2453,10 +2440,17 @@ namespace ProjectC.Editor.FarmGenerator
                     foreach (Transform pad in dockings)
                     {
                         pads++;
-                        float expectedZ = halfZ + PadStairRun + PadStairLanding + PadDepth * 0.5f;
+                        if (holder.name.Contains("Hub"))
+                            outLines.Add("  ! " + pad.name + ": пад на круглой Hub — T-FARMGEN03: пады только к прямоугольным платформам");
+                        // T-FARMGEN03: рут на HalfZ + зазор + рут→FNC_Rails (забор у кромки площадки).
+                        float expectedZ = halfZ + PadRailGap + PadRailFaceDistance();
                         var lp = pad.localPosition;
                         if (Mathf.Abs(Mathf.Abs(lp.z) - expectedZ) > 0.15f || Mathf.Abs(lp.y + PadDrop) > 0.15f)
                             outLines.Add($"  ! {pad.name}: неверная привязка к площадке ({lp.z:0.00} вместо ±{expectedZ:0.00})");
+                        // Нос корабля смотрит на платформу: забор пада (локальный −Z) — к площадке.
+                        float expectedYaw = lp.z >= 0f ? 0f : 180f;
+                        if (Mathf.Abs(Mathf.DeltaAngle(pad.localEulerAngles.y, expectedYaw)) > 0.5f)
+                            outLines.Add($"  ! {pad.name}: пад повёрнут не забором к площадке (yaw {pad.localEulerAngles.y:0.0} вместо {expectedYaw:0.0})");
 
                         if (pad.GetComponent<DockingPadTriggerBox>() == null)
                             outLines.Add("  ! " + pad.name + ": нет DockingPadTriggerBox");
@@ -2506,7 +2500,7 @@ namespace ProjectC.Editor.FarmGenerator
             if (!string.IsNullOrEmpty(r.dockDefinitionPath)) sb.AppendLine("  DockStationDef: " + r.dockDefinitionPath);
             if (!string.IsNullOrEmpty(r.marketConfigPath)) sb.AppendLine("  MarketConfig: " + r.marketConfigPath);
             sb.AppendLine("  Площадки: " + r.platforms + ", дома: " + r.houses + ", пром: " + r.industrial + ", пады: " + r.pads);
-            sb.AppendLine("  Опоры: " + r.supports + ", мосты: " + r.bridges + ", лестницы: " + r.stairs + ", пропсы: " + r.props);
+            sb.AppendLine("  Опоры в префабе: " + r.supports + " (T-FARMGEN03: адаптивные башни печёт Farm Supports в сцене), мосты: " + r.bridges + ", лестницы: " + r.stairs + ", пропсы: " + r.props);
             sb.AppendLine("  Торговец: " + (r.marketNpcModel ?? "?") + ", толпа target=" + r.crowdTarget);
             foreach (var n in r.notes) sb.AppendLine("  · " + n);
             foreach (var p in r.problems) sb.AppendLine("  ! " + p);

@@ -9,12 +9,13 @@ using UnityEngine;
 namespace ProjectC.EditorTools
 {
     /// <summary>
-    /// Адаптивные опоры ферм до террейна (T-FARMGEN02, вариант A′).
+    /// Адаптивные опоры ферм до террейна (T-FARMGEN02, вариант A′; T-FARMGEN03 — без сегментов в префабе).
     ///
-    /// Штатные сегменты PM_FRM_PT_PLATFORM_SUPPORT в префабе фермы имеют фиксированную
-    /// высоту 12,26 м и не знают террейна сцены. Этот инструмент после постановки фермы
-    /// в сцену печёт ферменные башни (PlatformSupportTrussBuilder) точно в позициях
-    /// штатных Support_*/PadSupport_* — от низа настила до скалы, с фарм-пресетом.
+    /// Этот инструмент после постановки фермы в сцену печёт ферменные башни
+    /// (PlatformSupportTrussBuilder) от низа настила до скалы, с фарм-пресетом.
+    /// Forced-точки: у старых ферм — мировые XZ штатных Support_*-детей холдера;
+    /// у новых (T-FARMGEN03, сегментов в префабе нет) — выводятся из геометрии Visual
+    /// холдера: углы rect с отступом 3.5 м от кромок, 3 точки хаба по кругу r=4.2, центр Annex.
     /// Группа опор — сиблинг инстанса фермы (не внутрь префаба), поэтому едет с
     /// WorldRoot_* при Floating Origin и попадает в FO-каталог как обычный контент сцены.
     ///
@@ -105,7 +106,7 @@ namespace ProjectC.EditorTools
                 entries.Add(new TargetEntry
                 {
                     target = platformTarget,
-                    forced = CollectPlatformForced(holder.supports),
+                    forced = CollectPlatformForced(holder),
                     label = holder.holder.name
                 });
 
@@ -153,7 +154,7 @@ namespace ProjectC.EditorTools
             EditorSceneManager.MarkSceneDirty(farmRoot.scene);
 
             sb.Insert(0, "[FarmSupports] «" + farmRoot.name + "»: башен всего " + totalTowers +
-                         " по " + holders.Count + " платформам. Штатные сегменты скрыты там, где построены адаптивные башни.\n");
+                         " по " + holders.Count + " платформам. Штатные сегменты (если есть) скрыты там, где построены адаптивные башни.\n");
             if (totalTowers == 0)
                 sb.AppendLine("[FarmSupports] ⚠ Ни одной башни не построено (просвет мал/велик или нет террейна) — штатные сегменты оставлены активными.");
             return sb.ToString();
@@ -182,7 +183,7 @@ namespace ProjectC.EditorTools
             foreach (HolderEntry holder in holders)
             {
                 AppendDryRunHolder(sb, holder.holder.name, holder.visual,
-                                   CollectPlatformForced(holder.supports), terrains,
+                                   CollectPlatformForced(holder), terrains,
                                    ref totalForced, ref totalPlanned);
                 foreach (PadEntry pad in holder.pads)
                 {
@@ -365,23 +366,97 @@ namespace ProjectC.EditorTools
             return result;
         }
 
-        // Прямые дети Supports (включая неактивные): позиции берём с живых трансформов.
-        private static List<Vector2> CollectPlatformForced(Transform supports)
+        // T-FARMGEN03: forced-точки холдера. Старые фермы — прямые дети Supports (включая неактивные),
+        // позиции с живых трансформов. Новые фермы сегментов не имеют — точки выводятся из геометрии.
+        private static List<Vector2> CollectPlatformForced(HolderEntry holder)
         {
             var result = new List<Vector2>();
-            if (supports == null) return result;
-            for (int i = 0; i < supports.childCount; i++)
+            if (holder.supports != null)
             {
-                Transform child = supports.GetChild(i);
-                if (!child.name.StartsWith("Support_", StringComparison.Ordinal)) continue;
-                Vector3 wp = child.position;
+                for (int i = 0; i < holder.supports.childCount; i++)
+                {
+                    Transform child = holder.supports.GetChild(i);
+                    if (!child.name.StartsWith("Support_", StringComparison.Ordinal)) continue;
+                    Vector3 wp = child.position;
+                    result.Add(new Vector2(wp.x, wp.z));
+                }
+                if (result.Count > 0) return result;
+            }
+            return DerivePlatformForced(holder);
+        }
+
+        /// <summary>
+        /// T-FARMGEN03: forced-точки из габаритов Visual холдера (локально холдеру, затем в мир).
+        /// Соответствуют прежним позициям штатных сегментов FarmGenerator.BuildSupports:
+        /// rect — 4 угла с отступом 3.5 м от кромок измеренного настила (было 0.25+3.2 от номинала),
+        /// Hub — 3 точки по кругу r=4.2 (углы 90°/210°/330°), Annex — центр.
+        /// </summary>
+        private static List<Vector2> DerivePlatformForced(HolderEntry holder)
+        {
+            var result = new List<Vector2>();
+            if (holder.visual == null || holder.holder == null) return result;
+            if (!TryGetLocalBounds(holder.visual, holder.holder, out Bounds b)) return result;
+
+            var centre = new Vector2(b.center.x, b.center.z);
+            var locals = new List<Vector3>();
+            if (holder.holder.name.IndexOf("Hub", StringComparison.Ordinal) >= 0)
+            {
+                const float radius = 4.2f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = Mathf.PI * 0.5f + i * Mathf.PI * 2f / 3f;
+                    locals.Add(new Vector3(centre.x + Mathf.Cos(a) * radius, 0f, centre.y + Mathf.Sin(a) * radius));
+                }
+            }
+            else if (holder.holder.name.IndexOf("Annex", StringComparison.Ordinal) >= 0)
+            {
+                locals.Add(new Vector3(centre.x, 0f, centre.y));
+            }
+            else
+            {
+                float ox = Mathf.Max(0f, b.extents.x - 3.5f);
+                float oz = Mathf.Max(0f, b.extents.z - 3.5f);
+                foreach (float sx in new[] { -1f, 1f })
+                    foreach (float sz in new[] { -1f, 1f })
+                        locals.Add(new Vector3(centre.x + sx * ox, 0f, centre.y + sz * oz));
+            }
+
+            foreach (var lp in locals)
+            {
+                Vector3 wp = holder.holder.TransformPoint(lp);
                 result.Add(new Vector2(wp.x, wp.z));
             }
             return result;
         }
 
-        // PadSupport_* лежат в общей группе Supports холдера со смещением пада,
-        // вшитым в позицию (FarmGenerator.BuildSupports) — относим каждый к ближайшему паду.
+        /// <summary>Габариты объекта в локальной системе указанного трансформа (углы AABB рендереров).</summary>
+        private static bool TryGetLocalBounds(Transform target, Transform space, out Bounds bounds)
+        {
+            bounds = default(Bounds);
+            if (target == null || space == null) return false;
+            var toLocal = space.worldToLocalMatrix;
+            bool has = false;
+            foreach (var r in target.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || r is ParticleSystemRenderer || r is TrailRenderer ||
+                    r is LineRenderer || r is SkinnedMeshRenderer) continue;
+                var wb = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = wb.center + new Vector3(
+                        (i & 1) == 0 ? -wb.extents.x : wb.extents.x,
+                        (i & 2) == 0 ? -wb.extents.y : wb.extents.y,
+                        (i & 4) == 0 ? -wb.extents.z : wb.extents.z);
+                    var lp = toLocal.MultiplyPoint3x4(corner);
+                    if (!has) { bounds = new Bounds(lp, Vector3.zero); has = true; }
+                    else bounds.Encapsulate(lp);
+                }
+            }
+            return has;
+        }
+
+        // PadSupport_* (только старые фермы до T-FARMGEN03) лежат в общей группе Supports холдера
+        // со смещением пада, вшитым в позицию, — относим каждый к ближайшему паду.
         private static List<Vector2> CollectPadForced(Transform supports, PadEntry pad, List<PadEntry> holderPads)
         {
             var result = new List<Vector2>();

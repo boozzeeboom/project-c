@@ -1,0 +1,12 @@
+﻿NPC export summary
+CSV: Assets/_Project/Quests/Import/all_npcs.csv
+Найдено NpcDefinition (AssetDatabase t:NpcDefinition): 1133
+Строк в CSV (без заголовка): 1133
+По типам пула:
+  Crowd: 1002
+  Merchant: 80
+  Blacksmith: 20
+  Captain: 20
+  Named: 11
+В QuestDatabase: 1133/1133; всего записей в QuestDatabase.npcs: 1133
+Предупреждений: 0

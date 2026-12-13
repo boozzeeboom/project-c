@@ -104,6 +104,7 @@ namespace ProjectC.Quests.Editor
 
         public static ImportResult ImportText(string csvText)
         {
+            _npcByIdCache = null; // пересобрать индекс на случай правок пула между импортами
             var result = new ImportResult();
             var (rows, header, parseErrors) = ParseNpcCsv(csvText);
             result.errors.AddRange(parseErrors);
@@ -127,11 +128,12 @@ namespace ProjectC.Quests.Editor
         private static bool ApplyRow(NpcCsvRow row, ImportResult result)
         {
             var npcId = row.Get("npcId");
-            string assetPath = $"{NPCS_FOLDER}/{npcId}.asset";
-            var npc = AssetDatabase.LoadAssetAtPath<NpcDefinition>(assetPath);
+            // Пул вырос подпапками (Merchants/Blacksmiths/Ships/*Crowd/Q001), а npcId != имя файла
+            // (Merchant_001 -> npc_merchant_primum_001): ищем по npcId среди всех NpcDefinition проекта.
+            var npc = FindNpcAsset(npcId);
             if (npc == null)
             {
-                result.warnings.Add($"NPC '{npcId}' not found at {assetPath} (create via quests.csv first). Row skipped.");
+                result.warnings.Add($"NPC '{npcId}' not found among NpcDefinition assets (create via quests.csv first). Row skipped.");
                 return false;
             }
 
@@ -232,14 +234,42 @@ namespace ProjectC.Quests.Editor
         }
 
         // ============================================================
-        // Parsers
+        // ============================================================
+        // Поиск NPC по npcId (пул лежит в подпапках, имя файла != npcId)
+        // ============================================================
+
+        private static Dictionary<string, NpcDefinition> _npcByIdCache;
+
+        private static NpcDefinition FindNpcAsset(string npcId)
+        {
+            if (_npcByIdCache == null)
+            {
+                _npcByIdCache = new Dictionary<string, NpcDefinition>(StringComparer.OrdinalIgnoreCase);
+                foreach (var guid in AssetDatabase.FindAssets("t:NpcDefinition"))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    var npc = AssetDatabase.LoadAssetAtPath<NpcDefinition>(path);
+                    if (npc == null) continue;
+                    if (!string.IsNullOrEmpty(npc.npcId) && !_npcByIdCache.ContainsKey(npc.npcId))
+                        _npcByIdCache.Add(npc.npcId, npc);
+                    // Фолбэк по имени файла: legacy-строки могли ссылаться на имя ассета, а не на npcId
+                    string file = System.IO.Path.GetFileNameWithoutExtension(path);
+                    if (!string.IsNullOrEmpty(file) && !_npcByIdCache.ContainsKey(file))
+                        _npcByIdCache.Add(file, npc);
+                }
+            }
+            return _npcByIdCache.TryGetValue(npcId, out var found) ? found : null;
+        }
+
+        
+// Parsers
         // ============================================================
 
         private static NpcService ParseServices(string raw, out string error)
         {
             error = null;
             NpcService result = NpcService.None;
-            var validNames = new[] { "Trade", "Repair", "Refuel", "Restock", "Banking", "Healing" };
+            var validNames = new[] { "Trade", "Repair", "Refuel", "Restock", "Banking", "Healing", "Blacksmith" };
             foreach (var token in raw.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var t = token.Trim();

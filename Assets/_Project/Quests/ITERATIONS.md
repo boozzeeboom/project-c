@@ -82,3 +82,12 @@
 - `Assets/_Project/Prefabs/FloatingOrigin/GlobalMotionPilotSceneCatalog.asset`, `GlobalMotionPilotProfile.asset` — 21 новая FO-запись, digest сходится.
 - `Tools/BlacksmithPrimumn20/Generator.cs` — идемпотентный генератор и проверки.
 - `docs/dev/T_SMITH20_PRIMUM_BLACKSMITHS.md` — таблица кузнецов, фракций, цен, диалогов и проверки.
+
+## Итерация от 2026-12-13 — T-Q19.4 (NPC CSV экспорт пула)
+
+**Задача:** выгрузить весь пул NPC с историей в одну таблицу и проверить, что ни один NPC не теряется (старый `NpcCsvImporter` искал ассет плоско по `{npcId}.asset` в корне и не знал сервис `Blacksmith`).
+
+**Изменения:**
+- `Assets/_Project/Quests/Editor/NpcCsvExporter.cs` — новый экспортер (меню `Tools/Project C/Quests/Export All NPCs to CSV`): все `t:NpcDefinition` проекта, тип по папке пула (Crowd/Merchant/Blacksmith/Captain/Named) + отдельные флаги `isMerchant`/`isBlacksmith`, сверка с `QuestDatabase.npcs`, сводка рядом с CSV. UTF-8 BOM — русские имена читаются в Excel.
+- `Assets/_Project/Quests/Editor/NpcCsvImporter.cs` — поиск NPC по `npcId` среди всех подпапок пула (+чип по имени файла), добавлен сервис `Blacksmith` в `ParseServices` (T-Q19.3 доработан под полный ввод).
+- `Assets/_Project/Quests/Import/all_npcs.csv` + `all_npcs.summary.txt` — выгрузка: 1133 NPC (Crowd 1002 = PrimumCrowd 100 + PrimumFarmCrowd 76 + GeneratedFarmCrowd 826; Merchant 80; Blacksmith 20; Captain 20; Named 11 = корень 5 + Q001 6), 31 колонка, дублей/пустых `npcId` нет, в QuestDatabase 1133/1133. Не-NPC `BlacksmithConfig_*.asset` в папке Merchants корректно не попадает в таблицу.

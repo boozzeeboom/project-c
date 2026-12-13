@@ -1,5 +1,9 @@
 # Iterations
 
+## Итерация от 2026-12-13 (T-ECON05 — визуал ферм 0_0/1_1 аудитом по файлам)
+
+Ферма 0_0: визуал — агро-купол/сарай (AGRO_DOME/AGRO_SHED), тема Crops в конфиге совпадает, менять нечего (косметически поправлен только displayName «Глобальный склад» → «Ферма Примума 0-0 — поля и теплицы»). «PRIMIUM_FARM_1_1» оказался фантомом без зоны/инстанса/здания в любой сцене — бумажное Artisan отменено, ассет удалён в T-ECON11; живой «1_1» — HIMALAYA_1_1 (Crops), его не трогаем. Норматив 02_DESIGN_RULES §3/§12 приведён к факту; детали — `docs/world/economics/ITERATIONS.md`. Play Mode NOT RUN.
+
 ## Итерация от 2026-12-13 (T-ECON11 — уборка сирот/dev-рынков, шаги a–d)
 
 GUID-аудит всех кандидатов (перепроверен основным агентом) + чистка: удалены MarketConfig test_Timber/Livestock/Apiary, Premium_farm_gen_sample и Premium_farm_1_1 (фантом без зоны/инстанса — см. T-ECON05); сняты инертные globalBuyPriceConfig у живых mega_1/farm_0_0 (buyAnyItem=0) и удалены легаси GlobalBuyPrices_PrimiumMega/Warehouse. После чистки входящих GUID-ссылок на удалённое — 0, Unity refresh без битых ссылок. Остаётся шагом e–f через редактор: убрать PRIMIUM_TEST_ZONE из Bootstrap-списка MarketServer и удалить MarketConfig_Primium_test. Детали — `docs/world/economics/ITERATIONS.md`. Play Mode NOT RUN.

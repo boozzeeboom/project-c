@@ -25,6 +25,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnActions _actions;
         private readonly Action<CnActionResult> _onResult;
         private readonly CnTip _tip;
+        private readonly CnMotion _motion; // T-UI22 S3: раньше параметр выбрасывался в конструкторе
+        private bool _swapPending; // ручная смена (поиск/выбор) — облачный Swap, данные под окном — без движения
         private readonly Action<string> _focusQuest;
 
         private readonly VisualElement _root;
@@ -46,6 +48,7 @@ namespace ProjectCCloudyNavigator.UI
             _actions = actions;
             _onResult = onResult;
             _tip = tip;
+            _motion = motion;
             _focusQuest = focusQuest;
 
             _root = CnStyle.Box("cn-market");
@@ -71,6 +74,7 @@ namespace ProjectCCloudyNavigator.UI
                 _selectedKind = string.Empty;
                 _selectedId = string.Empty;
                 _signature = string.Empty;
+                _swapPending = true; // T-UI22 S3: ручной запрос — переход со Swap (паттерн CnQuestsPanel)
             });
             head.Add(_search);
             _root.Add(head);
@@ -114,6 +118,17 @@ namespace ProjectCCloudyNavigator.UI
             string sig = ComputeSignature(feed);
             if (sig == _signature) return;
             _signature = sig;
+
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручные поиск/выбор — Swap-переход,
+            // обновления данных под окном — без движения, чтобы список не дёргался.
+            if (_swapPending && _motion != null && _root.layout.width > 1f)
+            {
+                _swapPending = false;
+                _motion.Swap(_root, () => Rebuild());
+                return;
+            }
+
+            _swapPending = false;
             Rebuild();
         }
 
@@ -229,8 +244,15 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement BuildItemRow(CnMarketItemRow item, bool neededByContract)
         {
             var row = CnStyle.Row("cn-market-row");
+            row.AddToClassList("cn-hit"); // T-UI22 S3: без маркера ПКМ по строке закрывал попап (IsEmptySpot)
             bool selected = _selectedKind == "item" && _selectedId == item.itemId;
             if (selected) row.AddToClassList("cn-market-row--sel");
+
+            // T-UI22 S3: иконка предмета + типс-карточка строки (паттерн CnBagPanel.Card)
+            var icon = CnStyle.Box("cn-market-row__icon");
+            var sprite = ProjectC.UI.Client.ItemIconResolver.GetIconByName(item.displayName ?? item.itemId);
+            if (sprite != null) icon.style.backgroundImage = new StyleBackground(sprite);
+            row.Add(icon);
 
             var texts = CnStyle.Box("cn-market-row__texts");
             texts.Add(CnStyle.Label(item.displayName ?? item.itemId ?? string.Empty, "cn-market-row__name"));
@@ -248,6 +270,20 @@ namespace ProjectCCloudyNavigator.UI
             if (neededByContract)
                 row.Add(CnStyle.Label("НУЖЕН КОНТРАКТУ", "cn-market__badge"));
 
+            // T-UI22 S3: карточка товара при наведении (цена/сток/режим — те же данные, что в строке и детали)
+            if (_tip != null)
+            {
+                var capItem = item;
+                var capSprite = sprite;
+                string capMode = !capItem.allowBuy && !capItem.allowSell ? "недоступно"
+                    : !capItem.allowBuy ? "только продажа" : !capItem.allowSell ? "только покупка" : "купля и продажа";
+                _tip.Hover(row, () => CnTipCard.Make(capItem.displayName ?? capItem.itemId, capMode, capSprite)
+                    .Row("цена", Mathf.FloorToInt(capItem.price) + " CR")
+                    .Row("сток", capItem.stock < 0 ? "∞" : capItem.stock.ToString())
+                    .Row("на складе", capItem.warehouseQty.ToString())
+                    .Foot("клик — подробности и действия ниже"));
+            }
+
             string capturedId = item.itemId;
             row.RegisterCallback<ClickEvent>(evt =>
             {
@@ -255,6 +291,7 @@ namespace ProjectCCloudyNavigator.UI
                 _selectedKind = "item";
                 _selectedId = capturedId;
                 _signature = string.Empty;
+                _swapPending = true;
                 Rebuild();
             });
             return row;
@@ -305,6 +342,7 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement BuildContractRow(CnContractRow c)
         {
             var row = CnStyle.Row("cn-market-row");
+            row.AddToClassList("cn-hit"); // T-UI22 S3: маркер от ПКМ-закрытия (см. BuildItemRow)
             bool selected = _selectedKind == "contract" && _selectedId == c.contractId;
             if (selected) row.AddToClassList("cn-market-row--sel");
 
@@ -323,6 +361,22 @@ namespace ProjectCCloudyNavigator.UI
             texts.Add(CnStyle.Label(sub, "cn-market-row__sub"));
             row.Add(texts);
 
+            // T-UI22 S3: карточка контракта при наведении (маршрут/награда/срок — как в детали)
+            if (_tip != null)
+            {
+                var capC = c;
+                float capReward = capC.rewardEffective > 0f ? capC.rewardEffective : capC.reward;
+                string capTerm = capC.timeLimit <= 0f ? "без срока"
+                    : capC.isActive ? "осталось " + FormatTimer(capC.timeRemaining)
+                    : "срок " + FormatTimer(capC.timeLimit) + " после взятия";
+                _tip.Hover(row, () => CnTipCard.Make("×" + capC.quantity + " " + (capC.displayName ?? string.Empty),
+                        capC.isActive ? "принят" : "доступен")
+                    .Row("маршрут", (capC.fromName ?? string.Empty) + " → " + (capC.toName ?? string.Empty))
+                    .Row("награда", "+" + capReward.ToString("0") + " CR")
+                    .Row("срок", capTerm)
+                    .Foot("клик — детали и действия ниже"));
+            }
+
             string capturedId = c.contractId;
             row.RegisterCallback<ClickEvent>(evt =>
             {
@@ -330,6 +384,7 @@ namespace ProjectCCloudyNavigator.UI
                 _selectedKind = "contract";
                 _selectedId = capturedId;
                 _signature = string.Empty;
+                _swapPending = true;
                 Rebuild();
             });
             return row;
@@ -400,6 +455,8 @@ namespace ProjectCCloudyNavigator.UI
 
         private void BuildDetail()
         {
+            // T-UI22 S3: стеклянная карточка детали (паттерн CnTip/CnPopup: тень уже у попапа, здесь — кромка)
+            CnStyle.HaloInner(_detail, 12, CnStyle.Ice, 0.10f);
             if (_selectedKind == "item") { BuildItemDetail(); return; }
             if (_selectedKind == "contract") { BuildContractDetail(); return; }
 
@@ -536,32 +593,9 @@ namespace ProjectCCloudyNavigator.UI
             _detail.Add(acts);
         }
 
-        /// <summary>Бирка действия: результат уходит в строку «СЕЙЧАС» главного окна (образец CnQuestsPanel).</summary>
+        /// <summary>Бирка действия (T-UI22 S3: общая фабрика CnStyle.TagAction).</summary>
         private VisualElement Tag(string verb, string value, string modifier, string disabled, Func<CnActionResult> run)
-        {
-            var tag = CnStyle.Tag(verb, value, modifier, 0f);
-            if (disabled != null)
-            {
-                tag.AddToClassList("cn-tag--off");
-                tag.tooltip = null;
-                _tip?.Hover(tag, () => CnTipCard.Make(verb, value).Row("состояние", "недоступно").Foot(disabled, 1));
-            }
-
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                if (disabled != null)
-                {
-                    _onResult?.Invoke(CnActionResult.Fail(disabled));
-                    return;
-                }
-
-                if (run == null) return;
-                _signature = string.Empty;
-                _onResult?.Invoke(run());
-            });
-            return tag;
-        }
+            => CnStyle.TagAction(_tip, verb, value, modifier, disabled, run, _onResult, () => _signature = string.Empty);
 
         private static string FormatTimer(float seconds)
         {

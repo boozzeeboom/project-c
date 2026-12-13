@@ -127,7 +127,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Граф навыков. social = true — социальный раздел, иначе боевой.</summary>
         public void OpenSkills(bool social)
         {
-            _skills ??= new CnSkillsPanel(_actions, Report, _tip, () => OpenRepair(null)); // T-RCN01 P5
+            _skills ??= new CnSkillsPanel(_actions, Report, _tip, () => OpenRepair(null), _motion); // T-RCN01 P5; T-UI22 S3: +motion
             _section = social ? Section.Social : Section.Skills;
             _skills.Open(social);
             _popup.Show("Навыки", "Изучение и предпосылки", _skills.Build(), ResetSection, social ? 7 : 6);
@@ -151,7 +151,7 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public void OpenBag(int focusShip, int filter = CnViewState.FilterAll)
         {
-            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover, _drag, itemName => OpenCraft(itemName));
+            _bag ??= new CnBagPanel(_actions, _view, Report, _tip, _hover, _drag, itemName => OpenCraft(itemName), _motion);
             _view.bagFocus = focusShip;
             _view.bagFilter = filter;
             _section = Section.Bag;
@@ -172,7 +172,7 @@ namespace ProjectCCloudyNavigator.UI
         /// <summary>Отношения: репутация фракций, отношение людей и знания о заводах (T-KNFACT01).</summary>
         public void OpenRel()
         {
-            _rel ??= new CnRelPanel(_tip, _actions, Report); // T-KNFACT01: доступ к CnActions для «НА КАРТЕ»
+            _rel ??= new CnRelPanel(_tip, _actions, Report, _motion); // T-KNFACT01: доступ к CnActions; T-UI22 S3: +motion
             _section = Section.Rel;
             _rel.Open();
             _popup.Show("Атлас связей", "Открытые знания персонажа", _rel.Build(), ResetSection, 1);

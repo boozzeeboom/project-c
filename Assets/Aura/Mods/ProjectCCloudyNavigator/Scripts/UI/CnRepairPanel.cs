@@ -23,6 +23,10 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnActions _actions;
         private readonly Action<CnActionResult> _onResult;
         private readonly CnTip _tip;
+        private readonly CnMotion _motion; // T-UI22 S3: раньше motion явно отбрасывался («попап сам»)
+        private bool _swapPending; // ручной выбор корабля — Swap, поллинг корпуса под окном — без движения
+        private int _lastHullKeyId = -1; // T-UI22 S3: пульс бара корпуса только на реальной смене HP
+        private int _lastHullCurrent = int.MinValue;
         private readonly CnViewState _view;
         private readonly Action<string> _focusQuest;
         private readonly Action _openSkillsSocial;
@@ -54,7 +58,7 @@ namespace ProjectCCloudyNavigator.UI
             _openSkillsSocial = openSkillsSocial;
             _openShip = openShip;
             _openRel = openRel;
-            _ = motion; // попап сам анимирует смену содержимого (CnMotion в CnPopup)
+            _motion = motion;
 
             _root = CnStyle.Box("cn-repair");
 
@@ -73,7 +77,7 @@ namespace ProjectCCloudyNavigator.UI
             _search = new TextField();
             _search.AddToClassList("cn-repair__search");
             _search.textEdition.placeholder = "Поиск: корабль…";
-            _search.RegisterValueChangedCallback(_ => { _signature = string.Empty; });
+            _search.RegisterValueChangedCallback(_ => { _signature = string.Empty; _swapPending = true; });
             head.Add(_search);
             _root.Add(head);
 
@@ -119,6 +123,17 @@ namespace ProjectCCloudyNavigator.UI
             string sig = ComputeSignature(feed);
             if (sig == _signature) return;
             _signature = sig;
+
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручной выбор корабля — Swap-переход,
+            // поллинг корпуса/доков под окном — без движения.
+            if (_swapPending && _motion != null && _root.layout.width > 1f)
+            {
+                _swapPending = false;
+                _motion.Swap(_root, () => Rebuild());
+                return;
+            }
+
+            _swapPending = false;
             Rebuild();
         }
 
@@ -277,7 +292,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             var row = CnStyle.Row("cn-repair-row");
             row.AddToClassList("cn-hit");
-            if (selected) row.AddToClassList("cn-repair-row--sel");
+            if (selected) row.AddToClassList("is-sel"); // T-UI22 S3: единый класс выбранного (был --sel)
 
             var texts = CnStyle.Box("cn-repair-row__texts");
             string name = string.IsNullOrEmpty(ship.displayName) ? "корабль" : ship.displayName;
@@ -306,6 +321,7 @@ namespace ProjectCCloudyNavigator.UI
                 if (_view != null) _view.selectedShip = captured;
                 _selectedKeyId = capturedShip.keyInstanceId; // T-RCN02 R2 (F20)
                 _signature = string.Empty;
+                _swapPending = true;
                 Rebuild();
             });
             return row;
@@ -341,6 +357,8 @@ namespace ProjectCCloudyNavigator.UI
 
         private void BuildDetail(int sel)
         {
+            // T-UI22 S3: стеклянная карточка детали (кромка Ice, как у CnPopup/CnTip)
+            CnStyle.HaloInner(_detail, 12, CnStyle.Ice, 0.10f);
             if (_feed == null || _feed.ships == null || _feed.ships.Length == 0)
             {
                 _detail.Add(CnStyle.Label("Выберите корабль выше — здесь появятся корпус, модули и действия.", "cn-repair__empty"));
@@ -365,14 +383,48 @@ namespace ProjectCCloudyNavigator.UI
                 + " · " + (ship.isDocked ? "в доке" : "не в доке"),
                 "cn-repair-det__line"));
 
+            // T-UI22 S3: бар корпуса (паттерн CnStationView.RefreshHp: пороги цвета + пульс на смене HP)
+            float hullFrac = ship.hullMax > 0 ? Mathf.Clamp01((float)ship.hullCurrent / ship.hullMax) : 0f;
+            var hullBar = CnStyle.Box("cn-hp__bar cn-repair-det__bar");
+            CnStyle.Fill(hullBar, CnStyle.DangerLine, 0.35f);
+            var hullFill = CnStyle.Box("cn-hp__fill");
+            hullFill.style.width = Length.Percent(hullFrac * 100f);
+            hullFill.style.backgroundColor = hullFrac > 0.5f ? CnStyle.GasAccent : hullFrac > 0.25f ? CnStyle.Warn : CnStyle.DangerLine;
+            hullBar.Add(hullFill);
+            var hullFlash = CnStyle.Ring(hullBar, 0f, 1f, CnStyle.Accent, 0.9f);
+            if (hullFlash != null)
+            {
+                hullFlash.AddToClassList(CnHaloFx.PulseClass);
+                hullFlash.style.display = DisplayStyle.None;
+            }
+            _detail.Add(hullBar);
+            if (_lastHullKeyId == ship.keyInstanceId && _lastHullCurrent != int.MinValue && _lastHullCurrent != ship.hullCurrent)
+                CnHaloFx.Pulse(hullBar, 0.36f, 1f, 0.9f);
+            _lastHullKeyId = ship.keyInstanceId;
+            _lastHullCurrent = ship.hullCurrent;
+
             if (ship.modules != null && ship.modules.Length > 0)
             {
                 foreach (var m in ship.modules)
                 {
-                    string line = m.isOccupied
-                        ? m.slotType + ": " + m.displayName + (m.costCredits > 0 ? " · " + m.costCredits + " CR" : string.Empty)
-                        : m.slotType + ": пусто";
-                    _detail.Add(CnStyle.Label(line, "cn-repair-det__line"));
+                    // T-UI22 S3: структурированная строка модуля (слот | имя | цена) + типс занятого
+                    var modRow = CnStyle.Row("cn-repair-det__modrow");
+                    modRow.Add(CnStyle.Label(m.slotType ?? string.Empty, "cn-repair-det__modslot"));
+                    if (m.isOccupied)
+                    {
+                        modRow.Add(CnStyle.Label(m.displayName ?? string.Empty, "cn-repair-det__modname"));
+                        if (m.costCredits > 0)
+                            modRow.Add(CnStyle.Label(m.costCredits + " CR", "cn-repair-det__modcost"));
+                        var capturedModule = m;
+                        _tip?.Hover(modRow, () => CnTipCard.Make(capturedModule.displayName, capturedModule.slotType)
+                            .Row("цена модуля", capturedModule.costCredits > 0 ? capturedModule.costCredits + " CR" : "—")
+                            .Foot("установка и продажа — в окне дока"));
+                    }
+                    else
+                    {
+                        modRow.Add(CnStyle.Label("пусто", "cn-repair-det__modempty"));
+                    }
+                    _detail.Add(modRow);
                 }
             }
             else
@@ -515,31 +567,8 @@ namespace ProjectCCloudyNavigator.UI
             return result;
         }
 
-        /// <summary>Бирка действия: результат уходит в строку «СЕЙЧАС» главного окна (образец CnMarketPanel).</summary>
+        /// <summary>Бирка действия (T-UI22 S3: общая фабрика CnStyle.TagAction).</summary>
         private VisualElement Tag(string verb, string value, string modifier, string disabled, Func<CnActionResult> run)
-        {
-            var tag = CnStyle.Tag(verb, value, modifier, 0f);
-            if (disabled != null)
-            {
-                tag.AddToClassList("cn-tag--off");
-                tag.tooltip = null;
-                _tip?.Hover(tag, () => CnTipCard.Make(verb, value).Row("состояние", "недоступно").Foot(disabled, 1));
-            }
-
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                if (disabled != null)
-                {
-                    _onResult?.Invoke(CnActionResult.Fail(disabled));
-                    return;
-                }
-
-                if (run == null) return;
-                _signature = string.Empty;
-                _onResult?.Invoke(run());
-            });
-            return tag;
-        }
+            => CnStyle.TagAction(_tip, verb, value, modifier, disabled, run, _onResult, () => _signature = string.Empty);
     }
 }

@@ -63,6 +63,8 @@ namespace ProjectCCloudyNavigator.UI
         private int _mode = ModeCombat;
         private string _selected = string.Empty;
         private string _signature = string.Empty;
+        private bool _swapPending; // T-UI22 S3: ручная смена ветки/выбора — Swap
+        private readonly CnMotion _motion;
         private bool _revealSelected;
         private CnSkillNodeRow[] _lastNodes;
         private CnSkillSlotRow[] _lastSlots;
@@ -77,11 +79,12 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         /// <summary>actions — единственный путь к игре; report — строка отчёта главного окна.</summary>
-        public CnSkillsPanel(CnActions actions, Action<CnActionResult> report, CnTip tip, Action onOpenRepair = null)
+        public CnSkillsPanel(CnActions actions, Action<CnActionResult> report, CnTip tip, Action onOpenRepair = null, CnMotion motion = null)
         {
             _actions = actions;
             _report = report;
             _tip = tip;
+            _motion = motion; // T-UI22 S3: раньше у навыков motion не было
             _onOpenRepair = onOpenRepair; // T-RCN01 P5
 
             _root = CnStyle.Box("cn-skg");
@@ -140,6 +143,15 @@ namespace ProjectCCloudyNavigator.UI
             if (signature == _signature) return;
             _signature = signature;
 
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручная ветка/выбор — Swap, данные под окном — без движения.
+            if (_swapPending && _motion != null && _root.layout.width > 1f)
+            {
+                _swapPending = false;
+                _motion.Swap(_root, () => Rebuild(feed));
+                return;
+            }
+
+            _swapPending = false;
             Rebuild(feed);
         }
 
@@ -250,6 +262,7 @@ namespace ProjectCCloudyNavigator.UI
             _mode = mode;
             _selected = string.Empty;
             _signature = string.Empty;
+            _swapPending = true;
             _scroll.scrollOffset = Vector2.zero;
             _det.scrollOffset = Vector2.zero;
         }
@@ -259,6 +272,7 @@ namespace ProjectCCloudyNavigator.UI
             if (_selected == skillId) return;
             _selected = skillId;
             _signature = string.Empty;
+            _swapPending = true;
             _revealSelected = true;
             _det.scrollOffset = Vector2.zero;
         }

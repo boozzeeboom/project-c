@@ -14,6 +14,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _root;
         private readonly Label _factionCount;
         private readonly CnTip _tip;
+        private readonly CnMotion _motion; // T-UI22 S3
+        private bool _swapPending; // ручная смена вкладки — Swap
         private readonly CnRelGraphView _graph;
         private readonly Button _tabGraph;
         private readonly Button _tabLists;
@@ -32,11 +34,12 @@ namespace ProjectCCloudyNavigator.UI
         private int _mode; // T-KNFACT01: 0 граф, 1 репутация, 2 заводы (был bool GraphActive)
         public bool GraphActive => _mode == 0;
 
-        public CnRelPanel(CnTip tip, CnActions actions = null, Action<CnActionResult> onResult = null)
+        public CnRelPanel(CnTip tip, CnActions actions = null, Action<CnActionResult> onResult = null, CnMotion motion = null)
         {
             _tip = tip;
             _actions = actions;
             _onResult = onResult;
+            _motion = motion; // T-UI22 S3: раньше у атласа motion не было
             _root = CnStyle.Box("cn-relp");
 
             var head = CnStyle.Row("cn-relp__head");
@@ -107,6 +110,7 @@ namespace ProjectCCloudyNavigator.UI
             _tabLists.EnableInClassList("is-on", mode == 1);
             _tabFactories.EnableInClassList("is-on", mode == 2);
             _signature = string.Empty; // T-KNFACT01: перестройка списка при входе на вкладку
+            _swapPending = true; // T-UI22 S3
         }
 
         public VisualElement Build() => _root;
@@ -129,6 +133,21 @@ namespace ProjectCCloudyNavigator.UI
             if (signature == _signature) return;
             _signature = signature;
 
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручная вкладка — Swap списков;
+            // граф выше идёт своим Refresh без этой ветки (трассировка уже анимирована).
+            if (_swapPending && _motion != null && _root.layout.width > 1f)
+            {
+                _swapPending = false;
+                _motion.Swap(_root, () => RefreshLists(feed));
+                return;
+            }
+
+            _swapPending = false;
+            RefreshLists(feed);
+        }
+
+        private void RefreshLists(CnDataFeed feed)
+        {
             // T-KNFACT01: вкладка заводов (дистанция в сигнатуре — с запасом: пересборка не чаще,
             // чем игрок пролетает 250 м, чтобы видеть живые числа без дёргания списка).
             if (_mode == 2)

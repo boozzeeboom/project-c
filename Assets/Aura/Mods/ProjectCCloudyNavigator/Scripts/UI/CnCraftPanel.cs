@@ -34,6 +34,7 @@ namespace ProjectCCloudyNavigator.UI
 
         private CnDataFeed _feed;
         private string _signature = string.Empty;
+        private bool _swapPending; // T-UI22 S3: ручной поиск/выбор — Swap (паттерн CnQuestsPanel)
         private bool _knownOnly = true;
         private ItemData _selectedOutput;
         private string _selectedRecipeId = string.Empty;
@@ -59,6 +60,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 _selectedOutput = null;
                 _signature = string.Empty;
+                _swapPending = true;
             });
             head.Add(_search);
 
@@ -66,6 +68,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 _knownOnly = !_knownOnly;
                 _signature = string.Empty;
+                _swapPending = true;
             });
             head.Add(_knownToggle);
             _root.Add(head);
@@ -117,6 +120,17 @@ namespace ProjectCCloudyNavigator.UI
             string sig = ComputeSignature(feed);
             if (sig == _signature) return;
             _signature = sig;
+
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручные поиск/фильтр/выбор — Swap-переход,
+            // обновления данных под окном — без движения.
+            if (_swapPending && _motion != null && _root.layout.width > 1f)
+            {
+                _swapPending = false;
+                _motion.Swap(_root, () => Rebuild());
+                return;
+            }
+
+            _swapPending = false;
             Rebuild();
         }
 
@@ -341,6 +355,7 @@ namespace ProjectCCloudyNavigator.UI
         private VisualElement BuildGroupRow(ItemData output, List<RecipeData> recipes)
         {
             var row = CnStyle.Row("cn-craft-row");
+            row.AddToClassList("cn-hit"); // T-UI22 S3: маркер от ПКМ-закрытия (см. CnMarketPanel)
             if (_selectedOutput == output) row.AddToClassList("cn-craft-row--sel");
 
             if (output.icon != null)
@@ -383,6 +398,23 @@ namespace ProjectCCloudyNavigator.UI
             texts.Add(subLbl);
             row.Add(texts);
 
+            // T-UI22 S3: карточка рецепта при наведении (те же данные, что в строке и детали)
+            if (_tip != null)
+            {
+                var capOutput = output;
+                var capKnown = known;
+                var capCount = recipes.Count;
+                var capBest = best;
+                _tip.Hover(row, () =>
+                {
+                    var card = CnTipCard.Make(capOutput.itemName ?? capOutput.name, null, capOutput.icon)
+                        .Row("чертежей известно", capKnown + " / " + capCount);
+                    var cfg = ConfigOf(capBest);
+                    if (cfg != null) card.Row("станция", cfg.DisplayName);
+                    return card.Foot("клик — рецепты и станции ниже");
+                });
+            }
+
             var capturedOutput = output;
             var capturedRecipes = recipes;
             row.RegisterCallback<ClickEvent>(evt =>
@@ -391,6 +423,7 @@ namespace ProjectCCloudyNavigator.UI
                 _selectedOutput = capturedOutput;
                 _selectedRecipeId = BestRecipeId(capturedRecipes);
                 _signature = string.Empty;
+                _swapPending = true;
                 Rebuild();
             });
             return row;
@@ -610,31 +643,8 @@ namespace ProjectCCloudyNavigator.UI
             parent.Add(row);
         }
 
-        /// <summary>Бирка действия: результат уходит в строку «СЕЙЧАС» главного окна (паттерн CnQuestsPanel).</summary>
+        /// <summary>Бирка действия (T-UI22 S3: общая фабрика CnStyle.TagAction).</summary>
         private VisualElement Tag(string verb, string value, string modifier, string disabled, Func<CnActionResult> run)
-        {
-            var tag = CnStyle.Tag(verb, value, modifier, 0f);
-            if (disabled != null)
-            {
-                tag.AddToClassList("cn-tag--off");
-                tag.tooltip = null;
-                _tip?.Hover(tag, () => CnTipCard.Make(verb, value).Row("состояние", "недоступно").Foot(disabled, 1));
-            }
-
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                if (disabled != null)
-                {
-                    _onResult?.Invoke(CnActionResult.Fail(disabled));
-                    return;
-                }
-
-                if (run == null) return;
-                _signature = string.Empty;
-                _onResult?.Invoke(run());
-            });
-            return tag;
-        }
+            => CnStyle.TagAction(_tip, verb, value, modifier, disabled, run, _onResult, () => _signature = string.Empty);
     }
 }

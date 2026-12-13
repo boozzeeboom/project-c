@@ -605,34 +605,9 @@ namespace ProjectCCloudyNavigator.UI
             return line;
         }
 
-        /// <summary>Бирка действия: результат уходит в строку «СЕЙЧАС» главного окна.</summary>
+        /// <summary>Бирка действия (T-UI22 S3: общая фабрика CnStyle.TagAction).</summary>
         private VisualElement Tag(string verb, string value, string modifier, string disabled, Func<CnActionResult> run)
-        {
-            var tag = CnStyle.Tag(verb, value, modifier, 0f);
-            if (disabled != null)
-            {
-                tag.AddToClassList("cn-tag--off");
-                tag.tooltip = null;
-
-                // Карточка запертой бирки (quests.js tag title): причина берётся из того же сообщения игры, что в «СЕЙЧАС».
-                _tip?.Hover(tag, () => CnTipCard.Make(verb, value).Row("состояние", "недоступно").Foot(disabled, 1));
-            }
-
-            tag.RegisterCallback<ClickEvent>(evt =>
-            {
-                evt.StopPropagation();
-                if (disabled != null)
-                {
-                    _onResult?.Invoke(CnActionResult.Fail(disabled));
-                    return;
-                }
-
-                if (run == null) return;
-                _signature = string.Empty;   // состояние игры могло измениться — перечитать список
-                _onResult?.Invoke(run());
-            });
-            return tag;
-        }
+            => CnStyle.TagAction(_tip, verb, value, modifier, disabled, run, _onResult, () => _signature = string.Empty);
 
         /// <summary>Формат игры: {min}:{sec:D2}; нулевой срок — «∞».</summary>
         private static string FormatTimer(float seconds)

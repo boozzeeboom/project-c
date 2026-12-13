@@ -9,6 +9,7 @@
 // глифа Inter: точного измерителя вне панели нет, а раскладке нужна только ширина «на глаз» для зазоров.
 using System;
 using ProjectCMainMenu;
+using ProjectCCloudyNavigator.Actions;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -359,6 +360,38 @@ namespace ProjectCCloudyNavigator.UI
             var riv = Deco("cn-tag__riv");
             riv.AddToClassList(side);
             return riv;
+        }
+
+        /// <summary>
+        /// T-UI22 S3: бирка действия с общей семантикой (была скопирована байт-в-байт в Quests/Market/Repair/Craft):
+        /// disabled — класс off + типс-причина + клик всё равно даёт Fail с причиной; иначе run() и результат в onResult.
+        /// onInvoked — панельный хук перед run() (обычно сброс сигнатуры, чтобы перечитать состояние игры).
+        /// </summary>
+        public static VisualElement TagAction(CnTip tip, string verb, string value, string modifier, string disabled,
+            Func<CnActionResult> run, Action<CnActionResult> onResult, Action onInvoked = null)
+        {
+            var tag = Tag(verb, value, modifier, 0f);
+            if (disabled != null)
+            {
+                tag.AddToClassList("cn-tag--off");
+                tag.tooltip = null;
+                tip?.Hover(tag, () => CnTipCard.Make(verb, value).Row("состояние", "недоступно").Foot(disabled, 1));
+            }
+
+            tag.RegisterCallback<ClickEvent>(evt =>
+            {
+                evt.StopPropagation();
+                if (disabled != null)
+                {
+                    onResult?.Invoke(CnActionResult.Fail(disabled));
+                    return;
+                }
+
+                if (run == null) return;
+                onInvoked?.Invoke();
+                onResult?.Invoke(run());
+            });
+            return tag;
         }
 
         /// <summary>Ширина бирки по формуле мода: max(96, текст капсом 10.5 px + разрядка + отступы 36).</summary>

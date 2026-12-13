@@ -5673,3 +5673,183 @@
     flex-direction: row;
     margin-top: 8px;
 }
+
+/* ============================================================
+   T-UI22 S3: единый проход CN-панелей Market/Repair/Craft/Dialog.
+   Строки: hover = surface (был engaged = selected), иконки товаров,
+   детали — карточки с кромкой (HaloInner ставит код), compact-стакинг
+   крафта, классы диалога вместо инлайн-стилей CnDialogPanel.
+   ============================================================ */
+
+.cn-market-row:hover, .cn-repair-row:hover, .cn-craft-row:hover {
+    background-color: var(--cn-surface);
+}
+.cn-repair-row.is-sel {
+    background-color: var(--cn-engaged);
+    border-left-width: 2px;
+    border-left-color: var(--cn-brass);
+}
+
+.cn-market-row__icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    background-color: var(--cn-surface);
+    border-radius: 3px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.cn-market__detscroll {
+    max-height: 240px;
+}
+.cn-market__det, .cn-repair__det {
+    background-color: var(--cn-surface);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 6px 14px 6px 14px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.cn-repair-det__bar {
+    margin-top: 3px;
+    margin-bottom: 8px;
+}
+.cn-repair-det__modrow {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(51, 81, 88, 0.55);
+}
+.cn-repair-det__modslot {
+    color: var(--cn-brass);
+    font-size: 10px;
+    letter-spacing: 0.9px;
+    -unity-font-style: bold;
+    min-width: 72px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.cn-repair-det__modname {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    color: var(--cn-ink);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cn-repair-det__modcost {
+    color: var(--cn-brass);
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+.cn-repair-det__modempty {
+    color: var(--cn-faint);
+    font-size: 11px;
+}
+
+/* Крафт на компактном попапе: колонки в одну (было: две давят друг друга) */
+.cn-pop__win.is-compact .cn-craft__cols {
+    flex-direction: column;
+}
+.cn-pop__win.is-compact .cn-craft__list {
+    width: 100%;
+    margin-right: 0;
+    max-height: 38%;
+    flex-shrink: 0;
+}
+.cn-pop__win.is-compact .cn-craft__detscroll {
+    flex-grow: 1;
+}
+
+/* Диалог (T-UI22 S3): классы вместо инлайн-стилей CnDialogPanel */
+.cn-dialog {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+.cn-dialog__body {
+    flex-direction: column;
+}
+.cn-dialog__head {
+    font-size: 18px;
+    color: var(--cn-ink);
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+.cn-dialog__head-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+.cn-dialog__cap {
+    color: var(--cn-brass);
+    font-size: 10px;
+    letter-spacing: 1.25px;
+    -unity-font-style: bold;
+    margin-top: 12px;
+    margin-bottom: 4px;
+}
+.cn-dialog__text {
+    white-space: normal;
+    margin-bottom: 2px;
+}
+.cn-dialog__facrow {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+}
+.cn-dialog__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+.cn-dialog__repbar {
+    height: 6px;
+    background-color: var(--cn-raised);
+    border-radius: 3px;
+    margin-top: 2px;
+    margin-bottom: 6px;
+    overflow: hidden;
+}
+.cn-dialog__repbar-fill {
+    height: 6px;
+    border-radius: 3px;
+}
+.cn-dialog__quest {
+    flex-direction: column;
+    background-color: var(--cn-surface);
+    border-width: 1px;
+    border-color: var(--cn-line);
+    border-radius: 6px 14px 6px 14px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+}
+.cn-dialog__quest.is-locked {
+    opacity: 0.72;
+}
+.cn-dialog__quest-title {
+    font-size: 14px;
+    color: var(--cn-ink);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+.cn-dialog__btnrow {
+    flex-direction: row;
+    margin-top: 6px;
+}
+.cn-dialog__navrow {
+    flex-direction: row;
+    margin-top: 10px;
+}

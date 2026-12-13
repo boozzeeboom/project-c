@@ -45,16 +45,13 @@ namespace ProjectCCloudyNavigator.UI
             _openQuestJournal = openQuestJournal;
             _openRel = openRel;
 
-            _root = CnStyle.Box("cn-dialog");
-            _root.style.flexGrow = 1;
-            _root.style.flexShrink = 1;
+            _root = CnStyle.Box("cn-dialog"); // T-UI22 S3: grow/shrink — USS (.cn-dialog), не инлайн
 
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.style.flexGrow = 1;
             scroll.style.flexShrink = 1;
-            _body = CnStyle.Box("cn-dialog__body");
-            _body.style.flexDirection = FlexDirection.Column;
+            _body = CnStyle.Box("cn-dialog__body"); // flex-direction: column — USS
             scroll.Add(_body);
             _root.Add(scroll);
         }
@@ -75,6 +72,15 @@ namespace ProjectCCloudyNavigator.UI
             string sig = BuildSignature(ctx, liveConversation);
             if (sig == _signature) return;
             _signature = sig;
+
+            // T-UI22 S3: смена собеседника/шага — облачный Swap (паттерн CnQuestsPanel);
+            // раньше _motion был мёртв (только присваивание в конструкторе).
+            if (_motion != null && _root.layout.width > 1f)
+            {
+                _motion.Swap(_root, () => Rebuild(ctx, liveConversation));
+                return;
+            }
+
             Rebuild(ctx, liveConversation);
         }
 
@@ -136,7 +142,7 @@ namespace ProjectCCloudyNavigator.UI
 
             var headRow = CnStyle.Row(string.Empty);
             var nameLabel = HeadLabel(string.IsNullOrEmpty(ctx.displayName) ? ctx.npcId : ctx.displayName);
-            nameLabel.style.flexGrow = 1;
+            nameLabel.AddToClassList("cn-dialog__head-name"); // T-UI22 S3: grow из USS, не инлайн
             headRow.Add(nameLabel);
             string npcId = ctx.npcId;
             string displayName = ctx.displayName;
@@ -155,17 +161,9 @@ namespace ProjectCCloudyNavigator.UI
                     "(контекст произвольного NPC клиент не знает без каталога на сервере).");
 
             // Фракция + репутация с фирменным цветом и полосой.
-            var facRow = CnStyle.Row(string.Empty);
-            facRow.style.marginTop = 6;
-            var dot = CnStyle.Box(string.Empty);
-            dot.style.width = 10;
-            dot.style.height = 10;
-            dot.style.borderTopLeftRadius = 5;
-            dot.style.borderTopRightRadius = 5;
-            dot.style.borderBottomLeftRadius = 5;
-            dot.style.borderBottomRightRadius = 5;
-            dot.style.backgroundColor = facColor;
-            dot.style.marginRight = 6;
+            var facRow = CnStyle.Row("cn-dialog__facrow");
+            var dot = CnStyle.Box("cn-dialog__dot");
+            dot.style.backgroundColor = facColor; // фирменный цвет фракции — единственный легитимный инлайн
             facRow.Add(dot);
             string facName = ctx.factionWireId > 0 && !string.IsNullOrEmpty(ctx.factionDisplayName)
                 ? ctx.factionDisplayName : "Без фракции";
@@ -178,28 +176,15 @@ namespace ProjectCCloudyNavigator.UI
                 try { tierName = fDef != null ? fDef.GetTier(rep)?.tier : null; } catch { tierName = null; }
                 _body.AddText(CnStyle.Muted, "Репутация: " + rep +
                     (string.IsNullOrEmpty(tierName) ? string.Empty : " · " + tierName));
-                var bg = CnStyle.Box(string.Empty);
-                bg.style.height = 6;
-                bg.style.backgroundColor = CnStyle.VeilHi;
-                bg.style.borderTopLeftRadius = 3;
-                bg.style.borderTopRightRadius = 3;
-                bg.style.borderBottomLeftRadius = 3;
-                bg.style.borderBottomRightRadius = 3;
-                bg.style.marginTop = 2;
-                bg.style.marginBottom = 6;
-                var fill = CnStyle.Box(string.Empty);
-                fill.style.height = 6;
-                fill.style.borderTopLeftRadius = 3;
-                fill.style.borderTopRightRadius = 3;
-                fill.style.borderBottomLeftRadius = 3;
-                fill.style.borderBottomRightRadius = 3;
+                var bg = CnStyle.Box("cn-dialog__repbar");
+                var fill = CnStyle.Box("cn-dialog__repbar-fill");
                 fill.style.width = new Length(Mathf.Clamp01((rep + 100f) / 200f) * 100f, LengthUnit.Percent);
                 fill.style.backgroundColor = fDef != null ? facColor : CnStyle.Accent;
                 bg.Add(fill);
                 _body.Add(bg);
             }
 
-            _body.AddText(CnStyle.Muted, "❤ Отношение: " + (att > 0 ? "+" : string.Empty) + att);
+            _body.AddText(CnStyle.Muted, "Отношение: " + (att > 0 ? "+" : string.Empty) + att);
 
             if (ctx.hasMerchant || ctx.hasBlacksmith)
             {
@@ -223,8 +208,7 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             // Переходы к полным разделам.
-            var navRow = CnStyle.Row(string.Empty);
-            navRow.style.marginTop = 10;
+            var navRow = CnStyle.Row("cn-dialog__navrow");
             var journalBtn = CnStyle.Control("ЖУРНАЛ", string.Empty, () => _openQuestJournal?.Invoke(null));
             journalBtn.style.marginRight = 8;
             navRow.Add(journalBtn);
@@ -239,24 +223,11 @@ namespace ProjectCCloudyNavigator.UI
             bool locked = state == 255 && !string.IsNullOrEmpty(q.lockedReason);
             bool inJournal = row.HasValue;
 
-            var box = CnStyle.Box(string.Empty);
-            box.style.flexDirection = FlexDirection.Column;
-            box.style.backgroundColor = CnStyle.VeilSoft;
-            box.style.borderTopLeftRadius = 6;
-            box.style.borderTopRightRadius = 6;
-            box.style.borderBottomLeftRadius = 6;
-            box.style.borderBottomRightRadius = 6;
-            box.style.paddingLeft = 10;
-            box.style.paddingRight = 10;
-            box.style.paddingTop = 8;
-            box.style.paddingBottom = 8;
-            box.style.marginBottom = 6;
-            if (locked) box.style.opacity = 0.72f;
+            var box = CnStyle.Box("cn-dialog__quest");
+            if (locked) box.AddToClassList("is-locked");
 
             string title = string.IsNullOrEmpty(q.displayName) ? q.questId : q.displayName;
-            var titleLabel = CnStyle.Label(title, string.Empty);
-            titleLabel.style.fontSize = 14;
-            titleLabel.style.color = CnStyle.Ink;
+            var titleLabel = CnStyle.Label(title, "cn-dialog__quest-title");
             box.Add(titleLabel);
 
             string role = q.offersHere && q.turnsInHere ? "Выдаёт и принимает"
@@ -270,7 +241,7 @@ namespace ProjectCCloudyNavigator.UI
                 3 => q.turnsInHere ? "Готов к сдаче здесь" : "Выполнен",
                 4 => "Провален",
                 5 => "Сдан",
-                _ => locked ? "🔒 " + q.lockedReason : "Нет в журнале",
+                _ => locked ? q.lockedReason : "Нет в журнале",
             };
             string roleStatus = string.IsNullOrEmpty(role) ? status : role + " · " + status;
             box.AddText(CnStyle.Ice, roleStatus, 12);
@@ -300,8 +271,7 @@ namespace ProjectCCloudyNavigator.UI
                     .Foot(string.IsNullOrEmpty(capDesc) ? "Сдача и награда — в диалоге у собеседника." : capDesc));
             }
 
-            var btnRow = CnStyle.Row(string.Empty);
-            btnRow.style.marginTop = 6;
+            var btnRow = CnStyle.Row("cn-dialog__btnrow");
             string questId = q.questId;
             string questName = title;
             if (state == 0 && q.offersHere)
@@ -457,33 +427,24 @@ namespace ProjectCCloudyNavigator.UI
 
         private Label HeadLabel(string text)
         {
-            var label = CnStyle.Label(text, string.Empty);
-            label.style.fontSize = 18;
-            label.style.color = CnStyle.Ink;
-            label.style.marginBottom = 4;
-            return label;
+            // T-UI22 S3: типографика — USS (.cn-dialog__head), не инлайн.
+            return CnStyle.Label(text, "cn-dialog__head");
         }
 
         private VisualElement Cap(string text)
         {
-            var cap = CnStyle.Cap(text, string.Empty);
-            cap.style.color = CnStyle.Brass;
-            cap.style.marginTop = 12;
-            cap.style.marginBottom = 4;
-            return cap;
+            return CnStyle.Cap(text, "cn-dialog__cap");
         }
     }
 
-    /// <summary>Мелкие текстовые хелперы панели в языке CnStyle (inline-стили вместо новых USS-классов).</summary>
+    /// <summary>Мелкие текстовые хелперы панели в языке CnStyle (T-UI22 S3: база — USS-класс, цвет/кегль — параметр).</summary>
     internal static class CnDialogPanelTextExtensions
     {
         public static void AddText(this VisualElement parent, Color color, string text, float fontSize = 13)
         {
-            var label = CnStyle.Label(text, string.Empty);
+            var label = CnStyle.Label(text, "cn-dialog__text");
             label.style.color = color;
             label.style.fontSize = fontSize;
-            label.style.whiteSpace = WhiteSpace.Normal;
-            label.style.marginBottom = 2;
             parent.Add(label);
         }
     }

@@ -28,6 +28,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly CnViewState _view;
         private readonly Action<CnActionResult> _onResult;
         private readonly CnTip _tip;
+        private readonly CnMotion _motion; // T-UI22 S3
+        private int _lastViewKey = int.MinValue; // фокус/фильтр/сортировка: ручная смена — по Swap
         private readonly CnHover _hover;
         private readonly CnItemDrag _drag;
         private readonly Action<string> _onOpenCraft; // T-CN01 волна 2: переход в «Крафт» по R
@@ -72,7 +74,7 @@ namespace ProjectCCloudyNavigator.UI
         }
 
         public CnBagPanel(CnActions actions, CnViewState view, Action<CnActionResult> onResult, CnTip tip, CnHover hover,
-            CnItemDrag drag, Action<string> onOpenCraft = null)
+            CnItemDrag drag, Action<string> onOpenCraft = null, CnMotion motion = null)
         {
             _actions = actions;
             _view = view;
@@ -81,6 +83,7 @@ namespace ProjectCCloudyNavigator.UI
             _hover = hover;
             _drag = drag;
             _onOpenCraft = onOpenCraft;
+            _motion = motion; // T-UI22 S3: раньше у багажа motion не было вообще
 
             _root = CnStyle.Box("cn-bgp");
 
@@ -137,6 +140,22 @@ namespace ProjectCCloudyNavigator.UI
             if (signature == _signature) return;
             _signature = signature;
 
+            // T-UI22 S3 (паттерн CnQuestsPanel): ручная смена фокуса/фильтра/сортировки — Swap,
+            // обновления инвентаря под окном — без движения.
+            int viewKey = (_view.bagFocus << 16) ^ (_view.bagFilter << 8) ^ _view.bagSort;
+            bool manual = _lastViewKey != int.MinValue && viewKey != _lastViewKey;
+            _lastViewKey = viewKey;
+            if (manual && _motion != null && _root.layout.width > 1f)
+            {
+                _motion.Swap(_root, () => RebuildAll(feed));
+                return;
+            }
+
+            RebuildAll(feed);
+        }
+
+        private void RebuildAll(CnDataFeed feed)
+        {
             BuildFocus(feed);
             BuildSorts();
             BuildFilters(feed);

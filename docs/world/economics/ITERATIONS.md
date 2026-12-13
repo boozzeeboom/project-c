@@ -50,3 +50,18 @@ buyAny-рынков (игрок+NPC); частичная покупка NPC + pr
 (Примум 143/143 листингов покрыты глобалом, дороги 18/18 ×3, нулевых глобал-цен нет); симулятор уже моделировал
 глобал-выплату — прогон не требуется. Проверка: Unity refresh + `validate_script` по трём файлам — 0 errors,
 Play Mode NOT RUN — пункты превью добавлены в чек-лист `04_SIMULATION.md` (T-ECON04).
+
+## T-ECON07 — досборка рынков догруженных сцен (2026-12-13)
+
+`TradeWorld` собирался one-shot в `MarketServer.OnNetworkSpawn` (только уже загруженные сцены +
+ручной Bootstrap-список из 5 рынков); аддитивно догружаемая `WorldScene_0_0` приходила позже —
+её ферм-рынков в TradeWorld не было (`MarketNotFound`, снимок молча не уходил), работало только
+при старте редактора прямо со сцены мира. Фикс: подписка `SceneManager.sceneLoaded` на сервере →
+`EnsureMarketsFromLoadedScenes` → новый `TradeWorld.RegisterMarkets` (батч: MarketState.Initialize →
+персист-оверлей локации через выделенные из `LoadAll` хелперы `TryLoadPersistedMarkets`/
+`OverlayMarketItems` — семантика отказов персиста не изменилась → apply активных событий; дубликат
+по locationId — no-op). После досборки — бродкаст снимков ожидающим игрокам. Плюс safety-net в
+`SendSnapshotToClient`: промах по рынку при живой зоне = один повторный сбор на месте. Выгрузка
+сцены рынки не удаляет (состояние в TradeWorld/персисте). Проверка: Unity refresh +
+`validate_script` — 0 errors, консоль 0 errors; Play Mode NOT RUN — старт именно через Bootstrap
+добавлен в чек-лист `04_SIMULATION.md` (T-ECON04).

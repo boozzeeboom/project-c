@@ -475,26 +475,7 @@ namespace ProjectC.Trade.Core
         /// </summary>
         private void LoadAll()
         {
-            if (Repository == null) return;
-
-            RepositoryLoadStatus loadStatus = Repository.TryLoadMarkets(out var dto);
-            if (loadStatus == RepositoryLoadStatus.NoSaveFound)
-                return;
-
-            if (loadStatus == RepositoryLoadStatus.CorruptSave
-                || loadStatus == RepositoryLoadStatus.UnsupportedSchema)
-            {
-                _persistenceWriteBlocked = true;
-                Debug.LogError($"[TradeWorld] markets snapshot rejected: {loadStatus}");
-                return;
-            }
-
-            if (dto == null)
-            {
-                _persistenceWriteBlocked = true;
-                Debug.LogError("[TradeWorld] repository returned a successful market load status with null data");
-                return;
-            }
+            if (!TryLoadPersistedMarkets(out var dto, out var loadStatus)) return;
 
             int loadedItems = 0;
 
@@ -506,22 +487,7 @@ namespace ProjectC.Trade.Core
                     if (string.IsNullOrEmpty(locEntry.locationId)) continue;
                     var market = GetMarket(locEntry.locationId);
                     if (market == null) continue;
-                    if (locEntry.items == null) continue;
-
-                    foreach (var itemEntry in locEntry.items)
-                    {
-                        if (string.IsNullOrEmpty(itemEntry.itemId)) continue;
-                        var item = market.GetItem(itemEntry.itemId);
-                        if (item == null) continue; // item not in config — ignore
-
-                        item.availableStock = itemEntry.availableStock;
-                        item.demandFactor = itemEntry.demandFactor;
-                        item.supplyFactor = itemEntry.supplyFactor;
-                        item.eventMultiplier = itemEntry.eventMultiplier;
-                        item.version = itemEntry.version;
-                        item.RecalculatePrice(market.PriceFloorRatio, market.PriceCeilingRatio);
-                        loadedItems++;
-                    }
+                    loadedItems += OverlayMarketItems(market, locEntry.items);
                 }
             }
 
@@ -553,6 +519,60 @@ namespace ProjectC.Trade.Core
             }
 
             Debug.Log($"[TradeWorld] Loaded markets from repository: status={loadStatus}, items={loadedItems}, events={dto.events?.Count ?? 0}");
+        }
+
+        // T-ECON07: чтение персист-снапшота с той же семантикой отказов, что была в LoadAll
+        // (NoSaveFound — тихо мимо; corrupt/unsupported/null dto — блокируем запись, чтобы не
+        // затереть хороший сейв мусором). Выделено из LoadAll для досборки рынков (RegisterMarket).
+        private bool TryLoadPersistedMarkets(out Dto.MarketSaveData dto, out RepositoryLoadStatus loadStatus)
+        {
+            dto = null;
+            loadStatus = RepositoryLoadStatus.NoSaveFound;
+            if (Repository == null) return false;
+
+            loadStatus = Repository.TryLoadMarkets(out dto);
+            if (loadStatus == RepositoryLoadStatus.NoSaveFound)
+                return false;
+
+            if (loadStatus == RepositoryLoadStatus.CorruptSave
+                || loadStatus == RepositoryLoadStatus.UnsupportedSchema)
+            {
+                _persistenceWriteBlocked = true;
+                Debug.LogError($"[TradeWorld] markets snapshot rejected: {loadStatus}");
+                return false;
+            }
+
+            if (dto == null)
+            {
+                _persistenceWriteBlocked = true;
+                Debug.LogError("[TradeWorld] repository returned a successful market load status with null data");
+                return false;
+            }
+
+            return true;
+        }
+
+        // T-ECON07: оверлей сохранённого состояния на позиции одного рынка (тело цикла из LoadAll).
+        private static int OverlayMarketItems(MarketState market, List<Dto.MarketItemSaveEntry> items)
+        {
+            int loaded = 0;
+            if (market == null || items == null) return 0;
+
+            foreach (var itemEntry in items)
+            {
+                if (string.IsNullOrEmpty(itemEntry.itemId)) continue;
+                var item = market.GetItem(itemEntry.itemId);
+                if (item == null) continue; // item not in config — ignore
+
+                item.availableStock = itemEntry.availableStock;
+                item.demandFactor = itemEntry.demandFactor;
+                item.supplyFactor = itemEntry.supplyFactor;
+                item.eventMultiplier = itemEntry.eventMultiplier;
+                item.version = itemEntry.version;
+                item.RecalculatePrice(market.PriceFloorRatio, market.PriceCeilingRatio);
+                loaded++;
+            }
+            return loaded;
         }
 
         private void InitDefaultNPCTraders()
@@ -599,6 +619,80 @@ namespace ProjectC.Trade.Core
         {
             var key = MarketConfigCollector.NormalizeLocationId(locationId);
             return !string.IsNullOrEmpty(key) && _markets.ContainsKey(key);
+        }
+
+        /// <summary>
+        /// T-ECON07: досборка одного рынка ПОСЛЕ Initialize — для сцен, догруженных аддитивно
+        /// уже после спавна MarketServer (WorldScene_* стримит ClientSceneLoader; MarketZone'ы
+        /// новой сцены регистрируются сами, а конфигов в TradeWorld ещё нет → MarketNotFound).
+        /// Рынок проходит тот же путь, что стартовые в Initialize: MarketState.Initialize →
+        /// персист-оверлей сохранённых стоков/факторов этой локации → активные события.
+        /// Дубликат по locationId — no-op (false): существующее состояние не сбрасывается.
+        /// Выгрузка сцены рынок НЕ удаляет: сток/цены живут в TradeWorld и персисте, повторный
+        /// вход в сцену состояние сохраняет. Вызывает MarketServer (sceneLoaded / safety-net).
+        /// </summary>
+        public bool RegisterMarket(MarketConfig cfg)
+        {
+            return cfg != null && RegisterMarkets(new[] { cfg }) > 0;
+        }
+
+        /// <summary>
+        /// T-ECON07: батч-вариант <see cref="RegisterMarket"/> — персист-снапшот читается один раз
+        /// на весь батч (не на рынок). Возвращает число реально добавленных рынков.
+        /// </summary>
+        public int RegisterMarkets(IEnumerable<MarketConfig> configs)
+        {
+            if (!IsInitialized || configs == null) return 0;
+
+            // Ничего отсутствующего — не читаем персист и не шумим (sceneLoaded стреляет на каждую сцену).
+            bool anyMissing = false;
+            foreach (var cfg in configs)
+            {
+                if (cfg == null || string.IsNullOrEmpty(cfg.locationId)) continue;
+                if (!_markets.ContainsKey(MarketConfigCollector.NormalizeLocationId(cfg.locationId))) { anyMissing = true; break; }
+            }
+            if (!anyMissing) return 0;
+
+            Dto.MarketSaveData persisted = null;
+            if (TryLoadPersistedMarkets(out var dto, out _)) persisted = dto;
+
+            int added = 0;
+            foreach (var cfg in configs)
+                if (RegisterMarketCore(cfg, persisted)) added++;
+            return added;
+        }
+
+        private bool RegisterMarketCore(MarketConfig cfg, Dto.MarketSaveData persisted)
+        {
+            if (cfg == null || string.IsNullOrEmpty(cfg.locationId)) return false;
+            var key = MarketConfigCollector.NormalizeLocationId(cfg.locationId);
+            if (_markets.ContainsKey(key)) return false;
+
+            var state = new MarketState(key, cfg);
+            state.Initialize();
+            _markets[key] = state;
+
+            // Персист-оверлей только этой локации (аналог LoadAll без событий).
+            if (persisted != null && persisted.markets != null)
+            {
+                foreach (var locEntry in persisted.markets)
+                {
+                    if (string.IsNullOrEmpty(locEntry.locationId)) continue;
+                    if (MarketConfigCollector.NormalizeLocationId(locEntry.locationId) != key) continue;
+                    int loaded = OverlayMarketItems(state, locEntry.items);
+                    Debug.Log($"[TradeWorld] T-ECON07: рынок '{key}' — персист-оверлей позиций: {loaded}");
+                    break;
+                }
+            }
+
+            // Активные события — как re-apply в LoadAll для стартовых рынков.
+            foreach (var evt in _activeEvents)
+            {
+                if (evt != null && evt.isActive) evt.ApplyToMarket(state);
+            }
+
+            Debug.Log($"[TradeWorld] T-ECON07: рынок '{key}' дособран после инициализации (markets={_markets.Count})");
+            return true;
         }
 
         // ========================================================

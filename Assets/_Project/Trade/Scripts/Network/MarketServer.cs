@@ -9,6 +9,7 @@ using ProjectC.Trade.Dto;
 using ProjectC.Trade.Repository;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ProjectC.Trade.Network
 {
@@ -106,6 +107,11 @@ namespace ProjectC.Trade.Network
             var mergedConfigs = MarketConfigCollector.MergeWithManualList(sceneConfigs, marketConfigs);
             TradeWorld.CreateAndInitialize(mergedConfigs, _repository, _resolver);
 
+            // T-ECON07: WorldScene_* стримитятся аддитивно ПОСЛЕ спавна (ClientSceneLoader) —
+            // MarketZone'ы новых сцен на момент one-shot сбора выше ещё не существовали, их
+            // рынки дособираем по мере загрузки (зоны регистрируются в реестре сами, OnEnable).
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+
             // 4. TimeService — найти или создать
             _timeService = MarketTimeService.Instance;
             if (_timeService == null)
@@ -126,6 +132,7 @@ namespace ProjectC.Trade.Network
             base.OnNetworkDespawn();
             if (IsServer)
             {
+                SceneManager.sceneLoaded -= HandleSceneLoaded; // T-ECON07
                 if (_timeService != null) _timeService.onMarketTick.RemoveListener(BroadcastSnapshotsToAll);
                 if (TradeWorld.Instance != null) TradeWorld.Instance.Shutdown();
             }
@@ -327,6 +334,35 @@ namespace ProjectC.Trade.Network
         // BROADCAST HELPERS
         // ========================================================
 
+        // T-ECON07: сцена загрузилась (аддитивно, после спавна) — дособрать рынки её зон.
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (!IsServer) return;
+            EnsureMarketsFromLoadedScenes(scene.name, pushSnapshots: true);
+        }
+
+        /// <summary>
+        /// T-ECON07: пересобрать конфиги из загруженных сцен и зарегистрировать в TradeWorld
+        /// отсутствующие рынки (RegisterMarket сам отсекает дубли). Возвращает число добавленных.
+        /// pushSnapshots=true: после досборки разослать снимки — игроки в уже зарегистрированных
+        /// зонах до этого молча не получали снимок (GetMarket == null → return).
+        /// </summary>
+        private int EnsureMarketsFromLoadedScenes(string loadedSceneName, bool pushSnapshots)
+        {
+            var tw = TradeWorld.Instance;
+            if (tw == null) return 0;
+
+            var sceneConfigs = MarketConfigCollector.CollectFromLoadedScenes();
+            int added = tw.RegisterMarkets(sceneConfigs);
+
+            if (added > 0)
+            {
+                Debug.Log($"[MarketServer] T-ECON07: сцена '{loadedSceneName ?? "—"}' — дособрано рынков: {added} (всего markets={tw.Markets.Count})");
+                if (pushSnapshots) BroadcastSnapshotsToAll();
+            }
+            return added;
+        }
+
         private void BroadcastSnapshotsToAll()
         {
             if (!IsServer) return;
@@ -366,7 +402,15 @@ namespace ProjectC.Trade.Network
             if (TradeWorld.Instance == null) return;
 
             var market = TradeWorld.Instance.GetMarket(zone.LocationId);
-            if (market == null) return;
+            if (market == null)
+            {
+                // T-ECON07 safety-net: зона в реестре есть, а рынок не дособран (пропущен
+                // sceneLoaded / зона заспавнена рантаймом). Один повторный сбор без бродкаста —
+                // снимок этому клиенту отправит текущий вызов.
+                EnsureMarketsFromLoadedScenes(null, pushSnapshots: false);
+                market = TradeWorld.Instance.GetMarket(zone.LocationId);
+                if (market == null) return;
+            }
 
             var itemDtos = BuildItemPriceDtos(clientId, market);
             Debug.Log($"[MarketServer] SendSnapshotToClient: client={clientId} loc={zone.LocationId} items={itemDtos.Length}");

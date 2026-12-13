@@ -1,5 +1,9 @@
 # Iterations
 
+## Итерация от 2026-12-13 (T-ECON07 — досборка рынков догруженных сцен)
+
+Рынки собирались one-shot при спавне `MarketServer`: аддитивно догружаемая позже `WorldScene_0_0` (ClientSceneLoader) не попадала в сбор — ферм-рынков в TradeWorld не было (`MarketNotFound`, снимок молча не уходил), всё работало только при старте редактора прямо со сцены мира. Теперь сервер подписан на `sceneLoaded` и дособирает рынки новых сцен через `TradeWorld.RegisterMarkets` (персист-оверлей и активные события — тем же путём, что стартовый `LoadAll`; дубли — no-op, выгрузка сцены состояние не сбрасывает), после досборки шлёт снимки ожидающим игрокам; в пути снимка — страховочный повторный сбор при промахе по рынку. Compile 0 errors, Play Mode NOT RUN — проверка стартом через Bootstrap в чек-листе T-ECON04 (`docs/world/economics/04_SIMULATION.md`).
+
 ## Итерация от 2026-12-13 (T-ECON16 — честное превью продажи на buyAny-рынках)
 
 `BuildItemPriceDtos` считал превью продажи от `currentPrice` листинга, а `TrySellCore` на buyAny-рынках платит глобал-цену: Примум обещал ~10.8×V при выплате 0.18×V (`antigrav_ingot_v01`: 5400 CR в UI против 90 CR по факту), дороги — 1.8×V против 0.30×V. Превью теперь зеркалит `TrySellCore` (база — `GetBuyPrice` при `buyAnyItem && globalBuyPriceConfig != null`, те же sellCommission/соц/faction множители; нет записи → `allowSell=false` и клиент не воскрешает `currentPrice` фолбэком); покупка не тронута. buyAny-рынков ровно 4, покрытие листингов глобалом полное (143/143 Примум, 18/18 дороги ×3). Compile 0 errors (`validate_script` ×3), Play Mode NOT RUN — проверка превью Примума/дорог входит в T-ECON04 (`docs/world/economics/04_SIMULATION.md`), детали — `docs/world/economics/ITERATIONS.md`.

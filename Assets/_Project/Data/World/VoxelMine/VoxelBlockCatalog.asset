@@ -1,0 +1,113 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec84947960525c6489656bf8e0978079, type: 3}
+  m_Name: VoxelBlockCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.VoxelMine.VoxelBlockCatalog
+  _entries:
+  - Block: 1
+    DropItemName: 
+    DropItemIdHint: 0
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 0
+    SecondsToMine: 1.2
+  - Block: 3
+    DropItemName: "\u0416\u0435\u043B\u0435\u0437\u043D\u0430\u044F \u0440\u0443\u0434\u0430"
+    DropItemIdHint: 2288
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.8
+  - Block: 4
+    DropItemName: "\u041C\u0435\u0434\u043D\u0430\u044F \u0440\u0443\u0434\u0430"
+    DropItemIdHint: 2274
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 5
+    DropItemName: 
+    DropItemIdHint: 2291
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 6
+    DropItemName: 
+    DropItemIdHint: 2599
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.2
+  - Block: 7
+    DropItemName: 
+    DropItemIdHint: 2290
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 8
+    DropItemName: 
+    DropItemIdHint: 2573
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 9
+    DropItemName: 
+    DropItemIdHint: 2575
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.8
+  - Block: 10
+    DropItemName: 
+    DropItemIdHint: 1053
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 3.4
+  - Block: 11
+    DropItemName: 
+    DropItemIdHint: 1046
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 12
+    DropItemName: 
+    DropItemIdHint: 2272
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 13
+    DropItemName: 
+    DropItemIdHint: 2587
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.8
+  - Block: 14
+    DropItemName: 
+    DropItemIdHint: 2583
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 2164
+    SecondsToMine: 2.6
+  - Block: 15
+    DropItemName: 
+    DropItemIdHint: 0
+    DropQuantity: 1
+    RequiredToolItemName: 
+    RequiredToolItemIdHint: 0
+    SecondsToMine: 0.8

@@ -133,6 +133,9 @@ namespace ProjectC.Input
 
             // World (продолжение)
             OpenChart,        // M — морская карта (пешком и в корабле)
+
+            // VoxelMine (продолжение — только в конец, см. правило выше)
+            ToggleBuildMode,  // B — режим стройки в шахте (T-VOX02, план v2 §4; в мире no-op)
         }
 
         /// <summary>
@@ -206,6 +209,9 @@ namespace ProjectC.Input
 
             // ---- World (морская карта) ----
             new ActionBinding { action = GameAction.OpenChart,      category = ActionCategory.UI,           key = Key.M,        mouseButtonRaw = 0, displayName = "M" },
+
+            // ---- VoxelMine (балки в шахте, только контекст Mine на стороне потребителя) ----
+            new ActionBinding { action = GameAction.ToggleBuildMode, category = ActionCategory.Interaction, key = Key.B,       mouseButtonRaw = 0, displayName = "B" },
         };
 
         // ==================== Helper Lookup ====================

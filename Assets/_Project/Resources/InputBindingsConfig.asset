@@ -172,3 +172,8 @@ MonoBehaviour:
     mouseButtonRaw: 0
     key: 27
     displayName: M
+  - action: 27
+    category: 1
+    mouseButtonRaw: 0
+    key: 16
+    displayName: B

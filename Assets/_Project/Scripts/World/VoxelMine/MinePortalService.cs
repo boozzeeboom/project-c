@@ -102,6 +102,12 @@ namespace ProjectC.World.VoxelMine
 
             _instance = this;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            // T-VOX11: провайдер занятости для fail-closed ветки co-shift в слайсе.
+            GlobalMotionControlledRebaseSlice.MineOccupiedProbe = () =>
+            {
+                NetworkManager nm2 = NetworkManager.Singleton;
+                return nm2 != null && nm2.IsServer ? _serverOccupied : _localInMine;
+            };
         }
 
         private void OnDestroy()
@@ -959,8 +965,6 @@ namespace ProjectC.World.VoxelMine
 
             // Клиент (и хост до первой публикации): визуально подгрузить mine, если там кто-то есть.
             EnsureVisualMineLoadedForOccupant(nm);
-
-            GlobalMotionControlledRebaseSlice.RebaseBlockedByMine = nm.IsServer ? _serverOccupied : _localInMine;
         }
 
         private void ServerWatch()
@@ -1147,7 +1151,6 @@ namespace ProjectC.World.VoxelMine
             }
 
             _serverOccupied = occupied;
-            GlobalMotionControlledRebaseSlice.RebaseBlockedByMine = occupied;
         }
 
         private static NetworkPlayer FindPlayer(ulong clientId)

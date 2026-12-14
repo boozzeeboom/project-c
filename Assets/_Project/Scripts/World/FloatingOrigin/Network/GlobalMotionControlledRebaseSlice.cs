@@ -25,6 +25,11 @@ namespace ProjectC.World.FloatingOrigin.Network
         [SerializeField] private bool _includeAllWorldSceneRoots = true;
         [SerializeField] private Transform _additionalParticipantRoot;
 
+        // T-VOX11: отдельная сцена шахты — её корни едут участниками транзакции (co-shift).
+        // Поле отсутствует в старой сериализации Bootstrap — пустая строка => дефолт ниже.
+        [SerializeField] private string _mineScenePath = "Assets/_Project/Scenes/World/MineScene_0_0.unity";
+        private const string MineScenePathDefault = "Assets/_Project/Scenes/World/MineScene_0_0.unity";
+
         [Header("Frame policy")]
         [SerializeField] private double _initialOriginX;
         [SerializeField] private double _initialOriginY;
@@ -170,12 +175,6 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (!TryResolveLocalPlayer(out Transform playerRoot, out _)) return;
             _nextAutoCheckTime = Time.unscaledTime + _autoCheckIntervalSec;
             if (Time.unscaledTime - _lastShiftEndTime < _autoCooldownSec) return;
-            // T-VOX10c: шахта занята — молчаливый отказ (иначе Reject спамил бы каждые 5 с).
-            if (RebaseBlockedByMine)
-            {
-                GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "AutoBlockedMineOccupied", "mine_busy");
-                return;
-            }
             // T-FO09H-fix: вне фрейма обычный TryCreate молчит — recover даёт шанс.
             Vector3 focus = playerRoot.position;
             float threshold = _threshold;
@@ -290,11 +289,9 @@ namespace ProjectC.World.FloatingOrigin.Network
         /// </summary>
         private bool _inFrameRejectLogged;
 
-        // T-VOX10c: внешний (MinePortalService) флаг занятости отдельной сцены шахты.
-        // Пока MineRoot не участник транзакции (co-shift — T-VOX11), ребейз при игроке
-        // в шахте refused: иначе игрок уедет на +T, а шахта останется. Ставит серверный
-        // вотчер портала по позициям реплик; на клиенте — локальный контекст владельца.
-        public static bool RebaseBlockedByMine;
+        // T-VOX11: корни mine-сцены — участники транзакции (co-shift), игрок+шахта едут вместе.
+        // Гард T-VOX10c снят; провайдер нужен только для fail-closed ветки «занята, но сцена не загружена».
+        public static Func<bool> MineOccupiedProbe;
 
         private void ExecuteTransaction(string reason)
         {
@@ -334,13 +331,6 @@ namespace ProjectC.World.FloatingOrigin.Network
                     return;
                 }
                 recovered = true;
-            }
-
-            // T-VOX10c: ручной/админский запуск при занятой шахте — честный отказ.
-            if (RebaseBlockedByMine)
-            {
-                Reject("mine_occupied");
-                return;
             }
 
             if (!TryBuildParticipants(playerRoot, NetworkManager.Singleton, out GlobalMotionRebaseParticipantSet participantSet, out string participantError))
@@ -1206,6 +1196,41 @@ namespace ProjectC.World.FloatingOrigin.Network
                 }
                 if (skippedInactive.Count > 0)
                     Debug.Log("[T-FO06CZ] Inactive scene roots excluded from rebase scope: " + string.Join(", ", skippedInactive), this);
+            }
+
+            // T-VOX11 (co-shift): корни загруженной сцены шахты — участники наравне с мировыми.
+            // Сцена не загружена: пропуск допустим только если шахта никем не занята —
+            // занятость определяет внешний вотчер портала по позициям реплик (MineOccupiedProbe, только для этого фолбэка).
+            {
+                string minePath = string.IsNullOrEmpty(_mineScenePath) ? MineScenePathDefault : _mineScenePath;
+                UnityEngine.SceneManagement.Scene mineScene = SceneManager.GetSceneByPath(minePath);
+                if (mineScene.IsValid() && mineScene.isLoaded)
+                {
+                    GameObject[] mineRoots = mineScene.GetRootGameObjects();
+                    Array.Sort(mineRoots, CompareNames);
+                    var skippedMineInactive = new List<string>();
+                    for (int i = 0; i < mineRoots.Length; i++)
+                    {
+                        if (mineRoots[i] == null || mineRoots[i].transform == null)
+                            continue;
+                        if (!mineRoots[i].activeInHierarchy)
+                        {
+                            skippedMineInactive.Add(mineRoots[i].name);
+                            continue;
+                        }
+
+                        if (!AddParticipant("MINE_SCENE_ROOT/" + i + "/" + mineRoots[i].name, mineRoots[i].transform, GlobalMotionRebaseParticipantKind.CityStatic, participantSet, out error))
+                            return false;
+                    }
+
+                    if (skippedMineInactive.Count > 0)
+                        Debug.Log("[T-VOX11] Inactive mine roots excluded from rebase scope: " + string.Join(", ", skippedMineInactive), this);
+                }
+                else if (MineOccupiedProbe != null && MineOccupiedProbe())
+                {
+                    error = "mine_scene_not_loaded_while_occupied";
+                    return false;
+                }
             }
 
             if (playerRoot != null && !IsContainedByRegisteredRoot(playerRoot))

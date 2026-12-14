@@ -1,0 +1,507 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace ProjectC.World.VoxelMine
+{
+    // Локальный вид мира шахты (T-VOX03): строит чанки, ведёт локальную копку
+    // (hold-ЛКМ), reveal/обвалы и балки по B. ТОЛЬКО слайс для тестовой сцены:
+    // сети здесь нет (серверный путь — T-VOX20), дропы пока Debug.Log + событие.
+    //
+    // Предусловия: этот GO стоит в начале воксель-мира (local = world - position),
+    // rotation identity, scale 1 (оси вокселей совпадают с мировыми осями).
+    // Dormant: без конфига или с enabled=false ничего не строится.
+    public sealed class VoxelMineWorldView : MonoBehaviour
+    {
+        [Header("Конфиги")]
+        [SerializeField] private VoxelMineConfig _config;
+        [SerializeField] private VoxelBlockCatalog _catalog;
+
+        [Header("Локальный тест (не сервер! пути T-VOX20)")]
+        [Tooltip("Локальная копка/балки мышью в тестовой сцене. В проде выключено.")]
+        [SerializeField] private bool _localInteractionEnabled;
+        [Tooltip("Тестовая сцена: считать, что нужный инструмент есть (иначе копка руд запрещена).")]
+        [SerializeField] private bool _debugGrantRequiredTool;
+
+        [Tooltip("Секунды без правок в чанке до перестройки меша/коллайдера (дебаунс).")]
+        [SerializeField] private float _rebuildDebounceSeconds = 0.12f;
+
+        // Событие локальной копки для будущих хуков хоста: (блок, x, y, z).
+        public event Action<VoxelBlockId, int, int, int> BlockMined;
+
+        public VoxelWorldData Data { get; private set; }
+        public bool IsBuilt { get; private set; }
+        public bool BuildMode { get; private set; }
+
+        private readonly Dictionary<VoxelBlockId, Material> _materials = new Dictionary<VoxelBlockId, Material>();
+        private readonly Dictionary<long, VoxelChunkView> _chunks = new Dictionary<long, VoxelChunkView>();
+        private readonly HashSet<long> _dirtyChunks = new HashSet<long>();
+        private readonly Dictionary<long, float> _dirtySince = new Dictionary<long, float>();
+
+        private GameObject _highlight;
+        private Vector3 _aimCell = new Vector3(int.MinValue, 0, 0);
+        private Vector3 _aimNormal = Vector3.up;
+        private bool _hasAim;
+        private float _mineProgress;
+        private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
+
+        private void Start()
+        {
+            if (_config == null)
+            {
+                Debug.LogWarning("[VoxelMine] WorldView без VoxelMineConfig: dormant, ничего не строится.", this);
+                return;
+            }
+
+            if (!_config.Enabled)
+            {
+                Debug.Log("[VoxelMine] Конфиг enabled=false: dormant (основная игра не затронута).", this);
+                return;
+            }
+
+            BuildWorld();
+            AttachLantern();
+        }
+
+        private void OnDestroy()
+        {
+            foreach (Material mat in _materials.Values)
+            {
+                if (mat != null)
+                {
+                    Destroy(mat);
+                }
+            }
+
+            _materials.Clear();
+        }
+
+        // Полная сборка из конфига (вызывается из Start; спайку можно дёргать вручную).
+        public void BuildWorld()
+        {
+            if (IsBuilt)
+            {
+                return;
+            }
+
+            VoxelWorldSpec spec = _config.ToSpec();
+            Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
+            Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
+
+            int chunksX = Mathf.CeilToInt(spec.SizeX / (float)VoxelMesher.ChunkSize);
+            int chunksY = Mathf.CeilToInt(spec.SizeY / (float)VoxelMesher.ChunkSize);
+            int chunksZ = Mathf.CeilToInt(spec.SizeZ / (float)VoxelMesher.ChunkSize);
+            for (int cy = 0; cy < chunksY; cy++)
+            {
+                for (int cz = 0; cz < chunksZ; cz++)
+                {
+                    for (int cx = 0; cx < chunksX; cx++)
+                    {
+                        GameObject go = new GameObject();
+                        go.transform.SetParent(transform, false);
+                        go.transform.localPosition = new Vector3(cx * VoxelMesher.ChunkSize, cy * VoxelMesher.ChunkSize, cz * VoxelMesher.ChunkSize);
+                        VoxelChunkView view = go.AddComponent<VoxelChunkView>();
+                        view.Init(cx, cy, cz);
+                        view.Rebuild(Data, MaterialFor);
+                        _chunks[ChunkKey(cx, cy, cz)] = view;
+                    }
+                }
+            }
+
+            IsBuilt = true;
+            Debug.Log("[VoxelMine] Мир построен: " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ
+                + ", чанков=" + _chunks.Count + ", revealed=" + Data.CountRevealed(), this);
+        }
+
+        // Локальная копка клетки (тестовый путь от прицела; серверный появится в T-VOX20).
+        public bool TryMineCellFromAim()
+        {
+            if (!IsBuilt || !_hasAim)
+            {
+                return false;
+            }
+
+            int x = Mathf.FloorToInt(_aimCell.x);
+            int y = Mathf.FloorToInt(_aimCell.y);
+            int z = Mathf.FloorToInt(_aimCell.z);
+
+            VoxelBlockEntry entry = _catalog != null ? _catalog.Find(Data.GetRenderBlock(x, y, z)) : null;
+            if (entry != null && entry.RequiredToolItemIdHint != 0 && !_debugGrantRequiredTool)
+            {
+                Debug.Log("[VoxelMine] Отказ копки " + Data.GetRenderBlock(x, y, z) + ": нужен инструмент (тестовый grant выключен).", this);
+                return false;
+            }
+
+            List<VoxelDelta> deltas = new List<VoxelDelta>();
+            VoxelBlockId mined;
+            if (!Data.TryMine(x, y, z, out mined, deltas))
+            {
+                return false;
+            }
+
+            // Обвал после копки: серверная пере-оценка в будущем, здесь локально.
+            VoxelCollapse.Evaluate(Data, _config.CollapseMaxUnsupportedSpan, deltas);
+            ApplyDeltas(deltas);
+
+            if (entry != null)
+            {
+                Debug.Log("[VoxelMine] Добыто: " + mined + " -> itemId~" + _catalog.ResolveDropItemId(entry), this);
+            }
+
+            if (BlockMined != null)
+            {
+                BlockMined(mined, x, y, z);
+            }
+
+            return true;
+        }
+
+        // Балка по B в воздушную клетку перед прицелом (T-VOX03 слайс).
+        public bool TryPlaceBeamFromAim()
+        {
+            if (!IsBuilt || !_hasAim)
+            {
+                return false;
+            }
+
+            int x = Mathf.RoundToInt(_aimCell.x + _aimNormal.x);
+            int y = Mathf.RoundToInt(_aimCell.y + _aimNormal.y);
+            int z = Mathf.RoundToInt(_aimCell.z + _aimNormal.z);
+
+            List<VoxelDelta> deltas = new List<VoxelDelta>();
+            if (!Data.TryPlaceBeam(x, y, z, deltas))
+            {
+                Debug.Log("[VoxelMine] Балка не встала в (" + x + "," + y + "," + z + "): нужна revealed-воздух клетка.", this);
+                return false;
+            }
+
+            ApplyDeltas(deltas);
+            Debug.Log("[VoxelMine] Балка в (" + x + "," + y + "," + z + ") (предмет спишется сервером в T-VOX20).", this);
+            return true;
+        }
+
+        public void ApplyDeltas(List<VoxelDelta> deltas)
+        {
+            if (deltas == null)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            for (int i = 0; i < deltas.Count; i++)
+            {
+                MarkDirty(deltas[i].X, deltas[i].Y, deltas[i].Z, now);
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsBuilt)
+            {
+                return;
+            }
+
+            ProcessDirty();
+
+            if (!_localInteractionEnabled)
+            {
+                return;
+            }
+
+            UpdateAim();
+
+            Keyboard kb = Keyboard.current;
+            if (kb != null && kb.bKey.wasPressedThisFrame)
+            {
+                BuildMode = !BuildMode;
+                Debug.Log("[VoxelMine] Режим балок (B): " + (BuildMode ? "ON — ЛКМ ставит балку" : "OFF — ЛКМ копает"), this);
+            }
+
+            Mouse mouse = Mouse.current;
+            if (mouse == null || !_hasAim)
+            {
+                _mineProgress = 0f;
+                return;
+            }
+
+            if (BuildMode)
+            {
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    TryPlaceBeamFromAim();
+                }
+
+                return;
+            }
+
+            if (!mouse.leftButton.isPressed)
+            {
+                _mineProgress = 0f;
+                _mineTarget = new Vector3(int.MinValue, 0, 0);
+                return;
+            }
+
+            if (_aimCell != _mineTarget)
+            {
+                _mineTarget = _aimCell;
+                _mineProgress = 0f;
+            }
+
+            VoxelBlockId aimed = Data.GetRenderBlock(
+                Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
+            VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
+            float seconds = entry != null ? Mathf.Max(0.1f, entry.SecondsToMine) : 1.2f;
+            if (entry != null && entry.RequiredToolItemIdHint != 0 && !_debugGrantRequiredTool)
+            {
+                seconds = float.PositiveInfinity; // отказ покажет лог при завершении попытки ниже
+            }
+
+            _mineProgress += Time.deltaTime;
+            if (_mineProgress >= seconds)
+            {
+                _mineProgress = 0f;
+                TryMineCellFromAim();
+            }
+        }
+
+        private void UpdateAim()
+        {
+            _hasAim = false;
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                SetHighlightVisible(false);
+                return;
+            }
+
+            Ray ray = cam.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f));
+            RaycastHit hit;
+            if (!Physics.Raycast(ray, out hit, _config.ReachMeters))
+            {
+                SetHighlightVisible(false);
+                return;
+            }
+
+            Vector3 localPoint = transform.InverseTransformPoint(hit.point);
+            Vector3 localNormal = transform.InverseTransformDirection(hit.normal);
+            Vector3 snappedNormal = SnapToAxis(localNormal);
+            Vector3 innerPoint = localPoint - snappedNormal * 0.01f;
+            _aimCell = new Vector3(Mathf.FloorToInt(innerPoint.x), Mathf.FloorToInt(innerPoint.y), Mathf.FloorToInt(innerPoint.z));
+            _aimNormal = snappedNormal;
+            _hasAim = Data.IsInside(Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
+
+            EnsureHighlight();
+            _highlight.SetActive(_hasAim);
+            if (_hasAim)
+            {
+                Vector3 centerLocal = _aimCell + (BuildMode ? _aimNormal : Vector3.zero) + new Vector3(0.5f, 0.5f, 0.5f);
+                _highlight.transform.position = transform.TransformPoint(centerLocal);
+            }
+        }
+
+        private static Vector3 SnapToAxis(Vector3 n)
+        {
+            float ax = Mathf.Abs(n.x);
+            float ay = Mathf.Abs(n.y);
+            float az = Mathf.Abs(n.z);
+            if (ax >= ay && ax >= az)
+            {
+                return new Vector3(Mathf.Sign(n.x), 0f, 0f);
+            }
+
+            return ay >= az ? new Vector3(0f, Mathf.Sign(n.y), 0f) : new Vector3(0f, 0f, Mathf.Sign(n.z));
+        }
+
+        private void EnsureHighlight()
+        {
+            if (_highlight != null)
+            {
+                return;
+            }
+
+            _highlight = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _highlight.name = "VoxelAimHighlight_TMP";
+            Collider col = _highlight.GetComponent<Collider>();
+            if (col != null)
+            {
+                Destroy(col);
+            }
+
+            Material mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.color = new Color(1f, 0.25f, 0.15f, 0.45f);
+            mat.SetFloat("_Surface", 1f);
+            _highlight.GetComponent<Renderer>().sharedMaterial = mat;
+            _highlight.transform.SetParent(transform, false);
+            _highlight.transform.localScale = Vector3.one * 1.004f;
+        }
+
+        private void SetHighlightVisible(bool visible)
+        {
+            if (_highlight != null)
+            {
+                _highlight.SetActive(visible);
+            }
+        }
+
+        private void AttachLantern()
+        {
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                return;
+            }
+
+            Light light = cam.gameObject.GetComponent<Light>();
+            if (light == null)
+            {
+                light = cam.gameObject.AddComponent<Light>();
+            }
+
+            light.type = LightType.Point;
+            light.range = 9f;
+            light.intensity = 2f;
+            light.shadows = LightShadows.None;
+        }
+
+        private Material MaterialFor(VoxelBlockId block)
+        {
+            Material mat;
+            if (_materials.TryGetValue(block, out mat))
+            {
+                return mat;
+            }
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            mat = new Material(shader);
+            Color baseColor;
+            Color emissive;
+            Palette(block, out baseColor, out emissive);
+            mat.color = baseColor;
+            if (emissive != Color.black)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emissive);
+            }
+
+            _materials[block] = mat;
+            return mat;
+        }
+
+        private static void Palette(VoxelBlockId block, out Color baseColor, out Color emissive)
+        {
+            emissive = Color.black;
+            switch (block)
+            {
+                case VoxelBlockId.Bedrock: baseColor = new Color(0.16f, 0.16f, 0.18f); break;
+                case VoxelBlockId.IronOre: baseColor = new Color(0.62f, 0.38f, 0.30f); break;
+                case VoxelBlockId.CopperOre: baseColor = new Color(0.78f, 0.48f, 0.28f); break;
+                case VoxelBlockId.TinOre: baseColor = new Color(0.73f, 0.75f, 0.78f); break;
+                case VoxelBlockId.CoalOre: baseColor = new Color(0.22f, 0.22f, 0.24f); break;
+                case VoxelBlockId.LeadOre: baseColor = new Color(0.49f, 0.52f, 0.58f); break;
+                case VoxelBlockId.SilverOre: baseColor = new Color(0.85f, 0.87f, 0.89f); break;
+                case VoxelBlockId.GoldOre:
+                    baseColor = new Color(0.89f, 0.72f, 0.24f);
+                    emissive = new Color(0.35f, 0.25f, 0.05f);
+                    break;
+                case VoxelBlockId.AntigravOre:
+                    baseColor = new Color(0.45f, 0.85f, 1f);
+                    emissive = new Color(0.2f, 0.7f, 0.9f);
+                    break;
+                case VoxelBlockId.CrystalOre:
+                    baseColor = new Color(0.62f, 0.91f, 1f);
+                    emissive = new Color(0.15f, 0.5f, 0.6f);
+                    break;
+                case VoxelBlockId.AluminiumOre: baseColor = new Color(0.81f, 0.83f, 0.84f); break;
+                case VoxelBlockId.TungstenOre: baseColor = new Color(0.43f, 0.46f, 0.51f); break;
+                case VoxelBlockId.SiliconOre: baseColor = new Color(0.37f, 0.50f, 0.65f); break;
+                case VoxelBlockId.SupportBeam: baseColor = new Color(0.60f, 0.42f, 0.25f); break;
+                default: baseColor = new Color(0.54f, 0.50f, 0.45f); break; // Stone
+            }
+        }
+
+        private void MarkDirty(int x, int y, int z, float now)
+        {
+            int cx = Mathf.FloorToInt(x / (float)VoxelMesher.ChunkSize);
+            int cy = Mathf.FloorToInt(y / (float)VoxelMesher.ChunkSize);
+            int cz = Mathf.FloorToInt(z / (float)VoxelMesher.ChunkSize);
+            MarkChunkDirty(cx, cy, cz, now);
+
+            // Соседи на границах чанка: грань может измениться и там.
+            int lx = x - cx * VoxelMesher.ChunkSize;
+            int ly = y - cy * VoxelMesher.ChunkSize;
+            int lz = z - cz * VoxelMesher.ChunkSize;
+            int edge = VoxelMesher.ChunkSize - 1;
+            if (lx == 0) MarkChunkDirty(cx - 1, cy, cz, now);
+            if (lx == edge) MarkChunkDirty(cx + 1, cy, cz, now);
+            if (ly == 0) MarkChunkDirty(cx, cy - 1, cz, now);
+            if (ly == edge) MarkChunkDirty(cx, cy + 1, cz, now);
+            if (lz == 0) MarkChunkDirty(cx, cy, cz - 1, now);
+            if (lz == edge) MarkChunkDirty(cx, cy, cz + 1, now);
+        }
+
+        private void MarkChunkDirty(int cx, int cy, int cz, float now)
+        {
+            long key = ChunkKey(cx, cy, cz);
+            if (!_chunks.ContainsKey(key))
+            {
+                return;
+            }
+
+            _dirtyChunks.Add(key);
+            _dirtySince[key] = now;
+        }
+
+        private void ProcessDirty()
+        {
+            if (_dirtyChunks.Count == 0)
+            {
+                return;
+            }
+
+            float now = Time.time;
+            int rebuilt = 0;
+            List<long> done = null;
+            foreach (long key in _dirtyChunks)
+            {
+                float since;
+                if (!_dirtySince.TryGetValue(key, out since) || now - since < _rebuildDebounceSeconds)
+                {
+                    continue;
+                }
+
+                VoxelChunkView view;
+                if (_chunks.TryGetValue(key, out view) && view != null)
+                {
+                    view.Rebuild(Data, MaterialFor);
+                    rebuilt++;
+                }
+
+                if (done == null)
+                {
+                    done = new List<long>();
+                }
+
+                done.Add(key);
+                if (rebuilt >= 2)
+                {
+                    break;
+                }
+            }
+
+            if (done != null)
+            {
+                for (int i = 0; i < done.Count; i++)
+                {
+                    _dirtyChunks.Remove(done[i]);
+                    _dirtySince.Remove(done[i]);
+                }
+            }
+        }
+
+        private static long ChunkKey(int cx, int cy, int cz)
+        {
+            return ((long)(cx + 64) << 42) ^ ((long)(cy + 64) << 21) ^ (cz + 64);
+        }
+    }
+}

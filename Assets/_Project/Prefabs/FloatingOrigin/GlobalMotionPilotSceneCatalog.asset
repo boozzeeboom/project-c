@@ -17,6 +17,7 @@ MonoBehaviour:
     expectedSceneGuids:
     - 336a190646b19bc46b22dd4e78f99800
     - 837a3910185f2b9478ce71df025ccc7c
+    - 6ebe1bba99ab1af43bb361ab83cb8a8c
     scenes:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       assetPath: Assets/_Project/Scenes/BootstrapScene.unity
@@ -361,7 +362,7 @@ MonoBehaviour:
         layoutHash: 5523abef824ac393b227a67e2ead659f5e3672a7fadb71345c42fb704048b39f
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       assetPath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
-      dependencyHash: 1ba8c3db77aa441e6eabc9d62d679346
+      dependencyHash: dc18ad65d5708ab9979a0a2119c3271d
       inspectedComplete: 1
       saved: 1
       observations:
@@ -404,7 +405,7 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 7867dd0d89ec6df777e6d5d2e31565d4f0dc25265c62ec50b8cc532c08f5e099
+        layoutHash: 78cdcc7e3ab0eeadeefbe7a4676124f1a4537c432c5f5cfa24e7a6e91a901d47
       - sourceId: 837a3910185f2b9478ce71df025ccc7c:1505408850:0
         parentSourceId: 837a3910185f2b9478ce71df025ccc7c:14177344:0
         isRoot: 0
@@ -1805,6 +1806,17 @@ MonoBehaviour:
         isRoot: 1
         isNetworkObject: 0
         layoutHash: fdd72abea1e22b82280646a798c14eab74290e18b309e5fbf38e1f2e12756408
+    - sceneGuid: 6ebe1bba99ab1af43bb361ab83cb8a8c
+      assetPath: Assets/_Project/Scenes/World/MineScene_0_0.unity
+      dependencyHash: 8366bb130ec0712d949fe5bd1196dcae
+      inspectedComplete: 1
+      saved: 1
+      observations:
+      - sourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:452741109:0
+        parentSourceId: 
+        isRoot: 1
+        isNetworkObject: 0
+        layoutHash: 023465bb59c73c019a3bb30ce638f01e7b22297f5367afbef450816f3530db5c
     entries:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       sourceId: 336a190646b19bc46b22dd4e78f99800:100000:1757335980
@@ -7846,6 +7858,22 @@ MonoBehaviour:
     - sceneGuid: 837a3910185f2b9478ce71df025ccc7c
       sourceId: 837a3910185f2b9478ce71df025ccc7c:593603159:0
       reviewNote: Auto-bake (2026-12-13)
+      treatment: 5
+      ownership: 1
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 
+    - sceneGuid: 6ebe1bba99ab1af43bb361ab83cb8a8c
+      sourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:452741109:0
+      reviewNote: Auto-bake (2026-12-14)
       treatment: 5
       ownership: 1
       spatial: 0

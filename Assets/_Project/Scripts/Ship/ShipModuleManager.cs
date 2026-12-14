@@ -81,7 +81,8 @@ namespace ProjectC.Ship
         /// <param name="slot">Слот для установки</param>
         /// <param name="module">Модуль для установки</param>
         /// <returns>true если установка успешна</returns>
-        public bool InstallModule(ModuleSlot slot, ShipModule module)
+        public bool InstallModule(ModuleSlot slot, ShipModule module,
+            ModuleProvenance provenance = ModuleProvenance.Paid, string sourceQuestId = "")
         {
             if (slot == null || module == null)
             {
@@ -119,7 +120,7 @@ namespace ProjectC.Ship
             }
 
             // Устанавливаем в слот
-            bool success = slot.InstallModule(module);
+            bool success = slot.InstallModule(module, provenance, sourceQuestId);
             if (success)
             {
                 RecalculatePowerUsage();
@@ -144,7 +145,8 @@ namespace ProjectC.Ship
         /// Атомарно (если новый несовместим — старый остаётся).
         /// </summary>
         /// <returns>true если замена успешна</returns>
-        public bool ReplaceModule(ModuleSlot slot, ShipModule newModule)
+        public bool ReplaceModule(ModuleSlot slot, ShipModule newModule,
+            ModuleProvenance provenance = ModuleProvenance.Paid, string sourceQuestId = "")
         {
             if (slot == null || newModule == null)
             {
@@ -152,8 +154,11 @@ namespace ProjectC.Ship
                 return false;
             }
 
-            // Запоминаем старый модуль
+            // Запоминаем старый модуль (+ provenance T-MODQ01: rollback не должен «отмывать»
+            // quest-модуль в обычный продаваемый при неудачной замене).
             ShipModule oldModule = slot.installedModule;
+            ModuleProvenance oldProvenance = slot.installedProvenance;
+            string oldSourceQuestId = slot.installedSourceQuestId;
 
             // Снимаем старый (для проверки энергии)
             if (oldModule != null)
@@ -163,11 +168,11 @@ namespace ProjectC.Ship
             }
 
             // Пробуем установить новый
-            bool success = InstallModule(slot, newModule);
+            bool success = InstallModule(slot, newModule, provenance, sourceQuestId);
             if (!success && oldModule != null)
             {
                 // Восстанавливаем старый
-                slot.InstallModule(oldModule);
+                slot.InstallModule(oldModule, oldProvenance, oldSourceQuestId);
                 RecalculatePowerUsage();
             }
             return success;

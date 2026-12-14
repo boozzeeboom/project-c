@@ -27,6 +27,11 @@ namespace ProjectC.Ship
         [Tooltip("Установленный модуль (null = пусто)")]
         public ShipModule installedModule;
 
+        // T-MODQ01: источник установленного модуля и квест-источник (для UI/диагностики и сейва).
+        // Paid по умолчанию — существующие префабы/сейвы совместимы без миграции.
+        public ModuleProvenance installedProvenance = ModuleProvenance.Paid;
+        public string installedSourceQuestId = "";
+
         [Header("Размещение визуала (T-MOD06: Auto HULL + Ручная правка)")]
         [Tooltip("AutoHull — точка крепления и базовый масштаб рассчитываются автоматически по внешнему HULL корабля.\n" +
                  "ManualSlot — используется ровно текущий Transform слота (авто-раскладка не двигает этот слот).")]
@@ -79,7 +84,7 @@ namespace ProjectC.Ship
         /// </summary>
         /// <param name="module">Модуль для установки</param>
         /// <returns>true если установка успешна, false если несовместим</returns>
-        public bool InstallModule(ShipModule module)
+        public bool InstallModule(ShipModule module, ModuleProvenance provenance = ModuleProvenance.Paid, string sourceQuestId = "")
         {
             if (module == null)
             {
@@ -100,6 +105,8 @@ namespace ProjectC.Ship
             }
 
             installedModule = module;
+            installedProvenance = provenance;
+            installedSourceQuestId = sourceQuestId ?? "";
             Debug.Log($"[ModuleSlot] Installed module '{module.moduleId}' in slot '{gameObject.name}'.");
             return true;
         }
@@ -114,6 +121,10 @@ namespace ProjectC.Ship
                 Debug.Log($"[ModuleSlot] Removed module '{installedModule.moduleId}' from slot '{gameObject.name}'.");
                 installedModule = null;
             }
+            // T-MODQ01: provenance принадлежит установке; снятие модуля = снятие права из слота
+            // (возврата гранта владельцу нет — решение T-MODQ01 п.2, модуль сгорает как платный).
+            installedProvenance = ModuleProvenance.Paid;
+            installedSourceQuestId = "";
         }
 
         /// <summary>
@@ -150,6 +161,8 @@ namespace ProjectC.Ship
             {
                 Debug.LogWarning($"[ModuleSlot] Incompatible module '{installedModule.moduleId}' (type: {installedModule.type}) for slot '{gameObject.name}' (type: {slotType}). Clearing.");
                 installedModule = null;
+                installedProvenance = ModuleProvenance.Paid;
+                installedSourceQuestId = "";
             }
         }
 #endif

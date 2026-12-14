@@ -70,6 +70,17 @@ namespace ProjectC.Quests.Editor
                 });
             y += 4;
 
+            // ── Section: Ship Modules (T-MODQ01: право на бесплатную установку у дока, не предмет) ──
+            DrawSectionHeader(ref y, w, lineH, "🚀 Ship Modules (Quest Grants)");
+            y += DrawArrayInline(property, "shipModules", position, y, w, lineH,
+                (prop, rect, ry, rw, rh) =>
+                {
+                    float rx = rect.x + 16;
+                    EditorGUI.PropertyField(new Rect(rx, ry, rw * 0.6f, rh), prop, GUIContent.none);
+                    return ry + rh + 2;
+                });
+            y += 4;
+
             // ── Section: Reputation ──
             DrawSectionHeader(ref y, w, lineH, "📈 Reputation");
             y += DrawArrayInline(property, "reputation", position, y, w, lineH,
@@ -138,6 +149,11 @@ namespace ProjectC.Quests.Editor
             // Cargo
             h += (lineH + 2);
             h += ArrayHeight(property, "cargoItems", lineH);
+            h += 4;
+
+            // Ship Modules (T-MODQ01)
+            h += (lineH + 2);
+            h += ArrayHeight(property, "shipModules", lineH);
             h += 4;
 
             // Reputation

@@ -37,6 +37,17 @@ namespace ProjectC.Ship
     }
 
     /// <summary>
+    /// T-MODQ01: источник установленного модуля (provenance). QuestReward = модуль получен
+    /// по квестовому праву на бесплатную установку: не продаётся и не даёт trade-in (анти-фарм).
+    /// Живёт на слоте/сейве корабля, НЕ на SO (тот же moduleId можно купить обычно).
+    /// </summary>
+    public enum ModuleProvenance : byte
+    {
+        Paid = 0,        // куплен у Repair Manager (или установлен до T-MODQ01 / restore старых сейвов)
+        QuestReward = 1  // установлен по квестовому праву ShipModuleOwnershipWorld
+    }
+
+    /// <summary>
     /// Тип модуля корабля — определяет категорию эффектов.
     /// </summary>
     public enum ModuleType

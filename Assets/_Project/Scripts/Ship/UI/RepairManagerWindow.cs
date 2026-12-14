@@ -151,11 +151,13 @@ private void OnEnable()
             if (_doc == null) _doc = GetComponent<UIDocument>();
             EnsureBuilt();
             SubscribeLocale();
+            SubscribeOwnedModules(); // T-MODQ01
         }
 
 private void OnDisable()
         {
             UnsubscribeLocale();
+            UnsubscribeOwnedModules(); // T-MODQ01
             if (IsOpen) SetOpen(false);
             // T-RCN02 R3 (F15): Update у disabled не тикает — close-анимацию доводим сразу.
             if (_animCloseStart >= 0f) FinishCloseVisualNow();
@@ -171,6 +173,7 @@ private void OnDisable()
 private void OnDestroy()
         {
             UnsubscribeLocale();
+            UnsubscribeOwnedModules(); // T-MODQ01
             if (_panelRegistered)
             {
                 _panelRegistered = false;
@@ -195,6 +198,41 @@ private void OnDestroy()
             if (!_isLocaleSubscribed) return;
             Loc.OnLocaleChanged -= HandleLocaleChanged;
             _isLocaleSubscribed = false;
+        }
+
+        // T-MODQ01: снапшот квестовых прав (сервер → клиентский кэш ShipModuleServer) — перерендер каталога.
+        private bool _isOwnedSubscribed;
+
+        private void SubscribeOwnedModules()
+        {
+            if (_isOwnedSubscribed) return;
+            ShipModuleServer.OnOwnedModulesUpdated += HandleOwnedModulesUpdated;
+            _isOwnedSubscribed = true;
+        }
+
+        private void UnsubscribeOwnedModules()
+        {
+            if (!_isOwnedSubscribed) return;
+            ShipModuleServer.OnOwnedModulesUpdated -= HandleOwnedModulesUpdated;
+            _isOwnedSubscribed = false;
+        }
+
+        private void HandleOwnedModulesUpdated()
+        {
+            if (!IsOpen) return;
+            if (!string.IsNullOrEmpty(_selectedSlotName))
+                RenderCompatibleModules(_selectedSlotName);
+        }
+
+        /// <summary>T-MODQ01: запросить у сервера свои активные права через ShipModuleServer выбранного корабля.</summary>
+        private void RequestOwnedModulesForSelectedShip()
+        {
+            if (_selectedKeyId <= 0) return;
+            if (_shipByKeyId.TryGetValue(_selectedKeyId, out var sc) && sc != null)
+            {
+                var server = sc.GetComponent<ShipModuleServer>();
+                if (server != null) server.RequestOwnedModules();
+            }
         }
 
         private void HandleLocaleChanged()
@@ -641,6 +679,7 @@ private void Update()
             _modulesSection?.RemoveFromClassList("repair-col--focus"); // T-RCN02 R3 (F10): акцент прошлого диплинка не течёт
 
             RefreshShipList();
+            RequestOwnedModulesForSelectedShip(); // T-MODQ01: освежить квестовые права
             RefreshCredits();
             SetOpen(true);
             RegisterPanel();
@@ -900,6 +939,7 @@ private void Update()
             }
 
             RenderShip();
+            RequestOwnedModulesForSelectedShip(); // T-MODQ01
         }
 
         private void RenderShip()
@@ -1140,9 +1180,16 @@ private void Update()
 
             var mod = targetSlot.installedModule;
             string installedSummary = mod.BuildEffectsSummary();
+            // T-MODQ01: квестовый модуль помечаем в подписи и не предлагаем продажу (сервер всё равно откажет).
+            bool isQuestInstalled = targetSlot.installedProvenance == ModuleProvenance.QuestReward;
+            string questSuffix = isQuestInstalled
+                ? " — " + Loc.Get("ui.repair.quest_installed", "квестовая награда, продать нельзя")
+                : "";
             _installedLabel.text = Loc.Format("ui.repair.installed_label",
-                $"{ResolveModuleName(mod)} [T{mod.tier} · {mod.GetRarityDisplayName()}] — {installedSummary}");
+                $"{ResolveModuleName(mod)} [T{mod.tier} · {mod.GetRarityDisplayName()}] — {installedSummary}{questSuffix}");
             _installedLabel.style.color = new StyleColor(mod.GetRarityColor());
+
+            if (isQuestInstalled) return;
 
             // Найти цену продажи
             int sellPrice = ComputeSellPrice(mod.moduleId);
@@ -1237,7 +1284,9 @@ private void Update()
 
             bool any = false;
             float playerCredits = GetPlayerCredits();
-            int tradeInCredits = (targetSlot != null && targetSlot.isOccupied && targetSlot.installedModule != null)
+            // T-MODQ01: quest-модуль в слоте зачёта не даёт (сервер занулит в любом случае).
+            int tradeInCredits = (targetSlot != null && targetSlot.isOccupied && targetSlot.installedModule != null
+                    && targetSlot.installedProvenance != ModuleProvenance.QuestReward)
                 ? ComputeSellPrice(targetSlot.installedModuleId)
                 : 0;
 
@@ -1267,6 +1316,9 @@ private void Update()
 
                 any = true;
 
+                // T-MODQ01: право на бесплатную установку (клиентский кэш; сервер перепроверит по SenderClientId).
+                bool hasQuestGrant = ShipModuleServer.ClientHasOwnedModule(mod.moduleId);
+
                 var row = new VisualElement();
                 row.AddToClassList("repair-module-row");
 
@@ -1281,7 +1333,8 @@ private void Update()
                 var infoCol = new VisualElement();
                 infoCol.AddToClassList("repair-module-info");
 
-                var nameLbl = new Label($"{ResolveModuleName(mod)} [{mod.GetRarityDisplayName()}]");
+                var nameLbl = new Label($"{ResolveModuleName(mod)} [{mod.GetRarityDisplayName()}]"
+                    + (hasQuestGrant ? " ◆ " + Loc.Get("ui.repair.badge_quest", "Квест") : ""));
                 nameLbl.AddToClassList("repair-module-name");
                 nameLbl.style.color = new StyleColor(mod.GetRarityColor());
                 infoCol.Add(nameLbl);
@@ -1293,12 +1346,14 @@ private void Update()
                 // T-RCN01 P4: описание/цена — hover-карточка строки ниже, не нативный tooltip.
                 infoCol.Add(effectsLbl);
 
-                // Price + power
-                int netCost = Mathf.Max(0, mod.costCredits - tradeInCredits);
-                string priceStr = tradeInCredits > 0
-                    ? $"{netCost} кр. (база {mod.costCredits}, зачёт −{tradeInCredits})"
-                    : Loc.Format("ui.repair.price_credits", mod.costCredits);
-                if (mod.requiredResources != null && mod.requiredResources.Length > 0)
+                // Price + power (T-MODQ01: по праву — 0 кр., ресурсы не требуются)
+                int netCost = hasQuestGrant ? 0 : Mathf.Max(0, mod.costCredits - tradeInCredits);
+                string priceStr = hasQuestGrant
+                    ? Loc.Get("ui.repair.quest_free", "Бесплатно · квестовая награда")
+                    : tradeInCredits > 0
+                        ? $"{netCost} кр. (база {mod.costCredits}, зачёт −{tradeInCredits})"
+                        : Loc.Format("ui.repair.price_credits", mod.costCredits);
+                if (!hasQuestGrant && mod.requiredResources != null && mod.requiredResources.Length > 0)
                 {
                     var resParts = new List<string>();
                     foreach (var rr in mod.requiredResources)
@@ -1323,7 +1378,9 @@ private void Update()
 
                 // Install button
                 var installBtn = new Button(() => OnInstallClicked(slotName, mod.moduleId));
-                installBtn.text = Loc.Get("ui.repair.install");
+                installBtn.text = hasQuestGrant
+                    ? Loc.Get("ui.repair.install_free", "Установить бесплатно")
+                    : Loc.Get("ui.repair.install");
                 installBtn.AddToClassList("repair-btn");
                 installBtn.AddToClassList("repair-btn-install");
 
@@ -1394,6 +1451,7 @@ private void Update()
             if (server != null)
             {
                 server.RequestInstallModule(_selectedKeyId, slotName, moduleId);
+                server.RequestOwnedModules(); // T-MODQ01: право могло списаться — освежить кэш после установки
                 if (_statusLabel != null)
                     _statusLabel.text = Loc.Format("ui.repair.install_request", moduleId, slotName);
                 StartCoroutine(DelayedRefresh(0.5f, _sessionGen));

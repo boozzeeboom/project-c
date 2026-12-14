@@ -89,6 +89,18 @@ namespace ProjectC.Quests.Persistence
         public float authoredX, authoredY, authoredZ;
     }
 
+    /// <summary>T-MODQ01: одно квестовое право на бесплатную установку корабельного модуля.
+    /// consumed-записи сохраняются как история (правило «один грант одного moduleId на аккаунт»).</summary>
+    [Serializable]
+    public class OwnedShipModuleSaveEntry
+    {
+        public string grantId = "";
+        public string moduleId = "";
+        public string sourceQuestId = "";
+        public long grantedAtUnix = 0;
+        public bool consumed = false;
+    }
+
     /// <summary>Full player state snapshot. Saved as one JSON file per clientId.</summary>
     [Serializable]
     public class QuestSaveData
@@ -119,5 +131,8 @@ namespace ProjectC.Quests.Persistence
 
         // === T-SMITH01: Улучшенные у кузнеца предметы игрока (на базе ItemVariation) ===
         public List<BlacksmithUpgradedItemSaveEntry> upgradedInventoryItems = new List<BlacksmithUpgradedItemSaveEntry>();
+
+        // === T-MODQ01: квестовые права на бесплатную установку корабельных модулей ===
+        public List<OwnedShipModuleSaveEntry> ownedShipModules = new List<OwnedShipModuleSaveEntry>();
     }
 }

@@ -38,6 +38,16 @@ namespace ProjectC.Ship
         // Событие для UI (вызывается на клиенте после синхронизации)
         public static event Action<ulong /*shipNetId*/> OnModuleChanged;
 
+        // T-MODQ01: клиентский кэш квестовых прав СВОЕГО игрока (moduleId -> активных прав).
+        // Только подсказка для рендера RepairManagerWindow; авторитет — серверный
+        // ShipModuleOwnershipWorld, клиентский кэш никогда не влияет на цену/доступ на сервере.
+        private static readonly Dictionary<string, int> _clientOwnedModuleCounts = new Dictionary<string, int>();
+        public static event Action OnOwnedModulesUpdated;
+
+        public static bool ClientHasOwnedModule(string moduleId)
+            => !string.IsNullOrEmpty(moduleId)
+               && _clientOwnedModuleCounts.TryGetValue(moduleId, out int c) && c > 0;
+
         private void Awake()
         {
             _shipController = GetComponent<ProjectC.Player.ShipController>();
@@ -61,6 +71,13 @@ namespace ProjectC.Ship
         {
             if (!IsClient) return;
             RequestRemoveModuleRpc(keyInstanceId, slotName);
+        }
+
+        /// <summary>T-MODQ01: клиент запрашивает свои активные квестовые права (для бейджей/цены в окне дока).</summary>
+        public void RequestOwnedModules()
+        {
+            if (!IsClient) return;
+            RequestOwnedModulesRpc(default);
         }
 
         // ============================================================
@@ -137,31 +154,70 @@ namespace ProjectC.Ship
                 return;
             }
 
-            // --- Валидация 6: списание кредитов с учётом trade-in старого модуля (T-MOD05) ---
-            ShipModule oldModule = targetSlot.installedModule;
-            int tradeInRefund = oldModule != null ? ComputeServerSellPrice(oldModule, oldModule.moduleId) : 0;
-            int netCost = Mathf.Max(0, module.costCredits - tradeInRefund);
-
-            var trade = ProjectC.Trade.Core.TradeWorld.Instance;
-            if (netCost > 0 && trade?.Repository != null)
+            // --- Валидация 5b (T-MODQ01): тот же модуль уже стоит в этом слоте — отказ ДО peek гранта и оплаты,
+            // иначе повторный forged-запрос сжёг бы право/кредиты на переустановку того же модуля.
+            if (targetSlot.installedModuleId == module.moduleId)
             {
+                NotifyClientError(clientId, $"Модуль '{module.displayName}' уже установлен в этом слоте.");
+                return;
+            }
+
+            // --- Валидация 6: владение ИЛИ платёж (T-MODQ01) ---
+            // Право ищется только по серверному SenderClientId; клиентских флагов «бесплатно» в RPC нет.
+            // Право покрывает и кредиты, и ресурсы (requiredResources сегодня нигде не списываются —
+            // бесплатный путь пропускает оплату целиком, waiver заложен на будущее).
+            ShipModule oldModule = targetSlot.installedModule;
+            ModuleProvenance oldProvenance = targetSlot.installedProvenance;
+            var grant = ShipModuleOwnershipWorld.PeekActiveGrant(clientId, module.moduleId);
+            bool useGrant = grant != null;
+
+            // Trade-in старого модуля: quest-модуль зачёта не даёт (иначе бесплатный модуль = скидка/кредиты).
+            int tradeInRefund = (oldModule != null && oldProvenance != ModuleProvenance.QuestReward)
+                ? ComputeServerSellPrice(oldModule, oldModule.moduleId, oldProvenance) : 0;
+            int netCost = useGrant ? 0 : Mathf.Max(0, module.costCredits - tradeInRefund);
+
+            int paidAmount = 0;
+            if (!useGrant && netCost > 0)
+            {
+                var trade = ProjectC.Trade.Core.TradeWorld.Instance;
+                if (trade?.Repository == null)
+                {
+                    // T-MODQ01 fail-closed: раньше Repository==null молча делал установку бесплатной всем.
+                    NotifyClientError(clientId, "Торговый сервер временно недоступен — оплата не может быть проведена.");
+                    return;
+                }
                 if (!trade.Repository.TryModifyCredits(clientId, -netCost, out float newCredits, out string failReason))
                 {
                     NotifyClientError(clientId, $"Недостаточно кредитов (нужно {netCost} CR): {failReason}");
                     return;
                 }
+                paidAmount = netCost;
                 Debug.Log($"[ShipModuleServer] Player {clientId} paid {netCost} CR for module '{moduleId}' " +
                           $"(cost={module.costCredits}, tradeIn={tradeInRefund}, newCredits={newCredits:F0})");
             }
 
-            bool installOk = _moduleManager.ReplaceModule(targetSlot, module);
+            bool installOk = _moduleManager.ReplaceModule(targetSlot, module,
+                useGrant ? ModuleProvenance.QuestReward : ModuleProvenance.Paid,
+                useGrant ? grant.sourceQuestId : string.Empty);
             if (!installOk)
             {
-                if (netCost > 0 && trade?.Repository != null)
-                    trade.Repository.TryModifyCredits(clientId, netCost, out _, out _);
+                // Грант НЕ списан (установка не состоялась) — зеркально возврату кредитов.
+                if (paidAmount > 0)
+                {
+                    var trade = ProjectC.Trade.Core.TradeWorld.Instance;
+                    trade?.Repository?.TryModifyCredits(clientId, paidAmount, out _, out _);
+                }
                 NotifyClientError(clientId, $"Не удалось установить модуль '{module.displayName}'. " +
                     "Проверьте совместимость, энергию и требования.");
                 return;
+            }
+
+            // T-MODQ01: установка успешна — только теперь списываем право (атомарно на main thread сервера).
+            byte installedProvenance = (byte)(useGrant ? ModuleProvenance.QuestReward : ModuleProvenance.Paid);
+            if (useGrant)
+            {
+                ShipModuleOwnershipWorld.ConsumeGrant(clientId, grant.grantId);
+                Debug.Log($"[ShipModuleServer] Player {clientId} used quest grant '{grant.grantId}' for module '{moduleId}'");
             }
 
             // --- Успех: синхронизировать клиентов ---
@@ -172,7 +228,7 @@ namespace ProjectC.Ship
             if (_shipController != null) _shipController.RefreshMeziyModules();
 
             NotifyClientSuccess(clientId, slotName, moduleId, isInstall: true);
-            OnModuleChangedClientRpc(slotName, moduleId, isInstall: true);
+            OnModuleChangedClientRpc(slotName, moduleId, isInstall: true, installedProvenance);
         }
 
         [Rpc(SendTo.Server)]
@@ -244,7 +300,7 @@ namespace ProjectC.Ship
             if (_shipController != null) _shipController.RefreshMeziyModules();
 
             NotifyClientSuccess(clientId, slotName, removedModuleId, isInstall: false);
-            OnModuleChangedClientRpc(slotName, string.Empty, isInstall: false);
+            OnModuleChangedClientRpc(slotName, string.Empty, isInstall: false, (byte)ModuleProvenance.Paid);
         }
 
         /// <summary>Клиент отправляет запрос на продажу модуля (снятие + кредиты).
@@ -310,6 +366,14 @@ namespace ProjectC.Ship
                 return;
             }
 
+            // T-MODQ01: quest-модуль не продаётся никогда (sell=0 решением владельца) —
+            // отказ ДО снятия, чтобы бесплатный модуль не превращался в кредиты.
+            if (targetSlot.installedProvenance == ModuleProvenance.QuestReward)
+            {
+                NotifyClientError(clientId, "Квестовый модуль продать нельзя — он получен по праву на бесплатную установку.");
+                return;
+            }
+
             string removedModuleId = targetSlot.installedModuleId;
             ShipModule removedModule = FindModuleById(removedModuleId);
             _moduleManager.RemoveModule(targetSlot);
@@ -339,7 +403,7 @@ namespace ProjectC.Ship
             }
 
             NotifyClientSuccess(clientId, slotName, removedModuleId, isInstall: false);
-            OnModuleChangedClientRpc(slotName, string.Empty, isInstall: false);
+            OnModuleChangedClientRpc(slotName, string.Empty, isInstall: false, (byte)ModuleProvenance.Paid);
         }
 
         // ============================================================
@@ -349,7 +413,7 @@ namespace ProjectC.Ship
         // ============================================================
 
         [Rpc(SendTo.Everyone)]
-        private void OnModuleChangedClientRpc(string slotName, string moduleId, bool isInstall)
+        private void OnModuleChangedClientRpc(string slotName, string moduleId, bool isInstall, byte provenance = (byte)ModuleProvenance.Paid)
         {
             // Сервер уже применил (Install/Remove через Manager) — пропуск убивает двойную
             // работу на хосте + двойной OnModuleChanged + спавн визуалов на сервере
@@ -387,7 +451,10 @@ namespace ProjectC.Ship
                     return;
                 }
                 // Атомарная замена через Manager (валидация + rollback + пересчёт энергии).
-                if (!_moduleManager.ReplaceModule(targetSlot, module))
+                // T-MODQ01: provenance ставит сервер; неизвестные значения трактуем как Paid.
+                var prov = provenance == (byte)ModuleProvenance.QuestReward
+                    ? ModuleProvenance.QuestReward : ModuleProvenance.Paid;
+                if (!_moduleManager.ReplaceModule(targetSlot, module, prov))
                 {
                     Debug.LogWarning($"[ShipModuleServer] ClientRpc: ReplaceModule rejected on client " +
                         $"(ship={_netObj.NetworkObjectId}, slot='{slotName}', module='{moduleId}') — desync signal");
@@ -434,6 +501,39 @@ namespace ProjectC.Ship
         {
             // T-SHIP-FIX08: подтверждение для запросившего (точка расширения под toast).
             Debug.Log($"[ShipModuleServer] SUCCESS: slot='{slotName}', module='{moduleId}', install={isInstall}");
+        }
+
+        // ============================================================
+        // T-MODQ01: снапшот квестовых прав игрока (только для рендера окна дока)
+        // ============================================================
+
+        [Rpc(SendTo.Server)]
+        private void RequestOwnedModulesRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer) return;
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            var ids = ShipModuleOwnershipWorld.GetActiveGrantModuleIds(clientId);
+            string joined = string.Join("|", ids);
+            var notifyParams = new RpcParams { Send = new RpcSendParams { Target = RpcTarget.Single(clientId, RpcTargetUse.Temp) } };
+            NotifyOwnedModulesClientRpc(clientId, joined, notifyParams);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void NotifyOwnedModulesClientRpc(ulong targetClientId, string moduleIdsJoined, RpcParams rpcParams = default)
+        {
+            if (!IsClient) return;
+            _clientOwnedModuleCounts.Clear();
+            if (!string.IsNullOrEmpty(moduleIdsJoined))
+            {
+                var parts = moduleIdsJoined.Split('|');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    if (string.IsNullOrEmpty(parts[i])) continue;
+                    _clientOwnedModuleCounts.TryGetValue(parts[i], out int c);
+                    _clientOwnedModuleCounts[parts[i]] = c + 1;
+                }
+            }
+            OnOwnedModulesUpdated?.Invoke();
         }
 
         // ============================================================
@@ -627,7 +727,12 @@ namespace ProjectC.Ship
         /// но источник — серверный каталог. Неизвестный модуль → 0 (без начислений).
         /// </summary>
         private int ComputeServerSellPrice(ShipModule module, string moduleId)
+            => ComputeServerSellPrice(module, moduleId, ModuleProvenance.Paid);
+
+        /// <summary>T-MODQ01: цена с provenance. QuestReward → 0 всегда (покрывает sell и trade-in одним местом).</summary>
+        private int ComputeServerSellPrice(ShipModule module, string moduleId, ModuleProvenance provenance)
         {
+            if (provenance == ModuleProvenance.QuestReward) return 0;
             if (module == null)
             {
                 Debug.LogWarning($"[ShipModuleServer] Sell: module '{moduleId}' not in server catalog — credit 0 " +

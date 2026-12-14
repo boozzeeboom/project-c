@@ -7,6 +7,7 @@ using ProjectC.Factions;
 using ProjectC.Dialogue;
 using ProjectC.Items;
 using ProjectC.Trade;
+using ProjectC.Ship;
 
 namespace ProjectC.Quests
 {
@@ -89,5 +90,13 @@ namespace ProjectC.Quests
 
         [Tooltip("Unlocks: dialogs / zones / recipes.")]
         public QuestRewardUnlock[] unlocks = Array.Empty<QuestRewardUnlock>();
+
+        // T-MODQ01: право на бесплатную установку корабельного модуля у Repair Manager.
+        // НЕ предмет и НЕ в инвентаре: серверная запись на аккаунте (ShipModuleOwnershipWorld),
+        // модуль ставит только док. Каждый элемент массива = 1 право; один moduleId на аккаунт
+        // выдаётся один раз за всё время (повтор — пропуск с логом), разные модули можно копить.
+        // Модуль обязан быть в ModuleShopDatabase.entries, иначе установка в доке откажет.
+        [Tooltip("Корабельные модули (ShipModule .asset): игрок получит право бесплатной установки у Repair Manager. 1 раз на модуль на аккаунт.")]
+        public ShipModule[] shipModules = Array.Empty<ShipModule>();
     }
 }

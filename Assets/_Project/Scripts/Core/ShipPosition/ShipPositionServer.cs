@@ -621,7 +621,11 @@ namespace ProjectC.Core.ShipPosition
                 if (targetSlot.isOccupied)
                     manager.RemoveModule(targetSlot);
 
-                if (!manager.InstallModule(targetSlot, module))
+                // T-MODQ01: provenance из сейва (старые сейвы source=0 = Paid); грант при restore не потребляется.
+                var provenance = entry.source == (byte)ProjectC.Ship.ModuleProvenance.QuestReward
+                    ? ProjectC.Ship.ModuleProvenance.QuestReward
+                    : ProjectC.Ship.ModuleProvenance.Paid;
+                if (!manager.InstallModule(targetSlot, module, provenance, entry.sourceQuestId ?? ""))
                 {
                     Debug.LogWarning($"[ShipPositionServer] T-ALT02: failed to restore module '{entry.moduleId}' into slot '{entry.slotName}' on ship '{data.shipId}'; slot left empty.");
                 }
@@ -648,6 +652,8 @@ namespace ProjectC.Core.ShipPosition
                 {
                     slotName = slot.gameObject.name,
                     moduleId = slot.installedModuleId,
+                    source = (byte)slot.installedProvenance, // T-MODQ01
+                    sourceQuestId = slot.installedSourceQuestId ?? "",
                 });
             }
             return entries;

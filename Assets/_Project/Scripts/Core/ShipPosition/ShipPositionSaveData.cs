@@ -68,6 +68,10 @@ namespace ProjectC.Core.ShipPosition
     {
         public string slotName;
         public string moduleId;
+        // T-MODQ01: provenance установки (ProjectC.Ship.ModuleProvenance как byte).
+        // 0 = Paid — старые сейвы без полей читаются как обычные продаваемые модули.
+        public byte source = 0;
+        public string sourceQuestId = "";
     }
 
     /// <summary>

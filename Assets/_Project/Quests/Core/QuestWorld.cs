@@ -1836,7 +1836,7 @@ namespace ProjectC.Quests
             // def.rewards is a QuestReward (T-Q04).
             if (def.rewards != null)
             {
-                ApplyQuestRewards(clientId, def.rewards, toNpcId);
+                ApplyQuestRewards(clientId, def.rewards, toNpcId, questId); // T-MODQ01: questId — источник гранта
             }
 
             if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] TryTurnIn: client={clientId} quest={questId} toNpc={toNpcId} → TurnedIn");
@@ -1855,7 +1855,7 @@ namespace ProjectC.Quests
         /// Cargo items — out of scope T-Q18 (no active ship tracking). Reputation → ModifyReputation. NPC attitude → ModifyNpcAttitude.
         /// Unlocks (DialogTree/Zone) → log only (T-Q19 cleanup will full impl).
         /// </summary>
-        private void ApplyQuestRewards(ulong clientId, QuestReward reward, string turnInNpcId)
+        private void ApplyQuestRewards(ulong clientId, QuestReward reward, string turnInNpcId, string questId = "")
         {
             if (reward == null) return;
 
@@ -1965,6 +1965,25 @@ namespace ProjectC.Quests
                 if (anyRecipeUnlocked)
                 {
                     ProjectC.Crafting.CraftingServer.Instance?.SendRecipeKnowledgeToClient(clientId);
+                }
+            }
+
+            // 6) T-MODQ01: корабельные модули — расходуемое право на бесплатную установку у дока.
+            // НЕ предмет: запись в ShipModuleOwnershipWorld (1 раз на moduleId на аккаунт, бессрочно).
+            // GrantShipModule сейвит сразу: state уже TurnedIn, повторной выдачи не будет.
+            if (reward.shipModules != null && reward.shipModules.Length > 0)
+            {
+                for (int i = 0; i < reward.shipModules.Length; i++)
+                {
+                    var shipModule = reward.shipModules[i];
+                    if (shipModule == null || string.IsNullOrEmpty(shipModule.moduleId))
+                    {
+                        Debug.LogWarning($"[QuestWorld] ApplyQuestRewards: shipModules[{i}] пуст/без moduleId — skipped (quest={questId})");
+                        continue;
+                    }
+                    bool granted = ProjectC.Ship.ShipModuleOwnershipWorld.GrantShipModule(clientId, shipModule.moduleId, questId);
+                    if (Debug.isDebugBuild)
+                        Debug.Log($"[QuestWorld] ApplyQuestRewards: shipModule '{shipModule.moduleId}' grant={granted} (quest={questId})");
                 }
             }
         }
@@ -3047,6 +3066,14 @@ namespace ProjectC.Quests
                     data.knownRecipes.Add(rid);
             }
 
+            // T-MODQ01: квестовые права на модули корабля (включая consumed — историю «1 раз на акк»)
+            var ownedShipModules = ProjectC.Ship.ShipModuleOwnershipWorld.BuildSave(clientId);
+            if (ownedShipModules != null && ownedShipModules.Count > 0)
+            {
+                if (data.ownedShipModules == null) data.ownedShipModules = new List<ProjectC.Quests.Persistence.OwnedShipModuleSaveEntry>();
+                data.ownedShipModules.AddRange(ownedShipModules);
+            }
+
             // T-MERCH01: сохраняем дробные остатки репутации от торговли
             foreach (var kv in _npcTradeRepRemainder)
             {
@@ -3108,6 +3135,7 @@ namespace ProjectC.Quests
                 // T-RECIPE-PERSIST: новый игрок (нет сейва) — не оставляем знание рецептов
                 // от предыдущей сессии того же clientId в статическом реестре.
                 Crafting.CraftingWorld.LoadRecipeKnowledge(clientId, null);
+                ProjectC.Ship.ShipModuleOwnershipWorld.ClearPlayer(clientId); // T-MODQ01: тот же приём для прав модулей
                 return false;
             }
 
@@ -3278,6 +3306,9 @@ namespace ProjectC.Quests
             // T-KNOWLEDGE-V2: restore known recipes
             Crafting.CraftingWorld.LoadRecipeKnowledge(clientId, data.knownRecipes);
 
+            // T-MODQ01: restore квестовых прав на модули (старые сейвы: поле отсутствует/null → пусто)
+            ProjectC.Ship.ShipModuleOwnershipWorld.Load(clientId, data.ownedShipModules);
+
             // T-MERCH01: restore fractional trade reputation remainders
             if (data.npcTradeRepRemainders != null)
             {
@@ -3401,6 +3432,14 @@ namespace ProjectC.Quests
                 {
                     if (!_questsByPlayer.ContainsKey(knowledgePlayers[i]))
                         SavePlayer(knowledgePlayers[i]);
+                }
+
+                // T-MODQ01: игрок без квестов в памяти, но с правами на модули — аналогично.
+                var ownedModulePlayers = ProjectC.Ship.ShipModuleOwnershipWorld.GetPlayersWithOwnedModules();
+                for (int i = 0; i < ownedModulePlayers.Count; i++)
+                {
+                    if (!_questsByPlayer.ContainsKey(ownedModulePlayers[i]))
+                        SavePlayer(ownedModulePlayers[i]);
                 }
             }
             _questById.Clear();

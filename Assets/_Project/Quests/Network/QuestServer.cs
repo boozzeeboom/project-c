@@ -557,7 +557,7 @@ namespace ProjectC.Quests
 
         /// <summary>
         /// Строка наград квеста для UI. Честно только то, что реально выдаёт TryTurnIn → ApplyQuestRewards:
-        /// кредиты, pickup-предметы, репутация, рецепт-анлоки. Cargo-награды сервер пропускает с варнингом —
+        /// кредиты, pickup-предметы, репутация, рецепт-анлоки, права на модули корабля (T-MODQ01). Cargo-награды сервер пропускает с варнингом —
         /// не показываем. DialogTree/Zone анлоки только логируются — не показываем.
         /// </summary>
         private string BuildQuestRewardsSummary(QuestDefinition def)
@@ -578,6 +578,19 @@ namespace ProjectC.Quests
                         : item.tradeItemId;
                     if (string.IsNullOrEmpty(iname)) continue;
                     parts.Add(item.count > 1 ? $"{iname} ×{item.count}" : iname);
+                }
+            }
+
+            // T-MODQ01: право на бесплатную установку модуля у дока (не предмет).
+            if (r.shipModules != null)
+            {
+                for (int i = 0; i < r.shipModules.Length; i++)
+                {
+                    var shipModule = r.shipModules[i];
+                    if (shipModule == null) continue;
+                    string mname = !string.IsNullOrEmpty(shipModule.displayName) ? shipModule.displayName : shipModule.moduleId;
+                    if (string.IsNullOrEmpty(mname)) continue;
+                    parts.Add($"Модуль корабля: {mname}");
                 }
             }
 

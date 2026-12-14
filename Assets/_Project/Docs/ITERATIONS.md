@@ -4236,3 +4236,19 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** код/сцены/префабы не правились, Play Mode не запускался; метрики пересчитаны прямым подсчётом (1164 .cs, 365 895 строк). Чужое незакоммиченное изменение TerrainData-ассета в коммит не входит. Проверка фиксов — владельцем по матрице 08 (ParrelSync/MPPM или 2 билда).
 
+---
+
+## 2026-12-14 - T-VOX00..03: voxel_mine фундамент (план v2, ядро, dormant-слой, локальный вид)
+
+**Задача:** начать реализацию воксельной шахты перед 0.3.0 по уточнениям владельца: шахта = «нижний» мир того же XZ (пара порталов по ID), GT-жиловая модель руд, адаптивная генерация при копке, обвалы + балки по B. Поэтапно, без ломки основной игры.
+
+**T-VOX00 (d6714b1bc):** план v2 `docs/world/voxel_mine/05_V2_PLAN_2026-12-14.md` + разбор GregTech jar `06_GREGTECH_VEINS.md` (31 Large-жила, Small, Bedrock-конус, StoneLayer; два режима Overworld взаимоисключающи). Ключевое решение: телепорт пары по относительному смещению к якорю + ID-реестр (B+C), FO-стратегия co-shift, абсолютные Y примера не зашиваются.
+
+**T-VOX01 (2cd66fbc8):** чистое ядро `Scripts/World/VoxelMine/Core/` без Unity-сцены/сети: `VoxelWorldData` (revealed-карта, unrevealed=потенциал), `VoxelGenerator` (пещеры value-noise порог 0.34, GT-плиты независимыми хэшами на defId-строку, гарантированная antigrav-жила Coltan-паттерном, small-присыпка, bedrock-карман), `VoxelCollapse` (опоры/спан 4/балки-крепления), правила балки. Standalone harness (dotnet, вне Assets): детерминизм двух проходов, все целевые руды на сиде 1234567 присутствуют (редкие silver/tungsten — 0 на этом сиде, GT-редкость), обвал пролёта и спасение балкой — ALL PASS.
+
+**T-VOX02 (49e90d82a):** dormant Unity-слой: `VoxelMineConfig`/`VoxelBlockCatalog` SO (ассеты в `Data/World/VoxelMine/`, catalog резолвит itemId через ItemRegistry по имени с hint-fallback; проверено в редакторе: iron→2288, pickaxe→2164), `PortalPairRegistry` + `MinePortalAnchor` (без NetworkObject) + `PortalCoordinateMapping` (в редакторе: (1000,2500,1002)→(1002,300,1000), yaw 10→100 при dest-yaw 90), бинд **B** `ToggleBuildMode` (enum в конец + запись в `InputBindingsConfig.asset` через редактор; в мире без контекста Mine — no-op). Всё `enabled=false`/пусто в проде.
+
+**T-VOX03 (0755e4a92):** локальный вид: `VoxelMesher` (naive, подмеши по типам), `VoxelChunkView` (MeshCollider, дебаунс пересборки в WorldView), `VoxelMineWorldView` (hold-ЛКМ копка с reveal+обвалом, балки по B, подсветка клетки, фонарь на камеру). Smoke в Edit Mode без Play: 48 чанков, меши построены, копка ядра работает. Сети нет — серверный путь T-VOX20.
+
+**Проверки:** Compile через Unity MCP после каждого тикета — 0 CS-ошибок по voxel-коду; Play Mode НЕ запускался (dont-start-play/manual-playtest-only) — runtime НЕ RUN. Сцены, пилот, каталог FO, Build Settings, NetworkManager не тронуты; сцена шахты не создана (T-VOX10 спайк — следующий шаг, ручной за владельцем: CC по чужой сцене, discontinuity-телепорт, свет аддитивной сцены, F8 при партнёре в шахте). Чужое грязное дерево (диалоги NPC) в коммиты не входило.
+

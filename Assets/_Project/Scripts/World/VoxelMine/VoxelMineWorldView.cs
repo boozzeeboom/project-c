@@ -152,6 +152,12 @@ namespace ProjectC.World.VoxelMine
             VoxelBlockId mined;
             if (!Data.TryMine(x, y, z, out mined, deltas))
             {
+                // T-VOX10i: диагностика отказов копки (следующий лог должен показать причину).
+                VoxelBlockId revealedBlock;
+                bool revealed = Data.TryGetRevealedBlock(x, y, z, out revealedBlock);
+                Debug.LogWarning("[VoxelMine] Копка отклонена ядром: cell=(" + x + "," + y + "," + z + ")"
+                    + " render=" + Data.GetRenderBlock(x, y, z)
+                    + " revealed=" + revealed + (revealed ? " block=" + revealedBlock : ""), this);
                 return false;
             }
 

@@ -506,10 +506,25 @@ namespace ProjectC.World.VoxelMine
 
             Transform fromAnchor = entering ? surf.transform : mine.transform;
             Transform toAnchor = entering ? mine.transform : surf.transform;
-            Vector3 destRuntime = PortalCoordinateMapping.ComputeDestination(
-                player.transform.position, fromAnchor, toAnchor, pair.MirrorMode, pair.LandingOffsetLocal);
-            Quaternion destRotation = PortalCoordinateMapping.ComputeDestinationRotation(
-                player.transform.rotation, fromAnchor, toAnchor, pair.MirrorMode);
+
+            // T-VOX10i: forced-exit после респавна: игрок уже далеко от якоря шахты,
+            // относительное смещение дало бы dest в небе над точкой респавна (лог: Y=4876).
+            // Дальше радиуса портала назначение — сам якорь назначения.
+            bool farFromAnchor = Vector3.Distance(player.transform.position, fromAnchor.position) > PortalInteractRange + 2f;
+            Vector3 destRuntime;
+            Quaternion destRotation;
+            if (farFromAnchor)
+            {
+                destRuntime = toAnchor.TransformPoint(pair.LandingOffsetLocal);
+                destRotation = toAnchor.rotation;
+            }
+            else
+            {
+                destRuntime = PortalCoordinateMapping.ComputeDestination(
+                    player.transform.position, fromAnchor, toAnchor, pair.MirrorMode, pair.LandingOffsetLocal);
+                destRotation = PortalCoordinateMapping.ComputeDestinationRotation(
+                    player.transform.rotation, fromAnchor, toAnchor, pair.MirrorMode);
+            }
 
             // T-VOX10g: PhysicsScene у аддитивных сцен ОБЩИЙ (проверено в редакторе: handles равны),
             // поэтому второго фрейма не существует и не нужно: игрок всегда на фрейме 1,

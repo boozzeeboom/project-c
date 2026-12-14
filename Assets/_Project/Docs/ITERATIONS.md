@@ -4280,3 +4280,13 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile 0 CS-ошибок; Bake `OK: +1,new MineRoot, entries=356, digest=2be827...`, контрольный скан чистый. **Play Mode агентом не запускался — повторный плей-тест за владельцем** (хост-путь стандартный; чистый клиент пилотом не стартует независимо от шахты — прежний P0 T-MPREV01). Попутно в логе виден старый незакрытый шум: повторные `duplicate_participant_id:WORLD_SCENE_ROOT/NgoMetricsCollector (Admin)` отказы авторебейза с момента спавна — к шахте не относится, отдельное разбирательство.
 
+---
+
+## 2026-12-14 - T-VOX10g: вторая эррата плейтеста — общая PhysicsScene, перепривязка отменена
+
+**Симптом (второй лог владельца):** сессия больше не падает (каталог+предзагрузка работают, мир построен), но вход отклоняется локально: `[MinePortal] RegisterFrame(2) отказал`, откат стрима сработал чисто (`Rollback-reactivate ok=True`), игрок остался на поверхности.
+
+**Проверка в редакторе:** `worldScene.GetPhysicsScene()` и `mineScene.GetPhysicsScene()` — **равны** (valid, `Equals=true`, hash одинаковый). Аддитивные сцены делят одну физику: `RegisterFrame` правомерно отклоняет второй фрейм как дубль физики фрейма 1, а коллайдеры шахты и так взаимодействуют с игроком без переноса GO.
+
+**Фикс:** перепривязка (`RegisterFrame/Unbind/MoveGameObjectToScene/Bind`, pre-`StopServer` freeze, ожидание baseline) полностью удалена из `MinePortalService`; игрок всегда на фрейме 1. Локальная готовность = сцена шахты загружена (предзагрузка пилота) + воксели построены (`TryBuildMineWorld`) → `Arrived` → серверный `StartWorldStream(Owner, dest через фрейм 1, _ => true)`. Удалены `EnsureMineFrame/FreezeStream/MineFrameId`. Compile 0 ошибок по voxel-коду. **Runtime NOT RUN агентом — третий плей-тест за владельцем.**
+

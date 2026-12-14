@@ -21,6 +21,7 @@ using ProjectC.World.Streaming;
 using ProjectC.World.FloatingOrigin.Network;
 using ProjectC.World.Chest;
 using ProjectC.World.Mining;
+using ProjectC.World.VoxelMine;
 using ProjectC.Companions;
 using System.Collections.Generic;
 using Unity.Profiling;
@@ -253,6 +254,11 @@ namespace ProjectC.Player
         private ulong _pendingCanUseInteractableId = ulong.MaxValue;
         private const float CAN_USE_REQUEST_TIMEOUT = 1.5f;
 
+        // T-VOX10: защита от двойного F у портала шахты пока идёт переход (загрузка+publish).
+        private float _lastMinePortalRequestTime = -100f;
+        private string _pendingMinePortalPairId = "";
+        private const float MINE_PORTAL_REQUEST_TIMEOUT = 20f;
+
         // T-UI10: contextual interaction hint publication state.
         private InteractionHintKind _lastPublishedInteractionHint = InteractionHintKind.None;
         private ControlHintsUI _lastInteractionHintUI;
@@ -301,6 +307,8 @@ namespace ProjectC.Player
         // ==================== КАМЕРА ====================
 
         public bool IsInShip => _inShip;
+        // T-VOX10: чтение флага ввода для серверной валидации портала шахты (MinePortalService).
+        public bool InputEnabled => _inputEnabled;
         public ShipController CurrentShip => _currentShip;
         public Vector3 AltitudeReferencePosition =>
             _inShip && _currentShip != null ? _currentShip.transform.position : transform.position;
@@ -1281,6 +1289,11 @@ namespace ProjectC.Player
                 {
                     // DoorController.Toggle() вызван
                 }
+                // T-VOX10: портал воксельной шахты — ниже дверей, выше посадки на корабль.
+                else if (!_inShip && TryInteractNearestMinePortal())
+                {
+                    // Запрос перехода отправлен серверу (MinePortalService).
+                }
                 // Выход (_inShip == true) — без проверки ключа (он уже сидит).
                 // Посадка (_inShip == false) — требуется ключ → MetaRequirementClientState.
                 else if (_inShip)
@@ -2221,6 +2234,10 @@ namespace ProjectC.Player
             if (HasNearbyDoorForInteraction(position))
                 return InteractionHintKind.Use;
 
+            // T-VOX10: F flow портала шахты (зеркало TryInteractNearestMinePortal ниже по приоритету).
+            if (MinePortalService.IsNearMinePortal(transform.position, MinePortalService.PortalInteractRange))
+                return InteractionHintKind.Use;
+
             var nearestShip = FindNearestShip();
             if (nearestShip != null && nearestShip.isActiveAndEnabled)
                 return InteractionHintKind.Use;
@@ -2546,6 +2563,26 @@ namespace ProjectC.Player
 
             float range = Mathf.Max(pickupRange, boardDistance);
             return MiningElevatorInteractor.TryInteract(GetEffectivePosition(), range);
+        }
+
+        // T-VOX10: F → портал воксельной шахты. Направление (вход/выход) решает сервер по контексту.
+        private bool TryInteractNearestMinePortal()
+        {
+            if (_inShip) return false;
+
+            string pairId;
+            if (!MinePortalService.TryGetNearestPortalPair(transform.position, MinePortalService.PortalInteractRange, out pairId))
+                return false;
+
+            // Защита от двойного F пока переход не завершён/не отклонён.
+            if (Time.unscaledTime - _lastMinePortalRequestTime < MINE_PORTAL_REQUEST_TIMEOUT
+                && _pendingMinePortalPairId == pairId)
+                return true;
+
+            _lastMinePortalRequestTime = Time.unscaledTime;
+            _pendingMinePortalPairId = pairId;
+            RequestMinePortalRpc(pairId);
+            return true;
         }
 
         // T-Q11b: NPC dialog trigger. Find nearest NpcController, call RequestTalkToNpc.
@@ -2979,6 +3016,42 @@ namespace ProjectC.Player
         public void ReceiveGatherResultTargetRpc(ProjectC.ResourceNode.GatherResult result, RpcParams rpcParams = default)
         {
             ProjectC.ResourceNode.GatheringClientState.Instance?.OnGatherResultReceived(result);
+        }
+
+        // ==================== MINE PORTAL RPC (T-VOX10) ====================
+        // Портал отдельной сцены шахты. RPC на существующем NetworkPlayer:
+        // новый NetworkObject в каталогных сценах на старте = fail-closed гейт B.
+
+        // Клиент -> сервер: запрос перехода (направление решает серверный контекст).
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void RequestMinePortalRpc(string pairId, RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            if (clientId != OwnerClientId) return;
+            MinePortalService.HandleRequest(this, pairId ?? "");
+        }
+
+        // Клиент -> сервер: локальная перепривязка готова (или провалена) — можно публиковать baseline.
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        public void ArrivedMinePortalRpc(string pairId, bool enteredMine, RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+            if (clientId != OwnerClientId) return;
+            MinePortalService.HandleArrived(this, pairId ?? "", enteredMine);
+        }
+
+        // Сервер -> владелец: команда портала (грузи сцену/перевяжись или отказ).
+        [Rpc(SendTo.Owner)]
+        public void ReceiveMinePortalCommandTargetRpc(string pairId, byte action, string reason, RpcParams rpcParams = default)
+        {
+            MinePortalService.Ensure(null, null)?.OnPortalCommand(pairId ?? "", (MinePortalAction)action, reason ?? "");
+        }
+
+        // Сервер -> конкретный клиент: визуально подгрузить сцену шахты (кто-то вошёл без вас).
+        [Rpc(SendTo.SpecifiedInParams)]
+        public void ReceiveMinePortalPreloadTargetRpc(string pairId, RpcParams rpcParams = default)
+        {
+            MinePortalService.Ensure(null, null)?.EnsureMineSceneLoadedVisual(pairId ?? "");
         }
 
         // T-P06: Stats snapshot — server pushes PlayerStats update to owner client.

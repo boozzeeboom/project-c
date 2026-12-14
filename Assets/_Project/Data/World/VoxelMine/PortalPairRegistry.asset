@@ -12,4 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6a45aadc8024ec45b235266715f582c, type: 3}
   m_Name: PortalPairRegistry
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.VoxelMine.PortalPairRegistry
-  _pairs: []
+  _pairs:
+  - PairId: mine_0_0__mira
+    SurfaceScenePath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
+    SurfaceAnchorId: mine_0_0__mira_surface
+    MineScenePath: Assets/_Project/Scenes/World/MineScene_0_0.unity
+    MineAnchorId: mine_0_0__mira_mine
+    MirrorMode: 0
+    LandingOffsetLocal: {x: 0, y: 0, z: 0}

@@ -856,7 +856,9 @@ namespace ProjectC.World.VoxelMine
             }
 
             Debug.LogError("[MinePortal] Локальная последовательность провалена: " + reason + " pair=" + pairId, this);
-            if (player != null)
+            // T-VOX10e: после фолта пилота (например, shutdown) RPC уже некуда слать — без спама ошибкой.
+            NetworkManager nm = NetworkManager.Singleton;
+            if (player != null && nm != null && nm.IsListening)
             {
                 player.ArrivedMinePortalRpc(pairId, reportEnteredMine);
             }
@@ -872,6 +874,10 @@ namespace ProjectC.World.VoxelMine
             UnityEngine.SceneManagement.Scene sc = SceneManager.GetSceneByPath(pair.MineScenePath);
             if (sc.IsValid() && sc.isLoaded)
             {
+                // T-VOX10e: сцена предзагружена пилотом — handle тот самый подготовленный,
+                // повторной загрузки нет; воксели строим лениво при первом обращении.
+                RefreshAnchorsInScene(sc);
+                TryBuildMineWorld(pair);
                 yield break;
             }
 
@@ -884,6 +890,36 @@ namespace ProjectC.World.VoxelMine
 
             yield return op;
             RefreshAnchorsInScene(SceneManager.GetSceneByPath(pair.MineScenePath));
+            TryBuildMineWorld(pair);
+        }
+
+        // T-VOX10e: ленивая сборка воксельного мира (сцена предзагружается пилотом пустой).
+        private void TryBuildMineWorld(PortalPair pair)
+        {
+            if (pair == null)
+            {
+                return;
+            }
+
+            UnityEngine.SceneManagement.Scene sc = SceneManager.GetSceneByPath(pair.MineScenePath);
+            if (!sc.IsValid() || !sc.isLoaded)
+            {
+                return;
+            }
+
+            foreach (GameObject root in sc.GetRootGameObjects())
+            {
+                VoxelMineWorldView view = root.GetComponentInChildren<VoxelMineWorldView>(true);
+                if (view != null)
+                {
+                    if (!view.IsBuilt)
+                    {
+                        view.BuildWorld();
+                    }
+
+                    return;
+                }
+            }
         }
 
         private static bool EnsureMineFrame(GlobalMotionWorld world, UnityEngine.SceneManagement.Scene mineScene)

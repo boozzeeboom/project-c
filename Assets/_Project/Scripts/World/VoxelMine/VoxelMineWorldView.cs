@@ -26,6 +26,9 @@ namespace ProjectC.World.VoxelMine
         [Tooltip("Тестовая сцена: считать, что нужный инструмент есть (иначе копка руд запрещена).")]
         [SerializeField] private bool _debugGrantRequiredTool;
 
+        [Tooltip("T-VOX10e: в MineScene выставлено false — сцена предзагружается пилотом на старте сессии, а воксели строятся лениво при первом входе (MinePortalService).")]
+        [SerializeField] private bool _buildOnStart = true;
+
         [Tooltip("Секунды без правок в чанке до перестройки меша/коллайдера (дебаунс).")]
         [SerializeField] private float _rebuildDebounceSeconds = 0.12f;
 
@@ -64,8 +67,13 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            if (!_buildOnStart)
+            {
+                Debug.Log("[VoxelMine] Отложенная сборка: сцена предзагружена, воксели построятся при первом входе в шахту.", this);
+                return;
+            }
+
             BuildWorld();
-            AttachLantern();
         }
 
         private void OnDestroy()
@@ -115,6 +123,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             IsBuilt = true;
+            AttachLantern();
             Debug.Log("[VoxelMine] Мир построен: " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ
                 + ", чанков=" + _chunks.Count + ", revealed=" + Data.CountRevealed(), this);
         }

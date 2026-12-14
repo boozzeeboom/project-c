@@ -28,6 +28,9 @@ namespace ProjectC.World.FloatingOrigin.Pilot
         [SerializeField] private bool _autoStartHost = true;
 
         private const string WorldScenePath = "Assets/_Project/Scenes/World/WorldScene_0_0.unity";
+        // T-VOX10e: сцена шахты зарегистрирована в каталоге пилота — грузится здесь же,
+        // до TryPrepare, иначе Advance() фолтит сессию (initial_scene_set_changed).
+        private const string MineScenePath = "Assets/_Project/Scenes/World/MineScene_0_0.unity";
 
         private GlobalMotionNetworkStartup _startup;
         private NetworkManager _manager;
@@ -134,6 +137,37 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                 }
             }
 
+            // T-VOX10e: предзагрузка сцены шахты тем же handle, что попадёт в _prepared.Scenes.
+            // Прогресс маппится в [0.94, 0.955]; мировая фаза уже выставила 0.94.
+            if (!TryFindLoadedSceneHandle(MineScenePath, out var mineScene))
+            {
+                AsyncOperation mineLoad = SceneManager.LoadSceneAsync(MineScenePath, LoadSceneMode.Additive);
+                if (mineLoad == null)
+                {
+                    _startRequested = false;
+                    Debug.LogError("[T-VOX10e] Pilot mine scene load was not created: " + MineScenePath, this);
+                    yield break;
+                }
+
+                mineLoad.allowSceneActivation = false;
+                while (mineLoad.progress < 0.8999f)
+                {
+                    UpdateLoadingProgress(0.94f + mineLoad.progress * 0.015f);
+                    yield return null;
+                }
+
+                UpdateLoadingProgress(0.955f);
+                mineLoad.allowSceneActivation = true;
+                while (!mineLoad.isDone) yield return null;
+                yield return null;
+                if (!TryFindLoadedSceneHandle(MineScenePath, out mineScene))
+                {
+                    _startRequested = false;
+                    Debug.LogError("[T-VOX10e] Pilot mine scene is not loaded: " + MineScenePath + ";scenes=" + DescribeLoadedScenes(), this);
+                    yield break;
+                }
+            }
+
             // Preserve and revalidate the exact loaded Scene handle; a path-only lookup can hide an unload/reload race.
             if (!IsExactLoadedScene(worldScene))
             {
@@ -206,7 +240,8 @@ namespace ProjectC.World.FloatingOrigin.Pilot
                     if (IsDontDestroyOnLoadScene(scene)) continue;
                     if (!scene.IsValid() || scene.isLoaded) continue;
                     if (string.Equals(scene.path, worldScenePath, System.StringComparison.Ordinal) ||
-                        string.Equals(scene.path, bootstrapScenePath, System.StringComparison.Ordinal))
+                        string.Equals(scene.path, bootstrapScenePath, System.StringComparison.Ordinal) ||
+                        string.Equals(scene.path, MineScenePath, System.StringComparison.Ordinal))
                     {
                         unstableScene = DescribeScene(scene);
                         break;

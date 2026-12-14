@@ -406,11 +406,14 @@ _npcAttitudeLabel.style.color = new StyleColor(exact > 0.001f ? new Color32(120,
  _workspace = _root.Q<VisualElement>("workspace"); // T-DCN01 P7: корень анимаций окна
  // T-UI22 S2: адаптив по реальному экрану (раньше narrow — от состава услуг, а фикс
  // 800+640+margin уезжал за край на 1280px). Классы ставит геометрия корня.
+ // Фикс 2026-12-14: narrow-колонка <1500px не влазила по высоте (диалог+лавка);
+ // теперь 1100–1500 — fluid-ряд (панели сжимаются в USS), <1100 — колонка со скроллом.
  _root.RegisterCallback<GeometryChangedEvent>(evt =>
  {
  if (_workspace == null) return;
  var r = evt.newRect;
- _workspace.EnableInClassList("dialog-narrow-workspace", r.width > 1f && r.width < 1500f);
+ _workspace.EnableInClassList("dialog-fluid-workspace", r.width > 1100f && r.width < 1500f);
+ _workspace.EnableInClassList("dialog-stack-workspace", r.width > 1f && r.width <= 1100f);
  _workspace.EnableInClassList("dialog-short", r.height > 1f && r.height < 660f);
  });
  _npcNameLabel = _root.Q<Label>("npc-name");

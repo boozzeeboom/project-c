@@ -1312,9 +1312,16 @@
 /* ============================================================
    T-UI22 S2: единый Liquid-проход Dialog (образец — CN-попап).
    Панели — вуаль .93 + асимметричный радиус (кромку/тень ставит
-   LiquidGlass из кода), адаптив по экрану классами dialog-narrow-workspace
-   (<1500px: одна колонка со скроллом) и dialog-short (<660px высота:
-   панели не выше экрана, текст сжимается), видимый фокус кнопок и полей.
+   LiquidGlass из кода), видимый фокус кнопок и полей.
+   Фикс 2026-12-14 (скрин владельца: диалог+лавка не влазили в экран):
+   прежняя narrow-колонка <1500px складывала панели вертикально при
+   height:auto — сумма высот превышала экран, а внутренний скролл
+   списка лавки срывался (деталь и «Купить» под краем); dialog-short
+   считал % от shrink-to-fit workspace, а не от экрана. Теперь
+   workspace всегда definite (560px, но не выше 88% экрана — % от
+   .dialog-root, он на весь экран), панели — height:100% от него,
+   а ширина экрана выбирает режим: fluid-ряд 1100–1500 (панели
+   сжимаются), колонка <1100 (bounded-высоты + скролл workspace).
    ============================================================ */
 
 .dialog-panel, .merchant-panel, .blacksmith-panel, .dialog-context-panel {
@@ -1322,14 +1329,58 @@
     border-color: var(--dcn-line) !important;
     border-width: 1px !important;
     border-radius: 16px 4px 16px 4px !important;
-    max-height: 94% !important;
 }
 .dialog-panel {
     border-color: var(--dcn-brass) !important;
 }
 
-/* Узкий экран: workspace в одну колонку со скроллом, панели во всю ширину */
-.dialog-workspace.dialog-narrow-workspace {
+/* Workspace: definite-высота от экрана (min(560px, 88%) без clamp —
+   высота + max-height), панели занимают её целиком */
+.dialog-workspace {
+    height: 560px !important;
+    max-height: 88% !important;
+}
+.dialog-workspace .dialog-panel,
+.dialog-workspace .merchant-panel,
+.dialog-workspace .blacksmith-panel,
+.dialog-workspace .dialog-context-panel {
+    height: 100% !important;
+}
+
+/* Средний экран (1100–1500px): ряд сохраняется, панели сжимаются
+   пропорционально basis до min-width; поиск и имена строк ужимаются */
+.dialog-workspace.dialog-fluid-workspace {
+    width: 96% !important;
+    max-width: 1460px !important;
+}
+.dialog-fluid-workspace .dialog-panel {
+    flex-shrink: 1 !important;
+    min-width: 290px !important;
+}
+.dialog-fluid-workspace .merchant-panel,
+.dialog-fluid-workspace .blacksmith-panel {
+    flex-shrink: 1 !important;
+    min-width: 360px !important;
+}
+.dialog-fluid-workspace .dialog-context-panel {
+    flex-shrink: 1 !important;
+    min-width: 230px !important;
+}
+.dialog-fluid-workspace .merchant-search {
+    flex-shrink: 1 !important;
+    min-width: 110px !important;
+}
+.dialog-fluid-workspace .merchant-item-name,
+.dialog-fluid-workspace .merchant-item-meta {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* Узкий экран (<1100px): одна колонка со скроллом workspace.
+   Лавка/кузница — bounded 560px (внутренний скролл списка живёт,
+   деталь и действие всегда в панели), диалог ужа́т по высоте,
+   контекстная рамка прячется (места нет, квесты видны в опциях) */
+.dialog-workspace.dialog-stack-workspace {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: flex-start !important;
@@ -1338,32 +1389,44 @@
     width: 96% !important;
     max-width: 840px !important;
     height: 94% !important;
+    max-height: 94% !important;
 }
-.dialog-workspace.dialog-narrow-workspace .dialog-panel,
-.dialog-workspace.dialog-narrow-workspace .merchant-panel,
-.dialog-workspace.dialog-narrow-workspace .blacksmith-panel,
-.dialog-workspace.dialog-narrow-workspace .dialog-context-panel {
+.dialog-stack-workspace .dialog-panel {
     width: 100% !important;
     max-width: 800px !important;
     height: auto !important;
-    max-height: none !important;
     margin-right: 0 !important;
     margin-bottom: 12px !important;
     flex-shrink: 0 !important;
 }
-.dialog-workspace.dialog-narrow-workspace .dialog-text-scroll {
-    max-height: 180px !important;
+.dialog-stack-workspace .merchant-panel,
+.dialog-stack-workspace .blacksmith-panel {
+    width: 100% !important;
+    max-width: 800px !important;
+    height: 560px !important;
+    margin-right: 0 !important;
+    margin-bottom: 12px !important;
+    flex-shrink: 0 !important;
+}
+.dialog-stack-workspace .dialog-context-panel {
+    display: none !important;
+}
+.dialog-stack-workspace .dialog-text-scroll {
+    max-height: 140px !important;
+}
+.dialog-stack-workspace .dialog-options-scroll {
+    max-height: 150px !important;
 }
 
-/* Низкое окно: панели вписываются в высоту, текст диалога сжимается со скроллом */
-.dialog-workspace.dialog-short .dialog-panel,
-.dialog-workspace.dialog-short .merchant-panel,
-.dialog-workspace.dialog-short .blacksmith-panel {
-    max-height: 92% !important;
-}
+/* Низкое окно (<660px высоты): definite-панели уже вписаны workspace
+   (max-height 88%), внутри сжимаются списки и текст диалога */
 .dialog-workspace.dialog-short .dialog-text-scroll {
     flex-shrink: 1 !important;
     min-height: 56px !important;
+}
+.dialog-workspace.dialog-short .merchant-items-scroll,
+.dialog-workspace.dialog-short .blacksmith-items-scroll {
+    min-height: 48px !important;
 }
 
 /* Фокус с клавиатуры: ледяная рамка (норма CN), disabled виден */

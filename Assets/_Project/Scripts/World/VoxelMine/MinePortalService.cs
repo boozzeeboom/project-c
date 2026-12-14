@@ -22,15 +22,14 @@ namespace ProjectC.World.VoxelMine
 
     // Портальный сервис отдельной сцены шахты (T-VOX10b, план v2 §9).
     // Логика выверена аудитом FO: серверный StopServer -> загрузка сцены ->
-    // RegisterFrame(2) -> ожидание inactive -> Unbind -> MoveGameObjectToScene ->
-    // Bind(2) -> Arrived -> серверный StartWorldStream(явный global dest, Owner).
+    // T-VOX10g: перепривязка фрейма отменена по факту общей PhysicsScene аддитивных сцен
+    // (второй фрейм запрещён как дубль физики). Игрок всегда на фрейме 1: локальная
+    // готовность = сцена+воксели готовы -> Arrived -> серверный StartWorldStream(dest, Owner).
     // RPC живут на существующем NetworkPlayer (новый NO = fail-closed гейт B на старте).
     // Один компонент на peer (DontDestroyOnLoad), создаётся интеракторами якорей.
     public sealed class MinePortalService : MonoBehaviour
     {
-        public const int MineFrameId = 2;
         public const float PortalInteractRange = 5f;
-        private const float MineFrameExtent = 1000000f;
         private const float TransferTimeoutSeconds = 20f;
         private const float WatchIntervalSeconds = 0.5f;
 
@@ -383,7 +382,6 @@ namespace ProjectC.World.VoxelMine
                 ctx.Phase = ServerPhase.PendingExit;
                 ctx.PendingSince = Time.time;
                 ctx.ArrivedProcessed = false;
-                FreezeStream(player);
                 player.ReceiveMinePortalCommandTargetRpc(pairId, (byte)MinePortalAction.ExitMine, "");
             }
             else
@@ -406,7 +404,6 @@ namespace ProjectC.World.VoxelMine
                 ctx.Phase = ServerPhase.PendingEnter;
                 ctx.PendingSince = Time.time;
                 ctx.ArrivedProcessed = false;
-                FreezeStream(player);
                 player.ReceiveMinePortalCommandTargetRpc(pairId, (byte)MinePortalAction.EnterMine, "");
             }
         }
@@ -416,21 +413,8 @@ namespace ProjectC.World.VoxelMine
             player.ReceiveMinePortalCommandTargetRpc(pairId ?? "", (byte)MinePortalAction.Denied, reason ?? "");
         }
 
-        // Заморозка старого стрима до перепривязки владельца (гонка P3 аудита).
-        // На хосте не нужен: Unbind владельца сам вызовет StopServer.
-        private static void FreezeStream(NetworkPlayer player)
-        {
-            if (player.IsServer)
-            {
-                return;
-            }
-
-            GlobalMotionPoseAdapter adapter = player.GetComponent<GlobalMotionPoseAdapter>();
-            if (adapter != null && adapter.Transport != null)
-            {
-                adapter.Transport.StopServer();
-            }
-        }
+        // T-VOX10g: FreezeStream удалён — без перепривязки фрейма гонки старого baseline нет,
+        // игрок остаётся на фрейме 1, физика сцен общая.
 
         private void ServerHandleArrived(NetworkPlayer player, string pairId, bool enteredMine)
         {
@@ -527,41 +511,19 @@ namespace ProjectC.World.VoxelMine
             Quaternion destRotation = PortalCoordinateMapping.ComputeDestinationRotation(
                 player.transform.rotation, fromAnchor, toAnchor, pair.MirrorMode);
 
-            GlobalPosition destGlobal;
-            if (entering)
+            // T-VOX10g: PhysicsScene у аддитивных сцен ОБЩИЙ (проверено в редакторе: handles равны),
+            // поэтому второго фрейма не существует и не нужно: игрок всегда на фрейме 1,
+            // а mine-коллайдеры взаимодействуют с ним напрямую. Dest в обоих направлениях
+            // конвертится фреймом серверной реплики.
+            if (!adapter.Frame.Coordinates.ContainsLocal(destRuntime))
             {
-                // Сервер регистрирует фрейм 2 для своей загруженной mine-сцены (координаты тождественны фрейму 1).
-                UnityEngine.SceneManagement.Scene mineScene = SceneManager.GetSceneByPath(pair.MineScenePath);
-                if (!EnsureMineFrame(world, mineScene) || !world.TryGetFrame(MineFrameId, out GlobalMotionFrame f2))
-                {
-                    Debug.LogError("[MinePortal] Сервер не зарегистрировал фрейм шахты: client=" + cid, this);
-                    RollbackReactivate(player);
-                    ctx.Phase = ServerPhase.Overworld;
-                    return false;
-                }
-
-                if (!f2.Coordinates.ContainsLocal(destRuntime))
-                {
-                    Debug.LogError("[MinePortal] Dest вне фрейма шахты: " + destRuntime, this);
-                    RollbackReactivate(player);
-                    ctx.Phase = ServerPhase.Overworld;
-                    return false;
-                }
-
-                destGlobal = f2.Coordinates.ToGlobal(destRuntime);
+                Debug.LogError("[MinePortal] Dest вне фрейма 1: " + destRuntime + " entering=" + entering, this);
+                RollbackReactivate(player);
+                ctx.Phase = entering ? ServerPhase.Overworld : ServerPhase.InMine;
+                return false;
             }
-            else
-            {
-                if (!adapter.Frame.Coordinates.ContainsLocal(destRuntime))
-                {
-                    Debug.LogError("[MinePortal] Dest вне фрейма поверхности: " + destRuntime, this);
-                    RollbackReactivate(player);
-                    ctx.Phase = ServerPhase.InMine;
-                    return false;
-                }
 
-                destGlobal = adapter.Frame.Coordinates.ToGlobal(destRuntime);
-            }
+            GlobalPosition destGlobal = adapter.Frame.Coordinates.ToGlobal(destRuntime);
 
             // Порог смерти — на серверном инстансе трекера (поле не реплицируется).
             PlayerRespawnTracker tracker = player.GetComponent<PlayerRespawnTracker>();
@@ -660,9 +622,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             _localTransition = true;
-            StartCoroutine(action == MinePortalAction.EnterMine
-                ? EnterSequence(player, pairId)
-                : ExitSequence(player, pairId));
+            StartCoroutine(LoadBuildAndArrive(player, pairId, action == MinePortalAction.EnterMine));
         }
 
         public void EnsureMineSceneLoadedVisual(string pairId)
@@ -683,12 +643,15 @@ namespace ProjectC.World.VoxelMine
             StartCoroutine(EnsureMineSceneLoaded(pair));
         }
 
-        private IEnumerator EnterSequence(NetworkPlayer player, string pairId)
+        // T-VOX10g: PhysicsScene у аддитивных сцен общий (проверено: handles равны) —
+        // перепривязка фрейма и перенос GO не нужны. Локальная готовность = сцена загружена
+        // (предзагрузка пилота) + воксели построены; телепорт делает серверный baseline.
+        private IEnumerator LoadBuildAndArrive(NetworkPlayer player, string pairId, bool entering)
         {
             PortalPair pair = Registry != null ? Registry.FindById(pairId) : null;
             if (pair == null)
             {
-                FailLocal(player, pairId, false, "пара не найдена локально");
+                FailLocal(player, pairId, !entering, "пара не найдена локально");
                 yield break;
             }
 
@@ -699,107 +662,16 @@ namespace ProjectC.World.VoxelMine
             UnityEngine.SceneManagement.Scene mineScene = SceneManager.GetSceneByPath(pair.MineScenePath);
             if (surf == null || mine == null || !mineScene.IsValid() || !mineScene.isLoaded)
             {
-                FailLocal(player, pairId, false, "mine-сцена/якоря не готовы");
+                FailLocal(player, pairId, !entering, "mine-сцена/якоря не готовы");
                 yield break;
             }
 
-            yield return RebindSequence(player, pair, surf, mine, mineScene, MineFrameId, true);
-        }
-
-        private IEnumerator ExitSequence(NetworkPlayer player, string pairId)
-        {
-            PortalPair pair = Registry != null ? Registry.FindById(pairId) : null;
-            if (pair == null)
-            {
-                FailLocal(player, pairId, true, "пара не найдена локально (exit)");
-                yield break;
-            }
-
-            MinePortalAnchor surf = FindAnchor(pairId, pair.SurfaceAnchorId);
-            MinePortalAnchor mine = FindAnchor(pairId, pair.MineAnchorId);
-            if (surf == null || mine == null)
-            {
-                FailLocal(player, pairId, true, "якоря не найдены (exit)");
-                yield break;
-            }
-
-            UnityEngine.SceneManagement.Scene surfaceScene = surf.gameObject.scene;
-            yield return RebindSequence(player, pair, mine, surf, surfaceScene, 1, false);
-        }
-
-        // Общий хвост перепривязки. enteredMine=true — вход (фрейм 2), false — выход (фрейм 1).
-        private IEnumerator RebindSequence(
-            NetworkPlayer player, PortalPair pair,
-            MinePortalAnchor fromAnchor, MinePortalAnchor toAnchor,
-            UnityEngine.SceneManagement.Scene toScene, int toFrameId, bool enteredMine)
-        {
-            GlobalMotionPoseAdapter adapter = player.GetComponent<GlobalMotionPoseAdapter>();
-            GlobalMotionWorld world = GetWorld();
-            if (adapter == null || world == null)
-            {
-                FailLocal(player, pair.PairId, !enteredMine, "нет adapter/world");
-                yield break;
-            }
-
-            if (toFrameId == MineFrameId && !EnsureMineFrame(world, toScene))
-            {
-                FailLocal(player, pair.PairId, !enteredMine, "RegisterFrame(2) отказал");
-                yield break;
-            }
-
-            if (toFrameId == 1 && !world.TryGetFrame(1, out _))
-            {
-                FailLocal(player, pair.PairId, !enteredMine, "фрейм 1 не зарегистрирован");
-                yield break;
-            }
-
-            // Чистый клиент: сервер уже сделал StopServer — ждём inactive (гонка P3).
-            // Хост: StopServer случится сам на Unbind ниже.
-            if (!player.IsServer)
-            {
-                float waited = 0f;
-                while (adapter.Transport != null && adapter.Transport.Control.IsActive && waited < 5f)
-                {
-                    waited += Time.deltaTime;
-                    yield return null;
-                }
-
-                if (adapter.Transport != null && adapter.Transport.Control.IsActive)
-                {
-                    FailLocal(player, pair.PairId, !enteredMine, "таймаут ожидания inactive control");
-                    yield break;
-                }
-            }
-
-            CharacterController cc = player.GetComponent<CharacterController>();
-            if (cc != null)
-            {
-                cc.enabled = false;
-            }
+            Transform fromAnchor = entering ? surf.transform : mine.transform;
+            Transform toAnchor = entering ? mine.transform : surf.transform;
+            Vector3 destRuntime = PortalCoordinateMapping.ComputeDestination(
+                player.transform.position, fromAnchor, toAnchor, pair.MirrorMode, pair.LandingOffsetLocal);
 
             player.ResetVelocity();
-
-            Vector3 destRuntime = PortalCoordinateMapping.ComputeDestination(
-                player.transform.position, fromAnchor.transform, toAnchor.transform,
-                pair.MirrorMode, pair.LandingOffsetLocal);
-
-            UnityEngine.SceneManagement.Scene fromScene = player.gameObject.scene;
-            adapter.Unbind();
-            SceneManager.MoveGameObjectToScene(player.gameObject, toScene);
-            if (!adapter.Bind(world, toFrameId))
-            {
-                Debug.LogError("[MinePortal] Bind(" + toFrameId + ") отказал, откат в исходную сцену/фрейм", this);
-                SceneManager.MoveGameObjectToScene(player.gameObject, fromScene);
-                int backFrame = enteredMine ? 1 : MineFrameId;
-                bool backOk = adapter.Bind(world, backFrame);
-                if (cc != null && backOk)
-                {
-                    cc.enabled = true;
-                }
-
-                FailLocal(player, pair.PairId, !enteredMine, "Bind отказал");
-                yield break;
-            }
 
             PlayerRespawnTracker tracker = player.GetComponent<PlayerRespawnTracker>();
             if (tracker != null)
@@ -808,38 +680,16 @@ namespace ProjectC.World.VoxelMine
                 tracker.EnsureDeathBelow(destRuntime.y);
             }
 
-            _localInMine = enteredMine;
-            _localPairId = enteredMine ? pair.PairId : "";
-            player.ArrivedMinePortalRpc(pair.PairId, enteredMine);
-
-            yield return WaitBaselineAndEnableCc(player, adapter, cc);
+            _localInMine = entering;
+            _localPairId = entering ? pairId : "";
+            player.ArrivedMinePortalRpc(pairId, entering);
             _localTransition = false;
+            Debug.Log("[MinePortal] Локально готов, ждём baseline: entering=" + entering + " dest=" + destRuntime, this);
         }
 
-        private IEnumerator WaitBaselineAndEnableCc(NetworkPlayer player, GlobalMotionPoseAdapter adapter, CharacterController cc)
-        {
-            float waited = 0f;
-            while (waited < 15f)
-            {
-                if (player == null || adapter == null || adapter.IsBaselinePlaced)
-                {
-                    break;
-                }
-
-                waited += Time.deltaTime;
-                yield return null;
-            }
-
-            bool placed = player != null && adapter != null && adapter.IsBaselinePlaced;
-            if (cc != null && player != null && player.IsOwner && player.InputEnabled && !player.IsInShip)
-            {
-                // WritePose восстановил CC в выключенном состоянии (мы выключили его перед Move).
-                cc.enabled = true;
-            }
-
-            Debug.Log("[MinePortal] Baseline после перепривязки: placed=" + placed
-                + " waited=" + waited.ToString("F1") + "s", this);
-        }
+        // T-VOX10g: RebindSequence/WaitBaselineAndEnableCc удалены — общая PhysicsScene
+        // означает, что GO игрока сцену не меняет, адаптер остаётся на фрейме 1,
+        // CC baseline пишет сам (WritePose), отдельным включением он не нуждается.
 
         private void FailLocal(NetworkPlayer player, string pairId, bool reportEnteredMine, string reason)
         {
@@ -922,36 +772,8 @@ namespace ProjectC.World.VoxelMine
             }
         }
 
-        private static bool EnsureMineFrame(GlobalMotionWorld world, UnityEngine.SceneManagement.Scene mineScene)
-        {
-            if (world == null || !mineScene.IsValid() || !mineScene.isLoaded)
-            {
-                return false;
-            }
-
-            PhysicsScene physics = mineScene.GetPhysicsScene();
-            if (!physics.IsValid())
-            {
-                return false;
-            }
-
-            GlobalMotionFrame existing;
-            if (world.TryGetFrame(MineFrameId, out existing))
-            {
-                return existing.Physics.Equals(physics);
-            }
-
-            return world.RegisterFrame(
-                MineFrameId,
-                new LocalCoordinateFrame(GlobalPosition.Zero, MineFrameExtent),
-                physics);
-        }
-
-        private static GlobalMotionWorld GetWorld()
-        {
-            NetworkManager nm = NetworkManager.Singleton;
-            return nm != null ? nm.GetComponent<GlobalMotionWorld>() : null;
-        }
+        // T-VOX10g: EnsureMineFrame удалён — RegisterFrame(2) всегда отклонялся как дубль
+        // физики фрейма 1 (аддитивные сцены делят PhysicsScene), второй фрейм не нужен.
 
         private static NetworkPlayer ResolveLocalPlayer()
         {
@@ -1099,7 +921,6 @@ namespace ProjectC.World.VoxelMine
                     ctx.Phase = ServerPhase.PendingExit;
                     ctx.PendingSince = Time.time;
                     ctx.ArrivedProcessed = false;
-                    FreezeStream(player);
                     player.ReceiveMinePortalCommandTargetRpc(ctx.PairId, (byte)MinePortalAction.ExitMine, "");
                 }
             }

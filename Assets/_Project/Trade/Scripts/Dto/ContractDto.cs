@@ -65,8 +65,8 @@ namespace ProjectC.Trade.Dto
         /// <summary>Receipt cargo уже выдан в contract-owned cargo.</summary>
         public bool receiptCargoIssued;
 
-        /// <summary>Корабль, в котором сервер выдал Receipt cargo.</summary>
-        public ulong receiptCargoShipNetworkObjectId;
+        /// <summary>Стабильный economy-ключ корабля, в котором сервер выдал Receipt cargo (T-ECON06).</summary>
+        public string receiptCargoShipKey;
 
         /// <summary>T-MCN02 P10: дистанция маршрута из каталога (км, 0 = не задана).</summary>
         public float distanceKm;
@@ -92,7 +92,7 @@ namespace ProjectC.Trade.Dto
             serializer.SerializeValue(ref timeRemaining);
             serializer.SerializeValue(ref isReceiptContract);
             serializer.SerializeValue(ref receiptCargoIssued);
-            serializer.SerializeValue(ref receiptCargoShipNetworkObjectId);
+            serializer.SerializeValue(ref receiptCargoShipKey); // T-ECON06: стабильный ключ, не NetworkObjectId
             serializer.SerializeValue(ref distanceKm);
             serializer.SerializeValue(ref rewardEffective);
         }

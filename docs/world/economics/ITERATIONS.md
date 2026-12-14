@@ -164,3 +164,20 @@ CS-ошибок. ОСТАЁТСЯ (шаги e–f, отдельным комми
 выносит сервер. Проверка: Unity refresh + validate_script ×3 — 0 errors; `GetEffectiveTimeRemaining`
 проверена в редакторе execute_code на синтетических DTO (Active −30 с elapsed, Pending без сдвига,
 кламп в 0); Play Mode NOT RUN — ручной чек-лист в `05_CONTRACTS.md` §8.
+
+## T-ECON06 (реализация) — GUID введён без миграции, старые ключи осиротеют (2026-12-14)
+
+Решения владельца: состав кораблей в сцене до внедрения не трогали; старые сейвы тестовые —
+миграция не нужна. Реализован вариант A целиком (нота `docs/dev/T-ECON06_STABLE_SHIP_ID.md`
+обновлена статусом): поле `_economyShipId` + `ResolveEconomyKey()` на `ShipController`
+(fallback — санитизированный `ShipPersistentId`); кэш груза `TradeWorld` по стабильным ключам
+(netId — только граница API/DTO/событий, дубль GUID в рантайме защищён fallback-ключом + LogError);
+репозитории со строковыми cargo-ключами (`PD2_Cargo_{guid}`, `cargo_{guid}.json`); NPC-кошелёк от
+FNV-хэша стабильного ключа; расписки контрактов по стабильному ключу (`receiptCargoShipKey`,
+операции через `GetOrLoadCargoByStableKey`/`SaveCargoByStableKey`). Эдитор-патчер
+`ShipEconomyIdPatcher` (меню validate/assign) назначил GUID всем 23 кораблям: валидатор чист
+(empty=0, duplicates=0, префабы пусты). Сцена `WorldScene_0_0` gitignored — оверрайды на диске,
+на свежей копии сцены патчер перепрогоняется. Тестерам: профили прежних сборок стартуют с пустыми
+cargo-ключами, NPC-бюджеты пересидятся сами; для проверки груза нужен чистый профиль. Проверка:
+Unity refresh + validate_script по 11 файлам — 0 errors; Play Mode NOT RUN — добавление инстанса
+корабля в сцену с сохранением груза старого — в чек-лист T-ECON04.

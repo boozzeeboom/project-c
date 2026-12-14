@@ -888,7 +888,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             if (contract.receiptCargoIssuedQuantity > 0)
             {
                 if (contract.receiptCargoIssuedQuantity == contract.quantity
-                    && contract.receiptCargoShipNetworkObjectId == shipNetworkObjectId
+                    && contract.receiptCargoShipKey == TradeWorld.Instance.ResolveStableShipKey(shipNetworkObjectId) // T-ECON06
                     && contract.receiptCargoShipClass == shipClass)
                 {
                     return ContractOpResult.Ok("Груз по расписке уже выдан.", contract);
@@ -920,7 +920,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                     null);
             }
 
-            if (!Repository.SetCargo(shipNetworkObjectId, cargo.SaveToList()))
+            if (!TradeWorld.Instance.SaveCargo(shipNetworkObjectId, cargo.SaveToList()))
             {
                 cargo.LoadFrom(cargoBefore);
                 _persistenceWriteBlocked = true;
@@ -929,16 +929,16 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             }
 
             contract.receiptCargoIssuedQuantity = contract.quantity;
-            contract.receiptCargoShipNetworkObjectId = shipNetworkObjectId;
+            contract.receiptCargoShipKey = TradeWorld.Instance.ResolveStableShipKey(shipNetworkObjectId); // T-ECON06
             contract.receiptCargoShipClass = shipClass;
             contract.receiptCargoReturnedToReserve = false;
 
             if (!SaveAll())
             {
                 cargo.LoadFrom(cargoBefore);
-                Repository.SetCargo(shipNetworkObjectId, cargoBefore);
+                TradeWorld.Instance.SaveCargo(shipNetworkObjectId, cargoBefore);
                 contract.receiptCargoIssuedQuantity = 0;
-                contract.receiptCargoShipNetworkObjectId = 0;
+                contract.receiptCargoShipKey = string.Empty; // T-ECON06
                 contract.receiptCargoShipClass = ShipClass.Light;
                 contract.receiptCargoReturnedToReserve = false;
                 _persistenceWriteBlocked = true;
@@ -998,7 +998,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             if (contract.timeLimit > 0f && contract.timeRemaining <= 0f)
             {
                 int receiptIssuedBefore = contract.receiptCargoIssuedQuantity;
-                ulong receiptShipBefore = contract.receiptCargoShipNetworkObjectId;
+                string receiptShipBefore = contract.receiptCargoShipKey;
                 ShipClass receiptClassBefore = contract.receiptCargoShipClass;
                 bool receiptReturnedBefore = contract.receiptCargoReturnedToReserve;
                 float timeRemainingBefore = contract.timeRemaining;
@@ -1008,7 +1008,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 List<WarehouseEntry> receiptCargoBefore = null;
                 if (contract.isReceiptContract && receiptIssuedBefore > 0 && TradeWorld.Instance != null)
                 {
-                    receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshot(
+                    receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshotByStableKey(
                         receiptShipBefore,
                         receiptClassBefore);
                 }
@@ -1026,7 +1026,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                     contract.timeRemaining = timeRemainingBefore;
                     contract.terminalAtUtcTicks = 0L;
                     contract.receiptCargoIssuedQuantity = receiptIssuedBefore;
-                    contract.receiptCargoShipNetworkObjectId = receiptShipBefore;
+                    contract.receiptCargoShipKey = receiptShipBefore;
                     contract.receiptCargoShipClass = receiptClassBefore;
                     contract.receiptCargoReturnedToReserve = receiptReturnedBefore;
                     _runtimeStore.MarkActiveAgain(contract, clientId);
@@ -1034,15 +1034,15 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                     if (Repository != null && !Repository.SetCredits(clientId, expiryCreditsBefore))
                         Debug.LogError("[ContractWorld] timer-expiry rollback failed for credits");
 
-                    if (receiptCargoBefore != null && TradeWorld.Instance != null && receiptShipBefore != 0)
+                    if (receiptCargoBefore != null && TradeWorld.Instance != null && !string.IsNullOrEmpty(receiptShipBefore))
                     {
-                        var cargo = TradeWorld.Instance.GetOrLoadCargo(receiptShipBefore, receiptClassBefore);
+                        var cargo = TradeWorld.Instance.GetOrLoadCargoByStableKey(receiptShipBefore, receiptClassBefore);
                         if (cargo != null)
                         {
                             cargo.LoadFrom(receiptCargoBefore);
-                            if (!Repository.SetCargo(receiptShipBefore, receiptCargoBefore))
+                            if (!TradeWorld.Instance.SaveCargoByStableKey(receiptShipBefore, receiptCargoBefore))
                                 Debug.LogError("[ContractWorld] timer-expiry rollback failed for receipt cargo");
-                            TradeWorld.Instance.NotifyCargoChanged(receiptShipBefore);
+                            TradeWorld.Instance.NotifyCargoChangedByKey(receiptShipBefore); // T-ECON06
                         }
                     }
 
@@ -1162,8 +1162,9 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             ShipClass shipClass)
         {
             if (contract.receiptCargoIssuedQuantity != contract.quantity
-                || contract.receiptCargoShipNetworkObjectId == 0
-                || contract.receiptCargoShipNetworkObjectId != shipNetworkObjectId
+                || string.IsNullOrEmpty(contract.receiptCargoShipKey)
+                || TradeWorld.Instance == null // T-ECON06: дальше резолв стабильного ключа корабля
+                || contract.receiptCargoShipKey != TradeWorld.Instance.ResolveStableShipKey(shipNetworkObjectId)
                 || contract.receiptCargoShipClass != shipClass)
             {
                 return ContractOpResult.Fail(ContractResultCode.CargoMissing, null);
@@ -1172,8 +1173,8 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             if (TradeWorld.Instance == null || TradeWorld.Instance.Resolver == null || Repository == null)
                 return ContractOpResult.Fail(ContractResultCode.InternalError, null);
 
-            var cargo = TradeWorld.Instance.GetOrLoadCargo(
-                contract.receiptCargoShipNetworkObjectId,
+            var cargo = TradeWorld.Instance.GetOrLoadCargoByStableKey(
+                contract.receiptCargoShipKey,
                 contract.receiptCargoShipClass);
             if (cargo == null)
                 return ContractOpResult.Fail(ContractResultCode.CargoMissing, null);
@@ -1196,7 +1197,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 return ContractOpResult.Fail(ContractResultCode.CargoMissing, null);
             }
 
-            if (!Repository.SetCargo(contract.receiptCargoShipNetworkObjectId, cargo.SaveToList()))
+            if (!TradeWorld.Instance.SaveCargoByStableKey(contract.receiptCargoShipKey, cargo.SaveToList()))
             {
                 cargo.LoadFrom(cargoBefore);
                 _persistenceWriteBlocked = true;
@@ -1205,13 +1206,13 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             }
 
             int issuedBefore = contract.receiptCargoIssuedQuantity;
-            ulong shipBefore = contract.receiptCargoShipNetworkObjectId;
+            string shipBefore = contract.receiptCargoShipKey; // T-ECON06: стабильный ключ
             ShipClass classBefore = contract.receiptCargoShipClass;
             bool returnedBefore = contract.receiptCargoReturnedToReserve;
             float creditsBefore = Repository.GetCredits(clientId);
 
             contract.receiptCargoIssuedQuantity = 0;
-            contract.receiptCargoShipNetworkObjectId = 0;
+            contract.receiptCargoShipKey = string.Empty; // T-ECON06
             contract.receiptCargoShipClass = ShipClass.Light;
             contract.receiptCargoReturnedToReserve = false;
             float payout = contract.reward * ProjectC.Skills.SocialSkillService.GetProfile(clientId).ContractRewardMult;
@@ -1223,12 +1224,12 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 contract.state = ContractState.Active;
                 contract.terminalAtUtcTicks = 0L;
                 contract.receiptCargoIssuedQuantity = issuedBefore;
-                contract.receiptCargoShipNetworkObjectId = shipBefore;
+                contract.receiptCargoShipKey = shipBefore;
                 contract.receiptCargoShipClass = classBefore;
                 contract.receiptCargoReturnedToReserve = returnedBefore;
                 _runtimeStore.MarkActiveAgain(contract, clientId);
                 cargo.LoadFrom(cargoBefore);
-                Repository.SetCargo(shipBefore, cargoBefore);
+                TradeWorld.Instance.SaveCargoByStableKey(shipBefore, cargoBefore);
                 return ContractOpResult.Fail(ContractResultCode.InternalError, null);
             }
 
@@ -1237,19 +1238,19 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 contract.state = ContractState.Active;
                 contract.terminalAtUtcTicks = 0L;
                 contract.receiptCargoIssuedQuantity = issuedBefore;
-                contract.receiptCargoShipNetworkObjectId = shipBefore;
+                contract.receiptCargoShipKey = shipBefore;
                 contract.receiptCargoShipClass = classBefore;
                 contract.receiptCargoReturnedToReserve = returnedBefore;
                 _runtimeStore.MarkActiveAgain(contract, clientId);
                 Repository.SetCredits(clientId, creditsBefore);
                 cargo.LoadFrom(cargoBefore);
-                Repository.SetCargo(shipBefore, cargoBefore);
+                TradeWorld.Instance.SaveCargoByStableKey(shipBefore, cargoBefore);
                 _persistenceWriteBlocked = true;
                 Debug.LogError("[ContractWorld] Receipt settlement snapshot failed; state rolled back and further writes blocked");
                 return ContractOpResult.Fail(ContractResultCode.InternalError, null);
             }
 
-            TradeWorld.Instance.NotifyCargoChanged(shipBefore);
+            TradeWorld.Instance.NotifyCargoChangedByKey(shipBefore); // T-ECON06
             ApplyCompletionFactionReputation(clientId, contract, payout); // T-MCN02 P11
             return ContractOpResult.Ok($"Контракт завершён! Награда: {payout:F0} CR", contract, payout);
         }
@@ -1260,14 +1261,14 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             if (contract.receiptCargoIssuedQuantity <= 0)
             {
                 contract.receiptCargoReturnedToReserve = true;
-                contract.receiptCargoShipNetworkObjectId = 0;
+                contract.receiptCargoShipKey = string.Empty; // T-ECON06
                 contract.receiptCargoShipClass = ShipClass.Light;
                 return true;
             }
 
             if (TradeWorld.Instance == null || Repository == null) return false;
-            var cargo = TradeWorld.Instance.GetOrLoadCargo(
-                contract.receiptCargoShipNetworkObjectId,
+            var cargo = TradeWorld.Instance.GetOrLoadCargoByStableKey(
+                contract.receiptCargoShipKey,
                 contract.receiptCargoShipClass);
             if (cargo == null) return false;
 
@@ -1288,18 +1289,18 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 return false;
             }
 
-            if (!Repository.SetCargo(contract.receiptCargoShipNetworkObjectId, cargo.SaveToList()))
+            if (!TradeWorld.Instance.SaveCargoByStableKey(contract.receiptCargoShipKey, cargo.SaveToList()))
             {
                 cargo.LoadFrom(cargoBefore);
                 return false;
             }
 
-            ulong shipId = contract.receiptCargoShipNetworkObjectId;
+            string shipId = contract.receiptCargoShipKey; // T-ECON06: стабильный ключ
             contract.receiptCargoIssuedQuantity = 0;
-            contract.receiptCargoShipNetworkObjectId = 0;
+            contract.receiptCargoShipKey = string.Empty; // T-ECON06
             contract.receiptCargoShipClass = ShipClass.Light;
             contract.receiptCargoReturnedToReserve = true;
-            TradeWorld.Instance.NotifyCargoChanged(shipId);
+            TradeWorld.Instance.NotifyCargoChangedByKey(shipId); // T-ECON06
             return true;
         }
 
@@ -1321,7 +1322,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
             {
                 var cargo = TradeWorld.Instance.GetOrLoadCargo(shipNetworkObjectId, shipClass);
                 cargo.LoadFrom(cargoBefore);
-                if (!Repository.SetCargo(shipNetworkObjectId, cargoBefore))
+                if (!TradeWorld.Instance.SaveCargo(shipNetworkObjectId, cargoBefore))
                     Debug.LogError("[ContractWorld] completion rollback failed for cargo");
                 TradeWorld.Instance.NotifyCargoChanged(shipNetworkObjectId);
             }
@@ -1353,14 +1354,14 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 return ContractOpResult.Fail(ContractResultCode.ContractNotAssigned, "Это не ваш контракт!");
 
             int receiptIssuedBefore = contract.receiptCargoIssuedQuantity;
-            ulong receiptShipBefore = contract.receiptCargoShipNetworkObjectId;
+            string receiptShipBefore = contract.receiptCargoShipKey;
             ShipClass receiptClassBefore = contract.receiptCargoShipClass;
             bool receiptReturnedBefore = contract.receiptCargoReturnedToReserve;
             List<WarehouseEntry> receiptCargoBefore = null;
             if (contract.isReceiptContract && receiptIssuedBefore > 0 && TradeWorld.Instance != null)
             {
-                receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshot(
-                    contract.receiptCargoShipNetworkObjectId,
+                receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshotByStableKey(
+                    contract.receiptCargoShipKey,
                     contract.receiptCargoShipClass);
             }
 
@@ -1378,21 +1379,21 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 contract.state = ContractState.Active;
                 contract.terminalAtUtcTicks = 0L;
                 contract.receiptCargoIssuedQuantity = receiptIssuedBefore;
-                contract.receiptCargoShipNetworkObjectId = receiptShipBefore;
+                contract.receiptCargoShipKey = receiptShipBefore;
                 contract.receiptCargoShipClass = receiptClassBefore;
                 contract.receiptCargoReturnedToReserve = receiptReturnedBefore;
                 _runtimeStore.MarkActiveAgain(contract, clientId);
                 debt.CurrentDebt = debtBefore;
 
-                if (receiptCargoBefore != null && TradeWorld.Instance != null && receiptShipBefore != 0)
+                if (receiptCargoBefore != null && TradeWorld.Instance != null && !string.IsNullOrEmpty(receiptShipBefore))
                 {
-                    var cargo = TradeWorld.Instance.GetOrLoadCargo(receiptShipBefore, receiptClassBefore);
+                    var cargo = TradeWorld.Instance.GetOrLoadCargoByStableKey(receiptShipBefore, receiptClassBefore);
                     if (cargo != null)
                     {
                         cargo.LoadFrom(receiptCargoBefore);
-                        if (!Repository.SetCargo(receiptShipBefore, receiptCargoBefore))
+                        if (!TradeWorld.Instance.SaveCargoByStableKey(receiptShipBefore, receiptCargoBefore))
                             Debug.LogError("[ContractWorld] failure rollback failed for receipt cargo");
-                        TradeWorld.Instance.NotifyCargoChanged(receiptShipBefore);
+                        TradeWorld.Instance.NotifyCargoChangedByKey(receiptShipBefore); // T-ECON06
                     }
                 }
 
@@ -1529,7 +1530,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 float timeRemaining,
                 long terminalAtUtcTicks,
                 int receiptIssuedQuantity,
-                ulong receiptShipNetworkObjectId,
+                string receiptShipKey, // T-ECON06: стабильный ключ
                 ShipClass receiptShipClass,
                 bool receiptReturnedToReserve,
                 List<WarehouseEntry> cargo)>();
@@ -1560,7 +1561,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                     snapshot.contract.timeRemaining = snapshot.timeRemaining;
                     snapshot.contract.terminalAtUtcTicks = snapshot.terminalAtUtcTicks;
                     snapshot.contract.receiptCargoIssuedQuantity = snapshot.receiptIssuedQuantity;
-                    snapshot.contract.receiptCargoShipNetworkObjectId = snapshot.receiptShipNetworkObjectId;
+                    snapshot.contract.receiptCargoShipKey = snapshot.receiptShipKey;
                     snapshot.contract.receiptCargoShipClass = snapshot.receiptShipClass;
                     snapshot.contract.receiptCargoReturnedToReserve = snapshot.receiptReturnedToReserve;
                     _runtimeStore.ContractsById[snapshot.contractId] = snapshot.contract;
@@ -1568,23 +1569,23 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
 
                     if (snapshot.cargo == null
                         || TradeWorld.Instance == null
-                        || snapshot.receiptShipNetworkObjectId == 0)
+                        || string.IsNullOrEmpty(snapshot.receiptShipKey))
                     {
                         continue;
                     }
 
-                    var cargo = TradeWorld.Instance.GetOrLoadCargo(
-                        snapshot.receiptShipNetworkObjectId,
+                    var cargo = TradeWorld.Instance.GetOrLoadCargoByStableKey(
+                        snapshot.receiptShipKey,
                         snapshot.receiptShipClass);
                     if (cargo == null) continue;
 
                     cargo.LoadFrom(snapshot.cargo);
                     if (Repository != null
-                        && !Repository.SetCargo(snapshot.receiptShipNetworkObjectId, snapshot.cargo))
+                        && !TradeWorld.Instance.SaveCargoByStableKey(snapshot.receiptShipKey, snapshot.cargo))
                     {
                         Debug.LogError($"[ContractWorld] Tick rollback failed for cargo of {snapshot.contractId}");
                     }
-                    TradeWorld.Instance.NotifyCargoChanged(snapshot.receiptShipNetworkObjectId);
+                    TradeWorld.Instance.NotifyCargoChangedByKey(snapshot.receiptShipKey); // T-ECON06
                 }
 
                 foreach (var debtSnapshot in debtSnapshots)
@@ -1639,15 +1640,15 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                         continue;
 
                     int receiptIssuedBefore = contract.receiptCargoIssuedQuantity;
-                    ulong receiptShipBefore = contract.receiptCargoShipNetworkObjectId;
+                    string receiptShipBefore = contract.receiptCargoShipKey;
                     ShipClass receiptClassBefore = contract.receiptCargoShipClass;
                     List<WarehouseEntry> receiptCargoBefore = null;
                     if (contract.isReceiptContract
                         && receiptIssuedBefore > 0
                         && TradeWorld.Instance != null
-                        && receiptShipBefore != 0)
+                        && !string.IsNullOrEmpty(receiptShipBefore))
                     {
-                        receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshot(
+                        receiptCargoBefore = TradeWorld.Instance.GetCargoSnapshotByStableKey(
                             receiptShipBefore,
                             receiptClassBefore);
                     }
@@ -1849,7 +1850,7 @@ private ContractOpResult TryAcceptCore(ulong clientId, string contractId)
                 timeRemaining = c.timeRemaining,
                 isReceiptContract = c.isReceiptContract,
                 receiptCargoIssued = c.receiptCargoIssuedQuantity > 0,
-                receiptCargoShipNetworkObjectId = c.receiptCargoShipNetworkObjectId,
+                receiptCargoShipKey = c.receiptCargoShipKey,
                 // T-MCN02 P10: дистанция из каталога в момент сборки DTO (в ContractData не хранится).
                 distanceKm = _catalog != null && _catalog.TryGetDistance(c.fromLocationId, c.toLocationId, out var distKm) ? distKm : 0f
             };

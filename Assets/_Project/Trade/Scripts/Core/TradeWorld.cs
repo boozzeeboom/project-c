@@ -213,7 +213,7 @@ namespace ProjectC.Trade.Core
             // 6. Commit: stock update + price formula + persist cargo
             item.availableStock -= quantity;
             PriceFormula.ApplyBuy(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
-            Repository.SetCargo(npcShipNetworkObjectId, cargo.SaveToList());
+            SaveCargo(npcShipNetworkObjectId, cargo.SaveToList());
             SaveAll();
 
             OnCargoChanged?.Invoke(npcShipNetworkObjectId);
@@ -315,7 +315,7 @@ namespace ProjectC.Trade.Core
                 item.availableStock += quantity;
                 PriceFormula.ApplySell(item, quantity, market.PriceFloorRatio, market.PriceCeilingRatio);
             }
-            Repository.SetCargo(npcShipNetworkObjectId, cargo.SaveToList());
+            SaveCargo(npcShipNetworkObjectId, cargo.SaveToList());
             SaveAll();
 
             // 5. Credits — комиссия рынка та же, что у игрока; при unlimited кошелёк не трогаем.
@@ -949,7 +949,7 @@ namespace ProjectC.Trade.Core
             }
 
             Repository.SetWarehouse(clientId, locationId, warehouse.SaveToList());
-            Repository.SetCargo(shipNetworkObjectId, cargo.SaveToList());
+            SaveCargo(shipNetworkObjectId, cargo.SaveToList());
 
             OnCargoChanged?.Invoke(shipNetworkObjectId);
             Debug.Log($"[TradeWorld] LOAD client={clientId} loc={locationId} ship={shipNetworkObjectId} item={itemId} qty={quantity}");
@@ -1084,7 +1084,7 @@ namespace ProjectC.Trade.Core
             }
 
             Repository.SetWarehouse(clientId, locationId, warehouse.SaveToList());
-            Repository.SetCargo(shipNetworkObjectId, cargo.SaveToList());
+            SaveCargo(shipNetworkObjectId, cargo.SaveToList());
 
             OnCargoChanged?.Invoke(shipNetworkObjectId);
             Debug.Log($"[TradeWorld] UNLOAD client={clientId} loc={locationId} ship={shipNetworkObjectId} item={itemId} qty={quantity}");
@@ -1175,7 +1175,7 @@ namespace ProjectC.Trade.Core
 
             try
             {
-                if (fromCargo > 0 && !Repository.SetCargo(shipNetworkObjectId, cargo.SaveToList()))
+                if (fromCargo > 0 && !SaveCargo(shipNetworkObjectId, cargo.SaveToList()))
                     throw new System.InvalidOperationException("cargo persistence failed");
                 if (fromWarehouse > 0 && !Repository.SetWarehouse(clientId, locationId, warehouse.SaveToList()))
                     throw new System.InvalidOperationException("warehouse persistence failed");
@@ -1189,7 +1189,7 @@ namespace ProjectC.Trade.Core
                 bool rollbackOk = true;
                 try
                 {
-                    if (fromCargo > 0 && !Repository.SetCargo(shipNetworkObjectId, cargoBefore))
+                    if (fromCargo > 0 && !SaveCargo(shipNetworkObjectId, cargoBefore))
                         rollbackOk = false;
                     if (fromWarehouse > 0 && !Repository.SetWarehouse(clientId, locationId, warehouseBefore))
                         rollbackOk = false;
@@ -1280,7 +1280,7 @@ namespace ProjectC.Trade.Core
 
             if (leakedAmount > 0)
             {
-                Repository.SetCargo(shipNetworkObjectId, cargo.SaveToList());
+                SaveCargo(shipNetworkObjectId, cargo.SaveToList());
                 OnCargoChanged?.Invoke(shipNetworkObjectId);
                 Debug.Log($"[TradeWorld] DAMAGE shipId={shipNetworkObjectId} energy={p.impactEnergy:F1} leaked={leakedAmount} damaged={damagedAmount}");
             }
@@ -1344,17 +1344,101 @@ namespace ProjectC.Trade.Core
             _warehouseCache.Remove(key);
         }
 
-        private readonly Dictionary<ulong, CargoData> _cargoCache = new Dictionary<ulong, CargoData>();
+        // T-ECON06: кэш и персистентность груза ключуются СТАБИЛЬНЫМ economy-ключом корабля
+        // (GUID инстанса сцены), а не NetworkObjectId — сдвиг сетевых id при правке сцены
+        // не должен пересаживать груз на другой hull. netId остаётся только границей API/DTO/событий.
+        private readonly Dictionary<string, CargoData> _cargoCache = new Dictionary<string, CargoData>();
+        private readonly Dictionary<ulong, string> _shipKeyByNetId = new Dictionary<ulong, string>();
+        private readonly Dictionary<string, ulong> _netIdOwnerByKey = new Dictionary<string, ulong>();
+        private readonly HashSet<string> _duplicateKeyWarnings = new HashSet<string>();
+
+        /// <summary>
+        /// T-ECON06: стабильный ключ корабля по его текущему сетевому id. GUID инстанса сцены
+        /// (ShipController.ResolveEconomyKey); корабль не заспавнен/не найден — некэшируемый
+        /// fallback `net_{id}` (уникален, но не стабилен: персистентные операции обязаны идти
+        /// по заспавненным кораблям). Дубль GUID между кораблями — LogError один раз на ключ
+        /// и fallback на net-ключ для второго корабля (валидатор эдитора — гейт на уровне сцены).
+        /// </summary>
+        public string ResolveStableShipKey(ulong shipNetworkObjectId)
+        {
+            if (shipNetworkObjectId == 0) return null;
+            if (_shipKeyByNetId.TryGetValue(shipNetworkObjectId, out var cached)) return cached;
+
+            string key = null;
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm != null && nm.SpawnManager != null
+                && nm.SpawnManager.SpawnedObjects.TryGetValue(shipNetworkObjectId, out var no) && no != null)
+            {
+                var sc = no.GetComponent<ProjectC.Player.ShipController>();
+                if (sc != null) key = sc.ResolveEconomyKey();
+            }
+
+            if (string.IsNullOrEmpty(key))
+                return $"net_{shipNetworkObjectId}";
+
+            if (_netIdOwnerByKey.TryGetValue(key, out var owner) && owner != shipNetworkObjectId)
+            {
+                if (_duplicateKeyWarnings.Add(key))
+                    Debug.LogError($"[TradeWorld] T-ECON06: duplicate economy key '{key}' on ships netId={owner} and netId={shipNetworkObjectId} — second ship falls back to net key. Run ProjectC/Trade/Ship Economy GUID/Validate.");
+                return $"net_{shipNetworkObjectId}";
+            }
+
+            _netIdOwnerByKey[key] = shipNetworkObjectId;
+            _shipKeyByNetId[shipNetworkObjectId] = key;
+            return key;
+        }
+
+        /// <summary>T-ECON06: найти заспавненный корабль по стабильному ключу (расписки контрактов, уведомления).</summary>
+        public bool TryFindShipNetworkIdByStableKey(string stableKey, out ulong shipNetworkObjectId)
+        {
+            shipNetworkObjectId = 0;
+            if (string.IsNullOrEmpty(stableKey)) return false;
+            var nm = Unity.Netcode.NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null) return false;
+
+            foreach (var kv in nm.SpawnManager.SpawnedObjects)
+            {
+                var sc = kv.Value != null ? kv.Value.GetComponent<ProjectC.Player.ShipController>() : null;
+                if (sc == null) continue;
+                if (string.Equals(sc.ResolveEconomyKey(), stableKey, StringComparison.Ordinal))
+                {
+                    shipNetworkObjectId = kv.Key;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>T-ECON06: Уведомить подписчиков о грузе по стабильному ключу (если корабль заспавнен).</summary>
+        public void NotifyCargoChangedByKey(string stableKey)
+        {
+            if (TryFindShipNetworkIdByStableKey(stableKey, out var netId))
+                NotifyCargoChanged(netId);
+        }
+
+        private CargoData GetOrLoadCargoInternal(string stableKey, ulong shipNetworkObjectId, ShipClass shipClass, out bool loadedFromRepo)
+        {
+            loadedFromRepo = false;
+            if (_cargoCache.TryGetValue(stableKey, out var cached))
+            {
+                if (shipNetworkObjectId != 0 && cached.shipNetworkObjectId != shipNetworkObjectId)
+                    cached.shipNetworkObjectId = shipNetworkObjectId;
+                return cached;
+            }
+
+            var cargo = new CargoData(shipNetworkObjectId, shipClass, stableKey);
+            loadedFromRepo = Repository.TryGetCargo(stableKey, out var items);
+            if (loadedFromRepo)
+                cargo.LoadFrom(items);
+            _cargoCache[stableKey] = cargo;
+            return cargo;
+        }
 
         public CargoData GetOrLoadCargo(ulong shipNetworkObjectId, ShipClass shipClass)
         {
             if (shipNetworkObjectId == 0) return null;
-            if (_cargoCache.TryGetValue(shipNetworkObjectId, out var c)) return c;
-            var cargo = new CargoData(shipNetworkObjectId, shipClass);
-            bool loadedFromRepo = Repository.TryGetCargo(shipNetworkObjectId, out var items);
-            if (loadedFromRepo)
-                cargo.LoadFrom(items);
-            _cargoCache[shipNetworkObjectId] = cargo;
+            string key = ResolveStableShipKey(shipNetworkObjectId);
+            var cargo = GetOrLoadCargoInternal(key, shipNetworkObjectId, shipClass, out bool loadedFromRepo);
 
             // T-CARGO-03: уведомляем подписчиков ТОЛЬКО если из репозитория пришли данные.
             // Для нового корабля (items пуст) событие не нужно — penalty и так = 1.0.
@@ -1364,12 +1448,58 @@ namespace ProjectC.Trade.Core
             return cargo;
         }
 
+        /// <summary>T-ECON06: груз по стабильному ключу (расписки контрактов: корабль мог быть не заспавнен).</summary>
+        public CargoData GetOrLoadCargoByStableKey(string stableKey, ShipClass shipClass)
+        {
+            if (string.IsNullOrEmpty(stableKey)) return null;
+            ulong netId = TryFindShipNetworkIdByStableKey(stableKey, out var found) ? found : 0;
+            var cargo = GetOrLoadCargoInternal(stableKey, netId, shipClass, out bool loadedFromRepo);
+            if (loadedFromRepo && netId != 0 && cargo.Items.Count > 0)
+                OnCargoChanged?.Invoke(netId);
+            return cargo;
+        }
+
+        public List<WarehouseEntry> GetCargoSnapshotByStableKey(string stableKey, ShipClass shipClass)
+        {
+            var c = GetOrLoadCargoByStableKey(stableKey, shipClass);
+            return c != null ? c.SaveToList() : new List<WarehouseEntry>();
+        }
+
+        /// <summary>T-ECON06: persist груза по сетевому id (ключ резолвится внутри).</summary>
+        public bool SaveCargo(ulong shipNetworkObjectId, List<WarehouseEntry> items)
+        {
+            if (shipNetworkObjectId == 0 || Repository == null) return false;
+            return Repository.SetCargo(ResolveStableShipKey(shipNetworkObjectId), items);
+        }
+
+        /// <summary>T-ECON06: persist груза по стабильному ключу.</summary>
+        public bool SaveCargoByStableKey(string stableKey, List<WarehouseEntry> items)
+        {
+            if (string.IsNullOrEmpty(stableKey) || Repository == null) return false;
+            return Repository.SetCargo(stableKey, items);
+        }
+
         public void InvalidateCargo(ulong shipNetworkObjectId)
         {
             // T-CARGO-03: уведомляем до удаления, чтобы подписчики успели
             // пересчитать penalty (= 1.0 для несуществующего корабля).
-            bool existed = _cargoCache.ContainsKey(shipNetworkObjectId);
-            _cargoCache.Remove(shipNetworkObjectId);
+            string key = ResolveStableShipKey(shipNetworkObjectId);
+            bool existed = key != null && _cargoCache.ContainsKey(key);
+            if (key != null)
+            {
+                _cargoCache.Remove(key);
+                if (_netIdOwnerByKey.TryGetValue(key, out var owner) && owner == shipNetworkObjectId)
+                    _netIdOwnerByKey.Remove(key);
+            }
+            if (!existed)
+            {
+                // Корабль мог грузиться по стабильному ключу до спавна — почистить по алиасу netId.
+                string foundKey = null;
+                foreach (var kv in _cargoCache)
+                    if (kv.Value != null && kv.Value.shipNetworkObjectId == shipNetworkObjectId) { foundKey = kv.Key; break; }
+                if (foundKey != null) { _cargoCache.Remove(foundKey); existed = true; }
+            }
+            _shipKeyByNetId.Remove(shipNetworkObjectId);
             if (existed)
                 OnCargoChanged?.Invoke(shipNetworkObjectId);
         }

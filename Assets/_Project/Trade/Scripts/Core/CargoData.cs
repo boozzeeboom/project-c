@@ -8,17 +8,19 @@ namespace ProjectC.Trade.Core
     /// <summary>
     /// Server-side данные о грузе корабля. POCO.
     ///
-    /// Привязан к NetworkObjectId корабля (НЕ к clientId — несколько игроков
-    /// могут иметь корабли с разными NetworkObjectId; один игрок может
-    /// управлять несколькими кораблями в зоне).
+    /// T-ECON06: персистентность и кэш TradeWorld ключуются стабильным economy-ключом корабля
+    /// (GUID инстанса сцены, см. ShipController.ResolveEconomyKey) — НЕ NetworkObjectId:
+    /// сдвиг сетевых id при правке сцены не должен пересаживать груз на другой hull.
+    /// shipNetworkObjectId здесь — только текущий сетевой алиас для подписчиков/DTO.
     ///
-    /// Хранится в <see cref="Repository.IPlayerDataRepository"/> с ключом
-    /// «ship:{shipNetworkObjectId}» — это позволяет восстановить груз при
-    /// перезагрузке сервера / переподключении.
+    /// Хранится в <see cref="Repository.IPlayerDataRepository"/> под строковым stableKey.
     /// </summary>
     public class CargoData
     {
-        public readonly ulong shipNetworkObjectId;
+        /// <summary>T-ECON06: текущий сетевой id (обновляется TradeWorld при спавне/резолве; 0 = корабль сейчас не заспавнен).</summary>
+        public ulong shipNetworkObjectId { get; internal set; }
+        /// <summary>T-ECON06: стабильный ключ персистентности (GUID инстанса или санитизированный fallback).</summary>
+        public readonly string stableKey;
         public readonly ShipClass shipClass;
         private readonly List<WarehouseEntry> _items = new List<WarehouseEntry>();
 
@@ -39,9 +41,16 @@ namespace ProjectC.Trade.Core
         public IReadOnlyList<WarehouseEntry> Items => _items;
 
         public CargoData(ulong shipNetworkObjectId, ShipClass shipClass)
+            : this(shipNetworkObjectId, shipClass, null)
+        {
+        }
+
+        /// <summary>T-ECON06: создание по стабильному ключу (корабль может быть не заспавнен — netId=0).</summary>
+        public CargoData(ulong shipNetworkObjectId, ShipClass shipClass, string stableKey)
         {
             this.shipNetworkObjectId = shipNetworkObjectId;
             this.shipClass = shipClass;
+            this.stableKey = stableKey;
         }
 
         /// <summary>

@@ -118,10 +118,10 @@ namespace ProjectC.Trade.Repository
             }
         }
 
-        public bool TryGetCargo(ulong shipNetworkObjectId, out List<WarehouseEntry> items)
+        public bool TryGetCargo(string shipKey, out List<WarehouseEntry> items)
         {
             items = null;
-            string json = PlayerPrefs.GetString(CargoKey(shipNetworkObjectId), "");
+            string json = PlayerPrefs.GetString(CargoKey(shipKey), "");
             if (string.IsNullOrEmpty(json)) { items = new List<WarehouseEntry>(); return true; }
             try
             {
@@ -137,18 +137,18 @@ namespace ProjectC.Trade.Repository
             }
         }
 
-        public bool SetCargo(ulong shipNetworkObjectId, List<WarehouseEntry> items)
+        public bool SetCargo(string shipKey, List<WarehouseEntry> items)
         {
             try
             {
                 if (items == null || items.Count == 0)
                 {
-                    PlayerPrefs.DeleteKey(CargoKey(shipNetworkObjectId));
+                    PlayerPrefs.DeleteKey(CargoKey(shipKey));
                 }
                 else
                 {
                     var data = new WarehouseSaveData { items = items };
-                    PlayerPrefs.SetString(CargoKey(shipNetworkObjectId), JsonUtility.ToJson(data));
+                    PlayerPrefs.SetString(CargoKey(shipKey), JsonUtility.ToJson(data));
                 }
                 PlayerPrefs.Save();
                 return true;
@@ -375,7 +375,7 @@ namespace ProjectC.Trade.Repository
         // --- Ключи (нижний регистр для id локации, чтобы 'PRIMIUM' и 'primium' не расходились) ---
         private static string CreditsKey(ulong clientId) => $"PD2_Credits_{clientId}";
         private static string WarehouseKey(ulong clientId, string locationId) => $"PD2_Warehouse_{clientId}_{(locationId ?? "").ToLowerInvariant()}";
-        private static string CargoKey(ulong shipNetworkObjectId) => $"PD2_Cargo_{shipNetworkObjectId}";
+        private static string CargoKey(string shipKey) => $"PD2_Cargo_{shipKey}"; // T-ECON06: стабильный ключ, не NetworkObjectId
 
         [System.Serializable]
         private class WarehouseSaveData

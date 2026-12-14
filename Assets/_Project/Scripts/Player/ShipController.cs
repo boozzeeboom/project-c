@@ -2,6 +2,7 @@ using UnityEngine;
 using Unity.Netcode;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text; // T-ECON06: SanitizeEconomyKey
 using ProjectC.Ship;
 using ProjectC.Ship.Network;  // T-KEY-07: ShipTelemetryState
 using ProjectC.Ship.Key;     // T-KEY-07: KeyRodInstanceWorld
@@ -95,6 +96,42 @@ namespace ProjectC.Player
                 var scene = gameObject.scene;
                 return $"{scene.name}/{gameObject.name}";
             }
+        }
+
+        // T-ECON06: стабильный ключ экономики (груз/бюджеты/расписки) — отдельный от сетевого
+        // NetworkObjectId и от позиционного ShipPersistentId. GUID ставится ОДИН РАЗ на инстанс
+        // сцены эдитор-патчером (ProjectC/Trade/Ship Economy GUID/Assign Missing GUIDs);
+        // на префабах поле обязано оставаться пустым (префаб переиспользуется — GUID инстанса).
+        [Tooltip("Стабильный economy-ключ корабля (GUID инстанса сцены, T-ECON06). "
+            + "Пусто на префабе; инстансам сцены назначает эдитор-патчер. Не удалять и не дублировать вручную.")]
+        [SerializeField] private string _economyShipId = "";
+
+        /// <summary>Сырое значение economy GUID инстанса (может быть пустым до патчера). T-ECON06.</summary>
+        public string EconomyShipId => _economyShipId;
+
+        /// <summary>
+        /// T-ECON06: ключ персистентности экономики этого корабля. GUID инстанса, а при его
+        /// отсутствии (новый инстанс до патчера / динамический спавн) — санитизированный
+        /// <see cref="ShipPersistentId"/> (безопасен и для PlayerPrefs, и для имени файла).
+        /// </summary>
+        public string ResolveEconomyKey()
+        {
+            if (!string.IsNullOrWhiteSpace(_economyShipId))
+                return _economyShipId.Trim();
+            return SanitizeEconomyKey(ShipPersistentId);
+        }
+
+        /// <summary>T-ECON06: замена недопустимых в ключе/имени файла символов на '_'.</summary>
+        public static string SanitizeEconomyKey(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "ship";
+            var sb = new StringBuilder(raw.Length);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                char ch = raw[i];
+                sb.Append(char.IsLetterOrDigit(ch) || ch == '.' || ch == '_' || ch == '-' ? ch : '_');
+            }
+            return sb.Length > 0 ? sb.ToString() : "ship";
         }
 
         // T-DOCK-09: Docking state (Q15 bool-flag)

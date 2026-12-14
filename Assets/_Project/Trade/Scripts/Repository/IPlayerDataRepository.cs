@@ -28,7 +28,8 @@ namespace ProjectC.Trade.Repository
     /// Ключи:
     ///   credits:{clientId}                                 — общие кредиты
     ///   warehouse:{clientId}:{locationId}                  — склад
-    ///   cargo:{shipNetworkObjectId}                        — груз корабля
+    ///   cargo:{shipKey}                                    — груз корабля (T-ECON06: стабильный
+    ///                                                        economy-ключ, НЕ NetworkObjectId)
     /// </summary>
     public interface IPlayerDataRepository
     {
@@ -50,9 +51,9 @@ namespace ProjectC.Trade.Repository
         bool TryGetWarehouse(ulong clientId, string locationId, out List<WarehouseEntry> items);
         bool SetWarehouse(ulong clientId, string locationId, List<WarehouseEntry> items);
 
-        // --- Cargo (привязан к NetworkObjectId корабля) ---
-        bool TryGetCargo(ulong shipNetworkObjectId, out List<WarehouseEntry> items);
-        bool SetCargo(ulong shipNetworkObjectId, List<WarehouseEntry> items);
+        // --- Cargo (T-ECON06: привязан к стабильному economy-ключу корабля, не к NetworkObjectId) ---
+        bool TryGetCargo(string shipKey, out List<WarehouseEntry> items);
+        bool SetCargo(string shipKey, List<WarehouseEntry> items);
 
         // --- Contracts (T-Q?? persistence) ---
         RepositoryLoadStatus TryLoadContracts(out ContractSaveData data);

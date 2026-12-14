@@ -192,7 +192,7 @@ namespace ProjectC.Trade.Network
                 }
 
                 // --- Шаг 3: персист ---
-                tradeWorld.Repository.SetCargo(shipNetId, cargo.SaveToList());
+                tradeWorld.SaveCargo(shipNetId, cargo.SaveToList());
                 tradeWorld.NotifyCargoChanged(shipNetId);
 
                 if (Items.Network.InventoryServer.Instance != null)
@@ -327,7 +327,7 @@ namespace ProjectC.Trade.Network
                 }
 
                 // --- Шаг 3: персист ---
-                tradeWorld.Repository.SetCargo(shipNetId, cargo.SaveToList());
+                tradeWorld.SaveCargo(shipNetId, cargo.SaveToList());
                 tradeWorld.NotifyCargoChanged(shipNetId);
 
                 if (Items.Network.InventoryServer.Instance != null)

@@ -11,7 +11,8 @@
 //   - OnNetworkDespawn → EnableNpcPilot(false), Unregister
 //   - ApplyMovementInput, ServerTeleport, AntiGravityBoostAfterExitDocked
 //
-// Q3: NpcInstanceId = NetworkObjectId | 0x8000_0000_0000_0000UL (sentinel bit)
+// Q3: NpcInstanceId = FNV1a64(stable economy key) | 0x8000_0000_0000_0000UL (sentinel bit) — T-ECON06:
+// бюджет NPC привязан к стабильной идентичности корабля, а не к сетевому NetworkObjectId.
 // Q8: anti-gravity boost на 5 сек после ExitDocked (см. docs/.../04_LIVING_BEHAVIOR.md §2.3)
 
 using System.Collections;
@@ -45,7 +46,7 @@ namespace ProjectC.PeacefulShip.Stations
         [SerializeField] private NpcShipSchedule schedule;
 
         [Header("Identity (Q3)")]
-        [Tooltip("Если 0 — генерируется автоматически из NetworkObjectId | 0x8000...UL. " +
+        [Tooltip("Если 0 — генерируется автоматически: FNV1a64(ResolveEconomyKey корабля) | 0x8000...UL (T-ECON06). " +
                  "Для стабильности между scene reloads рекомендуется оставить 0.")]
         [SerializeField] private ulong npcInstanceId = 0;
 
@@ -167,15 +168,34 @@ namespace ProjectC.PeacefulShip.Stations
             }
         }
 
+        // T-ECON06: FNV-1a 64 по UTF-8 байтам стабильного ключа (коллизия между ~23 кораблями пренебрежима).
+        private static ulong ComputeStableNpcHash(string stableKey)
+        {
+            ulong hash = 14695981039346656037UL;
+            if (!string.IsNullOrEmpty(stableKey))
+            {
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(stableKey);
+                for (int i = 0; i < bytes.Length; i++)
+                {
+                    hash ^= bytes[i];
+                    hash *= 1099511628211UL;
+                }
+            }
+            return hash;
+        }
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
-            // Q3: sentinel id generation — если не задан вручную
+            // Q3 + T-ECON06: sentinel id generation — если не задан вручную.
+            // Кошелёк NPC ключуется от стабильного economy-ключа корабля (GUID инстанса сцены),
+            // чтобы сдвиг NetworkObjectId при правке сцены не пересаживал бюджет на другой hull.
             if (npcInstanceId == 0)
             {
-                npcInstanceId = NetworkObjectId | 0x8000_0000_0000_0000UL;
+                string stableKey = Ship != null ? Ship.ResolveEconomyKey() : gameObject.name;
+                npcInstanceId = ComputeStableNpcHash(stableKey) | 0x8000_0000_0000_0000UL;
                 if (debugMode)
-                    Debug.Log($"[NpcShipController:{gameObject.name}] Generated NpcInstanceId = {npcInstanceId} (NetworkObjectId={NetworkObjectId})");
+                    Debug.Log($"[NpcShipController:{gameObject.name}] Generated NpcInstanceId = {npcInstanceId} (stableKey='{stableKey}', NetworkObjectId={NetworkObjectId})");
             }
 
             // T-COMM-01: регистрируем в NpcShipZoneRegistry и на сервере, и на клиенте

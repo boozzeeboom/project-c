@@ -106,8 +106,8 @@ namespace ProjectC.Trade
         [Tooltip("Сколько contract-owned receipt cargo сейчас выдано в физический cargo")]
         public int receiptCargoIssuedQuantity;
 
-        [Tooltip("NetworkObjectId корабля, в котором находится receipt cargo")]
-        public ulong receiptCargoShipNetworkObjectId;
+        [Tooltip("Стабильный economy-ключ корабля (T-ECON06), в котором находится receipt cargo. Не NetworkObjectId.")]
+        public string receiptCargoShipKey = "";
 
         [Tooltip("Класс корабля, в котором находится receipt cargo")]
         public ShipClass receiptCargoShipClass = ShipClass.Light;
@@ -187,7 +187,7 @@ namespace ProjectC.Trade
             assignedPlayerId = playerId;
             state = ContractState.Active;
             receiptCargoIssuedQuantity = 0;
-            receiptCargoShipNetworkObjectId = 0;
+            receiptCargoShipKey = string.Empty; // T-ECON06
             receiptCargoShipClass = ShipClass.Light;
             receiptCargoReturnedToReserve = false;
             // Таймер уже установлен в Create()

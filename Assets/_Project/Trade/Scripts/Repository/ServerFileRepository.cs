@@ -127,10 +127,21 @@ namespace ProjectC.Trade.Repository
             }
         }
 
-        public bool TryGetCargo(ulong shipNetworkObjectId, out List<WarehouseEntry> items)
+        // T-ECON06: GUID-ключи безопасны как есть; санитизация — defense in depth для fallback-ключей.
+        private static string SanitizeCargoFileKey(string shipKey)
+        {
+            if (string.IsNullOrEmpty(shipKey)) return "ship";
+            char[] invalid = Path.GetInvalidFileNameChars();
+            var chars = shipKey.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+                if (Array.IndexOf(invalid, chars[i]) >= 0) chars[i] = '_';
+            return new string(chars);
+        }
+
+        public bool TryGetCargo(string shipKey, out List<WarehouseEntry> items)
         {
             items = new List<WarehouseEntry>();
-            string path = Path.Combine(_rootDir, $"cargo_{shipNetworkObjectId}.json");
+            string path = Path.Combine(_rootDir, $"cargo_{SanitizeCargoFileKey(shipKey)}.json");
             if (!File.Exists(path)) return true;
             try
             {
@@ -142,9 +153,9 @@ namespace ProjectC.Trade.Repository
             return true;
         }
 
-        public bool SetCargo(ulong shipNetworkObjectId, List<WarehouseEntry> items)
+        public bool SetCargo(string shipKey, List<WarehouseEntry> items)
         {
-            string path = Path.Combine(_rootDir, $"cargo_{shipNetworkObjectId}.json");
+            string path = Path.Combine(_rootDir, $"cargo_{SanitizeCargoFileKey(shipKey)}.json");
             try
             {
                 if (items == null || items.Count == 0)

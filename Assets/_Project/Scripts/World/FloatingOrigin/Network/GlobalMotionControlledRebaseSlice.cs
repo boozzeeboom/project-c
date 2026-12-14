@@ -1191,7 +1191,11 @@ namespace ProjectC.World.FloatingOrigin.Network
                         skippedInactive.Add(roots[i].name);
                         continue;
                     }
-                    if (!AddParticipant("WORLD_SCENE_ROOT/" + roots[i].name, roots[i].transform, GlobalMotionRebaseParticipantKind.CityStatic, participantSet, out error))
+                    // T-VOX10i (аудит дублей): индекс в ID — прецедент T-FO09O (NPC_RUNTIME).
+                    // В сцене есть два authored-корня с одним именем (обе пустые оболочки
+                    // NgoMetricsCollector (Admin), каталогизированы ≤2026-12-13) — name-only ID
+                    // валил КАЖДУЮ транзакцию (авторебейз каждые 5 с, мир не мог ребейзиться вообще).
+                    if (!AddParticipant("WORLD_SCENE_ROOT/" + i + "/" + roots[i].name, roots[i].transform, GlobalMotionRebaseParticipantKind.CityStatic, participantSet, out error))
                         return false;
                 }
                 if (skippedInactive.Count > 0)

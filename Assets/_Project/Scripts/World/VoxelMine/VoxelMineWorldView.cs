@@ -49,6 +49,7 @@ namespace ProjectC.World.VoxelMine
         private Vector3 _aimNormal = Vector3.up;
         private bool _hasAim;
         private float _mineProgress;
+        private float _mineGraceUntil;
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
         private Light _lantern;
         private VoxelWorldSpec _spec;
@@ -264,7 +265,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             Mouse mouse = Mouse.current;
-            if (mouse == null || !_hasAim)
+            if (mouse == null)
             {
                 _mineProgress = 0f;
                 return;
@@ -272,7 +273,7 @@ namespace ProjectC.World.VoxelMine
 
             if (BuildMode)
             {
-                if (mouse.leftButton.wasPressedThisFrame)
+                if (_hasAim && mouse.leftButton.wasPressedThisFrame)
                 {
                     TryPlaceBeamFromAim();
                 }
@@ -287,21 +288,48 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            // T-VOX10j: grace 0.25с на смену/потерю клетки — джиттер прицела не сбрасывает прогресс.
+            if (!_hasAim)
+            {
+                if (Time.unscaledTime > _mineGraceUntil)
+                {
+                    _mineProgress = 0f;
+                    _mineTarget = new Vector3(int.MinValue, 0, 0);
+                }
+
+                return;
+            }
+
             if (_aimCell != _mineTarget)
             {
+                if (Time.unscaledTime > _mineGraceUntil)
+                {
+                    _mineProgress = 0f;
+                }
+
                 _mineTarget = _aimCell;
-                _mineProgress = 0f;
+                _mineGraceUntil = Time.unscaledTime + 0.25f;
+
+                // Reveal-on-acquire: видимая стена фронтира материализуется при захвате цели,
+                // иначе unrevealed-камень виден и коллизится, но TryMine его отклоняет.
+                int ax = Mathf.FloorToInt(_aimCell.x);
+                int ay = Mathf.FloorToInt(_aimCell.y);
+                int az = Mathf.FloorToInt(_aimCell.z);
+                if (!Data.IsRevealed(ax, ay, az))
+                {
+                    List<VoxelDelta> reveal = new List<VoxelDelta>();
+                    if (Data.RevealCell(ax, ay, az, reveal))
+                    {
+                        ApplyDeltas(reveal);
+                    }
+                }
             }
 
             VoxelBlockId aimed = Data.GetRenderBlock(
                 Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
             VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
             float seconds = entry != null ? Mathf.Max(0.1f, entry.SecondsToMine) : 1.2f;
-            int toolId = entry != null ? _catalog.ResolveRequiredToolItemId(entry) : 0;
-            if (toolId > 0 && !_debugGrantRequiredTool && !HasItemInInventory(toolId))
-            {
-                seconds = float.PositiveInfinity; // отказ покажет лог при завершении попытки ниже
-            }
+            // Без инструмента seconds не замораживаем: TryMineCellFromAim залогирует отказ по завершении.
 
             _mineProgress += Time.deltaTime;
             if (_mineProgress >= seconds)
@@ -314,7 +342,7 @@ namespace ProjectC.World.VoxelMine
         private void UpdateAim()
         {
             _hasAim = false;
-            Camera cam = Camera.main;
+            Camera cam = ResolveAimCamera();
             if (cam == null)
             {
                 SetHighlightVisible(false);
@@ -352,6 +380,45 @@ namespace ProjectC.World.VoxelMine
                 {
                     bestDist = h.distance;
                     picked = h;
+                }
+            }
+
+            // T-VOX10j: fallback-луч от груди игрока вдоль направления камеры —
+            // закрывает случаи «камера в стене туннеля» и «нечанковый хит перед стеной».
+            if ((picked == null || picked.Value.collider.GetComponentInParent<VoxelChunkView>() == null) && localPlayer != null)
+            {
+                Vector3 origin = localPlayer.position + Vector3.up * 1.5f;
+                RaycastHit[] hits2 = Physics.RaycastAll(new Ray(origin, ray.direction), _config.ReachMeters + 1.5f);
+                float best2 = float.MaxValue;
+                RaycastHit? picked2 = null;
+                for (int i = 0; i < hits2.Length; i++)
+                {
+                    RaycastHit h = hits2[i];
+                    if (_highlight != null && h.collider.gameObject == _highlight)
+                    {
+                        continue;
+                    }
+
+                    if (h.transform == localPlayer || h.transform.IsChildOf(localPlayer))
+                    {
+                        continue;
+                    }
+
+                    if (h.collider.GetComponentInParent<VoxelChunkView>() == null)
+                    {
+                        continue;
+                    }
+
+                    if (h.distance < best2)
+                    {
+                        best2 = h.distance;
+                        picked2 = h;
+                    }
+                }
+
+                if (picked2 != null)
+                {
+                    picked = picked2;
                 }
             }
 
@@ -435,9 +502,26 @@ namespace ProjectC.World.VoxelMine
             }
         }
 
+        // T-VOX10j: камера именно игрока (тег MainCamera в проекте висит и на статичной
+        // Bootstrap-камере — порядок выбора Camera.main между ними не гарантирован).
+        private Camera ResolveAimCamera()
+        {
+            Transform player = ResolveLocalPlayerTransform();
+            if (player != null)
+            {
+                ProjectC.Player.NetworkPlayer np = player.GetComponent<ProjectC.Player.NetworkPlayer>();
+                if (np != null && np.DiagnosticCamera != null && np.DiagnosticCamera.CameraComponent != null)
+                {
+                    return np.DiagnosticCamera.CameraComponent;
+                }
+            }
+
+            return Camera.main;
+        }
+
         private void AttachLantern()
         {
-            Camera cam = Camera.main;
+            Camera cam = ResolveAimCamera();
             if (cam == null)
             {
                 return;
@@ -559,8 +643,10 @@ namespace ProjectC.World.VoxelMine
 
             int beamItemId = _config.BeamItemIdHint;
             ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
-            if (inv == null || beamItemId <= 0 || inv.CountOf(nm.LocalClientId, beamItemId) < 1)
+            int beamCount = inv != null && beamItemId > 0 ? inv.CountOf(nm.LocalClientId, beamItemId) : 0;
+            if (inv == null || beamItemId <= 0 || beamCount < 1)
             {
+                Debug.LogWarning("[VoxelMine] Балка: нет предмета в инвентаре (itemId=" + beamItemId + ", count=" + beamCount + "). Срубите дерево топором у Миры.", this);
                 return false;
             }
 
@@ -568,6 +654,7 @@ namespace ProjectC.World.VoxelMine
                 nm.LocalClientId, beamItemId, ProjectC.Items.ItemType.Resources, 1);
             if (!result.IsSuccess)
             {
+                Debug.LogWarning("[VoxelMine] Балка: RemoveItems отказал (" + result.message + ").", this);
                 return false;
             }
 

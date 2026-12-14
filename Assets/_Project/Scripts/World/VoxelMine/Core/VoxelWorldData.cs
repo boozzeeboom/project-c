@@ -170,11 +170,23 @@ namespace ProjectC.World.VoxelMine
                 }
             }
 
-            // Соседи выкопанного — reveal, чтобы ствол не вёл в "каменный потенциал".
+            // Соседи выкопанного — reveal, чтобы ствол/камера не вели в "каменный потенциал":
+            // периметр камеры тоже материализуем, иначе её стены видны, но не копаются (T-VOX10i).
             for (int y = floorY; y <= top; y++)
             {
                 RevealNeighbors(centerX, y, centerZ, deltas);
                 RevealNeighbors(centerX - 1, y, centerZ - 1, deltas);
+            }
+
+            for (int y = floorY; y < floorY + 3; y++)
+            {
+                for (int dx = -3; dx <= 3; dx++)
+                {
+                    for (int dz = -3; dz <= 3; dz++)
+                    {
+                        RevealNeighbors(centerX + dx, y, centerZ + dz, deltas);
+                    }
+                }
             }
         }
 

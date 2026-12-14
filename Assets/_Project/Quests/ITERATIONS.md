@@ -91,3 +91,12 @@
 - `Assets/_Project/Quests/Editor/NpcCsvExporter.cs` — новый экспортер (меню `Tools/Project C/Quests/Export All NPCs to CSV`): все `t:NpcDefinition` проекта, тип по папке пула (Crowd/Merchant/Blacksmith/Captain/Named) + отдельные флаги `isMerchant`/`isBlacksmith`, сверка с `QuestDatabase.npcs`, сводка рядом с CSV. UTF-8 BOM — русские имена читаются в Excel.
 - `Assets/_Project/Quests/Editor/NpcCsvImporter.cs` — поиск NPC по `npcId` среди всех подпапок пула (+чип по имени файла), добавлен сервис `Blacksmith` в `ParseServices` (T-Q19.3 доработан под полный ввод).
 - `Assets/_Project/Quests/Import/all_npcs.csv` + `all_npcs.summary.txt` — выгрузка: 1133 NPC (Crowd 1002 = PrimumCrowd 100 + PrimumFarmCrowd 76 + GeneratedFarmCrowd 826; Merchant 80; Blacksmith 20; Captain 20; Named 11 = корень 5 + Q001 6), 31 колонка, дублей/пустых `npcId` нет, в QuestDatabase 1133/1133. Не-NPC `BlacksmithConfig_*.asset` в папке Merchants корректно не попадает в таблицу.
+
+## Итерация от 2026-12-14 — T-NPC-DIALOGUE (диалоги и рассказы пула)
+
+**Задача:** каждому из 1133 NPC — диалог в авторской стилистике Бруно Арендта (корпус `integral-author-corpus.txt`): личная история, родня на других фермах/в городе/на кораблях, крючки к исследованию. 7 контентных агентов по срезам пула + редакторские проверки (CHECK_REPORT_1–5).
+
+**Изменения:**
+- `docs/dev/npc_dialogue/` — авторские CSV по срезам (`dialogues_*.csv`, 1133 строки: story/kin/hook), деревья родства (`families_*.md`, кланы по фамилиям с ветками по фермам), реестр ферм, план и отчёты проверок. NEW-персонажей не заведено — родня только реальные NPC пула.
+- `Assets/_Project/Quests/Editor/NpcDialogueBuilder.cs` — генератор деревьев из CSV (меню `Tools/Project C/Quests/Build NPC Dialogues From CSV`): толпе создаёт `dlg_<npcId>` (greeting/story/kin/hook), существующим деревьям дописывает `dlg_*`, общие деревья пропускает с предупреждением, регистрирует в QuestDatabase. Идемпотентен, обновляет тексты нод.
+- Ассеты: +1003 новых дерева толпы (100 город + 76 фермы Примума + 826 Гималаи + Горгона), +129 существующих дополнено нодами dlg_*; QuestDatabase.dialogTrees = 1132. E2E-чистка: удалены orphan-деревья `mira_default`/`DialogTree_New`. Детали и вердикты редактора — `docs/dev/T_NPC_DIALOGUE_PLAN.md`, `docs/dev/npc_dialogue/E2E_REPORT.md`, `CHECK_REPORT_5.md` (корпус авторский — да, с minor-оговорками).

@@ -4268,3 +4268,15 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile после каждого тикета — 0 CS-ошибок по voxel/FO (по ходу исправлены `Scene`-конфликт имён с `ProjectC.World.Scene` и `nm.RpcTarget.Single`); рефлексия RPC в редакторе; маппинг вход/выход в редакторе err=0.00 (surf 40190,2475.2,40062 <-> mine 40190,130.3,40062). **Play Mode агентом НЕ запускался — runtime NOT RUN.** Чеклист плейтеста владельца — `05_*` §8 «Плейтест владельцем (стандартный пайплайн)»: вход по F у Миры, копка/reveal/балки, F8 в шахте (co-shift), смерть в шахте, рестарт из шахты. Известные спайк-ограничения: чужая копка не синкается (T-VOX20), ambient аддитивной сцены — дневной (фонарь+emissive), debug-grant кирки включён в сцене спайка.
 
+---
+
+## 2026-12-14 - T-VOX10e/f: фикс краша первого плейтеста (initial_scene_set_changed)
+
+**Симптом (лог владельца):** обращение к порталу → исключение `initial_scene_set_changed:invalid_or_pending_scene:MineScene_0_0` в `GlobalSceneNativeExecutor.Advance():431` → `Fault()` shutdown → главное меню; каскадно `RegisterFrame(2) отказал` и RPC после shutdown.
+
+**Причина:** предпосылка спайка «NO-free сцена после старта гейт не ломает» неверна: `Advance()` каждый кадр (проба `InitialPreparedSceneSetIsIntact` — каждый Update) требует байт-в-байт равенства набора загруженных сцен подготовленному на старте; любая новая сцена, даже pending, = Fault+Shutdown всей NGO-сессии.
+
+**Фикс:** (1) `MineScene_0_0` зарегистрирована в каталоге пилота: ручной scene-block (`inspectedComplete/saved=1`, dependencyHash) + Bake `RunOneClickRebake` — маркер `GlobalSceneSourceMarker` (frame0) на `MineRoot`, Unmanaged-entry (AuthoredSceneContent), дайджест профиля пересчитан; верифицировано без Play: `TryCompile+TryMatchDigest=True`, `DryRun` все нули, digest=match. (2) `GlobalMotionPilotRuntime` предзагружает сцену шахты после мира и до `TryPrepare` тем же handle (прогресс 0.94–0.955, стабилизация набора учитывает её путь). (3) `VoxelMineWorldView._buildOnStart` (в сцене false): воксели строятся лениво при первом входе через `MinePortalService.TryBuildMineWorld` во всех путях `EnsureMineSceneLoaded`; фонарь переехал в `BuildWorld`. (4) `FailLocal` не шлёт Arrived-RPC при остановленном NetworkManager.
+
+**Проверки:** Compile 0 CS-ошибок; Bake `OK: +1,new MineRoot, entries=356, digest=2be827...`, контрольный скан чистый. **Play Mode агентом не запускался — повторный плей-тест за владельцем** (хост-путь стандартный; чистый клиент пилотом не стартует независимо от шахты — прежний P0 T-MPREV01). Попутно в логе виден старый незакрытый шум: повторные `duplicate_participant_id:WORLD_SCENE_ROOT/NgoMetricsCollector (Admin)` отказы авторебейза с момента спавна — к шахте не относится, отдельное разбирательство.
+

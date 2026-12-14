@@ -166,6 +166,12 @@ namespace ProjectC.Core
         [SerializeField] private float zoomMinDistanceShip = 2f;
         [Tooltip("Максимальная дистанция в режиме корабля")]
         [SerializeField] private float zoomMaxDistanceShip = 350f;
+        [Tooltip("T-VOX10j: кап дистанции камеры в mine-режиме (шахта), м")]
+        [SerializeField] private float mineDistance = 2.8f;
+        [Tooltip("T-VOX10j: высота камеры в mine-режиме")]
+        [SerializeField] private float mineHeight = 1.6f;
+        [Tooltip("T-VOX10j: точка взгляда в mine-режиме")]
+        [SerializeField] private float mineLookAtHeight = 1.4f;
         [Tooltip("T-CAM26: шаг колеса — логарифмический (% дистанции/нотч при чувств. 3). 0.2 = ×0.82 внутрь / ×1.22 наружу за нотч")]
         [SerializeField] private float zoomStepPercent = 0.2f;
         [Tooltip("T-CAM21: скорость догона камеры за колесом при отдалении (exp/с). Приближение — сразу, recovery после стен — отдельно, медленнее")]
@@ -180,6 +186,9 @@ namespace ProjectC.Core
         private float _targetDistance, _targetHeight, _targetLookAtHeight;
         private float _userDistance;
         private bool _isShip;
+        private bool _isMine;
+        private float _savedUserDistance;
+        private bool _hasSavedUserDistance;
 
         private float _distanceVelocity, _heightVelocity, _lookAtVelocity;
 
@@ -269,6 +278,7 @@ namespace ProjectC.Core
         public Vector3 LastCollisionPosition => _lastCollisionPos;
         public float CollisionExitTime => _collisionExitTime;
         public bool IsShipMode => _isShip;
+        public bool IsMineMode => _isMine;
 
         /// <summary>
         /// Explicit floating-origin camera-history snapshot. This API is dormant until a reviewed
@@ -531,6 +541,9 @@ namespace ProjectC.Core
 
         public void SetShipMode(bool isShip)
         {
+            // T-VOX10j: корабль отменяет mine-состояние (сохранённая дистанция умирает вместе с ним).
+            _isMine = false;
+            _hasSavedUserDistance = false;
             _isShip = isShip;
             _userDistance = _targetDistance = isShip ? shipDistance : distance;
             _targetHeight = isShip ? shipHeight : height;
@@ -544,6 +557,41 @@ namespace ProjectC.Core
                 ResetTargetSamples(target.position);
                 ResetPlatformFollow();
             }
+        }
+
+        // T-VOX10j: mine-режим — камера игнорирует воксель-чанки (ShouldIgnoreCollision)
+        // и капится mineDistance, иначе в туннеле 2x2 пружина ужимается в персонажа.
+        // Вызывается из VoxelMineWorldView по детекту объёма; корабль приоритетнее (guard).
+        public void SetMineMode(bool mine)
+        {
+            if (_isMine == mine) return;
+            if (mine && _isShip) return;
+            if (mine && !_cameraInitialized) return;
+
+            _isMine = mine;
+            if (mine)
+            {
+                _savedUserDistance = _userDistance;
+                _hasSavedUserDistance = true;
+                _userDistance = _targetDistance = Mathf.Min(_userDistance, mineDistance);
+                _targetHeight = mineHeight;
+                _targetLookAtHeight = mineLookAtHeight;
+            }
+            else
+            {
+                if (_hasSavedUserDistance)
+                {
+                    _userDistance = _savedUserDistance;
+                    _hasSavedUserDistance = false;
+                }
+
+                _targetHeight = height;
+                _targetLookAtHeight = lookAtHeightWalk;
+            }
+
+            _modeSwitchTimer = modeSwitchWindow;
+            _shrinkTimer = 0f;
+            _recoverTimer = 0f;
         }
 
         public void InitializeCamera()
@@ -804,7 +852,7 @@ namespace ProjectC.Core
             // симметрично внутрь/наружу, одна шкала на пеший (0.5–50 м) и корабельный
             // (2–350 м) диапазоны, не глохнет у zoomMin. Вверх — ближе.
             float minDist = _isShip ? zoomMinDistanceShip : zoomMinDistance;
-            float maxDist = _isShip ? zoomMaxDistanceShip : zoomMaxDistance;
+            float maxDist = _isShip ? zoomMaxDistanceShip : (_isMine ? mineDistance : zoomMaxDistance);
             _userDistance = Mathf.Clamp(
                 _userDistance * Mathf.Exp(-notches * zoomStepPercent * sensScale),
                 minDist, maxDist);
@@ -1288,6 +1336,11 @@ namespace ProjectC.Core
             // Их тела не должны быть spring-arm препятствием в толпе.
             if (ignoreNavMeshAgents && collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null)
                 return true;
+            // T-VOX10j: в mine-режиме камера проходит сквозь воксель-чанки шахты
+            // (односторонние грани мешера: ближняя стена — backface и не рендерится).
+            if (_isMine && collider.GetComponentInParent<ProjectC.World.VoxelMine.VoxelChunkView>() != null)
+                return true;
+
             // T-CAM17: чужие игроки (CharacterController без NavMeshAgent) — тоже не
             // препятствие: иначе в толпе камера упирается в соседей и дёргается за ними.
             return collider.GetComponentInParent<CharacterController>() != null;

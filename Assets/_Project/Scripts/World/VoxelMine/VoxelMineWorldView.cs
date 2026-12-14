@@ -53,6 +53,8 @@ namespace ProjectC.World.VoxelMine
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
         private Light _lantern;
         private VoxelWorldSpec _spec;
+        private bool _mineCameraInside;
+        private ProjectC.Core.SpringArmCamera _mineCamera;
 
         private void Start()
         {
@@ -79,6 +81,12 @@ namespace ProjectC.World.VoxelMine
 
         private void OnDestroy()
         {
+            // T-VOX10j: страховка восстановления камеры при выгрузке сцены шахты.
+            if (_mineCamera != null)
+            {
+                _mineCamera.SetMineMode(false);
+            }
+
             foreach (Material mat in _materials.Values)
             {
                 if (mat != null)
@@ -247,6 +255,7 @@ namespace ProjectC.World.VoxelMine
 
             ProcessDirty();
             UpdateLantern();
+            SyncMineCameraMode();
 
             if (!_localInteractionEnabled)
             {
@@ -577,6 +586,37 @@ namespace ProjectC.World.VoxelMine
             }
 
             return nm.LocalClient.PlayerObject.transform;
+        }
+
+        // T-VOX10j: mine-режим SpringArm включается/выключается по нахождению игрока в объёме.
+        private void SyncMineCameraMode()
+        {
+            bool hasPlayer;
+            bool inside = IsLocalPlayerInsideMine(out hasPlayer);
+            bool desired = hasPlayer && inside;
+            ProjectC.Core.SpringArmCamera cam = ResolveMineCamera();
+            bool mismatch = cam != null && cam.CameraInitialized && cam.IsMineMode != desired;
+            if (cam != _mineCamera || inside != _mineCameraInside || mismatch)
+            {
+                _mineCamera = cam;
+                _mineCameraInside = inside;
+                if (cam != null && cam.CameraInitialized)
+                {
+                    cam.SetMineMode(desired);
+                }
+            }
+        }
+
+        private ProjectC.Core.SpringArmCamera ResolveMineCamera()
+        {
+            Transform player = ResolveLocalPlayerTransform();
+            if (player == null)
+            {
+                return null;
+            }
+
+            ProjectC.Player.NetworkPlayer np = player.GetComponent<ProjectC.Player.NetworkPlayer>();
+            return np != null ? np.DiagnosticCamera : null;
         }
 
         private void UpdateLantern()

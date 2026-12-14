@@ -37,6 +37,7 @@ namespace ProjectC.Trade.Client
         private bool _canAcceptContracts = true; // T-MCN02 P13: долг/гейт приёма из снимка
         private float _debtAmount; // T-MCN02 P13
         private bool _subscribed;
+        private IVisualElementScheduledItem _timerTick; // T-CON02: живой отсчёт таймеров раз в секунду
 
         public ContractsMarketTabController(MarketWindowHost host)
         {
@@ -68,6 +69,15 @@ namespace ProjectC.Trade.Client
                     _selectedContractItem = FindSelectedItemIndex(_contractsList, selectedItems);
                     UpdateActionButtons();
                 };
+            }
+
+            // T-CON02: периодический тик таймеров (1 с — серверный шаг ContractWorld.Tick).
+            // Создаём в паузе: оживляет Subscribe(), ставит на паузу Unsubscribe().
+            var tickHost = _contractsList != null ? (VisualElement)_contractsList : _contractsSection;
+            if (tickHost != null)
+            {
+                _timerTick = tickHost.schedule.Execute(TickContractTimers).Every(1000);
+                _timerTick.Pause();
             }
 
             if (_acceptBtn != null)
@@ -105,12 +115,14 @@ namespace ProjectC.Trade.Client
 
             _state.OnSnapshotUpdated += HandleSnapshot;
             _state.OnContractResult += HandleResult;
+            _timerTick?.Resume(); // T-CON02
             if (_state.CurrentSnapshot.HasValue)
                 HandleSnapshot(_state.CurrentSnapshot.Value);
         }
 
         public void Unsubscribe()
         {
+            _timerTick?.Pause(); // T-CON02
             if (_state != null)
             {
                 _state.OnSnapshotUpdated -= HandleSnapshot;
@@ -118,6 +130,29 @@ namespace ProjectC.Trade.Client
             }
             _state = null;
             _subscribed = false;
+        }
+
+        // T-CON02: живой отсчёт — перебиндить строки с эффективным остатком (1 с).
+        // Работаем только если есть активный контракт со сроком; иначе нулевая стоимость.
+        private void TickContractTimers()
+        {
+            if (_contractsList == null || _contractsCache.Length == 0) return;
+
+            bool anyTimedActive = false;
+            for (int i = 0; i < _contractsCache.Length; i++)
+            {
+                var c = _contractsCache[i];
+                if (c.state == (byte)ContractState.Active && c.timeLimit > 0f)
+                {
+                    anyTimedActive = true;
+                    break;
+                }
+            }
+
+            if (!anyTimedActive) return;
+
+            _contractsList.Rebuild();
+            UpdateContractDetail();
         }
 
         public void SetTabVisible(bool visible)
@@ -541,7 +576,14 @@ namespace ProjectC.Trade.Client
         }
 
 
-        private static string GetContractTimeRemainingString(ContractDto contract)
+        // T-CON02: остаток «на сейчас» от момента получения снапшота (Pending не тикает).
+        private float GetEffectiveRemaining(ContractDto contract)
+        {
+            var state = State;
+            return state != null ? state.GetEffectiveTimeRemaining(contract) : contract.timeRemaining;
+        }
+
+        private string GetContractTimeRemainingString(ContractDto contract)
         {
             if (contract.timeLimit <= 0f) return "∞";
             // T-MCN02 P13: у Pending таймер на сервере не тикает — не показываем фальшивый отсчёт.
@@ -551,15 +593,16 @@ namespace ProjectC.Trade.Client
                 return Loc.Get("ui.market.contract_term_after_take", "срок {0} мин после взятия")
                     .Replace("{0}", mins.ToString());
             }
-            int minutes = Mathf.FloorToInt(contract.timeRemaining / 60f);
-            int seconds = Mathf.FloorToInt(contract.timeRemaining % 60f);
+            float remaining = GetEffectiveRemaining(contract); // T-CON02
+            int minutes = Mathf.FloorToInt(remaining / 60f);
+            int seconds = Mathf.FloorToInt(remaining % 60f);
             return $"{minutes}:{seconds:D2}";
         }
 
-        private static string GetContractTimerClass(ContractDto contract)
+        private string GetContractTimerClass(ContractDto contract)
         {
             if (contract.timeLimit <= 0f) return "timer-ok";
-            float pct = contract.timeRemaining / contract.timeLimit;
+            float pct = GetEffectiveRemaining(contract) / contract.timeLimit; // T-CON02
             if (pct < 0.1f) return "timer-danger";
             if (pct < 0.3f) return "timer-warn";
             return "timer-ok";

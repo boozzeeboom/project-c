@@ -30,6 +30,10 @@ namespace ProjectC.Trade.Client
         public ContractSnapshotDto? CurrentSnapshot { get; private set; }
         public string CurrentLocationId => CurrentSnapshot.HasValue ? CurrentSnapshot.Value.locationId : null;
 
+        // T-CON02: момент получения последнего снапшота (realtime шкала). UI отсчитывает
+        // таймеры контрактов от него между снапшот-событиями (сервер тикает раз в секунду).
+        public float SnapshotReceivedAtRealtime { get; private set; }
+
         // Последний результат (для UI feedback)
         public ContractResultDto? LastResult { get; private set; }
 
@@ -58,7 +62,23 @@ namespace ProjectC.Trade.Client
         public void OnSnapshotReceived(ContractSnapshotDto snapshot)
         {
             CurrentSnapshot = snapshot;
+            SnapshotReceivedAtRealtime = Time.realtimeSinceStartup; // T-CON02
             OnSnapshotUpdated?.Invoke(snapshot);
+        }
+
+        /// <summary>T-CON02: остаток таймера активной позиции снапшота «на сейчас»:
+        /// серверное timeRemaining минус время с момента получения снапшота.
+        /// Pending не тикает на сервере — остаток как в DTO; 0 означает "истёк, ждём серверный снапшот".</summary>
+        public float GetEffectiveTimeRemaining(ContractDto dto)
+            => GetEffectiveTimeRemaining(dto, SnapshotReceivedAtRealtime);
+
+        public static float GetEffectiveTimeRemaining(ContractDto dto, float receivedAtRealtime)
+        {
+            if (dto.state != (byte)ContractState.Active || dto.timeLimit <= 0f || receivedAtRealtime <= 0f)
+                return dto.timeRemaining;
+
+            float elapsed = Mathf.Max(0f, Time.realtimeSinceStartup - receivedAtRealtime);
+            return Mathf.Max(0f, dto.timeRemaining - elapsed);
         }
 
         public void OnTradeResultReceived(ContractResultDto result)

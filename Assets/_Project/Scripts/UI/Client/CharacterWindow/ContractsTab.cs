@@ -69,6 +69,9 @@ namespace ProjectC.UI.Client
         // Subscription
         private ContractClientState _contractState;
 
+        // T-CON02: живой отсчёт таймеров (1 с); живёт только при показанной вкладке.
+        private IVisualElementScheduledItem _timerTick;
+
         // ============================================================
         // API
         // ============================================================
@@ -116,6 +119,14 @@ namespace ProjectC.UI.Client
             if (_completeBtn != null) _completeBtn.clicked += OnCompleteContractClicked;
             if (_failBtn != null) _failBtn.clicked += OnFailContractClicked;
 
+            // T-CON02: schedule-тик в паузе — оживляет OnTabShown, ставит OnTabHidden/Unsubscribe.
+            var tickHost = _contractsList != null ? (VisualElement)_contractsList : _contractsSection;
+            if (tickHost != null)
+            {
+                _timerTick = tickHost.schedule.Execute(TickContractTimers).Every(1000);
+                _timerTick.Pause();
+            }
+
             // ---- Subscribe ----
             _contractState = ContractClientState.Instance;
             if (_contractState == null)
@@ -134,6 +145,7 @@ namespace ProjectC.UI.Client
 
         public void OnTabShown()
         {
+            _timerTick?.Resume(); // T-CON02
             if (_contractsSection != null)
                 _contractsSection.style.display = DisplayStyle.Flex;
 
@@ -168,8 +180,25 @@ namespace ProjectC.UI.Client
 
         public void OnTabHidden()
         {
+            _timerTick?.Pause(); // T-CON02
             if (_contractsSection != null)
                 _contractsSection.style.display = DisplayStyle.None;
+        }
+
+        // T-CON02: живой отсчёт — перебиндить строки с эффективным остатком (1 с).
+        // Кэш таба — только активные; работаем только при наличии контракта со сроком.
+        private void TickContractTimers()
+        {
+            if (_contractsList == null || _contractsCache.Count == 0) return;
+
+            for (int i = 0; i < _contractsCache.Count; i++)
+            {
+                if (_contractsCache[i].timeLimit > 0f)
+                {
+                    _contractsList.Rebuild();
+                    return;
+                }
+            }
         }
 
         public void SetButtonsVisible(bool visible)
@@ -194,6 +223,7 @@ public void RefreshLocalization()
 
         public void Unsubscribe()
         {
+            _timerTick?.Pause(); // T-CON02
             if (_contractState != null)
             {
                 _contractState.OnSnapshotUpdated -= HandleContractSnapshot;
@@ -327,10 +357,14 @@ public void RefreshLocalization()
             var timerLbl = row.Q<Label>("row-timer");
             if (c.timeLimit > 0f)
             {
-                float remaining = Mathf.Max(0f, c.timeRemaining);
+                // T-CON02: остаток «на сейчас» от момента получения снапшота.
+                var liveState = ContractClientState.Instance;
+                float remaining = liveState != null
+                    ? liveState.GetEffectiveTimeRemaining(c)
+                    : Mathf.Max(0f, c.timeRemaining);
                 int min = Mathf.FloorToInt(remaining / 60f);
                 int sec = Mathf.FloorToInt(remaining % 60f);
-                timerLbl.text = c.timeRemaining <= 0f ? "—" : $"{min}:{sec:D2}";
+                timerLbl.text = remaining <= 0f ? "0:00" : $"{min}:{sec:D2}";
                 timerLbl.RemoveFromClassList("timer-ok");
                 timerLbl.RemoveFromClassList("timer-warn");
                 timerLbl.RemoveFromClassList("timer-danger");
@@ -481,6 +515,7 @@ public void RefreshLocalization()
             return idx;
         }
         // T-MCN02 P8: удалены мёртвые GetTimerSeconds/GetContractTimeRemainingString/
-        // GetContractTimerClass (таймер в строках считается инлайн в BindContractRow из c.timeRemaining).
+        // GetContractTimerClass (таймер в строках считается инлайн в BindContractRow;
+        // с T-CON02 — из эффективного остатка ContractClientState.GetEffectiveTimeRemaining).
     }
 }

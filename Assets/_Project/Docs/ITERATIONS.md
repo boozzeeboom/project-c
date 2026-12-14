@@ -4252,3 +4252,19 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile через Unity MCP после каждого тикета — 0 CS-ошибок по voxel-коду; Play Mode НЕ запускался (dont-start-play/manual-playtest-only) — runtime НЕ RUN. Сцены, пилот, каталог FO, Build Settings, NetworkManager не тронуты; сцена шахты не создана (T-VOX10 спайк — следующий шаг, ручной за владельцем: CC по чужой сцене, discontinuity-телепорт, свет аддитивной сцены, F8 при партнёре в шахте). Чужое грязное дерево (диалоги NPC) в коммиты не входило.
 
+---
+
+## 2026-12-14 - T-VOX10/11: интеграционный спайк отдельной MineScene_0_0 под стандартный плей-тест
+
+**Задача:** владелец не может проверять тестовую сцену без Bootstrap — довести интеграцию до стандартного пайплайна (Bootstrap → 0_0 → портал у Миры по F → шахта), отдельным путём через объём внутри 0_0 не идти (прямое нарушение плана, отзыв зафиксирован в `05_*` §9, коммит `55fd589fa`).
+
+**T-VOX10b (`b9c2c08ee`):** `MinePortalService`+`MinePortalInteractor`: серверный StopServer → загрузка сцены → RegisterFrame(2) → ожидание inactive → Unbind → MoveGameObjectToScene → Bind(2) → Arrived → серверный `StartWorldStream(Owner, явный global dest, _ => true)`. RPC на существующем `NetworkPlayer` (новый NO = fail-closed гейт B): Request/Arrived `SendTo.Server+Owner`, Command `SendTo.Owner`, preload чужим `SpecifiedInParams`. F-звено после дверей + hint-зеркало; валидация: sender==owner, жив, не в корабле, ввод включён, дистанция до якоря, pending-гард 20 с на владельце + идемпотентность Arrived на сервере, таймаут-откат `ReactivateFromCurrentPose`.
+
+**T-VOX10c/d (`974c7a46d`):** сейв-подмена позиции из шахты живым якорем поверхности (хук после `GetEffectivePosition`, зонды парома/палубы пропущены при inMine); WorldView: копка/балки только внутри объёма, фонарь только внутри, кирка по реальному инвентарю (при выключенном debug-grant), хост-выдача дропа `AddItemDirect`+`PushSnapshot`, списание балки `RemoveItems` (Teak Beam 1087) с откатом при отказе.
+
+**T-VOX10a (`816897e2a`):** авторство редактором: `MineScene_0_0` (MineRoot 40158,120,40030; WorldView на спайк-копии конфига `_enabled=true`, основной ассет dormant; якорь в камере входа; 2 PointLight), поверхностный портал восточнее Миры (40190, 2475.15, 40062; под `WorldRoot_0_0`, рама+beam PortalFrameMat), пара `mine_0_0__mira` в реестре, сцена в Build Settings индексом 26 enabled. Сцены `*.unity` в репо gitignored — лежат на диске рабочей копии. Замер террейна: сэмплер ~2442 vs физикс-плоскость 2475.15 — якорь по физике.
+
+**T-VOX11 (`6fba46123`):** co-shift вместо interim-гарда: корни загруженной MineScene участниками транзакции ребейза (`MINE_SCENE_ROOT/i/имя`, fail-closed при занятой незагруженной сцене через `MineOccupiedProbe` портального сервиса), гард T-VOX10c снят.
+
+**Проверки:** Compile после каждого тикета — 0 CS-ошибок по voxel/FO (по ходу исправлены `Scene`-конфликт имён с `ProjectC.World.Scene` и `nm.RpcTarget.Single`); рефлексия RPC в редакторе; маппинг вход/выход в редакторе err=0.00 (surf 40190,2475.2,40062 <-> mine 40190,130.3,40062). **Play Mode агентом НЕ запускался — runtime NOT RUN.** Чеклист плейтеста владельца — `05_*` §8 «Плейтест владельцем (стандартный пайплайн)»: вход по F у Миры, копка/reveal/балки, F8 в шахте (co-shift), смерть в шахте, рестарт из шахты. Известные спайк-ограничения: чужая копка не синкается (T-VOX20), ambient аддитивной сцены — дневной (фонарь+emissive), debug-grant кирки включён в сцене спайка.
+

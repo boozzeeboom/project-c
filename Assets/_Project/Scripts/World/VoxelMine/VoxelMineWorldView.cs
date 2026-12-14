@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace ProjectC.World.VoxelMine
 {
-    // Локальный вид мира шахты (T-VOX03): строит чанки, ведёт локальную копку
-    // (hold-ЛКМ), reveal/обвалы и балки по B. ТОЛЬКО слайс для тестовой сцены:
-    // сети здесь нет (серверный путь — T-VOX20), дропы пока Debug.Log + событие.
+    // Локальный вид мира шахты (T-VOX03 + интеграция T-VOX10d): строит чанки, ведёт
+    // локальную копку (hold-ЛКМ), reveal/обвалы и балки по B внутри отдельной
+    // MineScene. Копка/балки активны только когда локальный игрок внутри объёма;
+    // дропы и списание балок — хост-путь (IsServer), серверный авторитет правок — T-VOX20.
     //
     // Предусловия: этот GO стоит в начале воксель-мира (local = world - position),
     // rotation identity, scale 1 (оси вокселей совпадают с мировыми осями).
@@ -45,6 +47,8 @@ namespace ProjectC.World.VoxelMine
         private bool _hasAim;
         private float _mineProgress;
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
+        private Light _lantern;
+        private VoxelWorldSpec _spec;
 
         private void Start()
         {
@@ -86,6 +90,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             VoxelWorldSpec spec = _config.ToSpec();
+            _spec = spec;
             Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
             Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
 
@@ -127,9 +132,10 @@ namespace ProjectC.World.VoxelMine
             int z = Mathf.FloorToInt(_aimCell.z);
 
             VoxelBlockEntry entry = _catalog != null ? _catalog.Find(Data.GetRenderBlock(x, y, z)) : null;
-            if (entry != null && entry.RequiredToolItemIdHint != 0 && !_debugGrantRequiredTool)
+            int toolId = entry != null ? _catalog.ResolveRequiredToolItemId(entry) : 0;
+            if (toolId > 0 && !_debugGrantRequiredTool && !HasItemInInventory(toolId))
             {
-                Debug.Log("[VoxelMine] Отказ копки " + Data.GetRenderBlock(x, y, z) + ": нужен инструмент (тестовый grant выключен).", this);
+                Debug.Log("[VoxelMine] Отказ копки " + Data.GetRenderBlock(x, y, z) + ": нужен инструмент id=" + toolId + " в инвентаре.", this);
                 return false;
             }
 
@@ -146,7 +152,10 @@ namespace ProjectC.World.VoxelMine
 
             if (entry != null)
             {
-                Debug.Log("[VoxelMine] Добыто: " + mined + " -> itemId~" + _catalog.ResolveDropItemId(entry), this);
+                int dropId = _catalog.ResolveDropItemId(entry);
+                bool granted = GiveDropOnServer(dropId, entry.DropQuantity);
+                Debug.Log("[VoxelMine] Добыто: " + mined + " -> itemId=" + dropId
+                    + (granted ? " (выдан сервером)" : " (дроп только на хосте до T-VOX20)"), this);
             }
 
             if (BlockMined != null)
@@ -176,8 +185,18 @@ namespace ProjectC.World.VoxelMine
                 return false;
             }
 
+            if (!TryConsumeBeamOnServer())
+            {
+                // Нет предмета на сервере — откатываем только что поставленную балку.
+                List<VoxelDelta> rollback = new List<VoxelDelta>();
+                Data.SetBlock(x, y, z, VoxelBlockId.Air, rollback);
+                ApplyDeltas(rollback);
+                Debug.Log("[VoxelMine] Балка отклонена: нет предмета балки в инвентаре (Teak Beam).", this);
+                return false;
+            }
+
             ApplyDeltas(deltas);
-            Debug.Log("[VoxelMine] Балка в (" + x + "," + y + "," + z + ") (предмет спишется сервером в T-VOX20).", this);
+            Debug.Log("[VoxelMine] Балка в (" + x + "," + y + "," + z + ").", this);
             return true;
         }
 
@@ -203,9 +222,20 @@ namespace ProjectC.World.VoxelMine
             }
 
             ProcessDirty();
+            UpdateLantern();
 
             if (!_localInteractionEnabled)
             {
+                return;
+            }
+
+            // T-VOX10d: копка/балки — только внутри объёма шахты (на поверхности ЛКМ — скиллы).
+            bool hasLocalPlayer;
+            bool insideMine = IsLocalPlayerInsideMine(out hasLocalPlayer);
+            if (hasLocalPlayer && !insideMine)
+            {
+                SetHighlightVisible(false);
+                _mineProgress = 0f;
                 return;
             }
 
@@ -252,7 +282,8 @@ namespace ProjectC.World.VoxelMine
                 Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
             VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
             float seconds = entry != null ? Mathf.Max(0.1f, entry.SecondsToMine) : 1.2f;
-            if (entry != null && entry.RequiredToolItemIdHint != 0 && !_debugGrantRequiredTool)
+            int toolId = entry != null ? _catalog.ResolveRequiredToolItemId(entry) : 0;
+            if (toolId > 0 && !_debugGrantRequiredTool && !HasItemInInventory(toolId))
             {
                 seconds = float.PositiveInfinity; // отказ покажет лог при завершении попытки ниже
             }
@@ -360,8 +391,128 @@ namespace ProjectC.World.VoxelMine
 
             light.type = LightType.Point;
             light.range = 9f;
-            light.intensity = 2f;
+            light.intensity = 0f; // включается только внутри шахты (UpdateLantern)
             light.shadows = LightShadows.None;
+            _lantern = light;
+        }
+
+        // Позиция в объёме вокселей (локально к этому GO; margin — запас в метрах).
+        public bool IsWorldPositionInsideMine(Vector3 worldPosition, float margin)
+        {
+            if (_spec == null)
+            {
+                return false;
+            }
+
+            Vector3 local = transform.InverseTransformPoint(worldPosition);
+            return local.x >= -margin && local.y >= -margin && local.z >= -margin
+                && local.x <= _spec.SizeX + margin && local.y <= _spec.SizeY + margin && local.z <= _spec.SizeZ + margin;
+        }
+
+        private bool IsLocalPlayerInsideMine(out bool hasLocalPlayer)
+        {
+            Transform player = ResolveLocalPlayerTransform();
+            hasLocalPlayer = player != null;
+            return player != null && IsWorldPositionInsideMine(player.position, 2f);
+        }
+
+        private static Transform ResolveLocalPlayerTransform()
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.LocalClient == null || nm.LocalClient.PlayerObject == null)
+            {
+                return null;
+            }
+
+            return nm.LocalClient.PlayerObject.transform;
+        }
+
+        private void UpdateLantern()
+        {
+            if (_lantern == null)
+            {
+                return;
+            }
+
+            bool hasPlayer;
+            bool inside = IsLocalPlayerInsideMine(out hasPlayer);
+            // Без локального игрока (редакторный smoke) фонарь не зажигаем: в проде его нет.
+            _lantern.intensity = inside ? 2.5f : 0f;
+        }
+
+        private bool HasItemInInventory(int itemId)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
+            if (nm == null || inv == null || itemId <= 0)
+            {
+                return false;
+            }
+
+            return inv.CountOf(nm.LocalClientId, itemId) > 0;
+        }
+
+        // Хост-путь дропа (T-VOX10d): на чистом клиенте инвентарь выдаёт только сервер (T-VOX20).
+        private bool GiveDropOnServer(int itemId, int quantity)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
+            if (nm == null || !nm.IsServer || inv == null || itemId <= 0 || quantity <= 0)
+            {
+                return false;
+            }
+
+            int granted = 0;
+            for (int i = 0; i < quantity; i++)
+            {
+                ProjectC.Items.Dto.InventoryResultDto result = inv.AddItemDirect(
+                    nm.LocalClientId, itemId, ProjectC.Items.ItemType.Resources);
+                if (!result.IsSuccess)
+                {
+                    break;
+                }
+
+                granted++;
+            }
+
+            if (granted > 0)
+            {
+                ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(nm.LocalClientId);
+            }
+
+            return granted > 0;
+        }
+
+        // Хост списывает 1 предмет балки; чистый клиент ставит локально без списания (спайк).
+        private bool TryConsumeBeamOnServer()
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer)
+            {
+                if (nm != null)
+                {
+                    Debug.LogWarning("[VoxelMine] Балка у чистого клиента — локально, без списания (серверный путь — T-VOX20).", this);
+                }
+
+                return true;
+            }
+
+            int beamItemId = _config.BeamItemIdHint;
+            ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
+            if (inv == null || beamItemId <= 0 || inv.CountOf(nm.LocalClientId, beamItemId) < 1)
+            {
+                return false;
+            }
+
+            ProjectC.Items.Dto.InventoryResultDto result = inv.RemoveItems(
+                nm.LocalClientId, beamItemId, ProjectC.Items.ItemType.Resources, 1);
+            if (!result.IsSuccess)
+            {
+                return false;
+            }
+
+            ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(nm.LocalClientId);
+            return true;
         }
 
         private Material MaterialFor(VoxelBlockId block)

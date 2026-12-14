@@ -170,6 +170,12 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (!TryResolveLocalPlayer(out Transform playerRoot, out _)) return;
             _nextAutoCheckTime = Time.unscaledTime + _autoCheckIntervalSec;
             if (Time.unscaledTime - _lastShiftEndTime < _autoCooldownSec) return;
+            // T-VOX10c: шахта занята — молчаливый отказ (иначе Reject спамил бы каждые 5 с).
+            if (RebaseBlockedByMine)
+            {
+                GlobalMotionRuntimeEvidenceProbe.RecordEvent("runtimeRebase", "AutoBlockedMineOccupied", "mine_busy");
+                return;
+            }
             // T-FO09H-fix: вне фрейма обычный TryCreate молчит — recover даёт шанс.
             Vector3 focus = playerRoot.position;
             float threshold = _threshold;
@@ -284,6 +290,12 @@ namespace ProjectC.World.FloatingOrigin.Network
         /// </summary>
         private bool _inFrameRejectLogged;
 
+        // T-VOX10c: внешний (MinePortalService) флаг занятости отдельной сцены шахты.
+        // Пока MineRoot не участник транзакции (co-shift — T-VOX11), ребейз при игроке
+        // в шахте refused: иначе игрок уедет на +T, а шахта останется. Ставит серверный
+        // вотчер портала по позициям реплик; на клиенте — локальный контекст владельца.
+        public static bool RebaseBlockedByMine;
+
         private void ExecuteTransaction(string reason)
         {
             if (!TryResolveLocalPlayer(out Transform playerRoot, out string playerError))
@@ -322,6 +334,13 @@ namespace ProjectC.World.FloatingOrigin.Network
                     return;
                 }
                 recovered = true;
+            }
+
+            // T-VOX10c: ручной/админский запуск при занятой шахте — честный отказ.
+            if (RebaseBlockedByMine)
+            {
+                Reject("mine_occupied");
+                return;
             }
 
             if (!TryBuildParticipants(playerRoot, NetworkManager.Singleton, out GlobalMotionRebaseParticipantSet participantSet, out string participantError))

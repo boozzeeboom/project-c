@@ -87,11 +87,16 @@ namespace ProjectC.Core.ShipPosition
 
                 Vector3 pos = np.GetEffectivePosition();
 
+                // T-VOX10d: игрок внутри отдельной сцены шахты — в сейв пишем живой якорь
+                // поверхности (иначе рестарт без загруженной mine-сцены = падение в пустоту).
+                bool inMine = ProjectC.World.VoxelMine.MinePortalService.TryGetSurfaceSavePosition(np, out Vector3 mineSavePos);
+                if (inMine) pos = mineSavePos;
+
                 // T-PAROM-21: стоял на кабинке парома — ссылка на ветку.
                 // Carry owner-side, сервер опору remote-клиентов не знает:
                 // определяем сами probe-ом (дешево, раз в 5 с).
                 string routeId = "";
-                if (!inShip)
+                if (!inShip && !inMine)
                     ProjectC.World.Parom.ParomRoute.TryResolveRouteId(pos, out routeId);
 
                 // T-SHIPDECK-01: стоял пешком на палубе корабля (вышел по F в полёте).
@@ -99,7 +104,7 @@ namespace ProjectC.Core.ShipPosition
                 // палубы, а корабль ресторится позже (6с) и уже не под ним.
                 string deckShipId = "";
                 ShipController deckShip = null;
-                if (!inShip)
+                if (!inShip && !inMine)
                 {
                     ShipController.TryResolveDeckShip(pos, out deckShip);
                     if (deckShip != null) deckShipId = deckShip.ShipPersistentId;

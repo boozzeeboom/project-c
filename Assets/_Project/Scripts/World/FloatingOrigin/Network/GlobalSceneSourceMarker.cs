@@ -61,7 +61,9 @@ namespace ProjectC.World.FloatingOrigin.Network
             if (facts.Ownership == GlobalSceneOwnership.BootstrapService)
                 return facts.ScenePath == "Assets/_Project/Scenes/BootstrapScene.unity" && !facts.HasRigidbody ? null : "bootstrap_service_scene_or_rigidbody_mismatch";
             if (facts.Ownership == GlobalSceneOwnership.SceneOwnedNetworkGameplay)
-                return facts.ScenePath == "Assets/_Project/Scenes/World/WorldScene_0_0.unity" && !facts.HasRigidbody ? null : "scene_owned_gameplay_scene_or_rigidbody_mismatch";
+                // T-VOX20: пилот вырос с одной сцены 0_0 на Scenes/World/* (MineScene_0_0) —
+                // scene-owned gameplay допустим в любой мировой сцене, кроме Bootstrap (как в компиляторе).
+                return facts.ScenePath != null && facts.ScenePath.StartsWith("Assets/_Project/Scenes/World/") && !facts.HasRigidbody ? null : "scene_owned_gameplay_scene_or_rigidbody_mismatch";
             if (facts.Ownership == GlobalSceneOwnership.ShipOrRigidbodyRoot)
                 return facts.ScenePath == "Assets/_Project/Scenes/World/WorldScene_0_0.unity" && facts.HasRigidbody ? null : "ship_root_scene_or_rigidbody_mismatch";
             return "unknown_scene_source_ownership";

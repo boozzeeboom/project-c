@@ -56,6 +56,12 @@ namespace ProjectC.World.VoxelMine
         private bool _mineCameraInside;
         private ProjectC.Core.SpringArmCamera _mineCamera;
 
+        // T-VOX20: сетевой хост мира (null = локальный fallback без сети).
+        private VoxelWorldHost _host;
+        private bool _snapshotComplete = true;
+        private readonly List<VoxelDelta> _pendingDeltas = new List<VoxelDelta>();
+        private float _hostSearchTimer;
+
         private void Start()
         {
             if (_config == null)
@@ -157,6 +163,13 @@ namespace ProjectC.World.VoxelMine
                 return false;
             }
 
+            // T-VOX20: сетевой путь — сервер валидирует и рассылает дельты; локально не копаем.
+            if (_host != null && _host.IsSpawned)
+            {
+                _host.RequestMineRpc(x, y, z, (byte)Data.GetRenderBlock(x, y, z));
+                return true;
+            }
+
             List<VoxelDelta> deltas = new List<VoxelDelta>();
             VoxelBlockId mined;
             if (!Data.TryMine(x, y, z, out mined, deltas))
@@ -210,6 +223,13 @@ namespace ProjectC.World.VoxelMine
             int y = Mathf.RoundToInt(_aimCell.y + _aimNormal.y);
             int z = Mathf.RoundToInt(_aimCell.z + _aimNormal.z);
 
+            // T-VOX20: сетевой путь — сервер проверяет предмет и ставит балку.
+            if (_host != null && _host.IsSpawned)
+            {
+                _host.RequestPlaceBeamRpc(x, y, z);
+                return true;
+            }
+
             List<VoxelDelta> deltas = new List<VoxelDelta>();
             if (!Data.TryPlaceBeam(x, y, z, deltas))
             {
@@ -230,6 +250,120 @@ namespace ProjectC.World.VoxelMine
             ApplyDeltas(deltas);
             Debug.Log("[VoxelMine] Балка в (" + x + "," + y + "," + z + ").", this);
             return true;
+        }
+
+        // T-VOX20: привязка к сетевому хозяину мира. Клиент запрашивает снапшот журнала;
+        // хост-пир получает свои дельты локальным событием хоста.
+        public void BindHost(VoxelWorldHost host)
+        {
+            if (_host == host)
+            {
+                return;
+            }
+
+            if (_host != null)
+            {
+                _host.DeltasApplied -= OnHostDeltas;
+                _host.SnapshotBegin -= OnSnapshotBegin;
+                _host.SnapshotCompleted -= OnSnapshotCompleted;
+            }
+
+            _host = host;
+            if (_host == null)
+            {
+                return;
+            }
+
+            _host.DeltasApplied += OnHostDeltas;
+            _host.SnapshotBegin += OnSnapshotBegin;
+            _host.SnapshotCompleted += OnSnapshotCompleted;
+
+            NetworkManager nm = NetworkManager.Singleton;
+            if (_host.IsSpawned && nm != null && !nm.IsServer)
+            {
+                _snapshotComplete = false;
+                _pendingDeltas.Clear();
+                _host.RequestSnapshotRpc();
+            }
+            else
+            {
+                _snapshotComplete = true;
+            }
+        }
+
+        private void TryBindHostFromScene()
+        {
+            VoxelWorldHost found = GetComponentInChildren<VoxelWorldHost>(true);
+            if (found != null)
+            {
+                BindHost(found);
+            }
+        }
+
+        private void OnHostDeltas(List<VoxelDelta> deltas)
+        {
+            NetworkManager nm = NetworkManager.Singleton;
+            bool isServerPeer = nm != null && nm.IsServer;
+            if (!_snapshotComplete && !isServerPeer)
+            {
+                _pendingDeltas.AddRange(deltas);
+                return;
+            }
+
+            ApplyRemoteDeltas(deltas);
+        }
+
+        private void OnSnapshotBegin(VoxelWorldSpec serverSpec)
+        {
+            _snapshotComplete = false;
+            _pendingDeltas.Clear();
+            if (_spec != null && (serverSpec.Seed != _spec.Seed || serverSpec.SizeX != _spec.SizeX
+                || serverSpec.SizeY != _spec.SizeY || serverSpec.SizeZ != _spec.SizeZ))
+            {
+                Debug.LogWarning("[VoxelMine] Снапшот: параметры мира сервера отличаются — пересобираю локальное зеркало.", this);
+                VoxelWorldSpec spec = _config.ToSpec();
+                spec.Seed = serverSpec.Seed;
+                spec.SizeX = serverSpec.SizeX;
+                spec.SizeY = serverSpec.SizeY;
+                spec.SizeZ = serverSpec.SizeZ;
+                _spec = spec;
+                Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
+                Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
+                foreach (VoxelChunkView chunk in _chunks.Values)
+                {
+                    chunk.Rebuild(Data, MaterialFor);
+                }
+            }
+        }
+
+        private void OnSnapshotCompleted()
+        {
+            _snapshotComplete = true;
+            if (_pendingDeltas.Count > 0)
+            {
+                List<VoxelDelta> flush = new List<VoxelDelta>(_pendingDeltas);
+                _pendingDeltas.Clear();
+                ApplyRemoteDeltas(flush);
+            }
+
+            Debug.Log("[VoxelMine] Снапшот мира применён, зеркало актуально.", this);
+        }
+
+        private void ApplyRemoteDeltas(List<VoxelDelta> deltas)
+        {
+            if (Data == null || deltas == null || deltas.Count == 0)
+            {
+                return;
+            }
+
+            List<VoxelDelta> applied = new List<VoxelDelta>();
+            for (int i = 0; i < deltas.Count; i++)
+            {
+                VoxelDelta d = deltas[i];
+                Data.SetBlock(d.X, d.Y, d.Z, d.Block, applied);
+            }
+
+            ApplyDeltas(applied);
         }
 
         public void ApplyDeltas(List<VoxelDelta> deltas)
@@ -256,6 +390,17 @@ namespace ProjectC.World.VoxelMine
             ProcessDirty();
             UpdateLantern();
             SyncMineCameraMode();
+
+            // T-VOX20: хост мог заспавниться после сборки вида (клиент) — досинк раз в секунду.
+            if (_host == null)
+            {
+                _hostSearchTimer += Time.deltaTime;
+                if (_hostSearchTimer >= 1f)
+                {
+                    _hostSearchTimer = 0f;
+                    TryBindHostFromScene();
+                }
+            }
 
             if (!_localInteractionEnabled)
             {

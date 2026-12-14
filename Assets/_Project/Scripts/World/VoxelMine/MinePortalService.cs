@@ -281,6 +281,25 @@ namespace ProjectC.World.VoxelMine
                 && position.z >= min.z - margin && position.z <= max.z + margin;
         }
 
+        // T-VOX20: позиционная проверка «игрок в объёме любой пары» для серверной валидации копки/балок.
+        public bool IsPositionInAnyMineVolume(Vector3 position, float margin)
+        {
+            if (Registry == null)
+            {
+                return false;
+            }
+
+            foreach (PortalPair pair in Registry.Pairs)
+            {
+                if (IsPositionInMineVolume(pair, position, margin))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // Хук сейва (T-VOX10d): позиция внутри шахты подменяется живым якорем поверхности.
         public static bool TryGetSurfaceSavePosition(NetworkPlayer player, out Vector3 surfacePosition)
         {
@@ -780,6 +799,13 @@ namespace ProjectC.World.VoxelMine
                     if (!view.IsBuilt)
                     {
                         view.BuildWorld();
+                    }
+
+                    // T-VOX20: привязать вид к сетевому хозяину (снапшот/journal — внутри BindHost).
+                    VoxelWorldHost host = root.GetComponentInChildren<VoxelWorldHost>(true);
+                    if (host != null)
+                    {
+                        view.BindHost(host);
                     }
 
                     return;

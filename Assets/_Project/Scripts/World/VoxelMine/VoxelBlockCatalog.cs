@@ -78,6 +78,20 @@ namespace ProjectC.World.VoxelMine
             return ResolveItemId(entry.DropItemName, entry.DropItemIdHint);
         }
 
+        // T-VOX20: тип предмета дропа из ItemData реестра (как ResultItemType у нодов):
+        // Raw Antigrav иначе оседал в слое Resources.
+        public ItemType ResolveDropItemType(int itemId)
+        {
+            ItemRegistry registry = LoadRegistry();
+            ItemData data;
+            if (registry != null && registry.TryGetItem(itemId, out data) && data != null)
+            {
+                return data.itemType;
+            }
+
+            return ItemType.Resources;
+        }
+
         public int ResolveRequiredToolItemId(VoxelBlockEntry entry)
         {
             if (entry == null)
@@ -114,13 +128,15 @@ namespace ProjectC.World.VoxelMine
         }
 
         // Дефолты v1: дропы — Ore-семейство (не слитки нодов у Миры, Q16 плана v2);
-        // руды — строго кирка; Камень — без инструмента и без дропа (Q3/Q4 v1).
+        // руды — строго кирка; Камень — без инструмента, дроп Stone x1 (T-VOX10m, Q3 пересмотрен владельцем).
         // itemId сверены с ItemRegistry.asset аудитом 2026-12-14 (Pickaxe 2164, Teak Beam 1087).
         public static List<VoxelBlockEntry> CreateDefaultEntries()
         {
             const int pickaxe = 2164;
             List<VoxelBlockEntry> list = new List<VoxelBlockEntry>();
-            list.Add(new VoxelBlockEntry { Block = VoxelBlockId.Stone, DropItemIdHint = 0, SecondsToMine = 1.2f });
+            // T-VOX10m: камень дропает собственный предмет Stone (id 2954, заведён в ItemRegistry) —
+            // решение владельца после плейтеста; Q3 v1 «без дропа» отменён.
+            list.Add(new VoxelBlockEntry { Block = VoxelBlockId.Stone, DropItemName = "Камень", DropItemIdHint = 2954, DropQuantity = 1, SecondsToMine = 1.2f });
             list.Add(Ore(VoxelBlockId.IronOre, "Железная руда", 2288, 2.8f, pickaxe));
             list.Add(Ore(VoxelBlockId.CopperOre, "Медная руда", 2274, 2.6f, pickaxe));
             list.Add(Ore(VoxelBlockId.TinOre, "", 2291, 2.6f, pickaxe));

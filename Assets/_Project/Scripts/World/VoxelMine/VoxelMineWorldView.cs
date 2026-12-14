@@ -169,9 +169,17 @@ namespace ProjectC.World.VoxelMine
             if (entry != null)
             {
                 int dropId = _catalog.ResolveDropItemId(entry);
-                bool granted = GiveDropOnServer(dropId, entry.DropQuantity);
-                Debug.Log("[VoxelMine] Добыто: " + mined + " -> itemId=" + dropId
-                    + (granted ? " (выдан сервером)" : " (дроп только на хосте до T-VOX20)"), this);
+                if (dropId <= 0)
+                {
+                    // T-VOX10k: камень/балка без дропа по каталогу (Q3/Q13) — не маскируем под «только на хосте».
+                    Debug.Log("[VoxelMine] Добыто: " + mined + " (без дропа по каталогу)", this);
+                }
+                else
+                {
+                    bool granted = GiveDropOnServer(dropId, entry.DropQuantity);
+                    Debug.Log("[VoxelMine] Добыто: " + mined + " -> itemId=" + dropId
+                        + (granted ? " (выдан сервером)" : " (НЕ выдан — см. GiveDrop warning выше)"), this);
+                }
             }
 
             if (BlockMined != null)
@@ -596,23 +604,64 @@ namespace ProjectC.World.VoxelMine
             return inv.CountOf(nm.LocalClientId, itemId) > 0;
         }
 
+        private static ProjectC.Items.ItemRegistry _itemRegistryCache;
+
+        // T-VOX10k: тип предмета берём из ItemData в реестре (как ResultItemType у нодов),
+        // а не хардкод Resources: Raw Antigrav (1053) иначе ложился в чужой слой.
+        private static ProjectC.Items.ItemType ResolveDropItemType(int itemId)
+        {
+            if (_itemRegistryCache == null)
+            {
+                _itemRegistryCache = Resources.Load<ProjectC.Items.ItemRegistry>("Items/Data/ItemRegistry");
+            }
+
+            ProjectC.Items.ItemData data;
+            if (_itemRegistryCache != null && _itemRegistryCache.TryGetItem(itemId, out data) && data != null)
+            {
+                return data.itemType;
+            }
+
+            return ProjectC.Items.ItemType.Resources;
+        }
+
         // Хост-путь дропа (T-VOX10d): на чистом клиенте инвентарь выдаёт только сервер (T-VOX20).
         private bool GiveDropOnServer(int itemId, int quantity)
         {
             NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null)
+            {
+                Debug.LogWarning("[VoxelMine] GiveDrop: нет NetworkManager (itemId=" + itemId + ")", this);
+                return false;
+            }
+
+            if (!nm.IsServer)
+            {
+                Debug.LogWarning("[VoxelMine] GiveDrop: не сервер, дроп id=" + itemId + " отложен до T-VOX20", this);
+                return false;
+            }
+
             ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
-            if (nm == null || !nm.IsServer || inv == null || itemId <= 0 || quantity <= 0)
+            if (inv == null)
+            {
+                Debug.LogWarning("[VoxelMine] GiveDrop: InventoryWorld.Instance == null", this);
+                return false;
+            }
+
+            if (itemId <= 0 || quantity <= 0)
             {
                 return false;
             }
 
+            ProjectC.Items.ItemType dropType = ResolveDropItemType(itemId);
             int granted = 0;
             for (int i = 0; i < quantity; i++)
             {
                 ProjectC.Items.Dto.InventoryResultDto result = inv.AddItemDirect(
-                    nm.LocalClientId, itemId, ProjectC.Items.ItemType.Resources);
+                    nm.LocalClientId, itemId, dropType);
                 if (!result.IsSuccess)
                 {
+                    Debug.LogWarning("[VoxelMine] GiveDrop fail: itemId=" + itemId + " тип=" + dropType
+                        + " code=" + result.code + " msg=" + result.message + " granted=" + granted + "/" + quantity, this);
                     break;
                 }
 

@@ -316,12 +316,46 @@ namespace ProjectC.World.VoxelMine
             }
 
             Ray ray = cam.ScreenPointToRay(new Vector3(Screen.width * 0.5f, Screen.height * 0.5f, 0f));
-            RaycastHit hit;
-            if (!Physics.Raycast(ray, out hit, _config.ReachMeters))
+
+            // T-VOX10h: луч идёт от камеры (3-е лицо — позади игрока): самого игрока пропускаем,
+            // иначе прицел = клетка под ногами и красный куб «ездит» за персонажем.
+            Transform localPlayer = ResolveLocalPlayerTransform();
+            float maxDist = _config.ReachMeters;
+            if (localPlayer != null)
+            {
+                maxDist += Vector3.Distance(cam.transform.position, localPlayer.position) + 1f;
+            }
+
+            RaycastHit[] hits = Physics.RaycastAll(ray, maxDist);
+            RaycastHit? picked = null;
+            float bestDist = float.MaxValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit h = hits[i];
+                if (_highlight != null && h.collider.gameObject == _highlight)
+                {
+                    continue;
+                }
+
+                if (localPlayer != null && (h.transform == localPlayer || h.transform.IsChildOf(localPlayer)))
+                {
+                    continue;
+                }
+
+                if (h.distance < bestDist)
+                {
+                    bestDist = h.distance;
+                    picked = h;
+                }
+            }
+
+            if (picked == null)
             {
                 SetHighlightVisible(false);
                 return;
             }
+
+            RaycastHit hit = picked.Value;
 
             Vector3 localPoint = transform.InverseTransformPoint(hit.point);
             Vector3 localNormal = transform.InverseTransformDirection(hit.normal);
@@ -330,6 +364,16 @@ namespace ProjectC.World.VoxelMine
             _aimCell = new Vector3(Mathf.FloorToInt(innerPoint.x), Mathf.FloorToInt(innerPoint.y), Mathf.FloorToInt(innerPoint.z));
             _aimNormal = snappedNormal;
             _hasAim = Data.IsInside(Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
+
+            // Reach меряется от игрока, не от камеры.
+            if (_hasAim && localPlayer != null)
+            {
+                Vector3 centerWorld = transform.TransformPoint(_aimCell + Vector3.one * 0.5f);
+                if (Vector3.Distance(localPlayer.position, centerWorld) > _config.ReachMeters + 1.5f)
+                {
+                    _hasAim = false;
+                }
+            }
 
             EnsureHighlight();
             _highlight.SetActive(_hasAim);
@@ -369,8 +413,9 @@ namespace ProjectC.World.VoxelMine
             }
 
             Material mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            mat.color = new Color(1f, 0.25f, 0.15f, 0.45f);
+            mat.color = new Color(1f, 0.25f, 0.15f, 0.3f);
             mat.SetFloat("_Surface", 1f);
+            mat.SetInt("_ZWrite", 0);
             _highlight.GetComponent<Renderer>().sharedMaterial = mat;
             _highlight.transform.SetParent(transform, false);
             _highlight.transform.localScale = Vector3.one * 1.004f;

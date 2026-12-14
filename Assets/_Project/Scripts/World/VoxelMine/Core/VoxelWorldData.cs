@@ -116,9 +116,9 @@ namespace ProjectC.World.VoxelMine
             RevealCell(x, y, z - 1, deltas);
         }
 
-        // Гарантированный вход: камера 5×3×5 + ствол 2×2 вверх от камеры
-        // (проходимость при любом сиде, план v2 §3.1). Возвращает точку появления
-        // (cell, в которой стоит игрок: воздух над полом камеры).
+        // Гарантированный вход: камера 7×3×7 + ствол 2×2 вверх + стартовая штольня 2×2 на 12 м
+        // к северу (-Z) от камеры (проходимость при любом сиде, план v2 §3.1; T-VOX10h —
+        // из маленькой камеры игрок сразу видит направление выработки и может копать дальше).
         public void InitializeEntrance(int centerX, int floorY, int centerZ, List<VoxelDelta> deltas)
         {
             int top = Spec.PlayableMaxY;
@@ -135,19 +135,36 @@ namespace ProjectC.World.VoxelMine
 
             for (int y = floorY; y < floorY + 3; y++)
             {
-                for (int dx = -2; dx <= 2; dx++)
+                for (int dx = -3; dx <= 3; dx++)
                 {
-                    for (int dz = -2; dz <= 2; dz++)
+                    for (int dz = -3; dz <= 3; dz++)
                     {
                         SetCellAir(centerX + dx, y, centerZ + dz, deltas);
                     }
                 }
             }
 
-            // Пол камеры материализуем потенциалом (может быть руда — не затираем).
-            for (int dx = -2; dx <= 2; dx++)
+            // Стартовая штольня: 2 шириной × 2 высотой, 12 м к северу от камеры.
+            for (int len = 4; len <= 15; len++)
             {
-                for (int dz = -2; dz <= 2; dz++)
+                int z = centerZ - len;
+                for (int dx = -1; dx <= 0; dx++)
+                {
+                    for (int dy = 0; dy <= 1; dy++)
+                    {
+                        SetCellAir(centerX + dx, floorY + dy, z, deltas);
+                    }
+
+                    RevealCell(centerX + dx, floorY - 1, z, deltas);
+                    RevealNeighbors(centerX + dx, floorY, z, deltas);
+                    RevealNeighbors(centerX + dx, floorY + 1, z, deltas);
+                }
+            }
+
+            // Пол камеры материализуем потенциалом (может быть руда — не затираем).
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                for (int dz = -3; dz <= 3; dz++)
                 {
                     RevealCell(centerX + dx, floorY - 1, centerZ + dz, deltas);
                 }

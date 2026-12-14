@@ -103,14 +103,14 @@
 | defId | GT-оригинал | localY | pOrigin | Профиль плиты | Дроп (существующий item) |
 |---|---|---|---|---|---|
 | `iron` | large.iron 10–40 w120 | 5–13 (+spread до 20) | 0,14 | Limonite/**Hematite**/Limonite, присыпка медь | OreIron |
-| `copper` | large.copper 10–30 + tetrahedrite | 5–10 и 22–33 | 0,11 | Chalcopyrite/Pyrite/Fe2O3, присыпка Cu | OreCopper |
+| `copper` | large.copper 10–30 + tetrahedrite | 5–10 и 22–33 | 0,13 | Chalcopyrite/Pyrite/Fe2O3, присыпка Cu | OreCopper |
 | `tin_cassiterite` | large.cassiterite 40–90 w170 | 13–26 | 0,11 | Stannite/Kesterite/Stannite, присыпка касситерит | OreTin |
 | `coal_carbon` | large.coal/lignite | 16–33 | 0,15 | Coal/Lignite/Coal | BlockRawCarbon |
-| `bauxite_al` | large.bauxite 50–90 | 16–26 | 0,07 | Bauxite×3 | OreAluminium |
-| `galena_lead_silver` | large.galena 30–60 | 10–18 | 0,05 | Galena/**Ag**/Galena | OreLead (+OreAg) |
+| `bauxite_al` | large.bauxite 50–90 | 16–26 | 0,12 | Bauxite×3 | OreAluminium |
+| `galena_lead_silver` | large.galena 30–60 | 10–18 | 0,10 | Galena/**Ag**/Galena | OreLead (+OreAg) |
 | `gold` | large.gold w5 + small Au | 7–10 | 0,04 | Pyrite/Chalcopyrite/Pyrite, присыпка Au | OreAu |
-| `tungsten` | large.tungstate 20–50 | 7–15 | 0,03 | Scheelite/Russellite/Scheelite | OreW |
-| `antigrav` | ProjectC-only (роль Between) | 2–6 | 0,03 | Тёмная/**AntigravOre**/тёмная | Raw Antigrav |
+| `tungsten` | large.tungstate 20–50 | 7–15 | 0,10 | Scheelite/Russellite/Scheelite | OreW |
+| `antigrav` | ProjectC-only (роль Between), Coltan-паттерн: 1 гарантированная жила на мир | 2–6 | guaranteed | Тёмная/**AntigravOre**/тёмная | Raw Antigrav |
 | `lapis_quartz_silicon` | large.lapis/quartz | 8–24 | 0,06 | Lapis, кварц-подтип | OreSilicon (кварц) |
 | `diamond_graphite` | large.diamond (Between=Diamond) | 3–8 | 0,04 | Graphite/**Diamond**/Graphite | **item нет → enabled:false** |
 | `redstone` | large.redstone | 5–13 | 0,06 | Redstone×2+Pyrite | **item нет → enabled:false** |

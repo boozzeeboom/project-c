@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ProjectC.World.VoxelMine.VoxelBlockCatalog
   _entries:
   - Block: 1
-    DropItemName: 
-    DropItemIdHint: 0
+    DropItemName: "\u041A\u0430\u043C\u0435\u043D\u044C"
+    DropItemIdHint: 2954
     DropQuantity: 1
     RequiredToolItemName: 
     RequiredToolItemIdHint: 0

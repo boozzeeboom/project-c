@@ -787,3 +787,16 @@
 - `zoomActiveWindow` (0.2 с) / `zoomActiveFollowScale` (0.35): follow дистанции ускоряется, пока колесо крутится; `UpdateZoom` перенесён перед `UpdateModeTransition`.
 - Нота: `docs/dev/T-CAM26_CAMERA_ZOOM_FIX.md`; секция в `docs/Character/ThirdpersonCamera/CHANGELOG.md`. Префаб не тронут (новые поля — код-дефолты).
 - Проверка Unity: `validate_script` — 0 errors / 0 warnings. Play Mode агентом не запускался; ручная проверка зума — за пользователем.
+
+## Фича от 15 декабря 2026
+
+**Задача:** выход из Play Mode занимает десятки секунд; в плей-тесте поднялся лаг.
+**Тикет:** `T-PERF57` (+58/59/60)
+**Изменения:**
+- Разобран захват `ProfilerCaptures/..._2026-12-15_08-25-14.data` (947 кадров) через ProfilerDriver API; нота: `docs/dev/T-PERF57_EXIT_PLAYMODE_AND_LAG.md`.
+- Корень долгого выхода — не OnDestroy: `WorldScene_0_0.unity` 716 МБ YAML, из них 606 МБ — 237 зашитых мешей «Steel» (10.58M вершин); восстановление бэкап-сцены при выходе — Deserialize 48.3 с + Integration 12.5 с; загрузка проекта целиком 195 с.
+- T-PERF60: инструмент `ProjectC/World/Scene Health/Extract Embedded Meshes (Preview|Apply)` — вынос embedded-мешей в ассеты + дедуп по хэшу геометрии, Apply пишет бэкап `.bak-T-PERF60-<дата>.unity`. Apply не запускался (за пользователем).
+- T-PERF58: спавн толпы — ротация стартовых слотов трёх директоров (0/6/12 кадров) + кап бюджета 2 мс (было 3×4 мс одновременно, шаг ~9.8 мс в профайлере).
+- T-PERF59: `ShadowBudget`/`DoorVisibilityBudget` — перестройка только при смене набора загруженных сцен (сигнатура), а не на каждый стриминговый `sceneLoaded`.
+- Стационарный лаг по захвату: скрипты ≈13 мс/кадр (толпа/NpcBrain, корабли NPC, FO-слайс, бюджеты), GC стационара всего 8.4 КБ/кадр; спайки 287/879 — FO-ребейз (`WriteColliderPoses` ~0.5 с). GPU-времени в захвате нет.
+- Проверка Unity: 0 compile errors; Preview T-PERF60 прогнан — 61 крупный embedded-меш ≥10k вершин (10.31M вершин, дублей по хэшу нет). Play Mode агентом не запускался (NOT RUN) — шаги проверки в ноте T-PERF57.

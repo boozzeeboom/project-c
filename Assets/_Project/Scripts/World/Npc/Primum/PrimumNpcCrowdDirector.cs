@@ -170,6 +170,8 @@ namespace ProjectC.World.NpcPrimum
         private Vector3 _lastWorldRootPosition;
         private float _cameraRefreshTime;
         private bool _spawning;
+        // T-PERF58: ротация стартовых слотов спавна между директорами толпы (см. SpawnRoutine).
+        private static int _spawnSlotCounter;
         private int _spawnFailed;
         private int _housesUsed;
         private int _tickCursor;
@@ -526,6 +528,11 @@ namespace ProjectC.World.NpcPrimum
 
         private IEnumerator SpawnRoutine()
         {
+            // T-PERF58: директора толпы (город 1000 + Himalaya 826 + фермы 196) стартуют
+            // одновременно одним кадром; слот размазывает начала спавнов на 6/12 кадров.
+            int spawnSlot = _spawnSlotCounter++ % 3;
+            for (int frame = 0; frame < spawnSlot * 6; frame++) yield return null;
+
             _spawning = true;
             _appliedTier = tier;
             ClearNpcs();
@@ -574,7 +581,10 @@ namespace ProjectC.World.NpcPrimum
 
             // На больших тирах решения принимаем реже: 800 тиков/с суммарно — уже предел кадра.
             float intervalScale = Mathf.Clamp(target / TicksPerSecondTarget, 1f, 4f);
-            float spawnBudget = Mathf.Max(0.5f, spawnBudgetMs);
+            // T-PERF58: кап 2 мс — сериализованные 4 мс у трёх директоров суммировались в одном
+            // кадре, а шаг корутины в профайлере выходил ~10 мс (Instantiate шаблона тела с
+            // TMP-неймплейтом дороже проверки бюджета между телами). Спавн дольше, спайк меньше.
+            float spawnBudget = Mathf.Clamp(spawnBudgetMs, 0.5f, 2f);
             var budget = new System.Diagnostics.Stopwatch();
 
             if (logStats)

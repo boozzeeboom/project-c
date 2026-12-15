@@ -52,6 +52,8 @@ namespace ProjectC.World
         private float _updateTimer;
         private float _rebuildTimer;
         private bool _needRebuild;
+        // T-PERF59: сигнатура набора загруженных сцен на момент последней сборки.
+        private string _builtSceneSignature;
 
         private void OnEnable()
         {
@@ -83,7 +85,13 @@ namespace ProjectC.World
             if ((_needRebuild || _groups.Count == 0) && _rebuildTimer >= rebuildInterval)
             {
                 _rebuildTimer = 0f;
-                Build();
+                // T-PERF59: полный скан всех трансформов нужен только когда изменился набор
+                // загруженных сцен; sceneLoaded стреляет на каждую стриминговую догрузку,
+                // а корни farRootNames от этого не меняются.
+                if (_needRebuild && _groups.Count > 0 && ComputeSceneSignature() == _builtSceneSignature)
+                    _needRebuild = false;
+                else
+                    Build();
             }
 
             if (_groups.Count == 0 || _cameras.Count == 0) return;
@@ -120,6 +128,21 @@ namespace ProjectC.World
             if (_groups.Count > 0)
                 Debug.Log("[ShadowBudget] Групп дальней геометрии: " + _groups.Count + ", рендереров: " + CountRenderers() +
                           ", тени off дальше " + shadowOffDistance.ToString("F0") + " м.");
+
+            // T-PERF59: запоминаем набор сцен этой сборки для гарда в Update.
+            _builtSceneSignature = ComputeSceneSignature();
+        }
+
+        // T-PERF59: сигнатура набора загруженных сцен (имя + порядок загрузки).
+        private static string ComputeSceneSignature()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.IsValid() && scene.isLoaded) sb.Append(scene.name).Append(';');
+            }
+            return sb.ToString();
         }
 
         private bool IsFarRoot(string name)
@@ -179,6 +202,7 @@ namespace ProjectC.World
                 {
                     _groups.RemoveAt(g);
                     _needRebuild = true;
+                    _builtSceneSignature = null; // T-PERF59: гард не должен глушить форс-пересборку
                     continue;
                 }
 

@@ -100,6 +100,8 @@ namespace ProjectC.World
         private float _shadowTimer;
         private float _rebuildTimer;
         private bool _needRebuild;
+        // T-PERF59: сигнатура набора загруженных сцен на момент последней сборки.
+        private string _builtSceneSignature;
         private bool _warnedMissingLayer;
 
         private void Awake()
@@ -180,7 +182,13 @@ namespace ProjectC.World
             if ((_needRebuild || _groups.Count == 0) && _rebuildTimer >= rebuildInterval)
             {
                 _rebuildTimer = 0f;
-                Build();
+                // T-PERF59: полный скан всех рендереров нужен только когда изменился набор
+                // загруженных сцен; sceneLoaded стреляет на каждую стриминговую догрузку,
+                // а двери от этого не меняются. Смерть группы сбрасывает сигнатуру ниже.
+                if (_needRebuild && _groups.Count > 0 && ComputeSceneSignature() == _builtSceneSignature)
+                    _needRebuild = false;
+                else
+                    Build();
             }
 
             // T-PERF47: тик нужен, если работает хотя бы один бюджет (теней или коллайдеров).
@@ -261,6 +269,21 @@ namespace ProjectC.World
                 if (_cameras.Count == 0) RefreshCameras(false);
                 if (_cameras.Count > 0) ApplyInitialDoorColliders();
             }
+
+            // T-PERF59: запоминаем набор сцен этой сборки для гарда в Update.
+            _builtSceneSignature = ComputeSceneSignature();
+        }
+
+        // T-PERF59: сигнатура набора загруженных сцен (имя + порядок загрузки).
+        private static string ComputeSceneSignature()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.IsValid() && scene.isLoaded) sb.Append(scene.name).Append(';');
+            }
+            return sb.ToString();
         }
 
         private static bool IsAnyWorldSceneLoaded()
@@ -461,6 +484,7 @@ namespace ProjectC.World
                 {
                     _groups.RemoveAt(g);
                     _needRebuild = true;
+                    _builtSceneSignature = null; // T-PERF59: гард не должен глушить форс-пересборку
                     continue;
                 }
 

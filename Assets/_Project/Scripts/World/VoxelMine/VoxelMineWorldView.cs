@@ -293,10 +293,18 @@ namespace ProjectC.World.VoxelMine
 
         private void TryBindHostFromScene()
         {
-            VoxelWorldHost found = GetComponentInChildren<VoxelWorldHost>(true);
-            if (found != null)
+            // T-VOX20c: хост — корневой объект сцены шахты (parent="" в каталоге пилота:
+            // managed-ребёнок Unmanaged-родителя MineRoot падал в ledger parent_not_registered).
+            // Ищем по всем корням сцены, а не только в своём поддереве.
+            UnityEngine.SceneManagement.Scene sc = gameObject.scene;
+            foreach (GameObject root in sc.GetRootGameObjects())
             {
-                BindHost(found);
+                VoxelWorldHost found = root.GetComponentInChildren<VoxelWorldHost>(true);
+                if (found != null)
+                {
+                    BindHost(found);
+                    return;
+                }
             }
         }
 

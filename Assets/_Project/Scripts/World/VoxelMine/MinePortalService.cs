@@ -791,6 +791,17 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            // T-VOX20c: хост — корневой объект сцены (parent="" в каталоге пилота), ищем по всей сцене.
+            VoxelWorldHost host = null;
+            foreach (GameObject root in sc.GetRootGameObjects())
+            {
+                host = root.GetComponentInChildren<VoxelWorldHost>(true);
+                if (host != null)
+                {
+                    break;
+                }
+            }
+
             foreach (GameObject root in sc.GetRootGameObjects())
             {
                 VoxelMineWorldView view = root.GetComponentInChildren<VoxelMineWorldView>(true);
@@ -802,7 +813,6 @@ namespace ProjectC.World.VoxelMine
                     }
 
                     // T-VOX20: привязать вид к сетевому хозяину (снапшот/journal — внутри BindHost).
-                    VoxelWorldHost host = root.GetComponentInChildren<VoxelWorldHost>(true);
                     if (host != null)
                     {
                         view.BindHost(host);

@@ -131,43 +131,41 @@ namespace ProjectC.EditorTools
             }
         }
 
+        // T-PERF68: только загруженные сцены (раньше FindObjectsOfTypeAll по 1.6M объектов ×2 на выход/вход).
         private static List<AdditionalLightIntensityController> FindControllers()
         {
             List<AdditionalLightIntensityController> result = new List<AdditionalLightIntensityController>();
 
-            AdditionalLightIntensityController[] all =
-                Resources.FindObjectsOfTypeAll<AdditionalLightIntensityController>();
-
-            foreach (AdditionalLightIntensityController controller in all)
+            for (int i = 0; i < SceneManager.sceneCount; i++)
             {
-                if (controller == null)
-                {
-                    continue;
-                }
-
-                GameObject go = controller.gameObject;
-                if (go == null || EditorUtility.IsPersistent(controller) || EditorUtility.IsPersistent(go))
-                {
-                    continue;
-                }
-
-                if ((controller.hideFlags & HideFlags.DontSave) != 0)
-                {
-                    continue;
-                }
-
-                if (PrefabUtility.IsPartOfPrefabAsset(controller))
-                {
-                    continue;
-                }
-
-                Scene scene = go.scene;
+                Scene scene = SceneManager.GetSceneAt(i);
                 if (!scene.IsValid() || !scene.isLoaded)
                 {
                     continue;
                 }
 
-                result.Add(controller);
+                var roots = scene.GetRootGameObjects();
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    var controllers = roots[r].GetComponentsInChildren<AdditionalLightIntensityController>(true);
+                    for (int c = 0; c < controllers.Length; c++)
+                    {
+                        var controller = controllers[c];
+                        if (controller == null)
+                        {
+                            continue;
+                        }
+                        if ((controller.hideFlags & HideFlags.DontSave) != 0)
+                        {
+                            continue;
+                        }
+                        if (PrefabUtility.IsPartOfPrefabAsset(controller))
+                        {
+                            continue;
+                        }
+                        result.Add(controller);
+                    }
+                }
             }
 
             return result;

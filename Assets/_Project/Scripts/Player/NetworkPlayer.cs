@@ -1232,7 +1232,7 @@ namespace ProjectC.Player
                 && NetworkManager.Singleton != null
                 && IsSpawned)
             {
-                FindNearestInteractable();
+                FindNearestInteractable(true);
                 pickedUpThisFrame = _nearestNetworkChest != null || _nearestPickup != null || _nearestNpcLoot != null;
                 TryPickup();
                 // Если PickupItem/ModeSwitch на разных биндах, но рядом нет предмета, а есть жила — пробуем сбор
@@ -1482,7 +1482,7 @@ namespace ProjectC.Player
                     // T-Q11b: NPC interact (higher priority than market) — открыть диалог.
                     if (TryInteractNearestNpc()) return;
 
-                    FindNearestInteractable();
+                    FindNearestInteractable(true);
                     if (_nearestChest != null || _nearestNetworkChest != null)
                     {
                         if (_nearestNetworkChest != null)
@@ -2336,8 +2336,13 @@ namespace ProjectC.Player
 
         // ==================== ПОДБОР ПРЕДМЕТОВ ====================
 
-        private void FindNearestInteractable()
+        // T-PERF68: покадровый опрос интеракта — 10 Гц (нажатие E/F форсит свежий поиск).
+        private float _nextInteractScanAt;
+
+        private void FindNearestInteractable(bool force = false)
         {
+            if (!force && Time.unscaledTime < _nextInteractScanAt) return;
+            _nextInteractScanAt = Time.unscaledTime + 0.1f;
             _nearestPickup = null;
             _nearestChest = null;
             _nearestNetworkChest = null;

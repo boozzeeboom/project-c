@@ -37,6 +37,9 @@ namespace ProjectC.UI
         private TextMeshProUGUI _altitudeText;
         private TextMeshProUGUI _corridorText;
         private Image _background;
+        // T-PERF68: кэш применённого цвета (без него канвас грязнился на каждом обновлении).
+        private Color _lastAppliedColor;
+        private bool _hasAppliedColor;
 
         private float _updateTimer;
 
@@ -283,18 +286,23 @@ namespace ProjectC.UI
             if (_statusText != null && _statusText.text != statusLabel)
                 _statusText.text = statusLabel;
 
-            // Применяем цвет ко всем текстам
-            if (_statusIconText != null) _statusIconText.color = textColor;
-            if (_statusText != null) _statusText.color = textColor;
-            if (_altitudeText != null) _altitudeText.color = textColor;
-            if (_corridorText != null) _corridorText.color = textColor;
-
-            // Фон панели
-            if (_background != null)
+            // Применяем цвет ко всем текстам (T-PERF68: только при изменении — иначе канвас грязный каждый кадр)
+            if (!_hasAppliedColor || _lastAppliedColor != textColor)
             {
-                Color bgColor = textColor;
-                bgColor.a = 0.3f;
-                _background.color = bgColor;
+                _hasAppliedColor = true;
+                _lastAppliedColor = textColor;
+                if (_statusIconText != null) _statusIconText.color = textColor;
+                if (_statusText != null) _statusText.color = textColor;
+                if (_altitudeText != null) _altitudeText.color = textColor;
+                if (_corridorText != null) _corridorText.color = textColor;
+
+                // Фон панели
+                if (_background != null)
+                {
+                    Color bgColor = textColor;
+                    bgColor.a = 0.3f;
+                    _background.color = bgColor;
+                }
             }
         }
 

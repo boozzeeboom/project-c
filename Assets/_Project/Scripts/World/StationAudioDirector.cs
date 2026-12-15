@@ -92,9 +92,12 @@ namespace ProjectC.World
         private void UnregisterInternal(MonoBehaviour owner)
         {
             if (!_byOwner.TryGetValue(owner, out var entry)) return;
-            // T-PERF65: владелец выключился — возвращаем источники, иначе при повторном enable
-            // петли мертвы (классы после гардов Play на выключенных источниках пропускают).
-            SetAudible(entry, true);
+            // T-PERF65/68: владелец выключился — только поднимаем enabled БЕЗ Play():
+            // на teardown иерархия умирает, Play() давал 151 LogError "disabled audio source".
+            // Петли возобновят сами классы по своим гардам при повторном enable.
+            var sources = entry.sources;
+            for (int i = 0; i < sources.Length; i++)
+                if (sources[i] != null) sources[i].enabled = true;
             _byOwner.Remove(owner);
             _entries.Remove(entry);
         }

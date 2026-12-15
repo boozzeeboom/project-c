@@ -29,9 +29,14 @@ namespace ProjectC.World
             public Renderer[] renderers;
             public bool[] baseEnabled;
             public bool visible = true;
+            // T-PERF68: кэш позиции через дельту якоря (WorldRoot) — без чтения transform.position на каждую вывеску.
+            public Transform anchor;
+            public Vector3 anchorPos;
+            public Vector3 storePos;
         }
 
         private readonly List<Entry> _entries = new List<Entry>();
+        private readonly Dictionary<Transform, Vector3> _deltaCache = new Dictionary<Transform, Vector3>();
         private int _cursor;
         private float _timer;
 
@@ -86,7 +91,19 @@ namespace ProjectC.World
                     for (int r = 0; r < renderers.Length; r++)
                         baseEnabled[r] = renderers[r] != null && renderers[r].enabled;
 
-                    _entries.Add(new Entry { root = t, scene = scene, renderers = renderers, baseEnabled = baseEnabled, visible = true });
+                    Transform anchor = null;
+                    for (var p = t.parent; p != null; p = p.parent)
+                    {
+                        if (p.name.StartsWith("WorldRoot")) { anchor = p; break; }
+                    }
+
+                    _entries.Add(new Entry
+                    {
+                        root = t, scene = scene, renderers = renderers, baseEnabled = baseEnabled, visible = true,
+                        anchor = anchor,
+                        anchorPos = anchor != null ? anchor.position : Vector3.zero,
+                        storePos = t.position,
+                    });
                 }
             }
         }
@@ -103,6 +120,7 @@ namespace ProjectC.World
 
             float hideSqr = hideDistance * hideDistance;
             float showSqr = showDistance * showDistance;
+            _deltaCache.Clear();
             int n = System.Math.Min(512, _entries.Count);
             for (int k = 0; k < n; k++)
             {
@@ -115,7 +133,20 @@ namespace ProjectC.World
                     continue;
                 }
 
-                Vector3 p = entry.root.position;
+                Vector3 p;
+                if (entry.anchor != null)
+                {
+                    if (!_deltaCache.TryGetValue(entry.anchor, out var delta))
+                    {
+                        delta = entry.anchor.position - entry.anchorPos;
+                        _deltaCache[entry.anchor] = delta;
+                    }
+                    p = entry.storePos + delta;
+                }
+                else
+                {
+                    p = entry.root.position;
+                }
                 float best = float.MaxValue;
                 for (int c = 0; c < cams.Count; c++)
                 {

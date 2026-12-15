@@ -688,10 +688,11 @@ namespace ProjectC.AI
             // за кадр против 1.45 мм у маленьких локальных координат). Перепивочиваем контейнер один раз.
             NpcRenderLocalizer.EnsureLocalFrameFor(transform);
 
-            // T-JITTER-NPC (29.11): CullUpdateTransforms замораживал позу за кадром и отпускал её
-            // рывком. NPC анимируются и так; всегда-анимация убирает эти «щелчки» позы.
+            // T-JITTER-NPC (29.11): CullCompletely замораживал позу за кадром и отпускал её рывком.
+            // T-PERF68: CullUpdateTransforms (состояние/параметры живут, кости вне кадра не пишутся) —
+            // на хосте дальних дополнительно гасит сон (B3), на чистом клиенте это единственный гейт.
             var spawnAnimator = GetComponentInChildren<Animator>();
-            if (spawnAnimator != null) spawnAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            if (spawnAnimator != null) spawnAnimator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
 
             if (!IsServer) { enabled = false; return; }
             ProjectCPerfCounters.ActiveNpcs++;

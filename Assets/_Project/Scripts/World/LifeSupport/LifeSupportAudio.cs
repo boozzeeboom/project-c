@@ -117,11 +117,15 @@ namespace ProjectC.World.LifeSupport
             _fade = 0f;
             _nextAccent = Random.Range(_accentInterval.x, _accentInterval.y);
             StartLoops();
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _primarySource, _secondarySource, _accentSource });
         }
 
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
         }
 
         private void StartLoops()

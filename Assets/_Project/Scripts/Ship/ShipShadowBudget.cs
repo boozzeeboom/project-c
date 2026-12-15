@@ -98,6 +98,9 @@ namespace ProjectC.Ship
             // Только Play Mode — см. шапку: в edit mode переписывание shadowCastingMode
             // попадает в сериализуемый префаб/сцену.
             if (!Application.isPlaying) return;
+            // T-PERF64: фазовый сдвиг тиков по инстансу — корабли не тикают толпой в один кадр.
+            _updateTimer = updateInterval * ((int)(EntityId.ToULong(GetEntityId()) & 3) * 0.25f);
+            _cameraTimer = (EntityId.ToULong(GetEntityId()) & 7) * 0.125f;
             Build();
         }
 
@@ -284,16 +287,10 @@ namespace ProjectC.Ship
             if (Time.unscaledTime >= _sharedCameraRefreshAt)
             {
                 SharedCameras.Clear();
-                var all = FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-                for (int i = 0; i < all.Length; i++)
-                {
-                    var cam = all[i];
-                    if (cam == null || !cam.isActiveAndEnabled) continue;
-                    if (cam.cameraType != CameraType.Game) continue;
-                    if (cam.targetTexture != null) continue;
-                    if (cam.farClipPlane < 50f) continue;
-                    SharedCameras.Add(cam);
-                }
+                // T-PERF64: единый провайдер камер вместо собственного скана сцены.
+                var all = ProjectC.World.GameplayCameraProvider.GameCameras;
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] != null) SharedCameras.Add(all[i]);
                 _sharedCameraRefreshAt = Time.unscaledTime + cameraRescanInterval;
             }
             for (int i = 0; i < SharedCameras.Count; i++)

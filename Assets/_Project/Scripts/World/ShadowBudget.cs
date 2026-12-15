@@ -40,6 +40,8 @@ namespace ProjectC.World
         private class ShadowGroup
         {
             public Transform root;
+            public UnityEngine.SceneManagement.Scene scene;
+            public ulong rootId;
             public readonly List<Renderer> renderers = new List<Renderer>();
             public readonly List<ShadowCastingMode> baseModes = new List<ShadowCastingMode>();
             public bool shadowsOn = true;
@@ -47,29 +49,40 @@ namespace ProjectC.World
 
         private readonly List<ShadowGroup> _groups = new List<ShadowGroup>();
         private readonly List<Camera> _cameras = new List<Camera>();
+        // T-PERF64: инканменты по сценам вместо сигнатуры T-PERF59 (та не работала при аддитивной догрузке).
+        private readonly HashSet<ulong> _registeredRootIds = new HashSet<ulong>();
 
         private float _cameraTimer;
         private float _updateTimer;
         private float _rebuildTimer;
-        private bool _needRebuild;
-        // T-PERF59: сигнатура набора загруженных сцен на момент последней сборки.
-        private string _builtSceneSignature;
 
         private void OnEnable()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
+            // T-PERF64: разнесение фаз тиков/ре-сканов камер между директорами (не в один кадр).
+            _cameraTimer = 0.13f;
+            _updateTimer = updateInterval * 0.17f;
             Build();
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             Restore();
         }
 
         private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
         {
-            _needRebuild = true;
+            // T-PERF64: регистрируем только новую сцену, а не все заново.
+            BuildScene(scene);
+            GameplayCameraProvider.Invalidate();
+        }
+
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            PurgeScene(scene);
         }
 
         private void Update()
@@ -82,16 +95,10 @@ namespace ProjectC.World
             }
 
             _rebuildTimer += Time.unscaledDeltaTime;
-            if ((_needRebuild || _groups.Count == 0) && _rebuildTimer >= rebuildInterval)
+            if (_groups.Count == 0 && _rebuildTimer >= rebuildInterval)
             {
                 _rebuildTimer = 0f;
-                // T-PERF59: полный скан всех трансформов нужен только когда изменился набор
-                // загруженных сцен; sceneLoaded стреляет на каждую стриминговую догрузку,
-                // а корни farRootNames от этого не меняются.
-                if (_needRebuild && _groups.Count > 0 && ComputeSceneSignature() == _builtSceneSignature)
-                    _needRebuild = false;
-                else
-                    Build();
+                Build(); // T-PERF64: мир ещё не загружен — повторный проход (дедуп по корням дешёв)
             }
 
             if (_groups.Count == 0 || _cameras.Count == 0) return;
@@ -104,45 +111,46 @@ namespace ProjectC.World
 
         private void Build()
         {
-            _needRebuild = false;
-            _rebuildTimer = 0f;
-            _groups.Clear();
-            if (farRootNames == null || farRootNames.Length == 0) return;
-
-            var transforms = FindObjectsByType<Transform>(FindObjectsSortMode.None);
-            for (int i = 0; i < transforms.Length; i++)
-            {
-                var t = transforms[i];
-                if (t == null || !IsFarRoot(t.name)) continue;
-
-                if (t.childCount == 0)
-                {
-                    AddGroup(t);
-                }
-                else
-                {
-                    for (int c = 0; c < t.childCount; c++) AddGroup(t.GetChild(c));
-                }
-            }
-
-            if (_groups.Count > 0)
-                Debug.Log("[ShadowBudget] Групп дальней геометрии: " + _groups.Count + ", рендереров: " + CountRenderers() +
-                          ", тени off дальше " + shadowOffDistance.ToString("F0") + " м.");
-
-            // T-PERF59: запоминаем набор сцен этой сборки для гарда в Update.
-            _builtSceneSignature = ComputeSceneSignature();
-        }
-
-        // T-PERF59: сигнатура набора загруженных сцен (имя + порядок загрузки).
-        private static string ComputeSceneSignature()
-        {
-            var sb = new System.Text.StringBuilder();
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
-                if (scene.IsValid() && scene.isLoaded) sb.Append(scene.name).Append(';');
+                if (scene.IsValid() && scene.isLoaded) BuildScene(scene);
             }
-            return sb.ToString();
+        }
+
+        // T-PERF64: группы только из указанной сцены (инкрементально, без полного перескана).
+        private void BuildScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (farRootNames == null || farRootNames.Length == 0) return;
+            int before = _groups.Count;
+            var roots = scene.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+                RegisterFarRoots(roots[i].transform);
+
+            if (_groups.Count > before)
+                Debug.Log("[ShadowBudget] Групп дальней геометрии: " + _groups.Count + ", рендереров: " + CountRenderers() +
+                          ", тени off дальше " + shadowOffDistance.ToString("F0") + " м.");
+        }
+
+        private void RegisterFarRoots(Transform t)
+        {
+            if (IsFarRoot(t.name))
+            {
+                if (t.childCount == 0) AddGroup(t);
+                else for (int c = 0; c < t.childCount; c++) AddGroup(t.GetChild(c));
+                return; // вложенные одноимённые корни не ищем — группа = прямой ребёнок, как раньше
+            }
+            for (int i = 0; i < t.childCount; i++) RegisterFarRoots(t.GetChild(i));
+        }
+
+        private void PurgeScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            for (int g = _groups.Count - 1; g >= 0; g--)
+            {
+                if (_groups[g].scene != scene) continue;
+                _registeredRootIds.Remove(_groups[g].rootId);
+                _groups.RemoveAt(g);
+            }
         }
 
         private bool IsFarRoot(string name)
@@ -155,10 +163,11 @@ namespace ProjectC.World
         private void AddGroup(Transform t)
         {
             if (t == null) return;
+            if (_registeredRootIds.Contains(EntityId.ToULong(t.GetEntityId()))) return; // T-PERF64: уже зарегистрирован
             var renderers = t.GetComponentsInChildren<Renderer>(includeInactive: false);
             if (renderers == null || renderers.Length == 0) return;
 
-            var group = new ShadowGroup { root = t, shadowsOn = true };
+            var group = new ShadowGroup { root = t, scene = t.gameObject.scene, rootId = EntityId.ToULong(t.GetEntityId()), shadowsOn = true };
             for (int i = 0; i < renderers.Length; i++)
             {
                 var r = renderers[i];
@@ -166,7 +175,11 @@ namespace ProjectC.World
                 group.renderers.Add(r);
                 group.baseModes.Add(r.shadowCastingMode);
             }
-            if (group.renderers.Count > 0) _groups.Add(group);
+            if (group.renderers.Count > 0)
+            {
+                _groups.Add(group);
+                _registeredRootIds.Add(EntityId.ToULong(t.GetEntityId()));
+            }
         }
 
         private int CountRenderers()
@@ -179,18 +192,12 @@ namespace ProjectC.World
         private void RefreshCameras()
         {
             _cameras.Clear();
-            // Camera.allCameras заполняется только во время рендера (в edit mode он пуст),
-            // поэтому перебираем объекты так же, как ViewDistanceApplier.
-            var all = FindObjectsByType<Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
-            {
-                var cam = all[i];
-                if (cam == null || !cam.isActiveAndEnabled) continue;
-                if (cam.cameraType != CameraType.Game) continue;
-                if (cam.targetTexture != null) continue;
-                if (cam.farClipPlane < 50f) continue;
-                _cameras.Add(cam);
-            }
+            // T-PERF64: единый провайдер камер (один Camera.allCameras на всех, кэш 1 Гц)
+            // вместо собственного FindObjectsByType<Camera> — тот давал синхронный спайк
+            // одновременно у четырёх директоров раз в секунду.
+            var all = GameplayCameraProvider.GameCameras;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null) _cameras.Add(all[i]);
         }
 
         private void UpdateShadows()
@@ -200,9 +207,8 @@ namespace ProjectC.World
                 ShadowGroup group = _groups[g];
                 if (group.root == null || group.renderers.Count == 0)
                 {
-                    _groups.RemoveAt(g);
-                    _needRebuild = true;
-                    _builtSceneSignature = null; // T-PERF59: гард не должен глушить форс-пересборку
+                    _registeredRootIds.Remove(group.rootId);
+                    _groups.RemoveAt(g); // T-PERF64: корень умер — группу выкидываем (sceneUnloaded чистит свои)
                     continue;
                 }
 
@@ -245,6 +251,7 @@ namespace ProjectC.World
             }
             _groups.Clear();
             _cameras.Clear();
+            _registeredRootIds.Clear();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

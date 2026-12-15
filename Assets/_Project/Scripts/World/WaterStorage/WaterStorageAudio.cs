@@ -147,6 +147,7 @@ namespace ProjectC.World.WaterStorage
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperCreak -= HandleDamperCreak;
@@ -160,6 +161,9 @@ namespace ProjectC.World.WaterStorage
             StartLoop(_pumpSource, _pumpVolume);
             StartLoop(_waterSource, _waterVolume);
             StartLoop(_rumbleSource, _rumbleVolume);
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _pumpSource, _waterSource, _rumbleSource, _hissSource, _knockSource, _creakSource, _clankSource });
             _nextHiss = Time.time + Random.Range(_hissInterval.x, _hissInterval.y);
             _nextKnock = Time.time + Random.Range(_knockInterval.x, _knockInterval.y);
         }

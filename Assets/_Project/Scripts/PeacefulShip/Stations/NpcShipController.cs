@@ -794,6 +794,10 @@ namespace ProjectC.PeacefulShip.Stations
         [Tooltip("Радиус мьютекса взлёта от позиции корабля в доке (м).")]
         [Min(50f)] [SerializeField] private float departureMutexRadius = 300f;
         private float _departWaitNextAt;
+        // T-PERF64 (C1/C8): децимация далёких кораблей и опрос дока не чаще 2 Гц.
+        private int _farTickSkip;
+        private float _farAccumDt;
+        private float _nextDockPollAt;
         // T-NS-DEPART4: очередь вылетов + удержание слота до выхода из дока
         // (дока 20_DEPARTURE_COORDINATION.md). Мьютекс WF06c ждал ровно один тик.
         [Tooltip("T-NS-DEPART4: период опроса очереди вылета (с). Между опросами корабль ждёт.")]
@@ -928,6 +932,20 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker LidarCourseMarker = new("NPC.Nav.Lidar.Course");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
+        // T-PERF64: квадрат дистанции до ближайшей геймплейной камеры; MaxValue, если камер нет.
+        private static float NearestGameplayCameraSqr(Vector3 pos)
+        {
+            var cams = ProjectC.World.GameplayCameraProvider.GameCameras;
+            float best = float.MaxValue;
+            for (int i = 0; i < cams.Count; i++)
+            {
+                if (cams[i] == null) continue;
+                float d = (cams[i].transform.position - pos).sqrMagnitude;
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
         public void NavTick(float dt) {
             if (!IsServer || !useNewNavTick) return;
             var ship = Ship;
@@ -985,6 +1003,25 @@ namespace ProjectC.PeacefulShip.Stations
                 return;
             }
 
+            // T-PERF64 (C8): далёкие корабли (>2 км от геймплейной камеры) — NavTick раз в 5
+            // фикс-тиков с накопленным dt; ближние — каждый тик как раньше.
+            if (CurrentMode != NavMode.Docked)
+            {
+                if (NearestGameplayCameraSqr(rb.position) > 2000f * 2000f)
+                {
+                    _farAccumDt += dt;
+                    if (++_farTickSkip < 5) return;
+                    _farTickSkip = 0;
+                    dt = _farAccumDt;
+                    _farAccumDt = 0f;
+                }
+                else
+                {
+                    _farTickSkip = 0;
+                    _farAccumDt = 0f;
+                }
+            }
+
             // Dwell logic: после touchdown начать dwell, после dwell -> lift
             if (CurrentMode == NavMode.Docked) {
                 if (DockedSinceTime < 0) DockedSinceTime = Time.time;
@@ -1007,6 +1044,9 @@ namespace ProjectC.PeacefulShip.Stations
                     _cargoTradeDone = true;
                 }
                 if (Time.time - DockedSinceTime > DwellTime) {
+                    // T-PERF64 (C1): опрос слота вылета не чаще 2 Гц (dwell внутри и так секундный).
+                    if (Time.time < _nextDockPollAt) return;
+                    _nextDockPollAt = Time.time + 0.5f;
                     // T-NS-WF06c → T-NS-DEPART4: очередь вылетов. Между опросами — ЖДЁМ
                     // (раньше блок пропускался и корабль взлетал на следующем тике).
                     if (useDepartureSpacing) {
@@ -2579,7 +2619,12 @@ namespace ProjectC.PeacefulShip.Stations
             float flankRange = width * 1.25f;
             float toLeft = WallDistance(origin, -starboard, flankRange);
             float toRight = WallDistance(origin, starboard, flankRange);
-            float centerClear = Mathf.Clamp(WallDistance(origin, goalDir, look, width), 0f, look);
+            // T-PERF64 (C4): двухстадийный центр — тонкий луч; широкая капсула только в зоне реакции
+            // (луч нашёл препятствие ближе 66% look). Бока покрывают фланговые лучи выше.
+            float centerRay = WallDistance(origin, goalDir, look);
+            float centerClear = centerRay > look * 0.66f
+                ? Mathf.Clamp(centerRay, 0f, look)
+                : Mathf.Clamp(WallDistance(origin, goalDir, look, width), 0f, look);
             // T-NS-WF12: нижний луч (детекция only, в steering не участвует):
             // склон/земля впереди-снизу. Идёт в minClear (триггер входа).
             // Знак плюс: вокруг оси (up × goal) положительный угол кладёт луч вниз.

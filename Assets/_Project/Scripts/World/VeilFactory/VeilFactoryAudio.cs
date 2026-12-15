@@ -171,6 +171,9 @@ namespace ProjectC.World.VeilFactory
         {
             _listener = FindListener();
             StartLoops();
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _generatorSource, _turbineSource, _pipesSource, _coolingSource, _stacksSource, _electricalSource, _valveSource, _relaySource, _groanSource, _steamSource });
             _nextValve = Time.time + Random.Range(_valveInterval.x, _valveInterval.y);
             _nextRelay = Time.time + Random.Range(_relayInterval.x, _relayInterval.y);
             _nextGroan = Time.time + Random.Range(_groanInterval.x, _groanInterval.y);
@@ -187,6 +190,7 @@ namespace ProjectC.World.VeilFactory
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             StopLoop(_generatorSource);
             StopLoop(_turbineSource);
             StopLoop(_pipesSource);

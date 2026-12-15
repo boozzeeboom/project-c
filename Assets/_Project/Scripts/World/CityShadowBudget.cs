@@ -70,6 +70,8 @@ namespace ProjectC.World
         private class Entry
         {
             public Renderer renderer;
+            public UnityEngine.SceneManagement.Scene scene;
+            public ulong rendererId;
             public ShadowCastingMode baseMode;
             public bool shadowsOn = true;
             // T-PERF40: центр габарита кэшируется при сборке. Renderer.bounds читался у всех
@@ -101,28 +103,66 @@ namespace ProjectC.World
         private float _cameraTimer;
         private float _updateTimer;
         private float _rebuildTimer;
-        private bool _needRebuild;
+        // T-PERF64: инкрементальная регистрация по сценам + AABB города для O(1) ReachesCity.
+        private readonly HashSet<ulong> _registeredRendererIds = new HashSet<ulong>();
+        private Bounds _cityBounds;
+        private bool _cityBoundsValid;
+        private bool _forceFullRebuild;
 
         private void OnEnable()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
             // Как и у DoorVisibilityBudget: Renderer.shadowCastingMode — СЕРИАЛИЗОВАННОЕ поле,
             // и в edit mode его запись попадает в сцену (см. 5 346 override'ов m_CastShadows: 0
             // от edit-mode пробы Stage 2). Поэтому собираем и трогаем только в Play Mode.
             if (!Application.isPlaying) return;
+            // T-PERF64: разнесение фаз тиков/ре-сканов камер между директорами (не в один кадр).
+            _cameraTimer = 0.37f;
+            _updateTimer = updateInterval * 0.37f;
             Build();
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             Restore();
         }
 
         private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
         {
-            _needRebuild = true;
+            // T-PERF64: только новая сцена (раньше — полная перестройка всех 53k записей на каждую догрузку).
+            if (Application.isPlaying) BuildScene(scene);
             _cameraTimer = 1f;
+            GameplayCameraProvider.Invalidate();
+        }
+
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            PurgeScene(scene);
+        }
+
+        // T-PERF64: записи выгруженной сцены восстанавливаем и выкидываем; потеря якоря — полный перестрой.
+        private void PurgeScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            bool purged = false;
+            for (int i = _entries.Count - 1; i >= 0; i--)
+            {
+                var e = _entries[i];
+                if (e.scene != scene) continue;
+                if (e.renderer != null) e.renderer.shadowCastingMode = e.baseMode;
+                _registeredRendererIds.Remove(e.rendererId);
+                _entries.RemoveAt(i);
+                purged = true;
+            }
+            if (purged) _cityBoundsValid = false;
+            _shipRenderers.RemoveWhere(r => r == null || r.gameObject.scene == scene);
+            if (_worldAnchorValid && _worldAnchor != null && _worldAnchor.gameObject.scene == scene)
+            {
+                _worldAnchorValid = false;
+                _forceFullRebuild = true; // кэш центров привязан к якорю — пересобираем всё чисто
+            }
         }
 
         private void Update()
@@ -137,8 +177,21 @@ namespace ProjectC.World
             }
 
             _rebuildTimer += Time.unscaledDeltaTime;
-            if ((_needRebuild || _entries.Count == 0) && _rebuildTimer >= rebuildInterval)
-                Build();
+            if ((_forceFullRebuild || _entries.Count == 0) && _rebuildTimer >= rebuildInterval)
+            {
+                _rebuildTimer = 0f;
+                if (_forceFullRebuild)
+                {
+                    _forceFullRebuild = false;
+                    _entries.Clear();
+                    _registeredRendererIds.Clear();
+                    _shipRenderers.Clear();
+                    _worldAnchorValid = false;
+                    _cityBoundsValid = false;
+                    _sweepCursor = 0;
+                }
+                Build(); // T-PERF64: догрузка идёт через OnSceneLoaded; здесь — старт/фолбэк
+            }
 
             if (_entries.Count == 0 || _cameras.Count == 0) return;
 
@@ -150,53 +203,56 @@ namespace ProjectC.World
 
         private void Build()
         {
-            _needRebuild = false;
-            _rebuildTimer = 0f;
-            _entries.Clear();
-            _shipRenderers.Clear();
-            _worldAnchor = null;
-            _worldAnchorValid = false;
-            _sweepCursor = 0;
-
-            var renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-            if (renderers.Length == 0)
+            for (int i = 0; i < SceneManager.sceneCount; i++)
             {
-                _needRebuild = true;
-                return;
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.IsValid() && scene.isLoaded) BuildScene(scene);
             }
+        }
 
-            CollectShipRenderers();
+        // T-PERF64: записи только из указанной сцены (инкрементально по sceneLoaded).
+        private void BuildScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            int before = _entries.Count;
+            CollectShipRenderers(scene);
 
-            for (int i = 0; i < renderers.Length; i++)
+            var roots = scene.GetRootGameObjects();
+            for (int ri = 0; ri < roots.Length; ri++)
             {
-                var r = renderers[i];
-                if (r == null || !r.enabled) continue;
-                if (r.gameObject.layer == skippedLayer) continue;
-                if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
-                if (_shipRenderers.Contains(r)) continue;
-                if (!_worldAnchorValid)
+                var renderers = roots[ri].GetComponentsInChildren<Renderer>(false);
+                for (int i = 0; i < renderers.Length; i++)
                 {
-                    _worldAnchor = r.transform;
-                    _worldAnchorPos = _worldAnchor.position;
-                    _worldAnchorValid = true;
+                    var r = renderers[i];
+                    if (r == null || !r.enabled) continue;
+                    if (r.gameObject.layer == skippedLayer) continue;
+                    if (r.shadowCastingMode == ShadowCastingMode.Off) continue;
+                    if (_shipRenderers.Contains(r)) continue;
+                    ulong rid = EntityId.ToULong(r.GetEntityId());
+                    if (!_registeredRendererIds.Add(rid)) continue;
+                    if (!_worldAnchorValid)
+                    {
+                        _worldAnchor = r.transform;
+                        _worldAnchorPos = _worldAnchor.position;
+                        _worldAnchorValid = true;
+                    }
+                    var center = r.bounds.center;
+                    _entries.Add(new Entry { renderer = r, scene = scene, rendererId = rid, baseMode = r.shadowCastingMode, center = center });
+                    if (!_cityBoundsValid) { _cityBounds = new Bounds(center, Vector3.zero); _cityBoundsValid = true; }
+                    else _cityBounds.Encapsulate(center);
                 }
-                _entries.Add(new Entry { renderer = r, baseMode = r.shadowCastingMode, center = r.bounds.center });
             }
 
-            if (_entries.Count == 0)
+            if (_entries.Count > before)
             {
-                _needRebuild = true;
-                return;
+                // Камеры сразу после сборки — иначе первые ~секунду бюджет не работает (таймер 1 Гц).
+                RefreshCameras();
+
+                Debug.Log("[CityShadowBudget] Рендереров города: " + _entries.Count +
+                          ", корабельных исключено: " + _shipRenderers.Count +
+                          ", камер в union: " + _cameras.Count +
+                          ", тени off дальше " + shadowOffDistance.ToString("F0") + " м, on ближе " +
+                          shadowOnDistance.ToString("F0") + " м.");
             }
-
-            // Камеры сразу после сборки — иначе первые ~секунду бюджет не работает (таймер 1 Гц).
-            RefreshCameras();
-
-            Debug.Log("[CityShadowBudget] Рендереров города: " + _entries.Count +
-                      ", корабельных исключено: " + _shipRenderers.Count +
-                      ", камер в union: " + _cameras.Count +
-                      ", тени off дальше " + shadowOffDistance.ToString("F0") + " м, on ближе " +
-                      shadowOnDistance.ToString("F0") + " м.");
         }
 
         /// <summary>
@@ -204,22 +260,27 @@ namespace ProjectC.World
         /// их из кандидатов исключал. Маркер может стоять на любой части корабля, поэтому берётся
         /// верхний трансформ и все рендереры под ним.
         /// </summary>
-        private void CollectShipRenderers()
+        // T-PERF64: маркеры кораблей только указанной сцены (раньше — глобальный скан на каждую перестройку).
+        private void CollectShipRenderers(UnityEngine.SceneManagement.Scene scene)
         {
-            var markers = FindObjectsByType<ShipRootReference>(FindObjectsSortMode.None);
-            for (int i = 0; i < markers.Length; i++)
+            var roots = scene.GetRootGameObjects();
+            for (int ri = 0; ri < roots.Length; ri++)
             {
-                var marker = markers[i];
-                if (marker == null) continue;
-
-                Transform root = marker.transform;
-                while (root.parent != null) root = root.parent;
-                if (root.name == WorldRootName) continue;
-
-                var rs = root.GetComponentsInChildren<Renderer>(true);
-                for (int r = 0; r < rs.Length; r++)
+                var markers = roots[ri].GetComponentsInChildren<ShipRootReference>(false);
+                for (int i = 0; i < markers.Length; i++)
                 {
-                    if (rs[r] != null) _shipRenderers.Add(rs[r]);
+                    var marker = markers[i];
+                    if (marker == null) continue;
+
+                    Transform root = marker.transform;
+                    while (root.parent != null) root = root.parent;
+                    if (root.name == WorldRootName) continue;
+
+                    var rs = root.GetComponentsInChildren<Renderer>(true);
+                    for (int r = 0; r < rs.Length; r++)
+                    {
+                        if (rs[r] != null) _shipRenderers.Add(rs[r]);
+                    }
                 }
             }
         }
@@ -230,14 +291,12 @@ namespace ProjectC.World
             _allGameCameras.Clear();
 
             int worldMask = 1 << worldCameraLayer;
-            var all = FindObjectsByType<Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
+            // T-PERF64: единый провайдер камер вместо собственного FindObjectsByType<Camera>.
+            var all = GameplayCameraProvider.GameCameras;
+            for (int i = 0; i < all.Count; i++)
             {
                 var cam = all[i];
-                if (cam == null || !cam.isActiveAndEnabled) continue;
-                if (cam.cameraType != CameraType.Game) continue;
-                if (cam.targetTexture != null) continue;
-                if (cam.farClipPlane < 50f) continue;
+                if (cam == null) continue;
 
                 _allGameCameras.Add(cam);
 
@@ -260,21 +319,31 @@ namespace ProjectC.World
             _cameraSnapshotValid = false;
         }
 
-        /// <summary>Есть ли хоть один городской кандидат ближе far-плоскости камеры.</summary>
+        /// <summary>Есть ли хоть один городской кандидат ближе far-плоскости камеры.
+        /// T-PERF64: через AABB города за O(1) вместо прохода по всем записям (парковочная
+        /// камера Bootstrap раньше оплачивала полный проход 53k раз в секунду).</summary>
         private bool ReachesCity(Camera cam)
         {
             if (_entries.Count == 0) return true;
+            if (!_cityBoundsValid) RecomputeCityBounds();
+            if (!_cityBoundsValid) return true;
 
             Vector3 p = cam.transform.position;
+            Vector3 closest = _cityBounds.ClosestPoint(p);
             float far = cam.farClipPlane;
-            float farSqr = far * far;
+            return (closest - p).sqrMagnitude <= far * far;
+        }
+
+        private void RecomputeCityBounds()
+        {
+            _cityBoundsValid = false;
             for (int i = 0; i < _entries.Count; i++)
             {
                 var e = _entries[i];
                 if (e == null || e.renderer == null) continue;
-                if ((e.center - p).sqrMagnitude <= farSqr) return true;
+                if (!_cityBoundsValid) { _cityBounds = new Bounds(e.center, Vector3.zero); _cityBoundsValid = true; }
+                else _cityBounds.Encapsulate(e.center);
             }
-            return false;
         }
 
         private void UpdateShadows()
@@ -289,6 +358,7 @@ namespace ProjectC.World
                 {
                     for (int i = 0; i < _entries.Count; i++)
                         _entries[i].center += worldDelta;
+                    if (_cityBoundsValid) _cityBounds.center += worldDelta; // T-PERF64: AABB едет с миром
                     for (int c = 0; c < _lastCameraPositions.Count; c++)
                         _lastCameraPositions[c] += worldDelta;
                     _worldAnchorPos = curAnchor;
@@ -363,7 +433,7 @@ namespace ProjectC.World
                 var r = e.renderer;
                 if (r == null)
                 {
-                    _needRebuild = true;
+                    _forceFullRebuild = true; // T-PERF64: запись-сирота — чистый перестрой по таймеру
                     continue;
                 }
 
@@ -389,6 +459,9 @@ namespace ProjectC.World
             _cameras.Clear();
             _allGameCameras.Clear();
             _shipRenderers.Clear();
+            _registeredRendererIds.Clear();
+            _cityBoundsValid = false;
+            _forceFullRebuild = false;
             _lastCameraPositions.Clear();
             _cameraSnapshotValid = false;
             _cameraTravelSinceSweep = 0f;

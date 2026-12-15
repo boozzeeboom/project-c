@@ -1480,7 +1480,18 @@ namespace ProjectC.World.NpcPrimum
                 if (npc == null || !npc.ReadyForTick(now)) continue;
 
                 npc.Tick(now, cameraPosition);
-                npc.SetNextTick(now + _tickIntervals[i]);
+                // T-PERF64 (A2 фаза A): дистанционные множители интервала — дальние тела
+                // принимают решения в разы реже (парковка агента — в PrimumCrowdNpc.Tick).
+                float intervalFactor = 1f;
+                if (CameraLodValid && _cameraTransform != null)
+                {
+                    float dSqr = (npc.transform.position - cameraPosition).sqrMagnitude;
+                    float animR = AnimatorRadius;
+                    float visR = config != null ? config.visualRadius : 400f;
+                    if (dSqr > visR * visR) intervalFactor = 8f;
+                    else if (dSqr > animR * animR) intervalFactor = 2f;
+                }
+                npc.SetNextTick(now + _tickIntervals[i] * intervalFactor);
                 ticks++;
 
                 if (_tickClock.Elapsed.TotalMilliseconds >= tickBudgetMs) break;

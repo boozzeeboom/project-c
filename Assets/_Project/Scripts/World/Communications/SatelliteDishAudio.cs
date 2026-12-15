@@ -142,6 +142,7 @@ namespace ProjectC.World.Communications
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DirectionReversed -= HandleDirectionReversed;
@@ -156,6 +157,9 @@ namespace ProjectC.World.Communications
             StartLoop(_servoSource);
             StartLoop(_machinerySource);
             StartLoop(_steamSource);
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _servoSource, _machinerySource, _steamSource, _gearSource, _ventSource, _radioSource, _creakSource });
             _nextCreak = Time.time + Random.Range(_creakInterval.x, _creakInterval.y);
         }
 

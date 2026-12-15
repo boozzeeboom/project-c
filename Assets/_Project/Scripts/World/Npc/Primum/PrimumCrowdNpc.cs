@@ -294,6 +294,18 @@ namespace ProjectC.World.NpcPrimum
                 PlaceNameplateAboveHead();
             }
 
+            // T-PERF64 (A2 фаза B): дальние тела паркуем существующей ребейз-машиной (ParkAgent):
+            // агент выключен, решений нет; пробуждение — веткой isOnNavMesh ниже (TryRestoreParkedAgent).
+            bool cameraKnown = _director != null && _director.CameraLodValid;
+            float visualSqr = _config != null ? _config.visualRadius * _config.visualRadius : 160000f;
+            if (cameraKnown && (transform.position - cameraPosition).sqrMagnitude > visualSqr && !_aggroActive)
+            {
+                if (_agent.enabled) ParkAgent();
+                else if (!_parkedForRebase) _parkedForRebase = true;
+                ApplyVisualLod(cameraPosition, true);
+                return;
+            }
+
             if (!_agent.isOnNavMesh)
             {
                 // Слетел с навмеша (сдвиг корня мира / пересборка навмеша): сам агент не вернётся,

@@ -105,8 +105,8 @@ namespace ProjectC.World
         [Tooltip("Выключить, чтобы город всегда рисовался полным L0 (A/B Stage 7).")]
         [SerializeField] private bool hlodEnabled = true;
 
-        [Tooltip("L0 → L1 дальше этой дистанции до AABB блока, м. 0 — из манифеста (3 000).")]
-        [SerializeField] private float hlodL1Distance = 0f;
+        [Tooltip("L0 → L1 дальше этой дистанции до AABB блока, м. 0 — из манифеста (3 000). T-PERF64: дефолт 1000 — город ~1 км, при 3000 HLOD внутри города никогда не срабатывал.")]
+        [SerializeField] private float hlodL1Distance = 1000f;
 
         [Tooltip("L1 → L2 дальше этой дистанции до AABB города, м. 0 — из манифеста (12 000).")]
         [SerializeField] private float hlodL2Distance = 0f;
@@ -394,14 +394,19 @@ namespace ProjectC.World
         {
             _instance = this;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
             // Только Play Mode: вне его директор ничего не собирает и не пишет.
             if (!Application.isPlaying) return;
+            // T-PERF64: разнесение фаз тиков/ре-сканов камер между директорами (не в один кадр).
+            _cameraTimer = cameraRescanInterval * 0.71f;
+            _updateTimer = updateInterval * 0.83f;
             Build();
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             RestoreAll();
             if (_instance == this) _instance = null;
         }
@@ -413,8 +418,18 @@ namespace ProjectC.World
 
         private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
         {
-            _needRebuild = true;
+            // T-PERF64: все группы живут под WorldRoot одной сцены — перестройка нужна только
+            // когда загрузилась/выгрузилась именно она (догрузки соседних сцен и шахты не трогаем).
             _cameraTimer = cameraRescanInterval;
+            GameplayCameraProvider.Invalidate();
+            if (_worldRoot == null || scene == _worldRoot.gameObject.scene)
+                _needRebuild = true;
+        }
+
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (_worldRoot != null && scene == _worldRoot.gameObject.scene)
+                _needRebuild = true;
         }
 
         private void Update()
@@ -725,17 +740,15 @@ namespace ProjectC.World
             _cameraReport.Length = 0;
 
             int worldMask = 1 << worldCameraLayer;
-            var all = FindObjectsByType<Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
+            // T-PERF64: единый провайдер камер (тип/RT/far уже отсечены там) вместо своего скана.
+            var all = GameplayCameraProvider.GameCameras;
+            for (int i = 0; i < all.Count; i++)
             {
                 var cam = all[i];
-                if (cam == null || !cam.isActiveAndEnabled) continue;
-                if (cam.cameraType != CameraType.Game) continue;
+                if (cam == null) continue;
 
                 string reason = null;
-                if (cam.targetTexture != null) reason = "rt";
-                else if (cam.farClipPlane < 50f) reason = "far<50";
-                else if ((cam.cullingMask & worldMask) == 0) reason = "mask_no_world";
+                if ((cam.cullingMask & worldMask) == 0) reason = "mask_no_world";
                 else if (!ReachesWorld(cam)) reason = "out_of_reach";
 
                 if (_cameraReport.Length > 0) _cameraReport.Append(',');

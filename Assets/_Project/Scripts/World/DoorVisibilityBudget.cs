@@ -66,6 +66,8 @@ namespace ProjectC.World
         private class DoorGroup
         {
             public Transform root;
+            public UnityEngine.SceneManagement.Scene scene;
+            public ulong rootId;
             public Vector3 position;
             public readonly List<Renderer> renderers = new List<Renderer>();
             public readonly List<ShadowCastingMode> baseModes = new List<ShadowCastingMode>();
@@ -99,9 +101,10 @@ namespace ProjectC.World
         private float _cameraTimer;
         private float _shadowTimer;
         private float _rebuildTimer;
-        private bool _needRebuild;
-        // T-PERF59: сигнатура набора загруженных сцен на момент последней сборки.
-        private string _builtSceneSignature;
+        // T-PERF64: инкрементальная регистрация по сценам (замена сигнатуры T-PERF59).
+        private readonly HashSet<ulong> _registeredRootIds = new HashSet<ulong>();
+        private readonly Dictionary<ulong, DoorGroup> _groupByRootId = new Dictionary<ulong, DoorGroup>();
+        private bool _forceFullRebuild;
         private bool _warnedMissingLayer;
 
         private void Awake()
@@ -115,6 +118,7 @@ namespace ProjectC.World
         private void OnEnable()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
             // Только в Play Mode: Build()/UpdateShadows() переписывают СЕРИАЛИЗОВАННЫЙ
             // Renderer.shadowCastingMode. В edit mode это записывает runtime-состояние
             // в саму сцену (и попадает в сейв) — так в WorldScene_0_0 оказались
@@ -126,6 +130,7 @@ namespace ProjectC.World
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             RestoreCameras();
             RestoreShadows();
         }
@@ -138,35 +143,64 @@ namespace ProjectC.World
         private void RestoreShadows()
         {
             for (int g = 0; g < _groups.Count; g++)
-            {
-                DoorGroup group = _groups[g];
-                if (group.root == null) continue;
-                for (int r = 0; r < group.renderers.Count; r++)
-                {
-                    var renderer = group.renderers[r];
-                    if (renderer == null) continue;
-                    renderer.shadowCastingMode = group.baseModes[r];
-                }
-                group.shadowsOn = true;
+                RestoreGroup(_groups[g]);
+        }
 
-                // T-PERF47: коллайдеры обратно во включённое состояние (Collider.enabled —
-                // сериализованное поле, как shadowCastingMode: без восстановления утечёт в сейв).
-                if (group.colliders != null)
+        // T-PERF64: восстановление одной группы (RestoreShadows + пурж при выгрузке сцены).
+        private static void RestoreGroup(DoorGroup group)
+        {
+            if (group.root == null) return;
+            for (int r = 0; r < group.renderers.Count; r++)
+            {
+                var renderer = group.renderers[r];
+                if (renderer == null) continue;
+                renderer.shadowCastingMode = group.baseModes[r];
+            }
+            group.shadowsOn = true;
+
+            // T-PERF47: коллайдеры обратно во включённое состояние (Collider.enabled —
+            // сериализованное поле, как shadowCastingMode: без восстановления утечёт в сейв).
+            if (group.colliders != null)
+            {
+                for (int i = 0; i < group.colliders.Length; i++)
                 {
-                    for (int i = 0; i < group.colliders.Length; i++)
-                    {
-                        var col = group.colliders[i];
-                        if (col != null) col.enabled = true;
-                    }
-                    group.collidersOn = true;
+                    var col = group.colliders[i];
+                    if (col != null) col.enabled = true;
                 }
+                group.collidersOn = true;
             }
         }
 
         private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
         {
-            _needRebuild = true;
+            // T-PERF64: регистрируем только новую сцену сразу, без полного перескана всех сцен.
+            if (Application.isPlaying) BuildScene(scene);
             _cameraTimer = cameraRescanInterval;
+            GameplayCameraProvider.Invalidate();
+        }
+
+        private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
+        {
+            PurgeScene(scene);
+        }
+
+        // T-PERF64: группы выгруженной сцены восстанавливаем и выкидываем; потеря якоря — полный перестрой.
+        private void PurgeScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            for (int g = _groups.Count - 1; g >= 0; g--)
+            {
+                if (_groups[g].scene != scene) continue;
+                RestoreGroup(_groups[g]);
+                _registeredRootIds.Remove(_groups[g].rootId);
+                _groupByRootId.Remove(_groups[g].rootId);
+                _groups.RemoveAt(g);
+            }
+            if (_worldAnchorValid && _worldAnchor != null && _worldAnchor.gameObject.scene == scene)
+            {
+                _worldAnchorValid = false;
+                _cameraSnapshotValid = false;
+                _forceFullRebuild = true; // кэш позиций групп привязан к якорю — пересобираем всё чисто
+            }
         }
 
         private void Update()
@@ -179,16 +213,18 @@ namespace ProjectC.World
             }
 
             _rebuildTimer += Time.unscaledDeltaTime;
-            if ((_needRebuild || _groups.Count == 0) && _rebuildTimer >= rebuildInterval)
+            if ((_forceFullRebuild || _groups.Count == 0) && _rebuildTimer >= rebuildInterval)
             {
                 _rebuildTimer = 0f;
-                // T-PERF59: полный скан всех рендереров нужен только когда изменился набор
-                // загруженных сцен; sceneLoaded стреляет на каждую стриминговую догрузку,
-                // а двери от этого не меняются. Смерть группы сбрасывает сигнатуру ниже.
-                if (_needRebuild && _groups.Count > 0 && ComputeSceneSignature() == _builtSceneSignature)
-                    _needRebuild = false;
-                else
-                    Build();
+                if (_forceFullRebuild)
+                {
+                    _forceFullRebuild = false;
+                    _groups.Clear();
+                    _registeredRootIds.Clear();
+                    _groupByRootId.Clear();
+                    _worldAnchorValid = false;
+                }
+                Build(); // T-PERF64: догрузка идёт через OnSceneLoaded; здесь — только старт/фолбэк
             }
 
             // T-PERF47: тик нужен, если работает хотя бы один бюджет (теней или коллайдеров).
@@ -204,41 +240,10 @@ namespace ProjectC.World
 
         private void Build()
         {
-            _needRebuild = false;
-            _rebuildTimer = 0f;
-            _groups.Clear();
-            _worldAnchor = null;
-            _worldAnchorValid = false;
-
-            var renderers = FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-            var map = new Dictionary<Transform, DoorGroup>();
-
-            for (int i = 0; i < renderers.Length; i++)
+            for (int i = 0; i < SceneManager.sceneCount; i++)
             {
-                var r = renderers[i];
-                if (r == null || r.gameObject.layer != DoorLayer) continue;
-
-                Transform root = ResolveDoorRoot(r.transform);
-                if (root == null) continue;
-
-                DoorGroup group;
-                if (!map.TryGetValue(root, out group))
-                {
-                    Vector3 pos = root.position;
-                    if (!_worldAnchorValid)
-                    {
-                        _worldAnchor = root;
-                        _worldAnchorPos = pos;
-                        _worldAnchorValid = true;
-                    }
-                    group = new DoorGroup { root = root, position = pos, shadowsOn = true };
-                    group.colliders = CollectDoorColliders(root);
-                    map[root] = group;
-                    _groups.Add(group);
-                }
-
-                group.renderers.Add(r);
-                group.baseModes.Add(r.shadowCastingMode);
+                var scene = SceneManager.GetSceneAt(i);
+                if (scene.IsValid() && scene.isLoaded) BuildScene(scene);
             }
 
             // T-CONSOLE01: в BootstrapScene мир ещё не загружен — дверей там нет
@@ -251,7 +256,57 @@ namespace ProjectC.World
                                  "двери: дистанция прорисовки и бюджет теней не работают. " +
                                  "Назначьте слой дверным префабам (Project C → Culling → Door Layer).");
             }
-            else if (_groups.Count > 0)
+        }
+
+        // T-PERF64: группы только из указанной сцены (инкрементально по sceneLoaded).
+        private void BuildScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            int before = _groups.Count;
+            var map = new Dictionary<Transform, DoorGroup>();
+            var roots = scene.GetRootGameObjects();
+            for (int ri = 0; ri < roots.Length; ri++)
+            {
+                var renderers = roots[ri].GetComponentsInChildren<Renderer>(false);
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    var r = renderers[i];
+                    if (r == null || r.gameObject.layer != DoorLayer) continue;
+
+                    Transform root = ResolveDoorRoot(r.transform);
+                    if (root == null) continue;
+
+                    DoorGroup group;
+                    if (!map.TryGetValue(root, out group))
+                    {
+                        ulong rootId = EntityId.ToULong(root.GetEntityId());
+                        if (_groupByRootId.TryGetValue(rootId, out group))
+                        {
+                            map[root] = group; // уже зарегистрирован (повторный Build) — добираем рендереры ниже
+                        }
+                        else
+                        {
+                            Vector3 pos = root.position;
+                            if (!_worldAnchorValid)
+                            {
+                                _worldAnchor = root;
+                                _worldAnchorPos = pos;
+                                _worldAnchorValid = true;
+                            }
+                            group = new DoorGroup { root = root, scene = scene, rootId = rootId, position = pos, shadowsOn = true };
+                            group.colliders = CollectDoorColliders(root);
+                            map[root] = group;
+                            _groups.Add(group);
+                            _groupByRootId.Add(rootId, group);
+                            _registeredRootIds.Add(rootId);
+                        }
+                    }
+
+                    group.renderers.Add(r);
+                    group.baseModes.Add(r.shadowCastingMode);
+                }
+            }
+
+            if (_groups.Count > before)
             {
                 _warnedMissingLayer = false;
                 Debug.Log("[DoorBudget] Групп дверей: " + _groups.Count + ", рендереров: " + CountRenderers() +
@@ -264,26 +319,12 @@ namespace ProjectC.World
             // Physics.SyncTransforms после активации мира (в захвате 16:58 WriteColliderPoses
             // стоил 2,4 с на два кадра; выключенным дальним дверям позы писать не нужно).
             // Камер может ещё не быть (меню) — тогда всё остаётся включённым, как раньше.
-            if (colliderBudgetEnabled && _groups.Count > 0)
+            // T-PERF64: применяем только к новым группам этой сцены.
+            if (colliderBudgetEnabled && _groups.Count > before)
             {
                 if (_cameras.Count == 0) RefreshCameras(false);
-                if (_cameras.Count > 0) ApplyInitialDoorColliders();
+                if (_cameras.Count > 0) ApplyInitialDoorColliders(before);
             }
-
-            // T-PERF59: запоминаем набор сцен этой сборки для гарда в Update.
-            _builtSceneSignature = ComputeSceneSignature();
-        }
-
-        // T-PERF59: сигнатура набора загруженных сцен (имя + порядок загрузки).
-        private static string ComputeSceneSignature()
-        {
-            var sb = new System.Text.StringBuilder();
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-            {
-                var scene = SceneManager.GetSceneAt(i);
-                if (scene.IsValid() && scene.isLoaded) sb.Append(scene.name).Append(';');
-            }
-            return sb.ToString();
         }
 
         private static bool IsAnyWorldSceneLoaded()
@@ -354,16 +395,12 @@ namespace ProjectC.World
         private void RefreshCameras(bool applyDistance)
         {
             _cameras.Clear();
-            // Camera.allCameras заполняется только во время рендера (в edit mode он пуст),
-            // поэтому перебираем объекты так же, как ViewDistanceApplier.
-            var all = FindObjectsByType<Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < all.Length; i++)
+            // T-PERF64: единый провайдер камер вместо собственного FindObjectsByType<Camera>.
+            var all = GameplayCameraProvider.GameCameras;
+            for (int i = 0; i < all.Count; i++)
             {
                 var cam = all[i];
-                if (cam == null || !cam.isActiveAndEnabled) continue;
-                if (cam.cameraType != CameraType.Game) continue;
-                if (cam.targetTexture != null) continue;
-                if (cam.farClipPlane < 50f) continue;
+                if (cam == null) continue;
                 if ((cam.cullingMask & _doorMask) == 0) continue;
 
                 _cameras.Add(cam);
@@ -482,9 +519,9 @@ namespace ProjectC.World
 
                 if (group.root == null || group.renderers.Count == 0)
                 {
-                    _groups.RemoveAt(g);
-                    _needRebuild = true;
-                    _builtSceneSignature = null; // T-PERF59: гард не должен глушить форс-пересборку
+                    _registeredRootIds.Remove(group.rootId);
+                    _groupByRootId.Remove(group.rootId);
+                    _groups.RemoveAt(g); // T-PERF64: корень умер — группу выкидываем
                     continue;
                 }
 
@@ -510,10 +547,10 @@ namespace ProjectC.World
         /// Стартуем из включённого состояния (как прежний default): выключаем только то,
         /// что точно дальше off-дистанции от живых камер на момент сборки.
         /// </summary>
-        private void ApplyInitialDoorColliders()
+        private void ApplyInitialDoorColliders(int fromIndex = 0)
         {
             float offSqr = colliderOffDistance * colliderOffDistance;
-            for (int g = 0; g < _groups.Count; g++)
+            for (int g = fromIndex; g < _groups.Count; g++)
             {
                 DoorGroup group = _groups[g];
                 if (group.colliders == null || group.colliders.Length == 0) continue;

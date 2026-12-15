@@ -160,6 +160,9 @@ namespace ProjectC.World.WaterPurifier
         {
             _listener = FindListener();
             StartLoops();
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _waterSource, _filterSource, _turbineSource, _steamSource, _valveSource, _steamReleaseSource, _damperSource });
             _nextValve = Time.time + Random.Range(_valveInterval.x, _valveInterval.y);
             _nextSteam = Time.time + Random.Range(_steamInterval.x, _steamInterval.y);
             _started = true;
@@ -180,6 +183,7 @@ namespace ProjectC.World.WaterPurifier
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperClosed -= HandleDamperClosed;

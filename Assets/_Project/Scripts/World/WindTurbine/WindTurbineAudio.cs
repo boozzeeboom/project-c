@@ -103,6 +103,7 @@ namespace ProjectC.World.WindTurbine
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
         }
 
         private void Awake()
@@ -118,6 +119,9 @@ namespace ProjectC.World.WindTurbine
             StartLoop(_rotorSource);
             StartLoop(_generatorSource);
             StartLoop(_electricalSource);
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _rotorSource, _generatorSource, _electricalSource, _gearSource, _groanSource, _relaySource });
             _nextGear = Time.time + Random.Range(_gearInterval.x, _gearInterval.y);
             _nextGroan = Time.time + Random.Range(_groanInterval.x, _groanInterval.y);
             _nextRelay = Time.time + Random.Range(_relayInterval.x, _relayInterval.y);

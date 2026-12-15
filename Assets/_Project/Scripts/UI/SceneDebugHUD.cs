@@ -22,9 +22,36 @@ namespace ProjectC.UI
         private RectTransform _panel;
         private ClientSceneLoader _clientLoader;
         private SceneRegistry _sceneRegistry;
+        private GameObject _player;
+
+        // T-PERF64: рефлексия по полям один раз, а не GetField на каждый тик (200 мс).
+        private static readonly System.Reflection.FieldInfo LoadedScenesField =
+            typeof(ClientSceneLoader).GetField("_loadedScenes",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        private static readonly System.Reflection.FieldInfo LoadingScenesField =
+            typeof(ClientSceneLoader).GetField("_loadingScenes",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
         private void Start()
         {
+            // T-PERF64: в Bootstrap флаг выключен — панель не создаём и не обновляем тексты.
+            if (!showGridOnUpdate)
+            {
+                enabled = false;
+                if (gridText != null)
+                {
+                    if (gridText.transform.parent != null)
+                    {
+                        var img = gridText.transform.parent.GetComponent<Image>();
+                        if (img != null) img.enabled = false;
+                    }
+                    gridText.enabled = false;
+                    if (playerInfoText != null) playerInfoText.enabled = false;
+                    if (statsText != null) statsText.enabled = false;
+                }
+                return;
+            }
+
             if (gridText == null)
             {
                 CreateUI();
@@ -120,20 +147,30 @@ namespace ProjectC.UI
             UpdateStats();
         }
 
+        // T-PERF64: игрок ищется по тегу один раз и кэшируется (раньше — каждый тик ×2 места).
+        private GameObject GetPlayer()
+        {
+            if (_player == null) _player = GameObject.FindGameObjectWithTag("Player");
+            return _player;
+        }
+
         private void UpdatePlayerInfo()
         {
             if (playerInfoText == null) return;
 
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GetPlayer();
+            string newText;
             if (player == null)
             {
-                playerInfoText.text = "Player: NOT FOUND";
-                return;
+                newText = "Player: NOT FOUND";
             }
-
-            Vector3 pos = player.transform.position;
-            var sceneId = SceneID.FromWorldPosition(pos);
-            playerInfoText.text = $"Player: {pos.x:F0}, {pos.z:F0}\nScene: {sceneId.GridX},{sceneId.GridZ}";
+            else
+            {
+                Vector3 pos = player.transform.position;
+                var sceneId = SceneID.FromWorldPosition(pos);
+                newText = $"Player: {pos.x:F0}, {pos.z:F0}\nScene: {sceneId.GridX},{sceneId.GridZ}";
+            }
+            if (playerInfoText.text != newText) playerInfoText.text = newText; // T-PERF64: не грязнить канвас впустую
         }
 
         private void UpdateGridDisplay()
@@ -161,7 +198,7 @@ namespace ProjectC.UI
             }
 
             grid += $"+{new string('-', cols * 4)}+\n";
-            gridText.text = grid;
+            if (gridText.text != grid) gridText.text = grid; // T-PERF64
         }
 
         private void UpdateStats()
@@ -175,34 +212,27 @@ namespace ProjectC.UI
             int loading = loadingSet?.Count ?? 0;
 
             string playerScene = "unknown";
-            var player = GameObject.FindGameObjectWithTag("Player");
+            var player = GetPlayer();
             if (player != null)
             {
                 var sid = SceneID.FromWorldPosition(player.transform.position);
                 playerScene = $"{sid.GridX},{sid.GridZ}";
             }
 
-            statsText.text = $"Player Scene: {playerScene}\nLoaded: {loaded}  Loading: {loading}";
+            string newStats = $"Player Scene: {playerScene}\nLoaded: {loaded}  Loading: {loading}";
+            if (statsText.text != newStats) statsText.text = newStats; // T-PERF64
         }
 
         private HashSet<SceneID> GetLoadedScenes()
         {
             if (_clientLoader == null) return null;
-
-            var field = typeof(ClientSceneLoader).GetField("_loadedScenes",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-            return field?.GetValue(_clientLoader) as HashSet<SceneID>;
+            return LoadedScenesField?.GetValue(_clientLoader) as HashSet<SceneID>;
         }
 
         private HashSet<SceneID> GetLoadingScenes()
         {
             if (_clientLoader == null) return null;
-
-            var field = typeof(ClientSceneLoader).GetField("_loadingScenes",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-
-            return field?.GetValue(_clientLoader) as HashSet<SceneID>;
+            return LoadingScenesField?.GetValue(_clientLoader) as HashSet<SceneID>;
         }
     }
 }

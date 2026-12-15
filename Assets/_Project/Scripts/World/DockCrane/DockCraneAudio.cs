@@ -182,6 +182,9 @@ namespace ProjectC.World.DockCrane
         {
             _listener = FindListener();
             StartLoops();
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _dieselSource, _winchSource, _hydraulicSource, _steamSource, _railSource, _hornSource, _brakeSource, _impactSource, _chainSource, _steamReleaseSource, _bellSource });
             _nextHorn = Time.time + Random.Range(_hornInterval.x, _hornInterval.y);
             _nextSteam = Time.time + Random.Range(_steamInterval.x, _steamInterval.y);
             _nextChain = Time.time + Random.Range(_chainInterval.x, _chainInterval.y);
@@ -207,6 +210,7 @@ namespace ProjectC.World.DockCrane
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.Pickup -= HandlePickup;

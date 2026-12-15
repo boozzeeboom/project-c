@@ -124,6 +124,7 @@ namespace ProjectC.World.AirPurifier
         private void OnDisable()
         {
             Live.Remove(this);
+            StationAudioDirector.Unregister(this);
             if (_mechanism != null && _subscribed)
             {
                 _mechanism.DamperClosed -= HandleDamperClosed;
@@ -136,6 +137,9 @@ namespace ProjectC.World.AirPurifier
             StartLoop(_intakeSource);
             StartLoop(_filterSource);
             StartLoop(_turbineSource);
+            // T-PERF64: дистанционный гейт — дальние петли не тратят голоса FMOD.
+            StationAudioDirector.Register(this, transform,
+                new[] { _intakeSource, _filterSource, _turbineSource, _damperSource, _ventSource });
             _nextVent = Time.time + Random.Range(_ventInterval.x, _ventInterval.y);
         }
 

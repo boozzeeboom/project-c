@@ -539,7 +539,7 @@ MonoBehaviour:
   gridText: {fileID: 0}
   playerInfoText: {fileID: 0}
   statsText: {fileID: 0}
-  showGridOnUpdate: 1
+  showGridOnUpdate: 0
   updateIntervalMs: 200
 --- !u!114 &124043126
 MonoBehaviour:
@@ -4400,7 +4400,7 @@ MonoBehaviour:
   gridText: {fileID: 0}
   playerInfoText: {fileID: 0}
   statsText: {fileID: 0}
-  showGridOnUpdate: 1
+  showGridOnUpdate: 0
   updateIntervalMs: 200
 --- !u!4 &762248322
 Transform:

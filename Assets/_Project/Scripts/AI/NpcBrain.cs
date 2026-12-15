@@ -250,6 +250,8 @@ namespace ProjectC.AI
         private Vector3 _spawnPoint;
         private IDamageTarget _aggroTarget;
         private float _nextTickTime;
+        // T-PERF64 (B3): дальнее тело спит (без SocialBrain/анимации, тик ×4) до приближения камеры.
+        private bool _sleeping;
         private float _lastAttackTime = -10f;
         // T-PERF54: троттлинг SetDestination в погоне (главный вес TickBody по захвату 17:24).
         private Vector3 _lastChaseDest;
@@ -898,7 +900,8 @@ namespace ProjectC.AI
             if (!IsServer || _state == BrainState.Dead || _state == BrainState.Surrendered) return;
             if (!CanSimulateInCurrentCoordinates) return;
             if (Time.unscaledTime < _nextTickTime) return;
-            _nextTickTime = Time.unscaledTime + (1f / Mathf.Max(1, tickRate));
+            // T-PERF64 (B3): спящее тело тикает в 4 раза реже (пробуждение проверяет сам Tick).
+            _nextTickTime = Time.unscaledTime + (1f / Mathf.Max(1, tickRate)) * (_sleeping ? 4f : 1f);
             using (s_PerfTickBody.Auto()) Tick();
         }
 
@@ -1312,12 +1315,51 @@ namespace ProjectC.AI
 
         // --- Main Tick (FSM core) ---
 
+        // T-PERF64: квадрат дистанции до ближайшей геймплейной камеры; MaxValue, если камер нет.
+        private float NearestGameplayCameraSqr()
+        {
+            var cams = ProjectC.World.GameplayCameraProvider.GameCameras;
+            float best = float.MaxValue;
+            Vector3 p = transform.position;
+            for (int i = 0; i < cams.Count; i++)
+            {
+                if (cams[i] == null) continue;
+                float d = (cams[i].transform.position - p).sqrMagnitude;
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
         private void Tick()
         {
             if (_attacker == null || _target == null) return;
             if (!_target.IsAlive()) { EnterDead(); return; }
 
             float distFromSpawn = Vector3.Distance(transform.position, _spawnPoint);
+
+            // T-PERF64 (B3): дальние тела (>300 м) спят — без SocialBrain/анимации, агент остановлен;
+            // пробуждение <250 м (гистерезис). Боевые и палубные не спят.
+            if (!_sleeping)
+            {
+                if (_aggroTarget == null && _state != BrainState.Attack && !_deckNavActive
+                    && NearestGameplayCameraSqr() > 300f * 300f)
+                {
+                    _sleeping = true;
+                    if (_animator != null) _animator.enabled = false;
+                    if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = true;
+                    return;
+                }
+            }
+            else if (NearestGameplayCameraSqr() <= 250f * 250f)
+            {
+                _sleeping = false;
+                if (_animator != null) _animator.enabled = true;
+                _lastSentAnimSpeed = -1f; // пробуждение обязано перепослать скорость позы
+            }
+            else
+            {
+                return;
+            }
 
             if (_socialOverrideLock)
             {

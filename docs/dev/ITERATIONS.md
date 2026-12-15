@@ -800,3 +800,14 @@
 - T-PERF59: `ShadowBudget`/`DoorVisibilityBudget` — перестройка только при смене набора загруженных сцен (сигнатура), а не на каждый стриминговый `sceneLoaded`.
 - Стационарный лаг по захвату: скрипты ≈13 мс/кадр (толпа/NpcBrain, корабли NPC, FO-слайс, бюджеты), GC стационара всего 8.4 КБ/кадр; спайки 287/879 — FO-ребейз (`WriteColliderPoses` ~0.5 с). GPU-времени в захвате нет.
 - Проверка Unity: 0 compile errors; Preview T-PERF60 прогнан — 61 крупный embedded-меш ≥10k вершин (10.31M вершин, дублей по хэшу нет). Play Mode агентом не запускался (NOT RUN) — шаги проверки в ноте T-PERF57.
+
+## Фича от 15 декабря 2026
+
+**Задача:** решётчатые опоры ферм (слитые в меши «Steel» по ~200k вершин на ферму) заменить текстурными карточками.
+**Тикет:** `T-PERF61` (пилот)
+**Изменения:**
+- Разобрано: гигантские «Steel» — это `FarmPlatformSupportV2Tool.Build` (все башни фермы в один меш); `StationPylonSteel` — та же башня ×1 под станцией. Коллайдеров у опор нет — паритет карточек.
+- `BoxMeshBuilder`: UV-канал + `AddTexturedFrustum` (сужающийся бокс, vRepeat = высота/3.5); `AppendTower` при `UseCards` эмитит карточку вместо балок, бетон/плита без изменений. Материал стоек переключается флагом и в `HimalayaEastFarms`.
+- Бейкер `FarmSupportCardBaker` (меню Farm Supports V2 → Bake Support Card Texture): программный растеризатор пролёта 3.5 м (рендер камеры в RT в редакторе пуст — проверено на кубе) → `Materials/World/FarmSupportCard.png` + `M_FarmSupportCard.mat` (URP Lit cutout, Cull Off).
+- Пилот: ферма `Farm_1_0` перебейкана (48 башен): Steel 201 312 → 2 112 вершин. **Сцена не сохранена** — пилот виден в открытом редакторе; бэкап — `WorldScene_0_0.bak-T-PERF61-pilot.unity`.
+- Нота: `docs/dev/T-PERF61_SUPPORT_CARD_PILOT.md`. Проверка Unity: 0 compile errors; материал после переноса PNG цел (cutoff 0.42). Play Mode не запускался (NOT RUN) — визуальная проверка пилота и решение о батче на 59 ферм (T-PERF62) — за пользователем.

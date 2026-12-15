@@ -678,7 +678,9 @@ namespace ProjectC.EditorTools.HimalayaEast
                 if (FarmPlatformSupportV2Tool.AppendTower(steel, concrete, v => anchor.InverseTransformPoint(v), topC, towerTopY, 1.6f, out _, out _))
                     towersBuilt++;
             }
-            FarmPlatformSupportV2Tool.CreateMerged(anchor, "StationPylonSteel", steel, "Assets/_Project/Materials/Iron/M_PC_IronRust.mat");
+            // T-PERF61: карточная башня вместо решётки (тот же AppendTower) — материал по режиму генератора.
+            FarmPlatformSupportV2Tool.CreateMerged(anchor, "StationPylonSteel", steel,
+                FarmPlatformSupportV2Tool.UseCards ? FarmPlatformSupportV2Tool.CardMaterialPath : "Assets/_Project/Materials/Iron/M_PC_IronRust.mat");
             FarmPlatformSupportV2Tool.CreateMerged(anchor, "StationPylonConcrete", concrete, "Assets/_Project/Materials/Concrete/M_PC_Concrete.mat");
             sb.AppendLine($"  башен под станцией: {towersBuilt}/1");
 

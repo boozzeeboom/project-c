@@ -8,6 +8,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -20,11 +21,13 @@ namespace ProjectC.EditorTools
     {
         private readonly List<Vector3> _verts = new List<Vector3>();
         private readonly List<Vector3> _norms = new List<Vector3>();
+        // T-PERF61: UV нужны только карточным башням; балки/боксы пишут нули.
+        private readonly List<Vector2> _uvs = new List<Vector2>();
         private readonly List<int> _tris = new List<int>();
 
         public int VertexCount => _verts.Count;
 
-        private void AddFace(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4, Vector3 insidePoint)
+        private void AddFace(Vector3 p1, Vector3 p2, Vector3 p3, Vector3 p4, Vector3 insidePoint, Vector2[] uvs = null)
         {
             Vector3 center = (p1 + p2 + p3 + p4) * 0.25f;
             Vector3 n = Vector3.Cross(p2 - p1, p4 - p1);
@@ -34,10 +37,14 @@ namespace ProjectC.EditorTools
             {
                 Vector3 tmp = p2; p2 = p4; p4 = tmp;
                 n = -n;
+                // T-PERF61: разворот грани обязан развернуть и UV, иначе тайлинг транспонируется.
+                if (uvs != null) { Vector2 tuv = uvs[1]; uvs[1] = uvs[3]; uvs[3] = tuv; }
             }
             int b = _verts.Count;
             _verts.Add(p1); _verts.Add(p2); _verts.Add(p3); _verts.Add(p4);
             for (int i = 0; i < 4; i++) _norms.Add(n);
+            if (uvs != null) { for (int i = 0; i < 4; i++) _uvs.Add(uvs[i]); }
+            else { for (int i = 0; i < 4; i++) _uvs.Add(Vector2.zero); }
             _tris.Add(b); _tris.Add(b + 1); _tris.Add(b + 2);
             _tris.Add(b); _tris.Add(b + 2); _tris.Add(b + 3);
         }
@@ -83,6 +90,40 @@ namespace ProjectC.EditorTools
             AddFace(c[1], c[5], c[7], c[3], center);
         }
 
+        /// <summary>T-PERF61: карточная башня — сужающийся бокс с тайлингом текстуры решётки по высоте (vRepeat).</summary>
+        public void AddTexturedFrustum(Vector3 topCenter, Vector3 botCenter, float halfTop, float halfBot, float vRepeat)
+        {
+            var t = new[]
+            {
+                new Vector3(topCenter.x - halfTop, topCenter.y, topCenter.z - halfTop),
+                new Vector3(topCenter.x + halfTop, topCenter.y, topCenter.z - halfTop),
+                new Vector3(topCenter.x + halfTop, topCenter.y, topCenter.z + halfTop),
+                new Vector3(topCenter.x - halfTop, topCenter.y, topCenter.z + halfTop),
+            };
+            var b = new[]
+            {
+                new Vector3(botCenter.x - halfBot, botCenter.y, botCenter.z - halfBot),
+                new Vector3(botCenter.x + halfBot, botCenter.y, botCenter.z - halfBot),
+                new Vector3(botCenter.x + halfBot, botCenter.y, botCenter.z + halfBot),
+                new Vector3(botCenter.x - halfBot, botCenter.y, botCenter.z + halfBot),
+            };
+            Vector3 mid = (topCenter + botCenter) * 0.5f;
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                var uvs = new[]
+                {
+                    new Vector2(0f, 0f),
+                    new Vector2(1f, 0f),
+                    new Vector2(1f, vRepeat),
+                    new Vector2(0f, vRepeat),
+                };
+                AddFace(b[i], b[j], t[j], t[i], mid, uvs);
+            }
+            // Верхняя крышка (под палубой — почти невидима); нижняя крышка в грунте/фундаменте — пропускаем.
+            AddFace(t[0], t[1], t[2], t[3], botCenter);
+        }
+
         public Mesh BuildMesh(string name)
         {
             var mesh = new Mesh { name = name };
@@ -92,6 +133,7 @@ namespace ProjectC.EditorTools
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(_verts);
             mesh.SetNormals(_norms);
+            if (_uvs.Count == _verts.Count) mesh.SetUVs(0, _uvs);
             mesh.SetTriangles(_tris, 0);
             mesh.RecalculateBounds();
             return mesh;
@@ -102,6 +144,14 @@ namespace ProjectC.EditorTools
     {
         private const string StructuralMaterialPath = "Assets/_Project/Materials/Iron/M_PC_IronRust.mat";
         private const string ConcreteMaterialPath = "Assets/_Project/Materials/Concrete/M_PC_Concrete.mat";
+
+        // T-PERF61: карточные башни (текстурный бокс) вместо решётчатых балок. Откат — false + перебейк.
+        public static bool UseCards = true;
+        public const string CardMaterialPath = "Assets/_Project/Materials/World/M_FarmSupportCard.mat";
+        // PNG лежит рядом с материалом: папки *Textures* в .gitignore этого репозитория.
+        public const string CardTexturePath = "Assets/_Project/Materials/World/FarmSupportCard.png";
+        // Высота одного тайла текстуры = шаг ярусов решётки в AppendTower.
+        public const float CardTileHeight = 3.5f;
 
         [MenuItem("Tools/ProjectC/World/Farm Supports V2/Build under selected farm", false, 940)]
         public static void BuildMenu()
@@ -233,7 +283,7 @@ namespace ProjectC.EditorTools
 
             var group = new GameObject(farmRoot.name + "_SupportsV2");
             group.transform.SetParent(parent, false);
-            CreateMerged(group.transform, "Steel", steel, StructuralMaterialPath);
+            CreateMerged(group.transform, "Steel", steel, UseCards ? CardMaterialPath : StructuralMaterialPath);
             CreateMerged(group.transform, "Concrete", concrete, ConcreteMaterialPath);
             // Коллайдеры опорам НЕ нужны (решение по пилоту 1-0) — только визуал.
             EditorSceneManager.MarkSceneDirty(farmRoot.scene);
@@ -312,32 +362,42 @@ namespace ProjectC.EditorTools
             float groundY = tMin - 2.5f;
             float height = topY - groundY;
 
-            Vector3[] top = new Vector3[4], bot = new Vector3[4];
-            for (int i = 0; i < 4; i++)
+            if (UseCards)
             {
-                top[i] = new Vector3(topCenterWorld.x + offs[i].x * halfTop, topY, topCenterWorld.z + offs[i].y * halfTop);
-                bot[i] = new Vector3(topCenterWorld.x + offs[i].x * halfBot, groundY, topCenterWorld.z + offs[i].y * halfBot);
-                steel.AddBeam(toSpace(top[i]), toSpace(bot[i]), 0.6f);
+                // T-PERF61: карточка вместо балок — сужающийся бокс, тайл решётки на каждые 3.5 м высоты.
+                var topC = new Vector3(topCenterWorld.x, topY, topCenterWorld.z);
+                var botC = new Vector3(topCenterWorld.x, groundY, topCenterWorld.z);
+                steel.AddTexturedFrustum(toSpace(topC), toSpace(botC), halfTop + 0.3f, halfBot + 0.3f, height / CardTileHeight);
             }
-            Func<int, float, Vector3> legAt = (i, y) =>
+            else
             {
-                float t = Mathf.Clamp01((y - groundY) / Mathf.Max(height, 0.01f));
-                return Vector3.Lerp(bot[i], top[i], t);
-            };
-            float levelStep = 3.5f;
-            var levels = new List<float>();
-            for (float y = groundY + 3.5f; y < topY - 0.5f; y += levelStep) levels.Add(y);
-            levels.Add(topY);
-            for (int li = 0; li + 1 < levels.Count; li++)
-            {
-                float y0 = levels[li], y1 = levels[li + 1];
+                Vector3[] top = new Vector3[4], bot = new Vector3[4];
                 for (int i = 0; i < 4; i++)
                 {
-                    int j = (i + 1) % 4;
-                    steel.AddBeam(toSpace(legAt(i, y0)), toSpace(legAt(j, y0)), 0.3f);
-                    // X-раскосы на каждой грани каждого яруса.
-                    steel.AddBeam(toSpace(legAt(i, y0)), toSpace(legAt(j, y1)), 0.22f);
-                    steel.AddBeam(toSpace(legAt(j, y0)), toSpace(legAt(i, y1)), 0.22f);
+                    top[i] = new Vector3(topCenterWorld.x + offs[i].x * halfTop, topY, topCenterWorld.z + offs[i].y * halfTop);
+                    bot[i] = new Vector3(topCenterWorld.x + offs[i].x * halfBot, groundY, topCenterWorld.z + offs[i].y * halfBot);
+                    steel.AddBeam(toSpace(top[i]), toSpace(bot[i]), 0.6f);
+                }
+                Func<int, float, Vector3> legAt = (i, y) =>
+                {
+                    float t = Mathf.Clamp01((y - groundY) / Mathf.Max(height, 0.01f));
+                    return Vector3.Lerp(bot[i], top[i], t);
+                };
+                float levelStep = 3.5f;
+                var levels = new List<float>();
+                for (float y = groundY + 3.5f; y < topY - 0.5f; y += levelStep) levels.Add(y);
+                levels.Add(topY);
+                for (int li = 0; li + 1 < levels.Count; li++)
+                {
+                    float y0 = levels[li], y1 = levels[li + 1];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int j = (i + 1) % 4;
+                        steel.AddBeam(toSpace(legAt(i, y0)), toSpace(legAt(j, y0)), 0.3f);
+                        // X-раскосы на каждой грани каждого яруса.
+                        steel.AddBeam(toSpace(legAt(i, y0)), toSpace(legAt(j, y1)), 0.22f);
+                        steel.AddBeam(toSpace(legAt(j, y0)), toSpace(legAt(i, y1)), 0.22f);
+                    }
                 }
             }
             // Верхняя плита под палубой (перекрывает низ палубы — контакт гарантирован).
@@ -403,6 +463,201 @@ namespace ProjectC.EditorTools
             float a = Mathf.Lerp(data.GetHeight(x0, z0), data.GetHeight(x1, z0), tx);
             float b = Mathf.Lerp(data.GetHeight(x0, z1), data.GetHeight(x1, z1), tx);
             return tp.y + Mathf.Lerp(a, b, tz);
+        }
+    }
+
+    /// <summary>T-PERF61: бейк текстуры карточки опор — программный растеризатор одного прямого пролёта решётки.</summary>
+    public static class FarmSupportCardBaker
+    {
+        private const int TexSize = 512;
+        private const float Half = 1.4f; // половина пролёта (центр ноги); рамка кадра ±1.75 м
+
+        [MenuItem("Tools/ProjectC/World/Farm Supports V2/Bake Support Card Texture")]
+        public static void BakeMenu()
+        {
+            string result = Bake();
+            Debug.Log(result);
+            EditorUtility.DisplayDialog("T-PERF61", result, "OK");
+        }
+
+        public static string Bake()
+        {
+            // Прямой (без сужения) пролёт 3.5 м точно в пропорциях AppendTower.
+            var builder = new BoxMeshBuilder();
+            float h = FarmPlatformSupportV2Tool.CardTileHeight;
+            var corners = new[]
+            {
+                new Vector3(-Half, 0f, -Half), new Vector3(Half, 0f, -Half),
+                new Vector3(Half, 0f, Half), new Vector3(-Half, 0f, Half),
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                int j = (i + 1) % 4;
+                builder.AddBeam(corners[i], new Vector3(corners[i].x, h, corners[i].z), 0.6f);
+                builder.AddBeam(corners[i], corners[j], 0.3f);
+                builder.AddBeam(corners[i], new Vector3(corners[j].x, h, corners[j].z), 0.22f);
+                builder.AddBeam(corners[j], new Vector3(corners[i].x, h, corners[i].z), 0.22f);
+            }
+            var mesh = builder.BuildMesh("CardBakeSegment");
+
+            // T-PERF61: рендер камеры в RT в этом редакторе пуст (проверено на кубе) — растеризуем программно.
+            string result;
+            try
+            {
+                var tex = RasterizeSegment(mesh);
+
+                string texAssetPath = FarmPlatformSupportV2Tool.CardTexturePath;
+                string absDir = Path.Combine(Directory.GetCurrentDirectory(), Path.GetDirectoryName(texAssetPath));
+                Directory.CreateDirectory(absDir);
+                File.WriteAllBytes(Path.Combine(Directory.GetCurrentDirectory(), texAssetPath), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(texAssetPath, ImportAssetOptions.ForceUpdate);
+                var importer = AssetImporter.GetAtPath(texAssetPath) as TextureImporter;
+                if (importer != null)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.alphaIsTransparency = true;
+                    importer.mipmapEnabled = true;
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    importer.filterMode = FilterMode.Bilinear;
+                    importer.textureCompression = TextureImporterCompression.CompressedHQ;
+                    importer.SaveAndReimport();
+                }
+
+                EnsureCardMaterial(texAssetPath);
+                result = $"[T-PERF61] Текстура и материал карточек опор готовы: {texAssetPath}, {FarmPlatformSupportV2Tool.CardMaterialPath}.";
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(mesh);
+            }
+            AssetDatabase.Refresh();
+            return result;
+        }
+
+        // T-PERF61: программный растеризатор вида с -Z: попиксельная глубина по барицентрикам,
+        // 3x суперсемплинг с premultiplied-даунсемплом (без чёрной каймы на краях балок).
+        private static Texture2D RasterizeSegment(Mesh mesh)
+        {
+            const int ss = 3;
+            int w = TexSize * ss;
+            float half = 1.75f; // рамка кадра, м
+            var verts = mesh.vertices;
+            var norms = mesh.normals;
+            var tris = mesh.triangles;
+
+            var depth = new float[w * w];
+            for (int i = 0; i < depth.Length; i++) depth[i] = float.MaxValue;
+            var col = new byte[w * w * 4];
+
+            float Scl(float v) => (v / half * 0.5f + 0.5f) * w;
+            float yOff = FarmPlatformSupportV2Tool.CardTileHeight * 0.5f;
+
+            for (int t = 0; t + 2 < tris.Length; t += 3)
+            {
+                int i0 = tris[t], i1 = tris[t + 1], i2 = tris[t + 2];
+                var p0 = verts[i0]; var p1 = verts[i1]; var p2 = verts[i2];
+                float x0 = Scl(p0.x), y0 = Scl(p0.y - yOff);
+                float x1 = Scl(p1.x), y1 = Scl(p1.y - yOff);
+                float x2 = Scl(p2.x), y2 = Scl(p2.y - yOff);
+                float area2 = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+                if (Mathf.Abs(area2) < 1e-6f) continue;
+                int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(x0, Mathf.Min(x1, x2))));
+                int maxX = Mathf.Min(w - 1, Mathf.CeilToInt(Mathf.Max(x0, Mathf.Max(x1, x2))));
+                int minY = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(y0, Mathf.Min(y1, y2))));
+                int maxY = Mathf.Min(w - 1, Mathf.CeilToInt(Mathf.Max(y0, Mathf.Max(y1, y2))));
+                var n = norms[i0];
+                float shade = 0.6f + 0.4f * Mathf.Abs(n.z);
+                byte cr = (byte)Mathf.RoundToInt(255f * 0.45f * shade);
+                byte cg = (byte)Mathf.RoundToInt(255f * 0.43f * shade);
+                byte cb = (byte)Mathf.RoundToInt(255f * 0.40f * shade);
+                for (int y = minY; y <= maxY; y++)
+                {
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float px = x + 0.5f, py = y + 0.5f;
+                        float w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) / area2;
+                        float w1 = ((px - x0) * (y2 - py) - (x2 - px) * (y1 - py)) / area2;
+                        float w2 = 1f - w0 - w1;
+                        if (w0 < 0f || w1 < 0f || w2 < 0f) continue;
+                        float z = w0 * p0.z + w1 * p1.z + w2 * p2.z;
+                        int idx = y * w + x;
+                        if (z >= depth[idx]) continue;
+                        depth[idx] = z;
+                        int ci = idx * 4;
+                        col[ci] = cr; col[ci + 1] = cg; col[ci + 2] = cb; col[ci + 3] = 255;
+                    }
+                }
+            }
+
+            var tex = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, false);
+            var pixels = new Color32[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float r = 0f, g = 0f, b = 0f, a = 0f;
+                    for (int sy = 0; sy < ss; sy++)
+                    {
+                        for (int sx = 0; sx < ss; sx++)
+                        {
+                            int ci = ((y * ss + sy) * w + (x * ss + sx)) * 4;
+                            float av = col[ci + 3] / 255f;
+                            r += col[ci] / 255f * av;
+                            g += col[ci + 1] / 255f * av;
+                            b += col[ci + 2] / 255f * av;
+                            a += av;
+                        }
+                    }
+                    float invA = a > 0.001f ? 1f / a : 0f;
+                    pixels[y * TexSize + x] = new Color32(
+                        (byte)Mathf.RoundToInt(r * invA * 255f),
+                        (byte)Mathf.RoundToInt(g * invA * 255f),
+                        (byte)Mathf.RoundToInt(b * invA * 255f),
+                        (byte)Mathf.RoundToInt(a / (ss * ss) * 255f));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        private static void EnsureCardMaterial(string texAssetPath)
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texAssetPath);
+            var matPath = FarmPlatformSupportV2Tool.CardMaterialPath;
+            EnsureFolder(Path.GetDirectoryName(matPath));
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Smoothness", 0.35f);
+            mat.SetFloat("_Metallic", 0.0f);
+            mat.SetFloat("_Surface", 1f); // Cutout
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.42f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.SetFloat("_Cull", 0f); // обе стороны: сквозь проёмы видны «задние ноги»
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void EnsureFolder(string folderPath)
+        {
+            if (AssetDatabase.IsValidFolder(folderPath)) return;
+            var parts = folderPath.Split('/');
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next)) AssetDatabase.CreateFolder(current, parts[i]);
+                current = next;
+            }
         }
     }
 }

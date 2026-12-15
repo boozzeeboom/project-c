@@ -150,8 +150,8 @@ namespace ProjectC.EditorTools
         public const string CardMaterialPath = "Assets/_Project/Materials/World/M_FarmSupportCard.mat";
         // PNG лежит рядом с материалом: папки *Textures* в .gitignore этого репозитория.
         public const string CardTexturePath = "Assets/_Project/Materials/World/FarmSupportCard.png";
-        // Высота одного тайла текстуры = шаг ярусов решётки в AppendTower.
-        public const float CardTileHeight = 3.5f;
+        // T-PERF62: тайл = 2 пролёта по 3.5 м (шаг ярусов AppendTower) — повтор пятен ржавчины реже.
+        public const float CardTileHeight = 7.0f;
 
         [MenuItem("Tools/ProjectC/World/Farm Supports V2/Build under selected farm", false, 940)]
         public static void BuildMenu()
@@ -414,6 +414,79 @@ namespace ProjectC.EditorTools
             return true;
         }
 
+        /// <summary>
+        /// T-PERF62: конверсия существующих StationPylonSteel (решётка) в карточки по мировым bounds:
+        /// центр/верх/низ берутся из рендерера (плита — самый широкий элемент, её центр = оси башни),
+        /// halfTop восстанавливается из AABB с поправкой на yaw якоря. Бетонные пары не трогаем.
+        /// </summary>
+        [MenuItem("Tools/ProjectC/World/Farm Supports V2/Convert Station Pylons To Cards")]
+        public static string ConvertStationPylons()
+        {
+            if (!UseCards) return "[T-PERF62] UseCards=false — конверсия не нужна.";
+            var cardMat = AssetDatabase.LoadAssetAtPath<Material>(CardMaterialPath);
+            if (cardMat == null) return "[T-PERF62] ERROR: нет материала карточек — сначала Bake Support Card Texture.";
+
+            int converted = 0, skipped = 0;
+            long vertsBefore = 0, vertsAfter = 0;
+            var dirtyScenes = new List<UnityEngine.SceneManagement.Scene>();
+
+            var all = Resources.FindObjectsOfTypeAll<GameObject>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                var go = all[i];
+                if (go == null || go.name != "StationPylonSteel") continue;
+                if (!go.scene.IsValid() || !go.scene.isLoaded) continue;
+                var mf = go.GetComponent<MeshFilter>();
+                var mr = go.GetComponent<MeshRenderer>();
+                if (mf == null || mr == null || mf.sharedMesh == null) { skipped++; continue; }
+                if (mr.sharedMaterial == cardMat) { skipped++; continue; } // уже карточка (повторный запуск)
+
+                var anchor = go.transform.parent;
+                var b = mr.bounds;
+                float yawFactor = 1f;
+                if (anchor != null)
+                {
+                    var fwd = anchor.TransformDirection(Vector3.forward);
+                    yawFactor = Mathf.Abs(fwd.x) + Mathf.Abs(fwd.z);
+                    if (yawFactor < 0.01f) yawFactor = 1f;
+                }
+                float halfPlate = Mathf.Max(b.extents.x, b.extents.z) / yawFactor;
+                float halfTop = Mathf.Max(halfPlate - 0.8f, 0.8f);
+                float topY = b.max.y - 0.25f;
+                float botY = b.min.y;
+                var centre = new Vector3(b.center.x, 0f, b.center.z);
+                Func<Vector3, Vector3> toSpace = v => anchor != null ? anchor.InverseTransformPoint(v) : v;
+
+                var steel = new BoxMeshBuilder();
+                steel.AddTexturedFrustum(
+                    toSpace(centre + new Vector3(0f, topY, 0f)),
+                    toSpace(centre + new Vector3(0f, botY, 0f)),
+                    halfTop + 0.3f, halfTop * 0.8f + 0.3f,
+                    (topY - botY) / CardTileHeight);
+                var plateRot = anchor != null ? Quaternion.Inverse(anchor.rotation) : Quaternion.identity;
+                steel.AddBox(
+                    toSpace(centre + new Vector3(0f, topY + 0.1f, 0f)),
+                    new Vector3(halfTop * 2f + 1.6f, 0.3f, halfTop * 2f + 1.6f),
+                    plateRot);
+                var newMesh = steel.BuildMesh("StationPylonSteel");
+
+                var oldMesh = mf.sharedMesh;
+                Undo.RecordObject(mf, "T-PERF62 station pylon to card");
+                Undo.RecordObject(mr, "T-PERF62 station pylon to card");
+                mf.sharedMesh = newMesh;
+                mr.sharedMaterial = cardMat;
+                EditorUtility.SetDirty(go);
+                vertsBefore += oldMesh.vertexCount;
+                vertsAfter += newMesh.vertexCount;
+                Undo.DestroyObjectImmediate(oldMesh);
+                if (!dirtyScenes.Contains(go.scene)) dirtyScenes.Add(go.scene);
+                converted++;
+            }
+
+            foreach (var scene in dirtyScenes) EditorSceneManager.MarkSceneDirty(scene);
+            return $"[T-PERF62] StationPylonSteel -> карточки: конвертировано {converted}, пропущено {skipped}; вершин {vertsBefore} -> {vertsAfter}.";
+        }
+
         /// <summary>Создать меш-дочерний объект в пространстве билдеров (parent — identity или якорь: вершины уже локальные).</summary>
         public static GameObject CreateMerged(Transform parent, string name, BoxMeshBuilder builder, string materialPath)
         {
@@ -469,7 +542,8 @@ namespace ProjectC.EditorTools
     /// <summary>T-PERF61: бейк текстуры карточки опор — программный растеризатор одного прямого пролёта решётки.</summary>
     public static class FarmSupportCardBaker
     {
-        private const int TexSize = 512;
+        private const int TexW = 512;
+        private const int TexH = 1024;
         private const float Half = 1.4f; // половина пролёта (центр ноги); рамка кадра ±1.75 м
 
         [MenuItem("Tools/ProjectC/World/Farm Supports V2/Bake Support Card Texture")]
@@ -482,9 +556,10 @@ namespace ProjectC.EditorTools
 
         public static string Bake()
         {
-            // Прямой (без сужения) пролёт 3.5 м точно в пропорциях AppendTower.
+            // T-PERF62: прямой (без сужения) тайл = 2 пролёта по 3.5 м в пропорциях AppendTower.
             var builder = new BoxMeshBuilder();
             float h = FarmPlatformSupportV2Tool.CardTileHeight;
+            float levelStep = 3.5f;
             var corners = new[]
             {
                 new Vector3(-Half, 0f, -Half), new Vector3(Half, 0f, -Half),
@@ -494,9 +569,18 @@ namespace ProjectC.EditorTools
             {
                 int j = (i + 1) % 4;
                 builder.AddBeam(corners[i], new Vector3(corners[i].x, h, corners[i].z), 0.6f);
-                builder.AddBeam(corners[i], corners[j], 0.3f);
-                builder.AddBeam(corners[i], new Vector3(corners[j].x, h, corners[j].z), 0.22f);
-                builder.AddBeam(corners[j], new Vector3(corners[i].x, h, corners[i].z), 0.22f);
+                for (float ly = 0f; ly < h; ly += levelStep)
+                {
+                    builder.AddBeam(
+                        new Vector3(corners[i].x, ly, corners[i].z),
+                        new Vector3(corners[j].x, ly, corners[j].z), 0.3f);
+                    builder.AddBeam(
+                        new Vector3(corners[i].x, ly, corners[i].z),
+                        new Vector3(corners[j].x, ly + levelStep, corners[j].z), 0.22f);
+                    builder.AddBeam(
+                        new Vector3(corners[j].x, ly, corners[j].z),
+                        new Vector3(corners[i].x, ly + levelStep, corners[i].z), 0.22f);
+                }
             }
             var mesh = builder.BuildMesh("CardBakeSegment");
 
@@ -540,37 +624,41 @@ namespace ProjectC.EditorTools
         private static Texture2D RasterizeSegment(Mesh mesh)
         {
             const int ss = 3;
-            int w = TexSize * ss;
-            float half = 1.75f; // рамка кадра, м
+            int w = TexW * ss;
+            int hh = TexH * ss;
+            float halfW = 1.75f; // рамка кадра по X, м
+            float halfH = FarmPlatformSupportV2Tool.CardTileHeight * 0.5f; // по Y, м
             var verts = mesh.vertices;
             var norms = mesh.normals;
             var tris = mesh.triangles;
 
-            var depth = new float[w * w];
+            var depth = new float[w * hh];
             for (int i = 0; i < depth.Length; i++) depth[i] = float.MaxValue;
-            var col = new byte[w * w * 4];
+            var col = new byte[w * hh * 4];
 
-            float Scl(float v) => (v / half * 0.5f + 0.5f) * w;
-            float yOff = FarmPlatformSupportV2Tool.CardTileHeight * 0.5f;
+            float SclX(float v) => (v / halfW * 0.5f + 0.5f) * w;
+            float SclY(float v) => (v / halfH * 0.5f + 0.5f) * hh;
+            float yOff = halfH;
 
             for (int t = 0; t + 2 < tris.Length; t += 3)
             {
                 int i0 = tris[t], i1 = tris[t + 1], i2 = tris[t + 2];
                 var p0 = verts[i0]; var p1 = verts[i1]; var p2 = verts[i2];
-                float x0 = Scl(p0.x), y0 = Scl(p0.y - yOff);
-                float x1 = Scl(p1.x), y1 = Scl(p1.y - yOff);
-                float x2 = Scl(p2.x), y2 = Scl(p2.y - yOff);
+                float x0 = SclX(p0.x), y0 = SclY(p0.y - yOff);
+                float x1 = SclX(p1.x), y1 = SclY(p1.y - yOff);
+                float x2 = SclX(p2.x), y2 = SclY(p2.y - yOff);
                 float area2 = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
                 if (Mathf.Abs(area2) < 1e-6f) continue;
                 int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(x0, Mathf.Min(x1, x2))));
                 int maxX = Mathf.Min(w - 1, Mathf.CeilToInt(Mathf.Max(x0, Mathf.Max(x1, x2))));
                 int minY = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(y0, Mathf.Min(y1, y2))));
-                int maxY = Mathf.Min(w - 1, Mathf.CeilToInt(Mathf.Max(y0, Mathf.Max(y1, y2))));
+                int maxY = Mathf.Min(hh - 1, Mathf.CeilToInt(Mathf.Max(y0, Mathf.Max(y1, y2))));
                 var n = norms[i0];
                 float shade = 0.6f + 0.4f * Mathf.Abs(n.z);
-                byte cr = (byte)Mathf.RoundToInt(255f * 0.45f * shade);
+                // База железа по M_PC_IronRust (_Iron_Color); старение/ржавчина — в даунсемпле ниже.
+                byte cr = (byte)Mathf.RoundToInt(255f * 0.42f * shade);
                 byte cg = (byte)Mathf.RoundToInt(255f * 0.43f * shade);
-                byte cb = (byte)Mathf.RoundToInt(255f * 0.40f * shade);
+                byte cb = (byte)Mathf.RoundToInt(255f * 0.46f * shade);
                 for (int y = minY; y <= maxY; y++)
                 {
                     for (int x = minX; x <= maxX; x++)
@@ -590,11 +678,11 @@ namespace ProjectC.EditorTools
                 }
             }
 
-            var tex = new Texture2D(TexSize, TexSize, TextureFormat.RGBA32, false);
-            var pixels = new Color32[TexSize * TexSize];
-            for (int y = 0; y < TexSize; y++)
+            var tex = new Texture2D(TexW, TexH, TextureFormat.RGBA32, false);
+            var pixels = new Color32[TexW * TexH];
+            for (int y = 0; y < TexH; y++)
             {
-                for (int x = 0; x < TexSize; x++)
+                for (int x = 0; x < TexW; x++)
                 {
                     float r = 0f, g = 0f, b = 0f, a = 0f;
                     for (int sy = 0; sy < ss; sy++)
@@ -610,16 +698,64 @@ namespace ProjectC.EditorTools
                         }
                     }
                     float invA = a > 0.001f ? 1f / a : 0f;
-                    pixels[y * TexSize + x] = new Color32(
-                        (byte)Mathf.RoundToInt(r * invA * 255f),
-                        (byte)Mathf.RoundToInt(g * invA * 255f),
-                        (byte)Mathf.RoundToInt(b * invA * 255f),
+                    float rC = r * invA, gC = g * invA, bC = b * invA;
+                    if (a > 0.001f)
+                    {
+                        // T-PERF62: старение поверх железа — пятна ржавчины в палитре M_PC_IronRust
+                        // (deep 0.16/0.055/0.025, bright 0.7/0.31/0.1), фактура и зерно.
+                        // Шум тайлится по Y (период по ячейкам), иначе шов каждые 7 м.
+                        float blotch = TileNoise(x, y, 5f, 10f, 11);
+                        float blotch2 = TileNoise(x + 37, y, 9f, 18f, 53);
+                        float mid = TileNoise(x, y, 26f, 52f, 23);
+                        float grain = Hash2(x, y, 37);
+                        float mul = 0.80f + 0.38f * mid;
+                        rC *= mul; gC *= mul; bC *= mul;
+                        float deep = Mathf.SmoothStep(0.62f, 0.88f, blotch) * 0.5f;
+                        rC = Mathf.Lerp(rC, 0.16f, deep);
+                        gC = Mathf.Lerp(gC, 0.055f, deep);
+                        bC = Mathf.Lerp(bC, 0.025f, deep);
+                        float bright = Mathf.SmoothStep(0.74f, 0.95f, blotch2) * 0.3f;
+                        rC = Mathf.Lerp(rC, 0.70f, bright);
+                        gC = Mathf.Lerp(gC, 0.31f, bright);
+                        bC = Mathf.Lerp(bC, 0.10f, bright);
+                        float gm = 0.92f + 0.16f * grain;
+                        rC *= gm; gC *= gm; bC *= gm;
+                    }
+                    pixels[y * TexW + x] = new Color32(
+                        (byte)Mathf.RoundToInt(Mathf.Clamp01(rC) * 255f),
+                        (byte)Mathf.RoundToInt(Mathf.Clamp01(gC) * 255f),
+                        (byte)Mathf.RoundToInt(Mathf.Clamp01(bC) * 255f),
                         (byte)Mathf.RoundToInt(a / (ss * ss) * 255f));
                 }
             }
             tex.SetPixels32(pixels);
             tex.Apply(false, false);
             return tex;
+        }
+
+        // T-PERF62: детерминированный хеш + тайлящийся по Y value-noise (швы тайла невидимы).
+        private static float Hash2(int x, int y, int seed)
+        {
+            uint h = (uint)(x * 374761393 + y * 668265263 + seed * 974634211);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return ((h ^ (h >> 16)) & 1023) / 1023f;
+        }
+
+        private static float TileNoise(float px, float py, float cellsX, float cellsY, int seed)
+        {
+            float fx = px / TexW * cellsX;
+            float fy = py / TexH * cellsY;
+            int ix = Mathf.FloorToInt(fx), iy = Mathf.FloorToInt(fy);
+            float tx = fx - ix, ty = fy - iy;
+            tx = tx * tx * (3f - 2f * tx);
+            ty = ty * ty * (3f - 2f * ty);
+            int cx = Mathf.Max(1, Mathf.RoundToInt(cellsX));
+            int cy = Mathf.Max(1, Mathf.RoundToInt(cellsY));
+            int x0 = ((ix % cx) + cx) % cx, x1 = (x0 + 1) % cx;
+            int y0 = ((iy % cy) + cy) % cy, y1 = (y0 + 1) % cy;
+            float a = Hash2(x0, y0, seed), b = Hash2(x1, y0, seed);
+            float c = Hash2(x0, y1, seed), d = Hash2(x1, y1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
         }
 
         private static void EnsureCardMaterial(string texAssetPath)

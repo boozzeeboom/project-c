@@ -1808,7 +1808,7 @@ MonoBehaviour:
         layoutHash: fdd72abea1e22b82280646a798c14eab74290e18b309e5fbf38e1f2e12756408
     - sceneGuid: 6ebe1bba99ab1af43bb361ab83cb8a8c
       assetPath: Assets/_Project/Scenes/World/MineScene_0_0.unity
-      dependencyHash: 8366bb130ec0712d949fe5bd1196dcae
+      dependencyHash: 932c71dd413930ec7926603a49614e69
       inspectedComplete: 1
       saved: 1
       observations:
@@ -1816,7 +1816,12 @@ MonoBehaviour:
         parentSourceId: 
         isRoot: 1
         isNetworkObject: 0
-        layoutHash: 023465bb59c73c019a3bb30ce638f01e7b22297f5367afbef450816f3530db5c
+        layoutHash: b824fd1e060c323bd006bc4683ba02a2585fed3011da05e1296bdb6c3d978f01
+      - sourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:367718987:0
+        parentSourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:452741109:0
+        isRoot: 0
+        isNetworkObject: 1
+        layoutHash: 0193e98858566a64fe4d784f4562e368be4c9ae87e820d45bf3574fb7b662eee
     entries:
     - sceneGuid: 336a190646b19bc46b22dd4e78f99800
       sourceId: 336a190646b19bc46b22dd4e78f99800:100000:1757335980
@@ -7887,3 +7892,19 @@ MonoBehaviour:
       rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
       parentSourceId: 
+    - sceneGuid: 6ebe1bba99ab1af43bb361ab83cb8a8c
+      sourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:367718987:0
+      reviewNote: Auto-bake (2026-12-14)
+      treatment: 2
+      ownership: 3
+      spatial: 0
+      replacementPrefabHash: 0
+      poseKind: 0
+      worldPosition:
+        X: 0
+        Y: 0
+        Z: 0
+      parentLocalPosition: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+      parentSourceId: 6ebe1bba99ab1af43bb361ab83cb8a8c:452741109:0

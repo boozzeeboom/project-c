@@ -92,6 +92,9 @@ namespace ProjectC.World
         private void UnregisterInternal(MonoBehaviour owner)
         {
             if (!_byOwner.TryGetValue(owner, out var entry)) return;
+            // T-PERF65: владелец выключился — возвращаем источники, иначе при повторном enable
+            // петли мертвы (классы после гардов Play на выключенных источниках пропускают).
+            SetAudible(entry, true);
             _byOwner.Remove(owner);
             _entries.Remove(entry);
         }

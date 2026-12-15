@@ -171,6 +171,8 @@ namespace ProjectC.World.WaterPurifier
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _waterSource, _filterSource, _turbineSource, _steamSource, _valveSource, _steamReleaseSource, _damperSource });
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperClosed += HandleDamperClosed;
@@ -257,7 +259,7 @@ namespace ProjectC.World.WaterPurifier
 
         private void StartLoop(AudioSource source, float volume)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             float target = Mathf.Clamp01(volume * EffectiveVolume);
             source.volume = _loopFadeIn > 0.05f ? 0f : target;
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.08f);
@@ -283,6 +285,7 @@ namespace ProjectC.World.WaterPurifier
 
         private bool IsAudible(AudioSource source)
         {
+            if (source == null || !source.enabled) return false; // T-PERF65: гейт директора выключил источник
             if (_listener == null) return true;
             float maxDistance = Mathf.Max(source.minDistance + 1f, source.maxDistance);
             return (source.transform.position - _listener.position).sqrMagnitude <= maxDistance * maxDistance;

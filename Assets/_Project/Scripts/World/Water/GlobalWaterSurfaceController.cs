@@ -36,6 +36,9 @@ namespace ProjectC.World.Water
         private NetworkPlayer _player;
         private Camera _camera;
         private bool _initialized;
+        // T-PERF65: переспавн игрока (шахта) обнуляет _player — ре-резолв не чаще 1 Гц,
+        // иначе FindObjectsByType<NetworkPlayer> по всей сцене каждый кадр (~10 мс в замере 10:02).
+        private float _nextResolveAt;
 
         private static readonly int Property_DeepColor = Shader.PropertyToID("_DeepColor");
         private static readonly int Property_NoiseScale = Shader.PropertyToID("_NoiseScale");
@@ -141,7 +144,11 @@ namespace ProjectC.World.Water
 
         private Vector3 FocusPosition()
         {
-            if (_player == null) ResolvePlayer();
+            if (_player == null && Time.unscaledTime >= _nextResolveAt)
+            {
+                _nextResolveAt = Time.unscaledTime + 1f;
+                ResolvePlayer();
+            }
             if (_player != null) return _player.AltitudeReferencePosition;
             if (_camera == null) _camera = Camera.main;
             return _camera != null ? _camera.transform.position : Vector3.zero;

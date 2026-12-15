@@ -114,6 +114,8 @@ namespace ProjectC.World.AirPurifier
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _intakeSource, _filterSource, _turbineSource, _damperSource, _ventSource });
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperClosed += HandleDamperClosed;
@@ -148,13 +150,13 @@ namespace ProjectC.World.AirPurifier
             if (_mechanism != null && !_mechanism.Running) return;
             if (Time.time < _nextVent) return;
             _nextVent = Time.time + Random.Range(_ventInterval.x, _ventInterval.y);
-            if (_ventSource != null && _ventSource.clip != null)
+            if (_ventSource != null && _ventSource.clip != null && _ventSource.enabled)
                 _ventSource.Play();
         }
 
         private void HandleDamperClosed(int index)
         {
-            if (_damperSource == null || _damperSource.clip == null) return;
+            if (_damperSource == null || _damperSource.clip == null || !_damperSource.enabled) return;
             if (Time.time - _lastDamper < _damperMinInterval) return;
             _lastDamper = Time.time;
             _damperSource.pitch = Random.Range(0.94f, 1.06f);
@@ -198,7 +200,7 @@ namespace ProjectC.World.AirPurifier
 
         private void StartLoop(AudioSource source)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.volume = Mathf.Clamp01(VolumeFor(source) * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();

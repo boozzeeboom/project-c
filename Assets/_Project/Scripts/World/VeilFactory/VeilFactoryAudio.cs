@@ -184,6 +184,8 @@ namespace ProjectC.World.VeilFactory
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _generatorSource, _turbineSource, _pipesSource, _coolingSource, _stacksSource, _electricalSource, _valveSource, _relaySource, _groanSource, _steamSource });
             if (_started) StartLoops();
         }
 
@@ -235,7 +237,7 @@ namespace ProjectC.World.VeilFactory
         private void PlayOneShot(AudioSource source, AudioClip clip, float volume,
             float pitchMin, float pitchMax)
         {
-            if (source == null || clip == null) return;
+            if (source == null || clip == null || !source.enabled) return;
             if (!IsAudible(source)) return;
             source.clip = clip;
             source.pitch = Random.Range(pitchMin, pitchMax);
@@ -255,7 +257,7 @@ namespace ProjectC.World.VeilFactory
 
         private void StartLoop(AudioSource source, AudioClip clip, float volume)
         {
-            if (source == null || clip == null) return;
+            if (source == null || clip == null || !source.enabled) return;
             source.clip = clip;
             source.loop = true;
             float target = Mathf.Clamp01(volume * EffectiveVolume);
@@ -288,6 +290,7 @@ namespace ProjectC.World.VeilFactory
 
         private bool IsAudible(AudioSource source)
         {
+            if (source == null || !source.enabled) return false; // T-PERF65: гейт директора выключил источник
             if (_listener == null) return true;
             float maxDistance = Mathf.Max(source.minDistance + 1f, source.maxDistance);
             return (source.transform.position - _listener.position).sqrMagnitude

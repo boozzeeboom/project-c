@@ -182,12 +182,8 @@ namespace ProjectC.World
                 _rebuildTimer = 0f;
                 if (_forceFullRebuild)
                 {
-                    _forceFullRebuild = false;
-                    _entries.Clear();
-                    _registeredRendererIds.Clear();
-                    _shipRenderers.Clear();
+                    Restore(); // T-PERF65: возвращает shadowCastingMode всем записям ДО чистки списков
                     _worldAnchorValid = false;
-                    _cityBoundsValid = false;
                     _sweepCursor = 0;
                 }
                 Build(); // T-PERF64: догрузка идёт через OnSceneLoaded; здесь — старт/фолбэк

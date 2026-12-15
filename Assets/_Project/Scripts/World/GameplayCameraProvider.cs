@@ -31,7 +31,9 @@ namespace ProjectC.World
         private static void RefreshIfNeeded()
         {
             float now = Time.unscaledTime;
-            if (now < _nextRefreshAt && Cache.Count > 0) return;
+            // T-PERF65: троттлинг по времени независимо от пустоты кэша (иначе на безкамерном
+            // сервере каждый вызов = Camera.allCameras).
+            if (now < _nextRefreshAt) return;
             _nextRefreshAt = now + 1f;
 
             Cache.Clear();

@@ -107,6 +107,8 @@ namespace ProjectC.World.NpcPrimum
 
         // Агент запаркован (выключен) из-за отсутствия меша под телом; снимет Tick.
         private bool _parkedForRebase;
+        // T-PERF65: капсулы тела (хит-детект шаблона) — гасятся при парковке, снимаются с broadphase.
+        private CapsuleCollider[] _hitColliders;
 
         public string NpcId { get; private set; } = string.Empty;
         /// <summary>Базовый id определения (для репутации/квестов; NpcId — уникальный на тело).</summary>
@@ -177,9 +179,11 @@ namespace ProjectC.World.NpcPrimum
             {
                 _animator.applyRootMotion = false;
                 // T-JITTER-NPC (29.11): CullCompletely замораживал позу, пока рендерер не виден,
-                // и отпускал её рывком (до 27 мм за кадр в зонде). Аниматор толпы и так включается
-                // только внутри animatorRadius, поэтому AlwaysAnimate не расширяет нагрузку за LOD.
-                _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                // и отпускал её рывком (до 27 мм за кадр в зонде).
+                // T-PERF65: CullUpdateTransforms вместо AlwaysAnimate — стейт-машина и параметры
+                // обновляются всегда (поза при возврате в кадр актуальна), а кости вне кадра не пишутся.
+                // Гранты директора и так держат аниматор только внутри animatorRadius.
+                _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
                 var cacheKey = _animator.runtimeAnimatorController;
                 if (cacheKey != null && ParamFlagsByController.TryGetValue(cacheKey, out int cachedFlags))
@@ -272,6 +276,7 @@ namespace ProjectC.World.NpcPrimum
             _hitProxy = GetComponent<CrowdHitProxy>();
             if (_hitProxy == null) _hitProxy = gameObject.AddComponent<CrowdHitProxy>();
             _hitProxy.Initialize(this, director, 30, hitTargetId);
+            _hitColliders = GetComponentsInChildren<CapsuleCollider>(true);
 
             // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
             AlignVisualToGround();
@@ -300,11 +305,12 @@ namespace ProjectC.World.NpcPrimum
             float visualSqr = _config != null ? _config.visualRadius * _config.visualRadius : 160000f;
             if (cameraKnown && (transform.position - cameraPosition).sqrMagnitude > visualSqr && !_aggroActive)
             {
-                if (_agent.enabled) ParkAgent();
+                if (_agent.enabled) { ParkAgent(); SetHitCollidersEnabled(false); }
                 else if (!_parkedForRebase) _parkedForRebase = true;
                 ApplyVisualLod(cameraPosition, true);
                 return;
             }
+            SetHitCollidersEnabled(true); // T-PERF65: проснулись — капсулы обратно в broadphase
 
             if (!_agent.isOnNavMesh)
             {
@@ -820,6 +826,14 @@ namespace ProjectC.World.NpcPrimum
 
             ParkAgent();
             return false;
+        }
+
+        // T-PERF65: капсулы тела вне broadphase, пока тело запарковано (игрок рядом не бывает).
+        private void SetHitCollidersEnabled(bool enabled)
+        {
+            if (_hitColliders == null) return;
+            for (int i = 0; i < _hitColliders.Length; i++)
+                if (_hitColliders[i] != null) _hitColliders[i].enabled = enabled;
         }
 
         /// <summary>Гасит агента вне меша: включённый агент копит ошибки и не даёт себя вернуть.</summary>

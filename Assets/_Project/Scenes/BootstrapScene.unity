@@ -6195,6 +6195,7 @@ MonoBehaviour:
   _worldScenePath: Assets/_Project/Scenes/World/WorldScene_0_0.unity
   _includeAllWorldSceneRoots: 1
   _additionalParticipantRoot: {fileID: 0}
+  _mineScenePath: Assets/_Project/Scenes/World/MineScene_0_0.unity
   _initialOriginX: 0
   _initialOriginY: 0
   _initialOriginZ: 0

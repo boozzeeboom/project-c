@@ -180,7 +180,7 @@ namespace ProjectC.World.LifeSupport
             if (_nextAccent > 0f) return;
             _nextAccent = Random.Range(_accentInterval.x, _accentInterval.y);
 
-            if (_accentSource == null || _accentClips == null || _accentClips.Length == 0)
+            if (_accentSource == null || _accentClips == null || _accentClips.Length == 0 || !_accentSource.enabled)
                 return;
             if (!WithinAccentRange()) return;
 

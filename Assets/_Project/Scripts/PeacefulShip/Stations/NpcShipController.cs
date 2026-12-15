@@ -794,9 +794,7 @@ namespace ProjectC.PeacefulShip.Stations
         [Tooltip("Радиус мьютекса взлёта от позиции корабля в доке (м).")]
         [Min(50f)] [SerializeField] private float departureMutexRadius = 300f;
         private float _departWaitNextAt;
-        // T-PERF64 (C1/C8): децимация далёких кораблей и опрос дока не чаще 2 Гц.
-        private int _farTickSkip;
-        private float _farAccumDt;
+        // T-PERF64 (C1): опрос дока не чаще 2 Гц. (Децимация далёких кораблей откачена в T-PERF65.)
         private float _nextDockPollAt;
         // T-NS-DEPART4: очередь вылетов + удержание слота до выхода из дока
         // (дока 20_DEPARTURE_COORDINATION.md). Мьютекс WF06c ждал ровно один тик.
@@ -932,20 +930,6 @@ namespace ProjectC.PeacefulShip.Stations
         private static readonly ProfilerMarker LidarCourseMarker = new("NPC.Nav.Lidar.Course");
 
         /// <summary>Вызывается из NpcShipWorld.Update каждый FixedUpdate.</summary>
-        // T-PERF64: квадрат дистанции до ближайшей геймплейной камеры; MaxValue, если камер нет.
-        private static float NearestGameplayCameraSqr(Vector3 pos)
-        {
-            var cams = ProjectC.World.GameplayCameraProvider.GameCameras;
-            float best = float.MaxValue;
-            for (int i = 0; i < cams.Count; i++)
-            {
-                if (cams[i] == null) continue;
-                float d = (cams[i].transform.position - pos).sqrMagnitude;
-                if (d < best) best = d;
-            }
-            return best;
-        }
-
         public void NavTick(float dt) {
             if (!IsServer || !useNewNavTick) return;
             var ship = Ship;
@@ -1003,24 +987,9 @@ namespace ProjectC.PeacefulShip.Stations
                 return;
             }
 
-            // T-PERF64 (C8): далёкие корабли (>2 км от геймплейной камеры) — NavTick раз в 5
-            // фикс-тиков с накопленным dt; ближние — каждый тик как раньше.
-            if (CurrentMode != NavMode.Docked)
-            {
-                if (NearestGameplayCameraSqr(rb.position) > 2000f * 2000f)
-                {
-                    _farAccumDt += dt;
-                    if (++_farTickSkip < 5) return;
-                    _farTickSkip = 0;
-                    dt = _farAccumDt;
-                    _farAccumDt = 0f;
-                }
-                else
-                {
-                    _farTickSkip = 0;
-                    _farAccumDt = 0f;
-                }
-            }
+            // T-PERF65: децимация NavTick далёких кораблей ОТКАЧЕНА — хэндлеры интегрируют yaw/slew
+            // через Time.fixedDeltaTime (не параметр dt), накопленный dt ничего не чинил, а вращение
+            // далёких кораблей замедлялось в 5 раз. Остаются dock-poll 2 Гц и лидар-фазовый разнос.
 
             // Dwell logic: после touchdown начать dwell, после dwell -> lift
             if (CurrentMode == NavMode.Docked) {
@@ -2619,10 +2588,11 @@ namespace ProjectC.PeacefulShip.Stations
             float flankRange = width * 1.25f;
             float toLeft = WallDistance(origin, -starboard, flankRange);
             float toRight = WallDistance(origin, starboard, flankRange);
-            // T-PERF64 (C4): двухстадийный центр — тонкий луч; широкая капсула только в зоне реакции
-            // (луч нашёл препятствие ближе 66% look). Бока покрывают фланговые лучи выше.
+            // T-PERF64/65 (C4): двухстадийный центр — тонкий луч; широкая капсула только в зоне реакции
+            // ИЛИ когда боковая стена близко (фланги): иначе угол здания у борта луч никогда не задевает.
             float centerRay = WallDistance(origin, goalDir, look);
-            float centerClear = centerRay > look * 0.66f
+            bool sideClose = Mathf.Min(toLeft, toRight) < width * 1.5f;
+            float centerClear = (centerRay > look * 0.66f && !sideClose)
                 ? Mathf.Clamp(centerRay, 0f, look)
                 : Mathf.Clamp(WallDistance(origin, goalDir, look, width), 0f, look);
             // T-NS-WF12: нижний луч (детекция only, в steering не участвует):

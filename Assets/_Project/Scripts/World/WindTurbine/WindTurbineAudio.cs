@@ -97,6 +97,8 @@ namespace ProjectC.World.WindTurbine
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _rotorSource, _generatorSource, _electricalSource, _gearSource, _groanSource, _relaySource });
             ApplyVolumes();
         }
 
@@ -188,14 +190,14 @@ namespace ProjectC.World.WindTurbine
 
         private static void StartLoop(AudioSource source)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.time = Random.Range(0f, Mathf.Max(0.01f, source.clip.length - 0.05f));
             source.Play();
         }
 
         private void PlayRandom(AudioSource source, AudioClip[] clips, float volume)
         {
-            if (source == null || clips == null || clips.Length == 0) return;
+            if (source == null || clips == null || clips.Length == 0 || !source.enabled) return;
             AudioClip clip = clips[Random.Range(0, clips.Length)];
             if (clip == null) return;
             source.clip = clip;

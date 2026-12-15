@@ -130,6 +130,8 @@ namespace ProjectC.World.Communications
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _servoSource, _machinerySource, _steamSource, _gearSource, _ventSource, _radioSource, _creakSource });
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DirectionReversed += HandleDirectionReversed;
@@ -196,7 +198,7 @@ namespace ProjectC.World.Communications
 
         private void PlayOneShot(AudioSource source, float volume, float pitchMin, float pitchMax)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.Play();
@@ -240,7 +242,7 @@ namespace ProjectC.World.Communications
 
         private void StartLoop(AudioSource source)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.volume = Mathf.Clamp01(VolumeFor(source) * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();

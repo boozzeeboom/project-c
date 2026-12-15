@@ -1483,7 +1483,7 @@ namespace ProjectC.World.NpcPrimum
                 // T-PERF64 (A2 фаза A): дистанционные множители интервала — дальние тела
                 // принимают решения в разы реже (парковка агента — в PrimumCrowdNpc.Tick).
                 float intervalFactor = 1f;
-                if (CameraLodValid && _cameraTransform != null)
+                if (!npc.IsAggroActive && CameraLodValid && _cameraTransform != null)
                 {
                     float dSqr = (npc.transform.position - cameraPosition).sqrMagnitude;
                     float animR = AnimatorRadius;

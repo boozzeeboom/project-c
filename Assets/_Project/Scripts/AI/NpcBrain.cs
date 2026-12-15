@@ -250,6 +250,8 @@ namespace ProjectC.AI
         private Vector3 _spawnPoint;
         private IDamageTarget _aggroTarget;
         private float _nextTickTime;
+        // T-PERF65 (B2): hostile-скан не чаще 2 Гц на тело (был O(N) каждые 100 мс у всех Aggressive).
+        private float _nextHostileScanAt;
         // T-PERF64 (B3): дальнее тело спит (без SocialBrain/анимации, тик ×4) до приближения камеры.
         private bool _sleeping;
         private float _lastAttackTime = -10f;
@@ -728,6 +730,7 @@ namespace ProjectC.AI
                 _agent.autoBraking = true;
             }
             float initPeriod = 1f / Mathf.Max(1, tickRate);
+            _sleeping = false; // T-PERF65: респавн/снапшот — сон не переносим между жизнями
             _nextTickTime = Time.unscaledTime + (((int)EntityId.ToULong(GetEntityId()) & 31) * (initPeriod / 32f));
             EnterIdle();
         }
@@ -748,6 +751,13 @@ namespace ProjectC.AI
         {
             if (!IsServer) return;
             if (_state == BrainState.Dead) return;
+            // T-PERF65: урон будит спящее тело (атакующий рядом — сон снимем до агро-логики ниже).
+            if (_sleeping)
+            {
+                _sleeping = false;
+                if (_animator != null) _animator.enabled = true;
+                _lastSentAnimSpeed = -1f;
+            }
             if (deltaHp <= 0) return;
 
             // T-CNPC-01: портим отношение при ударе (всегда, без guard на _socialBrain).
@@ -788,6 +798,13 @@ namespace ProjectC.AI
         {
             if (!IsServer) return;
             if (ev.NpcId != _npcId) return;
+            // T-PERF65: событие отношения будит спящее тело (сдача/агро должны играть позы).
+            if (_sleeping)
+            {
+                _sleeping = false;
+                if (_animator != null) _animator.enabled = true;
+                _lastSentAnimSpeed = -1f;
+            }
             if (ev.NewValue < _hostilityThreshold)
             {
                 if (_behaviorType != BehaviorType.Aggressive)
@@ -1338,11 +1355,12 @@ namespace ProjectC.AI
             float distFromSpawn = Vector3.Distance(transform.position, _spawnPoint);
 
             // T-PERF64 (B3): дальние тела (>300 м) спят — без SocialBrain/анимации, агент остановлен;
-            // пробуждение <250 м (гистерезис). Боевые и палубные не спят.
+            // пробуждение <250 м (гистерезис). Боевые и палубные не спят; без камер (dedicated) сна нет.
+            float nearestCamSqr = NearestGameplayCameraSqr();
             if (!_sleeping)
             {
                 if (_aggroTarget == null && _state != BrainState.Attack && !_deckNavActive
-                    && NearestGameplayCameraSqr() > 300f * 300f)
+                    && nearestCamSqr != float.MaxValue && nearestCamSqr > 300f * 300f)
                 {
                     _sleeping = true;
                     if (_animator != null) _animator.enabled = false;
@@ -1350,10 +1368,14 @@ namespace ProjectC.AI
                     return;
                 }
             }
-            else if (NearestGameplayCameraSqr() <= 250f * 250f)
+            else if (nearestCamSqr <= 250f * 250f)
             {
                 _sleeping = false;
                 if (_animator != null) _animator.enabled = true;
+                // T-PERF65: тело, уснувшее на ходу (anchor-Moving), обязано снова тронуться —
+                // ветка AnchorState.Moving цель не перевыдаёт и isStopped не снимает.
+                if (_agent != null && _agent.isOnNavMesh && _state != BrainState.Idle)
+                    _agent.isStopped = false;
                 _lastSentAnimSpeed = -1f; // пробуждение обязано перепослать скорость позы
             }
             else
@@ -1379,8 +1401,11 @@ namespace ProjectC.AI
                 // с O(N) обходом AllBrains и GetComponent<NpcTarget>(), а затем игнорировал результат в HandleIdle).
                 bool canSearchProximityAggro = _behaviorType == BehaviorType.Aggressive ||
                                                (_behaviorType == BehaviorType.Passive && _isAggrod);
-                if (_aggroTarget == null && canSearchProximityAggro)
+                if (_aggroTarget == null && canSearchProximityAggro && Time.unscaledTime >= _nextHostileScanAt)
+                {
+                    _nextHostileScanAt = Time.unscaledTime + 0.5f; // T-PERF65 (B2): 2 Гц вместо 10 Гц
                     _aggroTarget = FindNearestHostileTarget(aggroRange);
+                }
             }
 
             switch (_state)
@@ -1833,6 +1858,8 @@ namespace ProjectC.AI
 
         private void EnterDead()
         {
+            _sleeping = false; // T-PERF65: поза смерти обязана играть — сон снимаем
+            if (_animator != null) _animator.enabled = true;
             _state = BrainState.Dead;
             if (_agent != null && _agent.isOnNavMesh) _agent.isStopped = true;
             if (_animator != null) _animator.SetTrigger(s_DeathHash);
@@ -1847,6 +1874,8 @@ namespace ProjectC.AI
 
         private void EnterSurrendered()
         {
+            _sleeping = false; // T-PERF65: поза сдачи обязана играть — сон снимаем
+            if (_animator != null) _animator.enabled = true;
             _state = BrainState.Surrendered;
             _aggroTarget = null;
             _socialOverrideLock = false;

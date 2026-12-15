@@ -219,6 +219,7 @@ namespace ProjectC.World
                 if (_forceFullRebuild)
                 {
                     _forceFullRebuild = false;
+                    RestoreShadows(); // T-PERF65: сначала вернуть режимы/коллайдеры, потом чистить списки
                     _groups.Clear();
                     _registeredRootIds.Clear();
                     _groupByRootId.Clear();

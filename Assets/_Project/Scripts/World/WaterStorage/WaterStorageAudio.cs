@@ -136,6 +136,8 @@ namespace ProjectC.World.WaterStorage
         private void OnEnable()
         {
             Live.Add(this);
+            StationAudioDirector.Register(this, transform,
+                new[] { _pumpSource, _waterSource, _rumbleSource, _hissSource, _knockSource, _creakSource, _clankSource });
             if (_mechanism != null && !_subscribed)
             {
                 _mechanism.DamperCreak += HandleDamperCreak;
@@ -199,7 +201,7 @@ namespace ProjectC.World.WaterStorage
 
         private void PlayRandom(AudioSource source, float volume, float pitchMin, float pitchMax)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.pitch = Random.Range(pitchMin, pitchMax);
             source.Play();
@@ -207,7 +209,7 @@ namespace ProjectC.World.WaterStorage
 
         private void StartLoop(AudioSource source, float volume)
         {
-            if (source == null || source.clip == null) return;
+            if (source == null || source.clip == null || !source.enabled) return;
             source.volume = Mathf.Clamp01(volume * EffectiveVolume);
             source.time = Random.value * Mathf.Max(0.01f, source.clip.length - 0.05f);
             source.Play();

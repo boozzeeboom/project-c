@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace ProjectC.World.VoxelMine
 {
@@ -45,6 +46,10 @@ namespace ProjectC.World.VoxelMine
         private readonly Dictionary<long, float> _dirtySince = new Dictionary<long, float>();
 
         private GameObject _highlight;
+        private GameObject _breakOverlay;
+        private Material _breakOverlayMaterial;
+        private static readonly int BreakOverlayProgressId = Shader.PropertyToID("_Progress");
+        private static readonly int BreakOverlayBlockedId = Shader.PropertyToID("_Blocked");
         private Vector3 _aimCell = new Vector3(int.MinValue, 0, 0);
         private Vector3 _aimNormal = Vector3.up;
         private bool _hasAim;
@@ -102,6 +107,11 @@ namespace ProjectC.World.VoxelMine
             }
 
             _materials.Clear();
+
+            if (_breakOverlayMaterial != null)
+            {
+                Destroy(_breakOverlayMaterial);
+            }
         }
 
         // Полная сборка из конфига (вызывается из Start; спайку можно дёргать вручную).
@@ -412,6 +422,8 @@ namespace ProjectC.World.VoxelMine
 
             if (!_localInteractionEnabled)
             {
+                SetHighlightVisible(false);
+                SetBreakOverlayVisible(false);
                 return;
             }
 
@@ -421,11 +433,10 @@ namespace ProjectC.World.VoxelMine
             if (hasLocalPlayer && !insideMine)
             {
                 SetHighlightVisible(false);
+                SetBreakOverlayVisible(false);
                 _mineProgress = 0f;
                 return;
             }
-
-            UpdateAim();
 
             Keyboard kb = Keyboard.current;
             if (kb != null && kb.bKey.wasPressedThisFrame)
@@ -434,15 +445,19 @@ namespace ProjectC.World.VoxelMine
                 Debug.Log("[VoxelMine] Режим балок (B): " + (BuildMode ? "ON — ЛКМ ставит балку" : "OFF — ЛКМ копает"), this);
             }
 
+            UpdateAim();
+
             Mouse mouse = Mouse.current;
             if (mouse == null)
             {
+                SetBreakOverlayVisible(false);
                 _mineProgress = 0f;
                 return;
             }
 
             if (BuildMode)
             {
+                SetBreakOverlayVisible(false);
                 if (_hasAim && mouse.leftButton.wasPressedThisFrame)
                 {
                     TryPlaceBeamFromAim();
@@ -455,12 +470,14 @@ namespace ProjectC.World.VoxelMine
             {
                 _mineProgress = 0f;
                 _mineTarget = new Vector3(int.MinValue, 0, 0);
+                RefreshBreakOverlay(0f);
                 return;
             }
 
             // T-VOX10j: grace 0.25с на смену/потерю клетки — джиттер прицела не сбрасывает прогресс.
             if (!_hasAim)
             {
+                SetBreakOverlayVisible(false);
                 if (Time.unscaledTime > _mineGraceUntil)
                 {
                     _mineProgress = 0f;
@@ -497,15 +514,32 @@ namespace ProjectC.World.VoxelMine
 
             VoxelBlockId aimed = Data.GetRenderBlock(
                 Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
+            if (aimed == VoxelBlockId.Air || VoxelBlockRules.IsIndestructible(aimed))
+            {
+                _mineProgress = 0f;
+                SetBreakOverlayVisible(false);
+                return;
+            }
+
             VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
             float seconds = entry != null ? Mathf.Max(0.1f, entry.SecondsToMine) : 1.2f;
-            // Без инструмента seconds не замораживаем: TryMineCellFromAim залогирует отказ по завершении.
+            if (!HasRequiredToolFor(entry))
+            {
+                _mineProgress = 0f;
+                RefreshBreakOverlay(0f);
+                return;
+            }
 
             _mineProgress += Time.deltaTime;
             if (_mineProgress >= seconds)
             {
                 _mineProgress = 0f;
                 TryMineCellFromAim();
+                SetBreakOverlayVisible(false);
+            }
+            else
+            {
+                RefreshBreakOverlay(_mineProgress / seconds);
             }
         }
 
@@ -619,10 +653,11 @@ namespace ProjectC.World.VoxelMine
             }
 
             EnsureHighlight();
-            _highlight.SetActive(_hasAim);
-            if (_hasAim)
+            bool showBuildGhost = _hasAim && BuildMode;
+            _highlight.SetActive(showBuildGhost);
+            if (showBuildGhost)
             {
-                Vector3 centerLocal = _aimCell + (BuildMode ? _aimNormal : Vector3.zero) + new Vector3(0.5f, 0.5f, 0.5f);
+                Vector3 centerLocal = _aimCell + _aimNormal + new Vector3(0.5f, 0.5f, 0.5f);
                 _highlight.transform.position = transform.TransformPoint(centerLocal);
             }
         }
@@ -662,6 +697,107 @@ namespace ProjectC.World.VoxelMine
             _highlight.GetComponent<Renderer>().sharedMaterial = mat;
             _highlight.transform.SetParent(transform, false);
             _highlight.transform.localScale = Vector3.one * 1.004f;
+        }
+
+        // T-VOX35: оверлей разрушаемого блока — контур + заливка по прогрессу копки.
+        private void RefreshBreakOverlay(float progress)
+        {
+            if (!_hasAim || BuildMode || Data == null)
+            {
+                SetBreakOverlayVisible(false);
+                return;
+            }
+
+            int x = Mathf.FloorToInt(_aimCell.x);
+            int y = Mathf.FloorToInt(_aimCell.y);
+            int z = Mathf.FloorToInt(_aimCell.z);
+            if (!Data.IsInside(x, y, z))
+            {
+                SetBreakOverlayVisible(false);
+                return;
+            }
+
+            VoxelBlockId aimed = Data.GetRenderBlock(x, y, z);
+            if (aimed == VoxelBlockId.Air || VoxelBlockRules.IsIndestructible(aimed))
+            {
+                SetBreakOverlayVisible(false);
+                return;
+            }
+
+            VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
+            bool blocked = !HasRequiredToolFor(entry);
+
+            EnsureBreakOverlay();
+            if (_breakOverlay == null)
+            {
+                return;
+            }
+
+            _breakOverlay.SetActive(true);
+            _breakOverlay.transform.position = transform.TransformPoint(_aimCell + new Vector3(0.5f, 0.5f, 0.5f));
+            if (_breakOverlayMaterial != null)
+            {
+                _breakOverlayMaterial.SetFloat(BreakOverlayProgressId, Mathf.Clamp01(progress));
+                _breakOverlayMaterial.SetFloat(BreakOverlayBlockedId, blocked ? 1f : 0f);
+            }
+        }
+
+        private void EnsureBreakOverlay()
+        {
+            if (_breakOverlay != null)
+            {
+                return;
+            }
+
+            Shader shader = Shader.Find("ProjectC/VoxelMine/BreakOverlay");
+
+            if (shader == null)
+            {
+                Debug.LogWarning("[VoxelMine] Шейдер ProjectC/VoxelMine/BreakOverlay не найден — оверлей прогресса копки отключён.", this);
+                return;
+            }
+
+            _breakOverlay = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _breakOverlay.name = "VoxelBreakOverlay_TMP";
+            Collider col = _breakOverlay.GetComponent<Collider>();
+            if (col != null)
+            {
+                col.enabled = false;
+                Destroy(col);
+            }
+
+            _breakOverlayMaterial = new Material(shader);
+            Renderer overlayRenderer = _breakOverlay.GetComponent<Renderer>();
+            overlayRenderer.sharedMaterial = _breakOverlayMaterial;
+            overlayRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            overlayRenderer.receiveShadows = false;
+            _breakOverlay.transform.SetParent(transform, false);
+            _breakOverlay.transform.localScale = Vector3.one * 1.008f;
+            _breakOverlay.SetActive(false);
+        }
+
+        private void SetBreakOverlayVisible(bool visible)
+        {
+            if (_breakOverlay != null)
+            {
+                _breakOverlay.SetActive(visible);
+            }
+        }
+
+        private bool HasRequiredToolFor(VoxelBlockEntry entry)
+        {
+            if (entry == null || _catalog == null)
+            {
+                return true;
+            }
+
+            int toolId = _catalog.ResolveRequiredToolItemId(entry);
+            if (toolId <= 0 || _debugGrantRequiredTool)
+            {
+                return true;
+            }
+
+            return HasItemInInventory(toolId);
         }
 
         private void SetHighlightVisible(bool visible)

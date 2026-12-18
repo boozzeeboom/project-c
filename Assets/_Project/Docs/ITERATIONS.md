@@ -4300,3 +4300,17 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **T-VOX20c (фикс старта хоста):** первый запуск с хостом упал в `GlobalSceneNativeExecutor.Advance` — `InvalidOperationException: parent_not_registered` → `Fault()` → shutdown сессии. Причина: ledger требует запись родителя, а Unmanaged-родители в Advance пропускаются до записи (executor:439 `continue`, блок записи unmanaged на executor:450 с тех пор мёртв); наш хост был первым managed-ребёнком Unmanaged-родителя (MineRoot) во всём каталоге. PreserveContent для MineRoot невозможен (в поддереве authored `Light` → `UnsupportedOwnedSubtree`). Фикс сценовый, FO-ядро не тронуто: GO VoxelWorldHost вынесен в корень MineScene (мировой трансформ сохранён — валидация дистанции хоста идёт через `transform.TransformPoint`), запись хоста в каталоге: parentSourceId="" + observation isRoot=true, layoutHash MineRoot/хоста и dependencyHash сцены пересчитаны теми же функциями, что Bake (`AuditGlobalSceneCatalog.LayoutHash`, `GetAssetDependencyHash`); Bake сам перепаренить managed-запись отказался («разбор вручную») — ручная правка каталога + дайджест тем же путём. Поиск хоста в WorldView/MinePortalService переведён на корни сцены. Верификация без Play: TryCompile=True, digestMatch=True, DryRun (сцена загружена) все нули, записей шахты ровно две, у обеих parent="".
 
+---
+
+## 2026-12-18 - T-VOX35: план 07 и видимый прогресс разрушения блока
+
+**Задача:** зафиксировать наблюдения владельца (нужен видимый прогресс разрушения блока и не-блочная стройка) и вернуться к улучшению воксельного мира после волны оптимизаций `T-PERF52..70` (воксельный код с `a21309e06` не менялся).
+
+**План (`docs/world/voxel_mine/07_PLAN_2026-12-18.md`):** зафиксированы наблюдения N1/N2, порядок `T-VOX20d → T-VOX35 → T-VOX36 → T-VOX21/22 → T-VOX30..34 → T-VOX37`, дизайн форм/ориентаций клетки (балка 1/4), многоклеточных объектов (`anchor + footprint`) и слоя mesh-префабов, открытые вопросы Q18–Q20. README обновлён (карта + следующий шаг).
+
+**T-VOX35 (код):** `Assets/_Project/Shaders/VoxelBreakOverlay.shader` — шейдер `ProjectC/VoxelMine/BreakOverlay` (URP unlit transparent: контур граней по UV примитива Cube + заливка снизу вверх по `_Progress` с яркой кромкой фронта, `_Blocked` переводит контур в красный). `VoxelMineWorldView`: отдельный оверлей-куб `VoxelBreakOverlay_TMP` (масштаб 1.008 клетки, без коллайдера, shadowCasting Off) поверх прицельной клетки в режиме копки; `_Progress = _mineProgress / seconds`; сброс при отпускании ЛКМ/смене цели; без нужного инструмента — красный контур без заливки (`HasRequiredToolFor`), на Air/Bedrock оверлей скрыт; в режиме балок (`BuildMode`) оверлей скрыт, прежний куб-призрак установки сохранён (обработка B перенесена до `UpdateAim`, чтобы призрак обновлялся в тот же кадр).
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок; консоль без ошибок/варнингов шейдера `VoxelBreakOverlay`. Play Mode агентом НЕ запускался (dont-start-play) — runtime NOT RUN; ручная приёмка — `07_*` §3 (контур → заливка по удержанию ЛКМ, сброс, bedrock/воздух, отсутствие кирки, B-режим).
+
+**Не сделано сознательно:** серверный прогресс копки другим игрокам (`T-VOX35b`, после `T-VOX21/22`), звук/частицы копки (`T-VOX32`), формы клетки и балка 1/4 (`T-VOX36`).
+

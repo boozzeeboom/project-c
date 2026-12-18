@@ -177,7 +177,7 @@ namespace ProjectC.World.VoxelMine
             {
                 _moduleCatalog = VoxelMineModuleCatalog.Load();
             }
-            Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
+            Data = new VoxelWorldData(spec, VeinTable.CreateDefault());
             Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
 
             int chunksX = Mathf.CeilToInt(spec.SizeX / (float)VoxelMesher.ChunkSize);
@@ -492,7 +492,7 @@ namespace ProjectC.World.VoxelMine
                 spec.SizeY = serverSpec.SizeY;
                 spec.SizeZ = serverSpec.SizeZ;
                 _spec = spec;
-                Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
+                Data = new VoxelWorldData(spec, VeinTable.CreateDefault());
                 Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
                 foreach (VoxelChunkView chunk in _chunks.Values)
                 {

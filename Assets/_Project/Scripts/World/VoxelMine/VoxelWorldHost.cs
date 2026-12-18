@@ -71,7 +71,7 @@ namespace ProjectC.World.VoxelMine
             _moduleCatalog = _moduleCatalogOverride != null ? _moduleCatalogOverride : VoxelMineModuleCatalog.Load();
 
             VoxelWorldSpec spec = _config != null ? _config.ToSpec() : new VoxelWorldSpec();
-            Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
+            Data = new VoxelWorldData(spec, VeinTable.CreateDefault());
             if (_config != null)
             {
                 Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);

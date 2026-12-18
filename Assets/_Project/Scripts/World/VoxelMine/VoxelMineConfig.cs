@@ -24,7 +24,8 @@ namespace ProjectC.World.VoxelMine
 
         [Header("Генерация (адаптивный потенциал, T-VOX01)")]
         [SerializeField] private ulong _seed = 1234567UL;
-        [SerializeField] private int _tableVersion = 1;
+        [Tooltip("Версия таблицы жил (справочно; фактическая версия — VeinTable.Version, T-VOX30 = 2).")]
+        [SerializeField] private int _tableVersion = 2;
         [SerializeField] private float _caveThreshold = 0.34f;
         [SerializeField] private int _caveScale = 4;
 

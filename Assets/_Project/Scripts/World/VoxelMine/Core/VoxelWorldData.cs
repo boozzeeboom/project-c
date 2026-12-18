@@ -21,7 +21,7 @@ namespace ProjectC.World.VoxelMine
         public VoxelWorldData(VoxelWorldSpec spec, VeinTable table)
         {
             Spec = spec != null ? spec : new VoxelWorldSpec();
-            Table = table != null ? table : VeinTable.CreateDefaultV1();
+            Table = table != null ? table : VeinTable.CreateDefault();
             _state = new byte[Spec.SizeX * Spec.SizeY * Spec.SizeZ];
             _shapes = new byte[Spec.SizeX * Spec.SizeY * Spec.SizeZ];
 

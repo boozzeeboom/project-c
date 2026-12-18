@@ -140,7 +140,9 @@ namespace ProjectC.World.VoxelMine
             list.Add(Ore(VoxelBlockId.IronOre, "Железная руда", 2288, 2.8f, pickaxe));
             list.Add(Ore(VoxelBlockId.CopperOre, "Медная руда", 2274, 2.6f, pickaxe));
             list.Add(Ore(VoxelBlockId.TinOre, "", 2291, 2.6f, pickaxe));
-            list.Add(Ore(VoxelBlockId.CoalOre, "", 2599, 2.2f, pickaxe));
+            // T-VOX30: уголь дропает «Углеродную руду» (id 2577, 12 CR), а не «Углеродный блок руды»
+            // (id 2599, 180 CR) — прежний hint был ошибочной подсказкой (×15 к цене).
+            list.Add(Ore(VoxelBlockId.CoalOre, "Углеродная руда", 2577, 2.2f, pickaxe));
             list.Add(Ore(VoxelBlockId.LeadOre, "", 2290, 2.6f, pickaxe));
             list.Add(Ore(VoxelBlockId.SilverOre, "", 2573, 2.6f, pickaxe));
             list.Add(Ore(VoxelBlockId.GoldOre, "", 2575, 2.8f, pickaxe));

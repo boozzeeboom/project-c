@@ -4491,3 +4491,36 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых предупреждений по затронутым файлам нет. Редакторный `execute_script` (`AuraVoxelModulesCheck`): 28/28 PASS — ассет каталога найден (4 модуля, у всех префабы и id), своп X/Z на поворотах 90/270, `FootprintsOverlap` (идентичные/соседние/рейл/выше), save/load v2 round-trip (дельты + 2 модуля, поля), backward-compat загрузка v1 (модули пустые), наличие RPC/`GetModulesCopy` у хоста и методов вида. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §5.1 (пп. 1–7).
 
+---
+
+## 2026-12-18 - T-VOX30: баланс жил v2, камни-индикаторы, фикс дропа угля, аудит def
+
+**Задача:** закрыть `T-VOX30` плана 05 v2/07 — сбалансировать жилы для мира 64×64×40 (GT-частоты против курсов GDD_22), починить дроп угля, добавить камни-индикаторы над жилами, проверить выключенные def (алмаз/редстоун/платина), темпы и спан обвалов. Атлас текстур/AO выделен в `T-VOX30b`.
+
+**Что было не так (замер до правок, сид 1234567):** на дефолтном сиде выпадали только 4 жилы из 10 (iron×2, coal×3, lapis×1, гарантированная antigrav); copper/tin/bauxite/galena/gold/tungsten — 0 жил (шли только присыпкой, серебро/вольфрам = 0); уголь дропал `id 2599` «Углеродный блок руды» (180 CR) вместо `id 2577` «Углеродная руда» (12 CR) — ×15; антиграв-жила давала 134 блока × 800 CR = 107 200 CR; bedrock-карман (0.02/ячейку) выпадал в ~28% миров конусом ≈ 660 блоков случайной руды (включая золото/вольфрам). По 20 сидам: железо 68..923, вольфрам 0..555, серебро в 50% миров, кристалл/кремний в 40%.
+
+**Таблица жил v2 (`World/VoxelMine/Core/VoxelVeinTable.cs`):**
+
+- `VeinTable.Version` 1 → 2, `CreateDefaultV1()` → `CreateDefault()` (вызовы обновлены в `VoxelWorldHost`, `VoxelWorldData`, `VoxelMineWorldView`); `VoxelMineConfig._tableVersion` 1 → 2 (справочно). Старый `VoxelMine.json` с `tableVersion=1` отбрасывается — старт со свежим миром v2.
+- `VeinDefinition.Indicator` (Stone = нет): целевая руда-индикатор у всех 10 включённых жил (iron→IronOre, copper→CopperOre, tin→TinOre, coal→CoalOre, bauxite→AluminiumOre, galena→SilverOre, gold→GoldOre, tungsten→TungstenOre, antigrav→AntigravOre, lapis→CrystalOre).
+- Параметры v2 (pOrigin / Size / Density): iron 0.24/7/0.16; copper 0.24/7/0.13; tin 0.24/6/0.12; coal 0.24/8/0.16; bauxite 0.24/6/0.10; galena 0.30/5/0.13; gold 0.10/6/0.30 (SpreadFactor 0.20; присыпка 1.5→1.0/ячейку); tungsten 0.24/5/0.065; antigrav (гарантированная 1/мир) 5/0.08; lapis 0.36/6/0.12. В мире 64×64 всего 9 eligible-origin, поэтому pOrigin поднят (руда почти на каждом сиде), а размер/плотность уменьшены (жила ≈ 80–180 блоков вместо 500+).
+- Bedrock-карман: `PocketProbability` 0.02 → 0.006 (~9% миров), в `PocketOres` оставлены обычные руды (Iron/Copper/Tin/Coal/Aluminium), убраны Gold/Tungsten.
+- `diamond_graphite`, `redstone`, `platinum_group` — остаются `Enabled=false`: аудит `ItemRegistry` подтвердил, что предметов алмаза/редстоуна/платины в проекте нет.
+
+**Генератор (`World/VoxelMine/Core/VoxelGenerator.cs`):**
+
+- `TryVeinBlock`: при перекрытии нескольких жил в клетке выигрывает более редкая (меньший `OriginProbability`), а не первый def в списке — порядок определений больше не влияет на баланс.
+- Резолв жилы (ролл origin + baseY + footprint) вынесен в `TryResolveVeinSite` — общий для `DefBlockAt` и индикаторов.
+- `TryIndicatorBlock` (вызывается до проверки пещер, только на `y == PlayableMaxY = 37`): 1–3 блока `def.Indicator` около центра пересечения footprint жилы с playable-объёмом (кламп по пересечению — жила целиком вне мира индикаторов не даёт; дубли клеток схлопываются; `Math.Min(2, …)` — страховка от округления `Uniform01` до 1.0f). Добываются обычным путём; показатель «выход жилы» у потолка шахты (аналог GT-маркеров на поверхности).
+
+**Каталог и ассеты (`World/VoxelMine/VoxelBlockCatalog.cs` + `VoxelBlockCatalog.asset`, `VoxelMineConfig.asset`):**
+
+- `CoalOre`: `DropItemName = "Углеродная руда"`, `DropItemIdHint` 2599 → 2577 (12 CR). Ассеты каталога и конфига синхронизированы редакторным скриптом (`SaveAssetIfDirty`; проект в бинарной сериализации после `T-PERF66`, поэтому `.asset` пересохранены бинарно, как `VoxelMineModuleCatalog.asset`).
+- Аудит: все 13 дропов резолвятся в `ItemRegistry`, 12/12 руд требуют кирку 2164, `SupportBeam` без дропа (Q13/Q19 — возврат Teak Beam при разборе решено оставить без возврата).
+
+**Баланс (20 сидов, 129 600 playable-клеток, цены `ItemRegistry.basePrice`):** iron 99/260/514 (20/20, 15 CR, 3 902 CR/мир); copper 56/128/289 (20/20, 18, 2 309); tin 52/89/135 (20/20, 21, 1 865); coal 84/197/384 (20/20, 12, 2 360); lead 54/99/169 (20/20, 21, 2 072); silver 1/42/80 (20/20, 72, 2 984); gold 7/15/38 (20/20, 96, 1 454); antigrav 10/20/31 (20/20, 800, 15 880); crystal 0/45/110 (19/20, 45, 2 009); aluminium 31/100/191 (20/20, 24, 2 388); tungsten 0/57/147 (19/20, 90, 5 126); silicon 0/45/125 (19/20, 27, 1 219). Итого по рудам avg **43 568 CR/мир** (min 32 874, max 57 947), без антиграва ≈ 27 700 CR. Дефолтный сид 1234567: Iron 122, Copper 144, Tin 61, Coal 175, Lead 89, Silver 42, Gold 14, Antigrav 20, Crystal 75, Aluminium 41, Tungsten 22, Silicon 75 — все 12 руд; индикаторов на потолке 23 (в т.ч. 2 AntigravOre). Темпы (`SecondsToMine`) и спан обвалов (4) не менялись: лестница CR/с монотонна по редкости (камень 2.5 CR/с → уголь 5.5 → медь 6.9 → … → золото 34.3 → антиграв 235 CR/с), руда ≈ 1% блоков мира.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок. Редакторный `execute_script` (`AuraVoxelBalanceCheck`): 47/47 PASS — таблица v2 (10 enabled / 3 disabled, Indicator у всех включённых), каталог (CoalOre → 2577/«Углеродная руда»/12 CR, все дропы существуют, 12/12 руд с киркой 2164, SupportBeam без дропа), предметов алмаза/редстоуна/платины нет, детерминизм `PotentialBlock`, 20 сидов (присутствие ≥19/20, max ≤600, антиграв avg 12..30, CR/мир 30k..55k, max seed ≤70k), индикаторы на потолке (8..60, антиграв 1..3, только блоки-индикаторы). Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4C.
+
+**Не сделано сознательно:** атлас текстур/AO вынесен в `T-VOX30b` (§4C.3 `07_*`) — нужна визуальная приёмка владельца, камень привязан к `VoxelStone.mat` (Cobble, T-VOX10n) без vertex color.
+

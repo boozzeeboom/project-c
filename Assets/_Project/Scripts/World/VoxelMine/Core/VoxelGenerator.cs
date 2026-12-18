@@ -26,6 +26,17 @@ namespace ProjectC.World.VoxelMine
                 return VoxelBlockId.Bedrock;
             }
 
+            // T-VOX30: камни-индикаторы жил (1–3 блока у потолка над жилой) ставятся
+            // до пещер — должны быть видны даже там, где потолок «съеден» пещерой.
+            if (table != null)
+            {
+                VoxelBlockId indicator;
+                if (TryIndicatorBlock(spec, table, x, y, z, out indicator))
+                {
+                    return indicator;
+                }
+            }
+
             // Пещеры: нетронутая пещера остаётся камнем, пока игрок не копнёт рядом.
             if (IsCave(spec, x, y, z))
             {
@@ -123,6 +134,8 @@ namespace ProjectC.World.VoxelMine
         private static bool TryVeinBlock(VoxelWorldSpec spec, VeinTable table, int x, int y, int z, out VoxelBlockId result)
         {
             result = VoxelBlockId.Stone;
+            bool found = false;
+            float bestProbability = float.MaxValue;
             int cellX = VoxelHash.FloorDiv(x, OriginCellSize);
             int cellZ = VoxelHash.FloorDiv(z, OriginCellSize);
 
@@ -152,24 +165,41 @@ namespace ProjectC.World.VoxelMine
                         VoxelBlockId block;
                         if (DefBlockAt(spec, table.Version, def, ci, cj, x, y, z, out block))
                         {
-                            result = block;
-                            return true;
+                            // T-VOX30: при перекрытии жил выигрывает более редкая
+                            // (меньший pOrigin) — порядок определений не влияет на баланс.
+                            if (!found || def.OriginProbability < bestProbability)
+                            {
+                                found = true;
+                                bestProbability = def.OriginProbability;
+                                result = block;
+                            }
                         }
                     }
                 }
             }
 
-            return false;
+            return found;
         }
 
-        // Один origin + одно определение: есть жила? Блок попал в плиту?
-        // Все роллы — хэши от (seed, tableVersion, defIdHash, originCell, ...).
-        public static bool DefBlockAt(
-            VoxelWorldSpec spec, int tableVersion, VeinDefinition def,
-            int originCellX, int originCellZ, int x, int y, int z,
-            out VoxelBlockId result)
+        // Параметры существующей жилы в origin-ячейке (T-VOX30: общий резолв для плиты
+        // и камней-индикаторов, чтобы роллы не разъезжались).
+        private struct VeinSite
         {
-            result = VoxelBlockId.Stone;
+            public ulong OriginSeed;
+            public int BaseY;
+            public int Left;
+            public int Top;
+            public int Width;
+            public int Depth;
+        }
+
+        // Один origin + одно определение: есть ли жила (ролл + baseY + footprint)?
+        // Все роллы — хэши от (seed, tableVersion, defIdHash, originCell, ...).
+        private static bool TryResolveVeinSite(
+            VoxelWorldSpec spec, int tableVersion, VeinDefinition def,
+            int originCellX, int originCellZ, out VeinSite site)
+        {
+            site = new VeinSite();
             ulong defHash = VoxelHash.HashString(def.DefId);
             ulong originSeed = VoxelHash.Mix(spec.Seed ^ (ulong)tableVersion, unchecked((long)defHash), originCellX, originCellZ, 0x1A2B);
 
@@ -206,6 +236,35 @@ namespace ProjectC.World.VoxelMine
             int top = oz - (int)(VoxelHash.Uniform01(VoxelHash.Mix(rectHash, 1, 0, 0, 0)) * def.Size);
             int width = OriginCellSize + (int)(VoxelHash.Uniform01(VoxelHash.Mix(rectHash, 2, 0, 0, 0)) * def.Size);
             int depth = OriginCellSize + (int)(VoxelHash.Uniform01(VoxelHash.Mix(rectHash, 3, 0, 0, 0)) * def.Size);
+
+            site.OriginSeed = originSeed;
+            site.BaseY = baseY;
+            site.Left = left;
+            site.Top = top;
+            site.Width = width;
+            site.Depth = depth;
+            return true;
+        }
+
+        // Один origin + одно определение: есть жила? Блок попал в плиту?
+        public static bool DefBlockAt(
+            VoxelWorldSpec spec, int tableVersion, VeinDefinition def,
+            int originCellX, int originCellZ, int x, int y, int z,
+            out VoxelBlockId result)
+        {
+            result = VoxelBlockId.Stone;
+            VeinSite site;
+            if (!TryResolveVeinSite(spec, tableVersion, def, originCellX, originCellZ, out site))
+            {
+                return false;
+            }
+
+            ulong originSeed = site.OriginSeed;
+            int baseY = site.BaseY;
+            int left = site.Left;
+            int top = site.Top;
+            int width = site.Width;
+            int depth = site.Depth;
             if (x < left || x >= left + width || z < top || z >= top + depth)
             {
                 return false;
@@ -262,6 +321,121 @@ namespace ProjectC.World.VoxelMine
 
             result = layerBlock;
             return true;
+        }
+
+        // T-VOX30: камни-индикаторы над жилой — 1–3 блока целевой руды на верхнем
+        // слое playable-объёма (у потолка) около центра footprint жилы. Чистая функция
+        // от originSeed: игрок, докопавшийся до потолка над жилой, видит её «выход».
+        // Несколько жил могут дать индикатор в одну клетку — выигрывает более редкая.
+        private static bool TryIndicatorBlock(VoxelWorldSpec spec, VeinTable table, int x, int y, int z, out VoxelBlockId result)
+        {
+            result = VoxelBlockId.Stone;
+            if (y != spec.PlayableMaxY)
+            {
+                return false;
+            }
+
+            int cellX = VoxelHash.FloorDiv(x, OriginCellSize);
+            int cellZ = VoxelHash.FloorDiv(z, OriginCellSize);
+            int minX = spec.FrameThickness;
+            int maxX = spec.SizeX - spec.FrameThickness - 1;
+            int minZ = spec.FrameThickness;
+            int maxZ = spec.SizeZ - spec.FrameThickness - 1;
+
+            bool found = false;
+            float bestProbability = float.MaxValue;
+            int[] cellXs = new int[3];
+            int[] cellZs = new int[3];
+
+            for (int ci = cellX - OriginStepCells; ci <= cellX + OriginStepCells; ci++)
+            {
+                if (VoxelHash.Mod(ci, OriginStepCells) != 0)
+                {
+                    continue;
+                }
+
+                for (int cj = cellZ - OriginStepCells; cj <= cellZ + OriginStepCells; cj++)
+                {
+                    if (VoxelHash.Mod(cj, OriginStepCells) != 0)
+                    {
+                        continue;
+                    }
+
+                    for (int d = 0; d < table.Veins.Count; d++)
+                    {
+                        VeinDefinition def = table.Veins[d];
+                        if (!def.Enabled || def.Indicator == VoxelBlockId.Stone || def.Indicator == VoxelBlockId.Air)
+                        {
+                            continue;
+                        }
+
+                        VeinSite site;
+                        if (!TryResolveVeinSite(spec, table.Version, def, ci, cj, out site))
+                        {
+                            continue;
+                        }
+
+                        // Жила с origin за пределами мира может вообще не попадать в playable-объём
+                        // (её footprint целиком снаружи) — индикатор ставим только по пересечению
+                        // footprint с миром, иначе он «прилипал» бы к краю над пустым местом.
+                        int hitMinX = Math.Max(site.Left, minX);
+                        int hitMaxX = Math.Min(site.Left + site.Width - 1, maxX);
+                        int hitMinZ = Math.Max(site.Top, minZ);
+                        int hitMaxZ = Math.Min(site.Top + site.Depth - 1, maxZ);
+                        if (hitMinX > hitMaxX || hitMinZ > hitMaxZ)
+                        {
+                            continue;
+                        }
+
+                        int centerX = (hitMinX + hitMaxX) / 2;
+                        int centerZ = (hitMinZ + hitMaxZ) / 2;
+                        // Math.Min: Uniform01 в float может округлиться до 1.0f — держим ровно 1–3 камня.
+                        int count = 1 + Math.Min(2, (int)(VoxelHash.Uniform01(VoxelHash.Mix(site.OriginSeed, 201, 0, 0, 0)) * 3f));
+                        int placed = 0;
+                        for (int i = 0; i < count; i++)
+                        {
+                            ulong ph = VoxelHash.Mix(site.OriginSeed, 301 + i, 401, 0, 0);
+                            int ix = Clamp(centerX + (int)(VoxelHash.Uniform01(ph) * 5f) - 2, hitMinX, hitMaxX);
+                            int iz = Clamp(centerZ + (int)(VoxelHash.Uniform01(VoxelHash.Mix(ph, 1, 0, 0, 0)) * 5f) - 2, hitMinZ, hitMaxZ);
+                            bool duplicate = false;
+                            for (int j = 0; j < placed; j++)
+                            {
+                                if (cellXs[j] == ix && cellZs[j] == iz)
+                                {
+                                    duplicate = true;
+                                    break;
+                                }
+                            }
+
+                            if (!duplicate)
+                            {
+                                cellXs[placed] = ix;
+                                cellZs[placed] = iz;
+                                placed++;
+                            }
+                        }
+
+                        bool hit = false;
+                        for (int i = 0; i < placed; i++)
+                        {
+                            if (cellXs[i] == x && cellZs[i] == z)
+                            {
+                                hit = true;
+                                break;
+                            }
+                        }
+
+                        if (hit && (!found || def.OriginProbability < bestProbability))
+                        {
+                            found = true;
+                            bestProbability = def.OriginProbability;
+                            result = def.Indicator;
+                        }
+                    }
+                }
+            }
+
+            return found;
         }
 
         // ---- Small-присыпка: позиции в ячейке — чистые хэши (без хранения) ----

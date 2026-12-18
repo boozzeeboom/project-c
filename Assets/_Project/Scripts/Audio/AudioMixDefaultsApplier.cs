@@ -11,6 +11,7 @@ using ProjectC.World.VeilFactory;
 using ProjectC.World.WaterPurifier;
 using ProjectC.World.WaterStorage;
 using ProjectC.World.WindTurbine;
+using ProjectC.World.VoxelMine;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -41,6 +42,7 @@ namespace ProjectC.Audio
         private bool _altitudeApplied;
         private bool _craftingApplied;
         private bool _stationsApplied;
+        private bool _voxelMineApplied;
         private bool _masterApplied;
         private WorldAmbienceDirector _directorAppliedTo;
         private float _nextScan;
@@ -91,6 +93,7 @@ namespace ProjectC.Audio
             ApplyAltitude();
             ApplyCrafting();
             ApplyStations();
+            ApplyVoxelMine();
             ApplyMasterListener();
         }
 
@@ -267,6 +270,14 @@ namespace ProjectC.Audio
             DockCraneAudio.GlobalVolume = _profile.stationDockCraneVolume;
             LifeSupportAudio.GlobalVolume = _profile.stationLifeSupportVolume;
             _stationsApplied = true;
+        }
+
+        // T-VOX32b: статический множитель звуков воксельной шахты (копка/разрушение/обвал/отказ).
+        private void ApplyVoxelMine()
+        {
+            if (_voxelMineApplied) return;
+            VoxelMineSfx.GlobalVolume = _profile.voxelMineVolume;
+            _voxelMineApplied = true;
         }
 
         // T-SOUND18: мастер из F11 едет в билде через профиль, но только пока

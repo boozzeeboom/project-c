@@ -9,6 +9,9 @@ namespace ProjectC.World.VoxelMine
     // получил дельту (локальная косметика, сеть звук не синхронизирует).
     public static class VoxelMineSfx
     {
+        // T-VOX32b: общий множитель громкости звуков шахты (крутится в F11-тюнере).
+        public static float GlobalVolume = 1f;
+
         private static float _lastDeniedTime = float.NegativeInfinity;
 
         public static GatherSfxKind KindFor(VoxelBlockId block)
@@ -42,7 +45,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayHit(worldPosition, KindFor(block));
+            sfx.PlayHit(worldPosition, KindFor(block), GlobalVolume);
         }
 
         public static void PlayBreak(Vector3 worldPosition, VoxelBlockId block)
@@ -53,7 +56,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayBreak(worldPosition, KindFor(block));
+            sfx.PlayBreak(worldPosition, KindFor(block), GlobalVolume);
         }
 
         public static void PlayCollapse(Vector3 worldPosition)
@@ -64,7 +67,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayDepleted(worldPosition);
+            sfx.PlayDepleted(worldPosition, GlobalVolume);
         }
 
         public static void PlayDenied(Vector3 worldPosition)
@@ -81,7 +84,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayDenied(worldPosition);
+            sfx.PlayDenied(worldPosition, GlobalVolume);
         }
     }
 }

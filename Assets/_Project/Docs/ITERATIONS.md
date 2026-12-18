@@ -4422,3 +4422,26 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Не сделано сознательно:** баланс жил/экономики и атлас/AO (`T-VOX30` — нужны цифры плейтеста и отдельная визуальная итерация), свет по вокселям (`T-VOX31` — опционально по итогам плейтеста), перф-замеры в Standalone-билде (`T-VOX33` — запускает владелец), многоклеточные объекты/mesh-префабы (`T-VOX37`).
 
+---
+
+## 2026-12-18 - T-VOX32b: регулятор громкости звуков воксельной шахты в F11-тюнере
+
+**Задача:** дать владельцу настраивать громкость звуков воксельной шахты (T-VOX32) во время Play Mode через F11-тюнер — с сохранением в пресет и билд-профиль, как у остальных звуковых групп.
+
+**Звук (`World/VoxelMine/VoxelMineSfx.cs`, `Audio/GatherSfxController.cs`):**
+
+- `VoxelMineSfx.GlobalVolume` (дефолт `1.0`) — единый статический множитель для `PlayHit`, `PlayBreak`, `PlayCollapse` (`PlayDepleted`), `PlayDenied`; передаётся в пул как `volumeScale`.
+- `GatherSfxController`: у `PlayHit`, `PlayBreak`, `PlayDepleted`, `PlayDenied` появился необязательный параметр `volumeScale = 1f` (базовая громкость умножается и клампится в `PlayClip`); существующие вызовы `GatheringServer`/`PlayNetworked` не изменились.
+
+**F11-тюнер (`Audio/Tools/RuntimeAudioTuner.cs`):**
+
+- Новый раздел «ВОКСЕЛЬНАЯ ШАХТА»: ползунок «Шахта: общая громкость ×» (0..2), статус пула `GatherSfxController` и кнопки прослушки «Удар (камень) / Разрушение / Обвал / Отказ» — звук в позиции `Camera.main`, поэтому громкость можно слушать и вне шахты.
+- `_voxelMineVolume` встроен в `CaptureFromRuntime`, `ApplyVoxelMine` (на лету в `_controlsChanged`, в `Awake`, при готовности директора, в `LoadPreset(true)`/`ResetDefaults`), PlayerPrefs-пресет (`voxelMineVolume`, автосейв при закрытии F11/уничтожении), `LoadFromProfile`/`StoreToProfile` и «Сохранить пресет» (пишет в `AudioMixProfile`).
+
+**Билд-профиль (`Audio/AudioMixProfile.cs`, `Audio/AudioMixDefaultsApplier.cs`):**
+
+- В `AudioMixProfile` добавлено поле `voxelMineVolume = 1f` (существующий ассет без ключа получает инициализатор `1.0` при загрузке — проверено в редакторе).
+- `AudioMixDefaultsApplier.ApplyVoxelMine` применяет `VoxelMineSfx.GlobalVolume = profile.voxelMineVolume` при каждом запуске билда (в редакторе/дев-билде, как и остальные группы, приоритет у F11-тюнера).
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых предупреждений по затронутым файлам нет. Редакторный `execute_script` (`AuraVoxelVolumeCheck`): 10/10 PASS — `AudioMixProfile.Load()` найден, `voxelMineVolume = 1` на старом ассете, `VoxelMineSfx.GlobalVolume = 1`, параметр `volumeScale = 1` у `PlayHit/PlayBreak/PlayDepleted/PlayDenied`, методы `RuntimeAudioTuner.ApplyVoxelMine` и `AudioMixDefaultsApplier.ApplyVoxelMine` на месте. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4B (п. 7).
+

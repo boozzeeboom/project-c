@@ -67,6 +67,9 @@ namespace ProjectC.Audio
         public float craftingLoopVolume = 0.45f;
         public float craftingDoneVolume = 0.7f;
 
+        [Header("Воксельная шахта (T-VOX32b)")]
+        public float voxelMineVolume = 1f;
+
         [Header("Станции (F11 «Город», T-SOUND17)")]
         public float stationWindVolume = 1f;
         public float stationVeilVolume = 1f;

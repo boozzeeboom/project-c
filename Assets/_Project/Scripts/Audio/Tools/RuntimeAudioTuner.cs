@@ -11,6 +11,7 @@ using ProjectC.World.VeilFactory;
 using ProjectC.World.WaterPurifier;
 using ProjectC.World.WaterStorage;
 using ProjectC.World.WindTurbine;
+using ProjectC.World.VoxelMine;
 using Unity.Netcode;
 using Unity.Profiling;
 using UnityEngine;
@@ -112,6 +113,9 @@ namespace ProjectC.Audio.Tools
         private bool _craftingCaptured;
         private CraftingStationAudio _craftingAudio;
 
+        // T-VOX32b: громкость звуков воксельной шахты (копка/разрушение/обвал/отказ).
+        private float _voxelMineVolume = 1f;
+
         // UI.
         private float _uiVolume = 0.5f;
         private float _hoverGain = 0.5f;
@@ -198,6 +202,7 @@ namespace ProjectC.Audio.Tools
             RefreshProfileReadout();
             LoadPreset(false);
             ApplyStations();
+            ApplyVoxelMine();
         }
 
         private void Update()
@@ -296,6 +301,7 @@ namespace ProjectC.Audio.Tools
                 }
                 ApplyDirector();
                 ApplyStations();
+                ApplyVoxelMine();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
             }
             _wasReady = ready;
@@ -426,6 +432,7 @@ namespace ProjectC.Audio.Tools
             _farmVolume = _director.FarmVolume;
             _metalCityVolume = _director.MetalCityVolume;
             _metalShipVolume = _director.MetalShipVolume;
+            _voxelMineVolume = VoxelMineSfx.GlobalVolume;
             if (_craftingAudio != null)
             {
                 _craftingOpenVolume = _craftingAudio.OpenVolume;
@@ -556,6 +563,12 @@ namespace ProjectC.Audio.Tools
             CommTowerAudio.GlobalVolume = _stationCommTowerVolume;
             DockCraneAudio.GlobalVolume = _stationDockCraneVolume;
             LifeSupportAudio.GlobalVolume = _stationLifeSupportVolume;
+        }
+
+        // T-VOX32b: живой множитель звуков шахты — следующий удар/обвал подхватит сразу.
+        private void ApplyVoxelMine()
+        {
+            VoxelMineSfx.GlobalVolume = Mathf.Clamp(_voxelMineVolume, 0f, 2f);
         }
 
         private void OnGUI()
@@ -707,6 +720,18 @@ namespace ProjectC.Audio.Tools
             if (GUILayout.Button("Цикл: тех-лаб")) _craftingAudio?.PreviewWork(StationType.Alchemy);
             GUILayout.EndHorizontal();
 
+            Section("ВОКСЕЛЬНАЯ ШАХТА");
+            _voxelMineVolume = Slider("Шахта: общая громкость ×", _voxelMineVolume, 0f, 2f);
+            GUILayout.Label(GatherSfxController.Instance != null
+                ? "GatherSfxController: пул готов (SFX-миксер, 3D 4..60 м)"
+                : "GatherSfxController: ждём NetworkManager", _hintStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Удар (камень)")) PreviewVoxelMine(0);
+            if (GUILayout.Button("Разрушение")) PreviewVoxelMine(1);
+            if (GUILayout.Button("Обвал")) PreviewVoxelMine(2);
+            if (GUILayout.Button("Отказ")) PreviewVoxelMine(3);
+            GUILayout.EndHorizontal();
+
             Section("ИНТЕРФЕЙС");
             _uiVolume = Slider("Общая UI", _uiVolume, 0f, 1f);
             _hoverGain = Slider("Hover ×", _hoverGain, 0f, 2f);
@@ -769,8 +794,23 @@ namespace ProjectC.Audio.Tools
                 ApplyShipAltitude();
                 ApplyCraftingAudio();
                 ApplyStations();
+                ApplyVoxelMine();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
                 if (_steps != null) _steps.MasterVolume = _stepsVolume;
+            }
+        }
+
+        private static void PreviewVoxelMine(int kind)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+            Vector3 pos = cam.transform.position;
+            switch (kind)
+            {
+                case 0: VoxelMineSfx.PlayHit(pos, VoxelBlockId.Stone); break;
+                case 1: VoxelMineSfx.PlayBreak(pos, VoxelBlockId.Stone); break;
+                case 2: VoxelMineSfx.PlayCollapse(pos); break;
+                default: VoxelMineSfx.PlayDenied(pos); break;
             }
         }
 
@@ -871,6 +911,7 @@ namespace ProjectC.Audio.Tools
             Set("stationCommTowerVolume", _stationCommTowerVolume);
             Set("stationDockCraneVolume", _stationDockCraneVolume);
             Set("stationLifeSupportVolume", _stationLifeSupportVolume);
+            Set("voxelMineVolume", _voxelMineVolume);
             Set("stepsVolume", _stepsVolume);
             Set("playerEffortVolume", _playerEffortVolume);
             Set("playerDamageVolume", _playerDamageVolume);
@@ -945,6 +986,7 @@ namespace ProjectC.Audio.Tools
             _stationCommTowerVolume = Get("stationCommTowerVolume", _stationCommTowerVolume);
             _stationDockCraneVolume = Get("stationDockCraneVolume", _stationDockCraneVolume);
             _stationLifeSupportVolume = Get("stationLifeSupportVolume", _stationLifeSupportVolume);
+            _voxelMineVolume = Get("voxelMineVolume", _voxelMineVolume);
             _stepsVolume = Get("stepsVolume", _stepsVolume);
             _playerEffortVolume = Get("playerEffortVolume", Get("playerVoiceVolume", _playerEffortVolume));
             _playerDamageVolume = Get("playerDamageVolume", Get("playerVoiceVolume", _playerDamageVolume));
@@ -977,6 +1019,7 @@ namespace ProjectC.Audio.Tools
                 _craftingCaptured = true;
                 ApplyCraftingAudio();
                 ApplyStations();
+                ApplyVoxelMine();
                 ApplyDirector();
                 ApplyUi();
                 AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -1028,6 +1071,7 @@ namespace ProjectC.Audio.Tools
                 _stationCommTowerVolume = 1f;
                 _stationDockCraneVolume = 1f;
                 _stationLifeSupportVolume = 1f;
+                _voxelMineVolume = 1f;
                 _stepsVolume = 0.2544f;
                 _playerEffortVolume = 0.42f;
                 _playerDamageVolume = 0.5f;
@@ -1056,6 +1100,7 @@ namespace ProjectC.Audio.Tools
             _craftingCaptured = true;
             ApplyCraftingAudio();
             ApplyStations();
+            ApplyVoxelMine();
             ApplyDirector();
             ApplyUi();
             AudioListener.volume = Mathf.Clamp01(_masterListener);
@@ -1102,6 +1147,7 @@ namespace ProjectC.Audio.Tools
             _stationCommTowerVolume = profile.stationCommTowerVolume;
             _stationDockCraneVolume = profile.stationDockCraneVolume;
             _stationLifeSupportVolume = profile.stationLifeSupportVolume;
+            _voxelMineVolume = profile.voxelMineVolume;
             _stepsVolume = profile.stepsVolume;
             _playerEffortVolume = profile.playerEffortVolume;
             _playerDamageVolume = profile.playerDamageVolume;
@@ -1160,6 +1206,7 @@ namespace ProjectC.Audio.Tools
             profile.stationCommTowerVolume = _stationCommTowerVolume;
             profile.stationDockCraneVolume = _stationDockCraneVolume;
             profile.stationLifeSupportVolume = _stationLifeSupportVolume;
+            profile.voxelMineVolume = _voxelMineVolume;
             profile.stepsVolume = _stepsVolume;
             profile.playerEffortVolume = _playerEffortVolume;
             profile.playerDamageVolume = _playerDamageVolume;

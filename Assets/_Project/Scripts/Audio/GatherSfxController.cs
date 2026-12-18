@@ -94,7 +94,7 @@ namespace ProjectC.Audio
             }
         }
 
-        public void PlayHit(Vector3 position, GatherSfxKind kind)
+        public void PlayHit(Vector3 position, GatherSfxKind kind, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
             float volume = kind switch
@@ -105,7 +105,7 @@ namespace ProjectC.Audio
                 GatherSfxKind.Antigrav => 0.66f,
                 _ => 0.66f,
             };
-            PlayRandom(_bank.GetHits(kind), position, volume, 0.94f, 1.07f);
+            PlayRandom(_bank.GetHits(kind), position, volume * Mathf.Max(0f, volumeScale), 0.94f, 1.07f);
         }
 
         public void PlayComplete(Vector3 position, bool depleted)
@@ -120,24 +120,24 @@ namespace ProjectC.Audio
             }
         }
 
-        public void PlayDenied(Vector3 position)
+        public void PlayDenied(Vector3 position, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.deniedClips, position, 0.45f, 0.95f, 1.0f);
+            PlayRandom(_bank.deniedClips, position, 0.45f * Mathf.Max(0f, volumeScale), 0.95f, 1.0f);
         }
 
         /// <summary>T-VOX32: финальный удар разрушения блока (ниже и громче обычного удара).</summary>
-        public void PlayBreak(Vector3 position, GatherSfxKind kind)
+        public void PlayBreak(Vector3 position, GatherSfxKind kind, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.GetHits(kind), position, 0.82f, 0.84f, 0.94f);
+            PlayRandom(_bank.GetHits(kind), position, 0.82f * Mathf.Max(0f, volumeScale), 0.84f, 0.94f);
         }
 
         /// <summary>T-VOX32: осыпание/обвал (без аккорда завершения сбора).</summary>
-        public void PlayDepleted(Vector3 position)
+        public void PlayDepleted(Vector3 position, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.depletedClips, position, 0.62f, 0.92f, 1.0f);
+            PlayRandom(_bank.depletedClips, position, 0.62f * Mathf.Max(0f, volumeScale), 0.92f, 1.0f);
         }
 
         private void PlayRandom(AudioClip[] clips, Vector3 position, float volume, float pitchMin, float pitchMax)

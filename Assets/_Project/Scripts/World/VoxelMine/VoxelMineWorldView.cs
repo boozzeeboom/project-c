@@ -50,6 +50,8 @@ namespace ProjectC.World.VoxelMine
         private Mesh _highlightMesh;
         private VoxelShape _highlightShape;
         private Material _highlightMaterial;
+        private static readonly Color GhostNormalColor = new Color(1f, 0.25f, 0.15f, 0.30f);
+        private static readonly Color GhostSnapColor = new Color(0.30f, 0.95f, 0.60f, 0.34f);
         private GameObject _breakOverlay;
         private Mesh _breakOverlayMesh;
         private VoxelShape _breakOverlayShape;
@@ -278,10 +280,12 @@ namespace ProjectC.World.VoxelMine
                 return false;
             }
 
-            int x = Mathf.RoundToInt(_aimCell.x + _aimNormal.x);
-            int y = Mathf.RoundToInt(_aimCell.y + _aimNormal.y);
-            int z = Mathf.RoundToInt(_aimCell.z + _aimNormal.z);
-            VoxelShape shape = ResolvePlacementShape();
+            int x;
+            int y;
+            int z;
+            VoxelShape shape;
+            bool snapped;
+            ResolveBuildPlacement(out x, out y, out z, out shape, out snapped);
 
             // T-VOX20: сетевой путь — сервер проверяет предмет и ставит балку.
             if (_host != null && _host.IsSpawned)
@@ -308,7 +312,8 @@ namespace ProjectC.World.VoxelMine
             }
 
             ApplyDeltas(deltas);
-            Debug.Log("[VoxelMine] Балка (" + VoxelShapeRules.DisplayName(shape) + ") в (" + x + "," + y + "," + z + ").", this);
+            Debug.Log("[VoxelMine] Балка (" + VoxelShapeRules.DisplayName(shape)
+                + (snapped ? ", снап к торцу" : "") + ") в (" + x + "," + y + "," + z + ").", this);
             return true;
         }
 
@@ -804,9 +809,15 @@ namespace ProjectC.World.VoxelMine
             _highlight.SetActive(showBuildGhost);
             if (showBuildGhost)
             {
-                SetHighlightShape(ResolvePlacementShape());
-                Vector3 centerLocal = _aimCell + _aimNormal + new Vector3(0.5f, 0.5f, 0.5f);
-                _highlight.transform.position = transform.TransformPoint(centerLocal);
+                int px;
+                int py;
+                int pz;
+                VoxelShape pShape;
+                bool snapped;
+                ResolveBuildPlacement(out px, out py, out pz, out pShape, out snapped);
+                SetHighlightShape(pShape);
+                ApplyHighlightColor(snapped ? GhostSnapColor : GhostNormalColor);
+                _highlight.transform.position = transform.TransformPoint(new Vector3(px + 0.5f, py + 0.5f, pz + 0.5f));
             }
         }
 
@@ -836,13 +847,32 @@ namespace ProjectC.World.VoxelMine
             _highlight.AddComponent<MeshFilter>();
             MeshRenderer renderer = _highlight.AddComponent<MeshRenderer>();
             _highlightMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            _highlightMaterial.color = new Color(1f, 0.25f, 0.15f, 0.3f);
+            ApplyHighlightColor(GhostNormalColor);
             _highlightMaterial.SetFloat("_Surface", 1f);
             _highlightMaterial.SetInt("_ZWrite", 0);
             renderer.sharedMaterial = _highlightMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             SetHighlightShape(VoxelShape.Full);
+        }
+
+        private void ApplyHighlightColor(Color color)
+        {
+            if (_highlightMaterial == null)
+            {
+                return;
+            }
+
+            _highlightMaterial.color = color;
+            if (_highlightMaterial.HasProperty("_BaseColor"))
+            {
+                _highlightMaterial.SetColor("_BaseColor", color);
+            }
+
+            if (_highlightMaterial.HasProperty("_Color"))
+            {
+                _highlightMaterial.SetColor("_Color", color);
+            }
         }
 
         private void SetHighlightShape(VoxelShape shape)
@@ -887,6 +917,115 @@ namespace ProjectC.World.VoxelMine
                 case 6: return VoxelShape.Corner;
                 default: return AutoBeamShape(_aimNormal);
             }
+        }
+
+        // T-VOX36 (расширение): единый выбор клетки и формы для ghost и клика.
+        // В авто-режиме (и при явной той же форме балки) прицел на тонкую балку
+        // снапится к ближайшему свободному торцу её цепочки; у целевой клетки
+        // форма может подобраться под уже подходящий торец соседней балки.
+        private void ResolveBuildPlacement(out int x, out int y, out int z, out VoxelShape shape, out bool snapped)
+        {
+            int ax = Mathf.FloorToInt(_aimCell.x);
+            int ay = Mathf.FloorToInt(_aimCell.y);
+            int az = Mathf.FloorToInt(_aimCell.z);
+            int nx = Mathf.RoundToInt(_aimNormal.x);
+            int ny = Mathf.RoundToInt(_aimNormal.y);
+            int nz = Mathf.RoundToInt(_aimNormal.z);
+            x = ax + nx;
+            y = ay + ny;
+            z = az + nz;
+            shape = ResolvePlacementShape();
+            snapped = false;
+
+            if (Data == null || !Data.IsInside(ax, ay, az))
+            {
+                return;
+            }
+
+            VoxelBlockId aimedBlock;
+            VoxelShape aimedShape;
+            if (Data.TryGetRevealedState(ax, ay, az, out aimedBlock, out aimedShape)
+                && aimedBlock == VoxelBlockId.SupportBeam
+                && VoxelBeamSnap.IsStraightBeam(aimedShape)
+                && (_buildShapeMode == 0 || shape == aimedShape))
+            {
+                int bx;
+                int by;
+                int bz;
+                if (VoxelBeamSnap.GetBeamAxis(aimedShape, out bx, out by, out bz))
+                {
+                    float localAxis = bx != 0 ? _aimHitLocal.x : (by != 0 ? _aimHitLocal.y : _aimHitLocal.z);
+                    int dir = localAxis < 0.5f ? -1 : 1;
+                    if (TrySnapBeamEnd(ax, ay, az, bx * dir, by * dir, bz * dir, aimedShape, out x, out y, out z)
+                        || TrySnapBeamEnd(ax, ay, az, -bx * dir, -by * dir, -bz * dir, aimedShape, out x, out y, out z))
+                    {
+                        shape = aimedShape;
+                        snapped = true;
+                        return;
+                    }
+                }
+            }
+
+            // Если клетка ещё не у торца балки, но к ней подходит торец соседней —
+            // в авто-режиме продолжаем ось этого торца (X → Y → Z при равенстве).
+            if (_buildShapeMode == 0)
+            {
+                VoxelShape connected = VoxelBeamSnap.ConnectedBeamShape(Data, x, y, z, shape);
+                if (connected != shape)
+                {
+                    shape = connected;
+                    snapped = true;
+                }
+            }
+        }
+
+        private bool TrySnapBeamEnd(
+            int cellX, int cellY, int cellZ, int dx, int dy, int dz, VoxelShape beamShape,
+            out int x, out int y, out int z)
+        {
+            int ex;
+            int ey;
+            int ez;
+            VoxelBeamSnap.FindChainEnd(Data, cellX, cellY, cellZ, dx, dy, dz, beamShape, out ex, out ey, out ez);
+            if (!IsPlaceableAirCell(ex, ey, ez))
+            {
+                x = cellX;
+                y = cellY;
+                z = cellZ;
+                return false;
+            }
+
+            x = ex;
+            y = ey;
+            z = ez;
+            return true;
+        }
+
+        private bool IsPlaceableAirCell(int x, int y, int z)
+        {
+            if (Data == null || !Data.IsInside(x, y, z))
+            {
+                return false;
+            }
+
+            VoxelBlockId block;
+            VoxelShape shape;
+            if (!Data.TryGetRevealedState(x, y, z, out block, out shape) || block != VoxelBlockId.Air)
+            {
+                return false;
+            }
+
+            Transform player = ResolveLocalPlayerTransform();
+            if (player != null && _config != null)
+            {
+                Vector3 center = transform.TransformPoint(new Vector3(x + 0.5f, y + 0.5f, z + 0.5f));
+                if (Vector3.Distance(player.position, center) > _config.ReachMeters + 1.5f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static VoxelShape AutoBeamShape(Vector3 normal)

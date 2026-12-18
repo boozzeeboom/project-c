@@ -300,6 +300,7 @@ namespace ProjectC.World.VoxelMine
             if (!Data.TryPlaceBeam(x, y, z, shape, deltas))
             {
                 Debug.Log("[VoxelMine] Балка не встала в (" + x + "," + y + "," + z + "): нужна revealed-воздух клетка.", this);
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
                 return false;
             }
 
@@ -310,10 +311,12 @@ namespace ProjectC.World.VoxelMine
                 Data.SetBlock(x, y, z, VoxelBlockId.Air, rollback);
                 ApplyDeltas(rollback);
                 Debug.Log("[VoxelMine] Балка отклонена: нет предмета балки в инвентаре (Teak Beam).", this);
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
                 return false;
             }
 
             ApplyDeltas(deltas);
+            VoxelMineSfx.PlayHit(transform.TransformPoint(new Vector3(x + 0.5f, y + 0.5f, z + 0.5f)), VoxelBlockId.SupportBeam);
             Debug.Log("[VoxelMine] Балка (" + VoxelShapeRules.DisplayName(shape)
                 + (snapped ? ", снап к торцу" : "") + ") в (" + x + "," + y + "," + z + ").", this);
             return true;
@@ -495,6 +498,7 @@ namespace ProjectC.World.VoxelMine
 
             List<VoxelDelta> applied = new List<VoxelDelta>();
             List<BreakEvent> breaks = null;
+            List<Vector3> placedBeams = null;
             for (int i = 0; i < deltas.Count; i++)
             {
                 VoxelDelta d = deltas[i];
@@ -512,19 +516,52 @@ namespace ProjectC.World.VoxelMine
                         breaks.Add(new BreakEvent { X = d.X, Y = d.Y, Z = d.Z, Block = oldBlock, Shape = oldShape });
                     }
                 }
+                else if (playFx && d.Block == VoxelBlockId.SupportBeam)
+                {
+                    if (placedBeams == null)
+                    {
+                        placedBeams = new List<Vector3>();
+                    }
+
+                    placedBeams.Add(transform.TransformPoint(new Vector3(d.X + 0.5f, d.Y + 0.5f, d.Z + 0.5f)));
+                }
 
                 Data.SetBlock(d.X, d.Y, d.Z, d.Block, d.Shape, applied);
             }
 
             ApplyDeltas(applied);
-            if (playFx && breaks != null && _blockFx != null)
+            if (playFx && breaks != null)
             {
                 Transform attractor = ResolveLocalPlayerTransform();
+                int soundBudget = Mathf.Min(breaks.Count, 4);
                 for (int i = 0; i < breaks.Count; i++)
                 {
                     BreakEvent e = breaks[i];
                     Vector3 center = transform.TransformPoint(new Vector3(e.X + 0.5f, e.Y + 0.5f, e.Z + 0.5f));
-                    _blockFx.PlayBreak(center, e.Block, attractor, e.Shape);
+                    if (_blockFx != null)
+                    {
+                        _blockFx.PlayBreak(center, e.Block, attractor, e.Shape);
+                    }
+
+                    if (i < soundBudget)
+                    {
+                        VoxelMineSfx.PlayBreak(center, e.Block);
+                    }
+                }
+
+                if (breaks.Count >= 3)
+                {
+                    BreakEvent first = breaks[0];
+                    VoxelMineSfx.PlayCollapse(transform.TransformPoint(new Vector3(first.X + 0.5f, first.Y + 0.5f, first.Z + 0.5f)));
+                }
+            }
+
+            if (playFx && placedBeams != null)
+            {
+                int budget = Mathf.Min(placedBeams.Count, 2);
+                for (int i = 0; i < budget; i++)
+                {
+                    VoxelMineSfx.PlayHit(placedBeams[i], VoxelBlockId.SupportBeam);
                 }
             }
         }
@@ -540,12 +577,14 @@ namespace ProjectC.World.VoxelMine
 
         private void PlayLocalBreakFx(List<VoxelDelta> deltas, int minedX, int minedY, int minedZ, VoxelBlockId mined, VoxelShape minedShape)
         {
-            if (_blockFx == null || deltas == null)
+            if (deltas == null)
             {
                 return;
             }
 
             Transform attractor = ResolveLocalPlayerTransform();
+            Vector3 firstAirCenter = Vector3.zero;
+            int airCount = 0;
             for (int i = 0; i < deltas.Count; i++)
             {
                 VoxelDelta d = deltas[i];
@@ -561,7 +600,27 @@ namespace ProjectC.World.VoxelMine
                     ? minedShape
                     : VoxelShape.Full;
                 Vector3 center = transform.TransformPoint(new Vector3(d.X + 0.5f, d.Y + 0.5f, d.Z + 0.5f));
-                _blockFx.PlayBreak(center, oldBlock, attractor, oldShape);
+                if (_blockFx != null)
+                {
+                    _blockFx.PlayBreak(center, oldBlock, attractor, oldShape);
+                }
+
+                if (airCount == 0)
+                {
+                    firstAirCenter = center;
+                }
+
+                if (airCount < 4)
+                {
+                    VoxelMineSfx.PlayBreak(center, oldBlock);
+                }
+
+                airCount++;
+            }
+
+            if (airCount >= 3)
+            {
+                VoxelMineSfx.PlayCollapse(firstAirCenter);
             }
         }
 
@@ -733,6 +792,11 @@ namespace ProjectC.World.VoxelMine
             {
                 _mineProgress = 0f;
                 _mineChipStage = 0;
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    VoxelMineSfx.PlayDenied(_aimHitPointWorld);
+                }
+
                 RefreshBreakOverlay(0f);
                 return;
             }
@@ -756,6 +820,8 @@ namespace ProjectC.World.VoxelMine
                     {
                         _blockFx.PlayMineHit(_aimHitPointWorld, _aimHitNormalWorld, aimed);
                     }
+
+                    VoxelMineSfx.PlayHit(_aimHitPointWorld, aimed);
                 }
 
                 RefreshBreakOverlay(ratio);

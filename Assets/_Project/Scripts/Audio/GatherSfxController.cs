@@ -126,6 +126,20 @@ namespace ProjectC.Audio
             PlayRandom(_bank.deniedClips, position, 0.45f, 0.95f, 1.0f);
         }
 
+        /// <summary>T-VOX32: финальный удар разрушения блока (ниже и громче обычного удара).</summary>
+        public void PlayBreak(Vector3 position, GatherSfxKind kind)
+        {
+            if (_bank == null || _bank.IsEmpty) return;
+            PlayRandom(_bank.GetHits(kind), position, 0.82f, 0.84f, 0.94f);
+        }
+
+        /// <summary>T-VOX32: осыпание/обвал (без аккорда завершения сбора).</summary>
+        public void PlayDepleted(Vector3 position)
+        {
+            if (_bank == null || _bank.IsEmpty) return;
+            PlayRandom(_bank.depletedClips, position, 0.62f, 0.92f, 1.0f);
+        }
+
         private void PlayRandom(AudioClip[] clips, Vector3 position, float volume, float pitchMin, float pitchMax)
         {
             if (clips == null || clips.Length == 0) return;

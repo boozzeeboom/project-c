@@ -1,0 +1,87 @@
+using ProjectC.Audio;
+using UnityEngine;
+
+namespace ProjectC.World.VoxelMine
+{
+    // T-VOX32: звуки воксельной шахты по материалу блока. Переиспользуем банк
+    // Resources/Audio/Gather и пул GatherSfxController (SFX-миксер, 3D, 4..60 м):
+    // удары копки — у добывающего, разрушение/обвал/установка — у всех, кто
+    // получил дельту (локальная косметика, сеть звук не синхронизирует).
+    public static class VoxelMineSfx
+    {
+        private static float _lastDeniedTime = float.NegativeInfinity;
+
+        public static GatherSfxKind KindFor(VoxelBlockId block)
+        {
+            switch (block)
+            {
+                case VoxelBlockId.CrystalOre:
+                case VoxelBlockId.SiliconOre:
+                    return GatherSfxKind.Crystal;
+                case VoxelBlockId.AntigravOre:
+                    return GatherSfxKind.Antigrav;
+                case VoxelBlockId.CopperOre:
+                case VoxelBlockId.TinOre:
+                case VoxelBlockId.SilverOre:
+                case VoxelBlockId.GoldOre:
+                case VoxelBlockId.AluminiumOre:
+                    return GatherSfxKind.OreBright;
+                case VoxelBlockId.SupportBeam:
+                    return GatherSfxKind.Wood;
+                default:
+                    // Камень/углуби и тяжёлые руды (железо, свинец, вольфрам, уголь) — OreHeavy.
+                    return GatherSfxKind.OreHeavy;
+            }
+        }
+
+        public static void PlayHit(Vector3 worldPosition, VoxelBlockId block)
+        {
+            GatherSfxController sfx = GatherSfxController.Instance;
+            if (sfx == null)
+            {
+                return;
+            }
+
+            sfx.PlayHit(worldPosition, KindFor(block));
+        }
+
+        public static void PlayBreak(Vector3 worldPosition, VoxelBlockId block)
+        {
+            GatherSfxController sfx = GatherSfxController.Instance;
+            if (sfx == null)
+            {
+                return;
+            }
+
+            sfx.PlayBreak(worldPosition, KindFor(block));
+        }
+
+        public static void PlayCollapse(Vector3 worldPosition)
+        {
+            GatherSfxController sfx = GatherSfxController.Instance;
+            if (sfx == null)
+            {
+                return;
+            }
+
+            sfx.PlayDepleted(worldPosition);
+        }
+
+        public static void PlayDenied(Vector3 worldPosition)
+        {
+            if (Time.unscaledTime - _lastDeniedTime < 0.25f)
+            {
+                return;
+            }
+
+            _lastDeniedTime = Time.unscaledTime;
+            GatherSfxController sfx = GatherSfxController.Instance;
+            if (sfx == null)
+            {
+                return;
+            }
+
+            sfx.PlayDenied(worldPosition);
+        }
+    }
+}

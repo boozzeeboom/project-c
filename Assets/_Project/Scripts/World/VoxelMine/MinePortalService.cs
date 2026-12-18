@@ -301,6 +301,23 @@ namespace ProjectC.World.VoxelMine
             return false;
         }
 
+        // T-VOX32: позиционный запрос для UI-подсказок (локальный игрок в объёме шахты).
+        public bool IsLocalPlayerInMine(float margin)
+        {
+            if (Registry == null)
+            {
+                return false;
+            }
+
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsClient || nm.LocalClient == null || nm.LocalClient.PlayerObject == null)
+            {
+                return false;
+            }
+
+            return IsPositionInAnyMineVolume(nm.LocalClient.PlayerObject.transform.position, margin);
+        }
+
         // Хук сейва (T-VOX10d): позиция внутри шахты подменяется живым якорем поверхности.
         public static bool TryGetSurfaceSavePosition(NetworkPlayer player, out Vector3 surfacePosition)
         {

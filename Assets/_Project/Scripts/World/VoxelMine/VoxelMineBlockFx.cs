@@ -102,7 +102,7 @@ namespace ProjectC.World.VoxelMine
             if (_burstsThisFrame < MaxBurstsPerFrame)
             {
                 _burstsThisFrame++;
-                EmitBreakParticles(cellCenterWorld, color);
+                EmitBreakParticles(cellCenterWorld, color, block);
             }
 
             SpawnShrinkCube(cellCenterWorld, block, color, attractor, shape);
@@ -119,6 +119,7 @@ namespace ProjectC.World.VoxelMine
             Color color = ResolveColor(block);
             Color dust = MakeDustColor(color);
             Vector3 normal = hitNormalWorld.sqrMagnitude > 0.001f ? hitNormalWorld.normalized : Vector3.up;
+            int dustCount = block == VoxelBlockId.SupportBeam ? 1 : 2;
 
             for (int i = 0; i < 3; i++)
             {
@@ -127,17 +128,59 @@ namespace ProjectC.World.VoxelMine
                 EmitDebris(hitPointWorld + normal * 0.06f, vel, color, UnityEngine.Random.Range(0.035f, 0.075f), UnityEngine.Random.Range(0.25f, 0.4f));
             }
 
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < dustCount; i++)
             {
                 Vector3 vel = (normal * 0.35f + UnityEngine.Random.insideUnitSphere * 0.25f);
                 EmitDust(hitPointWorld + normal * 0.08f, vel, dust, UnityEngine.Random.Range(0.10f, 0.18f), 0.3f);
             }
+
+            // T-VOX32: руды дают искры по типу блока (кристалл/антигравий/золото — ярче).
+            if (VoxelBlockRules.IsOre(block))
+            {
+                bool luminous = block == VoxelBlockId.CrystalOre
+                    || block == VoxelBlockId.AntigravOre
+                    || block == VoxelBlockId.GoldOre;
+                int sparkCount = luminous ? 3 : 1;
+                Color sparkColor = Color.Lerp(color, Color.white, 0.5f);
+                sparkColor.a = 1f;
+                for (int i = 0; i < sparkCount; i++)
+                {
+                    Vector3 sv = normal * 1.4f + UnityEngine.Random.onUnitSphere * 0.8f;
+                    EmitSpark(hitPointWorld + normal * 0.06f, sv, sparkColor);
+                }
+            }
         }
 
-        private void EmitBreakParticles(Vector3 center, Color blockColor)
+        private void EmitBreakParticles(Vector3 center, Color blockColor, VoxelBlockId block)
         {
             Color dust = MakeDustColor(blockColor);
-            for (int i = 0; i < 10; i++)
+            // T-VOX32: профиль частиц по типу блока.
+            int debrisCount = 10;
+            int dustCount = 6;
+            int sparkCount = 0;
+            float debrisScale = 1f;
+            if (block == VoxelBlockId.SupportBeam)
+            {
+                // Деревянная балка: лёгкие щепки, мало пыли, без искр.
+                debrisCount = 6;
+                dustCount = 2;
+                debrisScale = 1.25f;
+            }
+            else if (block == VoxelBlockId.CrystalOre || block == VoxelBlockId.AntigravOre)
+            {
+                // Светящиеся руды: поток ярких искр.
+                debrisCount = 8;
+                dustCount = 2;
+                sparkCount = 10;
+            }
+            else if (VoxelBlockRules.IsOre(block))
+            {
+                debrisCount = 9;
+                dustCount = 4;
+                sparkCount = 5;
+            }
+
+            for (int i = 0; i < debrisCount; i++)
             {
                 Vector3 dir = UnityEngine.Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) * 0.6f + 0.15f;
@@ -145,14 +188,27 @@ namespace ProjectC.World.VoxelMine
                 Vector3 vel = dir.normalized * UnityEngine.Random.Range(0.8f, 2.3f);
                 Color c = blockColor * UnityEngine.Random.Range(0.75f, 1.1f);
                 c.a = 1f;
-                EmitDebris(pos, vel, c, UnityEngine.Random.Range(0.045f, 0.11f), UnityEngine.Random.Range(0.35f, 0.6f));
+                EmitDebris(pos, vel, c, UnityEngine.Random.Range(0.045f, 0.11f) * debrisScale, UnityEngine.Random.Range(0.35f, 0.6f));
             }
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < dustCount; i++)
             {
                 Vector3 pos = center + UnityEngine.Random.insideUnitSphere * 0.32f;
                 Vector3 vel = UnityEngine.Random.insideUnitSphere * 0.35f + Vector3.up * 0.18f;
                 EmitDust(pos, vel, dust, UnityEngine.Random.Range(0.16f, 0.32f), UnityEngine.Random.Range(0.35f, 0.55f));
+            }
+
+            if (sparkCount > 0)
+            {
+                Color sparkColor = Color.Lerp(blockColor, Color.white, 0.5f);
+                sparkColor.a = 1f;
+                for (int i = 0; i < sparkCount; i++)
+                {
+                    Vector3 dir = UnityEngine.Random.onUnitSphere;
+                    dir.y = Mathf.Abs(dir.y) * 0.5f + 0.2f;
+                    EmitSpark(center + UnityEngine.Random.insideUnitSphere * 0.3f,
+                        dir.normalized * UnityEngine.Random.Range(1.2f, 3.2f), sparkColor);
+                }
             }
         }
 

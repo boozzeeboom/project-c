@@ -437,6 +437,15 @@ namespace ProjectC.World.VoxelMine
         public void MineDenyRpc(string reason, RpcParams rpcParams = default)
         {
             Debug.LogWarning("[VoxelMine] Сервер отклонил действие: " + reason, this);
+            // T-VOX32: звуковой отказ у клиента-запросившего (тот же клип, что у жил).
+            Vector3 sfxPos = transform.position;
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm != null && nm.LocalClient != null && nm.LocalClient.PlayerObject != null)
+            {
+                sfxPos = nm.LocalClient.PlayerObject.transform.position;
+            }
+
+            VoxelMineSfx.PlayDenied(sfxPos);
         }
 
         // ---------- broadcast ----------

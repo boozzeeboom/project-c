@@ -65,6 +65,7 @@ namespace ProjectC.UI
             Unknown,
             Walking,
             Piloting,
+            Mine,
         }
 
         private readonly struct HintEntry
@@ -109,6 +110,15 @@ namespace ProjectC.UI
         {
             new HintEntry("T", "рация связи"),
             new HintEntry("F", "убрать штурвал"),
+        };
+
+        // T-VOX32: подсказки в воксельной шахте (B — стройка, R — форма, ЛКМ — копать/ставить).
+        private static readonly HintEntry[] MineAct =
+        {
+            new HintEntry("ЛКМ", "копать / ставить"),
+            new HintEntry("B", "режим балок"),
+            new HintEntry("R", "форма блока"),
+            new HintEntry("F", "портал"),
         };
 
         private static readonly HintEntry[] SystemKeys =
@@ -288,6 +298,11 @@ namespace ProjectC.UI
             {
                 _cards.Add(CreateCard("Полёт", PilotingMove));
                 _cards.Add(CreateCard("Корабль", PilotingAct));
+            }
+            else if (mode == HintMode.Mine)
+            {
+                _cards.Add(CreateCard("Передвижение", WalkingMove));
+                _cards.Add(CreateCard("Шахта", MineAct));
             }
             else
             {
@@ -599,6 +614,14 @@ namespace ProjectC.UI
             {
                 if (ProjectC.Docking.Client.DockingClientState.IsLocalPlayerPilotingShip())
                     return HintMode.Piloting;
+            }
+            catch { }
+
+            try
+            {
+                var portal = ProjectC.World.VoxelMine.MinePortalService.Instance;
+                if (portal != null && portal.IsLocalPlayerInMine(2f))
+                    return HintMode.Mine;
             }
             catch { }
 

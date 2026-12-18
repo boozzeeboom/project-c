@@ -57,6 +57,8 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement[] _slots = new VisualElement[13];
         private readonly Label[] _slotText = new Label[13];
         private readonly VisualElement[] _slotIcon = new VisualElement[13];   // T-INV-ICON01
+        private readonly Label _dropHint;
+        private int _dropSlot = -1;
 
         private readonly Label _calDate;
         private readonly VisualElement[] _calCells = new VisualElement[CnDataFeed.DaysPerWeek];
@@ -277,6 +279,12 @@ namespace ProjectCCloudyNavigator.UI
 
             _fig.Add(cent);
             _fig.Add(SlotColumn(RightSlots));
+
+            // T-CN-EQUIP04: подсказка над нишей — какой слот раскрыт под перетаскиваемый предмет.
+            _dropHint = CnStyle.Label(string.Empty, "cn-drop-hint");
+            _dropHint.pickingMode = PickingMode.Ignore;
+            _dropHint.style.display = DisplayStyle.None;
+            _fig.Add(_dropHint);
             _root.Add(_fig);
 
             // ---- модули I–III (вне кольца, высота не сжимается)
@@ -319,6 +327,27 @@ namespace ProjectCCloudyNavigator.UI
             });
             _rel.RegisterCallback<GeometryChangedEvent>(_ => FitReputation());
             _root.Add(_rel);
+
+            // T-CN-EQUIP04: вся станция — одна зона экипировки. При наведении предмета из багажа
+            // раскрывается его слот (рамка, свечение, подсказка), а сброс в любом месте поля персонажа
+            // надевает предмет в этот слот. Раньше целью были только сами слоты 36×36 px: промах мимо
+            // них молча возвращал предмет, и ни один слот не показывал, куда его можно надеть.
+            if (_drag != null)
+            {
+                _drag.SetTarget(_root, new CnDropTarget
+                {
+                    Accepts = payload => payload != null && payload.fromBag && payload.equipSlot != 0 &&
+                                         EquipmentData.SlotToIndex((EquipSlot)payload.equipSlot) >= 0,
+                    CanDrop = payload => CanDropEquip(payload),
+                    OnHot = ShowEquipDrop,
+                    OnLeave = ClearEquipDrop,
+                    Drop = (payload, all) =>
+                    {
+                        if (!CanDropEquip(payload)) return CnActionResult.Fail("этот предмет уже надет");
+                        return _drag.EquipToSlot(payload, payload.equipSlot);
+                    }
+                });
+            }
         }
 
         // ------------------------------------------------------------------ постройка
@@ -392,34 +421,108 @@ namespace ProjectCCloudyNavigator.UI
             slot.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
+                if (_drag != null && _drag.IsDragging) return;
                 OnSlotClick?.Invoke(slotIndex);
             });
 
-            // T-CN-EQUIP02/03: слот принимает предмет багажа своего типа. Занятый слот заменяется одной
-            // серверной операцией RequestEquipReplacingRpc (прежний предмет уходит в багаж). Чужой предмет
-            // и повтор того же предмета подсвечиваются как заблокированные.
-            if (_drag != null)
+            return slot;
+        }
+
+        // ------------------------------------------------------------------ перетаскивание экипировки (T-CN-EQUIP04)
+
+        /// <summary>Можно ли надеть этот предмет багажа: слот известен, предмет не уже надетый в нём.</summary>
+        private static bool CanDropEquip(CnDragPayload payload)
+        {
+            if (payload == null || !payload.fromBag || payload.equipSlot == 0 || payload.inventoryItemId <= 0)
+                return false;
+            int slotIndex = EquipmentData.SlotToIndex((EquipSlot)payload.equipSlot);
+            if (slotIndex < 0) return false;
+            return !IsSameEquipped(slotIndex, payload.inventoryItemId);
+        }
+
+        /// <summary>В слоте уже лежит этот же предмет (замена ничего не изменит).</summary>
+        private static bool IsSameEquipped(int slotIndex, int inventoryItemId)
+        {
+            var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
+            if (snapshot == null) return false;
+            var equip = snapshot.Value.equip;
+            if (!IsSlotOccupied(slotIndex)) return false;
+            return equip.slotItemIds != null && slotIndex < equip.slotItemIds.Length &&
+                   equip.slotItemIds[slotIndex] == inventoryItemId;
+        }
+
+        private static bool IsSlotOccupied(int slotIndex)
+        {
+            var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
+            if (snapshot == null) return false;
+            var occupied = snapshot.Value.equip.slotOccupied;
+            return occupied != null && slotIndex >= 0 && slotIndex < occupied.Length && occupied[slotIndex] != 0;
+        }
+
+        /// <summary>Раскрыть слот под перетаскиваемый предмет: рамка и свечение слота, остальные слоты приглушены.</summary>
+        private void ShowEquipDrop(CnDragPayload payload, bool canDrop)
+        {
+            int slotIndex = payload != null ? EquipmentData.SlotToIndex((EquipSlot)payload.equipSlot) : -1;
+            if (slotIndex < 0 || slotIndex >= _slots.Length)
             {
-                byte equipSlot = (byte)EquipmentData.IndexToSlot(slotIndex);
-                _drag.SetTarget(slot, new CnDropTarget
-                {
-                    Accepts = payload => payload != null && payload.fromBag && payload.equipSlot != 0,
-                    CanDrop = payload =>
-                    {
-                        if (payload.equipSlot != equipSlot || payload.inventoryItemId <= 0) return false;
-                        var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
-                        if (snapshot == null) return true;
-                        var occupied = snapshot.Value.equip.slotOccupied;
-                        if (occupied == null || slotIndex >= occupied.Length || occupied[slotIndex] == 0) return true;
-                        // Надет ровно этот же предмет — замена ничего не изменит, показываем как блок.
-                        var ids = snapshot.Value.equip.slotItemIds;
-                        return ids == null || slotIndex >= ids.Length || ids[slotIndex] != payload.inventoryItemId;
-                    },
-                    Drop = (payload, all) => _drag.EquipToSlot(payload, equipSlot)
-                });
+                ClearEquipDrop();
+                return;
             }
 
-            return slot;
+            if (_dropSlot != slotIndex)
+            {
+                ClearEquipDrop();
+                _dropSlot = slotIndex;
+                _root.AddToClassList("is-drop-active");
+            }
+
+            var slot = _slots[slotIndex];
+            if (slot == null) return;
+            slot.AddToClassList("cn-drop-slot");
+            slot.EnableInClassList("cn-drop-ok", canDrop);
+            slot.EnableInClassList("cn-drop-blocked", !canDrop);
+            CnStyle.Fill(slot, canDrop ? CnStyle.Brass : CnStyle.DangerLine, canDrop ? 0.26f : 0.18f);
+
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var other = _slots[i];
+                if (other != null) other.EnableInClassList("is-drop-fade", i != slotIndex);
+            }
+
+            _dropHint.text = canDrop
+                ? (IsSlotOccupied(slotIndex) ? "ЗАМЕНИТЬ: " : "НАТЬ: ") + SlotNames[slotIndex]
+                : IsSameEquipped(slotIndex, payload.inventoryItemId) ? "УЖЕ НАДЕТО" : "НЕЛЬЗЯ НАДЕТЬ";
+            _dropHint.EnableInClassList("cn-drop-hint--blocked", !canDrop);
+            _dropHint.style.display = DisplayStyle.Flex;
+        }
+
+        /// <summary>Снять раскрытие слота и вернуть обычную заливку.</summary>
+        private void ClearEquipDrop()
+        {
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var slot = _slots[i];
+                if (slot == null) continue;
+                slot.RemoveFromClassList("cn-drop-slot");
+                slot.RemoveFromClassList("cn-drop-ok");
+                slot.RemoveFromClassList("cn-drop-blocked");
+                slot.RemoveFromClassList("is-drop-fade");
+            }
+
+            if (_dropSlot >= 0 && _dropSlot < _slots.Length)
+            {
+                var slot = _slots[_dropSlot];
+                bool empty = slot.ClassListContains("cn-slot--empty");
+                CnStyle.Fill(slot, CnStyle.Veil, empty ? 0.4f : 0.72f);
+            }
+
+            _dropSlot = -1;
+            _root.RemoveFromClassList("is-drop-active");
+            if (_dropHint != null)
+            {
+                _dropHint.style.display = DisplayStyle.None;
+                _dropHint.text = string.Empty;
+            }
         }
 
         // ------------------------------------------------------------------ данные

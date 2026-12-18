@@ -135,6 +135,8 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed)
         {
             if (feed == null) return;
+            // Пока тянем строку, не пересобираем список: Clear() отцепил бы источник и оборвал драг.
+            if (_drag != null && _drag.IsDragging) return;
 
             string signature = Signature(feed);
             if (signature == _signature) return;

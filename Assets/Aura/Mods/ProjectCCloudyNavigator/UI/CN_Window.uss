@@ -4658,6 +4658,51 @@
     -unity-text-align: middle-center;
 }
 
+/* T-CN-EQUIP04: перетаскивание предмета на персонажа — нужный слот раскрывается, остальные гаснут. */
+.cn-slot.is-drop-fade {
+    opacity: 0.32;
+}
+
+.cn-slot.cn-drop-slot {
+    border-width: 2px;
+    border-color: var(--cn-brass);
+}
+
+.cn-slot.cn-drop-slot.cn-drop-ok .cn-halo--lit {
+    opacity: 1;
+}
+
+.cn-slot.cn-drop-slot.cn-drop-blocked {
+    border-color: #c25b45;
+}
+
+.cn-slot.cn-drop-slot.cn-drop-blocked .cn-halo--lit {
+    opacity: 0;
+}
+
+.cn-drop-hint {
+    position: absolute;
+    left: 42px;
+    right: 42px;
+    bottom: 3px;
+    padding: 2px 4px 2px 4px;
+    border-width: 1px;
+    border-color: var(--cn-brass);
+    border-radius: 2px;
+    background-color: rgba(11, 24, 32, 0.92);
+    color: var(--cn-brass);
+    font-size: 8.5px;
+    letter-spacing: 0.4px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.cn-drop-hint.cn-drop-hint--blocked {
+    border-color: #c25b45;
+    color: #e6a08f;
+}
+
 .cn-pop__backhint {
     flex-shrink: 0;
     margin-right: 10px;

@@ -53,6 +53,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _root;
         private readonly VisualElement _stage;
         private float _scale;
+        private bool _pressed;
 
         /// <summary>Клик по фигуре: окно открывает окно внешности игры.</summary>
         public Action OnClick;
@@ -75,6 +76,8 @@ namespace ProjectCCloudyNavigator.UI
             _root.Add(_stage);
 
             _root.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+            _root.RegisterCallback<PointerDownEvent>(OnPointerDown);
+            _root.RegisterCallback<PointerLeaveEvent>(OnPointerLeave);
             _root.RegisterCallback<PointerUpEvent>(OnPointerUp);
         }
 
@@ -84,6 +87,8 @@ namespace ProjectCCloudyNavigator.UI
         public void Dispose()
         {
             _root.UnregisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+            _root.UnregisterCallback<PointerDownEvent>(OnPointerDown);
+            _root.UnregisterCallback<PointerLeaveEvent>(OnPointerLeave);
             _root.UnregisterCallback<PointerUpEvent>(OnPointerUp);
             _stage.generateVisualContent -= OnPaint;
             OnClick = null;
@@ -239,9 +244,20 @@ namespace ProjectCCloudyNavigator.UI
             p.Fill();
         }
 
+        private void OnPointerDown(PointerDownEvent evt)
+        {
+            if (evt.button == 0) _pressed = true;
+        }
+
+        private void OnPointerLeave(PointerLeaveEvent evt) => _pressed = false;
+
         private void OnPointerUp(PointerUpEvent evt)
         {
             if (evt.button != 0) return;
+            // T-CN-EQUIP04: клик по фигуре — только если нажатие началось на ней же.
+            // Отпускание после драга из багажа/дока не должно открывать окно внешности.
+            if (!_pressed) return;
+            _pressed = false;
             OnClick?.Invoke();
         }
 

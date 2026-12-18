@@ -38,6 +38,14 @@ namespace ProjectCCloudyNavigator.UI
         public Func<CnDragPayload, bool> CanDrop;
         public Func<CnDragPayload, bool, CnActionResult> Drop;
 
+        /// <summary>Своя подсветка при наведении (например, раскрыть нужный слот персонажа). null — общая заливка Element.</summary>
+        public Action<CnDragPayload, bool> OnHot;
+        /// <summary>Снять свою подсветку, когда курсор ушёл с цели или перетаскивание завершено.</summary>
+        public Action OnLeave;
+        /// <summary>Разрешить дроп по геометрии, когда цель закрыта попапом. По умолчанию выключено:
+        /// слоты и док под окном попапа игроку не видны.</summary>
+        public bool AllowCovered;
+
         public bool AcceptsPayload(CnDragPayload payload) => payload != null && (Accepts == null || Accepts(payload));
 
         public bool CanAcceptPayload(CnDragPayload payload) =>
@@ -49,6 +57,7 @@ namespace ProjectCCloudyNavigator.UI
     {
         private const float DragThreshold = 6f;
         private const float GroundZoneWidth = 0.10f;
+        private const float TapDefer = 0.25f;   // окно ожидания второго клика для тандема tap + doubleTap
         private static readonly Color DropIdleTint = new Color(0.29f, 0.23f, 0.13f);
         private static readonly Color DropHotTint = new Color(0.45f, 0.35f, 0.18f);
 
@@ -65,6 +74,8 @@ namespace ProjectCCloudyNavigator.UI
         private bool _hotBackgroundSaved;
         private bool _groundHot;
         private bool _groundFill;
+        private Action _pendingTap;
+        private float _pendingTapTimer;
 
         private VisualElement _ghost;
         private VisualElement _ghostIcon;
@@ -82,6 +93,32 @@ namespace ProjectCCloudyNavigator.UI
 
         /// <summary>Куда сообщать результат действия; окно ставит сюда показ строки «СЕЙЧАС» и сигнала попапа.</summary>
         public Action<CnActionResult> Report { get; set; }
+
+        /// <summary>Идёт ли перетаскивание прямо сейчас (плитки и строки не пересобираются, пока true).</summary>
+        public bool IsDragging => _payload != null;
+
+        /// <summary>Кадр окна: отсчёт отложенного одиночного клика (tap ждёт, не окажется ли он первым в двойном).</summary>
+        public void Tick(float dt)
+        {
+            if (_pendingTap == null) return;
+            _pendingTapTimer -= dt;
+            if (_pendingTapTimer > 0f) return;
+            var tap = _pendingTap;
+            _pendingTap = null;
+            tap?.Invoke();
+        }
+
+        internal void DeferTap(Action tap)
+        {
+            _pendingTap = tap;
+            _pendingTapTimer = TapDefer;
+        }
+
+        internal void CancelPendingTap()
+        {
+            _pendingTap = null;
+            _pendingTapTimer = 0f;
+        }
 
         public void Mount(VisualElement parent)
         {
@@ -278,13 +315,25 @@ namespace ProjectCCloudyNavigator.UI
             // Цель может лежать под scrim попапа: тогда её собственная подсветка не видна, и зону
             // показывает отдельная рамка слоя драга — на тех же worldBound, что и слот.
             bool covered = hit == null || (hit != el && !el.Contains(hit));
-            if (covered) ShowCover(el, target.CanAcceptPayload(_payload));
+            bool canDrop = target.CanAcceptPayload(_payload);
+
+            // T-CN-EQUIP04: у цели своя подсветка (станция персонажа раскрывает конкретный слот).
+            if (target.OnHot != null)
+            {
+                target.OnHot(_payload, canDrop);
+                if (covered) ShowCover(el, canDrop);
+                else HideCover();
+                if (!canDrop) _ghost?.AddToClassList("is-blocked");
+                return;
+            }
+
+            if (covered) ShowCover(el, canDrop);
             else HideCover();
 
             _hotBackground = el.style.backgroundColor;
             _hotBackgroundSaved = true;
             el.AddToClassList("cn-drop-ready");
-            if (target.CanAcceptPayload(_payload))
+            if (canDrop)
             {
                 el.AddToClassList("cn-drop-ok");
                 CnStyle.Fill(el, CnStyle.Brass, 0.16f);
@@ -334,6 +383,7 @@ namespace ProjectCCloudyNavigator.UI
 
         public void Cancel()
         {
+            CancelPendingTap();
             if (_payload == null && _source == null) return;
             FinishVisuals();
         }
@@ -393,6 +443,7 @@ namespace ProjectCCloudyNavigator.UI
                     _targetList.RemoveAt(i);
                     continue;
                 }
+                if (!target.AllowCovered) continue;
                 if (element.resolvedStyle.display == DisplayStyle.None) continue;
                 if (!element.worldBound.Contains(point)) continue;
                 if (!target.AcceptsPayload(_payload)) continue;
@@ -411,13 +462,15 @@ namespace ProjectCCloudyNavigator.UI
         private void ClearHot()
         {
             HideCover();
-            var el = _hotTarget?.Element;
+            var target = _hotTarget;
+            _hotTarget = null;
+            var el = target?.Element;
+            target?.OnLeave?.Invoke();
             el?.RemoveFromClassList("cn-drop-ready");
             el?.RemoveFromClassList("cn-drop-ok");
             el?.RemoveFromClassList("cn-drop-blocked");
             if (el != null && _hotBackgroundSaved) el.style.backgroundColor = _hotBackground;
             _hotBackgroundSaved = false;
-            _hotTarget = null;
             _ghost?.RemoveFromClassList("is-blocked");
         }
 
@@ -515,6 +568,8 @@ namespace ProjectCCloudyNavigator.UI
             private void Down(PointerDownEvent evt)
             {
                 if (evt.button != 0 || !evt.isPrimary || _pointer >= 0) return;
+                // Новое нажатие отменяет отложенный одиночный клик (второй клик пары — двойной).
+                _drag.CancelPendingTap();
                 if (IsControlTarget(evt.target as VisualElement)) return;
 
                 if (evt.altKey)
@@ -562,6 +617,7 @@ namespace ProjectCCloudyNavigator.UI
                 else if ((point - _down).sqrMagnitude < CnItemDrag.DragThreshold * CnItemDrag.DragThreshold && IsInside(point))
                 {
                     if (evt.clickCount >= 2 && _doubleTap != null) _doubleTap();
+                    else if (_doubleTap != null && _tap != null) _drag.DeferTap(_tap);
                     else _tap?.Invoke();
                 }
 
@@ -600,9 +656,10 @@ namespace ProjectCCloudyNavigator.UI
             {
                 if (_pointer < 0) return;
                 int pointer = _pointer;
+                bool wasDragging = _started;
                 _pointer = -1;
                 _started = false;
-                _drag.Cancel();
+                if (wasDragging) _drag.Cancel();
                 if (target.HasPointerCapture(pointer)) target.ReleasePointer(pointer);
             }
         }

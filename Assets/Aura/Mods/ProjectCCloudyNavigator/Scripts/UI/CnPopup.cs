@@ -9,6 +9,7 @@
 // закрытие — по крестику и по клику в затемнение. Esc закрывает окно целиком (так его обрабатывает UIManager игры,
 // ClosesTopPanel → Hide хоста); попап это не перехватывает, чтобы не спорить с игровым вводом.
 using System;
+using System.Collections.Generic;
 using UnityEngine.UIElements;
 
 namespace ProjectCCloudyNavigator.UI
@@ -38,6 +39,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _stamp;
         private VisualElement _returnFocus;
         private float _signalTime;
+        private readonly List<VisualElement> _pickingHidden = new List<VisualElement>(64);
 
         private Action _onClose;
 
@@ -119,6 +121,14 @@ namespace ProjectCCloudyNavigator.UI
 
             _onClose = onClose;
             IsOpen = true;
+
+            // T-CN-EQUIP04: фикс «попапы не открываются после первого закрытия».
+            // Close гасит _root через CnMotion.Close (opacity → 0), а Show его не возвращал:
+            // после любого закрытия все следующие Show шли с opacity 0. Сбрасываем fade,
+            // возвращаем непрозрачность и приём мыши; после fade закрытие снова выключит picking.
+            _motion?.Cancel(_root);
+            _root.style.opacity = 1f;
+            SetInteractive(true);
             _root.style.display = DisplayStyle.Flex;
             _root.BringToFront();
             _close.Focus();
@@ -143,6 +153,10 @@ namespace ProjectCCloudyNavigator.UI
             var callback = _onClose;
             _onClose = null;
 
+            // Пока идёт fade, гаснущий попап не должен перехватывать клики по главному окну:
+            // pickingMode родителя не отключает детей, поэтому гасим приём у всего поддерева.
+            SetInteractive(false);
+
             if (_motion != null && !_motion.Reduced && _root.panel != null)
             {
                 _motion.Close(_root, () =>
@@ -164,8 +178,42 @@ namespace ProjectCCloudyNavigator.UI
         public void Dispose()
         {
             _onClose = null;
+            IsOpen = false;
+            _returnFocus = null;
+            _pickingHidden.Clear();
             _body.Clear();
             _root.RemoveFromHierarchy();
+        }
+
+        /// <summary>Включить/выключить приём указателя всем поддеревом попапа (элементы с Ignore не трогаем).</summary>
+        private void SetInteractive(bool interactive)
+        {
+            if (interactive)
+            {
+                for (int i = 0; i < _pickingHidden.Count; i++)
+                {
+                    var el = _pickingHidden[i];
+                    if (el != null) el.pickingMode = PickingMode.Position;
+                }
+                _pickingHidden.Clear();
+                _root.pickingMode = PickingMode.Position;
+                return;
+            }
+
+            _pickingHidden.Clear();
+            HidePicking(_root);
+        }
+
+        private void HidePicking(VisualElement el)
+        {
+            if (el == null) return;
+            if (el.pickingMode == PickingMode.Position)
+            {
+                _pickingHidden.Add(el);
+                el.pickingMode = PickingMode.Ignore;
+            }
+            int count = el.hierarchy.childCount;
+            for (int i = 0; i < count; i++) HidePicking(el.hierarchy[i]);
         }
 
         public void Signal(string message, bool success)

@@ -222,6 +222,20 @@ namespace ProjectCCloudyNavigator.UI
             _reveals.Clear();
         }
 
+        /// <summary>
+        /// T-CN-EQUIP04: снять незавершённые переходы с элемента, не вызывая их колбэков.
+        /// Нужно переоткрытию попапа: старый fade не должен ни гаснуть поверх нового показа,
+        /// ни прятать его своим OnDone.
+        /// </summary>
+        public void Cancel(VisualElement target)
+        {
+            if (target == null) return;
+            for (int i = _reveals.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_reveals[i].El, target)) _reveals.RemoveAt(i);
+            }
+        }
+
         /// <summary>Снять всё движение и вернуть подписи на место.</summary>
         public void Reset()
         {

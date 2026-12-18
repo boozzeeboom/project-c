@@ -43,6 +43,7 @@ namespace ProjectCCloudyNavigator.UI
         private readonly VisualElement _strip;
 
         private int _shipCount;
+        private int _lastShipIndex = -1;
         private ulong _lastBagShipId;
         private string _shipSignature = string.Empty;
         private (CnShipRow[] ships, int index, string zone, bool allowed) _shipInputs;
@@ -159,6 +160,8 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed)
         {
             if (feed == null) return;
+            // Перетаскивание держит захват на плитке/строке: пересборка отцепила бы источник и оборвала драг.
+            if (_drag != null && _drag.IsDragging) return;
             var zone = _actions.Zone;
             int index = TargetShipIndex(feed);
             RefreshShip(feed, index, zone);
@@ -174,16 +177,20 @@ namespace ProjectCCloudyNavigator.UI
         public int TargetShipIndex(CnDataFeed feed) => CnViewState.TargetShip(feed, _view, _actions.Zone);
 
         /// <summary>Тот же выбор, но по последним прочитанным данным — для обработчика клика.</summary>
-        private int TargetShipIndexForView() => _view.selectedShip;
+        private int TargetShipIndexForView() => _lastShipIndex;
 
         private void NextShip()
         {
             if (_shipCount <= 1) return;
+            var zone = _actions.Zone;
+            // У консоли трюма выбор корабля закреплён за её кораблём — листать нечего.
+            if (zone.allowed && !zone.isMarket && zone.consoleShipNetworkObjectId != 0) return;
             _view.selectedShip = (_view.selectedShip + 1) % _shipCount;
         }
 
         private void RefreshShip(CnDataFeed feed, int index, CnExchangeZone zone)
         {
+            _lastShipIndex = index;
             var inputs = (feed.ships, index, zone.label, zone.allowed);
             if (_shipInputs == inputs) return;
             _shipInputs = inputs;
@@ -428,15 +435,19 @@ namespace ProjectCCloudyNavigator.UI
 
             // Карточка плитки (bag.js tooltip.hover): имя, количество, вес и курс — реальные значения снапшота.
             var tips = CnTipCard.Make(name, "×" + item.quantity + " · " + (item.quantity * item.weightKg).ToString("0.0") + " кг", item.icon);
+            bool equippable = item.equipSlot != 0;
+            if (equippable) tips.Row("надеть", "двойной клик · перетащите на персонажа");
             tips.Row("в трюм", string.IsNullOrEmpty(rate) ? "курс обмена не задан" : rate + " · упаковок: " + packs);
             tips.Row("на землю", "Alt+ЛКМ — 1 шт. · Alt+Shift — весь стак");
             bool canSplit = item.quantity > 1 && item.maxStack > 1 && item.slotIndex >= 0;
             if (canSplit) tips.Row("деление", "Shift+ЛКМ — пополам · Ctrl+ЛКМ — 1 шт.");
             bool canStore = zoneAllowed && shipNetId != 0 && packs > 0;
-            tips.Foot(canStore
-                ? "Потяните на корабль · Alt+ЛКМ — на землю · Shift — весь стак"
-                : !zoneAllowed ? "Подойдите к обменнику" : "Нет корабля или полной упаковки",
-                canStore ? (byte)0 : (byte)1);
+            string foot = equippable
+                ? (canStore ? "Двойной клик — надеть · потяните на персонажа или корабль" : "Двойной клик — надеть · потяните на персонажа")
+                : canStore
+                    ? "Потяните на корабль · Alt+ЛКМ — на землю · Shift — весь стак"
+                    : !zoneAllowed ? "Подойдите к обменнику" : "Нет корабля или полной упаковки";
+            tips.Foot(foot, equippable || canStore ? (byte)0 : (byte)1);
             _tip?.Hover(tile, () => tips);
 
             // T-INV-STACK01: Shift+ЛКМ — разделить пополам, Ctrl+ЛКМ — отделить 1 шт.
@@ -466,6 +477,7 @@ namespace ProjectCCloudyNavigator.UI
 
             int itemId = item.itemId;
             int quantity = item.quantity;
+            byte equipSlot = item.equipSlot;
             void Transfer() => _onResult?.Invoke(_actions.StoreToShip(shipNetId, itemId, name, quantity, 1));
             var payload = new CnDragPayload
             {
@@ -480,7 +492,19 @@ namespace ProjectCCloudyNavigator.UI
                 displayName = name,
                 icon = item.icon
             };
-            _drag?.Attach(tile, payload, tap: Transfer, quickDrop: all => _drag.QuickDrop(payload, all));
+            // T-CN-EQUIP04: двойной клик по надеваемому предмету в доке надевает его (с заменой надетого,
+            // как в полном багаже). Одиночный клик по-прежнему кладёт упаковку в трюм: манипулятор
+            // откладывает его на 0.25 с, чтобы второй клик пары успел стать двойным.
+            Action doubleTap = null;
+            if (equippable)
+            {
+                doubleTap = () =>
+                {
+                    _onResult?.Invoke(_actions.EquipItemReplacing(itemId, equipSlot, name));
+                    _tip?.Hide();
+                };
+            }
+            _drag?.Attach(tile, payload, tap: Transfer, quickDrop: all => _drag.QuickDrop(payload, all), doubleTap: doubleTap);
             return tile;
         }
     }

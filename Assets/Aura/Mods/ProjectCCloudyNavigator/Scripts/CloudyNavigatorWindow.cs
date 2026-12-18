@@ -233,6 +233,7 @@ namespace ProjectCCloudyNavigator
                 _altrail.Refresh(_feed);
                 _popups.Refresh(_feed, step);
             }
+            _drag.Tick(step);          // отложенный одиночный клик по плитке (не мешает двойному клику)
             _motion.Tick(step);
             CnHaloFx.Tick(step);        // keyframes ореолов (06 §8) — тот же кадр окна, своих таймеров нет
             _tip.Tick(step);            // задержка 140 мс — из кадра окна, своих таймеров нет
@@ -282,6 +283,8 @@ namespace ProjectCCloudyNavigator
 
             _feed.RefreshOnNextTick();
             _main.RefreshModelsOnNextTick();
+            // RequestClose снимал приём кликов с корня на время гашения — возвращаем на показ.
+            _root.pickingMode = PickingMode.Position;
             _station.Root.style.opacity = 0f;
             _main.Root.style.opacity = 0f;
             _altrail.Root.style.opacity = 0f;

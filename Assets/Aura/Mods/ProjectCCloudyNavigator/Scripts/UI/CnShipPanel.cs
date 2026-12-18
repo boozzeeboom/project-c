@@ -107,6 +107,8 @@ namespace ProjectCCloudyNavigator.UI
         public void Refresh(CnDataFeed feed)
         {
             if (feed == null) return;
+            // Пока тянем строку груза, не пересобираем вкладки/тело: Clear() оборвал бы драг.
+            if (_drag != null && _drag.IsDragging) return;
 
             var ships = feed.ships ?? new CnShipRow[0];
             int index = ships.Length == 0 ? -1 : Mathf.Clamp(_view.selectedShip, 0, ships.Length - 1);

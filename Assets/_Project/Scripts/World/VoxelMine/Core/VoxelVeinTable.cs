@@ -175,13 +175,20 @@ namespace ProjectC.World.VoxelMine
         public int Y;
         public int Z;
         public VoxelBlockId Block;
+        public VoxelShape Shape;
 
         public VoxelDelta(int x, int y, int z, VoxelBlockId block)
+            : this(x, y, z, block, VoxelShape.Full)
+        {
+        }
+
+        public VoxelDelta(int x, int y, int z, VoxelBlockId block, VoxelShape shape)
         {
             X = x;
             Y = y;
             Z = z;
             Block = block;
+            Shape = VoxelShapeRules.IsValid(shape) ? shape : VoxelShape.Full;
         }
     }
 }

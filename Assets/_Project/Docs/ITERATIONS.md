@@ -4334,3 +4334,26 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile через Unity MCP — 0 CS-ошибок (исправлен CS1612 по `ParticleSystem.main`), в консоли нет ошибок/варнингов шейдера и новых предупреждений по voxel-коду; `manage_material` подтвердил шейдер `Cobble` у `VoxelStone.mat` и URP/Lit у `M_Item_Stone.mat`; меню Setup Stone ранее отработало (лог `visualPrefab=...PF_Item_Stone.prefab -> Камень`). Play Mode агентом НЕ запускался — runtime NOT RUN. Ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §3 (пп. 1–7) + проверка материала камня в шахте и визуала выпавшего/инвентарного «Камня».
 
+---
+
+## 2026-12-18 - T-VOX36: формы и ориентация воксель-клетки (балка 1/4, стойка, плита, уголок)
+
+**Задача:** продолжить план 07 — строить в воксельной шахте не только полный блок 1×1×1, но и тонкие элементы с сохранением формы в данных, журнале, снапшоте и сети.
+
+**Ядро (`Core/VoxelShape.cs`, `Core/VoxelWorldData.cs`, `Core/VoxelVeinTable.cs`):**
+
+- `VoxelShape : byte`: `Full=0`, `BeamX=1` (1.0×0.25×0.25 по центру), `BeamY=2` (стойка 0.25×1.0×0.25), `BeamZ=3`, `Slab=4` (плита 1.0×0.5×1.0 от пола), `Corner=5` (уголок XY 0.25, два непересекающихся бокса). `VoxelShapeRules`: боксы, `SupportsAbove`, `TouchesBottom`, `CanCarryHorizontally`, `DisplayName`, валидация.
+- `VoxelWorldData`: параллельный `_shapes`; `TryGetRevealedState`, `GetRenderShape`, `IsFullCube`; перегрузки `TryPlaceBeam(..., VoxelShape)` и `SetBlock(..., VoxelShape)`; `Air`/сброс формы → `Full`, неизвестная форма → `Full`. `VoxelDelta.Shape` (старый конструктор = `Full`).
+
+**Сеть (`VoxelWorldHost`):** `RequestPlaceBeamRpc(x,y,z,byte shape)` с валидацией формы; `DeltasRpc` и `SnapshotChunkRpc` получили `byte[] shapes`; `PublishDeltas`/`SendSnapshotRoutine`/`ApplyPackedDeltas` переносят форму; журнал хранит `VoxelDelta` целиком. RPC-формат синхронно изменён у всех пиров (сейвов `T-VOX22` ещё нет).
+
+**Меш и вид (`VoxelMesher`, `VoxelMineWorldView`, `VoxelMineBlockFx`):**
+
+- `BuildChunkMesh` обходит боксы формы; грань куллится только на границе клетки при соседе-полном кубе; `MeshCollider` чанка — из того же меша. Добавлен `BuildShapeMesh(shape)` с UV граней для ghost-превью, оверлея и VFX.
+- `VoxelMineWorldView`: `B` — режим балок, `R` — цикл *авто → полный блок → BeamX → BeamY → BeamZ → Slab → Corner*; авто выбирает тонкую балку по нормали грани (пол/потолок → стойка Y, X → BeamX, Z → BeamZ). Ghost-превью, оверлей копки (`_FillRadial` для тонких форм) и VFX сжатия используют меш формы; сервер списывает 1 Teak Beam за элемент.
+- `VoxelCollapse`: `ComputeSupported` переведён на фиксированную точку (цепочки балок независимы от порядка обхода); правила по форме: стойка держится снизу/сверху, BeamX/BeamZ — за конец по оси (полный куб/та же балка), плита — снизу или за бок, уголок — по плечам; тонкая балка/плита не держит полный блок сверху; боковой пролёт BFS идёт только вдоль оси формы.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых ошибок/варнингов по voxel-коду в консоли нет. Офлайн-прогон ядра (dotnet, чистые Core-классы): 17/17 PASS (установка форм, дельта/сброс, стойка на полу и под потолком, висячая стойка под скальным потолком, антицикл «плавающая стойка + камень» (обрушается), цепочка BeamX, обвал одиночных BeamX/Slab/Corner, плита на полу, тонкая балка не держит камень сверху). Редакторный `execute_script`: `VoxelMesher.BuildShapeMesh` даёт ожидаемые bounds/UV для всех 6 форм (`Full 1×1×1`, `BeamX 1×0.25×0.25`, `BeamY 0.25×1×0.25`, `BeamZ 0.25×0.25×1`, `Slab 1×0.5×1`, `Corner 1×1×0.25`, 24/48 вершин), `BuildChunkMesh` корректно куллит грань балки у полного соседа. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4.
+
+**Не сделано сознательно:** оценка обвалов сразу после установки (как и раньше — при следующей переоценке после копки), возврат Teak Beam при разборе (Q19), поворот уголка по другим осям, `T-VOX21/22` (late-join/персистенс) и `T-VOX37` (многоклеточные объекты/mesh-префабы).
+

@@ -47,8 +47,16 @@ namespace ProjectC.World.VoxelMine
         private readonly Dictionary<long, float> _dirtySince = new Dictionary<long, float>();
 
         private GameObject _highlight;
+        private Mesh _highlightMesh;
+        private VoxelShape _highlightShape;
+        private Material _highlightMaterial;
         private GameObject _breakOverlay;
+        private Mesh _breakOverlayMesh;
+        private VoxelShape _breakOverlayShape;
         private Material _breakOverlayMaterial;
+        // T-VOX36: выбранная форма постройки (R в режиме B): 0=авто по нормали, далее явные формы.
+        private int _buildShapeMode;
+        private const int BuildShapeModeCount = 7;
         private static readonly int BreakOverlayProgressId = Shader.PropertyToID("_Progress");
         private static readonly int BreakOverlayBlockedId = Shader.PropertyToID("_Blocked");
         private static readonly int BreakOverlayHitLocalId = Shader.PropertyToID("_HitLocal");
@@ -120,6 +128,21 @@ namespace ProjectC.World.VoxelMine
             if (_breakOverlayMaterial != null)
             {
                 Destroy(_breakOverlayMaterial);
+            }
+
+            if (_breakOverlayMesh != null)
+            {
+                Destroy(_breakOverlayMesh);
+            }
+
+            if (_highlightMesh != null)
+            {
+                Destroy(_highlightMesh);
+            }
+
+            if (_highlightMaterial != null)
+            {
+                Destroy(_highlightMaterial);
             }
         }
 
@@ -204,6 +227,8 @@ namespace ProjectC.World.VoxelMine
             }
 
             List<VoxelDelta> deltas = new List<VoxelDelta>();
+            VoxelShape minedShape = VoxelShape.Full;
+            Data.TryGetRevealedState(x, y, z, out _, out minedShape);
             VoxelBlockId mined;
             if (!Data.TryMine(x, y, z, out mined, deltas))
             {
@@ -219,7 +244,7 @@ namespace ProjectC.World.VoxelMine
             // Обвал после копки: серверная пере-оценка в будущем, здесь локально.
             VoxelCollapse.Evaluate(Data, _config.CollapseMaxUnsupportedSpan, deltas);
             ApplyDeltas(deltas);
-            PlayLocalBreakFx(deltas, x, y, z, mined);
+            PlayLocalBreakFx(deltas, x, y, z, mined, minedShape);
 
             if (entry != null)
             {
@@ -256,16 +281,17 @@ namespace ProjectC.World.VoxelMine
             int x = Mathf.RoundToInt(_aimCell.x + _aimNormal.x);
             int y = Mathf.RoundToInt(_aimCell.y + _aimNormal.y);
             int z = Mathf.RoundToInt(_aimCell.z + _aimNormal.z);
+            VoxelShape shape = ResolvePlacementShape();
 
             // T-VOX20: сетевой путь — сервер проверяет предмет и ставит балку.
             if (_host != null && _host.IsSpawned)
             {
-                _host.RequestPlaceBeamRpc(x, y, z);
+                _host.RequestPlaceBeamRpc(x, y, z, (byte)shape);
                 return true;
             }
 
             List<VoxelDelta> deltas = new List<VoxelDelta>();
-            if (!Data.TryPlaceBeam(x, y, z, deltas))
+            if (!Data.TryPlaceBeam(x, y, z, shape, deltas))
             {
                 Debug.Log("[VoxelMine] Балка не встала в (" + x + "," + y + "," + z + "): нужна revealed-воздух клетка.", this);
                 return false;
@@ -282,7 +308,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             ApplyDeltas(deltas);
-            Debug.Log("[VoxelMine] Балка в (" + x + "," + y + "," + z + ").", this);
+            Debug.Log("[VoxelMine] Балка (" + VoxelShapeRules.DisplayName(shape) + ") в (" + x + "," + y + "," + z + ").", this);
             return true;
         }
 
@@ -406,18 +432,19 @@ namespace ProjectC.World.VoxelMine
                 if (d.Block == VoxelBlockId.Air)
                 {
                     VoxelBlockId oldBlock;
-                    if (Data.TryGetRevealedBlock(d.X, d.Y, d.Z, out oldBlock) && oldBlock != VoxelBlockId.Air)
+                    VoxelShape oldShape;
+                    if (Data.TryGetRevealedState(d.X, d.Y, d.Z, out oldBlock, out oldShape) && oldBlock != VoxelBlockId.Air)
                     {
                         if (breaks == null)
                         {
                             breaks = new List<BreakEvent>();
                         }
 
-                        breaks.Add(new BreakEvent { X = d.X, Y = d.Y, Z = d.Z, Block = oldBlock });
+                        breaks.Add(new BreakEvent { X = d.X, Y = d.Y, Z = d.Z, Block = oldBlock, Shape = oldShape });
                     }
                 }
 
-                Data.SetBlock(d.X, d.Y, d.Z, d.Block, applied);
+                Data.SetBlock(d.X, d.Y, d.Z, d.Block, d.Shape, applied);
             }
 
             ApplyDeltas(applied);
@@ -428,7 +455,7 @@ namespace ProjectC.World.VoxelMine
                 {
                     BreakEvent e = breaks[i];
                     Vector3 center = transform.TransformPoint(new Vector3(e.X + 0.5f, e.Y + 0.5f, e.Z + 0.5f));
-                    _blockFx.PlayBreak(center, e.Block, attractor);
+                    _blockFx.PlayBreak(center, e.Block, attractor, e.Shape);
                 }
             }
         }
@@ -439,9 +466,10 @@ namespace ProjectC.World.VoxelMine
             public int Y;
             public int Z;
             public VoxelBlockId Block;
+            public VoxelShape Shape;
         }
 
-        private void PlayLocalBreakFx(List<VoxelDelta> deltas, int minedX, int minedY, int minedZ, VoxelBlockId mined)
+        private void PlayLocalBreakFx(List<VoxelDelta> deltas, int minedX, int minedY, int minedZ, VoxelBlockId mined, VoxelShape minedShape)
         {
             if (_blockFx == null || deltas == null)
             {
@@ -460,8 +488,11 @@ namespace ProjectC.World.VoxelMine
                 VoxelBlockId oldBlock = d.X == minedX && d.Y == minedY && d.Z == minedZ
                     ? mined
                     : VoxelBlockId.Stone;
+                VoxelShape oldShape = d.X == minedX && d.Y == minedY && d.Z == minedZ
+                    ? minedShape
+                    : VoxelShape.Full;
                 Vector3 center = transform.TransformPoint(new Vector3(d.X + 0.5f, d.Y + 0.5f, d.Z + 0.5f));
-                _blockFx.PlayBreak(center, oldBlock, attractor);
+                _blockFx.PlayBreak(center, oldBlock, attractor, oldShape);
             }
         }
 
@@ -524,7 +555,14 @@ namespace ProjectC.World.VoxelMine
             if (kb != null && kb.bKey.wasPressedThisFrame)
             {
                 BuildMode = !BuildMode;
-                Debug.Log("[VoxelMine] Режим балок (B): " + (BuildMode ? "ON — ЛКМ ставит балку" : "OFF — ЛКМ копает"), this);
+                Debug.Log("[VoxelMine] Режим балок (B): "
+                    + (BuildMode ? "ON — ЛКМ ставит: " + BuildShapeModeName(_buildShapeMode) : "OFF — ЛКМ копает"), this);
+            }
+
+            if (BuildMode && kb != null && kb.rKey.wasPressedThisFrame)
+            {
+                _buildShapeMode = (_buildShapeMode + 1) % BuildShapeModeCount;
+                Debug.Log("[VoxelMine] Форма балки (R): " + BuildShapeModeName(_buildShapeMode), this);
             }
 
             UpdateAim();
@@ -766,6 +804,7 @@ namespace ProjectC.World.VoxelMine
             _highlight.SetActive(showBuildGhost);
             if (showBuildGhost)
             {
+                SetHighlightShape(ResolvePlacementShape());
                 Vector3 centerLocal = _aimCell + _aimNormal + new Vector3(0.5f, 0.5f, 0.5f);
                 _highlight.transform.position = transform.TransformPoint(centerLocal);
             }
@@ -791,21 +830,90 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            _highlight = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            _highlight.name = "VoxelAimHighlight_TMP";
-            Collider col = _highlight.GetComponent<Collider>();
-            if (col != null)
-            {
-                Destroy(col);
-            }
-
-            Material mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            mat.color = new Color(1f, 0.25f, 0.15f, 0.3f);
-            mat.SetFloat("_Surface", 1f);
-            mat.SetInt("_ZWrite", 0);
-            _highlight.GetComponent<Renderer>().sharedMaterial = mat;
+            _highlight = new GameObject("VoxelAimHighlight_TMP");
             _highlight.transform.SetParent(transform, false);
             _highlight.transform.localScale = Vector3.one * 1.004f;
+            _highlight.AddComponent<MeshFilter>();
+            MeshRenderer renderer = _highlight.AddComponent<MeshRenderer>();
+            _highlightMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            _highlightMaterial.color = new Color(1f, 0.25f, 0.15f, 0.3f);
+            _highlightMaterial.SetFloat("_Surface", 1f);
+            _highlightMaterial.SetInt("_ZWrite", 0);
+            renderer.sharedMaterial = _highlightMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            SetHighlightShape(VoxelShape.Full);
+        }
+
+        private void SetHighlightShape(VoxelShape shape)
+        {
+            if (_highlight == null)
+            {
+                return;
+            }
+
+            if (_highlightMesh != null && _highlightShape == shape)
+            {
+                return;
+            }
+
+            MeshFilter filter = _highlight.GetComponent<MeshFilter>();
+            if (filter == null)
+            {
+                filter = _highlight.AddComponent<MeshFilter>();
+            }
+
+            if (_highlightMesh != null)
+            {
+                Destroy(_highlightMesh);
+            }
+
+            _highlightMesh = VoxelMesher.BuildShapeMesh(shape);
+            _highlightShape = shape;
+            filter.sharedMesh = _highlightMesh;
+        }
+
+        // T-VOX36: режим формы в стройке (R циклически). 0 — авто-ориентация тонкой
+        // балки по нормали грани: пол/потолок → стойка Y, стена X → балка X, стена Z → балка Z.
+        private VoxelShape ResolvePlacementShape()
+        {
+            switch (_buildShapeMode)
+            {
+                case 1: return VoxelShape.Full;
+                case 2: return VoxelShape.BeamX;
+                case 3: return VoxelShape.BeamY;
+                case 4: return VoxelShape.BeamZ;
+                case 5: return VoxelShape.Slab;
+                case 6: return VoxelShape.Corner;
+                default: return AutoBeamShape(_aimNormal);
+            }
+        }
+
+        private static VoxelShape AutoBeamShape(Vector3 normal)
+        {
+            float ax = Mathf.Abs(normal.x);
+            float ay = Mathf.Abs(normal.y);
+            float az = Mathf.Abs(normal.z);
+            if (ay >= ax && ay >= az)
+            {
+                return VoxelShape.BeamY;
+            }
+
+            return ax >= az ? VoxelShape.BeamX : VoxelShape.BeamZ;
+        }
+
+        private static string BuildShapeModeName(int mode)
+        {
+            switch (mode)
+            {
+                case 1: return "полный блок";
+                case 2: return "балка X (1/4)";
+                case 3: return "стойка Y (1/4)";
+                case 4: return "балка Z (1/4)";
+                case 5: return "плита 1/2";
+                case 6: return "уголок 1/4";
+                default: return "авто (тонкая балка по нормали)";
+            }
         }
 
         // T-VOX35: оверлей разрушаемого блока — контур + заливка по прогрессу копки.
@@ -835,6 +943,7 @@ namespace ProjectC.World.VoxelMine
 
             VoxelBlockEntry entry = _catalog != null ? _catalog.Find(aimed) : null;
             bool blocked = !HasRequiredToolFor(entry);
+            VoxelShape shape = Data.GetRenderShape(x, y, z);
 
             EnsureBreakOverlay();
             if (_breakOverlay == null)
@@ -842,6 +951,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            SetBreakOverlayShape(shape);
             _breakOverlay.SetActive(true);
             _breakOverlay.transform.position = transform.TransformPoint(_aimCell + new Vector3(0.5f, 0.5f, 0.5f));
             if (_breakOverlayMaterial != null)
@@ -849,7 +959,10 @@ namespace ProjectC.World.VoxelMine
                 _breakOverlayMaterial.SetFloat(BreakOverlayProgressId, Mathf.Clamp01(progress));
                 _breakOverlayMaterial.SetFloat(BreakOverlayBlockedId, blocked ? 1f : 0f);
                 _breakOverlayMaterial.SetVector(BreakOverlayHitLocalId, _aimHitLocal);
-                _breakOverlayMaterial.SetFloat(BreakOverlayFillRadialId, Mathf.Abs(_aimNormal.y) > 0.5f ? 1f : 0f);
+                // T-VOX36: у тонких форм вертикальная заливка по полной клетке не читается —
+                // радиальный фронт от точки удара на всех гранях; у полного куба — как в T-VOX35b.
+                bool radial = shape != VoxelShape.Full || Mathf.Abs(_aimNormal.y) > 0.5f;
+                _breakOverlayMaterial.SetFloat(BreakOverlayFillRadialId, radial ? 1f : 0f);
             }
         }
 
@@ -868,23 +981,45 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            _breakOverlay = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            _breakOverlay.name = "VoxelBreakOverlay_TMP";
-            Collider col = _breakOverlay.GetComponent<Collider>();
-            if (col != null)
-            {
-                col.enabled = false;
-                Destroy(col);
-            }
-
+            _breakOverlay = new GameObject("VoxelBreakOverlay_TMP");
+            _breakOverlay.transform.SetParent(transform, false);
+            _breakOverlay.transform.localScale = Vector3.one * 1.008f;
+            _breakOverlay.AddComponent<MeshFilter>();
+            MeshRenderer overlayRenderer = _breakOverlay.AddComponent<MeshRenderer>();
             _breakOverlayMaterial = new Material(shader);
-            Renderer overlayRenderer = _breakOverlay.GetComponent<Renderer>();
             overlayRenderer.sharedMaterial = _breakOverlayMaterial;
             overlayRenderer.shadowCastingMode = ShadowCastingMode.Off;
             overlayRenderer.receiveShadows = false;
-            _breakOverlay.transform.SetParent(transform, false);
-            _breakOverlay.transform.localScale = Vector3.one * 1.008f;
+            SetBreakOverlayShape(VoxelShape.Full);
             _breakOverlay.SetActive(false);
+        }
+
+        private void SetBreakOverlayShape(VoxelShape shape)
+        {
+            if (_breakOverlay == null)
+            {
+                return;
+            }
+
+            if (_breakOverlayMesh != null && _breakOverlayShape == shape)
+            {
+                return;
+            }
+
+            MeshFilter filter = _breakOverlay.GetComponent<MeshFilter>();
+            if (filter == null)
+            {
+                filter = _breakOverlay.AddComponent<MeshFilter>();
+            }
+
+            if (_breakOverlayMesh != null)
+            {
+                Destroy(_breakOverlayMesh);
+            }
+
+            _breakOverlayMesh = VoxelMesher.BuildShapeMesh(shape);
+            _breakOverlayShape = shape;
+            filter.sharedMesh = _breakOverlayMesh;
         }
 
         private void SetBreakOverlayVisible(bool visible)

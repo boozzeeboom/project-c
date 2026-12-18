@@ -11,6 +11,9 @@ namespace ProjectC.World.VoxelMine
     public sealed class VoxelWorldData
     {
         private readonly byte[] _state;
+        // T-VOX36: форма клетки (VoxelShape); 0 = Full. Имеет смысл только для revealed-клеток,
+        // параллельный массив не ломает быстрый read-path блоков и сейв-формат _state.
+        private readonly byte[] _shapes;
 
         public VoxelWorldSpec Spec { get; private set; }
         public VeinTable Table { get; private set; }
@@ -20,6 +23,7 @@ namespace ProjectC.World.VoxelMine
             Spec = spec != null ? spec : new VoxelWorldSpec();
             Table = table != null ? table : VeinTable.CreateDefaultV1();
             _state = new byte[Spec.SizeX * Spec.SizeY * Spec.SizeZ];
+            _shapes = new byte[Spec.SizeX * Spec.SizeY * Spec.SizeZ];
 
             // Рамка объёма материализуется сразу: игрок должен видеть bedrock-границу.
             for (int y = 0; y < Spec.SizeY; y++)
@@ -60,6 +64,23 @@ namespace ProjectC.World.VoxelMine
             return true;
         }
 
+        // Материализованные блок и форма клетки (T-VOX36).
+        public bool TryGetRevealedState(int x, int y, int z, out VoxelBlockId block, out VoxelShape shape)
+        {
+            block = VoxelBlockId.Air;
+            shape = VoxelShape.Full;
+            if (!IsRevealed(x, y, z))
+            {
+                return false;
+            }
+
+            int idx = Spec.Index(x, y, z);
+            block = (VoxelBlockId)(_state[idx] - 1);
+            byte rawShape = _shapes[idx];
+            shape = VoxelShapeRules.IsValid(rawShape) ? (VoxelShape)rawShape : VoxelShape.Full;
+            return true;
+        }
+
         // Вид для рендера/физики: не материализованное = камень.
         public VoxelBlockId GetRenderBlock(int x, int y, int z)
         {
@@ -70,6 +91,38 @@ namespace ProjectC.World.VoxelMine
             }
 
             return Spec.IsInside(x, y, z) ? VoxelBlockId.Stone : VoxelBlockId.Bedrock;
+        }
+
+        // Форма для рендера/физики: не материализованное и вне объёма — полный куб.
+        public VoxelShape GetRenderShape(int x, int y, int z)
+        {
+            VoxelBlockId block;
+            VoxelShape shape;
+            if (TryGetRevealedState(x, y, z, out block, out shape))
+            {
+                return shape;
+            }
+
+            return VoxelShape.Full;
+        }
+
+        // Полный куб (в т.ч. неrevealed-камень/за границей объёма) — для куллинга граней
+        // и правил поддержки. Тонкие формы полным кубом не считаются.
+        public bool IsFullCube(int x, int y, int z)
+        {
+            if (!Spec.IsInside(x, y, z))
+            {
+                return true;
+            }
+
+            VoxelBlockId block;
+            VoxelShape shape;
+            if (!TryGetRevealedState(x, y, z, out block, out shape))
+            {
+                return true;
+            }
+
+            return block != VoxelBlockId.Air && shape == VoxelShape.Full;
         }
 
         public bool IsSolidForPhysics(int x, int y, int z)
@@ -96,10 +149,10 @@ namespace ProjectC.World.VoxelMine
             }
 
             VoxelBlockId potential = GetPotential(x, y, z);
-            SetRevealed(x, y, z, potential);
+            SetRevealed(x, y, z, potential, VoxelShape.Full);
             if (deltas != null)
             {
-                deltas.Add(new VoxelDelta(x, y, z, potential));
+                deltas.Add(new VoxelDelta(x, y, z, potential, VoxelShape.Full));
             }
 
             return true;
@@ -207,10 +260,10 @@ namespace ProjectC.World.VoxelMine
             }
 
             mined = block;
-            SetRevealed(x, y, z, VoxelBlockId.Air);
+            SetRevealed(x, y, z, VoxelBlockId.Air, VoxelShape.Full);
             if (deltas != null)
             {
-                deltas.Add(new VoxelDelta(x, y, z, VoxelBlockId.Air));
+                deltas.Add(new VoxelDelta(x, y, z, VoxelBlockId.Air, VoxelShape.Full));
             }
 
             RevealNeighbors(x, y, z, deltas);
@@ -221,16 +274,27 @@ namespace ProjectC.World.VoxelMine
         // Проверка предмета/инвентаря — вызывающий серверный слой, не ядро.
         public bool TryPlaceBeam(int x, int y, int z, List<VoxelDelta> deltas)
         {
+            return TryPlaceBeam(x, y, z, VoxelShape.Full, deltas);
+        }
+
+        // T-VOX36: серверная установка балки/формы в revealed-воздух.
+        public bool TryPlaceBeam(int x, int y, int z, VoxelShape shape, List<VoxelDelta> deltas)
+        {
+            if (!VoxelShapeRules.IsValid(shape))
+            {
+                return false;
+            }
+
             VoxelBlockId block;
             if (!TryGetRevealedBlock(x, y, z, out block) || block != VoxelBlockId.Air)
             {
                 return false;
             }
 
-            SetRevealed(x, y, z, VoxelBlockId.SupportBeam);
+            SetRevealed(x, y, z, VoxelBlockId.SupportBeam, shape);
             if (deltas != null)
             {
-                deltas.Add(new VoxelDelta(x, y, z, VoxelBlockId.SupportBeam));
+                deltas.Add(new VoxelDelta(x, y, z, VoxelBlockId.SupportBeam, shape));
             }
 
             return true;
@@ -239,22 +303,37 @@ namespace ProjectC.World.VoxelMine
         // Серверная запись произвольной клетки (хост-пути, обвалы, откаты).
         public bool SetBlock(int x, int y, int z, VoxelBlockId block, List<VoxelDelta> deltas)
         {
+            return SetBlock(x, y, z, block, VoxelShape.Full, deltas);
+        }
+
+        public bool SetBlock(int x, int y, int z, VoxelBlockId block, VoxelShape shape, List<VoxelDelta> deltas)
+        {
             if (!Spec.IsInside(x, y, z))
             {
                 return false;
             }
 
+            if (block == VoxelBlockId.Air)
+            {
+                shape = VoxelShape.Full;
+            }
+            else if (!VoxelShapeRules.IsValid(shape))
+            {
+                shape = VoxelShape.Full;
+            }
+
             VoxelBlockId current;
-            bool had = TryGetRevealedBlock(x, y, z, out current);
-            if (had && current == block)
+            VoxelShape currentShape;
+            bool had = TryGetRevealedState(x, y, z, out current, out currentShape);
+            if (had && current == block && currentShape == shape)
             {
                 return false;
             }
 
-            SetRevealed(x, y, z, block);
+            SetRevealed(x, y, z, block, shape);
             if (deltas != null)
             {
-                deltas.Add(new VoxelDelta(x, y, z, block));
+                deltas.Add(new VoxelDelta(x, y, z, block, shape));
             }
 
             return true;
@@ -284,9 +363,11 @@ namespace ProjectC.World.VoxelMine
             SetBlock(x, y, z, VoxelBlockId.Air, deltas);
         }
 
-        private void SetRevealed(int x, int y, int z, VoxelBlockId block)
+        private void SetRevealed(int x, int y, int z, VoxelBlockId block, VoxelShape shape)
         {
-            _state[Spec.Index(x, y, z)] = (byte)(block + 1);
+            int idx = Spec.Index(x, y, z);
+            _state[idx] = (byte)(block + 1);
+            _shapes[idx] = block == VoxelBlockId.Air ? (byte)VoxelShape.Full : (byte)shape;
         }
     }
 }

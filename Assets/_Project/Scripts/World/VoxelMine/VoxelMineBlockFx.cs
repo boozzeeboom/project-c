@@ -19,6 +19,7 @@ namespace ProjectC.World.VoxelMine
         private sealed class ShrinkCube
         {
             public Transform Tr;
+            public MeshFilter Filter;
             public MeshRenderer Renderer;
             public bool Active;
             public Vector3 StartPos;
@@ -42,6 +43,7 @@ namespace ProjectC.World.VoxelMine
         private ParticleSystem _debris;
         private ParticleSystem _sparks;
         private readonly List<ShrinkCube> _pool = new List<ShrinkCube>();
+        private readonly Dictionary<VoxelShape, Mesh> _shapeMeshes = new Dictionary<VoxelShape, Mesh>();
         private int _budgetFrame = -1;
         private int _burstsThisFrame;
         private bool _initialized;
@@ -78,7 +80,7 @@ namespace ProjectC.World.VoxelMine
 
         // Вызвать при разрушении блока (копка/обвал): куб сжимается и улетает в игрока,
         // плюс пыль и осколки в точке клетки.
-        public void PlayBreak(Vector3 cellCenterWorld, VoxelBlockId block, Transform attractor)
+        public void PlayBreak(Vector3 cellCenterWorld, VoxelBlockId block, Transform attractor, VoxelShape shape = VoxelShape.Full)
         {
             if (!_initialized)
             {
@@ -103,7 +105,7 @@ namespace ProjectC.World.VoxelMine
                 EmitBreakParticles(cellCenterWorld, color);
             }
 
-            SpawnShrinkCube(cellCenterWorld, block, color, attractor);
+            SpawnShrinkCube(cellCenterWorld, block, color, attractor, shape);
         }
 
         // Мелкие щепки/пыль в точке удара при прохождении четвертей прогресса копки.
@@ -154,7 +156,7 @@ namespace ProjectC.World.VoxelMine
             }
         }
 
-        private void SpawnShrinkCube(Vector3 startPos, VoxelBlockId block, Color color, Transform attractor)
+        private void SpawnShrinkCube(Vector3 startPos, VoxelBlockId block, Color color, Transform attractor, VoxelShape shape)
         {
             ShrinkCube cube = null;
             for (int i = 0; i < _pool.Count; i++)
@@ -180,7 +182,7 @@ namespace ProjectC.World.VoxelMine
                 MeshRenderer renderer = go.AddComponent<MeshRenderer>();
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
-                cube = new ShrinkCube { Tr = go.transform, Renderer = renderer };
+                cube = new ShrinkCube { Tr = go.transform, Filter = filter, Renderer = renderer };
                 _pool.Add(cube);
             }
 
@@ -195,10 +197,28 @@ namespace ProjectC.World.VoxelMine
             cube.SparkColor = Color.Lerp(color, Color.white, 0.45f);
             cube.SparkColor.a = 0.9f;
             cube.Renderer.sharedMaterial = _materialFor != null ? _materialFor(block) : null;
+            cube.Filter.sharedMesh = ResolveShapeMesh(shape);
             cube.Tr.gameObject.SetActive(true);
             cube.Tr.position = startPos;
             cube.Tr.rotation = Quaternion.identity;
             cube.Tr.localScale = Vector3.one * 0.98f;
+        }
+
+        private Mesh ResolveShapeMesh(VoxelShape shape)
+        {
+            if (shape == VoxelShape.Full)
+            {
+                return _cubeMesh;
+            }
+
+            Mesh mesh;
+            if (!_shapeMeshes.TryGetValue(shape, out mesh) || mesh == null)
+            {
+                mesh = VoxelMesher.BuildShapeMesh(shape);
+                _shapeMeshes[shape] = mesh;
+            }
+
+            return mesh;
         }
 
         private Color ResolveColor(VoxelBlockId block)
@@ -450,6 +470,16 @@ namespace ProjectC.World.VoxelMine
             {
                 Destroy(_softTexture);
             }
+
+            foreach (Mesh mesh in _shapeMeshes.Values)
+            {
+                if (mesh != null)
+                {
+                    Destroy(mesh);
+                }
+            }
+
+            _shapeMeshes.Clear();
         }
     }
 }

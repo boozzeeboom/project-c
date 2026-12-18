@@ -34,6 +34,16 @@ namespace ProjectC.World.VoxelMine
             { new Vector3(1,0,0), new Vector3(0,0,0), new Vector3(0,1,0), new Vector3(1,1,0) },
         };
 
+        private static readonly Vector2[] QuadUvs =
+        {
+            new Vector2(0f, 0f),
+            new Vector2(0f, 1f),
+            new Vector2(1f, 1f),
+            new Vector2(1f, 0f),
+        };
+
+        private const float BoundaryEpsilon = 0.0001f;
+
         private sealed class FaceGroup
         {
             public readonly List<Vector3> Vertices = new List<Vector3>();
@@ -46,6 +56,7 @@ namespace ProjectC.World.VoxelMine
         {
             Dictionary<VoxelBlockId, FaceGroup> groups = new Dictionary<VoxelBlockId, FaceGroup>();
             List<VoxelBlockId> order = new List<VoxelBlockId>();
+            VoxelBox[] boxes = new VoxelBox[VoxelShapeRules.MaxBoxes];
 
             int x0 = chunkX * ChunkSize;
             int y0 = chunkY * ChunkSize;
@@ -57,7 +68,7 @@ namespace ProjectC.World.VoxelMine
                 {
                     for (int x = x0; x < x0 + ChunkSize; x++)
                     {
-                        if (!data.IsSolidForPhysics(x, y, z))
+                        if (!data.IsInside(x, y, z) || !data.IsSolidForPhysics(x, y, z))
                         {
                             continue;
                         }
@@ -76,31 +87,39 @@ namespace ProjectC.World.VoxelMine
                             order.Add(block);
                         }
 
-                        for (int f = 0; f < 6; f++)
+                        VoxelShape shape = data.GetRenderShape(x, y, z);
+                        int boxCount = VoxelShapeRules.GetBoxes(shape, boxes);
+                        for (int b = 0; b < boxCount; b++)
                         {
-                            int nx = x + DirX[f];
-                            int ny = y + DirY[f];
-                            int nz = z + DirZ[f];
-                            if (data.IsSolidForPhysics(nx, ny, nz))
+                            VoxelBox box = boxes[b];
+                            for (int f = 0; f < 6; f++)
                             {
-                                continue;
-                            }
+                                int nx = x + DirX[f];
+                                int ny = y + DirY[f];
+                                int nz = z + DirZ[f];
+                                // T-VOX36: грань тонкой формы куллится только если она лежит
+                                // на границе клетки и сосед — полный куб (иначе видна её геометрия).
+                                if (IsBoxFaceOnBoundary(box, f) && data.IsFullCube(nx, ny, nz))
+                                {
+                                    continue;
+                                }
 
-                            Vector3 origin = new Vector3(x - x0, y - y0, z - z0);
-                            Vector3 normal = new Vector3(DirX[f], DirY[f], DirZ[f]);
-                            int baseIndex = group.Vertices.Count;
-                            for (int c = 0; c < 4; c++)
-                            {
-                                group.Vertices.Add(origin + FaceCorners[f, c]);
-                                group.Normals.Add(normal);
-                            }
+                                Vector3 origin = new Vector3(x - x0, y - y0, z - z0);
+                                Vector3 normal = new Vector3(DirX[f], DirY[f], DirZ[f]);
+                                int baseIndex = group.Vertices.Count;
+                                for (int c = 0; c < 4; c++)
+                                {
+                                    group.Vertices.Add(origin + BoxCorner(box, FaceCorners[f, c]));
+                                    group.Normals.Add(normal);
+                                }
 
-                            group.Triangles.Add(baseIndex);
-                            group.Triangles.Add(baseIndex + 1);
-                            group.Triangles.Add(baseIndex + 2);
-                            group.Triangles.Add(baseIndex);
-                            group.Triangles.Add(baseIndex + 2);
-                            group.Triangles.Add(baseIndex + 3);
+                                group.Triangles.Add(baseIndex);
+                                group.Triangles.Add(baseIndex + 1);
+                                group.Triangles.Add(baseIndex + 2);
+                                group.Triangles.Add(baseIndex);
+                                group.Triangles.Add(baseIndex + 2);
+                                group.Triangles.Add(baseIndex + 3);
+                            }
                         }
                     }
                 }
@@ -146,6 +165,82 @@ namespace ProjectC.World.VoxelMine
 
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        // T-VOX36: локальный меш одной формы (центр клетки = 0) для ghost-превью,
+        // оверлея копки и VFX-куба; с UV граней 0..1 (контур в BreakOverlay).
+        public static Mesh BuildShapeMesh(VoxelShape shape, float inflate = 0f)
+        {
+            VoxelBox[] boxes = new VoxelBox[VoxelShapeRules.MaxBoxes];
+            int boxCount = VoxelShapeRules.GetBoxes(shape, boxes);
+            List<Vector3> vertices = new List<Vector3>(boxCount * 24);
+            List<Vector3> normals = new List<Vector3>(boxCount * 24);
+            List<Vector2> uvs = new List<Vector2>(boxCount * 24);
+            List<int> triangles = new List<int>(boxCount * 36);
+
+            for (int b = 0; b < boxCount; b++)
+            {
+                VoxelBox box = boxes[b];
+                float minX = box.MinX - inflate - 0.5f;
+                float minY = box.MinY - inflate - 0.5f;
+                float minZ = box.MinZ - inflate - 0.5f;
+                float maxX = box.MaxX + inflate - 0.5f;
+                float maxY = box.MaxY + inflate - 0.5f;
+                float maxZ = box.MaxZ + inflate - 0.5f;
+
+                for (int f = 0; f < 6; f++)
+                {
+                    Vector3 normal = new Vector3(DirX[f], DirY[f], DirZ[f]);
+                    int baseIndex = vertices.Count;
+                    for (int c = 0; c < 4; c++)
+                    {
+                        Vector3 fc = FaceCorners[f, c];
+                        vertices.Add(new Vector3(
+                            fc.x > 0.5f ? maxX : minX,
+                            fc.y > 0.5f ? maxY : minY,
+                            fc.z > 0.5f ? maxZ : minZ));
+                        normals.Add(normal);
+                        uvs.Add(QuadUvs[c]);
+                    }
+
+                    triangles.Add(baseIndex);
+                    triangles.Add(baseIndex + 1);
+                    triangles.Add(baseIndex + 2);
+                    triangles.Add(baseIndex);
+                    triangles.Add(baseIndex + 2);
+                    triangles.Add(baseIndex + 3);
+                }
+            }
+
+            Mesh mesh = new Mesh();
+            mesh.name = "VoxelShape_" + shape;
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Vector3 BoxCorner(VoxelBox box, Vector3 corner01)
+        {
+            return new Vector3(
+                corner01.x > 0.5f ? box.MaxX : box.MinX,
+                corner01.y > 0.5f ? box.MaxY : box.MinY,
+                corner01.z > 0.5f ? box.MaxZ : box.MinZ);
+        }
+
+        private static bool IsBoxFaceOnBoundary(VoxelBox box, int face)
+        {
+            switch (face)
+            {
+                case 0: return box.MaxX >= 1f - BoundaryEpsilon;
+                case 1: return box.MinX <= BoundaryEpsilon;
+                case 2: return box.MaxY >= 1f - BoundaryEpsilon;
+                case 3: return box.MinY <= BoundaryEpsilon;
+                case 4: return box.MaxZ >= 1f - BoundaryEpsilon;
+                default: return box.MinZ <= BoundaryEpsilon;
+            }
         }
     }
 }

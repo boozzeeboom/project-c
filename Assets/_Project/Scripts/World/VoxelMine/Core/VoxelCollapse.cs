@@ -58,7 +58,7 @@ namespace ProjectC.World.VoxelMine
         private static List<VoxelCell> FindUnstable(VoxelWorldData data, int maxUnsupportedSpan)
         {
             VoxelWorldSpec spec = data.Spec;
-            bool[] supported = ComputeSupported(data);
+            bool[] supported = ComputeSupported(data, maxUnsupportedSpan);
 
             List<VoxelCell> unstable = new List<VoxelCell>();
             for (int y = spec.FrameThickness; y <= spec.PlayableMaxY; y++)
@@ -72,8 +72,12 @@ namespace ProjectC.World.VoxelMine
                             continue;
                         }
 
-                        // Потолочный блок: под ним воздух (иначе он "стоит" — уже supported).
-                        if (data.IsSolidForPhysics(x, y - 1, z))
+                        // Блок реально опирается на нижнюю грань только если его форма доходит
+                        // до низа клетки (TouchesBottom), а нижняя — до верха (SupportsAbove).
+                        // Горизонтальная балка по центру/плита этого не дают (T-VOX36).
+                        if (VoxelShapeRules.TouchesBottom(data.GetRenderShape(x, y, z))
+                            && data.IsSolidForPhysics(x, y - 1, z)
+                            && VoxelShapeRules.SupportsAbove(data.GetRenderShape(x, y - 1, z)))
                         {
                             continue;
                         }
@@ -89,9 +93,11 @@ namespace ProjectC.World.VoxelMine
             return unstable;
         }
 
-        // Источники опоры снизу вверх: bedrock/рамка; твёрдый на поддержанном;
-        // балка с креплением (твёрдый под ней поддержан ИЛИ твёрдый сосед по боку).
-        private static bool[] ComputeSupported(VoxelWorldData data)
+        // Источники опоры: bedrock/рамка; твёрдый на поддержанном снизу;
+        // SupportBeam — по форме (T-VOX36): стойка держится снизу/сверху, горизонтальная
+        // балка — за конец по своей оси, плита — снизу или за бок, уголок — по своим плечам.
+        // Фиксированная точка: цепочки балок и блоки над ними сходятся независимо от порядка обхода.
+        private static bool[] ComputeSupported(VoxelWorldData data, int maxUnsupportedSpan)
         {
             VoxelWorldSpec spec = data.Spec;
             bool[] supported = new bool[spec.SizeX * spec.SizeY * spec.SizeZ];
@@ -109,35 +115,9 @@ namespace ProjectC.World.VoxelMine
                             continue;
                         }
 
-                        if (!data.IsSolidForPhysics(x, y, z))
-                        {
-                            continue;
-                        }
-
                         VoxelBlockId block;
-                        bool revealed = data.TryGetRevealedBlock(x, y, z, out block);
-
-                        if (revealed && block == VoxelBlockId.Bedrock)
-                        {
-                            supported[idx] = true;
-                            continue;
-                        }
-
-                        bool belowSupported = y > 0 && data.IsSolidForPhysics(x, y - 1, z)
-                            && supported[spec.Index(x, y - 1, z)];
-
-                        if (revealed && block == VoxelBlockId.SupportBeam)
-                        {
-                            bool attached = belowSupported
-                                || IsSupportedSolidNeighbor(data, supported, x + 1, y, z)
-                                || IsSupportedSolidNeighbor(data, supported, x - 1, y, z)
-                                || IsSupportedSolidNeighbor(data, supported, x, y, z + 1)
-                                || IsSupportedSolidNeighbor(data, supported, x, y, z - 1);
-                            supported[idx] = attached;
-                            continue;
-                        }
-
-                        if (belowSupported)
+                        VoxelShape shape;
+                        if (data.TryGetRevealedState(x, y, z, out block, out shape) && block == VoxelBlockId.Bedrock)
                         {
                             supported[idx] = true;
                         }
@@ -145,7 +125,146 @@ namespace ProjectC.World.VoxelMine
                 }
             }
 
+            int maxPasses = spec.SizeX + spec.SizeY + spec.SizeZ + 2;
+            bool changed = true;
+            for (int pass = 0; pass < maxPasses && changed; pass++)
+            {
+                changed = false;
+                for (int y = 0; y < spec.SizeY; y++)
+                {
+                    for (int z = 0; z < spec.SizeZ; z++)
+                    {
+                        for (int x = 0; x < spec.SizeX; x++)
+                        {
+                            int idx = spec.Index(x, y, z);
+                            if (supported[idx] || !data.IsSolidForPhysics(x, y, z))
+                            {
+                                continue;
+                            }
+
+                            VoxelBlockId block;
+                            VoxelShape shape;
+                            bool revealed = data.TryGetRevealedState(x, y, z, out block, out shape);
+
+                            bool grounded;
+                            if (revealed && block == VoxelBlockId.SupportBeam)
+                            {
+                                grounded = IsSupportBeamAttached(data, supported, x, y, z, shape, maxUnsupportedSpan);
+                            }
+                            else
+                            {
+                                grounded = HasSupportedBelow(data, supported, x, y, z);
+                            }
+
+                            if (grounded)
+                            {
+                                supported[idx] = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+
             return supported;
+        }
+
+        private static bool HasSupportedBelow(VoxelWorldData data, bool[] supported, int x, int y, int z)
+        {
+            if (y <= 0)
+            {
+                return false;
+            }
+
+            int by = y - 1;
+            if (!data.IsSolidForPhysics(x, by, z) || !supported[data.Spec.Index(x, by, z)])
+            {
+                return false;
+            }
+
+            return VoxelShapeRules.SupportsAbove(data.GetRenderShape(x, by, z));
+        }
+
+        private static bool HasSupportedAbove(
+            VoxelWorldData data, bool[] supported, int x, int y, int z, int maxUnsupportedSpan)
+        {
+            int ay = y + 1;
+            if (ay >= data.Spec.SizeY)
+            {
+                return false;
+            }
+
+            if (!data.IsSolidForPhysics(x, ay, z))
+            {
+                return false;
+            }
+
+            if (!VoxelShapeRules.TouchesBottom(data.GetRenderShape(x, ay, z)))
+            {
+                return false;
+            }
+
+            // Верх может держаться вертикально (уже в supported) или боковым пролётом.
+            // Проверка независима от самой стойки — иначе пара «стойка + блок над ней»
+            // в воздухе поддерживала бы себя по кругу.
+            if (supported[data.Spec.Index(x, ay, z)])
+            {
+                return true;
+            }
+
+            return HasSupportWithinSpan(data, supported, x, ay, z, maxUnsupportedSpan);
+        }
+
+        private static bool IsSupportBeamAttached(
+            VoxelWorldData data, bool[] supported, int x, int y, int z, VoxelShape shape, int maxUnsupportedSpan)
+        {
+            switch (shape)
+            {
+                case VoxelShape.BeamX:
+                    return IsSupportedShapeNeighbor(data, supported, x - 1, y, z, VoxelShape.BeamX)
+                        || IsSupportedShapeNeighbor(data, supported, x + 1, y, z, VoxelShape.BeamX);
+                case VoxelShape.BeamZ:
+                    return IsSupportedShapeNeighbor(data, supported, x, y, z - 1, VoxelShape.BeamZ)
+                        || IsSupportedShapeNeighbor(data, supported, x, y, z + 1, VoxelShape.BeamZ);
+                case VoxelShape.BeamY:
+                    return HasSupportedBelow(data, supported, x, y, z)
+                        || HasSupportedAbove(data, supported, x, y, z, maxUnsupportedSpan);
+                case VoxelShape.Slab:
+                    return HasSupportedBelow(data, supported, x, y, z)
+                        || IsSupportedShapeNeighbor(data, supported, x - 1, y, z, VoxelShape.Slab)
+                        || IsSupportedShapeNeighbor(data, supported, x + 1, y, z, VoxelShape.Slab)
+                        || IsSupportedShapeNeighbor(data, supported, x, y, z - 1, VoxelShape.Slab)
+                        || IsSupportedShapeNeighbor(data, supported, x, y, z + 1, VoxelShape.Slab);
+                case VoxelShape.Corner:
+                    return HasSupportedBelow(data, supported, x, y, z)
+                        || HasSupportedAbove(data, supported, x, y, z, maxUnsupportedSpan)
+                        || IsSupportedShapeNeighbor(data, supported, x - 1, y, z, VoxelShape.Corner, VoxelShape.BeamX)
+                        || IsSupportedShapeNeighbor(data, supported, x + 1, y, z, VoxelShape.Corner, VoxelShape.BeamX);
+                default:
+                    return HasSupportedBelow(data, supported, x, y, z)
+                        || IsSupportedSolidNeighbor(data, supported, x + 1, y, z)
+                        || IsSupportedSolidNeighbor(data, supported, x - 1, y, z)
+                        || IsSupportedSolidNeighbor(data, supported, x, y, z + 1)
+                        || IsSupportedSolidNeighbor(data, supported, x, y, z - 1);
+            }
+        }
+
+        private static bool IsSupportedShapeNeighbor(
+            VoxelWorldData data, bool[] supported, int x, int y, int z,
+            VoxelShape match1, VoxelShape match2 = VoxelShape.Full)
+        {
+            if (!data.Spec.IsInside(x, y, z) || !data.IsSolidForPhysics(x, y, z))
+            {
+                return false;
+            }
+
+            if (!supported[data.Spec.Index(x, y, z)])
+            {
+                return false;
+            }
+
+            VoxelShape neighborShape = data.GetRenderShape(x, y, z);
+            return neighborShape == VoxelShape.Full || neighborShape == match1 || neighborShape == match2;
         }
 
         private static bool IsSupportedSolidNeighbor(VoxelWorldData data, bool[] supported, int x, int y, int z)
@@ -198,10 +317,11 @@ namespace ProjectC.World.VoxelMine
                     continue;
                 }
 
-                TryEnqueue(data, supported, cx + 1, cz, y, maxSpan, x, z, qx, qz, dist, seen, stride, ref tail, d + 1);
-                TryEnqueue(data, supported, cx - 1, cz, y, maxSpan, x, z, qx, qz, dist, seen, stride, ref tail, d + 1);
-                TryEnqueue(data, supported, cx, cz + 1, y, maxSpan, x, z, qx, qz, dist, seen, stride, ref tail, d + 1);
-                TryEnqueue(data, supported, cx, cz - 1, y, maxSpan, x, z, qx, qz, dist, seen, stride, ref tail, d + 1);
+                VoxelShape fromShape = data.GetRenderShape(cx, y, cz);
+                TryEnqueue(data, supported, cx + 1, cz, y, maxSpan, x, z, fromShape, 1, 0, qx, qz, dist, seen, stride, ref tail, d + 1);
+                TryEnqueue(data, supported, cx - 1, cz, y, maxSpan, x, z, fromShape, -1, 0, qx, qz, dist, seen, stride, ref tail, d + 1);
+                TryEnqueue(data, supported, cx, cz + 1, y, maxSpan, x, z, fromShape, 0, 1, qx, qz, dist, seen, stride, ref tail, d + 1);
+                TryEnqueue(data, supported, cx, cz - 1, y, maxSpan, x, z, fromShape, 0, -1, qx, qz, dist, seen, stride, ref tail, d + 1);
             }
 
             return false;
@@ -209,7 +329,8 @@ namespace ProjectC.World.VoxelMine
 
         private static void TryEnqueue(
             VoxelWorldData data, bool[] supported, int x, int z, int y, int maxSpan,
-            int originX, int originZ, int[] qx, int[] qz, int[] dist, bool[] seen, int stride,
+            int originX, int originZ, VoxelShape fromShape, int stepDx, int stepDz,
+            int[] qx, int[] qz, int[] dist, bool[] seen, int stride,
             ref int tail, int d)
         {
             int lx = x - originX + maxSpan;
@@ -226,6 +347,13 @@ namespace ProjectC.World.VoxelMine
             }
 
             if (!data.IsSolidForPhysics(x, y, z))
+            {
+                return;
+            }
+
+            // T-VOX36: по тонким формам опора идёт только вдоль их оси (плита — по X/Z).
+            if (!VoxelShapeRules.CanCarryHorizontally(fromShape, stepDx, stepDz)
+                || !VoxelShapeRules.CanCarryHorizontally(data.GetRenderShape(x, y, z), stepDx, stepDz))
             {
                 return;
             }

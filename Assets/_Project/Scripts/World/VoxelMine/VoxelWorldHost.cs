@@ -146,7 +146,7 @@ namespace ProjectC.World.VoxelMine
         // ---------- клиент -> сервер: балка ----------
 
         [Rpc(SendTo.Server)]
-        public void RequestPlaceBeamRpc(int x, int y, int z, RpcParams rpcParams = default)
+        public void RequestPlaceBeamRpc(int x, int y, int z, byte shape, RpcParams rpcParams = default)
         {
             ulong cid = rpcParams.Receive.SenderClientId;
             NetworkClient client;
@@ -158,6 +158,12 @@ namespace ProjectC.World.VoxelMine
             Transform playerPos = client.PlayerObject.transform;
             if (!ValidateActorInMine(cid, playerPos) || Data == null || !Data.IsInside(x, y, z))
             {
+                return;
+            }
+
+            if (!VoxelShapeRules.IsValid(shape))
+            {
+                Deny(cid, "неизвестная форма блока (shape=" + shape + ")");
                 return;
             }
 
@@ -185,7 +191,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             List<VoxelDelta> deltas = new List<VoxelDelta>();
-            if (!Data.TryPlaceBeam(x, y, z, deltas))
+            if (!Data.TryPlaceBeam(x, y, z, (VoxelShape)shape, deltas))
             {
                 Deny(cid, "ядро отклонило балку");
                 return;
@@ -236,14 +242,14 @@ namespace ProjectC.World.VoxelMine
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
-        public void SnapshotChunkRpc(int[] cells, byte[] blocks, uint seqStart, RpcParams rpcParams = default)
+        public void SnapshotChunkRpc(int[] cells, byte[] blocks, byte[] shapes, uint seqStart, RpcParams rpcParams = default)
         {
             if (IsServer)
             {
                 return;
             }
 
-            ApplyPackedDeltas(cells, blocks, seqStart);
+            ApplyPackedDeltas(cells, blocks, shapes, seqStart);
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
@@ -270,14 +276,14 @@ namespace ProjectC.World.VoxelMine
         // ---------- broadcast ----------
 
         [Rpc(SendTo.Everyone)]
-        public void DeltasRpc(int[] cells, byte[] blocks, uint seqStart, RpcParams rpcParams = default)
+        public void DeltasRpc(int[] cells, byte[] blocks, byte[] shapes, uint seqStart, RpcParams rpcParams = default)
         {
             if (IsServer)
             {
                 return; // хост применил локально в PublishDeltas
             }
 
-            ApplyPackedDeltas(cells, blocks, seqStart);
+            ApplyPackedDeltas(cells, blocks, shapes, seqStart);
         }
 
         private IEnumerator SendSnapshotRoutine(ulong cid)
@@ -298,14 +304,16 @@ namespace ProjectC.World.VoxelMine
                 int count = Mathf.Min(chunkSize, total - start);
                 int[] cells = new int[count];
                 byte[] blocks = new byte[count];
+                byte[] shapes = new byte[count];
                 for (int i = 0; i < count; i++)
                 {
                     VoxelDelta d = _journal[start + i];
                     cells[i] = spec.Index(d.X, d.Y, d.Z);
                     blocks[i] = (byte)d.Block;
+                    shapes[i] = (byte)d.Shape;
                 }
 
-                SnapshotChunkRpc(cells, blocks, (uint)(start + 1), sendParams);
+                SnapshotChunkRpc(cells, blocks, shapes, (uint)(start + 1), sendParams);
                 yield return null;
             }
 
@@ -378,12 +386,14 @@ namespace ProjectC.World.VoxelMine
             VoxelWorldSpec spec = Data.Spec;
             int[] cells = new int[deltas.Count];
             byte[] blocks = new byte[deltas.Count];
+            byte[] shapes = new byte[deltas.Count];
             uint seqStart = SeqHead + 1;
             for (int i = 0; i < deltas.Count; i++)
             {
                 VoxelDelta d = deltas[i];
                 cells[i] = spec.Index(d.X, d.Y, d.Z);
                 blocks[i] = (byte)d.Block;
+                shapes[i] = (byte)d.Shape;
                 _journal.Add(d);
                 SeqHead++;
             }
@@ -395,10 +405,10 @@ namespace ProjectC.World.VoxelMine
             }
 
             _lastAppliedSeq = SeqHead;
-            DeltasRpc(cells, blocks, seqStart);
+            DeltasRpc(cells, blocks, shapes, seqStart);
         }
 
-        private void ApplyPackedDeltas(int[] cells, byte[] blocks, uint seqStart)
+        private void ApplyPackedDeltas(int[] cells, byte[] blocks, byte[] shapes, uint seqStart)
         {
             if (cells == null || blocks == null || cells.Length != blocks.Length || cells.Length == 0)
             {
@@ -421,7 +431,9 @@ namespace ProjectC.World.VoxelMine
                 int x = idx % spec.SizeX;
                 int z = (idx / spec.SizeX) % spec.SizeZ;
                 int y = idx / (spec.SizeX * spec.SizeZ);
-                deltas.Add(new VoxelDelta(x, y, z, (VoxelBlockId)blocks[i]));
+                byte rawShape = shapes != null && i < shapes.Length ? shapes[i] : (byte)VoxelShape.Full;
+                VoxelShape shape = VoxelShapeRules.IsValid(rawShape) ? (VoxelShape)rawShape : VoxelShape.Full;
+                deltas.Add(new VoxelDelta(x, y, z, (VoxelBlockId)blocks[i], shape));
             }
 
             if (DeltasApplied != null)

@@ -20,6 +20,18 @@ namespace ProjectC.World.VoxelMine
         public byte shape;
     }
 
+    // T-VOX37: размещённый mesh-модуль в сейве (anchor = минимальный угол footprint).
+    [Serializable]
+    public sealed class VoxelMineSaveModule
+    {
+        public int instanceId;
+        public int x;
+        public int y;
+        public int z;
+        public byte moduleIndex;
+        public byte rotation;
+    }
+
     [Serializable]
     public sealed class VoxelMineSaveData
     {
@@ -34,13 +46,17 @@ namespace ProjectC.World.VoxelMine
         public int entranceZ;
         public long savedAtUnix;
         public List<VoxelMineSaveDelta> deltas = new List<VoxelMineSaveDelta>();
+        public List<VoxelMineSaveModule> modules = new List<VoxelMineSaveModule>();
     }
 
     public static class VoxelMineSaveStore
     {
-        public const int CurrentVersion = 1;
+        // v2 (T-VOX37): добавлен список modules; v1 читается как мир без модулей.
+        public const int CurrentVersion = 2;
+        public const int MinSupportedVersion = 1;
         public const string DefaultFileName = "VoxelMine.json";
         private const int MaxDeltas = 500000;
+        private const int MaxModules = 10000;
 
         public static string DefaultPath
         {
@@ -58,7 +74,8 @@ namespace ProjectC.World.VoxelMine
             int entranceX,
             int entranceY,
             int entranceZ,
-            List<VoxelDelta> deltas)
+            List<VoxelDelta> deltas,
+            List<VoxelModulePlacement> modules = null)
         {
             if (string.IsNullOrEmpty(path) || spec == null)
             {
@@ -80,6 +97,7 @@ namespace ProjectC.World.VoxelMine
                     entranceZ = entranceZ,
                     savedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                     deltas = new List<VoxelMineSaveDelta>(deltas != null ? deltas.Count : 0),
+                    modules = new List<VoxelMineSaveModule>(modules != null ? modules.Count : 0),
                 };
 
                 if (deltas != null)
@@ -99,6 +117,23 @@ namespace ProjectC.World.VoxelMine
                             z = d.Z,
                             block = (byte)d.Block,
                             shape = (byte)d.Shape,
+                        });
+                    }
+                }
+
+                if (modules != null)
+                {
+                    for (int i = 0; i < modules.Count && i < MaxModules; i++)
+                    {
+                        VoxelModulePlacement m = modules[i];
+                        data.modules.Add(new VoxelMineSaveModule
+                        {
+                            instanceId = m.InstanceId,
+                            x = m.X,
+                            y = m.Y,
+                            z = m.Z,
+                            moduleIndex = m.ModuleIndex,
+                            rotation = m.Rotation,
                         });
                     }
                 }
@@ -143,7 +178,7 @@ namespace ProjectC.World.VoxelMine
                 }
 
                 VoxelMineSaveData data = JsonUtility.FromJson<VoxelMineSaveData>(json);
-                if (data == null || data.version != CurrentVersion)
+                if (data == null || data.version < MinSupportedVersion || data.version > CurrentVersion)
                 {
                     Debug.LogWarning("[VoxelMine] T-VOX22 save version несовместим — старт со свежим миром.");
                     return null;
@@ -162,9 +197,20 @@ namespace ProjectC.World.VoxelMine
                     data.deltas = new List<VoxelMineSaveDelta>();
                 }
 
+                if (data.modules == null)
+                {
+                    data.modules = new List<VoxelMineSaveModule>();
+                }
+
                 if (data.deltas.Count > MaxDeltas)
                 {
                     Debug.LogWarning("[VoxelMine] T-VOX22 save слишком большой (" + data.deltas.Count + ") — старт со свежим миром.");
+                    return null;
+                }
+
+                if (data.modules.Count > MaxModules)
+                {
+                    Debug.LogWarning("[VoxelMine] T-VOX37 save: слишком много модулей (" + data.modules.Count + ") — старт со свежим миром.");
                     return null;
                 }
 

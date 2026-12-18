@@ -59,6 +59,16 @@ namespace ProjectC.World.VoxelMine
         // T-VOX36: выбранная форма постройки (R в режиме B): 0=авто по нормали, далее явные формы.
         private int _buildShapeMode;
         private const int BuildShapeModeCount = 7;
+        // T-VOX37: mesh-модули (G в режиме стройки — цикл модулей, R — поворот на 90°).
+        private VoxelMineModuleCatalog _moduleCatalog;
+        private GameObject _modulesRoot;
+        private int _buildModuleMode = -1;
+        private byte _buildRotation;
+        private int _aimModuleId;
+        private readonly Dictionary<int, GameObject> _moduleObjects = new Dictionary<int, GameObject>();
+        private readonly Dictionary<int, VoxelModulePlacement> _modulePlacements = new Dictionary<int, VoxelModulePlacement>();
+        private readonly Dictionary<int, Vector3> _moduleBoundsCenter = new Dictionary<int, Vector3>();
+        private readonly Dictionary<int, float> _moduleBoundsMinY = new Dictionary<int, float>();
         private static readonly int BreakOverlayProgressId = Shader.PropertyToID("_Progress");
         private static readonly int BreakOverlayBlockedId = Shader.PropertyToID("_Blocked");
         private static readonly int BreakOverlayHitLocalId = Shader.PropertyToID("_HitLocal");
@@ -118,6 +128,9 @@ namespace ProjectC.World.VoxelMine
                 _mineCamera.SetMineMode(false);
             }
 
+            _moduleObjects.Clear();
+            _modulePlacements.Clear();
+
             foreach (Material mat in _runtimeMaterials)
             {
                 if (mat != null)
@@ -160,6 +173,10 @@ namespace ProjectC.World.VoxelMine
 
             VoxelWorldSpec spec = _config.ToSpec();
             _spec = spec;
+            if (_moduleCatalog == null)
+            {
+                _moduleCatalog = VoxelMineModuleCatalog.Load();
+            }
             Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
             Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
 
@@ -337,6 +354,9 @@ namespace ProjectC.World.VoxelMine
                 _host.SnapshotDeltasApplied -= OnSnapshotDeltasApplied;
                 _host.SnapshotBegin -= OnSnapshotBegin;
                 _host.SnapshotCompleted -= OnSnapshotCompleted;
+                _host.ModulePlaced -= OnHostModulePlaced;
+                _host.ModuleRemoved -= OnHostModuleRemoved;
+                _host.ModulesReset -= OnHostModulesReset;
             }
 
             _host = host;
@@ -349,6 +369,9 @@ namespace ProjectC.World.VoxelMine
             _host.SnapshotDeltasApplied += OnSnapshotDeltasApplied;
             _host.SnapshotBegin += OnSnapshotBegin;
             _host.SnapshotCompleted += OnSnapshotCompleted;
+            _host.ModulePlaced += OnHostModulePlaced;
+            _host.ModuleRemoved += OnHostModuleRemoved;
+            _host.ModulesReset += OnHostModulesReset;
 
             NetworkManager nm = NetworkManager.Singleton;
             bool isServerPeer = nm != null && nm.IsServer;
@@ -394,6 +417,8 @@ namespace ProjectC.World.VoxelMine
             {
                 ApplyRemoteDeltas(journal, false);
             }
+
+            ApplyModulesReset(_host.GetModulesCopy(), false);
         }
 
         private void TryRequestSnapshot()
@@ -456,6 +481,7 @@ namespace ProjectC.World.VoxelMine
             _snapshotRequested = true;
             _snapshotComplete = false;
             _pendingDeltas.Clear();
+            ClearModules();
             if (_spec != null && (serverSpec.Seed != _spec.Seed || serverSpec.SizeX != _spec.SizeX
                 || serverSpec.SizeY != _spec.SizeY || serverSpec.SizeZ != _spec.SizeZ))
             {
@@ -487,6 +513,338 @@ namespace ProjectC.World.VoxelMine
             }
 
             Debug.Log("[VoxelMine] Снапшот мира применён, зеркало актуально.", this);
+        }
+
+        // ---------- T-VOX37: mesh-модули ----------
+
+        private void OnHostModulePlaced(VoxelModulePlacement placement)
+        {
+            SpawnModule(placement, true);
+        }
+
+        private void OnHostModuleRemoved(int instanceId)
+        {
+            RemoveModuleObject(instanceId, true);
+        }
+
+        private void OnHostModulesReset(List<VoxelModulePlacement> placements)
+        {
+            ApplyModulesReset(placements, false);
+        }
+
+        private void ApplyModulesReset(List<VoxelModulePlacement> placements, bool playFx)
+        {
+            ClearModules();
+            if (placements == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < placements.Count; i++)
+            {
+                SpawnModule(placements[i], playFx);
+            }
+        }
+
+        private void ClearModules()
+        {
+            foreach (KeyValuePair<int, GameObject> kv in _moduleObjects)
+            {
+                if (kv.Value != null)
+                {
+                    Destroy(kv.Value);
+                }
+            }
+
+            _moduleObjects.Clear();
+            _modulePlacements.Clear();
+        }
+
+        private void EnsureModulesRoot()
+        {
+            if (_modulesRoot != null)
+            {
+                return;
+            }
+
+            _modulesRoot = new GameObject("VoxelModules_TMP");
+            _modulesRoot.transform.SetParent(transform, false);
+        }
+
+        private void SpawnModule(VoxelModulePlacement placement, bool playFx)
+        {
+            if (_moduleCatalog == null)
+            {
+                _moduleCatalog = VoxelMineModuleCatalog.Load();
+            }
+
+            VoxelMineModuleEntry entry = _moduleCatalog != null ? _moduleCatalog.Get(placement.ModuleIndex) : null;
+            if (entry == null || entry.Prefab == null)
+            {
+                Debug.LogWarning("[VoxelMine] T-VOX37: модуль index=" + placement.ModuleIndex
+                    + " не найден в каталоге/префабе — пропуск.", this);
+                return;
+            }
+
+            if (_moduleObjects.ContainsKey(placement.InstanceId))
+            {
+                RemoveModuleObject(placement.InstanceId, false);
+            }
+
+            EnsureModulesRoot();
+            VoxelMineModuleCatalog.GetFootprintSize(entry, placement.Rotation, out int sx, out int sy, out int sz);
+
+            GameObject go = Instantiate(entry.Prefab, _modulesRoot.transform);
+            go.name = "VoxelModule_" + placement.InstanceId + "_" + entry.Id;
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+
+            // Визуальный центр/низ префаба кэшируем в локальных координатах корня шахты:
+            // ставим модуль так, чтобы центр его рендера лёг в центр footprint, а низ — на пол клетки.
+            if (!_moduleBoundsCenter.TryGetValue(placement.ModuleIndex, out Vector3 boundsCenter))
+            {
+                ComputePrefabLocalBounds(go, out boundsCenter, out float minY);
+                _moduleBoundsCenter[placement.ModuleIndex] = boundsCenter;
+                _moduleBoundsMinY[placement.ModuleIndex] = minY;
+            }
+
+            float minYValue = _moduleBoundsMinY[placement.ModuleIndex];
+            byte rot = (byte)(placement.Rotation & 3);
+            Quaternion rotation = Quaternion.Euler(0f, 90f * rot, 0f);
+            Vector3 rotatedCenter = rotation * boundsCenter;
+            Vector3 footprintCenter = new Vector3(placement.X + sx * 0.5f, placement.Y, placement.Z + sz * 0.5f);
+            go.transform.localPosition = new Vector3(
+                footprintCenter.x - rotatedCenter.x,
+                placement.Y - minYValue,
+                footprintCenter.z - rotatedCenter.z);
+            go.transform.localRotation = rotation;
+
+            VoxelMineModuleInstance marker = go.AddComponent<VoxelMineModuleInstance>();
+            marker.InstanceId = placement.InstanceId;
+            marker.ModuleIndex = placement.ModuleIndex;
+            marker.Rotation = rot;
+
+            _moduleObjects[placement.InstanceId] = go;
+            _modulePlacements[placement.InstanceId] = placement;
+
+            if (playFx)
+            {
+                VoxelMineSfx.PlayHit(transform.TransformPoint(footprintCenter), VoxelBlockId.SupportBeam);
+            }
+        }
+
+        private void ComputePrefabLocalBounds(GameObject go, out Vector3 center, out float minY)
+        {
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool hasBounds = false;
+            Renderer[] renderers = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                if (!hasBounds)
+                {
+                    bounds = r.bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(r.bounds);
+                }
+            }
+
+            if (!hasBounds)
+            {
+                center = Vector3.zero;
+                minY = 0f;
+                return;
+            }
+
+            Transform root = _modulesRoot != null ? _modulesRoot.transform : transform;
+            center = root.InverseTransformPoint(bounds.center);
+            minY = root.InverseTransformPoint(bounds.min).y;
+        }
+
+        private void RemoveModuleObject(int instanceId, bool playFx)
+        {
+            if (!_moduleObjects.TryGetValue(instanceId, out GameObject go))
+            {
+                _modulePlacements.Remove(instanceId);
+                return;
+            }
+
+            Vector3 worldCenter = go != null
+                ? go.transform.position + Vector3.up * 0.5f
+                : transform.position;
+            _moduleObjects.Remove(instanceId);
+            _modulePlacements.Remove(instanceId);
+            if (go != null)
+            {
+                Destroy(go);
+            }
+
+            if (playFx)
+            {
+                VoxelMineSfx.PlayBreak(worldCenter, VoxelBlockId.SupportBeam);
+            }
+        }
+
+        private bool IsCellOccupiedByModule(int x, int y, int z)
+        {
+            foreach (KeyValuePair<int, VoxelModulePlacement> kv in _modulePlacements)
+            {
+                VoxelModulePlacement m = kv.Value;
+                VoxelMineModuleEntry e = _moduleCatalog != null ? _moduleCatalog.Get(m.ModuleIndex) : null;
+                VoxelMineModuleCatalog.GetFootprintSize(e, m.Rotation, out int sx, out int sy, out int sz);
+                if (VoxelMineModuleCatalog.FootprintsOverlap(x, y, z, 1, 1, 1, m.X, m.Y, m.Z, sx, sy, sz))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsModulePlacementValid(VoxelMineModuleEntry entry, int x, int y, int z, byte rotation)
+        {
+            if (entry == null || entry.Prefab == null || Data == null)
+            {
+                return false;
+            }
+
+            VoxelWorldSpec spec = Data.Spec;
+            VoxelMineModuleCatalog.GetFootprintSize(entry, rotation, out int sx, out int sy, out int sz);
+            if (x < 0 || y < 0 || z < 0 || x + sx > spec.SizeX || y + sy > spec.SizeY || z + sz > spec.SizeZ)
+            {
+                return false;
+            }
+
+            for (int dy = 0; dy < sy; dy++)
+            {
+                for (int dz = 0; dz < sz; dz++)
+                {
+                    for (int dx = 0; dx < sx; dx++)
+                    {
+                        VoxelBlockId block;
+                        if (!Data.TryGetRevealedBlock(x + dx, y + dy, z + dz, out block) || block != VoxelBlockId.Air)
+                        {
+                            return false;
+                        }
+
+                        if (IsCellOccupiedByModule(x + dx, y + dy, z + dz))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            Transform player = ResolveLocalPlayerTransform();
+            if (player != null && _config != null)
+            {
+                Vector3 center = transform.TransformPoint(new Vector3(x + sx * 0.5f, y + sy * 0.5f, z + sz * 0.5f));
+                if (Vector3.Distance(player.position, center) > _config.ReachMeters + 1.5f + Mathf.Max(sx, sz) * 0.5f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool TryPlaceModuleFromAim()
+        {
+            if (!IsBuilt || !_hasAim)
+            {
+                return false;
+            }
+
+            if (_moduleCatalog == null)
+            {
+                _moduleCatalog = VoxelMineModuleCatalog.Load();
+            }
+
+            VoxelMineModuleEntry entry = _moduleCatalog != null ? _moduleCatalog.Get(_buildModuleMode) : null;
+            if (entry == null)
+            {
+                return false;
+            }
+
+            int x = Mathf.FloorToInt(_aimCell.x) + Mathf.RoundToInt(_aimNormal.x);
+            int y = Mathf.FloorToInt(_aimCell.y) + Mathf.RoundToInt(_aimNormal.y);
+            int z = Mathf.FloorToInt(_aimCell.z) + Mathf.RoundToInt(_aimNormal.z);
+            if (!IsModulePlacementValid(entry, x, y, z, _buildRotation))
+            {
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
+                Debug.Log("[VoxelMine] T-VOX37: модуль '" + entry.Id + "' сюда не встаёт: клетка (" + x + "," + y + "," + z
+                    + "), footprint " + entry.SizeX + "x" + entry.SizeY + "x" + entry.SizeZ + ", поворот " + (_buildRotation * 90) + "°", this);
+                return false;
+            }
+
+            if (_host == null || !_host.IsSpawned)
+            {
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
+                return false;
+            }
+
+            _host.RequestPlaceModuleRpc(x, y, z, (byte)_buildModuleMode, _buildRotation);
+            return true;
+        }
+
+        private void RequestRemoveAimedModule()
+        {
+            if (_aimModuleId == 0)
+            {
+                return;
+            }
+
+            if (_host != null && _host.IsSpawned)
+            {
+                _host.RequestRemoveModuleRpc(_aimModuleId);
+            }
+            else
+            {
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
+            }
+        }
+
+        private void CycleBuildModule()
+        {
+            if (_moduleCatalog == null)
+            {
+                _moduleCatalog = VoxelMineModuleCatalog.Load();
+            }
+
+            int count = _moduleCatalog != null ? _moduleCatalog.Count : 0;
+            if (count == 0)
+            {
+                _buildModuleMode = -1;
+                Debug.Log("[VoxelMine] T-VOX37: каталог модулей пуст/не найден (Resources/" + VoxelMineModuleCatalog.ResourceName + ").", this);
+                VoxelMineSfx.PlayDenied(_aimHitPointWorld);
+                return;
+            }
+
+            _buildModuleMode++;
+            if (_buildModuleMode >= count)
+            {
+                _buildModuleMode = -1;
+            }
+
+            if (_buildModuleMode < 0)
+            {
+                Debug.Log("[VoxelMine] Модуль (G): ВЫКЛ — режим форм балок", this);
+            }
+            else
+            {
+                VoxelMineModuleEntry e = _moduleCatalog.Get(_buildModuleMode);
+                Debug.Log("[VoxelMine] Модуль (G): " + (e != null ? e.DisplayName + " [" + e.SizeX + "×" + e.SizeY + "×" + e.SizeZ + "]" : "?")
+                    + ", R — поворот", this);
+            }
         }
 
         private void ApplyRemoteDeltas(List<VoxelDelta> deltas, bool playFx = true)
@@ -693,14 +1051,34 @@ namespace ProjectC.World.VoxelMine
             if (kb != null && kb.bKey.wasPressedThisFrame)
             {
                 BuildMode = !BuildMode;
+                if (!BuildMode)
+                {
+                    _buildModuleMode = -1;
+                    _buildRotation = 0;
+                }
                 Debug.Log("[VoxelMine] Режим балок (B): "
-                    + (BuildMode ? "ON — ЛКМ ставит: " + BuildShapeModeName(_buildShapeMode) : "OFF — ЛКМ копает"), this);
+                    + (BuildMode
+                        ? "ON — ЛКМ ставит: " + (_buildModuleMode >= 0 ? "модуль" : BuildShapeModeName(_buildShapeMode))
+                        : "OFF — ЛКМ копает"), this);
             }
 
             if (BuildMode && kb != null && kb.rKey.wasPressedThisFrame)
             {
-                _buildShapeMode = (_buildShapeMode + 1) % BuildShapeModeCount;
-                Debug.Log("[VoxelMine] Форма балки (R): " + BuildShapeModeName(_buildShapeMode), this);
+                if (_buildModuleMode >= 0)
+                {
+                    _buildRotation = (byte)((_buildRotation + 1) & 3);
+                    Debug.Log("[VoxelMine] Поворот модуля (R): " + (_buildRotation * 90) + "°", this);
+                }
+                else
+                {
+                    _buildShapeMode = (_buildShapeMode + 1) % BuildShapeModeCount;
+                    Debug.Log("[VoxelMine] Форма балки (R): " + BuildShapeModeName(_buildShapeMode), this);
+                }
+            }
+
+            if (BuildMode && kb != null && kb.gKey.wasPressedThisFrame)
+            {
+                CycleBuildModule();
             }
 
             UpdateAim();
@@ -721,7 +1099,28 @@ namespace ProjectC.World.VoxelMine
                 SetBreakOverlayVisible(false);
                 if (_hasAim && mouse.leftButton.wasPressedThisFrame)
                 {
-                    TryPlaceBeamFromAim();
+                    if (_buildModuleMode >= 0)
+                    {
+                        TryPlaceModuleFromAim();
+                    }
+                    else
+                    {
+                        TryPlaceBeamFromAim();
+                    }
+                }
+
+                return;
+            }
+
+            // T-VOX37: ЛКМ по mesh-модулю (вне режима стройки) — снять его через хост.
+            if (_aimModuleId != 0)
+            {
+                _mineProgress = 0f;
+                _mineChipStage = 0;
+                SetBreakOverlayVisible(false);
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    RequestRemoveAimedModule();
                 }
 
                 return;
@@ -831,6 +1230,7 @@ namespace ProjectC.World.VoxelMine
         private void UpdateAim()
         {
             _hasAim = false;
+            _aimModuleId = 0;
             Camera cam = ResolveAimCamera();
             if (cam == null)
             {
@@ -872,9 +1272,15 @@ namespace ProjectC.World.VoxelMine
                 }
             }
 
+            // T-VOX37: прицел в mesh-модуль — валидная цель (снятие), fallback-луч её не перетирает.
+            VoxelMineModuleInstance pickedModule = picked != null && picked.Value.collider != null
+                ? picked.Value.collider.GetComponentInParent<VoxelMineModuleInstance>()
+                : null;
+
             // T-VOX10j: fallback-луч от груди игрока вдоль направления камеры —
             // закрывает случаи «камера в стене туннеля» и «нечанковый хит перед стеной».
-            if ((picked == null || picked.Value.collider.GetComponentInParent<VoxelChunkView>() == null) && localPlayer != null)
+            if ((picked == null || (picked.Value.collider.GetComponentInParent<VoxelChunkView>() == null && pickedModule == null))
+                && localPlayer != null)
             {
                 Vector3 origin = localPlayer.position + Vector3.up * 1.5f;
                 RaycastHit[] hits2 = Physics.RaycastAll(new Ray(origin, ray.direction), _config.ReachMeters + 1.5f);
@@ -918,6 +1324,8 @@ namespace ProjectC.World.VoxelMine
             }
 
             RaycastHit hit = picked.Value;
+            VoxelMineModuleInstance hitModule = hit.collider != null ? hit.collider.GetComponentInParent<VoxelMineModuleInstance>() : null;
+            _aimModuleId = hitModule != null ? hitModule.InstanceId : 0;
 
             Vector3 localPoint = transform.InverseTransformPoint(hit.point);
             Vector3 localNormal = transform.InverseTransformDirection(hit.normal);
@@ -949,12 +1357,31 @@ namespace ProjectC.World.VoxelMine
             _highlight.SetActive(showBuildGhost);
             if (showBuildGhost)
             {
+                VoxelMineModuleEntry buildModule = (_buildModuleMode >= 0 && _moduleCatalog != null)
+                    ? _moduleCatalog.Get(_buildModuleMode)
+                    : null;
+                if (buildModule != null)
+                {
+                    int tx = Mathf.FloorToInt(_aimCell.x) + Mathf.RoundToInt(_aimNormal.x);
+                    int ty = Mathf.FloorToInt(_aimCell.y) + Mathf.RoundToInt(_aimNormal.y);
+                    int tz = Mathf.FloorToInt(_aimCell.z) + Mathf.RoundToInt(_aimNormal.z);
+                    VoxelMineModuleCatalog.GetFootprintSize(buildModule, _buildRotation, out int w, out int h, out int d);
+                    bool valid = IsModulePlacementValid(buildModule, tx, ty, tz, _buildRotation);
+                    SetHighlightShape(VoxelShape.Full);
+                    _highlight.transform.localScale = new Vector3(w, h, d) * 1.004f;
+                    ApplyHighlightColor(valid ? GhostSnapColor : GhostNormalColor);
+                    _highlight.transform.position = transform.TransformPoint(
+                        new Vector3(tx + w * 0.5f, ty + h * 0.5f, tz + d * 0.5f));
+                    return;
+                }
+
                 int px;
                 int py;
                 int pz;
                 VoxelShape pShape;
                 bool snapped;
                 ResolveBuildPlacement(out px, out py, out pz, out pShape, out snapped);
+                _highlight.transform.localScale = Vector3.one * 1.004f;
                 SetHighlightShape(pShape);
                 ApplyHighlightColor(snapped ? GhostSnapColor : GhostNormalColor);
                 _highlight.transform.position = transform.TransformPoint(new Vector3(px + 0.5f, py + 0.5f, pz + 0.5f));
@@ -1144,6 +1571,11 @@ namespace ProjectC.World.VoxelMine
         private bool IsPlaceableAirCell(int x, int y, int z)
         {
             if (Data == null || !Data.IsInside(x, y, z))
+            {
+                return false;
+            }
+
+            if (IsCellOccupiedByModule(x, y, z))
             {
                 return false;
             }

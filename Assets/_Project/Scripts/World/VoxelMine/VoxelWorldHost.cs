@@ -15,6 +15,7 @@ namespace ProjectC.World.VoxelMine
     {
         [SerializeField] private VoxelMineConfig _config;
         [SerializeField] private VoxelBlockCatalog _catalog;
+        [SerializeField] private VoxelMineModuleCatalog _moduleCatalogOverride;
 
         // Локальный peer (хост) применяет свои дельты сразу; клиенты — из RPC.
         public event Action<List<VoxelDelta>> DeltasApplied;
@@ -23,6 +24,10 @@ namespace ProjectC.World.VoxelMine
         public event Action<List<VoxelDelta>> SnapshotDeltasApplied;
         public event Action<VoxelWorldSpec> SnapshotBegin;
         public event Action SnapshotCompleted;
+        // T-VOX37: mesh-модули (готовые префабы-строения) — отдельный список от вокселей.
+        public event Action<VoxelModulePlacement> ModulePlaced;
+        public event Action<int> ModuleRemoved;
+        public event Action<List<VoxelModulePlacement>> ModulesReset;
 
         public VoxelWorldData Data { get; private set; }
         public uint SeqHead { get; private set; }
@@ -42,6 +47,13 @@ namespace ProjectC.World.VoxelMine
         private bool _isServerWorld;
         private bool _persistShutdownSaved;
 
+        // T-VOX37: модули (anchor + footprint + поворот). Изменения пишутся в сейв и
+        // реплицируются отдельными RPC/снапшотом; воксельная сетка их не хранит.
+        private const int MaxModules = 10000;
+        private VoxelMineModuleCatalog _moduleCatalog;
+        private readonly List<VoxelModulePlacement> _modules = new List<VoxelModulePlacement>();
+        private int _nextModuleId;
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -54,6 +66,9 @@ namespace ProjectC.World.VoxelMine
             _persistShutdownSaved = false;
             _persistDeltas.Clear();
             _persistDirty = false;
+            _modules.Clear();
+            _nextModuleId = 0;
+            _moduleCatalog = _moduleCatalogOverride != null ? _moduleCatalogOverride : VoxelMineModuleCatalog.Load();
 
             VoxelWorldSpec spec = _config != null ? _config.ToSpec() : new VoxelWorldSpec();
             Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
@@ -117,6 +132,73 @@ namespace ProjectC.World.VoxelMine
 
             Debug.Log("[VoxelMine] T-VOX22: мир восстановлен из сейва: дельт=" + applied.Count
                 + "/" + save.deltas.Count + ", отброшено=" + invalid + ", seqHead=" + SeqHead, this);
+            LoadPersistedModules(save.modules);
+        }
+
+        // T-VOX37: восстановление размещённых модулей из сейва (валидация по каталогу).
+        private void LoadPersistedModules(List<VoxelMineSaveModule> saved)
+        {
+            _modules.Clear();
+            _nextModuleId = 0;
+            if (saved == null || saved.Count == 0)
+            {
+                return;
+            }
+
+            int invalid = 0;
+            for (int i = 0; i < saved.Count; i++)
+            {
+                VoxelMineSaveModule m = saved[i];
+                if (m == null || _moduleCatalog == null || m.moduleIndex >= _moduleCatalog.Count)
+                {
+                    invalid++;
+                    continue;
+                }
+
+                VoxelMineModuleEntry entry = _moduleCatalog.Get(m.moduleIndex);
+                if (entry == null || entry.Prefab == null)
+                {
+                    invalid++;
+                    continue;
+                }
+
+                byte rotation = (byte)(m.rotation & 3);
+                VoxelMineModuleCatalog.GetFootprintSize(entry, rotation, out int sx, out int sy, out int sz);
+                if (!FootprintInsideWorld(m.x, m.y, m.z, sx, sy, sz))
+                {
+                    invalid++;
+                    continue;
+                }
+
+                if (OverlapsAnyModule(m.x, m.y, m.z, sx, sy, sz, 0))
+                {
+                    invalid++;
+                    continue;
+                }
+
+                int id = m.instanceId > 0 ? m.instanceId : ++_nextModuleId;
+                if (FindModuleIndex(id) >= 0)
+                {
+                    id = ++_nextModuleId;
+                }
+                if (id > _nextModuleId)
+                {
+                    _nextModuleId = id;
+                }
+
+                _modules.Add(new VoxelModulePlacement
+                {
+                    InstanceId = id,
+                    X = m.x,
+                    Y = m.y,
+                    Z = m.z,
+                    ModuleIndex = m.moduleIndex,
+                    Rotation = rotation,
+                });
+            }
+
+            Debug.Log("[VoxelMine] T-VOX37: модулей восстановлено из сейва: " + _modules.Count
+                + "/" + saved.Count + ", отброшено=" + invalid, this);
         }
 
         private void MarkPersisted(VoxelDelta d)
@@ -151,7 +233,7 @@ namespace ProjectC.World.VoxelMine
             int ey = _config != null ? _config.EntranceFloorY : 10;
             int ez = _config != null ? _config.EntranceCenterZ : 32;
             if (VoxelMineSaveStore.Save(
-                    VoxelMineSaveStore.DefaultPath, Data.Spec, Data.Table.Version, ex, ey, ez, list))
+                    VoxelMineSaveStore.DefaultPath, Data.Spec, Data.Table.Version, ex, ey, ez, list, _modules))
             {
                 _persistDirty = false;
             }
@@ -328,6 +410,12 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            if (IsCellOccupiedByModule(x, y, z))
+            {
+                Deny(cid, "клетка занята модулем");
+                return;
+            }
+
             Vector3 centerWorld = transform.TransformPoint(x + 0.5f, y + 0.5f, z + 0.5f);
             float reach = _config != null ? _config.ReachMeters : 4.5f;
             if (Vector3.Distance(playerPos.position, centerWorld) > reach + 1.5f)
@@ -367,6 +455,247 @@ namespace ProjectC.World.VoxelMine
             PublishDeltas(deltas);
         }
 
+        // ---------- клиент -> сервер: mesh-модули (T-VOX37) ----------
+
+        [Rpc(SendTo.Server)]
+        public void RequestPlaceModuleRpc(int x, int y, int z, byte moduleIndex, byte rotation, RpcParams rpcParams = default)
+        {
+            ulong cid = rpcParams.Receive.SenderClientId;
+            NetworkClient client;
+            if (!NetworkManager.ConnectedClients.TryGetValue(cid, out client) || client.PlayerObject == null)
+            {
+                return;
+            }
+
+            Transform playerPos = client.PlayerObject.transform;
+            if (!ValidateActorInMine(cid, playerPos) || Data == null)
+            {
+                return;
+            }
+
+            if (_moduleCatalog == null)
+            {
+                _moduleCatalog = _moduleCatalogOverride != null ? _moduleCatalogOverride : VoxelMineModuleCatalog.Load();
+            }
+
+            if (_moduleCatalog == null || moduleIndex >= _moduleCatalog.Count)
+            {
+                Deny(cid, "неизвестный модуль (index=" + moduleIndex + ")");
+                return;
+            }
+
+            VoxelMineModuleEntry entry = _moduleCatalog.Get(moduleIndex);
+            if (entry == null || entry.Prefab == null)
+            {
+                Deny(cid, "у модуля нет префаба");
+                return;
+            }
+
+            rotation = (byte)(rotation & 3);
+            VoxelMineModuleCatalog.GetFootprintSize(entry, rotation, out int sx, out int sy, out int sz);
+            if (!FootprintInsideWorld(x, y, z, sx, sy, sz))
+            {
+                Deny(cid, "модуль вне объёма шахты");
+                return;
+            }
+
+            for (int dy = 0; dy < sy; dy++)
+            {
+                for (int dz = 0; dz < sz; dz++)
+                {
+                    for (int dx = 0; dx < sx; dx++)
+                    {
+                        VoxelBlockId block;
+                        if (!Data.TryGetRevealedBlock(x + dx, y + dy, z + dz, out block) || block != VoxelBlockId.Air)
+                        {
+                            Deny(cid, "место под модуль должно быть выкопано (revealed-воздух)");
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (OverlapsAnyModule(x, y, z, sx, sy, sz, 0))
+            {
+                Deny(cid, "место занято другим модулем");
+                return;
+            }
+
+            float reach = _config != null ? _config.ReachMeters : 4.5f;
+            if (!WithinReach(playerPos.position, x, y, z, sx, sy, sz, reach + 1.5f))
+            {
+                Deny(cid, "далеко от места модуля");
+                return;
+            }
+
+            if (_modules.Count >= MaxModules)
+            {
+                Deny(cid, "слишком много модулей");
+                return;
+            }
+
+            // Стоимость из каталога (CostQuantity = 0 — бесплатно; задел под T-VOX30).
+            if (entry.CostQuantity > 0)
+            {
+                int costId = VoxelBlockCatalog.ResolveItemId(entry.CostItemName, entry.CostItemIdHint);
+                ProjectC.Items.InventoryWorld inv = ProjectC.Items.InventoryWorld.Instance;
+                if (costId > 0)
+                {
+                    if (inv == null || inv.CountOf(cid, costId) < entry.CostQuantity)
+                    {
+                        Deny(cid, "не хватает предметов для модуля (id=" + costId + ")");
+                        return;
+                    }
+
+                    ProjectC.Items.Dto.InventoryResultDto removed = inv.RemoveItems(
+                        cid, costId, ProjectC.Items.ItemType.Resources, entry.CostQuantity);
+                    if (!removed.IsSuccess)
+                    {
+                        Deny(cid, "списание за модуль отказало (" + removed.message + ")");
+                        return;
+                    }
+
+                    ProjectC.Items.Network.InventoryServer.Instance?.PushSnapshot(cid);
+                }
+            }
+
+            VoxelModulePlacement placement = new VoxelModulePlacement
+            {
+                InstanceId = ++_nextModuleId,
+                X = x,
+                Y = y,
+                Z = z,
+                ModuleIndex = moduleIndex,
+                Rotation = rotation,
+            };
+            _modules.Add(placement);
+            MarkModulesDirty();
+            if (ModulePlaced != null)
+            {
+                ModulePlaced(placement);
+            }
+
+            ModulePlacedRpc(placement.InstanceId, x, y, z, moduleIndex, rotation);
+            Debug.Log("[VoxelMine] T-VOX37: модуль '" + entry.Id + "' установлен (" + x + "," + y + "," + z
+                + ", поворот " + (rotation * 90) + "°) id=" + placement.InstanceId, this);
+        }
+
+        [Rpc(SendTo.Server)]
+        public void RequestRemoveModuleRpc(int instanceId, RpcParams rpcParams = default)
+        {
+            ulong cid = rpcParams.Receive.SenderClientId;
+            NetworkClient client;
+            if (!NetworkManager.ConnectedClients.TryGetValue(cid, out client) || client.PlayerObject == null)
+            {
+                return;
+            }
+
+            Transform playerPos = client.PlayerObject.transform;
+            if (!ValidateActorInMine(cid, playerPos) || Data == null)
+            {
+                return;
+            }
+
+            int index = FindModuleIndex(instanceId);
+            if (index < 0)
+            {
+                Deny(cid, "модуль не найден");
+                return;
+            }
+
+            VoxelModulePlacement m = _modules[index];
+            VoxelMineModuleEntry entry = _moduleCatalog != null ? _moduleCatalog.Get(m.ModuleIndex) : null;
+            VoxelMineModuleCatalog.GetFootprintSize(entry, m.Rotation, out int sx, out int sy, out int sz);
+            float reach = _config != null ? _config.ReachMeters : 4.5f;
+            if (!WithinReach(playerPos.position, m.X, m.Y, m.Z, sx, sy, sz, reach + 1.5f))
+            {
+                Deny(cid, "далеко от модуля");
+                return;
+            }
+
+            _modules.RemoveAt(index);
+            MarkModulesDirty();
+            if (ModuleRemoved != null)
+            {
+                ModuleRemoved(instanceId);
+            }
+
+            ModuleRemovedRpc(instanceId);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        public void ModulePlacedRpc(int instanceId, int x, int y, int z, byte moduleIndex, byte rotation, RpcParams rpcParams = default)
+        {
+            if (IsServer)
+            {
+                return;
+            }
+
+            if (ModulePlaced != null)
+            {
+                ModulePlaced(new VoxelModulePlacement
+                {
+                    InstanceId = instanceId,
+                    X = x,
+                    Y = y,
+                    Z = z,
+                    ModuleIndex = moduleIndex,
+                    Rotation = (byte)(rotation & 3),
+                });
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        public void ModuleRemovedRpc(int instanceId, RpcParams rpcParams = default)
+        {
+            if (IsServer)
+            {
+                return;
+            }
+
+            if (ModuleRemoved != null)
+            {
+                ModuleRemoved(instanceId);
+            }
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        public void ModuleSnapshotRpc(int[] ids, int[] cells, byte[] modules, byte[] rotations, RpcParams rpcParams = default)
+        {
+            if (IsServer)
+            {
+                return;
+            }
+
+            List<VoxelModulePlacement> list = new List<VoxelModulePlacement>();
+            if (ids != null && cells != null && modules != null && rotations != null && ids.Length > 0)
+            {
+                VoxelWorldSpec spec = Data != null ? Data.Spec : _config.ToSpec();
+                int count = Mathf.Min(ids.Length, Mathf.Min(cells.Length, Mathf.Min(modules.Length, rotations.Length)));
+                for (int i = 0; i < count; i++)
+                {
+                    int idx = cells[i];
+                    int x = idx % spec.SizeX;
+                    int z = (idx / spec.SizeX) % spec.SizeZ;
+                    int y = idx / (spec.SizeX * spec.SizeZ);
+                    list.Add(new VoxelModulePlacement
+                    {
+                        InstanceId = ids[i],
+                        X = x,
+                        Y = y,
+                        Z = z,
+                        ModuleIndex = modules[i],
+                        Rotation = (byte)(rotations[i] & 3),
+                    });
+                }
+            }
+
+            if (ModulesReset != null)
+            {
+                ModulesReset(list);
+            }
+        }
+
         // ---------- снапшот для позднего входа ----------
 
         [Rpc(SendTo.Server)]
@@ -383,6 +712,7 @@ namespace ProjectC.World.VoxelMine
                     Send = new RpcSendParams { Target = NetworkManager.RpcTarget.Single(cid, RpcTargetUse.Temp) },
                 };
                 SnapshotBeginRpc(0, fallbackSpec.Seed, fallbackSpec.SizeX, fallbackSpec.SizeY, fallbackSpec.SizeZ, emptyParams);
+                ModuleSnapshotRpc(new int[0], new int[0], new byte[0], new byte[0], emptyParams);
                 SnapshotEndRpc(emptyParams);
                 return;
             }
@@ -491,6 +821,8 @@ namespace ProjectC.World.VoxelMine
                 SnapshotChunkRpc(cells, blocks, shapes, (uint)(start + 1), sendParams);
                 yield return null;
             }
+
+            SendModuleSnapshot(sendParams);
 
             // Клиент должен был начать с базового мира: журнал содержит только дельты,
             // база детерминирована из seed — клиент применяет их поверх своей базы.
@@ -635,6 +967,105 @@ namespace ProjectC.World.VoxelMine
         public List<VoxelDelta> GetJournalCopy()
         {
             return new List<VoxelDelta>(_journal);
+        }
+
+        // T-VOX37: снимок списка модулей для собственного вида хоста.
+        public List<VoxelModulePlacement> GetModulesCopy()
+        {
+            return new List<VoxelModulePlacement>(_modules);
+        }
+
+        private void SendModuleSnapshot(RpcParams sendParams)
+        {
+            VoxelWorldSpec spec = Data.Spec;
+            int count = _modules.Count;
+            int[] ids = new int[count];
+            int[] cells = new int[count];
+            byte[] modules = new byte[count];
+            byte[] rotations = new byte[count];
+            for (int i = 0; i < count; i++)
+            {
+                VoxelModulePlacement m = _modules[i];
+                ids[i] = m.InstanceId;
+                cells[i] = spec.Index(m.X, m.Y, m.Z);
+                modules[i] = m.ModuleIndex;
+                rotations[i] = m.Rotation;
+            }
+
+            ModuleSnapshotRpc(ids, cells, modules, rotations, sendParams);
+        }
+
+        private void MarkModulesDirty()
+        {
+            if (!_persistDirty)
+            {
+                _persistDirty = true;
+                _nextPersistSaveTime = Time.time + PersistDebounceSeconds;
+            }
+        }
+
+        private int FindModuleIndex(int instanceId)
+        {
+            for (int i = 0; i < _modules.Count; i++)
+            {
+                if (_modules[i].InstanceId == instanceId)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private bool FootprintInsideWorld(int x, int y, int z, int sx, int sy, int sz)
+        {
+            if (Data == null)
+            {
+                return false;
+            }
+
+            VoxelWorldSpec spec = Data.Spec;
+            return x >= 0 && y >= 0 && z >= 0
+                && x + sx <= spec.SizeX && y + sy <= spec.SizeY && z + sz <= spec.SizeZ;
+        }
+
+        private bool OverlapsAnyModule(int x, int y, int z, int sx, int sy, int sz, int ignoreId)
+        {
+            for (int i = 0; i < _modules.Count; i++)
+            {
+                VoxelModulePlacement m = _modules[i];
+                if (m.InstanceId == ignoreId)
+                {
+                    continue;
+                }
+
+                VoxelMineModuleEntry e = _moduleCatalog != null ? _moduleCatalog.Get(m.ModuleIndex) : null;
+                VoxelMineModuleCatalog.GetFootprintSize(e, m.Rotation, out int ox, out int oy, out int oz);
+                if (VoxelMineModuleCatalog.FootprintsOverlap(x, y, z, sx, sy, sz, m.X, m.Y, m.Z, ox, oy, oz))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsCellOccupiedByModule(int x, int y, int z)
+        {
+            return OverlapsAnyModule(x, y, z, 1, 1, 1, 0);
+        }
+
+        private bool WithinReach(Vector3 playerWorld, int x, int y, int z, int sx, int sy, int sz, float maxDist)
+        {
+            Vector3 a = transform.TransformPoint(new Vector3(x, y, z));
+            Vector3 b = transform.TransformPoint(new Vector3(x + sx, y + sy, z + sz));
+            Vector3 min = Vector3.Min(a, b);
+            Vector3 max = Vector3.Max(a, b);
+            Vector3 closest = new Vector3(
+                Mathf.Clamp(playerWorld.x, min.x, max.x),
+                Mathf.Clamp(playerWorld.y, min.y, max.y),
+                Mathf.Clamp(playerWorld.z, min.z, max.z));
+            return Vector3.Distance(playerWorld, closest) <= maxDist;
         }
     }
 }

@@ -4445,3 +4445,33 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых предупреждений по затронутым файлам нет. Редакторный `execute_script` (`AuraVoxelVolumeCheck`): 10/10 PASS — `AudioMixProfile.Load()` найден, `voxelMineVolume = 1` на старом ассете, `VoxelMineSfx.GlobalVolume = 1`, параметр `volumeScale = 1` у `PlayHit/PlayBreak/PlayDepleted/PlayDenied`, методы `RuntimeAudioTuner.ApplyVoxelMine` и `AudioMixDefaultsApplier.ApplyVoxelMine` на месте. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4B (п. 7).
 
+---
+
+## 2026-12-18 - T-VOX37: слой mesh-модулей шахты (anchor + footprint, поворот, сеть/снапшот/сейв)
+
+**Задача:** закрыть `T-VOX37` плана 07 — готовые mesh-префабы-строения и многоклеточные объекты в воксельной шахте. Обе части сведены в один механизм: модуль = префаб + anchor-клетка (минимальный угол footprint) + размер footprint в клетках + поворот на 90° (0..3); воксельная сетка модули не хранит.
+
+**Каталог (`World/VoxelMine/VoxelMineModuleCatalog.cs`, `Editor/World/VoxelMineModuleCatalogSetup.cs`):**
+
+- SO `VoxelMineModuleCatalog` в `Resources/World/VoxelMine/VoxelMineModuleCatalog.asset` (меню `Tools → Project C → World → Voxel Mine → Setup Module Catalog`): записи `{Id, DisplayName, Prefab, SizeX/Y/Z, CostItemName/IdHint/Quantity}`. Дефолт: `crate` (Ящик, 1×1×1), `barrel` (Бочка, 1×1×1), `rail_4m` (Рельсы 4 м, 4×1×1), `rail_bumper` (Упор рельсов, 1×1×2); стоимость 0 (задел `CostQuantity` под `T-VOX30`). Префабы — существующие `Prefabs/Mining_parts/PM_MINE_*`.
+- `GetFootprintSize` (нечётный поворот меняет X/Z), `FootprintsOverlap` — чистые статические хелперы для хоста и вида.
+- `VoxelMineModuleInstance` — маркер на инстансе префаба: по нему прицел отличает модуль от вокселя.
+
+**Хост (`VoxelWorldHost`):**
+
+- `RequestPlaceModuleRpc(x, y, z, moduleIndex, rotation)`: проверка актора в шахте, индекса/префаба модуля, границ мира, revealed-воздуха всех клеток footprint, отсутствия перекрытия с модулями, досягаемости до ближайшей точки AABB, лимита 10000 и стоимости из каталога (если `CostQuantity > 0`); добавление в `_modules`, `MarkModulesDirty()`, локальное событие `ModulePlaced`, рассылка `ModulePlacedRpc`. `RequestPlaceBeamRpc` теперь отказывает в клетках, занятых модулем.
+- `RequestRemoveModuleRpc(instanceId)`: снятие через якорь (instanceId) с проверкой досягаемости, событие `ModuleRemoved`, рассылка `ModuleRemovedRpc`; возврата предмета нет (как Q19).
+- `ModuleSnapshotRpc(ids, cells, modules, rotations)` — late-join: уходит после дельт перед `SnapshotEndRpc` (и пустым в ветке «хост ещё не поднял Data»); хост-вид забирает список через `GetModulesCopy()` в `SyncHostJournal`.
+- `LoadPersistedModules` валидирует сейв-модули по каталогу/границам/перекрытиям и восстанавливает `_nextModuleId`.
+
+**Сейв (`VoxelMineSaveStore`):** версия 2 (`modules[]`: `instanceId, x, y, z, moduleIndex, rotation`), `MinSupportedVersion = 1` — старый `VoxelMine.json` v1 читается как мир без модулей; лимит `MaxModules = 10000`; изменения модулей используют тот же дебаунс-сейв (`SavePersistedWorld` пишет дельты и модули).
+
+**Вид (`VoxelMineWorldView`) и управление (`ControlHintsUI`):**
+
+- В режиме стройки `B`: `G` — цикл модулей каталога (`ВЫКЛ → Ящик → Бочка → Рельсы 4 м → Упор рельсов → ВЫКЛ`), `R` в режиме модуля — поворот на 90° (в режиме форм по-прежнему перебор форм). Ghost — объёмный куб по footprint: зелёный при валидном месте, красный иначе; ЛКМ → `RequestPlaceModuleRpc`.
+- Инстанс префаба создаётся под `VoxelModules_TMP` (дочерний корню вида → FO co-shift автоматически), выравнивается по визуальному центру/низу префаба в центр footprint и на пол клетки (кэш bounds по индексу модуля); на инстансе `VoxelMineModuleInstance`.
+- Вне режима стройки прицел в модуль (по коллайдеру префаба) — ЛКМ вызывает `RequestRemoveModuleRpc`; подсветка копки/оверлей в модуль не лезут. Установка/снятие — деревянный звук `VoxelMineSfx`.
+- `IsPlaceableAirCell` для балок учитывает занятость модулями; подсказки `HintMode.Mine`: `ЛКМ — копать / ставить / снять`, `B — режим стройки`, `G — модуль`, `R — форма / поворот`, `F — портал`.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых предупреждений по затронутым файлам нет. Редакторный `execute_script` (`AuraVoxelModulesCheck`): 28/28 PASS — ассет каталога найден (4 модуля, у всех префабы и id), своп X/Z на поворотах 90/270, `FootprintsOverlap` (идентичные/соседние/рейл/выше), save/load v2 round-trip (дельты + 2 модуля, поля), backward-compat загрузка v1 (модули пустые), наличие RPC/`GetModulesCopy` у хоста и методов вида. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §5.1 (пп. 1–7).
+

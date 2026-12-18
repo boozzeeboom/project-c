@@ -112,12 +112,13 @@ namespace ProjectC.UI
             new HintEntry("F", "убрать штурвал"),
         };
 
-        // T-VOX32: подсказки в воксельной шахте (B — стройка, R — форма, ЛКМ — копать/ставить).
+        // T-VOX32 + T-VOX37: подсказки в воксельной шахте (B — стройка, G — модуль, R — форма/поворот).
         private static readonly HintEntry[] MineAct =
         {
-            new HintEntry("ЛКМ", "копать / ставить"),
-            new HintEntry("B", "режим балок"),
-            new HintEntry("R", "форма блока"),
+            new HintEntry("ЛКМ", "копать / ставить / снять"),
+            new HintEntry("B", "режим стройки"),
+            new HintEntry("G", "модуль"),
+            new HintEntry("R", "форма / поворот"),
             new HintEntry("F", "портал"),
         };
 

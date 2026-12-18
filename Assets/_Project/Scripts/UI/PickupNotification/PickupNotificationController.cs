@@ -24,6 +24,7 @@ namespace ProjectC.UI.PickupNotification
     {
         private const int MaxPending = 64;
         private const string WidgetName = "pickup-notification-hud";
+        private const string LayerName = "pickup-notification-layer";
 
         [Header("Layout")]
         [Tooltip("Центр виджета по X в долях ширины экрана (0.75 = правая нижняя четверть).")]
@@ -70,11 +71,14 @@ namespace ProjectC.UI.PickupNotification
         }
 
         private UIDocument _doc;
+        private VisualElement _layer;
         private VisualElement _widget;
         private bool _built;
         private InventoryClientState _state;
         private bool _hasBaseline;
         private bool _layoutDirty;
+        private float _appliedPanelWidth = -1f;
+        private float _appliedPanelHeight = -1f;
 
         private readonly Dictionary<int, int> _totals = new Dictionary<int, int>(32);
         private readonly Dictionary<int, int> _newTotals = new Dictionary<int, int>(32);
@@ -103,7 +107,8 @@ namespace ProjectC.UI.PickupNotification
             Unsubscribe();
             ClearSlots();
             _pending.Clear();
-            _widget?.RemoveFromHierarchy();
+            _layer?.RemoveFromHierarchy();
+            _layer = null;
             _widget = null;
             _built = false;
         }
@@ -116,7 +121,10 @@ namespace ProjectC.UI.PickupNotification
             EnsureSubscribed();
 
             if (_built)
+            {
+                UpdateAnchor(false);
                 Tick(Time.unscaledTime, Time.unscaledDeltaTime);
+            }
         }
 
         private void TryBuild()
@@ -132,8 +140,25 @@ namespace ProjectC.UI.PickupNotification
             if (_doc.panelSettings == null || _doc.rootVisualElement == null) return;
 
             var root = _doc.rootVisualElement;
-            var old = root.Q<VisualElement>(WidgetName);
+            var old = root.Q<VisualElement>(LayerName);
             if (old != null) old.RemoveFromHierarchy();
+
+            // T-UI23 fix: rootVisualElement UIDocument может не иметь размеров панели
+            // (в отличие от сцены-плейс UIDocument), поэтому проценты/отступы считались
+            // от нуля и виджет уезжал в левый верхний угол. Кладём полноэкранный слой
+            // и позиционируем виджет в явных пикселях от реального размера панели.
+            _layer = new VisualElement
+            {
+                name = LayerName,
+                pickingMode = PickingMode.Ignore
+            };
+            _layer.style.position = Position.Absolute;
+            _layer.style.left = 0f;
+            _layer.style.top = 0f;
+            _layer.style.right = 0f;
+            _layer.style.bottom = 0f;
+            _layer.style.flexGrow = 1f;
+            root.Add(_layer);
 
             _widget = new VisualElement
             {
@@ -141,26 +166,79 @@ namespace ProjectC.UI.PickupNotification
                 pickingMode = PickingMode.Ignore
             };
             _widget.style.position = Position.Absolute;
-            _widget.style.left = Length.Percent(_anchorXPercent);
-            _widget.style.top = Length.Percent(_anchorYPercent);
             _widget.style.width = _widgetSize;
             _widget.style.height = _widgetSize;
-            _widget.style.marginLeft = -_widgetSize * 0.5f;
-            _widget.style.marginTop = -_widgetSize * 0.5f;
 
-            root.Add(_widget);
+            _layer.Add(_widget);
             _built = true;
+            UpdateAnchor(true);
 
             FlushPending();
         }
 
         private void EnsureAttached()
         {
-            if (_widget == null || _doc == null) return;
-            if (_widget.panel != null) return;
+            if (_layer == null || _doc == null) return;
+            if (_layer.panel != null) return;
             var root = _doc.rootVisualElement;
             if (root == null) return;
-            if (_widget.parent != root) root.Add(_widget);
+            if (_layer.parent != root) root.Add(_layer);
+        }
+
+        /// <summary>
+        /// Позиция виджета в пикселях от центра правой нижней четверти (75% / 75%).
+        /// Размер берём у корня панели UI Toolkit (полный экран), с fallback на слой,
+        /// rootVisualElement и Screen — затем пересчитываем при смене разрешения.
+        /// </summary>
+        private void UpdateAnchor(bool force)
+        {
+            if (_widget == null) return;
+            Vector2 size = GetPanelSize();
+            if (size.x < 1f || size.y < 1f) return;
+
+            if (!force
+                && Mathf.Abs(size.x - _appliedPanelWidth) < 0.5f
+                && Mathf.Abs(size.y - _appliedPanelHeight) < 0.5f)
+                return;
+
+            _appliedPanelWidth = size.x;
+            _appliedPanelHeight = size.y;
+            _widget.style.left = size.x * _anchorXPercent - _widgetSize * 0.5f;
+            _widget.style.top = size.y * _anchorYPercent - _widgetSize * 0.5f;
+        }
+
+        private Vector2 GetPanelSize()
+        {
+            var panel = _widget != null ? _widget.panel : null;
+            if (panel == null && _layer != null) panel = _layer.panel;
+            if (panel == null && _doc != null && _doc.rootVisualElement != null)
+                panel = _doc.rootVisualElement.panel;
+            if (panel != null && panel.visualTree != null)
+            {
+                float width = panel.visualTree.resolvedStyle.width;
+                float height = panel.visualTree.resolvedStyle.height;
+                if (IsUsableSize(width, height)) return new Vector2(width, height);
+            }
+            if (_layer != null)
+            {
+                float width = _layer.resolvedStyle.width;
+                float height = _layer.resolvedStyle.height;
+                if (IsUsableSize(width, height)) return new Vector2(width, height);
+            }
+            if (_doc != null && _doc.rootVisualElement != null)
+            {
+                float width = _doc.rootVisualElement.resolvedStyle.width;
+                float height = _doc.rootVisualElement.resolvedStyle.height;
+                if (IsUsableSize(width, height)) return new Vector2(width, height);
+            }
+            return new Vector2(Screen.width, Screen.height);
+        }
+
+        private static bool IsUsableSize(float width, float height)
+        {
+            return !float.IsNaN(width) && !float.IsNaN(height)
+                && !float.IsInfinity(width) && !float.IsInfinity(height)
+                && width > 1f && height > 1f;
         }
 
         private void EnsureSubscribed()

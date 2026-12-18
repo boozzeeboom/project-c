@@ -42,13 +42,13 @@ namespace ProjectC.Items
                     "Create one via menu 'ProjectC/Items/Item Registry' and assign manually.");
                 return;
             }
-            Instance.BuildCache();
+            if (Instance._byId == null) Instance.BuildCache(); // T-PERF70: без повторного BuildCache
         }
 
         public static void SetInstance(ItemRegistry registry)
         {
             Instance = registry;
-            Instance?.BuildCache();
+            if (Instance != null && Instance._byId == null) Instance.BuildCache();
         }
 
         private void BuildCache()

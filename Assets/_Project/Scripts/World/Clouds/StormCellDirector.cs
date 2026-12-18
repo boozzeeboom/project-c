@@ -8,6 +8,7 @@ using UnityEngine;
 using ProjectC.Core;
 using ProjectC.Trade.Network;
 using ProjectC.World.FloatingOrigin;
+using Unity.Netcode;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -191,11 +192,19 @@ namespace ProjectC.World.Clouds
         private readonly List<StormCell> _cells = new();
         private float _nextSpawnTime;
         private float _flashStrength;
+        private bool _flashWasActive;
         private Vector3 _flashPosition;
         private float _flashRadius;
         private float _nextPushLogTime;
         private Transform _focusTransform;
         private float _focusRefreshAt;
+        // T-PERF70: arrays/static globals и Broadcast шлём 10 Гц вместо каждого кадра;
+        // статические настройки шейдера — один раз в Awake/при изменении инспектора.
+        private const float VisualPushInterval = 0.1f;
+        private float _nextVisualPushAt;
+        private bool _staticGlobalsDirty = true;
+        private float _nextIntensityBroadcastAt;
+        private float _lastBroadcastIntensity = -1f;
 
         // T-FO09T: CellBottomY/CellTopY остаются authored-настройками. Все
         // runtime-потребители используют границы в текущем rebased world space.
@@ -269,13 +278,27 @@ namespace ProjectC.World.Clouds
 
             UpdateCells(dt);
             UpdateFlash(dt);
-            SyncDebugMarkers();
-            PushStormCellsToShader();
+            if (ShowDebugMarkers) SyncDebugMarkers();
+            else if (_debugMarkers.Count > 0) ClearDebugMarkers();
+
+            if (Time.time >= _nextVisualPushAt)
+            {
+                _nextVisualPushAt = Time.time + VisualPushInterval;
+                PushStormCellsToShader();
+                if (Time.time >= _nextIntensityBroadcastAt)
+                {
+                    _nextIntensityBroadcastAt = Time.time + VisualPushInterval;
+                    float intensity = GetAverageIntensity();
+                    if (Mathf.Abs(intensity - _lastBroadcastIntensity) > 0.001f)
+                    {
+                        _lastBroadcastIntensity = intensity;
+                        GlobalStormEvents.BroadcastStormIntensity(intensity);
+                    }
+                }
+            }
 
             if (ShowDebugColumns && _cells.Count > 0)
                 DrawDebugColumns();
-
-            GlobalStormEvents.BroadcastStormIntensity(GetAverageIntensity());
         }
 
         private void UpdateCells(float dt)
@@ -355,9 +378,20 @@ namespace ProjectC.World.Clouds
 
         private void UpdateFlash(float dt)
         {
-            if (_flashStrength <= 0f) return;
+            if (_flashStrength <= 0f)
+            {
+                // T-PERF70: PushStormCells теперь 10 Гц, поэтому гасим flash-вектор сразу
+                // в кадр окончания, а не ждём следующего расписания.
+                if (_flashWasActive)
+                {
+                    _flashWasActive = false;
+                    Shader.SetGlobalVector(StormFlashPosId, Vector4.zero);
+                }
+                return;
+            }
 
             // Быстрый спад + мерцание: вспышка живёт ~0.3 с.
+            _flashWasActive = true;
             _flashStrength = Mathf.MoveTowards(_flashStrength, 0f, dt * 4.5f);
             float flicker = 0.55f + 0.45f * Mathf.PerlinNoise(Time.time * 26f, 3.7f);
             float shown = _flashStrength * flicker;
@@ -689,6 +723,33 @@ namespace ProjectC.World.Clouds
         // Shader push
         // ═══════════════════════════════════════════
 
+        private void PushStaticStormGlobals()
+        {
+            Shader.SetGlobalFloat(StormDensityMultId, StormDensityMultiplier);
+            Shader.SetGlobalVector(StormColorDarkId, StormColorDark);
+            Shader.SetGlobalVector(StormColorLightId, StormColorLight);
+            Shader.SetGlobalFloat(StormEdgeSoftnessId, StormEdgeSoftness);
+            Shader.SetGlobalFloat(StormVerticalPeakId, StormVerticalPeak);
+            Shader.SetGlobalFloat(StormNoiseScaleId, StormNoiseScale);
+            Shader.SetGlobalFloat(StormNoiseStrengthId, StormNoiseStrength);
+            Shader.SetGlobalInt(StormNoiseOctavesId, StormNoiseOctaves);
+            Shader.SetGlobalFloat(StormNoiseSpeedId, StormNoiseSpeed);
+            Shader.SetGlobalFloat(StormClusterContrastId, StormClusterContrast);
+            Shader.SetGlobalFloat(StormVerticalNoiseStrId, StormVerticalNoiseStr);
+            Shader.SetGlobalFloat(StormVerticalWarpId, StormVerticalWarp);
+            Shader.SetGlobalFloat(StormAnvilId, StormAnvil);
+            Shader.SetGlobalFloat(StormTwistId, StormTwist);
+            Shader.SetGlobalFloat(StormBaseDarknessId, StormBaseDarkness);
+            Shader.SetGlobalFloat(StormFlashRadiusId, FlashRadius);
+            Shader.SetGlobalVector(StormFlashColorId, FlashColor);
+            _staticGlobalsDirty = false;
+        }
+
+        private void OnValidate()
+        {
+            _staticGlobalsDirty = true;
+        }
+
         private void PushStormCellsToShader()
         {
             int count = Mathf.Min(_cells.Count, MaxStormCellsInShader);
@@ -713,27 +774,10 @@ namespace ProjectC.World.Clouds
             Shader.SetGlobalVectorArray(StormCellPosId, _stormPosCache);
             Shader.SetGlobalVectorArray(StormCellParamsId, _stormParamsCache);
             Shader.SetGlobalInt(StormCellCountId, count);
-
-            Shader.SetGlobalFloat(StormDensityMultId, StormDensityMultiplier);
-            Shader.SetGlobalVector(StormColorDarkId, StormColorDark);
-            Shader.SetGlobalVector(StormColorLightId, StormColorLight);
-            Shader.SetGlobalFloat(StormEdgeSoftnessId, StormEdgeSoftness);
-            Shader.SetGlobalFloat(StormVerticalPeakId, StormVerticalPeak);
-            Shader.SetGlobalFloat(StormNoiseScaleId, StormNoiseScale);
-            Shader.SetGlobalFloat(StormNoiseStrengthId, StormNoiseStrength);
-            Shader.SetGlobalInt(StormNoiseOctavesId, StormNoiseOctaves);
-            Shader.SetGlobalFloat(StormNoiseSpeedId, StormNoiseSpeed);
-            Shader.SetGlobalFloat(StormClusterContrastId, StormClusterContrast);
-            Shader.SetGlobalFloat(StormVerticalNoiseStrId, StormVerticalNoiseStr);
-            Shader.SetGlobalFloat(StormVerticalWarpId, StormVerticalWarp);
-            Shader.SetGlobalFloat(StormAnvilId, StormAnvil);
-            Shader.SetGlobalFloat(StormTwistId, StormTwist);
-            Shader.SetGlobalFloat(StormBaseDarknessId, StormBaseDarkness);
-
+            if (_staticGlobalsDirty) PushStaticStormGlobals();
+            // Flash позицию пишет UpdateFlash при активной вспышке; при завершении — один раз ноль.
             if (_flashStrength <= 0f)
                 Shader.SetGlobalVector(StormFlashPosId, Vector4.zero);
-            Shader.SetGlobalFloat(StormFlashRadiusId, FlashRadius);
-            Shader.SetGlobalVector(StormFlashColorId, FlashColor);
 
             if (_logDebug && Time.time > _nextPushLogTime)
             {
@@ -748,16 +792,20 @@ namespace ProjectC.World.Clouds
 
         private bool TryGetFocusPosition(out Vector3 position)
         {
-            // Кэш на 2 секунды: UpdateCells спрашивает фокус каждый кадр, а
-            // FindGameObjectWithTag по всей сцене на сервере — лишняя работа.
+            // Кэш на 2 секунды: UpdateCells спрашивает фокус каждый кадр.
             if (Time.time >= _focusRefreshAt || _focusTransform == null)
             {
                 _focusRefreshAt = Time.time + 2f;
+                // T-PERF70: O(1) локальный игрок из NGO вместо FindGameObjectWithTag("Player")
+                // (полный обход сцены раз в 2 с); fallback — Camera.main.
                 _focusTransform = null;
-
-                var player = GameObject.FindGameObjectWithTag("Player");
-                if (player != null)
-                    _focusTransform = player.transform;
+                var nm = NetworkManager.Singleton;
+                NetworkObject playerObject = nm != null
+                    ? (nm.SpawnManager != null ? nm.SpawnManager.GetLocalPlayerObject()
+                        : (nm.LocalClient != null ? nm.LocalClient.PlayerObject : null))
+                    : null;
+                if (playerObject != null)
+                    _focusTransform = playerObject.transform;
                 else
                 {
                     var camera = Camera.main;
@@ -939,6 +987,7 @@ namespace ProjectC.World.Clouds
                 EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.g", StormColorLight.g),
                 EditorPrefs.GetFloat(PrefsKeyPrefix + "StormColorLight.b", StormColorLight.b), 1f);
 
+            _staticGlobalsDirty = true;
             Debug.Log("[StormCellDirector] 📂 Loaded saved defaults.");
             return true;
         }

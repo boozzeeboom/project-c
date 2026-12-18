@@ -1010,7 +1010,9 @@ namespace ProjectC.World.NpcPrimum
                 var controller = ResolveController(model);
                 if (controller != null) animator.runtimeAnimatorController = controller;
                 hasSpeedParam = PrimumCrowdNpc.HasSpeedParameter(animator, controller);
-                if (hasSpeedParam) animator.SetFloat(CrowdSpeedParam, 1f);
+                // T-PERF70: SetFloat здесь запрещён, пока корень неактивен: Animator ещё не
+                // привязал контроллер и пишет "Animator is not playing an AnimatorController"
+                // (93 предупреждения со стектрейсами в захвате 06-48). Ставим Speed при включении.
                 animator.enabled = false;
             }
 
@@ -1093,13 +1095,25 @@ namespace ProjectC.World.NpcPrimum
             return body.route[0];
         }
 
-        private void UpdateKinematicBodies(float now)
+        private void UpdateKinematicBodies(float now, Vector3 cameraPosition)
         {
             if (!_streaming) return;
+            // T-PERF70: кинематике на 60–180 м не нужна 60-Гц запись трансформа — каждый
+            // изменённый Transform тянет TransformChangeSystem и финализацию границ рендереров.
+            // Дистанционный stride 1/2/3 с фазой по recordIndex режет записи на ~50–70%;
+            // позиция считается от абсолютного now, поэтому скорость движения не плывёт.
+            float fullRadius = config != null ? Mathf.Max(5f, config.streamFullRadius) : 60f;
+            float nearLimit = fullRadius + 25f;
+            float nearSqr = nearLimit * nearLimit;
+            float midSqr = 130f * 130f;
+            int frame = Time.frameCount;
             for (int i = 0; i < _allKinBodies.Count; i++)
             {
                 var body = _allKinBodies[i];
                 if (body == null || body.recordIndex < 0) continue;
+                float dSqr = (body.transform.position - cameraPosition).sqrMagnitude;
+                int stride = dSqr <= nearSqr ? 1 : (dSqr <= midSqr ? 2 : 3);
+                if (stride > 1 && ((frame + body.recordIndex) % stride) != 0) continue;
                 UpdateKinematicBodyTransform(body, now);
             }
         }
@@ -1118,7 +1132,12 @@ namespace ProjectC.World.NpcPrimum
             Vector3 direction = _worldRoot != null ? _worldRoot.TransformDirection(nextLocal - local) : nextLocal - local;
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.0004f)
-                body.transform.rotation = Quaternion.LookRotation(direction.normalized);
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction.normalized);
+                // T-PERF70: на прямых участках маршрута поворот не меняется — не пишем его зря.
+                if (Quaternion.Dot(body.transform.rotation, targetRotation) < 0.999995f)
+                    body.transform.rotation = targetRotation;
+            }
         }
 
         private void RefreshKinematicAnimators(Vector3 cameraPosition)
@@ -1154,6 +1173,7 @@ namespace ProjectC.World.NpcPrimum
                 if (body.animator.enabled != show)
                 {
                     body.animator.enabled = show;
+                    // T-PERF70: после enable контроллер уже привязан — Speed=1 безопасен.
                     if (show && body.hasSpeedParam) body.animator.SetFloat(CrowdSpeedParam, 1f);
                 }
             }
@@ -2193,7 +2213,8 @@ namespace ProjectC.World.NpcPrimum
             if (_streaming)
             {
                 UpdateStreamingPlan(Time.unscaledTime);
-                UpdateKinematicBodies(Time.time);
+                Vector3 streamlineCameraPos = _cameraTransform != null ? _cameraTransform.position : transform.position;
+                UpdateKinematicBodies(Time.time, streamlineCameraPos);
             }
             SweepHitRegistrations();
             ProcessCorpses();

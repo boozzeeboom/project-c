@@ -308,7 +308,10 @@ namespace ProjectC.Audio
                         yield return request;
                         if (!CanLoadWorldClips(scene)) yield break;
                         if (request.asset is AudioClip clip)
+                        {
+                            if (!clip.preloadAudioData) clip.LoadAudioData();
                             (clipPath.IsChime ? chimes : lines).Add(clip);
+                        }
                     }
 
                     using (_buildAnnouncementsMarker.Auto())
@@ -1153,7 +1156,13 @@ namespace ProjectC.Audio
                 using (_requestWorldClipMarker.Auto()) request = Resources.LoadAsync<AudioClip>(path);
                 yield return request;
                 if (!CanLoadWorldClips(scene)) yield break;
-                if (request.asset is AudioClip clip) clips.Add(clip);
+                if (request.asset is AudioClip clip)
+                {
+                    // T-PERF70: заранее запускаем фоновую загрузку сжатых данных, чтобы первый
+                    // PlayOneShot не читал их синхронно (~5 мс на клип в захвате).
+                    if (!clip.preloadAudioData) clip.LoadAudioData();
+                    clips.Add(clip);
+                }
             }
         }
 
@@ -1319,16 +1328,48 @@ namespace ProjectC.Audio
             "Farm04_Zh", "Farm04_Ko", "Farm04_En",
         };
 
-        /// <summary>Грузит банки по одной папке за кадр, чтобы не было пика на старте.</summary>
+        /// <summary>
+        /// T-PERF70: банки голосов грузятся по одному клипу через Resources.LoadAsync вместо
+        /// Resources.LoadAll на папку (раньше 20 папок давали 20 кадров по ~37–52 мс, f263).
+        /// Имена файлов — <c>Amb_Voice_&lt;Folder&gt;_NN</c> без пропусков; LoadAudioData() прогревает
+        /// сжатые данные в фоне, чтобы первый PlayOneShot не читал их синхронно.
+        /// </summary>
         private IEnumerator LoadVoiceFolders(Scene scene, Dictionary<string, AudioClip[]> voices)
         {
             const string root = "Audio/Ambience/Voices/";
+            const int maxClipsPerFolder = 32;
+            const int batchSize = 2;
             for (int i = 0; i < VoiceFolders.Length; i++)
             {
-                yield return null;
                 if (!CanLoadWorldClips(scene)) yield break;
-                AudioClip[] clips = Resources.LoadAll<AudioClip>(root + VoiceFolders[i]);
-                if (clips != null && clips.Length > 0) voices[VoiceFolders[i]] = clips;
+                string folder = VoiceFolders[i];
+                string prefix = root + folder + "/Amb_Voice_" + folder + "_";
+                var list = new List<AudioClip>(16);
+                for (int number = 1; number <= maxClipsPerFolder; number += batchSize)
+                {
+                    // Два параллельных асинхронных запроса на пачку: интеграция клипов
+                    // распределена по кадрам, а не 2-12 клипов разом как в LoadAll.
+                    ResourceRequest r0 = Resources.LoadAsync<AudioClip>(prefix + number.ToString("D2"));
+                    ResourceRequest r1 = number + 1 <= maxClipsPerFolder
+                        ? Resources.LoadAsync<AudioClip>(prefix + (number + 1).ToString("D2"))
+                        : null;
+                    bool done = false;
+                    while (!done)
+                    {
+                        if (!CanLoadWorldClips(scene)) yield break;
+                        done = r0.isDone && (r1 == null || r1.isDone);
+                        if (!done) yield return null;
+                    }
+                    if (!CanLoadWorldClips(scene)) yield break;
+                    if (!(r0.asset is AudioClip clip0)) break; // нумерация непрерывна 01..N
+                    if (!clip0.preloadAudioData) clip0.LoadAudioData();
+                    list.Add(clip0);
+                    if (r1 == null) break;
+                    if (!(r1.asset is AudioClip clip1)) break;
+                    if (!clip1.preloadAudioData) clip1.LoadAudioData();
+                    list.Add(clip1);
+                }
+                if (list.Count > 0) voices[folder] = list.ToArray();
             }
         }
 

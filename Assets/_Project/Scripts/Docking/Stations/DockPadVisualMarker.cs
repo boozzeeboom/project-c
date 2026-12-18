@@ -30,11 +30,19 @@ namespace ProjectC.Docking.Stations
         private DockPadPlatformPhase _currentPhase = DockPadPlatformPhase.Parked;
         private bool _lastSignCyan, _lastSignAmber, _lastPlatCyan, _lastPlatAmber;
         private bool _lampsApplied;
+        // T-PERF70: опрос состояния/видимости 8 Гц с фазой (мигание 1–2 Гц не страдает),
+        // вместо 189 вызовов тяжёлой логики каждый кадр.
+        private const float PollInterval = 0.125f;
+        private float _nextPollAt;
+        private float _phaseOffset;
 
         private void Start()
         {
             _padBox = GetComponent<DockingPadTriggerBox>();
             _stateSync = GetComponentInParent<PadStateSync>();
+            string phaseKey = _padBox != null && !string.IsNullOrEmpty(_padBox.PadId) ? _padBox.PadId : name;
+            _phaseOffset = Mathf.Abs(phaseKey.GetHashCode() & 7) * 0.015f;
+            _nextPollAt = Time.unscaledTime + _phaseOffset;
 
             // Имена ставит префаб класса (T-DOCKPAD05): *SIGN_LampCyan/*SIGN_LampAmber/*PLT_LampCyan/*PLT_LampAmber.
             signLampCyan ??= FindRendererBySuffix("SIGN_LampCyan");
@@ -57,6 +65,9 @@ namespace ProjectC.Docking.Stations
         private void LateUpdate()
         {
             if (_stateSync == null || _padBox == null) return;
+            float now = Time.unscaledTime;
+            if (now < _nextPollAt) return;
+            _nextPollAt = now + PollInterval + _phaseOffset;
 
             // Невидимые пады (чёта за кадром) пропускаем, как в v5 (T-PERF22):
             // фаза мигания считается от времени, поэтому при появлении картинка не прыгает.

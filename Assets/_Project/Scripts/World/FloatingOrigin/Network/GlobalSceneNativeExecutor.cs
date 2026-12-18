@@ -360,13 +360,18 @@ namespace ProjectC.World.FloatingOrigin.Network
             _nextSteadyAdvanceAt = now + SteadyAdvanceInterval;
             return false;
         }
-        /// <summary>Дешёвая O(1)-проба тех же условий, которые Advance() проверяет первыми.</summary>
+        /// <summary>
+        /// Дешёвая O(1)-проба тех же условий, которые Advance() проверяет первыми.
+        /// T-PERF70: обход SceneManager/_prepared.Scenes (InitialPreparedSceneSetIsIntact)
+        /// убран из покадровой пробы — он и так выполняется в Advance() не реже раза в
+        /// SteadyAdvanceInterval (0.25 с). Дрейф набора сцен ловится с задержкой ≤0.25 с.
+        /// </summary>
         private bool SteadyProbeIntact()
         {
             if (_manager == null || _manager != NetworkManager.Singleton || !_manager.IsListening || _manager.ShutdownInProgress) return false;
             if (_world == null || !_world.IsRunning) return false;
             if (!GlobalMotionNetworkStartup.IsInstalled(_manager)) return false;
-            return InitialPreparedSceneSetIsIntact(out _);
+            return true;
         }
         private bool InitialPreparedSceneSetIsIntact(out string error)
         {

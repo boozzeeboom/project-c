@@ -332,7 +332,8 @@ namespace ProjectC.World.Parom
             _warnedInvalid = false;
             SetVisualsActive(true);
 
-            if (_cumLen.Count != _stations.Count || AnchorsMoved())
+            bool anchorsMoved = AnchorsMoved();
+            if (_cumLen.Count != _stations.Count || anchorsMoved)
                 RebuildLengthCache();
 
             bool simulate = IsSpawned ? IsServer : _previewWhenOffline;
@@ -352,7 +353,7 @@ namespace ProjectC.World.Parom
             }
 
             ApplyTrolley(s);
-            MaybeRebuildCables();
+            MaybeRebuildCables(anchorsMoved);
 
             // T-DIAG-FERRY: лог пути раз в секунду (включается _debugLog).
             // Постоянный gated-диагностический лог: дважды пригождался
@@ -818,7 +819,7 @@ namespace ProjectC.World.Parom
             SnapshotCableState();
         }
 
-        private void MaybeRebuildCables()
+        private void MaybeRebuildCables(bool anchorsMoved)
         {
             if (_cableL == null || _cableR == null)
             {
@@ -828,7 +829,7 @@ namespace ProjectC.World.Parom
                 SnapshotCableState();
                 return;
             }
-            if (CableParamsChanged() || AnchorsMoved())
+            if (CableParamsChanged() || anchorsMoved)
             {
                 BuildCable(_cableL, -1f);
                 BuildCable(_cableR, +1f);

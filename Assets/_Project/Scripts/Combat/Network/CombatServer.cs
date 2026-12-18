@@ -100,53 +100,70 @@ namespace ProjectC.Combat
 
         private void RecoverExistingEntities()
         {
-            var playerAttackers = FindObjectsByType<PlayerAttacker>();
-            foreach (var pa in playerAttackers)
-            {
-                if (pa == null) continue;
-                ulong id = pa.ClientId;
-                if (!_attackers.ContainsKey(id))
-                {
-                    _attackers[id] = pa;
-                    if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered PlayerAttacker id={id}");
-                }
-            }
+            // T-PERF70: раньше четыре FindObjectsByType по всей сцене давали ~74 мс спайка
+            // (f146) на старте/через 1 с. Все четыре типа — NetworkBehaviour, поэтому берём
+            // их с уже заспавненных NetworkObject (SpawnedObjects — десятки, не тысячи).
+            NetworkManager manager = NetworkManager.Singleton;
+            var spawnManager = manager != null ? manager.SpawnManager : null;
+            if (spawnManager == null) return;
 
-            var playerTargets = FindObjectsByType<PlayerTarget>();
-            foreach (var pt in playerTargets)
+            foreach (var kv in spawnManager.SpawnedObjects)
             {
-                if (pt == null) continue;
-                ulong id = pt.ClientId;
-                if (!_targets.ContainsKey(id))
-                {
-                    _targets[id] = pt;
-                    if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered PlayerTarget id={id}");
-                }
-            }
+                var obj = kv.Value;
+                if (obj == null || !obj.IsSpawned) continue;
 
-            var npcAttackers = FindObjectsByType<NpcAttacker>();
-            foreach (var na in npcAttackers)
-            {
-                if (na == null) continue;
-                ulong id = na.GetAttackerId();
-                if (id == 0) continue;
-                if (!_attackers.ContainsKey(id))
+                var playerAttackers = obj.GetComponentsInChildren<PlayerAttacker>(false);
+                for (int i = 0; i < playerAttackers.Length; i++)
                 {
-                    _attackers[id] = na;
-                    if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered NpcAttacker id={id}");
+                    var pa = playerAttackers[i];
+                    if (pa == null) continue;
+                    ulong id = pa.ClientId;
+                    if (!_attackers.ContainsKey(id))
+                    {
+                        _attackers[id] = pa;
+                        if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered PlayerAttacker id={id}");
+                    }
                 }
-            }
 
-            var npcTargets = FindObjectsByType<NpcTarget>();
-            foreach (var nt in npcTargets)
-            {
-                if (nt == null) continue;
-                ulong id = nt.GetTargetId();
-                if (id == 0) continue;
-                if (!_targets.ContainsKey(id))
+                var playerTargets = obj.GetComponentsInChildren<PlayerTarget>(false);
+                for (int i = 0; i < playerTargets.Length; i++)
                 {
-                    _targets[id] = nt;
-                    if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered NpcTarget id={id}");
+                    var pt = playerTargets[i];
+                    if (pt == null) continue;
+                    ulong id = pt.ClientId;
+                    if (!_targets.ContainsKey(id))
+                    {
+                        _targets[id] = pt;
+                        if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered PlayerTarget id={id}");
+                    }
+                }
+
+                var npcAttackers = obj.GetComponentsInChildren<NpcAttacker>(false);
+                for (int i = 0; i < npcAttackers.Length; i++)
+                {
+                    var na = npcAttackers[i];
+                    if (na == null) continue;
+                    ulong id = na.GetAttackerId();
+                    if (id == 0) continue;
+                    if (!_attackers.ContainsKey(id))
+                    {
+                        _attackers[id] = na;
+                        if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered NpcAttacker id={id}");
+                    }
+                }
+
+                var npcTargets = obj.GetComponentsInChildren<NpcTarget>(false);
+                for (int i = 0; i < npcTargets.Length; i++)
+                {
+                    var nt = npcTargets[i];
+                    if (nt == null) continue;
+                    ulong id = nt.GetTargetId();
+                    if (id == 0) continue;
+                    if (!_targets.ContainsKey(id))
+                    {
+                        _targets[id] = nt;
+                        if (_debugLog && ProjectC.Core.ProjectLog.Verbose) Debug.Log($"[CombatServer] RecoverExistingEntities: registered NpcTarget id={id}");
+                    }
                 }
             }
 

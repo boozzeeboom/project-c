@@ -227,8 +227,16 @@ namespace ProjectC.World.FloatingOrigin.Network
         private void Update()
         {
             if (!IsRunning) return;
+            // T-PERF70: LateUpdate PoseAdapter сам зовёт PrepareBaseline в этом же кадре;
+            // готовым актёрам повторный PrepareBaseline (TryPlan) в Update не нужен — только
+            // не готовым/не размещённым, чтобы не терять кадр до инициализации/после смены binding.
             for (int i = _ordered.Count - 1; i >= 0; i--)
-                if (i < _ordered.Count && _ordered[i] != null) _ordered[i].PrepareBaseline();
+            {
+                if (i >= _ordered.Count) continue;
+                var actor = _ordered[i];
+                if (actor == null || actor.IsBaselineReady) continue;
+                actor.PrepareBaseline();
+            }
         }
         private void FixedUpdate()
         {

@@ -28,7 +28,7 @@ namespace ProjectC.Trade.Network
     ///     «рядом рынок» для UI.
     /// </summary>
     [RequireComponent(typeof(SphereCollider))]
-    public class MarketZone : MonoBehaviour
+    public class MarketZone : MonoBehaviour, ProjectC.World.IZonePollable
     {
         [Header("Market Config")]
         [Tooltip("MarketConfig ScriptableObject — определяет locationId, displayName и набор товаров.")]
@@ -121,6 +121,7 @@ namespace ProjectC.Trade.Network
             // сервер не находил её через MarketZoneRegistry.Get.
             // Теперь: всегда регистрируем + подписываемся на старт NetworkManager.
             MarketZoneRegistry.Register(this);
+            ProjectC.World.ZonePollHub.Register(this); // T-PERF70: один общий тик на все зоны
             if (NetworkingUtils.IsServerSafe())
             {
                 _isServer = true;
@@ -163,6 +164,7 @@ namespace ProjectC.Trade.Network
                 nm.OnClientStarted -= HandleClientStarted;
             }
             MarketZoneRegistry.Unregister(this);
+            ProjectC.World.ZonePollHub.Unregister(this);
             _isServer = false;
         }
 
@@ -175,9 +177,10 @@ namespace ProjectC.Trade.Network
         private float _pollTimer;
         private const float POLL_INTERVAL = 0.25f;
 
-        private void Update()
+        // T-PERF70: вызывается общим ZonePollHub (раньше — собственный Update у 72 зон).
+        public void TickZonePoll(float deltaTime)
         {
-            _pollTimer += Time.deltaTime;
+            _pollTimer += deltaTime;
             if (_pollTimer < POLL_INTERVAL) return;
             _pollTimer = 0f;
 

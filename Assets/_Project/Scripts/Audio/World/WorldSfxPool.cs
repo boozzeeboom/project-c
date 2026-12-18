@@ -5,19 +5,17 @@ namespace ProjectC.Audio
 {
     internal static class WorldOneShotBudget
     {
-        private static int _coldFrame = -1;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _coldFrame = -1;
-
+        // T-PERF70: раньше один «холодный» кадр пропускался в PlayOneShot, и первый запуск
+        // тянул сжатые данные синхронно (~5 мс на клип). Теперь Loaded-клипы играем сразу,
+        // Unloaded — лишь запускаем фоновую LoadAudioData() и пропускаем этот вызов;
+        // на следующем кадре он уже Loaded (или Loading) без синхронного чтения.
         internal static bool TryReserve(AudioClip clip)
         {
             if (clip == null) return false;
             AudioDataLoadState state = clip.loadState;
             if (state == AudioDataLoadState.Loaded) return true;
-            if (state != AudioDataLoadState.Unloaded || _coldFrame == Time.frameCount) return false;
-            _coldFrame = Time.frameCount;
-            return true;
+            if (state == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            return false;
         }
     }
 

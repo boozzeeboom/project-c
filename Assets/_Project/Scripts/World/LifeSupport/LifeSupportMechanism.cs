@@ -211,6 +211,46 @@ namespace ProjectC.World.LifeSupport
             }
         }
 
+        // T-PERF70: роторы/заслонки/поршни 29 экземпляров писали трансформы каждый кадр
+        // даже за пределами видимости (~42k вызовов Update в захвате). Время продолжаем
+        // копить, но трансформы дальше 120 м не пишем — у границы радиуса поза догоняет
+        // за один кадр, на дистанции это незаметно; без камер (dedicated) анимируем как раньше.
+        private const float AnimateMaxDistance = 120f;
+        private static Vector3 s_cachedCameraPosition;
+        private static bool s_hasCachedCamera;
+        private static float s_nextCameraCacheAt;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPerPlayStatics()
+        {
+            s_cachedCameraPosition = default;
+            s_hasCachedCamera = false;
+            s_nextCameraCacheAt = 0f;
+        }
+
+        private static bool TryGetCachedCameraPosition(out Vector3 position)
+        {
+            if (Time.unscaledTime >= s_nextCameraCacheAt)
+            {
+                s_nextCameraCacheAt = Time.unscaledTime + 0.25f;
+                // Активная камера игрока (SpringArmCamera), иначе первая геймплейная камера.
+                var activeCamera = ProjectC.UI.Billboard.ActiveCamera;
+                if (activeCamera != null)
+                {
+                    s_cachedCameraPosition = activeCamera.position;
+                    s_hasCachedCamera = true;
+                }
+                else
+                {
+                    var cams = ProjectC.World.GameplayCameraProvider.GameCameras;
+                    s_hasCachedCamera = cams.Count > 0 && cams[0] != null;
+                    if (s_hasCachedCamera) s_cachedCameraPosition = cams[0].transform.position;
+                }
+            }
+            position = s_cachedCameraPosition;
+            return s_hasCachedCamera;
+        }
+
         private void Update()
         {
             if (!_cached) Cache();
@@ -219,6 +259,10 @@ namespace ProjectC.World.LifeSupport
             _time += dt;
             _spinRamp = Mathf.MoveTowards(_spinRamp, _running ? 1f : 0f,
                                           Time.deltaTime / Mathf.Max(0.1f, _minSpinUp));
+
+            if (TryGetCachedCameraPosition(out Vector3 camPos)
+                && (transform.position - camPos).sqrMagnitude > AnimateMaxDistance * AnimateMaxDistance)
+                return;
 
             for (int i = 0; i < _rotors.Count; i++)
             {

@@ -393,21 +393,9 @@ namespace ProjectC.World
             int camCount = _cameraPositions.Count;
             Vector3 cam0 = _cameraPositions[0];
 
-            for (int i = 0; i < count; i++)
+            void EvaluateExact(int index)
             {
-                var e = _entries[i];
-                bool inSlice = resetSnapshot || (sliceEnd <= count
-                    ? (i >= sliceStart && i < sliceEnd)
-                    : (i >= sliceStart || i < (sliceEnd - count)));
-
-                if (!inSlice && e.measured)
-                {
-                    float updatedMinDist = e.nearestDistance - frameDelta;
-                    e.nearestDistance = updatedMinDist;
-                    if (updatedMinDist > (e.shadowsOn ? shadowOffDistance : shadowOnDistance))
-                        continue;
-                }
-
+                var e = _entries[index];
                 // Union по камерам: shadowCastingMode глобален, поэтому тени нужны, пока
                 // геометрия близка хотя бы к одной геймплейной камере.
                 Vector3 p = e.center;
@@ -424,17 +412,56 @@ namespace ProjectC.World
                     : nearestSqr < shadowOnDistanceSqr;
                 e.measured = true;
                 e.nearestDistance = Mathf.Sqrt(nearestSqr);
-                if (want == e.shadowsOn) continue;
+                if (want == e.shadowsOn) { _entries[index] = e; return; }
 
                 var r = e.renderer;
                 if (r == null)
                 {
                     _forceFullRebuild = true; // T-PERF64: запись-сирота — чистый перестрой по таймеру
-                    continue;
+                    _entries[index] = e;
+                    return;
                 }
 
                 e.shadowsOn = want;
                 r.shadowCastingMode = want ? e.baseMode : ShadowCastingMode.Off;
+                _entries[index] = e;
+            }
+
+            // T-PERF70: полный проход по 53k нужен только для пакетного вычитания накопленного
+            // сдвига камер у вне-срез записей. При стоячей/медленной камере (сдвиг < 1 м)
+            // обновляем только срез 4096 — O(N) проход по всем записям пропускается.
+            if (resetSnapshot) _cameraTravelSinceSweep = 0f;
+            else _cameraTravelSinceSweep += frameDelta;
+            bool decayAll = resetSnapshot || _cameraTravelSinceSweep >= 1f;
+            if (!decayAll)
+            {
+                for (int k = 0; k < sliceCount; k++)
+                {
+                    int idx = (sliceStart + k) % count;
+                    EvaluateExact(idx);
+                }
+            }
+            else
+            {
+                float travelToApply = _cameraTravelSinceSweep;
+                for (int i = 0; i < count; i++)
+                {
+                    var e = _entries[i];
+                    bool inSlice = resetSnapshot || (sliceEnd <= count
+                        ? (i >= sliceStart && i < sliceEnd)
+                        : (i >= sliceStart || i < (sliceEnd - count)));
+
+                    if (!inSlice && e.measured)
+                    {
+                        float updatedMinDist = e.nearestDistance - travelToApply;
+                        e.nearestDistance = updatedMinDist;
+                        _entries[i] = e;
+                        if (updatedMinDist > (e.shadowsOn ? shadowOffDistance : shadowOnDistance))
+                            continue;
+                    }
+                    EvaluateExact(i);
+                }
+                _cameraTravelSinceSweep = 0f;
             }
 
             _lastCameraPositions.Clear();

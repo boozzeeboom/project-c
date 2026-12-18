@@ -880,6 +880,7 @@ namespace ProjectC.AI
         {
             if (_agent == null || _deckNavActive || _state == BrainState.Dead) return;
             if (Time.unscaledTime < _nextOffMeshParkCheckTime) return;
+            using var _ = s_PerfParkCheck.Auto();
             // T-PERF49: фазовый разнос ретраев по EntityId (как тики в OnGlobalBaselineApplied) —
             // после массового паркинга (ребейз) все агенты не делают SamplePosition в один кадр.
             _nextOffMeshParkCheckTime = Time.unscaledTime + OffMeshParkRetrySeconds
@@ -912,12 +913,14 @@ namespace ProjectC.AI
 
         private void Update()
         {
-            using var _ = ProjectCPerfCounters.NpcBrainUpdate.Auto();
             // T-PERF06/1: до серверных гейтов — висящий off-mesh агент шумит на любом пире.
-            using (s_PerfParkCheck.Auto()) MaintainOffMeshAgentPark();
+            MaintainOffMeshAgentPark();
             if (!IsServer || _state == BrainState.Dead || _state == BrainState.Surrendered) return;
-            if (!CanSimulateInCurrentCoordinates) return;
+            // T-PERF70: дешёвый таймер тика до FO-гейта и ProfilerMarker — ~60% вызовов
+            // Update отсекаются без входа в CanSimulateInCurrentCoordinates.
             if (Time.unscaledTime < _nextTickTime) return;
+            using var _ = ProjectCPerfCounters.NpcBrainUpdate.Auto();
+            if (!CanSimulateInCurrentCoordinates) return;
             // T-PERF64 (B3): спящее тело тикает в 4 раза реже (пробуждение проверяет сам Tick).
             _nextTickTime = Time.unscaledTime + (1f / Mathf.Max(1, tickRate)) * (_sleeping ? 4f : 1f);
             using (s_PerfTickBody.Auto()) Tick();
@@ -925,8 +928,20 @@ namespace ProjectC.AI
 
         private void FixedUpdate()
         {
+            if (!IsServer) return;
+            // T-PERF70: спящие наземные NPC без палубных/carry-веток не платят FO-гейт и
+            // ProfilerMarker на каждом physics-тике; пробуждение снимет _sleeping в Tick.
+            if (_sleeping && !_parentedToShip && _ridePlatform == null && !_deckNavActive
+                && !_explicitShipAttachmentRequested)
+                return;
+            if (!_explicitShipAttachmentRequested)
+            {
+                if (!_platformCarryEnabled) return;
+                if (_platformMask == 0) return;
+                if (_ridePlatform == null && Time.unscaledTime < _nextPlatformDiscoveryTime) return;
+            }
             using var _ = ProjectCPerfCounters.NpcBrainFixedUpdate.Auto();
-            if (!IsServer || !CanSimulateInCurrentCoordinates) return;
+            if (!CanSimulateInCurrentCoordinates) return;
 
             // T-CREW-11: fixed crew uses explicit attachment and must not depend on
             // platform probe configuration (_platformMask may intentionally be zero).
@@ -941,8 +956,6 @@ namespace ProjectC.AI
                 return;
             }
 
-            if (!_platformCarryEnabled) return;
-            if (_platformMask == 0) return;
             // T-PERF17: обнаружение новой палубы — 10 Гц. Уже найденная платформа
             // по-прежнему обновляет carry/потерю контакта на каждом physics-тике.
             // T-PERF43: припаренный к кораблю NPC платформу потерять не может (трансформ
@@ -1353,8 +1366,6 @@ namespace ProjectC.AI
             if (_attacker == null || _target == null) return;
             if (!_target.IsAlive()) { EnterDead(); return; }
 
-            float distFromSpawn = Vector3.Distance(transform.position, _spawnPoint);
-
             // T-PERF64 (B3): дальние тела (>300 м) спят — без SocialBrain/анимации, агент остановлен;
             // пробуждение <250 м (гистерезис). Боевые и палубные не спят; без камер (dedicated) сна нет.
             float nearestCamSqr = NearestGameplayCameraSqr();
@@ -1383,6 +1394,9 @@ namespace ProjectC.AI
             {
                 return;
             }
+
+            // T-PERF70: дистанция до дома нужна только активному тику — не считаем её спящим.
+            float distFromSpawn = Vector3.Distance(transform.position, _spawnPoint);
 
             if (_socialOverrideLock)
             {
@@ -1997,7 +2011,7 @@ namespace ProjectC.AI
 
         private void UpdateAnimator()
         {
-            if (_animator == null) return;
+            if (_animator == null || _sleeping) return;
             float speed = 0f;
             if (_deckNavActive && _proxyAgent != null) speed = _proxyAgent.velocity.magnitude;
             else if (_agent != null && _agent.isOnNavMesh && !_agent.isStopped) speed = _agent.velocity.magnitude;

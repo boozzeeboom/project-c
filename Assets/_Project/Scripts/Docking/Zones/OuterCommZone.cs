@@ -24,7 +24,7 @@ using UnityEngine;
 namespace ProjectC.Docking.Zones
 {
     [RequireComponent(typeof(SphereCollider))]
-    public class OuterCommZone : MonoBehaviour
+    public class OuterCommZone : MonoBehaviour, ProjectC.World.IZonePollable
     {
         [Header("Identity")]
         [SerializeField] private string stationId = "";
@@ -96,6 +96,7 @@ namespace ProjectC.Docking.Zones
             // Регистрируем станцию в DockingZoneRegistry (идетемпотентно)
             if (_stationController != null)
                 DockingZoneRegistry.Register(_stationController);
+            ProjectC.World.ZonePollHub.Register(this); // T-PERF70: один общий тик на все зоны
 
             // Q5: OnEnable race-fix (как MarketZone:82-104)
             var nm = NetworkManager.Singleton;
@@ -122,6 +123,7 @@ namespace ProjectC.Docking.Zones
             // Unregister через DockingZoneRegistry.Unregister (внутри проверит owner)
             if (_stationController != null)
                 DockingZoneRegistry.Unregister(_stationController);
+            ProjectC.World.ZonePollHub.Unregister(this);
             _isServer = false;
         }
 
@@ -135,9 +137,10 @@ namespace ProjectC.Docking.Zones
         private float _pollTimer;
         private const int MISS_THRESHOLD = 3;
 
-        private void Update()
+        // T-PERF70: вызывается общим ZonePollHub (раньше — собственный Update у 69 зон).
+        public void TickZonePoll(float deltaTime)
         {
-            _pollTimer += Time.deltaTime;
+            _pollTimer += deltaTime;
             if (_pollTimer < pollInterval) return;
             _pollTimer = 0f;
 

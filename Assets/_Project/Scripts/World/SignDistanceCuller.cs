@@ -39,9 +39,26 @@ namespace ProjectC.World
         private readonly Dictionary<Transform, Vector3> _deltaCache = new Dictionary<Transform, Vector3>();
         private int _cursor;
         private float _timer;
+        // T-PERF70: если камеры стоят (позиция/поворот не меняются), срез не гоняем —
+        // вердикты вывесок не меняются; после полного прохода ждём движения любой из камер.
+        private bool _hasCamSnapshot;
+        private readonly List<Camera> _snapCameras = new List<Camera>(4);
+        private readonly List<Vector3> _snapPositions = new List<Vector3>(4);
+        private readonly List<Quaternion> _snapRotations = new List<Quaternion>(4);
+        private bool _sweepCompleted;
+
+        private void ResetCameraSnapshot()
+        {
+            _hasCamSnapshot = false;
+            _sweepCompleted = false;
+            _snapCameras.Clear();
+            _snapPositions.Clear();
+            _snapRotations.Clear();
+        }
 
         private void OnEnable()
         {
+            ResetCameraSnapshot();
             SceneManager.sceneLoaded += OnSceneLoaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
             if (!Application.isPlaying) return;
@@ -60,17 +77,22 @@ namespace ProjectC.World
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             RestoreAll();
+            ResetCameraSnapshot();
         }
 
         private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
         {
-            if (Application.isPlaying) BuildScene(scene);
+            if (!Application.isPlaying) return;
+            BuildScene(scene);
+            // Новые вывески обязаны пройти срез, даже если камеры стоят.
+            _sweepCompleted = false;
         }
 
         private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
         {
             for (int i = _entries.Count - 1; i >= 0; i--)
                 if (_entries[i].scene == scene) _entries.RemoveAt(i);
+            _sweepCompleted = false;
         }
 
         private void BuildScene(UnityEngine.SceneManagement.Scene scene)
@@ -118,6 +140,47 @@ namespace ProjectC.World
             var cams = GameplayCameraProvider.GameCameras;
             if (cams.Count == 0) return;
 
+            bool camerasChanged = !_hasCamSnapshot || _snapCameras.Count != cams.Count;
+            if (!camerasChanged)
+            {
+                for (int c = 0; c < cams.Count; c++)
+                {
+                    var cam = cams[c];
+                    if (cam == null) { camerasChanged = true; break; }
+                    int snapIndex = -1;
+                    for (int s = 0; s < _snapCameras.Count; s++)
+                        if (_snapCameras[s] == cam) { snapIndex = s; break; }
+                    if (snapIndex < 0) { camerasChanged = true; break; }
+                    var camTransform = cam.transform;
+                    if ((camTransform.position - _snapPositions[snapIndex]).sqrMagnitude > 0.25f
+                        || Quaternion.Angle(camTransform.rotation, _snapRotations[snapIndex]) > 1f)
+                    {
+                        camerasChanged = true;
+                        break;
+                    }
+                }
+            }
+            if (camerasChanged)
+            {
+                _hasCamSnapshot = true;
+                _snapCameras.Clear();
+                _snapPositions.Clear();
+                _snapRotations.Clear();
+                for (int c = 0; c < cams.Count; c++)
+                {
+                    var cam = cams[c];
+                    if (cam == null) continue;
+                    _snapCameras.Add(cam);
+                    _snapPositions.Add(cam.transform.position);
+                    _snapRotations.Add(cam.transform.rotation);
+                }
+                _sweepCompleted = false;
+            }
+            else if (_sweepCompleted)
+            {
+                return;
+            }
+
             float hideSqr = hideDistance * hideDistance;
             float showSqr = showDistance * showDistance;
             _deltaCache.Clear();
@@ -125,6 +188,7 @@ namespace ProjectC.World
             for (int k = 0; k < n; k++)
             {
                 if (_cursor >= _entries.Count) _cursor = 0;
+                if (_entries.Count == 0) break;
                 var entry = _entries[_cursor++];
                 if (entry.root == null)
                 {
@@ -165,6 +229,7 @@ namespace ProjectC.World
                     if (renderer != null) renderer.enabled = want && entry.baseEnabled[r];
                 }
             }
+            if (_cursor >= _entries.Count) { _cursor = 0; _sweepCompleted = true; }
         }
 
         private void RestoreAll()

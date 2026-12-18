@@ -100,13 +100,21 @@ namespace ProjectC.Audio
         {
             yield return null;
             if (this == null) yield break;
-            using (_cityBankMarker.Auto()) _cityClips = LoadBank(CityFolder);
-            WarmBank(_cityClips);
+            // T-PERF70: Resources.LoadAll грузил 24 клипа разом и давал спайки ~259 мс
+            // (f498/499). Грузим парами через Resources.LoadAsync (имя файлов строго
+            // Amb_Metal_*_NN без пропусков) и сразу запускаем LoadAudioData() для каждого
+            // клипа, чтобы первый PlayOneShot не читал сжатые данные синхронно.
+            var city = new List<AudioClip>(24);
+            yield return LoadBankRoutine(CityFolder, "Amb_Metal_City", 32, city, _cityBankMarker);
+            if (this == null) yield break;
+            _cityClips = city.ToArray();
 
             yield return null;
             if (this == null) yield break;
-            using (_shipBankMarker.Auto()) _shipClips = LoadBank(ShipFolder);
-            WarmBank(_shipClips);
+            var ships = new List<AudioClip>(24);
+            yield return LoadBankRoutine(ShipFolder, "Amb_Metal_Ship", 32, ships, _shipBankMarker);
+            if (this == null) yield break;
+            _shipClips = ships.ToArray();
 
             _sources = new AudioSource[PoolSize];
             _filters = new AudioLowPassFilter[PoolSize];
@@ -304,33 +312,43 @@ namespace ProjectC.Audio
             return picked;
         }
 
-        private static AudioClip[] LoadBank(string folder)
-        {
-            AudioClip[] clips = Resources.LoadAll<AudioClip>(folder);
-            if (clips == null || clips.Length == 0) return System.Array.Empty<AudioClip>();
-
-            var list = new List<AudioClip>(clips.Length);
-            for (int i = 0; i < clips.Length; i++)
-            {
-                if (clips[i] != null) list.Add(clips[i]);
-            }
-            return list.ToArray();
-        }
-
         /// <summary>
+        /// T-PERF70: по 2 клипа за кадр (Resources.LoadAsync параллельно) вместо LoadAll.
         /// T-PERF42: клипы металла импортированы как Compressed In Memory с
-        /// preloadAudioData = 0, поэтому первый PlayOneShot делал синхронное чтение
-        /// через AsyncReadManager.SyncRequest — 4.8–6.4 мс на клип и пик
-        /// WorldAmbienceDirector.Update 16.7 мс (f592). LoadAudioData() грузит
-        /// сжатые данные в фоне заранее; банк маленький (48 клипов × ~100–190 КБ).
+        /// preloadAudioData = 0, поэтому сразу зовём LoadAudioData() — сжатые данные
+        /// догружаются в фоне и первый PlayOneShot не делает SyncRequest.
         /// </summary>
-        private static void WarmBank(AudioClip[] bank)
+        private IEnumerator LoadBankRoutine(string folder, string filePrefix, int maxCount,
+            List<AudioClip> result, ProfilerMarker marker)
         {
-            if (bank == null) return;
-            for (int i = 0; i < bank.Length; i++)
+            const int batchSize = 2;
+            result.Clear();
+            for (int number = 1; number <= maxCount; number += batchSize)
             {
-                AudioClip clip = bank[i];
-                if (clip != null && !clip.preloadAudioData) clip.LoadAudioData();
+                ResourceRequest r0, r1;
+                using (marker.Auto())
+                {
+                    string path0 = $"{folder}/{filePrefix}_{number:D2}";
+                    r0 = Resources.LoadAsync<AudioClip>(path0);
+                    r1 = number + 1 <= maxCount
+                        ? Resources.LoadAsync<AudioClip>($"{folder}/{filePrefix}_{(number + 1):D2}")
+                        : null;
+                }
+                bool done = false;
+                while (!done)
+                {
+                    if (this == null) yield break;
+                    done = r0.isDone && (r1 == null || r1.isDone);
+                    if (!done) yield return null;
+                }
+                if (this == null) yield break;
+                if (!(r0.asset is AudioClip clip0)) break; // имена непрерывны 01..N
+                if (!clip0.preloadAudioData) clip0.LoadAudioData();
+                result.Add(clip0);
+                if (r1 == null) break;
+                if (!(r1.asset is AudioClip clip1)) break;
+                if (!clip1.preloadAudioData) clip1.LoadAudioData();
+                result.Add(clip1);
             }
         }
 

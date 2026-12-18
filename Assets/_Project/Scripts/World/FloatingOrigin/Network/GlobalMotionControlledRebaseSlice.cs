@@ -610,22 +610,50 @@ namespace ProjectC.World.FloatingOrigin.Network
                 return;
             }
             int teleported = 0, skipped = 0, errors = 0;
-            foreach (var nt in Resources.FindObjectsOfTypeAll<NetworkTransform>())
+            // T-PERF70: Resources.FindObjectsOfTypeAll<NetworkTransform>() обходил все
+            // загруженные объекты проекта (~18 мс на rebase). NetworkTransform — на спавн-
+            // объектах NGO, берём их через SpawnManager.SpawnedObjects; на случай отсутствия
+            // SpawnManager оставлен fallback по активной сцене.
+            var seen = new HashSet<NetworkTransform>();
+            var spawned = manager.SpawnManager != null ? manager.SpawnManager.SpawnedObjects : null;
+            if (spawned != null)
             {
-                if (!IsActiveParticipantComponent(nt)) continue;
-                if (!nt.IsSpawned) { skipped++; continue; }
-                try
+                foreach (var kv in spawned)
                 {
-                    if (!nt.CanCommitToTransform) { skipped++; continue; }
-                    Transform target = nt.transform;
-                    nt.Teleport(target.position, target.rotation, target.localScale);
-                    teleported++;
+                    var netObj = kv.Value;
+                    if (netObj == null) continue;
+                    var transforms = netObj.GetComponentsInChildren<NetworkTransform>(true);
+                    for (int i = 0; i < transforms.Length; i++)
+                    {
+                        var nt = transforms[i];
+                        if (nt == null || !seen.Add(nt)) continue;
+                        PublishNetworkTeleportOne(nt, ref teleported, ref skipped, ref errors);
+                    }
                 }
-                catch (Exception) { errors++; }
+            }
+            else
+            {
+                var all = FindObjectsByType<NetworkTransform>(FindObjectsInactive.Exclude);
+                for (int i = 0; i < all.Length; i++)
+                    PublishNetworkTeleportOne(all[i], ref teleported, ref skipped, ref errors);
             }
             GlobalMotionRuntimeEvidenceProbe.RecordEvent(
                 "runtimeRebase", "NetworkPublished",
                 "teleported=" + teleported + ";skipped=" + skipped + ";errors=" + errors);
+        }
+
+        private void PublishNetworkTeleportOne(NetworkTransform nt, ref int teleported, ref int skipped, ref int errors)
+        {
+            if (nt == null || !IsActiveParticipantComponent(nt)) return;
+            if (!nt.IsSpawned) { skipped++; return; }
+            try
+            {
+                if (!nt.CanCommitToTransform) { skipped++; return; }
+                Transform target = nt.transform;
+                nt.Teleport(target.position, target.rotation, target.localScale);
+                teleported++;
+            }
+            catch (Exception) { errors++; }
         }
 
         /// <summary>
@@ -1074,26 +1102,34 @@ namespace ProjectC.World.FloatingOrigin.Network
         {
             using var sample = CarryMarker.Auto();
             int pickups = 0, npcs = 0;
-            foreach (var ride in Resources.FindObjectsOfTypeAll<ProjectC.Core.PickupDeckRide>())
-            {
-                if (!IsActiveParticipantComponent(ride)) continue;
-                try { ride.ApplyRebaseTranslation(translation); pickups++; }
-                catch (Exception) { }
-            }
-            // T-ITEM-VIS02: рантайм-дропы (InventoryServer.Instantiate в корень сцены)
-            // не покрыты участниками — сдвигаем transform вместе с кэшами, иначе после
-            // F8/F9 предмет остаётся в старых координатах, пока мир уехал.
-            ProjectC.Core.PickupDeckRide[] sceneRides =
-                FindObjectsByType<ProjectC.Core.PickupDeckRide>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            // T-PERF70: оба Resources.FindObjectsOfTypeAll сканировали все загруженные
+            // объекты проекта (~55 мс на rebase). Нужны только активные объекты сцены:
+            // один FindObjectsByType(Exclude) для PickupDeckRide (участники + рантайм-дропы
+            // вне корней) и один для NpcBrain.
+            var sceneRides = FindObjectsByType<ProjectC.Core.PickupDeckRide>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
             for (int i = 0; i < sceneRides.Length; i++)
             {
                 var ride = sceneRides[i];
-                if (ride == null || IsContainedByRegisteredRoot(ride.transform)) continue;
-                try { ride.ApplyRebaseTranslation(translation, true); pickups++; }
-                catch (Exception) { }
+                if (ride == null) continue;
+                if (IsActiveParticipantComponent(ride))
+                {
+                    try { ride.ApplyRebaseTranslation(translation); pickups++; }
+                    catch (Exception) { }
+                }
+                else if (!IsContainedByRegisteredRoot(ride.transform))
+                {
+                    // T-ITEM-VIS02: рантайм-дропы (InventoryServer.Instantiate в корень сцены)
+                    // не покрыты участниками — сдвигаем transform вместе с кэшами.
+                    try { ride.ApplyRebaseTranslation(translation, true); pickups++; }
+                    catch (Exception) { }
+                }
             }
-            foreach (var brain in Resources.FindObjectsOfTypeAll<ProjectC.AI.NpcBrain>())
+            var sceneBrains = FindObjectsByType<ProjectC.AI.NpcBrain>(
+                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < sceneBrains.Length; i++)
             {
+                var brain = sceneBrains[i];
                 if (!IsActiveParticipantComponent(brain)) continue;
                 try { brain.ApplyRebaseTranslation(translation); npcs++; }
                 catch (Exception) { }
@@ -1121,20 +1157,28 @@ namespace ProjectC.World.FloatingOrigin.Network
         {
             using var sample = ParticlesMarker.Auto();
             int cleared = 0;
-            foreach (var system in Resources.FindObjectsOfTypeAll<ParticleSystem>())
+            // T-PERF70: активные сцены вместо Resources.FindObjectsOfTypeAll (тот же паттерн,
+            // что и ShiftCarryCaches): сканы ограничены загруженными сценами.
+            var systems = FindObjectsByType<ParticleSystem>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < systems.Length; i++)
             {
+                var system = systems[i];
                 if (!IsActiveParticipantComponent(system)) continue;
                 try { system.Clear(); cleared++; }
                 catch (Exception) { }
             }
-            foreach (var trail in Resources.FindObjectsOfTypeAll<TrailRenderer>())
+            var trails = FindObjectsByType<TrailRenderer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < trails.Length; i++)
             {
+                var trail = trails[i];
                 if (!IsActiveParticipantComponent(trail)) continue;
                 try { trail.Clear(); cleared++; }
                 catch (Exception) { }
             }
-            foreach (var line in Resources.FindObjectsOfTypeAll<LineRenderer>())
+            var lines = FindObjectsByType<LineRenderer>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < lines.Length; i++)
             {
+                var line = lines[i];
                 if (!IsActiveParticipantComponent(line)) continue;
                 try { line.positionCount = 0; cleared++; }
                 catch (Exception) { }

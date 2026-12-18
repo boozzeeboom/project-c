@@ -1220,17 +1220,15 @@ namespace ProjectC.Items
             }
             // 2. (legacy compat) ItemData из PickupItem на сцене — в случае если
             //    не все SO лежат в Resources/Items/. Подбираем без дубликатов.
+            // T-PERF70: HashSet вместо вложенного обхода _itemDatabase на каждый pickup.
+            var registeredSet = new HashSet<ItemData>(_itemDatabase.Values);
             var pickups = Object.FindObjectsByType<PickupItem>(FindObjectsInactive.Include);
             foreach (var pickup in pickups)
             {
                 if (pickup == null || pickup.itemData == null) continue;
-                // Не дублируем: если уже зарегистрирован (по ссылке) — skip
-                bool already = false;
-                foreach (var kvp in _itemDatabase)
-                {
-                    if (kvp.Value == pickup.itemData) { already = true; break; }
-                }
-                if (!already) RegisterItem(_itemDatabase.Count + 1, pickup.itemData);
+                if (!registeredSet.Add(pickup.itemData))
+                    continue; // уже зарегистрирован (по ссылке)
+                RegisterItem(_itemDatabase.Count + 1, pickup.itemData);
             }
         }
         // ===========================================================

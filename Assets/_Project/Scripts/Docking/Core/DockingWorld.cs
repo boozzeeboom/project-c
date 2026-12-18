@@ -7,6 +7,7 @@
 
 using System.Collections.Generic;
 using ProjectC.Core;
+using ProjectC.Network; // T-PERF70: ZoneActorSnapshot вместо Physics.OverlapBox
 using ProjectC.Docking.Dto;
 using ProjectC.Docking.Network; // DockStationController
 using ProjectC.Docking.Stations; // DockingPadTriggerBox
@@ -131,41 +132,57 @@ namespace ProjectC.Docking.Core
                 return;
             }
             int totalOccupied = 0;
+            // T-PERF70: раньше Physics.OverlapBox на каждый из 189 падов + GetComponentInParent
+            // на каждый хит давали 36 мс спайка (f147). Берём готовый per-frame снапшот кораблей
+            // из ZoneActorSnapshot и проверяем точку в мировом AABB триггера — без физики и аллокаций.
+            ZoneActorSnapshot.Refresh();
+            var snapshotShips = ZoneActorSnapshot.Ships;
+            var spawnManager = NetworkManager.Singleton != null ? NetworkManager.Singleton.SpawnManager : null;
             foreach (var kv in stations)
             {
                 var station = kv.Value;
                 if (station == null || station.StationDefinition == null) continue;
                 var triggerBoxes = station.GetComponentsInChildren<DockingPadTriggerBox>();
-                foreach (var tb in triggerBoxes)
+                for (int tbi = 0; tbi < triggerBoxes.Length; tbi++)
                 {
+                    var tb = triggerBoxes[tbi];
+                    if (tb == null) continue;
+                    string padKey = PadKey(station.StationId, tb.PadId);
+                    if (_occupiedPads.ContainsKey(padKey)) continue;
+
                     Vector3 padWorldPos = tb.transform.position;
-                    Vector3 boxSize = Vector3.one * 10f; // fallback
                     var box = tb.GetComponent<BoxCollider>();
-                    if (box != null) boxSize = box.size;
+                    Bounds padBounds = box != null
+                        ? box.bounds
+                        : new Bounds(padWorldPos, Vector3.one * 10f);
 
-                    Collider[] hits = Physics.OverlapBox(padWorldPos, boxSize * 0.5f, tb.transform.rotation, ~0, QueryTriggerInteraction.Collide);
-                    for (int i = 0; i < hits.Length; i++)
+                    for (int i = 0; i < snapshotShips.Count; i++)
                     {
-                        var ship = hits[i].GetComponentInParent<ShipController>();
-                        if (ship != null)
+                        var polled = snapshotShips[i];
+                        if (!padBounds.Contains(polled.Position)) continue;
+
+                        ShipController ship = null;
+                        if (spawnManager != null
+                            && spawnManager.SpawnedObjects.TryGetValue(polled.NetworkObjectId, out var netObj)
+                            && netObj != null)
                         {
-                            string padKey = PadKey(station.StationId, tb.PadId);
-                            if (!_occupiedPads.ContainsKey(padKey))
-                            {
-                                ulong shipId = ship.NetworkObject != null ? ship.NetworkObject.NetworkObjectId : 0;
-                                // T-DOCKPAD02: физический скан — ShipPhysical, не player/NPC id.
-                                _occupiedPads[padKey] = new PadOccupant(shipId, PadOccupantKind.ShipPhysical);
-                                // Блокируем двигатель
-                                if (ship.IsServer) ship.EnterDocked();
-                                totalOccupied++;
-
-
-                                // T-DOCK-14b: синхронизация визуального маркера
-                                var sync = station.GetComponent<PadStateSync>();
-                                if (sync != null)
-                                    sync.UpdatePadState(tb.PadId, isOccupied: true, occupiedByClientId: shipId, occupiedIsNpc: false);
-                            }
+                            ship = netObj.GetComponent<ShipController>();
+                            if (ship == null) ship = netObj.GetComponentInChildren<ShipController>();
                         }
+                        if (ship == null) continue;
+
+                        ulong shipId = ship.NetworkObject != null ? ship.NetworkObject.NetworkObjectId : 0;
+                        // T-DOCKPAD02: физический скан — ShipPhysical, не player/NPC id.
+                        _occupiedPads[padKey] = new PadOccupant(shipId, PadOccupantKind.ShipPhysical);
+                        // Блокируем двигатель
+                        if (ship.IsServer) ship.EnterDocked();
+                        totalOccupied++;
+
+                        // T-DOCK-14b: синхронизация визуального маркера
+                        var sync = station.GetComponent<PadStateSync>();
+                        if (sync != null)
+                            sync.UpdatePadState(tb.PadId, isOccupied: true, occupiedByClientId: shipId, occupiedIsNpc: false);
+                        break;
                     }
                 }
             }

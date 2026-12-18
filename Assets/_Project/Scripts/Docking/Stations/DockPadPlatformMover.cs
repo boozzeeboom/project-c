@@ -29,6 +29,11 @@ namespace ProjectC.Docking.Stations
         private bool _animating;
         private DockPadPlatformPhase _lastPhase = DockPadPlatformPhase.Parked;
         private bool _phaseKnown;
+        // T-PERF70: 189 падов тикали опрос фазы каждый кадр; опрашиваем 8 Гц с фазовым
+        // разбросом, а интерполяцию анимации по-прежнему пишем каждый кадр, пока _animating.
+        private const float PhasePollInterval = 0.125f;
+        private float _nextPhasePollAt;
+        private float _phaseOffset;
 
         private void Awake()
         {
@@ -39,6 +44,9 @@ namespace ProjectC.Docking.Stations
                 platformRoot = FindChildBySuffix(transform, "PlatformRoot");
             if (platformRoot != null)
                 _dockLocalPosition = platformRoot.localPosition;
+            string phaseKey = _padBox != null && !string.IsNullOrEmpty(_padBox.PadId) ? _padBox.PadId : name;
+            _phaseOffset = Mathf.Abs(phaseKey.GetHashCode() & 7) * 0.015f;
+            _nextPhasePollAt = Time.unscaledTime + _phaseOffset;
         }
 
         private static Transform FindChildBySuffix(Transform parent, string suffix)
@@ -57,15 +65,21 @@ namespace ProjectC.Docking.Stations
         {
             if (platformRoot == null || _padBox == null || _stateSync == null) return;
 
-            var entry = _stateSync.GetState(_padBox.PadId);
-            if (!entry.HasValue) return;
-
-            var phase = (DockPadPlatformPhase)entry.Value.platformPhase;
-            if (!_phaseKnown || phase != _lastPhase)
+            float now = Time.unscaledTime;
+            if (now >= _nextPhasePollAt)
             {
-                BeginPhaseAnim(phase);
-                _lastPhase = phase;
-                _phaseKnown = true;
+                _nextPhasePollAt = now + PhasePollInterval + _phaseOffset;
+                var entry = _stateSync.GetState(_padBox.PadId);
+                if (entry.HasValue)
+                {
+                    var phase = (DockPadPlatformPhase)entry.Value.platformPhase;
+                    if (!_phaseKnown || phase != _lastPhase)
+                    {
+                        BeginPhaseAnim(phase);
+                        _lastPhase = phase;
+                        _phaseKnown = true;
+                    }
+                }
             }
 
             if (!_animating) return;

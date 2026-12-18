@@ -27,9 +27,10 @@ namespace ProjectC.UI.MainMenu
             deletedFiles += DeleteKeyInstanceSavesInternal();
             deletedFiles += DeleteWorldTimeSavesInternal();
             deletedFiles += DeleteTradeFileSavesInternal();
+            deletedFiles += DeleteVoxelMineSavesInternal();
             ClearTradePlayerPrefs();
 
-            return $"Delete All Saves: removed {deletedFiles} file(s). Trade PlayerPrefs cleared; settings and input bindings preserved.";
+            return $"Delete All Saves: removed {deletedFiles} file(s) (voxel mine included). Trade PlayerPrefs cleared; settings and input bindings preserved.";
         }
 
         public static string DeleteCharacterPositionSaves()
@@ -87,6 +88,13 @@ namespace ProjectC.UI.MainMenu
             return $"Delete Trade / Cargo Saves: removed {count} file(s) and cleared trade PlayerPrefs.";
         }
 
+        // T-VOX22b: сейв воксельного мира шахты (VoxelMine.json + .tmp).
+        public static string DeleteVoxelMineSaves()
+        {
+            int count = DeleteVoxelMineSavesInternal();
+            return $"Delete Voxel Mine Save: removed {count} file(s).";
+        }
+
         private static int DeleteCharacterPositionSavesInternal()
         {
             return DeleteFiles(SaveRoot, "ShipPositions.json", "ShipPositions.json.tmp");
@@ -134,6 +142,20 @@ namespace ProjectC.UI.MainMenu
         {
             string directory = Path.Combine(SaveRoot, "ServerData");
             return DeleteFiles(directory, "*");
+        }
+
+        private static int DeleteVoxelMineSavesInternal()
+        {
+            string fileName = ProjectC.World.VoxelMine.VoxelMineSaveStore.DefaultFileName;
+            int count = DeleteFiles(SaveRoot, fileName, fileName + ".tmp");
+
+            // Если сессия запущена, хост-мир держит несохранённые правки — просим забыть их,
+            // иначе отложенная запись (Update / OnApplicationQuit) пересоздаст удалённый файл.
+            var host = UnityEngine.Object.FindAnyObjectByType<ProjectC.World.VoxelMine.VoxelWorldHost>();
+            if (host != null)
+                host.ForgetPersistedChangesAfterWipe();
+
+            return count;
         }
 
         private static int DeleteFiles(string directory, params string[] searchPatterns)

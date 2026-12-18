@@ -65,6 +65,7 @@ namespace ProjectC.UI.MainMenu
         private Button _debugDeleteKeysBtn;
         private Button _debugDeleteTimeBtn;
         private Button _debugDeleteTradeBtn;
+        private Button _debugDeleteVoxelMineBtn;
 
         private readonly Stack<VisualElement> _menuStack = new Stack<VisualElement>();
         private VisualElement _currentPanel;
@@ -115,6 +116,7 @@ namespace ProjectC.UI.MainMenu
             _debugDeleteKeysBtn = _root.Q<Button>("main-debug-delete-keys-btn");
             _debugDeleteTimeBtn = _root.Q<Button>("main-debug-delete-time-btn");
             _debugDeleteTradeBtn = _root.Q<Button>("main-debug-delete-trade-btn");
+            _debugDeleteVoxelMineBtn = _root.Q<Button>("main-debug-delete-voxel-mine-btn");
             _changelogScroll = _root.Q<ScrollView>("main-changelog-scroll");
             _changelogStatusLabel = _root.Q<Label>("main-changelog-status");
             _changelogRefreshButton = _root.Q<Button>("main-changelog-refresh-btn");
@@ -137,6 +139,7 @@ namespace ProjectC.UI.MainMenu
             if (_debugDeleteKeysBtn != null) _debugDeleteKeysBtn.clicked += OnDebugDeleteKeysClicked;
             if (_debugDeleteTimeBtn != null) _debugDeleteTimeBtn.clicked += OnDebugDeleteTimeClicked;
             if (_debugDeleteTradeBtn != null) _debugDeleteTradeBtn.clicked += OnDebugDeleteTradeClicked;
+            if (_debugDeleteVoxelMineBtn != null) _debugDeleteVoxelMineBtn.clicked += OnDebugDeleteVoxelMineClicked;
             if (_changelogRefreshButton != null) _changelogRefreshButton.clicked += RefreshChangelog;
 
             LocalizeAll();
@@ -501,6 +504,7 @@ namespace ProjectC.UI.MainMenu
         private void OnDebugDeleteKeysClicked() => SetDebugStatus(PersistenceDebugTools.DeleteKeyInstanceSaves());
         private void OnDebugDeleteTimeClicked() => SetDebugStatus(PersistenceDebugTools.DeleteWorldTimeSaves());
         private void OnDebugDeleteTradeClicked() => SetDebugStatus(PersistenceDebugTools.DeleteTradeSaves());
+        private void OnDebugDeleteVoxelMineClicked() => SetDebugStatus(PersistenceDebugTools.DeleteVoxelMineSaves());
 
         private void OnHostClicked()
         {

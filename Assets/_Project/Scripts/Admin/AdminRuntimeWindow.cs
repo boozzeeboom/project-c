@@ -1515,6 +1515,7 @@ namespace ProjectC.Admin
             AddWipeButton("Ключи", () => Facade().WipeKeyInstances());
             AddWipeButton("Время мира", () => Facade().WipeWorldTime());
             AddWipeButton("Торговля", () => Facade().WipeTrade());
+            AddWipeButton("Шахта", () => Facade().WipeVoxelMine());
             _wipeReport = AddLabel("", 12);
         }
 

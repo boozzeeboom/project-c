@@ -278,6 +278,22 @@ namespace ProjectC.World.VoxelMine
             }
         }
 
+        // T-VOX22b: сейв шахты удалён из главного меню/админки — забываем несохранённые
+        // правки, чтобы отложенная запись (Update / OnApplicationQuit / OnNetworkDespawn)
+        // не пересоздала файл. Текущая сессия продолжает жить с тем же состоянием мира
+        // в памяти; следующая начнётся со свежего мира.
+        public void ForgetPersistedChangesAfterWipe()
+        {
+            if (!_isServerWorld)
+            {
+                return;
+            }
+
+            _persistDeltas.Clear();
+            _persistDirty = false;
+            _nextPersistSaveTime = 0f;
+        }
+
         // ---------- клиент -> сервер: копка ----------
 
         [Rpc(SendTo.Server)]

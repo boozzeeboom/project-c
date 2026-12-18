@@ -67,6 +67,7 @@ namespace ProjectCMainMenu
             ("keys", "[Delete Key Instance Saves]", false),
             ("time", "[Delete World Time]", false),
             ("trade", "[Delete Trade / Cargo Saves]", false),
+            ("voxelMine", "[Delete Voxel Mine Save]", false),
         };
 
         // project_panels.js LINKS
@@ -687,6 +688,7 @@ namespace ProjectCMainMenu
                 case "keys": return PersistenceDebugTools.DeleteKeyInstanceSaves();
                 case "time": return PersistenceDebugTools.DeleteWorldTimeSaves();
                 case "trade": return PersistenceDebugTools.DeleteTradeSaves();
+                case "voxelMine": return PersistenceDebugTools.DeleteVoxelMineSaves();
                 default: return "Неизвестная цель сброса: " + id;
             }
         }

@@ -500,6 +500,7 @@ namespace ProjectC.Admin
         public string WipeKeyInstances() => PersistenceDebugTools.DeleteKeyInstanceSaves();
         public string WipeWorldTime() => PersistenceDebugTools.DeleteWorldTimeSaves();
         public string WipeTrade() => PersistenceDebugTools.DeleteTradeSaves();
+        public string WipeVoxelMine() => PersistenceDebugTools.DeleteVoxelMineSaves();
 
         // ==================== T-ADM-10: выдача предметов ====================
 

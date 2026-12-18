@@ -50,6 +50,7 @@
                 <ui:Button name="main-debug-delete-keys-btn" text="[Delete Key Instance Saves]" class="main-debug-btn" />
                 <ui:Button name="main-debug-delete-time-btn" text="[Delete World Time]" class="main-debug-btn" />
                 <ui:Button name="main-debug-delete-trade-btn" text="[Delete Trade / Cargo Saves]" class="main-debug-btn" />
+                <ui:Button name="main-debug-delete-voxel-mine-btn" text="[Delete Voxel Mine Save]" class="main-debug-btn" />
             </ui:ScrollView>
             <ui:Label name="main-debug-status" text="" class="main-debug-status" />
         </ui:VisualElement>

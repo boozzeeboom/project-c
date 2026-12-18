@@ -4588,3 +4588,19 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile 0; `ExecuteBuildAll()` WAV=34 (ударов 19, разрушений 10); `VerifyGatherSfx` ALL PASS; `BreakHeavy` длина 0.34 с, доля энергии <150 Hz = 0.025, макс. длина клипа разрушения 0.42 с; общий self-check 30/30 PASS. F11-ползунок «Шахта: общая громкость ×» владельцу вернуть на 1.0 (`AudioMixProfile.asset` — локальная правка владельца, в коммит не входит). Play Mode агентом НЕ запускался — runtime NOT RUN; чеклист — `07_PLAN_2026-12-18.md` §11.
 
+---
+
+## 2026-12-18 - T-VOX22b: удаление/сброс сейва шахты из главного меню и F12-админки
+
+**Задача:** при вводе персистенции шахты (`T-VOX22`) в меню/админке не появилось удаление `VoxelMine.json` — старые кнопки чистили только прочие сейвы.
+
+**Что изменено:**
+
+- `Scripts/UI/MainMenu/PersistenceDebugTools.cs`: `DeleteVoxelMineSaves()` + `DeleteVoxelMineSavesInternal()` (удаляет `VoxelMine.json` и `VoxelMine.json.tmp`); вызов добавлен в `DeleteAllSaves()` (сообщение «… (voxel mine included)…»). Внутри — `FindAnyObjectByType<VoxelWorldHost>()?.ForgetPersistedChangesAfterWipe()`, чтобы активный хост не пересоздал файл отложенной записью.
+- `Scripts/World/VoxelMine/VoxelWorldHost.cs`: `ForgetPersistedChangesAfterWipe()` (только сервер) — очищает `_persistDeltas`, `_persistDirty = false`, `_nextPersistSaveTime = 0`; текущая сессия живёт дальше, следующая стартует со свежего мира.
+- Главное меню (legacy `MainMenuWindow`): кнопка `main-debug-delete-voxel-mine-btn` `[Delete Voxel Mine Save]` в `Resources/UI/MainMenuWindow.uxml` + поле/подписка/обработчик в `Scripts/UI/MainMenu/MainMenuWindow.cs`.
+- Главное меню (новый `ProjectCMainMenu`): пункт `("voxelMine", "[Delete Voxel Mine Save]", false)` в `DebugButtons` и `case "voxelMine"` в `DefaultDebugReset` (`Assets/Aura/Mods/ProjectCMainMenu/Scripts/ProjectCMainMenuProjectPanels.cs`).
+- F12-админка: `AdminFacade.WipeVoxelMine()` → `PersistenceDebugTools.DeleteVoxelMineSaves()`; кнопка `Wipe: Шахта` в `AdminRuntimeWindow.BuildSavesTab()` (вкладка «Сейвы»).
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок. Редакторный `execute_script` (`AuraVoxelWipeCheck`): 14/14 PASS — `DeleteVoxelMineSaves` удаляет `.json`+`.tmp` (removed 2), `DefaultDebugReset("voxelMine")` удаляет файл и возвращает строку, `DebugButtons` содержит `voxelMine`, UXML/`MainMenuWindow`/`AdminFacade`/`AdminRuntimeWindow` содержат нужные кнопки/методы, `DeleteAllSaves` вызывает удаление шахты, `ForgetPersistedChangesAfterWipe` очищает `_persistDeltas`/`_persistDirty`. Реальный пользовательский `VoxelMine.json` при проверке был забэкаплен и восстановлен байтами. Play Mode агентом НЕ запускался — runtime NOT RUN; чеклист — `07_PLAN_2026-12-18.md` §4A.4 п.7.
+

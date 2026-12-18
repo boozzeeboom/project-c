@@ -60,6 +60,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            // T-VOX32d: отдельный звук разрушения блока (осыпь по материалу), негромкий.
             sfx.PlayBreak(worldPosition, KindFor(block), GlobalVolume * MineMixGain);
         }
 

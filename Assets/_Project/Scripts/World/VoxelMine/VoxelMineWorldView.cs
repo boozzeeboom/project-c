@@ -39,6 +39,9 @@ namespace ProjectC.World.VoxelMine
         public VoxelWorldData Data { get; private set; }
         public bool IsBuilt { get; private set; }
         public bool BuildMode { get; private set; }
+        // T-VOX31: карта света мира (null до BuildWorld); Version растёт после каждого пересчёта.
+        public VoxelLightMap LightMap { get { return _lightMap; } }
+        public int LightVersion { get { return _lightMap != null ? _lightMap.Version : 0; } }
 
         private readonly Dictionary<VoxelBlockId, Material> _materials = new Dictionary<VoxelBlockId, Material>();
         private readonly List<Material> _runtimeMaterials = new List<Material>();
@@ -85,6 +88,8 @@ namespace ProjectC.World.VoxelMine
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
         private VoxelMineLighting _lighting;
         private VoxelMineBlockFx _blockFx;
+        private VoxelLightMap _lightMap;
+        private bool _lightDirty;
         private VoxelWorldSpec _spec;
         private bool _mineCameraInside;
         private ProjectC.Core.SpringArmCamera _mineCamera;
@@ -203,6 +208,7 @@ namespace ProjectC.World.VoxelMine
             IsBuilt = true;
             EnsureBlockFx();
             EnsureLighting();
+            RebuildLightMap();
             Debug.Log("[VoxelMine] Мир построен: " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ
                 + ", чанков=" + _chunks.Count + ", revealed=" + Data.CountRevealed(), this);
         }
@@ -513,6 +519,8 @@ namespace ProjectC.World.VoxelMine
                 {
                     chunk.Rebuild(Data, MaterialFor);
                 }
+
+                RebuildLightMap();
             }
         }
 
@@ -1009,6 +1017,34 @@ namespace ProjectC.World.VoxelMine
             {
                 MarkDirty(deltas[i].X, deltas[i].Y, deltas[i].Z, now);
             }
+
+            if (deltas.Count > 0)
+            {
+                _lightDirty = true;
+            }
+        }
+
+        // T-VOX31: пересчёт карты света по актуальному состоянию мира (вход, emissive-руды, воздух).
+        private void RebuildLightMap()
+        {
+            _lightDirty = false;
+            if (Data == null)
+            {
+                return;
+            }
+
+            if (_lightMap == null || !ReferenceEquals(_lightMap.Spec, Data.Spec))
+            {
+                _lightMap = new VoxelLightMap(Data.Spec);
+            }
+
+            _lightMap.Rebuild(Data);
+        }
+
+        // T-VOX31: яркость клетки по карте света (0..15; вне объёма/для сплошных клеток — 0).
+        public byte GetLightAt(int x, int y, int z)
+        {
+            return _lightMap != null ? _lightMap.Get(x, y, z) : (byte)0;
         }
 
         private void Update()
@@ -1019,6 +1055,10 @@ namespace ProjectC.World.VoxelMine
             }
 
             ProcessDirty();
+            if (_lightDirty)
+            {
+                RebuildLightMap();
+            }
             SyncMineCameraMode();
 
             // T-VOX20: хост мог заспавниться после сборки вида (клиент) — досинк раз в секунду.
@@ -1807,6 +1847,23 @@ namespace ProjectC.World.VoxelMine
             Vector3 local = transform.InverseTransformPoint(worldPosition);
             return local.x >= -margin && local.y >= -margin && local.z >= -margin
                 && local.x <= _spec.SizeX + margin && local.y <= _spec.SizeY + margin && local.z <= _spec.SizeZ + margin;
+        }
+
+        // T-VOX31: центр входной камеры в мировых координатах (стационарный свет входа).
+        public Vector3 EntranceWorldPosition
+        {
+            get
+            {
+                if (_config == null)
+                {
+                    return transform.position;
+                }
+
+                return transform.TransformPoint(new Vector3(
+                    _config.EntranceCenterX + 0.5f,
+                    _config.EntranceFloorY + 1.25f,
+                    _config.EntranceCenterZ + 0.5f));
+            }
         }
 
         private bool IsLocalPlayerInsideMine(out bool hasLocalPlayer)

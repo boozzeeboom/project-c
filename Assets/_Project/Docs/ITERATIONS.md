@@ -4564,3 +4564,27 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Решение владельца:** атлас текстур воксельных блоков не нужен — процедурные граф-материалы (`Cobble`/`VoxelStone.mat` + runtime `URP/Lit` палитра) хорошо ложатся в воксельный мир, отдельное текстурирование на этом этапе бессмысленно. `T-VOX30b` в части атласа снят; AO реализован через SSAO mine-рендерера в `T-VOX38` (план 07 §7, §4C.3 переписан, Q21 закрыт). Стационарные фонари/прожекторы, кабели, генераторы, энергосеть задокументированы на будущее после глобального 0.3.x: `docs/world/voxel_mine/08_FUTURE_ELECTRICITY.md` (тикеты-кандидаты `T-VOX40..45`), ссылка в README и плане 07 §9.
 
+---
+
+## 2026-12-18 - T-VOX31: свет по вокселям — вход, emissive-руды, пул источников
+
+**Задача:** следующий шаг плана 07 (§2/§10): свет перестаёт быть только персональным — вход светится дневным светом, светящиеся руды подсвечивают выработку, карта света готова к будущим стационарным лампам/электрике (`T-VOX40+`). «Свет в вершины» не делается: `VoxelStone.mat` (граф `Cobble`) и runtime `URP/Lit` не читают vertex color (Q24).
+
+**Ядро (`Scripts/World/VoxelMine/Core/VoxelLight.cs`, новый, без Unity):** `VoxelLightMap` — `byte[]` яркости 0..15 на клетку (64×40×64 = 163 840 байт); `Rebuild(data, extraSources = null)`; непрозрачность = `data.IsFullCube` (unrevealed/frame/полные кубы блокируют, revealed-воздух и тонкие формы пропускают). Источники: небесный свет (столбцы revealed-воздуха от верха playable-полосы 37→2 без вертикального затухания — входной ствол 2×2 и прокопы наверх), emissive-руды (`CrystalOre` 13, `AntigravOre` 14, `GoldOre` 8 — только в открытые соседние клетки; замурованная руда не эмиттер), `VoxelLightSource` (вход для будущих ламп). Распространение — bucket-BFS 15→1, затухание −1 на шаг через 6 соседей. `Emitters` — список открытых emissive `{x,y,z,block,level}`, `Version` растёт после пересчёта.
+
+**Вид (`VoxelMineWorldView`):** `_lightMap`/`_lightDirty`, свойства `LightMap`, `LightVersion`, `EntranceWorldPosition`, `GetLightAt(x,y,z)`. `RebuildLightMap()` — в конце `BuildWorld`, при смене мира в `OnSnapshotBegin` и один раз за кадр в `Update` при `_lightDirty` (флаг ставится в `ApplyDeltas` — локальная копка, сетевые дельты, снапшот, сейв). Замер редактора: `Rebuild` ≈ 2.85 мс (Editor Mono) на мире с выработками.
+
+**Свет (`VoxelMineLighting`, только внутри шахты):** стационарный Point входа в центре входной камеры (`_entranceLight`: `(0.72,0.84,1.0)`, 1.35, range 12, без теней) + пул из 4 Point у ближайших к игроку эмиттеров (≤18 м, без теней; выборка без аллокаций, обновление при смене `Version` или раз в 0.1 с): Crystal `(0.35,0.85,1.0)` 2.3/6.5 м, Antigrav `(0.30,0.70,1.0)` 2.6/7.5 м, Gold `(1.0,0.78,0.35)` 1.35/5 м. Тюнинг — поля инспектора `_entranceLight*`, `_oreLightIntensityScale`, `_oreLightMaxDistance`. На выходе `SetLightsActive(false)` гасит все воксельные источники. Позиции — `transform.TransformPoint` от локальных клеток (FO co-shift). Ограничение URP `AdditionalLightsPerObjectLimit=4` учтено (до 3 персональных + вход + 4 руды; URP отбирает 4 важнейших на объект).
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок. Редакторный `execute_script` (`VoxelMineLightCheck`): 30/30 PASS — ствол 15/15/15, сосед камеры 14, центр камеры 15, дальний конец штольни 1, глухая порода 0; комната с CrystalOre 13→12→11, за revealed-стеной 0, эмиттеров 1 (замурованный Antigrav не эмиттер); тонкие балки пропускают (11→10); `extraSources` 9/9; avg `Rebuild` 2.85 мс (50 итераций); рефлексия полей/методов вида и света. Play Mode агентом НЕ запускался — runtime NOT RUN; чеклист — `07_PLAN_2026-12-18.md` §10.
+
+---
+
+## 2026-12-18 - T-VOX32d: отдельный негромкий звук разрушения блока в конце добычи
+
+**Задача:** владелец попросил отдельный негромкий звук разрушения блока в конце добычи; `VoxelMineSfx.PlayBreak` играл пониженный удар (`GetHits`).
+
+**Что изменено:** `Editor/Audio/GatherAudioBuilder.cs` — 10 новых процедурных клипов `Gather_Break_{OreHeavy,OreBright,Wood,Crystal,Antigrav}_01..02.wav` (`BreakHeavy` 0.34 с, `BreakBright` 0.32 с, `BreakWood` 0.28 с, `BreakCrystal` 0.42 с, `BreakAntigrav` 0.40 с; без длинных низких синус-мод, пик 0.80–0.84); `ExecuteBuildAll` пишет 34 WAV, `VerifyGatherSfx` проверяет 5 наборов разрушения по 2 клипа. `Scripts/Audio/GatherSfxBank.cs` — группы `*Breaks` + `GetBreaks(kind)`. `Scripts/Audio/GatherSfxController.cs` — `PlayBreak` играет `GetBreaks(kind)` с громкостью 0.36×`volumeScale` и питчем 0.95–1.05 (фолбэк — прежний удар для старого банка). `VoxelMineSfx.PlayBreak` без смены сигнатуры — новый звук у локальной копки, сетевых дельт, снятия модуля и F11-прослушки «Разрушение». Ассеты `ResourceNode_*.asset`, пересохранённые Unity при `AssignKinds`, возвращены к HEAD из git байтами.
+
+**Проверки:** Compile 0; `ExecuteBuildAll()` WAV=34 (ударов 19, разрушений 10); `VerifyGatherSfx` ALL PASS; `BreakHeavy` длина 0.34 с, доля энергии <150 Hz = 0.025, макс. длина клипа разрушения 0.42 с; общий self-check 30/30 PASS. F11-ползунок «Шахта: общая громкость ×» владельцу вернуть на 1.0 (`AudioMixProfile.asset` — локальная правка владельца, в коммит не входит). Play Mode агентом НЕ запускался — runtime NOT RUN; чеклист — `07_PLAN_2026-12-18.md` §11.
+

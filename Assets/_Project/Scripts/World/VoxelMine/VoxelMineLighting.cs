@@ -12,6 +12,8 @@ namespace ProjectC.World.VoxelMine
     //   • карманный фонарь — слабый тёплый point у камеры, всегда внутри шахты;
     //   • фонарь-каска — spot от головы по взгляду, если в слоте Head предмет с ItemLightProfile(HeadSpot);
     //   • поясной фонарь — point AOE на поясе, если в Accessory1/2 предмет с ItemLightProfile(BeltAoe).
+    // T-VOX31: свет по вокселям — стационарный point у входной камеры и пул point-света
+    // у ближайших emissive-руд из VoxelLightMap (Crystal/Antigrav/Gold).
     // Всё включается только пока локальный игрок внутри объёма шахты; на поверхности ничего не меняется.
     public sealed class VoxelMineLighting : MonoBehaviour
     {
@@ -35,10 +37,25 @@ namespace ProjectC.World.VoxelMine
         [SerializeField] private float _defaultHeadSpotAngle = 58f;
         [SerializeField] private float _defaultHeadInnerSpotAngle = 28f;
 
+        [Header("T-VOX31: свет по вокселям (вход + emissive-руды)")]
+        [SerializeField] private Color _entranceLightColor = new Color(0.72f, 0.84f, 1f, 1f);
+        [SerializeField] private float _entranceLightIntensity = 1.35f;
+        [SerializeField] private float _entranceLightRange = 12f;
+        [SerializeField] private float _oreLightIntensityScale = 1f;
+        [SerializeField] private float _oreLightMaxDistance = 18f;
+
+        private const int OreLightPoolSize = 4;
         private VoxelMineWorldView _worldView;
         private Light _pocketLight;
         private Light _headLight;
         private Light _beltLight;
+        private Light _entranceLight;
+        private Light[] _oreLights;
+        private readonly VoxelLightEmitter[] _selectedEmitters = new VoxelLightEmitter[OreLightPoolSize];
+        private readonly float[] _selectedDistancesSq = new float[OreLightPoolSize];
+        private int _selectedEmitterCount;
+        private int _cachedLightVersion = -1;
+        private float _oreLightRefreshAt;
         private Light _sun;
         private bool _inside;
         private bool _overrideActive;
@@ -130,6 +147,22 @@ namespace ProjectC.World.VoxelMine
                 _beltLight = CreateLight("VoxelMineBeltLight", LightType.Point, LightShadows.None);
                 _beltLight.enabled = false;
             }
+
+            if (_entranceLight == null)
+            {
+                _entranceLight = CreateLight("VoxelMineEntranceLight", LightType.Point, LightShadows.None);
+                _entranceLight.enabled = false;
+            }
+
+            if (_oreLights == null)
+            {
+                _oreLights = new Light[OreLightPoolSize];
+                for (int i = 0; i < _oreLights.Length; i++)
+                {
+                    _oreLights[i] = CreateLight("VoxelMineOreLight_" + i, LightType.Point, LightShadows.None);
+                    _oreLights[i].enabled = false;
+                }
+            }
         }
 
         private Light CreateLight(string lightName, LightType type, LightShadows shadows)
@@ -150,6 +183,16 @@ namespace ProjectC.World.VoxelMine
             if (_pocketLight != null) _pocketLight.enabled = active;
             if (_headLight != null) _headLight.enabled = false;
             if (_beltLight != null) _beltLight.enabled = false;
+            if (_entranceLight != null) _entranceLight.enabled = false;
+            if (_oreLights != null)
+            {
+                for (int i = 0; i < _oreLights.Length; i++)
+                {
+                    if (_oreLights[i] != null) _oreLights[i].enabled = false;
+                }
+            }
+            _selectedEmitterCount = 0;
+            _cachedLightVersion = -1;
         }
 
         private void UpdateLights(Transform player)
@@ -205,6 +248,130 @@ namespace ProjectC.World.VoxelMine
                 _beltLight.intensity = beltProfile.intensity;
                 _beltLight.range = beltProfile.range;
                 _beltLight.shadows = beltProfile.castShadows ? LightShadows.Soft : LightShadows.None;
+            }
+
+            UpdateVoxelLights(player);
+        }
+
+        // === T-VOX31: свет по вокселям (вход + emissive-руды) ===
+
+        private void UpdateVoxelLights(Transform player)
+        {
+            if (_entranceLight != null)
+            {
+                _entranceLight.transform.position = _worldView.EntranceWorldPosition;
+                _entranceLight.color = _entranceLightColor;
+                _entranceLight.intensity = _entranceLightIntensity;
+                _entranceLight.range = _entranceLightRange;
+                _entranceLight.enabled = true;
+            }
+
+            if (_oreLights == null)
+            {
+                return;
+            }
+
+            VoxelLightMap map = _worldView.LightMap;
+            if (map != null && (map.Version != _cachedLightVersion || Time.unscaledTime >= _oreLightRefreshAt))
+            {
+                _cachedLightVersion = map.Version;
+                _oreLightRefreshAt = Time.unscaledTime + 0.1f;
+                SelectNearestEmitters(map, player.position);
+            }
+
+            for (int i = 0; i < _oreLights.Length; i++)
+            {
+                Light light = _oreLights[i];
+                if (light == null)
+                {
+                    continue;
+                }
+
+                if (i >= _selectedEmitterCount)
+                {
+                    light.enabled = false;
+                    continue;
+                }
+
+                VoxelLightEmitter emitter = _selectedEmitters[i];
+                GetOreLightStyle(emitter.Block, out Color color, out float intensity, out float range);
+                light.transform.position = _worldView.transform.TransformPoint(
+                    new Vector3(emitter.X + 0.5f, emitter.Y + 0.5f, emitter.Z + 0.5f));
+                light.color = color;
+                light.intensity = intensity * _oreLightIntensityScale;
+                light.range = range;
+                light.enabled = true;
+            }
+        }
+
+        private void SelectNearestEmitters(VoxelLightMap map, Vector3 origin)
+        {
+            _selectedEmitterCount = 0;
+            float maxDistanceSq = _oreLightMaxDistance * _oreLightMaxDistance;
+            var emitters = map.Emitters;
+            for (int i = 0; i < emitters.Count; i++)
+            {
+                VoxelLightEmitter emitter = emitters[i];
+                Vector3 world = _worldView.transform.TransformPoint(
+                    new Vector3(emitter.X + 0.5f, emitter.Y + 0.5f, emitter.Z + 0.5f));
+                float d2 = (world - origin).sqrMagnitude;
+                if (d2 > maxDistanceSq)
+                {
+                    continue;
+                }
+
+                int insertAt;
+                if (_selectedEmitterCount < OreLightPoolSize)
+                {
+                    insertAt = _selectedEmitterCount;
+                    _selectedEmitterCount++;
+                }
+                else
+                {
+                    if (d2 >= _selectedDistancesSq[OreLightPoolSize - 1])
+                    {
+                        continue;
+                    }
+
+                    insertAt = OreLightPoolSize - 1;
+                }
+
+                while (insertAt > 0 && _selectedDistancesSq[insertAt - 1] > d2)
+                {
+                    _selectedDistancesSq[insertAt] = _selectedDistancesSq[insertAt - 1];
+                    _selectedEmitters[insertAt] = _selectedEmitters[insertAt - 1];
+                    insertAt--;
+                }
+
+                _selectedDistancesSq[insertAt] = d2;
+                _selectedEmitters[insertAt] = emitter;
+            }
+        }
+
+        private static void GetOreLightStyle(VoxelBlockId block, out Color color, out float intensity, out float range)
+        {
+            switch (block)
+            {
+                case VoxelBlockId.CrystalOre:
+                    color = new Color(0.35f, 0.85f, 1f, 1f);
+                    intensity = 2.3f;
+                    range = 6.5f;
+                    break;
+                case VoxelBlockId.AntigravOre:
+                    color = new Color(0.30f, 0.70f, 1f, 1f);
+                    intensity = 2.6f;
+                    range = 7.5f;
+                    break;
+                case VoxelBlockId.GoldOre:
+                    color = new Color(1f, 0.78f, 0.35f, 1f);
+                    intensity = 1.35f;
+                    range = 5f;
+                    break;
+                default:
+                    color = Color.white;
+                    intensity = 0f;
+                    range = 4f;
+                    break;
             }
         }
 

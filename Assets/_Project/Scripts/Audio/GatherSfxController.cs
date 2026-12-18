@@ -126,11 +126,20 @@ namespace ProjectC.Audio
             PlayRandom(_bank.deniedClips, position, 0.30f * Mathf.Max(0f, volumeScale), 0.95f, 1.0f);
         }
 
-        /// <summary>T-VOX32: финальный удар разрушения блока (чуть громче обычного удара; T-VOX32c — без низкого «бочкового» понижения тона).</summary>
+        /// <summary>T-VOX32d: финальный звук разрушения блока — отдельные короткие клипы осыпи, негромко.
+        /// Для старого банка без клипов разрушения — прежний пониженный удар (T-VOX32c).</summary>
         public void PlayBreak(Vector3 position, GatherSfxKind kind, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.GetHits(kind), position, 0.46f * Mathf.Max(0f, volumeScale), 0.96f, 1.06f);
+            float scale = Mathf.Max(0f, volumeScale);
+            AudioClip[] breaks = _bank.GetBreaks(kind);
+            if (breaks != null && breaks.Length > 0)
+            {
+                PlayRandom(breaks, position, 0.36f * scale, 0.95f, 1.05f);
+                return;
+            }
+
+            PlayRandom(_bank.GetHits(kind), position, 0.46f * scale, 0.96f, 1.06f);
         }
 
         /// <summary>T-VOX32: осыпание/обвал (без аккорда завершения сбора).</summary>

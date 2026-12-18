@@ -51,6 +51,11 @@ namespace ProjectC.Editor.Audio
             written += WriteVariants("Gather_Wood_Chop", 4, 301, Wood);
             written += WriteVariants("Gather_Crystal_Hit", 4, 401, Crystal);
             written += WriteVariants("Gather_Antigrav_Hit", 3, 501, Antigrav);
+            written += WriteVariants("Gather_Break_OreHeavy", 2, 111, BreakHeavy);
+            written += WriteVariants("Gather_Break_OreBright", 2, 211, BreakBright);
+            written += WriteVariants("Gather_Break_Wood", 2, 311, BreakWood);
+            written += WriteVariants("Gather_Break_Crystal", 2, 411, BreakCrystal);
+            written += WriteVariants("Gather_Break_Antigrav", 2, 511, BreakAntigrav);
             written += WriteVariants("Gather_Complete", 2, 601, Complete);
             written += WriteVariants("Gather_Depleted", 2, 701, Depleted);
             written += WriteVariants("Gather_Denied", 1, 801, Denied);
@@ -67,7 +72,11 @@ namespace ProjectC.Editor.Audio
                 ? bank.oreHeavyHits.Length + bank.oreBrightHits.Length + bank.woodHits.Length +
                   bank.crystalHits.Length + bank.antigravHits.Length
                 : 0;
-            return $"готово: WAV={written}, ударов={hitCount}, группировка по именам={(hitCount > 0 ? "OK" : "FAIL")}, " +
+            int breakCount = bank != null
+                ? bank.oreHeavyBreaks.Length + bank.oreBrightBreaks.Length + bank.woodBreaks.Length +
+                  bank.crystalBreaks.Length + bank.antigravBreaks.Length
+                : 0;
+            return $"готово: WAV={written}, ударов={hitCount}, разрушений={breakCount}, группировка по именам={(hitCount > 0 ? "OK" : "FAIL")}, " +
                    $"папка={ClipsFolder}";
         }
 
@@ -82,6 +91,11 @@ namespace ProjectC.Editor.Audio
             CheckSet("wood", bank.woodHits, 4, errors);
             CheckSet("crystal", bank.crystalHits, 4, errors);
             CheckSet("antigrav", bank.antigravHits, 3, errors);
+            CheckSet("breakHeavy", bank.oreHeavyBreaks, 2, errors);
+            CheckSet("breakBright", bank.oreBrightBreaks, 2, errors);
+            CheckSet("breakWood", bank.woodBreaks, 2, errors);
+            CheckSet("breakCrystal", bank.crystalBreaks, 2, errors);
+            CheckSet("breakAntigrav", bank.antigravBreaks, 2, errors);
             CheckSet("complete", bank.completeClips, 2, errors);
             CheckSet("depleted", bank.depletedClips, 2, errors);
             CheckSet("denied", bank.deniedClips, 1, errors);
@@ -101,10 +115,12 @@ namespace ProjectC.Editor.Audio
                 if (cfg == null) { errors.Add(file + ": конфиг не найден"); continue; }
                 if (bank.GetHits(cfg.SfxKind) == null || bank.GetHits(cfg.SfxKind).Length == 0)
                     errors.Add(file + ": нет клипов для kind=" + cfg.SfxKind);
+                if (bank.GetBreaks(cfg.SfxKind) == null || bank.GetBreaks(cfg.SfxKind).Length == 0)
+                    errors.Add(file + ": нет клипов разрушения для kind=" + cfg.SfxKind);
             }
 
             if (errors.Count > 0) return "FAIL: " + string.Join("; ", errors);
-            return "ALL PASS! 19 ударов + 2 complete + 2 depleted + 1 denied; 5/5 конфигов привязаны к наборам клипов.";
+            return "ALL PASS! 19 ударов + 10 разрушений + 2 complete + 2 depleted + 1 denied; 5/5 конфигов привязаны к наборам клипов.";
         }
 
         private static void CheckSet(string label, AudioClip[] clips, int expected, List<string> errors)
@@ -435,6 +451,110 @@ namespace ProjectC.Editor.Audio
             }
 
             return Finish(buf, 0.82f);
+        }
+
+        // T-VOX32d: негромкий сухой звук разрушения блока в конце добычи.
+        // Камень/тяжёлые руды: короткий треск + осыпающиеся клики обломков, без низкого «бочки».
+        private static float[] BreakHeavy(int seed)
+        {
+            var rng = new System.Random(seed * 7919 + 97);
+            var buf = NewBuffer(0.34f);
+
+            AddNoise(buf, seed + 1, 0f, 0.03f, 0.55f, 95f, 6500f, 900f, 0.0005f);
+            AddNoise(buf, seed + 2, 0.004f, 0.22f, 0.38f, 16f, 1800f, 160f, 0.002f);
+            AddNoise(buf, seed + 3, 0.004f, 0.06f, 0.28f, 55f, 700f, 110f, 0.001f);
+
+            for (int i = 0; i < 5; i++)
+            {
+                float start = 0.03f + (float)rng.NextDouble() * 0.17f;
+                float amp = 0.08f + (float)rng.NextDouble() * 0.08f;
+                AddNoise(buf, seed + 10 + i, start, 0.018f, amp, 120f, 7000f, 1000f, 0.0004f);
+            }
+
+            return Finish(buf, 0.82f);
+        }
+
+        // T-VOX32d: разрушение рудного блока — короткий звонкий скол + осыпь.
+        private static float[] BreakBright(int seed)
+        {
+            var rng = new System.Random(seed * 7919 + 109);
+            var buf = NewBuffer(0.32f);
+
+            AddNoise(buf, seed + 1, 0f, 0.008f, 0.5f, 140f, 14000f, 2500f, 0.0003f);
+            AddNoise(buf, seed + 2, 0.003f, 0.18f, 0.26f, 20f, 5200f, 500f, 0.0015f);
+
+            AddMode(buf, 0f, 1400f * Jitter(rng, 0.05f), 0.10f, 60f, 0.5f, 0.0005f);
+            AddMode(buf, 0.008f, 2500f * Jitter(rng, 0.05f), 0.12f, 68f, 1.2f, 0.0005f);
+            AddMode(buf, 0.016f, 3900f * Jitter(rng, 0.04f), 0.07f, 82f, 2.0f, 0.0005f);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float start = 0.03f + (float)rng.NextDouble() * 0.16f;
+                float amp = 0.06f + (float)rng.NextDouble() * 0.07f;
+                AddNoise(buf, seed + 10 + i, start, 0.016f, amp, 130f, 9000f, 1400f, 0.0004f);
+            }
+
+            return Finish(buf, 0.82f);
+        }
+
+        // T-VOX32d: разрушение деревянной балки — треск и пара коротких щепок.
+        private static float[] BreakWood(int seed)
+        {
+            var rng = new System.Random(seed * 7919 + 121);
+            var buf = NewBuffer(0.28f);
+
+            AddNoise(buf, seed + 1, 0f, 0.016f, 0.6f, 100f, 5000f, 700f, 0.0004f);
+            AddNoise(buf, seed + 2, 0.004f, 0.13f, 0.24f, 28f, 2600f, 350f, 0.0012f);
+            AddChirp(buf, 0f, 620f * Jitter(rng, 0.05f), 280f, 0.045f, 0.18f, 55f);
+            AddChirp(buf, 0.03f, 480f * Jitter(rng, 0.06f), 220f, 0.04f, 0.12f, 65f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                float start = 0.04f + (float)rng.NextDouble() * 0.12f;
+                float amp = 0.08f + (float)rng.NextDouble() * 0.06f;
+                AddNoise(buf, seed + 10 + i, start, 0.014f, amp, 130f, 5000f, 900f, 0.0004f);
+            }
+
+            return Finish(buf, 0.80f);
+        }
+
+        // T-VOX32d: разрушение кристалла — короткий стеклянный звон и крошка.
+        private static float[] BreakCrystal(int seed)
+        {
+            var rng = new System.Random(seed * 7919 + 133);
+            var buf = NewBuffer(0.42f);
+
+            AddNoise(buf, seed + 1, 0f, 0.02f, 0.45f, 85f, 14000f, 2500f, 0.0004f);
+            AddNoise(buf, seed + 2, 0.01f, 0.25f, 0.07f, 11f, 12000f, 3000f, 0.002f);
+
+            AddMode(buf, 0f, 1900f * Jitter(rng, 0.04f), 0.17f, 20f, 0.3f, 0.0005f);
+            AddMode(buf, 0.01f, 2800f * Jitter(rng, 0.04f), 0.15f, 24f, 1.1f, 0.0005f);
+            AddMode(buf, 0.02f, 3900f * Jitter(rng, 0.03f), 0.12f, 28f, 1.8f, 0.0005f);
+            AddMode(buf, 0.03f, 5200f * Jitter(rng, 0.03f), 0.08f, 34f, 2.4f, 0.0005f);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float start = 0.04f + (float)rng.NextDouble() * 0.2f;
+                float amp = 0.05f + (float)rng.NextDouble() * 0.06f;
+                AddNoise(buf, seed + 10 + i, start, 0.02f, amp, 110f, 14000f, 2800f, 0.0004f);
+            }
+
+            return Finish(buf, 0.84f);
+        }
+
+        // T-VOX32d: разрушение антигравия — короткое электрическое шипение с угасающим тоном.
+        private static float[] BreakAntigrav(int seed)
+        {
+            var rng = new System.Random(seed * 7919 + 149);
+            var buf = NewBuffer(0.4f);
+
+            AddMode(buf, 0f, 88f * Jitter(rng, 0.06f), 0.16f, 26f, 0.4f, 0.001f);
+            AddChirp(buf, 0f, 420f * Jitter(rng, 0.05f), 140f, 0.14f, 0.20f, 16f, 26f, 0.35f);
+            AddNoise(buf, seed + 1, 0f, 0.26f, 0.22f, 13f, 9000f, 1600f, 0.0015f);
+            AddNoise(buf, seed + 2, 0f, 0.03f, 0.35f, 95f, 12000f, 2200f, 0.0005f);
+            AddNoise(buf, seed + 3, 0.09f, 0.02f, 0.12f, 110f, 10000f, 2000f, 0.0005f);
+
+            return Finish(buf, 0.84f);
         }
 
         private static float[] Denied(int seed)

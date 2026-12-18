@@ -31,6 +31,12 @@ namespace ProjectC.Audio
         public AudioClip[] woodHits = Array.Empty<AudioClip>();
         public AudioClip[] crystalHits = Array.Empty<AudioClip>();
         public AudioClip[] antigravHits = Array.Empty<AudioClip>();
+        // T-VOX32d: отдельные звуки разрушения блока в конце добычи (негромкая осыпь, не удар).
+        public AudioClip[] oreHeavyBreaks = Array.Empty<AudioClip>();
+        public AudioClip[] oreBrightBreaks = Array.Empty<AudioClip>();
+        public AudioClip[] woodBreaks = Array.Empty<AudioClip>();
+        public AudioClip[] crystalBreaks = Array.Empty<AudioClip>();
+        public AudioClip[] antigravBreaks = Array.Empty<AudioClip>();
         public AudioClip[] completeClips = Array.Empty<AudioClip>();
         public AudioClip[] depletedClips = Array.Empty<AudioClip>();
         public AudioClip[] deniedClips = Array.Empty<AudioClip>();
@@ -48,6 +54,11 @@ namespace ProjectC.Audio
                 woodHits = Filter(all, "Gather_Wood_Chop_"),
                 crystalHits = Filter(all, "Gather_Crystal_Hit_"),
                 antigravHits = Filter(all, "Gather_Antigrav_Hit_"),
+                oreHeavyBreaks = Filter(all, "Gather_Break_OreHeavy_"),
+                oreBrightBreaks = Filter(all, "Gather_Break_OreBright_"),
+                woodBreaks = Filter(all, "Gather_Break_Wood_"),
+                crystalBreaks = Filter(all, "Gather_Break_Crystal_"),
+                antigravBreaks = Filter(all, "Gather_Break_Antigrav_"),
                 completeClips = Filter(all, "Gather_Complete_"),
                 depletedClips = Filter(all, "Gather_Depleted_"),
                 deniedClips = Filter(all, "Gather_Denied_"),
@@ -80,6 +91,18 @@ namespace ProjectC.Audio
                 case GatherSfxKind.Crystal: return crystalHits;
                 case GatherSfxKind.Antigrav: return antigravHits;
                 default: return oreHeavyHits;
+            }
+        }
+
+        public AudioClip[] GetBreaks(GatherSfxKind kind)
+        {
+            switch (kind)
+            {
+                case GatherSfxKind.OreBright: return oreBrightBreaks;
+                case GatherSfxKind.Wood: return woodBreaks;
+                case GatherSfxKind.Crystal: return crystalBreaks;
+                case GatherSfxKind.Antigrav: return antigravBreaks;
+                default: return oreHeavyBreaks;
             }
         }
     }

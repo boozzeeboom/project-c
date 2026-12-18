@@ -71,8 +71,14 @@ namespace ProjectC.Quests
         /// </summary>
         public void SetDefinition(NpcDefinition def, TextMeshPro label = null, string runtimeNpcId = null)
         {
+            // T-PERF69: тело из пула переиспользуется под другую запись раскладки —
+            // снимаем прежний ключ, иначе в реестре E-диалога останется чужой id.
+            string previousId = NpcId;
             definition = def;
             _runtimeNpcId = runtimeNpcId;
+            if (!string.IsNullOrEmpty(previousId) && !string.Equals(previousId, NpcId, System.StringComparison.Ordinal)
+                && Registry.TryGetValue(previousId, out var previous) && previous == this)
+                Registry.Remove(previousId);
             if (label != null) nameLabel = label;
             if (!string.IsNullOrEmpty(NpcId)) Registry[NpcId] = this;
             if (def != null) NpcNameResolver.Register(def.npcId, def.displayName);
@@ -85,6 +91,12 @@ namespace ProjectC.Quests
                 // на каждого NPC (замер T300 06-37-39: OnEnable ×505 за спавн-сегмент), после чего
                 // LOD тут же гасил плейт обратно. Текст на неактивном TMP не требует активации.
             }
+        }
+
+        /// <summary>T-PERF69: сброс trigger-состояния при возврате тела в пул.</summary>
+        public void ResetInteractionState()
+        {
+            _playerInRange = false;
         }
 
         private void Awake()

@@ -70,6 +70,11 @@ namespace ProjectC.World.NpcPrimum
         [Header("Конфиг")]
         [SerializeField] private PrimumCrowdConfig config;
 
+        [Header("Стриминг (T-PERF69)")]
+        [Tooltip("Запечённая раскладка (Tools/Project C/NPC/Crowd Streaming). Если назначена и совпадает " +
+                 "с целью/конфигом — тела живут только в кольцах вокруг камеры; пусто — старый полный спавн.")]
+        [SerializeField] private PrimumCrowdLayout bakedLayout;
+
         [Header("Зона")]
         [Tooltip("City — дома города; Farm — якоря на навмешах пяти ферм (farmZones).")]
         [SerializeField] private CrowdZoneKind zoneKind = CrowdZoneKind.City;
@@ -168,13 +173,65 @@ namespace ProjectC.World.NpcPrimum
         private string _cameraLodSource = string.Empty;
         private Transform _container;
         private Vector3 _lastWorldRootPosition;
-        private float _cameraRefreshTime;
+        private float _cameraRefreshTime = -999f;
         private bool _spawning;
         // T-PERF58: ротация стартовых слотов спавна между директорами толпы (см. SpawnRoutine).
         private static int _spawnSlotCounter;
         private int _spawnFailed;
         private int _housesUsed;
         private int _tickCursor;
+
+        // T-PERF69: GTA-стриминг. Записи раскладки лежат в локальных координатах WorldRoot,
+        // тела берутся из пулов и активны только в кольцах у камеры.
+        private const sbyte StreamRingNone = 0;
+        private const sbyte StreamRingKinematic = 1;
+        private const sbyte StreamRingFull = 2;
+        private static readonly int CrowdSpeedParam = Animator.StringToHash("Speed");
+        private static readonly RaycastHit[] StreamingGroundHits = new RaycastHit[8];
+
+        private sealed class KinematicBody
+        {
+            public GameObject root;
+            public Transform transform;
+            public Transform visual;
+            public Animator animator;
+            public Renderer[] renderers;
+            public int modelIndex;
+            public int recordIndex = -1;
+            public Vector3[] route;
+            public int routeCount;
+            public float[] segmentLengths = new float[8];
+            public float pathLength;
+            public float speed = 1f;
+            public float phase;
+            public bool hasSpeedParam;
+        }
+
+        private struct StreamingPending
+        {
+            public int index;
+            public sbyte desired;
+            public float distSqr;
+        }
+
+        private bool _streaming;
+        private PrimumCrowdEntry[] _streamEntries;
+        private bool[] _streamAlive;
+        private sbyte[] _streamRing;
+        private PrimumCrowdNpc[] _streamFullByRecord;
+        private KinematicBody[] _streamKinByRecord;
+        private int _streamFullActive;
+        private int _streamKinActive;
+        private float _nextStreamEvalAt;
+        private bool _streamDirty;
+        private readonly Dictionary<int, Stack<PrimumCrowdNpc>> _fullFree = new Dictionary<int, Stack<PrimumCrowdNpc>>();
+        private readonly List<PrimumCrowdNpc> _allFullBodies = new List<PrimumCrowdNpc>();
+        private readonly Dictionary<int, Stack<KinematicBody>> _kinFree = new Dictionary<int, Stack<KinematicBody>>();
+        private readonly List<KinematicBody> _allKinBodies = new List<KinematicBody>();
+        private readonly List<StreamingPending> _streamPending = new List<StreamingPending>();
+        private int _streamPendingCursor;
+        private readonly List<(KinematicBody body, float distSqr)> _kinAnimCandidates = new List<(KinematicBody, float)>();
+        private readonly HashSet<KinematicBody> _kinAnimGranted = new HashSet<KinematicBody>();
 
         // T-CROWD-HIT01: нужен свип регистрации CrowdHitProxy в CombatServer (хост может стартовать позже спавна).
         private bool _hitRegistrationSweepNeeded;
@@ -238,7 +295,12 @@ namespace ProjectC.World.NpcPrimum
         /// пропустить всех NPC: гасить визуал по мусорной позиции значит стереть толпу целиком.
         /// </summary>
         public bool CameraLodValid { get; private set; }
+        /// <summary>Живые тела, заспавненные в сцене (в стриминге — только ближнее кольцо).</summary>
         public int AliveCount => _npcs.Count;
+        /// <summary>T-PERF69: полная численность толпы (для громкости walla/диагностики, не число активных тел).</summary>
+        public int PopulationCount => _streaming && _streamEntries != null ? _streamEntries.Length : _npcs.Count;
+        public bool IsStreaming => _streaming;
+        public PrimumCrowdLayout BakedLayout => bakedLayout;
         /// <summary>T-SOUND03: живые NPC толпы для позиционных голосов (read-only).</summary>
         public IReadOnlyList<PrimumCrowdNpc> Npcs => _npcs;
         public int SpawnFailed => _spawnFailed;
@@ -355,7 +417,41 @@ namespace ProjectC.World.NpcPrimum
             if (config == null) { Debug.LogError("[PrimumCrowd] config не назначен."); return; }
             if (config.npcTemplate == null) { Debug.LogError("[PrimumCrowd] npcTemplate не назначен."); return; }
             if (_worldRoot == null) return;
+            if (CanUseStreaming())
+            {
+                BeginStreaming();
+                return;
+            }
+            _streaming = false;
             StartCoroutine(SpawnRoutine());
+        }
+
+        private bool CanUseStreaming()
+        {
+            return bakedLayout != null
+                && !config.disableStreaming
+                && bakedLayout.entries != null
+                && bakedLayout.entries.Length > 0
+                && bakedLayout.entries.Length == TargetCount
+                && bakedLayout.config == config
+                && bakedLayout.zoneKind == zoneKind;
+        }
+
+        /// <summary>T-PERF69: принудительный пин/анпин записи по crowdId (например квестового NPC).</summary>
+        public bool SetCrowdNpcPinned(string crowdId, bool pinned)
+        {
+            if (_streamEntries == null || string.IsNullOrEmpty(crowdId)) return false;
+            for (int i = 0; i < _streamEntries.Length; i++)
+            {
+                if (!string.Equals(_streamEntries[i].crowdId, crowdId, System.StringComparison.Ordinal)) continue;
+                var entry = _streamEntries[i];
+                if (entry.pinned == pinned) return true;
+                entry.pinned = pinned;
+                _streamEntries[i] = entry;
+                _streamDirty = true;
+                return true;
+            }
+            return false;
         }
 
         public void ClearCrowd()
@@ -367,11 +463,29 @@ namespace ProjectC.World.NpcPrimum
 
         private void ClearNpcs()
         {
-            for (int i = 0; i < _npcs.Count; i++)
-                if (_npcs[i] != null) Destroy(_npcs[i].gameObject);
+            bool hadPools = _allFullBodies.Count > 0 || _allKinBodies.Count > 0;
+            if (hadPools)
+            {
+                // T-PERF69: в стриминге активные и спящие тела живут в пулах — сносим пулы целиком.
+                for (int i = 0; i < _allFullBodies.Count; i++)
+                    if (_allFullBodies[i] != null) Destroy(_allFullBodies[i].gameObject);
+                _allFullBodies.Clear();
+                for (int i = 0; i < _allKinBodies.Count; i++)
+                    if (_allKinBodies[i] != null && _allKinBodies[i].root != null) Destroy(_allKinBodies[i].root);
+                _allKinBodies.Clear();
+            }
+            else
+            {
+                for (int i = 0; i < _npcs.Count; i++)
+                    if (_npcs[i] != null) Destroy(_npcs[i].gameObject);
+            }
+            if (!hadPools)
+            {
+                for (int i = 0; i < _corpses.Count; i++)
+                    if (_corpses[i].npc != null) Destroy(_corpses[i].npc.gameObject);
+            }
+            ResetPoolState();
             _npcs.Clear();
-            for (int i = 0; i < _corpses.Count; i++)
-                if (_corpses[i].npc != null) Destroy(_corpses[i].npc.gameObject);
             _corpses.Clear();
             _tickIntervals.Clear();
             _residentsByHouse.Clear();
@@ -383,6 +497,26 @@ namespace ProjectC.World.NpcPrimum
             _statsTicks = 0;
             _statsFrames = 0;
             _statsTickMs = 0f;
+        }
+
+        private void ResetPoolState()
+        {
+            _fullFree.Clear();
+            _kinFree.Clear();
+            _streamPending.Clear();
+            _streamPendingCursor = 0;
+            _kinAnimCandidates.Clear();
+            _kinAnimGranted.Clear();
+            _streaming = false;
+            _streamEntries = null;
+            _streamAlive = null;
+            _streamRing = null;
+            _streamFullByRecord = null;
+            _streamKinByRecord = null;
+            _streamFullActive = 0;
+            _streamKinActive = 0;
+            _streamDirty = false;
+            _nextStreamEvalAt = 0f;
         }
 
         /// <summary>
@@ -430,6 +564,26 @@ namespace ProjectC.World.NpcPrimum
                 if (_tickCursor > index) _tickCursor--;
             }
 
+            if (_streaming)
+            {
+                // T-PERF69: запись раскладки помечается мёртвой (не вернётся при возврате камеры),
+                // а пуловое тело после анимации смерти возвращается в пул, а не Destroy.
+                int layoutIndex = npc.LayoutIndex;
+                if (layoutIndex >= 0 && _streamAlive != null && layoutIndex < _streamAlive.Length)
+                {
+                    _streamAlive[layoutIndex] = false;
+                    if (_streamRing != null) _streamRing[layoutIndex] = StreamRingNone;
+                    if (_streamFullByRecord != null) _streamFullByRecord[layoutIndex] = null;
+                    if (_streamFullActive > 0) _streamFullActive--;
+                }
+                npc.LayoutIndex = -1;
+                if (corpseDelay)
+                    _corpses.Add(new CorpseEntry { npc = npc, destroyAt = Time.time + CorpseLingerSeconds });
+                else
+                    RecycleFullBody(npc);
+                return;
+            }
+
             if (corpseDelay)
                 _corpses.Add(new CorpseEntry { npc = npc, destroyAt = Time.time + CorpseLingerSeconds });
             else
@@ -445,8 +599,603 @@ namespace ProjectC.World.NpcPrimum
                 if (now < _corpses[i].destroyAt) continue;
                 var npc = _corpses[i].npc;
                 _corpses.RemoveAt(i);
-                if (npc != null) Destroy(npc.gameObject);
+                if (_streaming) RecycleFullBody(npc);
+                else if (npc != null) Destroy(npc.gameObject);
             }
+        }
+
+        // ============================================================================================
+        // T-PERF69: GTA-стриминг толпы (baked layout → пул по ячейкам → кольца у камеры)
+        // ============================================================================================
+
+        private int StreamingMaxFull => config != null && config.maxFullBodies > 0 ? config.maxFullBodies : 96;
+        private int StreamingMaxKinematic => config != null && config.maxKinematicBodies > 0 ? config.maxKinematicBodies : 256;
+
+        private void BeginStreaming()
+        {
+            _appliedTier = tier;
+            ClearNpcs();
+            if (bakedLayout == null || bakedLayout.entries == null || bakedLayout.entries.Length == 0) return;
+
+            _streamEntries = bakedLayout.entries;
+            int n = _streamEntries.Length;
+            _streaming = true;
+            _streamAlive = new bool[n];
+            _streamRing = new sbyte[n];
+            _streamFullByRecord = new PrimumCrowdNpc[n];
+            _streamKinByRecord = new KinematicBody[n];
+            for (int i = 0; i < n; i++) _streamAlive[i] = true;
+            _streamFullActive = 0;
+            _streamKinActive = 0;
+            _streamDirty = true;
+            _nextStreamEvalAt = 0f;
+            _spawning = false;
+
+            PlaceStreamingContainers();
+
+            // Статистика домов для логов (не влияет на раскладку — она уже запечена).
+            for (int i = 0; i < n; i++)
+            {
+                string houseId = _streamEntries[i].houseId;
+                if (string.IsNullOrEmpty(houseId)) continue;
+                _residentsByHouse.TryGetValue(houseId, out int count);
+                _residentsByHouse[houseId] = count + 1;
+            }
+            _housesUsed = _residentsByHouse.Count;
+            if (_worldRoot != null) _lastWorldRootPosition = _worldRoot.position;
+
+            if (logStats)
+                Debug.Log($"[PrimumCrowd] streaming start: entries={n} zone={zoneKind} tier={tier} " +
+                          $"fullRadius={(config != null ? config.streamFullRadius : 60f):F0}м " +
+                          $"kinRadius={(config != null ? config.streamKinematicRadius : 180f):F0}м " +
+                          $"layout={bakedLayout.name}");
+        }
+
+        private void PlaceStreamingContainers()
+        {
+            if (_streamEntries == null || _worldRoot == null) return;
+            var sums = new Dictionary<string, Vector3>();
+            var counts = new Dictionary<string, int>();
+            for (int i = 0; i < _streamEntries.Length; i++)
+            {
+                var entry = _streamEntries[i];
+                string zone = string.IsNullOrEmpty(entry.zoneId) ? DefaultZoneId : entry.zoneId;
+                Vector3 world = _worldRoot.TransformPoint(entry.spawnLocal);
+                sums.TryGetValue(zone, out var sum);
+                counts.TryGetValue(zone, out int count);
+                sums[zone] = sum + world;
+                counts[zone] = count + 1;
+            }
+            foreach (var kv in sums)
+            {
+                var container = EnsureContainer(kv.Key);
+                ParentContainerToSceneRoot(container);
+                container.position = kv.Value / Mathf.Max(1, counts[kv.Key]);
+            }
+        }
+
+        private Transform EnsureStreamingContainer(string zoneId)
+            => EnsureContainer(string.IsNullOrEmpty(zoneId) ? DefaultZoneId : zoneId);
+
+        private GameObject ResolveStreamingModel(int modelIndex)
+        {
+            if (config == null || config.modelCatalog == null) return null;
+            return modelIndex >= 0 && modelIndex < config.modelCatalog.Length
+                ? config.modelCatalog[modelIndex]
+                : null;
+        }
+
+        private void UpdateStreamingPlan(float nowUnscaled)
+        {
+            if (!_streaming || _streamEntries == null) return;
+
+            if (CameraLodValid && _cameraTransform != null
+                && (nowUnscaled >= _nextStreamEvalAt || _streamDirty))
+            {
+                float refresh = config != null ? Mathf.Max(0.05f, config.streamRefreshSeconds) : 0.25f;
+                _nextStreamEvalAt = nowUnscaled + refresh;
+                _streamDirty = false;
+                RebuildStreamingPlan();
+            }
+
+            ProcessStreamingPending();
+        }
+
+        private void RebuildStreamingPlan()
+        {
+            _streamPending.Clear();
+            _streamPendingCursor = 0;
+            if (!_streaming || _streamEntries == null || !CameraLodValid || _cameraTransform == null) return;
+
+            Vector3 cameraPosition = _cameraTransform.position;
+            float fullRadius = config != null ? Mathf.Max(5f, config.streamFullRadius) : 60f;
+            float kinematicRadius = config != null ? Mathf.Max(fullRadius + 1f, config.streamKinematicRadius) : 180f;
+            float fullSqr = fullRadius * fullRadius;
+            float kinSqr = kinematicRadius * kinematicRadius;
+            int count = _streamEntries.Length;
+
+            for (int i = 0; i < count; i++)
+            {
+                sbyte current = _streamRing[i];
+                if (!_streamAlive[i])
+                {
+                    if (current == StreamRingFull) ReleaseFullBody(_streamFullByRecord[i], true);
+                    else if (current == StreamRingKinematic) ReleaseKinematicBody(_streamKinByRecord[i]);
+                    continue;
+                }
+
+                var entry = _streamEntries[i];
+                Vector3 world = _worldRoot != null ? _worldRoot.TransformPoint(entry.homeLocal) : entry.homeLocal;
+                float distSqr = (world - cameraPosition).sqrMagnitude;
+                sbyte desired;
+                if (entry.pinned || distSqr <= fullSqr) desired = StreamRingFull;
+                else if (distSqr <= kinSqr) desired = StreamRingKinematic;
+                else desired = StreamRingNone;
+
+                if (desired < current)
+                {
+                    // Понижение кольца / уход из зоны: сразу возвращаем тело в пул.
+                    if (current == StreamRingFull) ReleaseFullBody(_streamFullByRecord[i], true);
+                    else if (current == StreamRingKinematic) ReleaseKinematicBody(_streamKinByRecord[i]);
+                    current = StreamRingNone;
+                }
+
+                if (desired > current)
+                {
+                    _streamPending.Add(new StreamingPending
+                    {
+                        index = i,
+                        desired = desired,
+                        distSqr = distSqr,
+                    });
+                }
+            }
+
+            if (_streamPending.Count > 1)
+            {
+                _streamPending.Sort((a, b) =>
+                {
+                    int pa = _streamEntries[a.index].pinned ? 0 : 1;
+                    int pb = _streamEntries[b.index].pinned ? 0 : 1;
+                    if (pa != pb) return pa.CompareTo(pb);
+                    return a.distSqr.CompareTo(b.distSqr);
+                });
+            }
+
+            RefreshKinematicAnimators(cameraPosition);
+        }
+
+        private void ProcessStreamingPending()
+        {
+            if (_streamPendingCursor >= _streamPending.Count) return;
+            float budget = config != null ? Mathf.Max(0.25f, config.streamBuildBudgetMs) : 2f;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            while (_streamPendingCursor < _streamPending.Count)
+            {
+                var pending = _streamPending[_streamPendingCursor++];
+                int i = pending.index;
+                if (_streamEntries == null || i < 0 || i >= _streamEntries.Length || !_streamAlive[i]) continue;
+                if (i >= _streamRing.Length) continue;
+                sbyte current = _streamRing[i];
+
+                if (pending.desired == StreamRingFull)
+                {
+                    if (current == StreamRingFull) continue;
+                    bool pinned = _streamEntries[i].pinned;
+                    if (_streamFullActive >= StreamingMaxFull && !pinned) continue;
+                    ActivateFullBody(i);
+                }
+                else if (pending.desired == StreamRingKinematic)
+                {
+                    if (current == StreamRingFull || current == StreamRingKinematic) continue;
+                    if (_streamKinActive >= StreamingMaxKinematic) continue;
+                    ActivateKinematicBody(i);
+                }
+
+                if (watch.Elapsed.TotalMilliseconds >= budget) break;
+            }
+        }
+
+        private PrimumCrowdNpc AcquireFullBody(int modelIndex, Transform container)
+        {
+            if (!_fullFree.TryGetValue(modelIndex, out var stack))
+            {
+                stack = new Stack<PrimumCrowdNpc>();
+                _fullFree[modelIndex] = stack;
+            }
+
+            PrimumCrowdNpc npc = null;
+            while (stack.Count > 0)
+            {
+                var candidate = stack.Pop();
+                if (candidate != null) { npc = candidate; break; }
+            }
+
+            if (npc == null)
+            {
+                var go = Instantiate(config.npcTemplate, container, false);
+                npc = go.GetComponent<PrimumCrowdNpc>();
+                if (npc == null)
+                {
+                    Debug.LogError("[PrimumCrowd] В шаблоне нет PrimumCrowdNpc.");
+                    Destroy(go);
+                    return null;
+                }
+                _allFullBodies.Add(npc);
+            }
+            else
+            {
+                npc.transform.SetParent(container, false);
+                npc.gameObject.SetActive(true);
+            }
+            npc.PoolModelIndex = modelIndex;
+            return npc;
+        }
+
+        private void ActivateFullBody(int recordIndex)
+        {
+            if (recordIndex < 0 || recordIndex >= _streamEntries.Length) return;
+            if (_streamRing[recordIndex] == StreamRingFull) return;
+
+            // Если тело было в среднем кольце — сначала возвращаем кинематику в пул.
+            if (_streamRing[recordIndex] == StreamRingKinematic)
+            {
+                ReleaseKinematicBody(_streamKinByRecord[recordIndex]);
+            }
+
+            var entry = _streamEntries[recordIndex];
+            int modelIndex = entry.modelIndex;
+            GameObject model = ResolveStreamingModel(modelIndex);
+            var controller = ResolveController(model);
+            Transform container = EnsureStreamingContainer(entry.zoneId);
+            var npc = AcquireFullBody(modelIndex, container);
+            if (npc == null) return;
+
+            npc.LayoutIndex = recordIndex;
+            Vector3 spawnWorld = _worldRoot != null
+                ? _worldRoot.TransformPoint(entry.spawnLocal)
+                : entry.spawnLocal;
+            ulong hitTargetId = entry.hitTargetId > 0L ? (ulong)entry.hitTargetId : 0UL;
+            npc.Initialize(this, config, entry.definition, entry.crowdId, hitTargetId,
+                entry.houseId, entry.chunkId, entry.homeLocal, spawnWorld, model, controller, entry.phase);
+
+            _streamRing[recordIndex] = StreamRingFull;
+            _streamFullByRecord[recordIndex] = npc;
+            _streamFullActive++;
+            _npcs.Add(npc);
+            _tickIntervals.Add(Mathf.Max(0.05f, entry.tickInterval));
+            _hitRegistrationSweepNeeded = true;
+        }
+
+        private void ReleaseFullBody(PrimumCrowdNpc npc, bool removeFromActiveList)
+        {
+            if (npc == null) return;
+            int recordIndex = npc.LayoutIndex;
+            if (removeFromActiveList)
+            {
+                int at = _npcs.IndexOf(npc);
+                if (at >= 0)
+                {
+                    _npcs.RemoveAt(at);
+                    if (at < _tickIntervals.Count) _tickIntervals.RemoveAt(at);
+                    if (_tickCursor > at) _tickCursor--;
+                }
+            }
+
+            if (recordIndex >= 0 && _streamRing != null && recordIndex < _streamRing.Length)
+            {
+                if (_streamFullByRecord != null && _streamFullByRecord[recordIndex] == npc)
+                    _streamFullByRecord[recordIndex] = null;
+                if (_streamRing[recordIndex] == StreamRingFull)
+                    _streamRing[recordIndex] = StreamRingNone;
+                if (_streamFullActive > 0) _streamFullActive--;
+            }
+            RecycleFullBody(npc);
+        }
+
+        /// <summary>Безусловно возвращает тело полного кольца в пул (уже без записи раскладки).</summary>
+        private void RecycleFullBody(PrimumCrowdNpc npc)
+        {
+            if (npc == null) return;
+            int key = npc.PoolModelIndex;
+            npc.LayoutIndex = -1;
+            npc.DeactivateForPool();
+            npc.gameObject.SetActive(false);
+            if (key >= 0)
+            {
+                if (!_fullFree.TryGetValue(key, out var stack))
+                {
+                    stack = new Stack<PrimumCrowdNpc>();
+                    _fullFree[key] = stack;
+                }
+                if (!stack.Contains(npc)) stack.Push(npc);
+            }
+        }
+
+        private void ActivateKinematicBody(int recordIndex)
+        {
+            if (recordIndex < 0 || recordIndex >= _streamEntries.Length) return;
+            if (_streamRing[recordIndex] != StreamRingNone) return;
+            if (_streamKinActive >= StreamingMaxKinematic) return;
+
+            var entry = _streamEntries[recordIndex];
+            Transform container = EnsureStreamingContainer(entry.zoneId);
+            var body = AcquireKinematicBody(entry.modelIndex, container);
+            if (body == null) return;
+
+            body.recordIndex = recordIndex;
+            SetupKinematicRoute(body, entry);
+            body.speed = entry.kinematicSpeed > 0f ? entry.kinematicSpeed : 1f;
+            body.phase = entry.phase;
+            if (body.renderers != null)
+                for (int i = 0; i < body.renderers.Length; i++)
+                    if (body.renderers[i] != null) body.renderers[i].enabled = true;
+
+            body.transform.position = _worldRoot != null
+                ? _worldRoot.TransformPoint(SampleKinematicRouteLocal(body, body.phase * body.pathLength))
+                : SampleKinematicRouteLocal(body, body.phase * body.pathLength);
+            body.transform.rotation = Quaternion.identity;
+            body.root.SetActive(true);
+            AlignKinematicVisual(body, body.transform.position);
+            UpdateKinematicBodyTransform(body, Time.time);
+
+            _streamRing[recordIndex] = StreamRingKinematic;
+            _streamKinByRecord[recordIndex] = body;
+            _streamKinActive++;
+        }
+
+        private KinematicBody AcquireKinematicBody(int modelIndex, Transform container)
+        {
+            if (!_kinFree.TryGetValue(modelIndex, out var stack))
+            {
+                stack = new Stack<KinematicBody>();
+                _kinFree[modelIndex] = stack;
+            }
+
+            KinematicBody body = null;
+            while (stack.Count > 0)
+            {
+                var candidate = stack.Pop();
+                if (candidate != null && candidate.root != null) { body = candidate; break; }
+            }
+
+            if (body == null) body = CreateKinematicBody(modelIndex, container);
+            else body.root.transform.SetParent(container, false);
+            body.recordIndex = -1;
+            return body;
+        }
+
+        private KinematicBody CreateKinematicBody(int modelIndex, Transform container)
+        {
+            var go = Instantiate(config.npcTemplate, container, false);
+            go.name = "CrowdKinematic";
+            go.SetActive(false);
+
+            var agent = go.GetComponent<NavMeshAgent>();
+            if (agent != null) agent.enabled = false;
+            var npcComponent = go.GetComponent<PrimumCrowdNpc>();
+            if (npcComponent != null) npcComponent.enabled = false;
+            var npcController = go.GetComponent<NpcController>();
+            if (npcController != null) npcController.enabled = false;
+            var colliders = go.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+                if (colliders[i] != null) colliders[i].enabled = false;
+            var plate = go.transform.Find("Nameplate");
+            if (plate != null) plate.gameObject.SetActive(false);
+
+            Transform visual = null;
+            Animator animator = null;
+            Renderer[] renderers = System.Array.Empty<Renderer>();
+            bool hasSpeedParam = false;
+            GameObject model = ResolveStreamingModel(modelIndex);
+            if (model != null)
+            {
+                var vis = Instantiate(model, go.transform, false);
+                vis.name = "Visual";
+                vis.transform.localPosition = Vector3.zero;
+                vis.transform.localRotation = Quaternion.identity;
+                bool childModel = model.name.IndexOf("Child", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                if (config.childModelScale > 0f && childModel)
+                    vis.transform.localScale = Vector3.one * config.childModelScale;
+                visual = vis.transform;
+                animator = vis.GetComponentInChildren<Animator>(true);
+                renderers = vis.GetComponentsInChildren<Renderer>(true);
+            }
+
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                var controller = ResolveController(model);
+                if (controller != null) animator.runtimeAnimatorController = controller;
+                hasSpeedParam = PrimumCrowdNpc.HasSpeedParameter(animator, controller);
+                if (hasSpeedParam) animator.SetFloat(CrowdSpeedParam, 1f);
+                animator.enabled = false;
+            }
+
+            var body = new KinematicBody
+            {
+                root = go,
+                transform = go.transform,
+                visual = visual,
+                animator = animator,
+                renderers = renderers,
+                modelIndex = modelIndex,
+                hasSpeedParam = hasSpeedParam,
+            };
+            _allKinBodies.Add(body);
+            return body;
+        }
+
+        private void ReleaseKinematicBody(KinematicBody body)
+        {
+            if (body == null || body.recordIndex < 0) return;
+            int recordIndex = body.recordIndex;
+            if (_streamKinByRecord != null && recordIndex < _streamKinByRecord.Length
+                && _streamKinByRecord[recordIndex] == body)
+            {
+                _streamKinByRecord[recordIndex] = null;
+                if (_streamRing != null && _streamRing[recordIndex] == StreamRingKinematic)
+                    _streamRing[recordIndex] = StreamRingNone;
+            }
+            if (_streamKinActive > 0) _streamKinActive--;
+            body.recordIndex = -1;
+            _kinAnimGranted.Remove(body);
+            if (body.animator != null) body.animator.enabled = false;
+            if (body.root != null) body.root.SetActive(false);
+
+            if (!_kinFree.TryGetValue(body.modelIndex, out var stack))
+            {
+                stack = new Stack<KinematicBody>();
+                _kinFree[body.modelIndex] = stack;
+            }
+            stack.Push(body);
+        }
+
+        private void SetupKinematicRoute(KinematicBody body, PrimumCrowdEntry entry)
+        {
+            body.route = entry.routeLocal;
+            body.routeCount = body.route != null ? body.route.Length : 0;
+            int segCount = body.routeCount >= 2 ? body.routeCount : 0;
+            if (body.segmentLengths == null || body.segmentLengths.Length < segCount)
+                body.segmentLengths = new float[Mathf.Max(4, segCount)];
+
+            float total = 0f;
+            for (int i = 0; i < segCount; i++)
+            {
+                Vector3 a = body.route[i];
+                Vector3 b = body.route[(i + 1) % body.routeCount];
+                float len = Vector3.Distance(a, b);
+                body.segmentLengths[i] = len;
+                total += len;
+            }
+            body.pathLength = total;
+        }
+
+        private Vector3 SampleKinematicRouteLocal(KinematicBody body, float distance)
+        {
+            if (body.route == null || body.routeCount <= 0) return Vector3.zero;
+            if (body.routeCount < 2 || body.pathLength <= 0.0001f) return body.route[0];
+
+            float d = Mathf.Repeat(distance, body.pathLength);
+            for (int i = 0; i < body.routeCount; i++)
+            {
+                float len = body.segmentLengths[i];
+                if (d <= len && len > 0.0001f)
+                {
+                    Vector3 a = body.route[i];
+                    Vector3 b = body.route[(i + 1) % body.routeCount];
+                    return Vector3.Lerp(a, b, d / len);
+                }
+                d -= len;
+            }
+            return body.route[0];
+        }
+
+        private void UpdateKinematicBodies(float now)
+        {
+            if (!_streaming) return;
+            for (int i = 0; i < _allKinBodies.Count; i++)
+            {
+                var body = _allKinBodies[i];
+                if (body == null || body.recordIndex < 0) continue;
+                UpdateKinematicBodyTransform(body, now);
+            }
+        }
+
+        private void UpdateKinematicBodyTransform(KinematicBody body, float now)
+        {
+            int recordIndex = body.recordIndex;
+            if (recordIndex < 0 || _streamEntries == null || recordIndex >= _streamEntries.Length) return;
+
+            float distance = body.phase * body.pathLength + now * body.speed;
+            Vector3 local = SampleKinematicRouteLocal(body, distance);
+            Vector3 world = _worldRoot != null ? _worldRoot.TransformPoint(local) : local;
+            body.transform.position = world;
+
+            Vector3 nextLocal = SampleKinematicRouteLocal(body, distance + 0.35f);
+            Vector3 direction = _worldRoot != null ? _worldRoot.TransformDirection(nextLocal - local) : nextLocal - local;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.0004f)
+                body.transform.rotation = Quaternion.LookRotation(direction.normalized);
+        }
+
+        private void RefreshKinematicAnimators(Vector3 cameraPosition)
+        {
+            _kinAnimCandidates.Clear();
+            float radius = AnimatorRadius * 1.15f;
+            float radiusSqr = radius * radius;
+            if (_worldRoot != null && _streamEntries != null)
+            {
+                for (int i = 0; i < _allKinBodies.Count; i++)
+                {
+                    var body = _allKinBodies[i];
+                    if (body == null || body.recordIndex < 0 || body.recordIndex >= _streamEntries.Length) continue;
+                    Vector3 world = _worldRoot.TransformPoint(_streamEntries[body.recordIndex].homeLocal);
+                    float d2 = (world - cameraPosition).sqrMagnitude;
+                    if (d2 <= radiusSqr) _kinAnimCandidates.Add((body, d2));
+                }
+            }
+
+            int budget = config != null ? Mathf.Clamp(config.streamKinematicAnimated, 0, 32) : 12;
+            if (_kinAnimCandidates.Count > budget)
+                _kinAnimCandidates.Sort((a, b) => a.distSqr.CompareTo(b.distSqr));
+
+            _kinAnimGranted.Clear();
+            int grant = Mathf.Min(budget, _kinAnimCandidates.Count);
+            for (int i = 0; i < grant; i++) _kinAnimGranted.Add(_kinAnimCandidates[i].body);
+
+            for (int i = 0; i < _allKinBodies.Count; i++)
+            {
+                var body = _allKinBodies[i];
+                if (body == null || body.recordIndex < 0 || body.animator == null) continue;
+                bool show = _kinAnimGranted.Contains(body);
+                if (body.animator.enabled != show)
+                {
+                    body.animator.enabled = show;
+                    if (show && body.hasSpeedParam) body.animator.SetFloat(CrowdSpeedParam, 1f);
+                }
+            }
+        }
+
+        private float ResolveStreamingGroundY(Vector3 worldPos)
+        {
+            Vector3 origin = worldPos + Vector3.up * 0.6f;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, StreamingGroundHits, 1.8f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MinValue;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = StreamingGroundHits[i];
+                if (hit.collider == null) continue;
+                if (hit.collider is CharacterController) continue;
+                if (hit.collider.attachedRigidbody != null) continue;
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            return best == float.MinValue ? worldPos.y : best;
+        }
+
+        private void AlignKinematicVisual(KinematicBody body, Vector3 worldPos)
+        {
+            if (body == null || body.visual == null || body.renderers == null || body.renderers.Length == 0) return;
+            body.visual.localPosition = Vector3.zero;
+
+            bool has = false;
+            float bottom = 0f;
+            for (int i = 0; i < body.renderers.Length; i++)
+            {
+                var r = body.renderers[i];
+                if (r == null) continue;
+                var b = r.bounds;
+                if (!has || b.min.y < bottom) { bottom = b.min.y; has = true; }
+            }
+            if (!has) return;
+
+            float lift = ResolveStreamingGroundY(worldPos) - bottom;
+            if (Mathf.Abs(lift) < 0.005f) return;
+            float parentScaleY = Mathf.Max(0.0001f, body.root.transform.lossyScale.y);
+            var lp = body.visual.localPosition;
+            body.visual.localPosition = new Vector3(lp.x, lp.y + lift / parentScaleY, lp.z);
         }
 
         /// <summary>Кап одновременных бойцов толпы на директора (BrainPool MVP, crowd_brains/02).</summary>
@@ -1441,6 +2190,11 @@ namespace ProjectC.World.NpcPrimum
             }
 
             RefreshCamera();
+            if (_streaming)
+            {
+                UpdateStreamingPlan(Time.unscaledTime);
+                UpdateKinematicBodies(Time.time);
+            }
             SweepHitRegistrations();
             ProcessCorpses();
             RefreshAnimatorGrants();
@@ -1603,9 +2357,11 @@ namespace ProjectC.World.NpcPrimum
                 maxHouse = kv.Key;
             }
 
-            Debug.Log($"[PrimumCrowd] spawned={_npcs.Count} target={TargetCount} tier={tier} houses={_houses.Count} " +
+            int houses = _streaming ? _housesUsed : _houses.Count;
+            int capacity = _streaming ? PopulationCount : TotalCapacity();
+            Debug.Log($"[PrimumCrowd] spawned={_npcs.Count} target={TargetCount} tier={tier} houses={houses} " +
                       $"housesUsed={_housesUsed} samplesFailed={_spawnFailed} maxPerHouse={maxPerHouse} (house='{maxHouse}') " +
-                      $"cap={TotalCapacity()}");
+                      $"cap={capacity} streaming={_streaming}");
         }
 
         /// <summary>Суммарная ёмкость якорей (дом × maxResidentsPerHouse, ферма × 1).</summary>
@@ -1615,5 +2371,204 @@ namespace ProjectC.World.NpcPrimum
             foreach (var house in _houses.Values) capacity += CapacityOf(house);
             return capacity;
         }
+
+#if UNITY_EDITOR
+        // ============================================================================================
+        // T-PERF69: редакторский бейк раскладки тем же детерминированным алгоритмом, что и
+        // старый SpawnRoutine, но без Instantiate тел. Вызывается PrimumCrowdStreamingBaker.
+        // ============================================================================================
+        public PrimumCrowdLayout BakeStreamingLayout()
+        {
+            if (config == null)
+                throw new System.InvalidOperationException("[PrimumCrowd] Bake: config не назначен.");
+            if (config.npcTemplate == null)
+                throw new System.InvalidOperationException("[PrimumCrowd] Bake: npcTemplate не назначен.");
+
+            var layout = ScriptableObject.CreateInstance<PrimumCrowdLayout>();
+            var scene = gameObject.scene;
+            layout.sourceScenePath = scene.IsValid() ? scene.path : string.Empty;
+            layout.zoneKind = zoneKind;
+            layout.config = config;
+            layout.targetCount = TargetCount;
+            layout.seed = SpawnSeed();
+
+            _worldRoot = ResolveWorldRoot();
+            _houseIndexBuilt = false;
+            _houses.Clear();
+            _residentsByHouse.Clear();
+            _districts.Clear();
+            _districtCumulative.Clear();
+            _districtTotalWeight = 0f;
+            _spawnCells.Clear();
+            _spawnRandom = new System.Random(SpawnSeed());
+            _spawnFailed = 0;
+            _housesUsed = 0;
+
+            BuildHouseIndex();
+            int target = TargetCount;
+            if (target <= 0 || _houses.Count == 0)
+            {
+                layout.entries = System.Array.Empty<PrimumCrowdEntry>();
+                layout.bakeNote = $"T-PERF69: пусто (target={target}, anchors={_houses.Count}).";
+                return layout;
+            }
+
+            var houseOrder = BuildHouseOrder();
+            int houseCursor = 0;
+            int spawned = 0;
+            int consecutiveFails = 0;
+            int failLimit = Mathf.Max(500, target * 2);
+            var catalog = config.modelCatalog;
+            var defs = config.residentDefinitions;
+
+            var maleDefs = new List<NpcDefinition>();
+            var femaleDefs = new List<NpcDefinition>();
+            var neutralDefs = new List<NpcDefinition>();
+            BuildDefinitionGenderBuckets(defs, catalog, maleDefs, femaleDefs, neutralDefs);
+            int maleDefCursor = 0, femaleDefCursor = 0, neutralDefCursor = 0;
+            var zoneBindings = BuildZoneBindings(catalog);
+            var usedCrowdIds = new HashSet<string>();
+            float intervalScale = Mathf.Clamp(target / TicksPerSecondTarget, 1f, 4f);
+            var attrRandom = new System.Random(SpawnSeed() ^ 0x3C6EF372);
+
+            var list = new List<PrimumCrowdEntry>(target);
+            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+
+            while (spawned < target)
+            {
+                if (!TryPlace(ref houseCursor, houseOrder, out var houseId, out var chunkId, out var zoneId,
+                              out var homeCenter, out var finalSpawn))
+                {
+                    _spawnFailed++;
+                    if (++consecutiveFails >= failLimit)
+                    {
+                        Debug.LogError($"[PrimumCrowd] Bake прерван: {consecutiveFails} промахов подряд " +
+                                       $"(spawned={spawned}/{target}, director='{name}').");
+                        break;
+                    }
+                    continue;
+                }
+                consecutiveFails = 0;
+
+                GameObject model;
+                NpcDefinition definition;
+                int modelIndex;
+                if (zoneId != null && zoneBindings.TryGetValue(zoneId, out var binding))
+                {
+                    model = binding.NextModel(catalog);
+                    definition = binding.PickDefinition(model);
+                    modelIndex = IndexOfModel(catalog, model);
+                }
+                else
+                {
+                    modelIndex = catalog != null && catalog.Length > 0 ? spawned % catalog.Length : -1;
+                    model = modelIndex >= 0 ? catalog[modelIndex] : null;
+                    definition = PickDefinitionForModel(model, defs, spawned,
+                        maleDefs, femaleDefs, neutralDefs,
+                        ref maleDefCursor, ref femaleDefCursor, ref neutralDefCursor);
+                }
+
+                string crowdId = ResolveUniqueCrowdId(definition, spawned, usedCrowdIds,
+                    zoneKind == CrowdZoneKind.Farm ? zoneId : null);
+                Vector3 homeLocal = _worldRoot.InverseTransformPoint(homeCenter);
+                Vector3 spawnLocal = _worldRoot.InverseTransformPoint(finalSpawn);
+                ulong hitTargetId = HitTargetBase
+                    + (zoneKind == CrowdZoneKind.Farm
+                        ? (ulong)(StableHash(zoneId ?? string.Empty) % 90000 + 1) * 100000UL + (ulong)spawned
+                        : (ulong)spawned);
+
+                var entry = new PrimumCrowdEntry
+                {
+                    crowdId = crowdId,
+                    houseId = houseId ?? string.Empty,
+                    chunkId = chunkId ?? string.Empty,
+                    zoneId = zoneId ?? DefaultZoneId,
+                    definition = definition,
+                    modelIndex = modelIndex,
+                    homeLocal = homeLocal,
+                    spawnLocal = spawnLocal,
+                    routeLocal = BakeRouteLocal(homeCenter, finalSpawn, spawned),
+                    hitTargetId = (long)hitTargetId,
+                    tickInterval = Mathf.Lerp(config.decisionIntervalMin, config.decisionIntervalMax,
+                        (float)attrRandom.NextDouble()) * intervalScale,
+                    phase = (spawned * 0.137f) % 1f,
+                    kinematicSpeed = Mathf.Lerp(config.walkSpeedMin, config.walkSpeedMax,
+                        (float)attrRandom.NextDouble()),
+                    pinned = IsQuestPinned(definition),
+                };
+                list.Add(entry);
+                min = Vector3.Min(min, spawnLocal);
+                max = Vector3.Max(max, spawnLocal);
+                spawned++;
+            }
+
+            layout.entries = list.ToArray();
+            layout.boundsMinLocal = min;
+            layout.boundsMaxLocal = max;
+            layout.bakeNote = $"T-PERF69 bake: entries={list.Count}/{target}, anchors={_houses.Count}, " +
+                              $"housesUsed={_housesUsed}, failed={_spawnFailed}, zone={zoneKind}, tier={tier}.";
+
+            // Не держим временные индексы в редакторном инстансе директора.
+            _spawnCells.Clear();
+            _houses.Clear();
+            _residentsByHouse.Clear();
+            _districts.Clear();
+            _districtCumulative.Clear();
+            _districtTotalWeight = 0f;
+            _houseIndexBuilt = false;
+            return layout;
+        }
+
+        private static int IndexOfModel(GameObject[] catalog, GameObject model)
+        {
+            if (catalog == null || model == null) return -1;
+            for (int i = 0; i < catalog.Length; i++)
+                if (ReferenceEquals(catalog[i], model)) return i;
+            return -1;
+        }
+
+        /// <summary>T-PERF69: квестовый/сервисный NPC пиннится в ближнем кольце навсегда.</summary>
+        private static bool IsQuestPinned(NpcDefinition definition)
+        {
+            if (definition == null) return false;
+            if (definition.services != NpcService.None) return true;
+            if (definition.IsMerchant || definition.IsBlacksmith) return true;
+            if (definition.GetQuestOfferIds().Length > 0) return true;
+            if (definition.GetQuestTurnInIds().Length > 0) return true;
+            return false;
+        }
+
+        /// <summary>Замкнутый маршрут кинематик-кольца: 4 точки на навмеше вокруг дома (локально WorldRoot).</summary>
+        private Vector3[] BakeRouteLocal(Vector3 homeCenterWorld, Vector3 spawnWorld, int recordIndex)
+        {
+            const int routePoints = 4;
+            var route = new Vector3[routePoints];
+            route[0] = ToWorldRootLocal(spawnWorld);
+            var rng = new System.Random(SpawnSeed() ^ StableHash("route:" + recordIndex) ^ 0x6D2B79F5);
+            float baseRadius = config != null ? Mathf.Clamp(config.wanderRadiusNear * 0.25f, 3f, 16f) : 8f;
+
+            for (int p = 1; p < routePoints; p++)
+            {
+                Vector3 chosen = spawnWorld;
+                for (int attempt = 0; attempt < 6; attempt++)
+                {
+                    double angle = rng.NextDouble() * System.Math.PI * 2.0;
+                    float radius = Mathf.Lerp(3f, baseRadius, (float)rng.NextDouble());
+                    Vector3 candidate = homeCenterWorld + new Vector3(
+                        (float)(System.Math.Cos(angle) * radius), 0f,
+                        (float)(System.Math.Sin(angle) * radius));
+                    if (NavMesh.SamplePosition(candidate, out var hit, 6f, NavMesh.AllAreas)
+                        && Mathf.Abs(hit.position.y - homeCenterWorld.y) <= 25f)
+                    {
+                        chosen = hit.position;
+                        break;
+                    }
+                }
+                route[p] = ToWorldRootLocal(chosen);
+            }
+            return route;
+        }
+#endif
     }
 }

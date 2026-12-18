@@ -47,6 +47,7 @@ namespace ProjectC.World.NpcPrimum
 
         public void Initialize(PrimumCrowdNpc owner, PrimumNpcCrowdDirector director, int maxHp, ulong targetId = 0UL)
         {
+            Deactivate();
             _owner = owner;
             _director = director;
             _maxHp = Mathf.Max(1, maxHp);
@@ -56,7 +57,24 @@ namespace ProjectC.World.NpcPrimum
             _targetId = targetId != 0UL ? targetId : s_nextTargetId++;
             _fistSource = new CrowdFistSource();
             _sources = new List<IDamageSource> { _fistSource };
+            _cooldowns = null;
             if (!AliveProxies.Contains(this)) AliveProxies.Add(this);
+        }
+
+        /// <summary>
+        /// T-PERF69: снять прокси с боя/наведения при возврате тела в пул. Раньше это делал
+        /// только OnDestroy; пуловое тело остаётся живым, поэтому чистим реестры явно.
+        /// </summary>
+        public void Deactivate()
+        {
+            UnregisterAttacker();
+            if (_registered)
+            {
+                _registered = false;
+                if (IsServerNow && CombatServer.Instance != null)
+                    CombatServer.Instance.UnregisterTarget(_targetId);
+            }
+            AliveProxies.Remove(this);
         }
 
         private static bool IsServerNow
@@ -92,14 +110,7 @@ namespace ProjectC.World.NpcPrimum
 
         private void OnDestroy()
         {
-            AliveProxies.Remove(this);
-            UnregisterAttacker();
-            if (_registered)
-            {
-                _registered = false;
-                if (IsServerNow && CombatServer.Instance != null)
-                    CombatServer.Instance.UnregisterTarget(_targetId);
-            }
+            Deactivate();
         }
 
         // === IDamageTarget ===

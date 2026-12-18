@@ -105,10 +105,22 @@ namespace ProjectC.World.NpcPrimum
         private bool _nameplateActive = true;
         private bool _initialized;
 
+        // T-PERF69: тело из пула. Визуал/ссылки строятся один раз (_visualBuilt), а
+        // Initialize при повторном подъёме только сбрасывает состояние и выдаёт новую запись.
+        private bool _visualBuilt;
+        private bool _hasEverInitialized;
+        private Vector3 _visualRestLocalPos;
+        private Quaternion _visualRestLocalRot = Quaternion.identity;
+
         // Агент запаркован (выключен) из-за отсутствия меша под телом; снимет Tick.
         private bool _parkedForRebase;
         // T-PERF65: капсулы тела (хит-детект шаблона) — гасятся при парковке, снимаются с broadphase.
         private CapsuleCollider[] _hitColliders;
+
+        /// <summary>T-PERF69: индекс записи в PrimumCrowdLayout (-1 вне стриминга).</summary>
+        public int LayoutIndex { get; set; } = -1;
+        /// <summary>T-PERF69: ключ модели в пуле полных тел директора.</summary>
+        internal int PoolModelIndex { get; set; } = -1;
 
         public string NpcId { get; private set; } = string.Empty;
         /// <summary>Базовый id определения (для репутации/квестов; NpcId — уникальный на тело).</summary>
@@ -123,30 +135,37 @@ namespace ProjectC.World.NpcPrimum
         public bool IsAggroActive => _aggroActive && Time.time < _aggroUntil;
         public Vector3 HomeLocal => _homeLocal;
 
-        /// <summary>Готовит NPC: визуал, аниматор, личность, агент, дом.</summary>
-        public void Initialize(
-            PrimumNpcCrowdDirector director,
-            PrimumCrowdConfig config,
-            NpcDefinition definition,
-            string crowdId,
-            ulong hitTargetId,
-            string houseId,
-            string chunkId,
-            Vector3 homeLocal,
-            Vector3 spawnWorld,
-            GameObject modelPrefab,
-            RuntimeAnimatorController animatorController,
-            float phaseOffsetSeconds)
+        /// <summary>
+        /// T-PERF69: флаги параметров контроллера (кэш на контроллер). Общий для полного тела
+        /// и кинематик-кольца (директор ставит Speed=1 ближайшим кинематикам).
+        /// </summary>
+        internal static int GetAnimatorParamFlags(Animator animator, RuntimeAnimatorController controller)
         {
-            if (_initialized) return;
-            _initialized = true;
+            if (controller != null && ParamFlagsByController.TryGetValue(controller, out int cachedFlags))
+                return cachedFlags;
 
-            _director = director;
-            _config = config;
-            HouseId = houseId ?? string.Empty;
-            ChunkId = chunkId ?? string.Empty;
-            _homeLocal = homeLocal;
+            int flags = 0;
+            if (animator != null)
+            {
+                var pars = animator.parameters;
+                for (int i = 0; i < pars.Length; i++)
+                {
+                    if (pars[i].nameHash == SpeedParam) flags |= ParamFlagSpeed;
+                    else if (pars[i].nameHash == DamageParam) flags |= ParamFlagDamage;
+                    else if (pars[i].nameHash == DeathParam) flags |= ParamFlagDeath;
+                    else if (pars[i].nameHash == AttackParam) flags |= ParamFlagAttack;
+                }
+            }
+            if (controller != null) ParamFlagsByController[controller] = flags;
+            return flags;
+        }
 
+        internal static bool HasSpeedParameter(Animator animator, RuntimeAnimatorController controller)
+            => (GetAnimatorParamFlags(animator, controller) & ParamFlagSpeed) != 0;
+
+        /// <summary>Строит визуал и кэширует ссылки один раз на объект пула.</summary>
+        private void BuildVisual(PrimumCrowdConfig config, GameObject modelPrefab, RuntimeAnimatorController animatorController)
+        {
             _agent = GetComponent<NavMeshAgent>();
             _npcController = GetComponent<NpcController>();
             // Префаб: Nameplate — прямой ребёнок корня. Transform.Find дешевле полного
@@ -172,6 +191,8 @@ namespace ProjectC.World.NpcPrimum
                     model.transform.localScale = Vector3.one * config.childModelScale;
                 }
                 _visual = model.transform;
+                _visualRestLocalPos = _visual.localPosition;
+                _visualRestLocalRot = _visual.localRotation;
                 _animator = model.GetComponentInChildren<Animator>(true);
             }
             if (_animator == null) _animator = GetComponentInChildren<Animator>(true);
@@ -185,32 +206,11 @@ namespace ProjectC.World.NpcPrimum
                 // Гранты директора и так держат аниматор только внутри animatorRadius.
                 _animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
                 if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
-                var cacheKey = _animator.runtimeAnimatorController;
-                if (cacheKey != null && ParamFlagsByController.TryGetValue(cacheKey, out int cachedFlags))
-                {
-                    _hasSpeedParam = (cachedFlags & ParamFlagSpeed) != 0;
-                    _hasDamageParam = (cachedFlags & ParamFlagDamage) != 0;
-                    _hasDeathParam = (cachedFlags & ParamFlagDeath) != 0;
-                    _hasAttackParam = (cachedFlags & ParamFlagAttack) != 0;
-                }
-                else
-                {
-                    int flags = 0;
-                    var pars = _animator.parameters;
-                    for (int i = 0; i < pars.Length; i++)
-                    {
-                        if (pars[i].nameHash == SpeedParam) flags |= ParamFlagSpeed;
-                        else if (pars[i].nameHash == DamageParam) flags |= ParamFlagDamage;
-                        else if (pars[i].nameHash == DeathParam) flags |= ParamFlagDeath;
-                        else if (pars[i].nameHash == AttackParam) flags |= ParamFlagAttack;
-                    }
-                    _hasSpeedParam = (flags & ParamFlagSpeed) != 0;
-                    _hasDamageParam = (flags & ParamFlagDamage) != 0;
-                    _hasDeathParam = (flags & ParamFlagDeath) != 0;
-                    _hasAttackParam = (flags & ParamFlagAttack) != 0;
-                    if (cacheKey != null) ParamFlagsByController[cacheKey] = flags;
-                }
-                _animator.SetFloat(SpeedParam, 0f);
+                int flags = GetAnimatorParamFlags(_animator, animatorController);
+                _hasSpeedParam = (flags & ParamFlagSpeed) != 0;
+                _hasDamageParam = (flags & ParamFlagDamage) != 0;
+                _hasDeathParam = (flags & ParamFlagDeath) != 0;
+                _hasAttackParam = (flags & ParamFlagAttack) != 0;
             }
 
             _visualRenderers = _visual != null
@@ -219,8 +219,79 @@ namespace ProjectC.World.NpcPrimum
             // Нейм-плейт в LOD-списке не участвует: у него своя видимость по nameplateRadius.
             _renderers = _visualRenderers;
 
+            // T-CROWD-HIT01: цель урона на этом же теле (данные HP без NetworkObject).
+            // Добавляется в рантайме, а не в префабе: префаб под .gitignore, код обязан работать сам.
+            _hitProxy = GetComponent<CrowdHitProxy>();
+            if (_hitProxy == null) _hitProxy = gameObject.AddComponent<CrowdHitProxy>();
+            _hitColliders = GetComponentsInChildren<CapsuleCollider>(true);
+            _visualBuilt = true;
+        }
+
+        /// <summary>Готовит NPC: визуал (один раз на объект), аниматор, личность, агент, дом.</summary>
+        public void Initialize(
+            PrimumNpcCrowdDirector director,
+            PrimumCrowdConfig config,
+            NpcDefinition definition,
+            string crowdId,
+            ulong hitTargetId,
+            string houseId,
+            string chunkId,
+            Vector3 homeLocal,
+            Vector3 spawnWorld,
+            GameObject modelPrefab,
+            RuntimeAnimatorController animatorController,
+            float phaseOffsetSeconds)
+        {
+            if (_initialized) return;
+            bool reuse = _hasEverInitialized;
+            _hasEverInitialized = true;
+            _initialized = true;
+
+            _director = director;
+            _config = config;
+            HouseId = houseId ?? string.Empty;
+            ChunkId = chunkId ?? string.Empty;
+            _homeLocal = homeLocal;
+            _aggroActive = false;
+            _aggroAttackerId = 0UL;
+            _aggroUntil = 0f;
+            _nextAttackAt = 0f;
+            _aggroRepathAt = 0f;
+            _aggroHasPrevThreat = false;
+            _parkedForRebase = false;
+            _state = State.Idle;
+            _animSpeed = 0f;
+            _groundAligned = false;
+
+            if (!_visualBuilt) BuildVisual(config, modelPrefab, animatorController);
+            // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
+            // При повторном подъёме из пула снимаем прошлый подъём до нового замера.
+            if (_visual != null)
+            {
+                _visual.localPosition = _visualRestLocalPos;
+                _visual.localRotation = _visualRestLocalRot;
+            }
+            if (_animator != null)
+            {
+                _animator.enabled = true;
+                if (reuse)
+                {
+                    // Пуловое тело: сбросить залипшие триггеры/состояние прошлой жизни.
+                    _animator.Rebind();
+                }
+                if (animatorController != null) _animator.runtimeAnimatorController = animatorController;
+            }
+            _visualActive = true;
+            _animatorActive = _animator != null;
+            _nameplateActive = false;
+            if (_renderers != null)
+                for (int i = 0; i < _renderers.Length; i++)
+                    if (_renderers[i] != null) _renderers[i].enabled = true;
+            if (_animator != null && _hasSpeedParam) _animator.SetFloat(SpeedParam, 0f);
+
             // Позиция и агент. Агент в шаблоне выключен — включаем только на навмеше.
             transform.position = spawnWorld;
+            transform.rotation = Quaternion.identity;
             if (_agent != null)
             {
                 _agent.acceleration = config.acceleration;
@@ -240,11 +311,11 @@ namespace ProjectC.World.NpcPrimum
                 _agent.enabled = true;
                 if (_agent.isOnNavMesh) _agent.Warp(spawnWorld);
             }
+            SetHitCollidersEnabled(true);
 
             _speed = Random.Range(config.walkSpeedMin, config.walkSpeedMax);
             if (_agent != null) _agent.speed = _speed;
 
-            _state = State.Idle;
             _idleUntil = Time.time + Random.Range(config.idleMinSeconds, config.idleMaxSeconds) + phaseOffsetSeconds * 0.25f;
             _nextTick = Time.time + phaseOffsetSeconds;
 
@@ -252,6 +323,8 @@ namespace ProjectC.World.NpcPrimum
             // crowdId уникальный на тело (T-CROWD-ID): базовый definition делят много тел.
             if (_npcController != null)
             {
+                _npcController.enabled = true;
+                _npcController.ResetInteractionState();
                 _npcController.SetDefinition(definition, _nameplate, crowdId);
                 NpcId = _npcController.NpcId;
             }
@@ -269,21 +342,51 @@ namespace ProjectC.World.NpcPrimum
                 // SetActive(true) здесь сразу же дёргал OnEnable обратно и тут же гасился LOD'ом.
                 // Видимостью целиком управляет ApplyVisualLod по nameplateRadius.
                 _nameplateActive = false;
+                if (_nameplate.gameObject.activeSelf) _nameplate.gameObject.SetActive(false);
             }
 
-            // T-CROWD-HIT01: цель урона на этом же теле (данные HP без NetworkObject).
-            // Добавляется в рантайме, а не в префабе: префаб под .gitignore, код обязан работать сам.
-            _hitProxy = GetComponent<CrowdHitProxy>();
-            if (_hitProxy == null) _hitProxy = gameObject.AddComponent<CrowdHitProxy>();
             _hitProxy.Initialize(this, director, 30, hitTargetId);
-            _hitColliders = GetComponentsInChildren<CapsuleCollider>(true);
 
-            // Пивот rigged-моделей внутри голеней — без подъёма NPC уходят в мостовую.
             AlignVisualToGround();
             PlaceNameplateAboveHead();
             _groundAlignAt = Time.time + 1f;
 
-            ApplyVisualLod(transform.position, false);
+            // T-PERF69: если камера уже известна — сразу считаем LOD по ней, а не по своей
+            // позиции (иначе пуловое тело на 30–60 м на миг включало нейм-плейт «в упор»).
+            Vector3 lodCameraPosition = transform.position;
+            if (director != null && director.CameraLodValid && director.CameraTransform != null)
+                lodCameraPosition = director.CameraTransform.position;
+            ApplyVisualLod(lodCameraPosition, false);
+        }
+
+        /// <summary>
+        /// T-PERF69: вернуть тело в пул. Снимаем прокси с боя/наведения, гасим агента,
+        /// коллайдеры и регистрацию NpcController; сам GameObject выключает директор.
+        /// </summary>
+        public void DeactivateForPool()
+        {
+            if (_hitProxy != null) _hitProxy.Deactivate();
+            if (_npcController != null) _npcController.ResetInteractionState();
+            if (_agent != null)
+            {
+                if (_agent.isOnNavMesh) _agent.ResetPath();
+                _agent.enabled = false;
+            }
+            SetHitCollidersEnabled(false);
+            if (_nameplate != null && _nameplate.gameObject.activeSelf)
+                _nameplate.gameObject.SetActive(false);
+            _initialized = false;
+            _aggroActive = false;
+            _aggroAttackerId = 0UL;
+            _aggroUntil = 0f;
+            _aggroHasPrevThreat = false;
+            _parkedForRebase = false;
+            _state = State.Idle;
+            _animSpeed = 0f;
+            _groundAligned = false;
+            _visualActive = false;
+            _animatorActive = false;
+            _nameplateActive = false;
         }
 
         /// <summary>Вызывается директором по фазовому расписанию.</summary>

@@ -95,7 +95,9 @@ namespace ProjectC.Audio
             var npcs = _crowd.Npcs;
             if (npcs == null || npcs.Count == 0) return;
 
-            float density = Mathf.Clamp01(_crowd.AliveCount / 300f);
+            // T-PERF69: в стриминге AliveCount — только ближнее кольцо вокруг камеры,
+            // громкость города считаем от полной запечённой численности толпы.
+            float density = Mathf.Clamp01(_crowd.PopulationCount / 300f);
             float night = _night;
             _nextBark = Time.time + Random.Range(1.4f, 2.8f) / (0.6f + density * (1f - 0.5f * night));
 

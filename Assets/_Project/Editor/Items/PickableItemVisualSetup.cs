@@ -29,7 +29,9 @@ namespace ProjectC.Items.EditorTools
             "Blade", "Gun", "AmmoBox", "Cloth", "Book", "MedKit", "Device", "Lantern", "Cylinder", "Key",
             // T-GT01: формы GT-материалов (SM_Item_<Group>.fbx смоделированы в Blender)
             "Plate", "PlateCurved", "Gear", "GearSmall", "Rotor", "Screw", "Bolt", "Spring", "Ring",
-            "FineCoil", "CableCoil", "FoilSheet", "CircuitBoard", "CircuitChip"
+            "FineCoil", "CableCoil", "FoilSheet", "CircuitBoard", "CircuitChip",
+            // T-VOX10n: камень/булыжник — отдельный префаб на основе каменной глыбы SM_Item_Ore.
+            "Stone"
         };
 
         private struct MatSpec
@@ -72,6 +74,7 @@ namespace ProjectC.Items.EditorTools
             new MatSpec("M_Item_Paint_Green", C(0.055f, 0.150f, 0.085f), 0.10f, 0.40f),
             new MatSpec("M_Item_Rubber",      C(0.025f, 0.025f, 0.028f), 0.0f, 0.10f),
             new MatSpec("M_Item_Liquid_Amber",C(0.550f, 0.200f, 0.040f), 0.0f, 0.75f),
+            new MatSpec("M_Item_Stone",       C(0.400f, 0.380f, 0.350f), 0.0f, 0.12f),
         };
 
         private static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
@@ -139,6 +142,39 @@ namespace ProjectC.Items.EditorTools
                       $"уникальных prefab'ов используется={usedPrefabs.Count}, проблемных renderer'ов={missingRenderers}.");
         }
 
+        // T-VOX10n: точечный запуск для камня — создаёт/обновляет M_Item_Stone и PF_Item_Stone,
+        // назначает visualPrefab предмету «Камень» (Item_Resources_Stone). Повторный запуск безопасен.
+        [MenuItem("Tools/Project C/Items/Pickable Visuals/Setup Stone")]
+        public static void SetupStoneVisual()
+        {
+            EnsureFolder(MODEL_DIR);
+            EnsureFolder(MAT_DIR);
+            EnsureFolder(PREFAB_DIR);
+
+            var shared = CreateOrUpdateMaterials();
+            var prefab = BuildPrefab("Stone", shared);
+            if (prefab == null)
+            {
+                Debug.LogError("[PickableItemVisuals] Stone: префаб не собран.");
+                return;
+            }
+
+            const string itemPath = ITEMS_DIR + "/Item_Resources_Stone.asset";
+            var item = AssetDatabase.LoadAssetAtPath<ItemData>(itemPath);
+            if (item == null)
+            {
+                Debug.LogError("[PickableItemVisuals] Stone: не найден ItemData " + itemPath);
+                return;
+            }
+
+            item.visualPrefab = prefab;
+            EditorUtility.SetDirty(item);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[PickableItemVisuals] Stone: visualPrefab=" + AssetDatabase.GetAssetPath(prefab)
+                + " -> " + item.itemName + " (" + itemPath + ")");
+        }
+
         private static Dictionary<string, Material> CreateOrUpdateMaterials()
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -195,48 +231,72 @@ namespace ProjectC.Items.EditorTools
 
             foreach (var group in ModelGroups)
             {
-                var fbxPath = $"{MODEL_DIR}/SM_Item_{group}.fbx";
-                var prefabPath = $"{PREFAB_DIR}/PF_Item_{group}.prefab";
-                if (!File.Exists(fbxPath))
-                {
-                    Debug.LogError($"[PickableItemVisuals] Нет модели: {fbxPath}");
-                    continue;
-                }
-
-                var importer = (ModelImporter)AssetImporter.GetAtPath(fbxPath);
-                if (importer != null)
-                {
-                    importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
-                    importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
-                    importer.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName,
-                                                     ModelImporterMaterialSearch.Everywhere);
-                    importer.SaveAndReimport();
-                }
-
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
-                if (model == null)
-                {
-                    Debug.LogError($"[PickableItemVisuals] Не загрузилась модель: {fbxPath}");
-                    continue;
-                }
-
-                var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
-                if (PrefabUtility.IsPartOfPrefabInstance(go))
-                    PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-                go.name = "PF_Item_" + group;
-                ReplaceMaterials(go, shared);
-
-                foreach (var col in go.GetComponentsInChildren<Collider>(true))
-                    UnityEngine.Object.DestroyImmediate(col);
-
-                var prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
-                UnityEngine.Object.DestroyImmediate(go);
-                if (prefab != null)
-                {
-                    result[group] = prefab;
-                }
+                var prefab = BuildPrefab(group, shared);
+                if (prefab != null) result[group] = prefab;
             }
             return result;
+        }
+
+        private static GameObject BuildPrefab(string group, Dictionary<string, Material> shared)
+        {
+            // T-VOX10n: отдельной FBX для камня нет — каменная глыба берётся из SM_Item_Ore
+            // и перекрашивается в M_Item_Stone (без рудных материалов).
+            var modelGroup = string.Equals(group, "Stone", StringComparison.OrdinalIgnoreCase) ? "Ore" : group;
+            var fbxPath = $"{MODEL_DIR}/SM_Item_{modelGroup}.fbx";
+            var prefabPath = $"{PREFAB_DIR}/PF_Item_{group}.prefab";
+            if (!File.Exists(fbxPath))
+            {
+                Debug.LogError($"[PickableItemVisuals] Нет модели: {fbxPath}");
+                return null;
+            }
+
+            var importer = (ModelImporter)AssetImporter.GetAtPath(fbxPath);
+            if (importer != null)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+                importer.SearchAndRemapMaterials(ModelImporterMaterialName.BasedOnMaterialName,
+                                                 ModelImporterMaterialSearch.Everywhere);
+                importer.SaveAndReimport();
+            }
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (model == null)
+            {
+                Debug.LogError($"[PickableItemVisuals] Не загрузилась модель: {fbxPath}");
+                return null;
+            }
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            if (PrefabUtility.IsPartOfPrefabInstance(go))
+                PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            go.name = "PF_Item_" + group;
+            if (string.Equals(group, "Stone", StringComparison.OrdinalIgnoreCase)
+                && shared.TryGetValue("M_Item_Stone", out var stoneMat) && stoneMat != null)
+            {
+                SetAllMaterials(go, stoneMat);
+            }
+            else
+            {
+                ReplaceMaterials(go, shared);
+            }
+
+            foreach (var col in go.GetComponentsInChildren<Collider>(true))
+                UnityEngine.Object.DestroyImmediate(col);
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            UnityEngine.Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static void SetAllMaterials(GameObject go, Material material)
+        {
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = renderer.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                renderer.sharedMaterials = mats;
+            }
         }
 
         private static void ReplaceMaterials(GameObject go, Dictionary<string, Material> shared)

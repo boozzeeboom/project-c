@@ -41,6 +41,7 @@ namespace ProjectC.World.VoxelMine
         public bool BuildMode { get; private set; }
 
         private readonly Dictionary<VoxelBlockId, Material> _materials = new Dictionary<VoxelBlockId, Material>();
+        private readonly List<Material> _runtimeMaterials = new List<Material>();
         private readonly Dictionary<long, VoxelChunkView> _chunks = new Dictionary<long, VoxelChunkView>();
         private readonly HashSet<long> _dirtyChunks = new HashSet<long>();
         private readonly Dictionary<long, float> _dirtySince = new Dictionary<long, float>();
@@ -50,13 +51,20 @@ namespace ProjectC.World.VoxelMine
         private Material _breakOverlayMaterial;
         private static readonly int BreakOverlayProgressId = Shader.PropertyToID("_Progress");
         private static readonly int BreakOverlayBlockedId = Shader.PropertyToID("_Blocked");
+        private static readonly int BreakOverlayHitLocalId = Shader.PropertyToID("_HitLocal");
+        private static readonly int BreakOverlayFillRadialId = Shader.PropertyToID("_FillRadial");
         private Vector3 _aimCell = new Vector3(int.MinValue, 0, 0);
         private Vector3 _aimNormal = Vector3.up;
+        private Vector3 _aimHitPointWorld;
+        private Vector3 _aimHitNormalWorld = Vector3.up;
+        private Vector3 _aimHitLocal = new Vector3(0.5f, 0.5f, 0.5f);
         private bool _hasAim;
         private float _mineProgress;
+        private int _mineChipStage;
         private float _mineGraceUntil;
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
         private Light _lantern;
+        private VoxelMineBlockFx _blockFx;
         private VoxelWorldSpec _spec;
         private bool _mineCameraInside;
         private ProjectC.Core.SpringArmCamera _mineCamera;
@@ -98,7 +106,7 @@ namespace ProjectC.World.VoxelMine
                 _mineCamera.SetMineMode(false);
             }
 
-            foreach (Material mat in _materials.Values)
+            foreach (Material mat in _runtimeMaterials)
             {
                 if (mat != null)
                 {
@@ -106,6 +114,7 @@ namespace ProjectC.World.VoxelMine
                 }
             }
 
+            _runtimeMaterials.Clear();
             _materials.Clear();
 
             if (_breakOverlayMaterial != null)
@@ -149,8 +158,22 @@ namespace ProjectC.World.VoxelMine
 
             IsBuilt = true;
             AttachLantern();
+            EnsureBlockFx();
             Debug.Log("[VoxelMine] Мир построен: " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ
                 + ", чанков=" + _chunks.Count + ", revealed=" + Data.CountRevealed(), this);
+        }
+
+        private void EnsureBlockFx()
+        {
+            if (_blockFx != null)
+            {
+                return;
+            }
+
+            GameObject go = new GameObject("VoxelMineBlockFx");
+            go.transform.SetParent(transform, false);
+            _blockFx = go.AddComponent<VoxelMineBlockFx>();
+            _blockFx.Init(MaterialFor, BlockVisualColor);
         }
 
         // Локальная копка клетки (тестовый путь от прицела; серверный появится в T-VOX20).
@@ -196,6 +219,7 @@ namespace ProjectC.World.VoxelMine
             // Обвал после копки: серверная пере-оценка в будущем, здесь локально.
             VoxelCollapse.Evaluate(Data, _config.CollapseMaxUnsupportedSpan, deltas);
             ApplyDeltas(deltas);
+            PlayLocalBreakFx(deltas, x, y, z, mined);
 
             if (entry != null)
             {
@@ -375,13 +399,70 @@ namespace ProjectC.World.VoxelMine
             }
 
             List<VoxelDelta> applied = new List<VoxelDelta>();
+            List<BreakEvent> breaks = null;
             for (int i = 0; i < deltas.Count; i++)
             {
                 VoxelDelta d = deltas[i];
+                if (d.Block == VoxelBlockId.Air)
+                {
+                    VoxelBlockId oldBlock;
+                    if (Data.TryGetRevealedBlock(d.X, d.Y, d.Z, out oldBlock) && oldBlock != VoxelBlockId.Air)
+                    {
+                        if (breaks == null)
+                        {
+                            breaks = new List<BreakEvent>();
+                        }
+
+                        breaks.Add(new BreakEvent { X = d.X, Y = d.Y, Z = d.Z, Block = oldBlock });
+                    }
+                }
+
                 Data.SetBlock(d.X, d.Y, d.Z, d.Block, applied);
             }
 
             ApplyDeltas(applied);
+            if (breaks != null && _blockFx != null)
+            {
+                Transform attractor = ResolveLocalPlayerTransform();
+                for (int i = 0; i < breaks.Count; i++)
+                {
+                    BreakEvent e = breaks[i];
+                    Vector3 center = transform.TransformPoint(new Vector3(e.X + 0.5f, e.Y + 0.5f, e.Z + 0.5f));
+                    _blockFx.PlayBreak(center, e.Block, attractor);
+                }
+            }
+        }
+
+        private struct BreakEvent
+        {
+            public int X;
+            public int Y;
+            public int Z;
+            public VoxelBlockId Block;
+        }
+
+        private void PlayLocalBreakFx(List<VoxelDelta> deltas, int minedX, int minedY, int minedZ, VoxelBlockId mined)
+        {
+            if (_blockFx == null || deltas == null)
+            {
+                return;
+            }
+
+            Transform attractor = ResolveLocalPlayerTransform();
+            for (int i = 0; i < deltas.Count; i++)
+            {
+                VoxelDelta d = deltas[i];
+                if (d.Block != VoxelBlockId.Air)
+                {
+                    continue;
+                }
+
+                VoxelBlockId oldBlock = d.X == minedX && d.Y == minedY && d.Z == minedZ
+                    ? mined
+                    : VoxelBlockId.Stone;
+                Vector3 center = transform.TransformPoint(new Vector3(d.X + 0.5f, d.Y + 0.5f, d.Z + 0.5f));
+                _blockFx.PlayBreak(center, oldBlock, attractor);
+            }
         }
 
         public void ApplyDeltas(List<VoxelDelta> deltas)
@@ -435,6 +516,7 @@ namespace ProjectC.World.VoxelMine
                 SetHighlightVisible(false);
                 SetBreakOverlayVisible(false);
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 return;
             }
 
@@ -452,11 +534,14 @@ namespace ProjectC.World.VoxelMine
             {
                 SetBreakOverlayVisible(false);
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 return;
             }
 
             if (BuildMode)
             {
+                _mineProgress = 0f;
+                _mineChipStage = 0;
                 SetBreakOverlayVisible(false);
                 if (_hasAim && mouse.leftButton.wasPressedThisFrame)
                 {
@@ -469,6 +554,7 @@ namespace ProjectC.World.VoxelMine
             if (!mouse.leftButton.isPressed)
             {
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 _mineTarget = new Vector3(int.MinValue, 0, 0);
                 RefreshBreakOverlay(0f);
                 return;
@@ -481,6 +567,7 @@ namespace ProjectC.World.VoxelMine
                 if (Time.unscaledTime > _mineGraceUntil)
                 {
                     _mineProgress = 0f;
+                    _mineChipStage = 0;
                     _mineTarget = new Vector3(int.MinValue, 0, 0);
                 }
 
@@ -492,6 +579,7 @@ namespace ProjectC.World.VoxelMine
                 if (Time.unscaledTime > _mineGraceUntil)
                 {
                     _mineProgress = 0f;
+                    _mineChipStage = 0;
                 }
 
                 _mineTarget = _aimCell;
@@ -517,6 +605,7 @@ namespace ProjectC.World.VoxelMine
             if (aimed == VoxelBlockId.Air || VoxelBlockRules.IsIndestructible(aimed))
             {
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 SetBreakOverlayVisible(false);
                 return;
             }
@@ -526,6 +615,7 @@ namespace ProjectC.World.VoxelMine
             if (!HasRequiredToolFor(entry))
             {
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 RefreshBreakOverlay(0f);
                 return;
             }
@@ -534,12 +624,24 @@ namespace ProjectC.World.VoxelMine
             if (_mineProgress >= seconds)
             {
                 _mineProgress = 0f;
+                _mineChipStage = 0;
                 TryMineCellFromAim();
                 SetBreakOverlayVisible(false);
             }
             else
             {
-                RefreshBreakOverlay(_mineProgress / seconds);
+                float ratio = _mineProgress / seconds;
+                int chipStage = Mathf.Min(3, Mathf.FloorToInt(ratio * 4f));
+                if (chipStage > _mineChipStage)
+                {
+                    _mineChipStage = chipStage;
+                    if (_blockFx != null)
+                    {
+                        _blockFx.PlayMineHit(_aimHitPointWorld, _aimHitNormalWorld, aimed);
+                    }
+                }
+
+                RefreshBreakOverlay(ratio);
             }
         }
 
@@ -640,6 +742,13 @@ namespace ProjectC.World.VoxelMine
             Vector3 innerPoint = localPoint - snappedNormal * 0.01f;
             _aimCell = new Vector3(Mathf.FloorToInt(innerPoint.x), Mathf.FloorToInt(innerPoint.y), Mathf.FloorToInt(innerPoint.z));
             _aimNormal = snappedNormal;
+            _aimHitPointWorld = hit.point;
+            _aimHitNormalWorld = transform.TransformDirection(snappedNormal);
+            Vector3 hitInCell = localPoint - _aimCell;
+            _aimHitLocal = new Vector3(
+                Mathf.Clamp01(hitInCell.x),
+                Mathf.Clamp01(hitInCell.y),
+                Mathf.Clamp01(hitInCell.z));
             _hasAim = Data.IsInside(Mathf.FloorToInt(_aimCell.x), Mathf.FloorToInt(_aimCell.y), Mathf.FloorToInt(_aimCell.z));
 
             // Reach меряется от игрока, не от камеры.
@@ -739,6 +848,8 @@ namespace ProjectC.World.VoxelMine
             {
                 _breakOverlayMaterial.SetFloat(BreakOverlayProgressId, Mathf.Clamp01(progress));
                 _breakOverlayMaterial.SetFloat(BreakOverlayBlockedId, blocked ? 1f : 0f);
+                _breakOverlayMaterial.SetVector(BreakOverlayHitLocalId, _aimHitLocal);
+                _breakOverlayMaterial.SetFloat(BreakOverlayFillRadialId, Mathf.Abs(_aimNormal.y) > 0.5f ? 1f : 0f);
             }
         }
 
@@ -1048,6 +1159,18 @@ namespace ProjectC.World.VoxelMine
                 return mat;
             }
 
+            // T-VOX10n: основной камень шахт — собственный ассет материала (каменная кладка),
+            // остальные блоки пока различаются цветом/emissive.
+            if (block == VoxelBlockId.Stone)
+            {
+                mat = Resources.Load<Material>("World/VoxelMine/VoxelStone");
+                if (mat != null)
+                {
+                    _materials[block] = mat;
+                    return mat;
+                }
+            }
+
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             mat = new Material(shader);
             Color baseColor;
@@ -1061,7 +1184,16 @@ namespace ProjectC.World.VoxelMine
             }
 
             _materials[block] = mat;
+            _runtimeMaterials.Add(mat);
             return mat;
+        }
+
+        internal static Color BlockVisualColor(VoxelBlockId block)
+        {
+            Color baseColor;
+            Color emissive;
+            Palette(block, out baseColor, out emissive);
+            return baseColor;
         }
 
         private static void Palette(VoxelBlockId block, out Color baseColor, out Color emissive)

@@ -4314,3 +4314,23 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Не сделано сознательно:** серверный прогресс копки другим игрокам (`T-VOX35b`, после `T-VOX21/22`), звук/частицы копки (`T-VOX32`), формы клетки и балка 1/4 (`T-VOX36`).
 
+---
+
+## 2026-12-18 - T-VOX35b + T-VOX10n: радиальная заливка граней, VFX разрушения и ассеты камня
+
+**Задача:** продолжить план 07 по наблюдениям владельца: прогрессия копки на горизонтальных гранях (виден только верх/низ), VFX-набор и анимация исчезновения блока с «засасыванием» игроком, а также параллельный тикет камня (ассет камня шахт и визуал предмета «Камень»).
+
+**T-VOX35b (код):**
+
+- `VoxelBreakOverlay.shader`: параметры `_HitLocal` + `_FillRadial`; на верхней/нижней грани заливка расходится радиально от точки удара с яркой кромкой, на боковых — по-прежнему снизу вверх.
+- `VoxelMineWorldView`: сохраняет мировую точку/нормаль удара и локальную точку в клетке, передаёт `_HitLocal`/`_FillRadial` в оверлей; сбрасывает стадию щепок при отпускании/смене цели/блокировке.
+- `VoxelMineBlockFx` (новый): пул сжимающихся кубов-блоков (`VoxelBreakCube_TMP`, 0.98→0.06 за 0.28 с, полёт к `attractor + up*1.15` с вращением и искрами), плюс пыль (billboard), осколки (mesh-кубы) и искры на runtime URP Particles/Unlit + soft-circle текстуре; бюджет ≤16 всплесков/кадр, дистанция ≤28 м, очистка материалов в `OnDestroy`.
+- Хуки: `PlayMineHit` на ¼/½/¾ прогресса копки (щепки/пыль в точке удара); `PlayBreak` в локальном fallback-пути и в `ApplyRemoteDeltas` для переходов `revealed ≠ Air → Air` (цвет по старому блоку, включая обвалы и сетевые дельты).
+
+**T-VOX10n (ассеты через редакторные меню):**
+
+- `Resources/World/VoxelMine/VoxelStone.mat` (копия графа `Cobble`, каменные цвета/масштаб, лёгкий мох/лишайник/грязь/трещины) — `MaterialFor(Stone)` грузит его, фолбэк остаётся runtime Lit. Генератор: `Tools → Project C → World → Voxel Mine → Setup Stone Material` (`VoxelStoneAssetSetup.cs`).
+- `PF_Item_Stone.prefab` (`SM_Item_Ore.fbx` + `M_Item_Stone.mat`, URP Lit 0.40/0.38/0.35) — `PickableItemVisualSetup`: группа `Stone`, `Setup Stone` назначает `ItemData.visualPrefab` у `Item_Resources_Stone.asset` («Камень», id 2954); `ItemVisualMap.csv` дополнен строкой `Камень,Resources,Stone`. Префаб/материал/ассет предмета остаются в gitignore-папках и пересоздаются меню; в git — генераторы, CSV и `VoxelStone.mat`.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок (исправлен CS1612 по `ParticleSystem.main`), в консоли нет ошибок/варнингов шейдера и новых предупреждений по voxel-коду; `manage_material` подтвердил шейдер `Cobble` у `VoxelStone.mat` и URP/Lit у `M_Item_Stone.mat`; меню Setup Stone ранее отработало (лог `visualPrefab=...PF_Item_Stone.prefab -> Камень`). Play Mode агентом НЕ запускался — runtime NOT RUN. Ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §3 (пп. 1–7) + проверка материала камня в шахте и визуала выпавшего/инвентарного «Камня».
+

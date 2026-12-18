@@ -10,6 +10,8 @@ Shader "ProjectC/VoxelMine/BreakOverlay"
         _Progress ("Progress", Range(0.0, 1.0)) = 0.0
         _Blocked ("Blocked", Range(0.0, 1.0)) = 0.0
         _EdgeWidth ("Edge Width", Range(0.005, 0.2)) = 0.035
+        _HitLocal ("Hit Local (0..1 cube)", Vector) = (0.5, 0.5, 0.5, 0.0)
+        _FillRadial ("Fill From Hit Point", Range(0.0, 1.0)) = 0.0
     }
 
     SubShader
@@ -46,6 +48,8 @@ Shader "ProjectC/VoxelMine/BreakOverlay"
                 float _Progress;
                 float _Blocked;
                 float _EdgeWidth;
+                float4 _HitLocal;
+                float _FillRadial;
             CBUFFER_END
 
             struct Attributes
@@ -80,11 +84,24 @@ Shader "ProjectC/VoxelMine/BreakOverlay"
                 float minEdge = min(edgeDist.x, edgeDist.y);
                 float edgeMask = 1.0 - smoothstep(_EdgeWidth * 0.5, _EdgeWidth, minEdge);
 
-                // Локальная высота куба -0.5..0.5 -> заливка снизу вверх.
-                float height = saturate(input.positionOS.y + 0.5);
-                float fillMask = step(height, progress) * step(0.001, progress);
-                float ridge = 1.0 - smoothstep(0.0, _EdgeWidth, abs(height - progress));
-                ridge *= step(0.001, progress);
+                float3 pos01 = saturate(input.positionOS + 0.5);
+                float active = step(0.001, progress);
+
+                // Вертикальная заливка снизу вверх (стены/боковые грани).
+                float height = pos01.y;
+                float verticalFill = step(height, progress) * active;
+                float verticalRidge = (1.0 - smoothstep(0.0, _EdgeWidth, abs(height - progress))) * active;
+
+                // T-VOX35b: на горизонтальных гранях (верх/низ) вертикаль не читается —
+                // заливка расходится от точки удара по плоскости грани.
+                float radialDist = distance(pos01, _HitLocal.xyz);
+                float radialRadius = progress * 1.5;
+                float radialFill = step(radialDist, radialRadius) * active;
+                float radialRidge = (1.0 - smoothstep(0.0, _EdgeWidth * 1.6, abs(radialDist - radialRadius))) * active;
+
+                float radialMode = saturate(_FillRadial);
+                float fillMask = lerp(verticalFill, radialFill, radialMode);
+                float ridge = lerp(verticalRidge, radialRidge, radialMode);
 
                 float3 outline = lerp(_OutlineColor.rgb, _BlockedColor.rgb, blocked);
                 float contourAlpha = edgeMask * (0.55 + 0.35 * progress) * (1.0 - blocked * 0.25);

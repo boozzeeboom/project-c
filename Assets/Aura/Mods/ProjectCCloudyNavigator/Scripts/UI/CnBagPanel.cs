@@ -251,7 +251,7 @@ namespace ProjectCCloudyNavigator.UI
             {
                 return new CnDropTarget
                 {
-                    Accepts = payload => !payload.fromBag,
+                    Accepts = payload => !payload.fromBag && !payload.fromEquip,
                     CanDrop = payload => payload.shipId != 0 &&
                                          CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&
                                          _actions.PacksForRetrieve(payload.cargoItemId, payload.quantity) > 0,
@@ -289,7 +289,7 @@ namespace ProjectCCloudyNavigator.UI
         {
             return new CnDropTarget
             {
-                Accepts = payload => _view.bagFocus < 0 ? payload.fromBag : !payload.fromBag,
+                Accepts = payload => _view.bagFocus < 0 ? payload.fromBag : !payload.fromBag && !payload.fromEquip,
                 CanDrop = payload =>
                 {
                     if (_view.bagFocus < 0)

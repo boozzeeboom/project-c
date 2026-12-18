@@ -781,6 +781,24 @@ namespace ProjectCCloudyNavigator.Actions
             return CnActionResult.Ok(occupied ? Messages.Replaced(displayName) : Messages.Equipped + ": " + displayName);
         }
 
+        /// <summary>
+        /// T-CN-UNEQUIP01: снять надетый предмет в багаж. Единственный серверный вход —
+        /// <c>EquipmentServer.RequestUnequipRpc</c>: сервер очищает слот, возвращает предмет в инвентарь
+        /// (AddItemDirect) и присылает снапшот экипировки. Снимок багажа запрашиваем следом, как при надевании.
+        /// </summary>
+        public CnActionResult UnequipItem(byte equipSlot, string displayName)
+        {
+            if (equipSlot == 0) return CnActionResult.Fail(Messages.NothingToUnequip);
+            if (!IsSlotOccupied((EquipSlot)equipSlot)) return CnActionResult.Fail(Messages.SlotEmpty);
+
+            var server = EquipmentServer.Instance;
+            if (server == null) return CnActionResult.Fail(Messages.EquipmentServerUnavailable);
+
+            server.RequestUnequipRpc((EquipSlot)equipSlot);
+            InventoryClientState.Instance?.RequestRefresh();
+            return CnActionResult.Ok(Messages.Unequipped + ": " + displayName);
+        }
+
         private static bool IsSlotOccupied(EquipSlot slot)
         {
             var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
@@ -848,7 +866,10 @@ namespace ProjectCCloudyNavigator.Actions
             public const string ReceiptIssued = "груз по расписке уже выдан";
             public const string NothingToDrop = "нечего выбрасывать";
             public const string NothingToEquip = "нечего надеть";
+            public const string NothingToUnequip = "нечего снять";
+            public const string SlotEmpty = "слот пуст";
             public const string Equipped = "надето";
+            public const string Unequipped = "снято";
 
             public static string Replaced(string displayName) => "заменено: надето " + displayName + ", прежний — в багаж";
 

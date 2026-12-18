@@ -112,7 +112,7 @@ namespace ProjectCCloudyNavigator.UI
             var bag = CnStyle.Box("cn-bag");
             _drag?.SetTarget(bag, new CnDropTarget
             {
-                Accepts = payload => !payload.fromBag,
+                Accepts = payload => !payload.fromBag && !payload.fromEquip,
                 CanDrop = payload => payload.shipId != 0 &&
                                      CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&
                                      _actions.PacksForRetrieve(payload.cargoItemId, payload.quantity) > 0,

@@ -60,6 +60,16 @@ namespace ProjectCCloudyNavigator.UI
         private readonly Label _dropHint;
         private int _dropSlot = -1;
 
+        // T-CN-UNEQUIP01: жесты снятия надетого предмета — меню ЛКМ, 2×ЛКМ, ПКМ, перетаскивание.
+        private readonly CnDragPayload[] _slotPayloads = new CnDragPayload[13];
+        private readonly bool[] _slotWorn = new bool[13];
+        private readonly IManipulator[] _slotManipulators = new IManipulator[13];
+        private VisualElement _slotMenu;
+        private Label _slotMenuTitle;
+        private Button _slotMenuOpen;
+        private int _menuSlot = -1;
+        private VisualElement _menuPanelRoot;
+
         private readonly Label _calDate;
         private readonly VisualElement[] _calCells = new VisualElement[CnDataFeed.DaysPerWeek];
         private readonly Label _calTime;
@@ -128,6 +138,9 @@ namespace ProjectCCloudyNavigator.UI
 
         /// <summary>Клик по слоту кольца: индекс EquipmentData.SlotToIndex (0…9 экипировка, 10…12 модули).</summary>
         public Action<int> OnSlotClick { get; set; }
+
+        /// <summary>Результат снятия по клику/меню — окно ставит сюда строку «СЕЙЧАС» (как у попапов).</summary>
+        public Action<CnActionResult> OnResult { get; set; }
 
         /// <summary>Ниша под фигуру персонажа: сюда окно кладёт элемент <see cref="CnFigure"/>.</summary>
         public VisualElement PreviewHost => _previewHost;
@@ -348,6 +361,11 @@ namespace ProjectCCloudyNavigator.UI
                     }
                 });
             }
+
+            BuildSlotMenu();
+            _root.RegisterCallback<AttachToPanelEvent>(OnStationAttached);
+            _root.RegisterCallback<DetachFromPanelEvent>(OnStationDetached);
+            if (_drag != null) _drag.DragBegan += CloseSlotMenu;
         }
 
         // ------------------------------------------------------------------ постройка
@@ -410,6 +428,18 @@ namespace ProjectCCloudyNavigator.UI
             _slotText[index] = text;
             _slotIcon[index] = icon;
 
+            // T-CN-UNEQUIP01: данные надетого слота для жестов снятия (обновляются в RefreshEquipment).
+            _slotPayloads[index] = new CnDragPayload
+            {
+                fromBag = false,
+                fromEquip = true,
+                slotIndex = index,
+                equipSlot = (byte)EquipmentData.IndexToSlot(index),
+                quantity = 1,
+                maxStack = 1,
+                displayName = SlotNames[index]
+            };
+
             // Наведение на слот (home.js): карточка «что надето» и подсветка этого слота в кольце.
             int slotIndex = index;
             slot.RegisterCallback<PointerEnterEvent>(_ => _hover?.SetSlot(slotIndex));
@@ -417,11 +447,14 @@ namespace ProjectCCloudyNavigator.UI
             _tip?.Hover(slot, () => SlotCard(slotIndex));
 
             // Клик по слоту — переход к тому, что в нём живёт: экипировка → багаж с фильтром «надеваемое»,
-            // модули → вкладка МОДУЛИ окна корабля. Сам слот ничего не надевает и не снимает.
+            // модули → вкладка МОДУЛИ окна корабля. Занятый слот ведёт манипулятор T-CN-UNEQUIP01
+            // (ЛКМ — меню, 2×ЛКМ / ПКМ — снять), пустой — по-прежнему сразу переходит к содержимому.
             slot.RegisterCallback<ClickEvent>(evt =>
             {
                 evt.StopPropagation();
                 if (_drag != null && _drag.IsDragging) return;
+                if (_drag != null && _slotWorn[slotIndex]) return;
+                CloseSlotMenu();
                 OnSlotClick?.Invoke(slotIndex);
             });
 
@@ -522,6 +555,180 @@ namespace ProjectCCloudyNavigator.UI
             {
                 _dropHint.style.display = DisplayStyle.None;
                 _dropHint.text = string.Empty;
+            }
+        }
+
+        // ------------------------------------------------------------------ снятие предметов (T-CN-UNEQUIP01)
+
+        /// <summary>
+        /// Меню надетого слота по ЛКМ: заголовок с именем предмета, кнопка «СНЯТЬ» и переход
+        /// к содержимому слота (багаж / модули корабля) — прежний одиночный клик сохранён.
+        /// Живёт внутри .cn-fig абсолютом: там нет отступов и рамок, поэтому координаты слота точные.
+        /// </summary>
+        private void BuildSlotMenu()
+        {
+            _slotMenu = CnStyle.Box("cn-slot-menu");
+            _slotMenu.style.display = DisplayStyle.None;
+            _slotMenu.style.position = Position.Absolute;
+
+            _slotMenuTitle = CnStyle.Label(string.Empty, "cn-slot-menu__title");
+            _slotMenu.Add(_slotMenuTitle);
+
+            _slotMenu.Add(CnStyle.Control("СНЯТЬ", "cn-slot-menu__btn cn-slot-menu__btn--primary", OnMenuUnequip));
+            _slotMenuOpen = CnStyle.Control("В БАГАЖ", "cn-slot-menu__btn", OnMenuOpen);
+            _slotMenu.Add(_slotMenuOpen);
+
+            _slotMenu.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                if (_menuSlot >= 0) PositionSlotMenu();
+            });
+
+            _fig.Add(_slotMenu);
+        }
+
+        private void OnStationAttached(AttachToPanelEvent evt)
+        {
+            if (!ReferenceEquals(evt.target, _root)) return;
+            var panelRoot = _root.panel != null ? _root.panel.visualTree : null;
+            if (panelRoot == null || ReferenceEquals(panelRoot, _menuPanelRoot)) return;
+            DetachPanelHandler();
+            _menuPanelRoot = panelRoot;
+            _menuPanelRoot.RegisterCallback<PointerDownEvent>(OnAnyPointerDown, TrickleDown.TrickleDown);
+        }
+
+        private void OnStationDetached(DetachFromPanelEvent evt)
+        {
+            if (!ReferenceEquals(evt.target, _root)) return;
+            DetachPanelHandler();
+            CloseSlotMenu();
+        }
+
+        private void DetachPanelHandler()
+        {
+            if (_menuPanelRoot != null)
+                _menuPanelRoot.UnregisterCallback<PointerDownEvent>(OnAnyPointerDown, TrickleDown.TrickleDown);
+            _menuPanelRoot = null;
+        }
+
+        /// <summary>Клик мимо меню и его слота закрывает меню (клик по другому слоту откроет своё).</summary>
+        private void OnAnyPointerDown(PointerDownEvent evt)
+        {
+            if (_menuSlot < 0) return;
+            var target = evt.target as VisualElement;
+            if (target == null)
+            {
+                CloseSlotMenu();
+                return;
+            }
+            if (IsInside(_slotMenu, target)) return;
+            if (_menuSlot >= 0 && _menuSlot < _slots.Length && IsInside(_slots[_menuSlot], target)) return;
+            CloseSlotMenu();
+        }
+
+        private static bool IsInside(VisualElement root, VisualElement target)
+        {
+            if (root == null || target == null) return false;
+            return root == target || root.Contains(target);
+        }
+
+        private void OpenSlotMenu(int slotIndex)
+        {
+            if (_slotMenu == null || slotIndex < 0 || slotIndex >= _slots.Length || !_slotWorn[slotIndex]) return;
+            _menuSlot = slotIndex;
+            string name = _slotItem[slotIndex];
+            _slotMenuTitle.text = string.IsNullOrEmpty(name) ? SlotNames[slotIndex] : name;
+            _slotMenuOpen.text = slotIndex < FirstModuleSlot ? "В БАГАЖ" : "МОДУЛИ КОРАБЛЯ";
+            _tip?.Hide();
+            _slotMenu.style.display = DisplayStyle.Flex;
+            _slotMenu.BringToFront();
+            PositionSlotMenu();
+            _slotMenu.schedule.Execute(PositionSlotMenu);
+        }
+
+        /// <summary>Поставить меню на высоту надетого слота; высота меню — по факту после раскладки.</summary>
+        private void PositionSlotMenu()
+        {
+            if (_slotMenu == null || _menuSlot < 0 || _menuSlot >= _slots.Length) return;
+            var slot = _slots[_menuSlot];
+            if (slot == null) return;
+
+            float height = _slotMenu.layout.height;
+            if (float.IsNaN(height) || height <= 0f) height = 76f;
+            float figHeight = _fig.layout.height;
+            if (float.IsNaN(figHeight) || figHeight <= 0f) figHeight = RingHeight;
+
+            Vector2 center = _fig.WorldToLocal(slot.worldBound.center);
+            float top = Mathf.Clamp(center.y - height * 0.5f, 2f, Mathf.Max(2f, figHeight - height - 2f));
+            _slotMenu.style.top = Mathf.Round(top);
+        }
+
+        /// <summary>Закрыть меню слота (окно зовёт при открытии/закрытии навигатора, станция — при драге и смене данных).</summary>
+        public void CloseSlotMenu()
+        {
+            if (_menuSlot < 0) return;
+            _menuSlot = -1;
+            if (_slotMenu != null) _slotMenu.style.display = DisplayStyle.None;
+        }
+
+        private void OnMenuUnequip()
+        {
+            int slotIndex = _menuSlot;
+            if (slotIndex < 0) return;
+            UnequipSlot(slotIndex);
+        }
+
+        private void OnMenuOpen()
+        {
+            int slotIndex = _menuSlot;
+            if (slotIndex < 0) return;
+            CloseSlotMenu();
+            OnSlotClick?.Invoke(slotIndex);
+        }
+
+        /// <summary>Одиночный ЛКМ по надетому слоту (после окна ожидания двойного клика): открыть/закрыть меню.</summary>
+        private void OnSlotLeftClick(int slotIndex)
+        {
+            if (_drag != null && _drag.IsDragging) return;
+            if (slotIndex < 0 || slotIndex >= _slots.Length || !_slotWorn[slotIndex]) return;
+            if (_menuSlot == slotIndex) CloseSlotMenu();
+            else OpenSlotMenu(slotIndex);
+        }
+
+        /// <summary>Снять предмет со слота: 2×ЛКМ, ПКМ, кнопка меню «СНЯТЬ».</summary>
+        private void UnequipSlot(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Length) return;
+            if (!_slotWorn[slotIndex]) return;
+            CloseSlotMenu();
+            var payload = _slotPayloads[slotIndex];
+            var result = _drag != null
+                ? _drag.UnequipSlot(payload)
+                : CnActionResult.Fail("нечего снять");
+            if (!string.IsNullOrEmpty(result.message)) OnResult?.Invoke(result);
+        }
+
+        /// <summary>Занятый слот получает манипулятор драга/кликов, пустой — теряет его (клик снова ведёт в багаж).</summary>
+        private void SyncSlotManipulator(int index)
+        {
+            if (_drag == null) return;
+            var slot = _slots[index];
+            if (slot == null) return;
+
+            if (_slotWorn[index])
+            {
+                if (_slotManipulators[index] != null) return;
+                int slotIndex = index;
+                _slotManipulators[index] = _drag.Attach(slot, _slotPayloads[index],
+                    tap: () => OnSlotLeftClick(slotIndex),
+                    doubleTap: () => UnequipSlot(slotIndex),
+                    rightTap: () => UnequipSlot(slotIndex));
+            }
+            else
+            {
+                if (_slotManipulators[index] == null) return;
+                slot.RemoveManipulator(_slotManipulators[index]);
+                _slotManipulators[index] = null;
+                if (_menuSlot == index) CloseSlotMenu();
             }
         }
 
@@ -635,19 +842,46 @@ namespace ProjectCCloudyNavigator.UI
             var names = feed.equipNames;
             _hasEquipData = feed.hasEquipment;
 
+            var snapshot = EquipmentClientState.Instance?.CurrentSnapshot;
+            int[] ids = snapshot.HasValue ? snapshot.Value.equip.slotItemIds : null;
+
             for (int i = 0; i < _slots.Length; i++)
             {
                 string item = names != null && i < names.Length ? names[i] ?? string.Empty : string.Empty;
+                bool worn = item.Length > 0;
+
+                var payload = _slotPayloads[i];
+                if (payload != null)
+                {
+                    payload.inventoryItemId = worn && ids != null && i < ids.Length ? ids[i] : 0;
+                    payload.displayName = worn ? item : SlotNames[i];
+                }
+
+                if (_slotWorn[i] != worn)
+                {
+                    _slotWorn[i] = worn;
+                    SyncSlotManipulator(i);
+                }
+
                 if (_slotItem[i] == item) continue;
                 bool empty = item.Length == 0;
                 _slotItem[i] = item;
 
+                if (_menuSlot == i)
+                {
+                    if (empty) CloseSlotMenu();
+                    else if (_slotMenuTitle != null) _slotMenuTitle.text = item;
+                }
+
                 var slot = _slots[i];
                 slot.EnableInClassList("cn-slot--empty", empty);
-                CnStyle.Fill(slot, CnStyle.Veil, empty ? 0.4f : 0.72f);
+                // T-CN-EQUIP04: при наведении предмета из багажа заливку ведёт ShowEquipDrop —
+                // обновление данных не должно стирать подсветку цели.
+                if (_dropSlot != i) CnStyle.Fill(slot, CnStyle.Veil, empty ? 0.4f : 0.72f);
 
                 // T-INV-ICON01: у надетого предмета показываем иконку, у пустого — код слота.
                 Sprite icon = empty ? null : ProjectC.UI.Client.ItemIconResolver.GetIconByName(item);
+                if (payload != null) payload.icon = icon;
                 var iconEl = _slotIcon[i];
                 if (iconEl != null)
                 {

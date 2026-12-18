@@ -85,6 +85,7 @@ namespace ProjectCCloudyNavigator
             // Результат действия из попапа показывается строкой «СЕЙЧАС» главного окна — один канал отчёта.
             _popups.OnResult = _main.Report;
             _drag.Report = _popups.ReportResult;
+            _station.OnResult = _main.Report;   // T-CN-UNEQUIP01: снятие по клику/меню — тот же канал отчёта
 
             // Слот навыка на станции открывает боевой граф, бирка — социальный.
             _station.OnOpenSkills = social => _popups.OpenSkills(social);
@@ -262,8 +263,8 @@ namespace ProjectCCloudyNavigator
 
         /// <summary>
         /// Слот кольца: 0…9 — экипировка (EquipSlot Head…WeaponOff), 10…12 — модули корабля.
-        /// Окно ничего не надевает и не снимает: экипировка показывает багаж с фильтром «надеваемое»,
-        /// модули живут в окне корабля на своей вкладке.
+        /// Переход к содержимому слота: экипировка показывает багаж с фильтром «надеваемое»,
+        /// модули живут в окне корабля на своей вкладке. Занятый слот ведёт меню станции (T-CN-UNEQUIP01).
         /// </summary>
         private void OnSlotClicked(int index)
         {
@@ -280,6 +281,7 @@ namespace ProjectCCloudyNavigator
             // по операциям, и без запроса багаж/док пусты до первого открытия P. Делаем то же.
             InventoryClientState.Instance?.RequestRefresh();
             _inventoryRetry = 0f;
+            _station.CloseSlotMenu();
 
             _feed.RefreshOnNextTick();
             _main.RefreshModelsOnNextTick();
@@ -321,6 +323,7 @@ namespace ProjectCCloudyNavigator
 
             _openPending = false;
             _drag.Cancel();
+            _station.CloseSlotMenu();
 
             // Пока идёт гашение, корень ещё видим: он больше не должен перехватывать клики — иначе
             // полсекунды после закрытия окно съедает нажатия по окну, которое под ним.

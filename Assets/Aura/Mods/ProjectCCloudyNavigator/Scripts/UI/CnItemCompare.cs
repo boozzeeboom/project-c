@@ -76,24 +76,24 @@ namespace ProjectCCloudyNavigator.UI
         /// </summary>
         public static CnTipCard SlotCard(int slotIndex, string slotName, string wornName, bool hasData)
         {
-            string foot = slotIndex >= CnStationView.FirstModuleSlot
-                ? "клик — модули корабля · перетащите модуль сюда"
-                : "клик — багаж · перетащите предмет сюда";
-
+            bool module = slotIndex >= CnStationView.FirstModuleSlot;
             var equipped = EquippedInSlot(slotIndex);
             if (equipped == null)
             {
+                bool worn = !string.IsNullOrEmpty(wornName);
                 var empty = CnTipCard.Make(slotName, !string.IsNullOrEmpty(wornName)
                     ? wornName + " · характеристики недоступны"
                     : hasData ? "слот пуст" : "нет данных экипировки");
-                return empty.Foot(foot);
+                return empty.Foot(worn
+                    ? "клик — меню · 2×клик или ПКМ — снять · потяните слот — снять"
+                    : module ? "клик — модули корабля · перетащите модуль сюда" : "клик — багаж · перетащите предмет сюда");
             }
 
             var card = CnTipCard.Make(equipped.itemName, slotName + " · надето", equipped.icon);
             card.Body(() => SoloTable(equipped), TableWidth);
-            return card.Foot(slotIndex >= CnStationView.FirstModuleSlot
-                ? "клик — модули корабля · перетащите модуль — заменит надетый"
-                : "клик — багаж · перетащите предмет — заменит надетый");
+            return card.Foot(module
+                ? "клик — меню · 2×клик или ПКМ — снять · потяните слот — снять · перетащите модуль — заменит"
+                : "клик — меню · 2×клик или ПКМ — снять · потяните слот — снять · перетащите предмет — заменит");
         }
 
         // ------------------------------------------------------------------ таблица сравнения

@@ -15,10 +15,11 @@ using UnityEngine.UIElements;
 
 namespace ProjectCCloudyNavigator.UI
 {
-    /// <summary>Что именно тянут: предмет личного багажа или строку груза корабля.</summary>
+    /// <summary>Что именно тянут: предмет личного багажа, строку груза корабля или надетый предмет со станции.</summary>
     public sealed class CnDragPayload
     {
         public bool fromBag;
+        public bool fromEquip;              // T-CN-UNEQUIP01: надетый предмет со слота станции
         public int inventoryItemId;
         public int slotIndex = -1;
         public int quantity = 1;
@@ -82,6 +83,7 @@ namespace ProjectCCloudyNavigator.UI
         private Label _ghostName;
         private Label _ghostQty;
         private VisualElement _drop;
+        private Label _dropTitle;
         private Label _dropHint;
         private VisualElement _cover;
 
@@ -93,6 +95,9 @@ namespace ProjectCCloudyNavigator.UI
 
         /// <summary>Куда сообщать результат действия; окно ставит сюда показ строки «СЕЙЧАС» и сигнала попапа.</summary>
         public Action<CnActionResult> Report { get; set; }
+
+        /// <summary>Началось перетаскивание (станция закрывает по нему контекстное меню слота).</summary>
+        public Action DragBegan;
 
         /// <summary>Идёт ли перетаскивание прямо сейчас (плитки и строки не пересобираются, пока true).</summary>
         public bool IsDragging => _payload != null;
@@ -147,9 +152,9 @@ namespace ProjectCCloudyNavigator.UI
 
             var dropInner = CnStyle.Box("cn-drop__inner");
             dropInner.pickingMode = PickingMode.Ignore;
-            var dropTitle = CnStyle.Label("СБРОС", "cn-drop__t");
-            dropTitle.pickingMode = PickingMode.Ignore;
-            dropInner.Add(dropTitle);
+            _dropTitle = CnStyle.Label("СБРОС", "cn-drop__t");
+            _dropTitle.pickingMode = PickingMode.Ignore;
+            dropInner.Add(_dropTitle);
             _dropHint = CnStyle.Label(string.Empty, "cn-drop__h");
             _dropHint.pickingMode = PickingMode.Ignore;
             dropInner.Add(_dropHint);
@@ -200,14 +205,17 @@ namespace ProjectCCloudyNavigator.UI
 
         /// <summary>
         /// Сделать элемент источником предмета. tap — короткий клик, quickDrop — Alt+ЛКМ,
-        /// doubleTap — двойной клик (T-CN-EQUIP03: надеть предмет из багажа).
+        /// doubleTap — двойной клик (T-CN-EQUIP03: надеть предмет из багажа),
+        /// rightTap — ПКМ (T-CN-UNEQUIP01: снять надетый предмет).
         /// </summary>
-        public void Attach(VisualElement source, CnDragPayload payload, Action tap = null, Action<bool> quickDrop = null,
-            Action doubleTap = null)
+        public IManipulator Attach(VisualElement source, CnDragPayload payload, Action tap = null,
+            Action<bool> quickDrop = null, Action doubleTap = null, Action rightTap = null)
         {
-            if (source == null || payload == null) return;
+            if (source == null || payload == null) return null;
             source.AddToClassList("cn-hit");
-            source.AddManipulator(new CnItemDragManipulator(this, payload, tap, quickDrop, doubleTap));
+            var manipulator = new CnItemDragManipulator(this, payload, tap, quickDrop, doubleTap, rightTap);
+            source.AddManipulator(manipulator);
+            return manipulator;
         }
 
         /// <summary>Alt+ЛКМ: выбросить сразу, без перетаскивания. all — весь стек (Shift).</summary>
@@ -234,10 +242,20 @@ namespace ProjectCCloudyNavigator.UI
             return _actions.EquipItemReplacing(payload.inventoryItemId, equipSlot, payload.displayName);
         }
 
+        /// <summary>T-CN-UNEQUIP01: снять надетый предмет со слота станции в багаж.</summary>
+        public CnActionResult UnequipSlot(CnDragPayload payload)
+        {
+            if (payload == null || !payload.fromEquip) return CnActionResult.Fail("нечего снять");
+            if (payload.equipSlot == 0) return CnActionResult.Fail("нечего снять");
+            return _actions.UnequipItem(payload.equipSlot, payload.displayName);
+        }
+
         internal void Begin(VisualElement source, CnDragPayload payload, Vector2 point)
         {
             Cancel();
             if (_layer == null || payload == null) return;
+
+            DragBegan?.Invoke();
 
             _source = source;
             _payload = payload;
@@ -264,10 +282,18 @@ namespace ProjectCCloudyNavigator.UI
 
             if (payload.fromBag)
             {
+                _dropTitle.text = "СБРОС";
                 _drop.style.display = DisplayStyle.Flex;
                 _dropHint.text = payload.quantity > 1
                     ? "Отпустите: 1 шт.\nShift — весь стак"
                     : "Отпустите:\nна землю";
+            }
+            else if (payload.fromEquip)
+            {
+                // T-CN-UNEQUIP01: правая зона для надетого предмета — отмена, а не снятие.
+                _dropTitle.text = "ОТМЕНА";
+                _drop.style.display = DisplayStyle.Flex;
+                _dropHint.text = "Отпустите здесь,\nчтобы оставить надетым";
             }
 
             Move(point);
@@ -286,7 +312,8 @@ namespace ProjectCCloudyNavigator.UI
                 Mathf.Clamp(local.y + 14f, 0f, Mathf.Max(0f, height - 46f)),
                 0f);
 
-            _groundHot = _payload.fromBag && width > 0f && local.x >= width * (1f - GroundZoneWidth);
+            bool inGroundZone = width > 0f && local.x >= width * (1f - GroundZoneWidth);
+            _groundHot = inGroundZone && (_payload.fromBag || _payload.fromEquip);
             if (_groundHot != _groundFill)
             {
                 _groundFill = _groundHot;
@@ -294,6 +321,14 @@ namespace ProjectCCloudyNavigator.UI
             }
             _drop.EnableInClassList("is-hot", _groundHot);
             _ghost.EnableInClassList("is-ground", _groundHot);
+
+            // Надетый предмет не ищет зон приёма: снятие срабатывает при сбросе в любом месте,
+            // кроме правой зоны сброса, поэтому подсвечивать нечего.
+            if (_payload.fromEquip)
+            {
+                ClearHot();
+                return;
+            }
 
             if (_groundHot)
             {
@@ -356,7 +391,8 @@ namespace ProjectCCloudyNavigator.UI
             }
 
             var payload = _payload;
-            bool ground = payload.fromBag && IsGroundPoint(point);
+            bool inDropZone = IsGroundZone(point);
+            bool ground = payload.fromBag && inDropZone;
             CnActionResult result = default;
             bool acted = false;
 
@@ -364,6 +400,15 @@ namespace ProjectCCloudyNavigator.UI
             {
                 result = DropToGround(payload, all);
                 acted = true;
+            }
+            else if (payload.fromEquip)
+            {
+                // T-CN-UNEQUIP01: надетый предмет снимается при сбросе в любом месте, кроме правой зоны сброса.
+                if (!inDropZone)
+                {
+                    result = UnequipSlot(payload);
+                    acted = true;
+                }
             }
             else
             {
@@ -412,6 +457,12 @@ namespace ProjectCCloudyNavigator.UI
         private bool IsGroundPoint(Vector2 point)
         {
             if (_layer == null || _payload == null || !_payload.fromBag) return false;
+            return IsGroundZone(point);
+        }
+
+        private bool IsGroundZone(Vector2 point)
+        {
+            if (_layer == null) return false;
             float width = _layer.contentRect.width;
             if (width <= 0f) return false;
             return _layer.WorldToLocal(point).x >= width * (1f - GroundZoneWidth);
@@ -526,18 +577,20 @@ namespace ProjectCCloudyNavigator.UI
             private readonly Action _tap;
             private readonly Action<bool> _quickDrop;
             private readonly Action _doubleTap;
+            private readonly Action _rightTap;
             private int _pointer = -1;
             private Vector2 _down;
             private bool _started;
 
             public CnItemDragManipulator(CnItemDrag drag, CnDragPayload payload, Action tap, Action<bool> quickDrop,
-                Action doubleTap)
+                Action doubleTap, Action rightTap)
             {
                 _drag = drag;
                 _payload = payload;
                 _tap = tap;
                 _quickDrop = quickDrop;
                 _doubleTap = doubleTap;
+                _rightTap = rightTap;
             }
 
             protected override void RegisterCallbacksOnTarget()
@@ -567,6 +620,18 @@ namespace ProjectCCloudyNavigator.UI
 
             private void Down(PointerDownEvent evt)
             {
+                if (_pointer >= 0) return;
+
+                // ПКМ: снятие надетого предмета (T-CN-UNEQUIP01), без захвата указателя и без драга.
+                if (evt.button == 1)
+                {
+                    if (_rightTap == null) return;
+                    evt.StopPropagation();
+                    _drag.CancelPendingTap();
+                    _rightTap();
+                    return;
+                }
+
                 if (evt.button != 0 || !evt.isPrimary || _pointer >= 0) return;
                 // Новое нажатие отменяет отложенный одиночный клик (второй клик пары — двойной).
                 _drag.CancelPendingTap();

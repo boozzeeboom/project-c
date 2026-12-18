@@ -79,7 +79,7 @@ namespace ProjectCCloudyNavigator.UI
             // но только пока открыта эта вкладка и только для корабля, который сейчас показан.
             _drag?.SetTarget(_content, new CnDropTarget
             {
-                Accepts = payload => !payload.fromBag && _view.shipTab == CnViewState.TabCargo &&
+                Accepts = payload => !payload.fromBag && !payload.fromEquip && _view.shipTab == CnViewState.TabCargo &&
                                      payload.shipId == _lastCargoShipId,
                 CanDrop = payload => _lastCargoShipId != 0 &&
                                      CnViewState.ZoneAllows(_actions.Zone, payload.shipId) &&

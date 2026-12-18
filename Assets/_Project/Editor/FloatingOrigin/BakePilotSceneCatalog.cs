@@ -873,6 +873,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
                     });
             }
             // Удалять запись-родителя, на которую ссылается живая запись, нельзя: сначала разбирай ребёнка.
+            var missingIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in missingItems) missingIds.Add(item.sourceId);
             foreach (var item in missingItems)
             {
                 if (item.Blocked) continue;
@@ -880,6 +882,8 @@ namespace ProjectC.EditorTools.FloatingOrigin
                 {
                     if (entry == null || entry.sourceId == item.sourceId) continue;
                     if (entry.parentSourceId != item.sourceId) continue;
+                    // Ребёнок, который тоже исчез из сцены, удаляется в этом же батче и не блокирует родителя.
+                    if (missingIds.Contains(entry.sourceId)) continue;
                     item.blockedReason = "на эту запись ссылается живая запись " + entry.sourceId;
                     break;
                 }

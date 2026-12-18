@@ -4369,3 +4369,32 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Проверки:** Compile через Unity MCP — 0 CS-ошибок. Офлайн-прогон ядра (dotnet): 25/25 PASS (прежние 17 + 8 проверок снаппинга: поиск концов цепочки ±X, проход сквозь занятую цепочку, авто-подключение к торцу BeamX с переключением с BeamY, сохранение совпадающей формы, отсутствие соседей, оси/не-балка). Play Mode агентом НЕ запускался — runtime NOT RUN; ручной пункт 6 в `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4.
 
+---
+
+## 2026-12-18 - T-VOX21 + T-VOX22: late-join снапшот, персистенс мира и игрока в шахте
+
+**Задача:** закрыть `T-VOX21` (поздний заход видит ту же шахту; портал как серверный флоу) и `T-VOX22` (перезапуск восстанавливает мир шахты и место игрока; смерть/реконнект в шахте; битый сейв → фолбэк в мир, не void), план 07 §2 п. 4 / план v2 §1.3, §5.
+
+**T-VOX21 (late-join и целостность зеркал):**
+
+- `VoxelWorldHost`: отдельное событие `SnapshotDeltasApplied` для исторических дельт снапшота и `DeltasApplied` для живых; `SnapshotInProgress`; `GetJournalCopy()`. `SnapshotBeginRpc` сбрасывает `_lastAppliedSeq = 0`; `ApplyPackedDeltas(..., isSnapshot)` не дедупит снапшот и не шлёт VFX-событий для прошлых правок; `RequestSnapshotRpc` при `Data == null` отвечает пустым снапшотом (клиент не залипает).
+- Закрыт рассинхрон зеркал при отказах: `RequestMineRpc` публикует reveal-предаты (`PublishDeltas(preDeltas)`) на всех deny-ветках после `RevealCell`/`TryMine`; `RequestPlaceBeamRpc` при отказе `RemoveItems` публикует откат клетки (`PublishDeltas(rollback)`).
+- `VoxelMineWorldView`: флаг `_snapshotRequested` (запрос один раз; досинк в `Update`, если хост заспавнился позже `BindHost`); снапшот и флэш `_pendingDeltas` применяются без VFX; хост-пир синхронизирует вид локально журналом (`SyncHostJournal`, включая восстановленные из сейва дельты) и догоняет журнал, если хост поднял `Data` позже `BindHost`.
+
+**T-VOX22 (персистенс мира `VoxelMine.json`):**
+
+- Новый `VoxelMineSaveStore.cs`: файл `Application.persistentDataPath/VoxelMine.json` (`CurrentVersion = 1`), заголовок `{version, seed, sizeX/Y/Z, tableVersion, entranceX/Y/Z, savedAtUnix}` + `deltas[{x,y,z,block,shape}]` — только финальные состояния клеток, отличных от детерминированного базиса. Атомарная запись через `.tmp`; лимит 500 000 дельт; `Load` при отсутствии/пустоте/битом JSON/несовпадении версии, seed, размеров или `tableVersion` возвращает `null` с предупреждением → свежий мир, без void.
+- `VoxelWorldHost` (сервер): после `InitializeEntrance` загружает сейв, валидирует координаты/блок/форму, применяет `SetBlock` и дописывает применённые дельты в `_journal`/`SeqHead` (late-join снапшот включает прошлые сессии). `PublishDeltas` копит финальные дельты в `_persistDeltas` (перезапись по индексу клетки — откаты/повторная копка дают актуальное состояние) и пишет с дебаунсом 4 с; принудительная запись в `OnApplicationQuit` / `OnNetworkDespawn` / `OnDestroy` с однократным гардом (`public override void OnDestroy`, исправлен CS0114).
+
+**T-VOX22 (контекст игрока, смерть, реконнект):**
+
+- `PlayerPositionSaveData`: поля `locationContext` (`0 = Overworld`, `1 = Mine`), `minePairId`, `hasMineLocalPose`, `mineLocalX/Y/Z`, `mineLocalQx/Qy/Qz/Qw`. Локальная поза — относительно mine-якоря (FO-safe, как `shipLocalPose`); `px/py/pz` остаются поверхностным anchor-фолбэком.
+- `MinePortalService`: `TryGetMineSavePose` (захват контекста/локальной позы для сейва), `TryGetMineRespawnPoint` (mine-якорь + `LandingOffsetLocal`; приоритет серверного контекста `InMine`, затем позиция в объёме), `RestorePlayerIntoMine` (сервер: `EnsureMineSceneLoaded` → ожидание `Data` хоста ≤5 с → проверка сохранённой позы на твёрдый блок, иначе landing → `StartWorldStream` baseline → `MarkServerInMine` + preload остальным), `TryRestoreLegacyPlayer` (legacy-путь без global-координат, если mine-сцена уже загружена), `MarkServerInMine`, `SyncLocalMineContext` (каждый кадр по фактической позиции, удержание 2.5 с на время перехода; питает `MineOccupiedProbe` co-shift после рестора/телепорта). `ServerWatch` больше не выкидывает из шахты по смерти — контекст `InMine` остаётся; принудительный выход только при потере пары или выходе из объёма (ручное спасение/телепорт).
+- `PlayerPositionServer`: `CollectPlayers` пишет контекст/локальную позу + поверхностный якорь в `px/py/pz`; `RestorePlayer` (legacy) сначала пробует mine-restore, при отказе — прежний фолбэк на `px/py/pz`.
+- `ShipPositionServer.TryLoadPlayerMineContext`: чтение mine-контекста из `ShipPositions.json` для global-пути пилота; `NetworkPlayer.WaitForMineAndPlace` ждёт `RestoreCompleted` и вызывает `RestorePlayerIntoMine`.
+- `PlayerRespawnTracker.PerformRespawn`: первым шагом `TryGetMineRespawnPoint` — смерть/падение/HP-смерть в шахте респавнит на mine-якорь пары (не на корабль/поверхность), порог `EnsureDeathBelow` опускается под точку; ручное «Спасение» (Esc, `PerformDefaultRespawn`) намеренно остаётся поверхностным выходом.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок, новых предупреждений по voxel/save-коду нет (остаётся известный CS0618 `FindObjectsSortMode` в `MinePortalService`). Редакторный `execute_script` (`AuraVoxelSaveCheck`): 17/17 PASS — Save/Load round-trip (блок+форма+air), заголовок с большим `ulong` seed, применение к свежему `VoxelWorldData`, `null` при несовпадении seed/tableVersion, отсутствии файла, битом/пустом JSON и превышении лимита дельт. Офлайн-прогон ядра (dotnet): 25/25 PASS без изменений. Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §4A.4 (late-join, персистенс мира/игрока, смерть в шахте, ручное спасение, битый сейв, F8 co-shift).
+
+**Не сделано сознательно:** серверный прогресс копки другим игрокам (вопрос Q20), многоклеточные объекты/mesh-префабы (`T-VOX37`), баланс/свет/звук (`T-VOX30..34`).
+

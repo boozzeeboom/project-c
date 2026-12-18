@@ -87,10 +87,26 @@ namespace ProjectC.Core.ShipPosition
 
                 Vector3 pos = np.GetEffectivePosition();
 
-                // T-VOX10d: игрок внутри отдельной сцены шахты — в сейв пишем живой якорь
-                // поверхности (иначе рестарт без загруженной mine-сцены = падение в пустоту).
-                bool inMine = ProjectC.World.VoxelMine.MinePortalService.TryGetSurfaceSavePosition(np, out Vector3 mineSavePos);
-                if (inMine) pos = mineSavePos;
+                // T-VOX22: контекст локации игрока. Внутри шахты пишем LocationContext=Mine,
+                // pairId и локальную позу относительно mine-якоря (FO-safe, как shipLocalPose);
+                // px/py/pz остаются поверхностным якорем-фолбэком (не void при отказе restore).
+                int locationContext = 0;
+                string minePairId = "";
+                bool hasMineLocalPose = false;
+                Vector3 mineLocalPos = Vector3.zero;
+                Quaternion mineLocalRot = Quaternion.identity;
+                bool inMine = ProjectC.World.VoxelMine.MinePortalService.TryGetMineSavePose(
+                    np, out string savePairId, out Vector3 saveLocalPos, out Quaternion saveLocalRot,
+                    out Vector3 mineSurfacePos);
+                if (inMine)
+                {
+                    pos = mineSurfacePos;
+                    locationContext = 1;
+                    minePairId = savePairId;
+                    hasMineLocalPose = true;
+                    mineLocalPos = saveLocalPos;
+                    mineLocalRot = saveLocalRot;
+                }
 
                 // T-PAROM-21: стоял на кабинке парома — ссылка на ветку.
                 // Carry owner-side, сервер опору remote-клиентов не знает:
@@ -169,6 +185,12 @@ namespace ProjectC.Core.ShipPosition
                     shipLocalX = shipLocalPos.x, shipLocalY = shipLocalPos.y, shipLocalZ = shipLocalPos.z,
                     shipLocalQx = shipLocalRot.x, shipLocalQy = shipLocalRot.y,
                     shipLocalQz = shipLocalRot.z, shipLocalQw = shipLocalRot.w,
+                    locationContext = locationContext,
+                    minePairId = minePairId,
+                    hasMineLocalPose = hasMineLocalPose,
+                    mineLocalX = mineLocalPos.x, mineLocalY = mineLocalPos.y, mineLocalZ = mineLocalPos.z,
+                    mineLocalQx = mineLocalRot.x, mineLocalQy = mineLocalRot.y,
+                    mineLocalQz = mineLocalRot.z, mineLocalQw = mineLocalRot.w,
                     savedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds()
                 });
             }
@@ -277,6 +299,34 @@ namespace ProjectC.Core.ShipPosition
             }
 
             Vector3 targetPos;
+
+            // T-VOX22: игрок был в шахте — восстановление в шахте по pairId и локальной
+            // позе относительно mine-якоря; при отказе (сцена/мир/поза недоступны) —
+            // обычный fallback на px/py/pz (поверхностный якорь), никогда не void.
+            if (match.locationContext == 1 && !string.IsNullOrEmpty(match.minePairId))
+            {
+                bool hasMinePose = match.hasMineLocalPose
+                    && float.IsFinite(match.mineLocalX) && float.IsFinite(match.mineLocalY)
+                    && float.IsFinite(match.mineLocalZ) && float.IsFinite(match.mineLocalQx)
+                    && float.IsFinite(match.mineLocalQy) && float.IsFinite(match.mineLocalQz)
+                    && float.IsFinite(match.mineLocalQw);
+                Vector3 minePos = hasMinePose
+                    ? new Vector3(match.mineLocalX, match.mineLocalY, match.mineLocalZ)
+                    : Vector3.zero;
+                Quaternion mineRot = hasMinePose
+                    ? new Quaternion(match.mineLocalQx, match.mineLocalQy, match.mineLocalQz, match.mineLocalQw)
+                    : Quaternion.identity;
+                if (ProjectC.World.VoxelMine.MinePortalService.TryRestoreLegacyPlayer(
+                        np, match.minePairId, hasMinePose, minePos, mineRot))
+                {
+                    if (_debugMode)
+                        Debug.Log($"[PlayerPositionServer] T-VOX22 Player {clientId} restored to mine '{match.minePairId}'");
+                    return true;
+                }
+
+                if (_debugMode)
+                    Debug.LogWarning($"[PlayerPositionServer] T-VOX22 mine restore '{match.minePairId}' failed for client={clientId} — fallback to surface anchor");
+            }
 
             if (match.inShip && !string.IsNullOrEmpty(match.shipPersistentId))
             {

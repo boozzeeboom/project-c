@@ -686,6 +686,13 @@ namespace ProjectC.Player
                 // (ветка T-PAROM-20 уже на месте) и посадить на ЖИВУЮ кабинку.
                 else if (ProjectC.Core.ShipPosition.ShipPositionServer.TryLoadPlayerPlatform(OwnerClientId, out string savedRouteId))
                     yield return WaitForRouteAndPlace(savedRouteId, globalTracker);
+                // T-VOX22: выход был в шахте — дождаться RestoreCompleted, поднять/проверить
+                // MineScene и восстановить игрока на сохранённой локальной позе у mine-якоря
+                // (при отказе — остаётся на поверхностном anchor, поставленном пилотом).
+                else if (ProjectC.Core.ShipPosition.ShipPositionServer.TryLoadPlayerMineContext(
+                        OwnerClientId, out string savedMinePairId, out bool mineHasLocalPose,
+                        out Vector3 mineLocalPos, out Quaternion mineLocalRot))
+                    yield return WaitForMineAndPlace(savedMinePairId, globalTracker, mineHasLocalPose, mineLocalPos, mineLocalRot);
                 yield break; // G/D own the explicit initial global plan; never await legacy float persistence.
             }
             // Ждём завершения полного server restore: сначала должны быть сброшены
@@ -852,6 +859,36 @@ namespace ProjectC.Player
                 yield break;
             }
             Debug.Log($"[NetworkPlayer] T-PAROM-21b: saved parom '{routeId}' not found — staying at pilot point", this);
+        }
+
+        /// <summary>
+        /// T-VOX22: посадка global-игрока в шахту после рестарта.
+        /// Ждёт RestoreCompleted, затем MinePortalService.RestorePlayerIntoMine
+        /// (загрузка/сборка мира шахты, проверка позы, baseline через StartWorldStream).
+        /// При любом отказе сервис оставляет игрока на поверхностном pilot-якоре.
+        /// Только сервер: позиция authoritative, реплицируется NT.
+        /// </summary>
+        private System.Collections.IEnumerator WaitForMineAndPlace(string pairId, PlayerRespawnTracker tracker,
+            bool hasLocalPose, Vector3 localPosition, Quaternion localRotation)
+        {
+            var shipPositionServer = ProjectC.Core.ShipPosition.ShipPositionServer.Instance;
+            float waited = 0f;
+            while (shipPositionServer == null || !shipPositionServer.RestoreCompleted)
+            {
+                if (waited > 30f) yield break;
+                yield return new WaitForSeconds(0.5f);
+                waited += 0.5f;
+                shipPositionServer = ProjectC.Core.ShipPosition.ShipPositionServer.Instance;
+            }
+            if (!IsServer) yield break;
+            var portalService = MinePortalService.Ensure(null, null);
+            if (portalService == null) yield break;
+            yield return portalService.RestorePlayerIntoMine(this, pairId, hasLocalPose, localPosition, localRotation);
+            if (tracker != null)
+            {
+                tracker.ResetFallTimer();
+                tracker.EnsureDeathBelow(transform.position.y);
+            }
         }
 
         /// <summary>

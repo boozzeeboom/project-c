@@ -122,6 +122,15 @@ namespace ProjectC.Core.ShipPosition
         public bool hasShipLocalPose;
         public float shipLocalX, shipLocalY, shipLocalZ;
         public float shipLocalQx, shipLocalQy, shipLocalQz, shipLocalQw;
+        // T-VOX22: контекст локации игрока. 0 = Overworld, 1 = Mine.
+        // Для Mine: minePairId + поза относительно mine-якоря (FO-safe, как shipLocalPose).
+        // px/py/pz при этом хранят поверхностный якорь — fallback, если сцена/мир шахты
+        // недоступны или сейв/мир повреждён (игрок никогда не спавнится в void).
+        public int locationContext;
+        public string minePairId;
+        public bool hasMineLocalPose;
+        public float mineLocalX, mineLocalY, mineLocalZ;
+        public float mineLocalQx, mineLocalQy, mineLocalQz, mineLocalQw;
         public long savedAtUnix;
     }
 

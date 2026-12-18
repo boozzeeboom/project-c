@@ -82,6 +82,8 @@ namespace ProjectC.World.VoxelMine
         // T-VOX20: сетевой хост мира (null = локальный fallback без сети).
         private VoxelWorldHost _host;
         private bool _snapshotComplete = true;
+        // T-VOX21: запрос снапшота отправлен один раз, даже если хост заспавнился позже BindHost.
+        private bool _snapshotRequested;
         private readonly List<VoxelDelta> _pendingDeltas = new List<VoxelDelta>();
         private float _hostSearchTimer;
 
@@ -329,6 +331,7 @@ namespace ProjectC.World.VoxelMine
             if (_host != null)
             {
                 _host.DeltasApplied -= OnHostDeltas;
+                _host.SnapshotDeltasApplied -= OnSnapshotDeltasApplied;
                 _host.SnapshotBegin -= OnSnapshotBegin;
                 _host.SnapshotCompleted -= OnSnapshotCompleted;
             }
@@ -340,20 +343,73 @@ namespace ProjectC.World.VoxelMine
             }
 
             _host.DeltasApplied += OnHostDeltas;
+            _host.SnapshotDeltasApplied += OnSnapshotDeltasApplied;
             _host.SnapshotBegin += OnSnapshotBegin;
             _host.SnapshotCompleted += OnSnapshotCompleted;
 
             NetworkManager nm = NetworkManager.Singleton;
-            if (_host.IsSpawned && nm != null && !nm.IsServer)
+            bool isServerPeer = nm != null && nm.IsServer;
+            if (isServerPeer)
             {
-                _snapshotComplete = false;
-                _pendingDeltas.Clear();
-                _host.RequestSnapshotRpc();
+                // T-VOX21: вид хоста синхронизируется локально журналом хоста (включая
+                // восстановленные из сейва дельты) — RPC-снапшот нужен только клиентам.
+                if (_host.IsSpawned)
+                    SyncHostJournal();
+                else
+                    ResetSnapshotStateForServer();
             }
             else
             {
-                _snapshotComplete = true;
+                _snapshotComplete = false;
+                _snapshotRequested = false;
+                _pendingDeltas.Clear();
+                TryRequestSnapshot();
             }
+        }
+
+        private void ResetSnapshotStateForServer()
+        {
+            _snapshotComplete = false;
+            _snapshotRequested = false;
+            _pendingDeltas.Clear();
+        }
+
+        // T-VOX21/22: сервер/хост получает журнал хоста локально (включая дельты,
+        // восстановленные из VoxelMine.json). Повторное применение идемпотентно.
+        private void SyncHostJournal()
+        {
+            if (_host == null)
+            {
+                return;
+            }
+
+            _snapshotComplete = true;
+            _snapshotRequested = true;
+            _pendingDeltas.Clear();
+            List<VoxelDelta> journal = _host.GetJournalCopy();
+            if (journal != null && journal.Count > 0)
+            {
+                ApplyRemoteDeltas(journal, false);
+            }
+        }
+
+        private void TryRequestSnapshot()
+        {
+            if (_host == null || _snapshotRequested || !_host.IsSpawned)
+            {
+                return;
+            }
+
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || nm.IsServer)
+            {
+                return;
+            }
+
+            _snapshotRequested = true;
+            _snapshotComplete = false;
+            _pendingDeltas.Clear();
+            _host.RequestSnapshotRpc();
         }
 
         private void TryBindHostFromScene()
@@ -386,8 +442,15 @@ namespace ProjectC.World.VoxelMine
             ApplyRemoteDeltas(deltas);
         }
 
+        private void OnSnapshotDeltasApplied(List<VoxelDelta> deltas)
+        {
+            // T-VOX21: исторические дельты снапшота применяются сразу, без VFX обвалов/копки.
+            ApplyRemoteDeltas(deltas, false);
+        }
+
         private void OnSnapshotBegin(VoxelWorldSpec serverSpec)
         {
+            _snapshotRequested = true;
             _snapshotComplete = false;
             _pendingDeltas.Clear();
             if (_spec != null && (serverSpec.Seed != _spec.Seed || serverSpec.SizeX != _spec.SizeX
@@ -412,17 +475,18 @@ namespace ProjectC.World.VoxelMine
         private void OnSnapshotCompleted()
         {
             _snapshotComplete = true;
+            _snapshotRequested = false;
             if (_pendingDeltas.Count > 0)
             {
                 List<VoxelDelta> flush = new List<VoxelDelta>(_pendingDeltas);
                 _pendingDeltas.Clear();
-                ApplyRemoteDeltas(flush);
+                ApplyRemoteDeltas(flush, false);
             }
 
             Debug.Log("[VoxelMine] Снапшот мира применён, зеркало актуально.", this);
         }
 
-        private void ApplyRemoteDeltas(List<VoxelDelta> deltas)
+        private void ApplyRemoteDeltas(List<VoxelDelta> deltas, bool playFx = true)
         {
             if (Data == null || deltas == null || deltas.Count == 0)
             {
@@ -434,7 +498,7 @@ namespace ProjectC.World.VoxelMine
             for (int i = 0; i < deltas.Count; i++)
             {
                 VoxelDelta d = deltas[i];
-                if (d.Block == VoxelBlockId.Air)
+                if (playFx && d.Block == VoxelBlockId.Air)
                 {
                     VoxelBlockId oldBlock;
                     VoxelShape oldShape;
@@ -453,7 +517,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             ApplyDeltas(applied);
-            if (breaks != null && _blockFx != null)
+            if (playFx && breaks != null && _blockFx != null)
             {
                 Transform attractor = ResolveLocalPlayerTransform();
                 for (int i = 0; i < breaks.Count; i++)
@@ -535,6 +599,16 @@ namespace ProjectC.World.VoxelMine
                     _hostSearchTimer = 0f;
                     TryBindHostFromScene();
                 }
+            }
+            else if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer && !_snapshotComplete)
+            {
+                // T-VOX21/22: хост заспавнился/поднял Data позже BindHost — догоняем журналом.
+                if (_host.IsSpawned)
+                    SyncHostJournal();
+            }
+            else if (!_snapshotRequested && !_snapshotComplete)
+            {
+                TryRequestSnapshot();
             }
 
             if (!_localInteractionEnabled)

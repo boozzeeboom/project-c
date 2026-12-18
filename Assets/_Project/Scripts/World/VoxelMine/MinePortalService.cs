@@ -88,6 +88,7 @@ namespace ProjectC.World.VoxelMine
         private bool _localInMine;
         private string _localPairId = "";
         private bool _localTransition;
+        private float _localMineSyncHoldUntil;
         private float _watchAccumulator;
         private bool _serverOccupied;
 
@@ -328,6 +329,364 @@ namespace ProjectC.World.VoxelMine
             }
 
             return false;
+        }
+
+        private static bool IsFinite(Vector3 v)
+        {
+            return float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+        }
+
+        private static bool IsFinite(Quaternion q)
+        {
+            return float.IsFinite(q.x) && float.IsFinite(q.y) && float.IsFinite(q.z) && float.IsFinite(q.w)
+                && q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w > 0.25f;
+        }
+
+        // T-VOX22: поза игрока в шахте для сейва (LocationContext=Mine): pairId +
+        // локальная поза относительно mine-якоря (FO-safe, как shipLocalPose) +
+        // поверхностный fallback-якорь, если при ресторе сцена/мир шахты недоступны.
+        public static bool TryGetMineSavePose(NetworkPlayer player, out string pairId, out Vector3 localPosition,
+            out Quaternion localRotation, out Vector3 surfaceFallbackPosition)
+        {
+            pairId = "";
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
+            surfaceFallbackPosition = Vector3.zero;
+            MinePortalService svc = _instance;
+            if (svc == null || player == null || Registry == null)
+            {
+                return false;
+            }
+
+            foreach (PortalPair pair in Registry.Pairs)
+            {
+                if (pair == null || !svc.IsPositionInMineVolume(pair, player.transform.position, 1f))
+                {
+                    continue;
+                }
+
+                MinePortalAnchor mine = svc.FindAnchor(pair.PairId, pair.MineAnchorId);
+                MinePortalAnchor surface = svc.FindAnchor(pair.PairId, pair.SurfaceAnchorId);
+                if (mine == null || surface == null)
+                {
+                    return false;
+                }
+
+                Vector3 local = mine.transform.InverseTransformPoint(player.transform.position);
+                Quaternion rot = Quaternion.Inverse(mine.transform.rotation) * player.transform.rotation;
+                if (!IsFinite(local) || !IsFinite(rot)
+                    || Mathf.Abs(local.x) > 512f || Mathf.Abs(local.y) > 512f || Mathf.Abs(local.z) > 512f)
+                {
+                    return false;
+                }
+
+                pairId = pair.PairId;
+                localPosition = local;
+                localRotation = rot.normalized;
+                surfaceFallbackPosition = surface.transform.position;
+                return true;
+            }
+
+            return false;
+        }
+
+        // T-VOX22: точка респавна после смерти в шахте — mine-якорь пары
+        // (LandingOffsetLocal), не поверхность. Приоритет — серверный контекст,
+        // затем позиционная проверка (реконнект/хост до первого watch).
+        public static bool TryGetMineRespawnPoint(NetworkPlayer player, out Vector3 worldPosition)
+        {
+            worldPosition = Vector3.zero;
+            MinePortalService svc = _instance;
+            if (svc == null || player == null || Registry == null)
+            {
+                return false;
+            }
+
+            PortalPair pair = null;
+            ServerContext ctx;
+            if (svc._serverContexts.TryGetValue(player.OwnerClientId, out ctx)
+                && ctx.Phase == ServerPhase.InMine && !string.IsNullOrEmpty(ctx.PairId))
+            {
+                pair = Registry.FindById(ctx.PairId);
+            }
+
+            if (pair == null)
+            {
+                foreach (PortalPair candidate in Registry.Pairs)
+                {
+                    if (candidate != null && svc.IsPositionInMineVolume(candidate, player.transform.position, 2f))
+                    {
+                        pair = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (pair == null)
+            {
+                return false;
+            }
+
+            MinePortalAnchor mine = svc.FindAnchor(pair.PairId, pair.MineAnchorId);
+            if (mine == null)
+            {
+                return false;
+            }
+
+            Vector3 point = mine.transform.TransformPoint(pair.LandingOffsetLocal);
+            if (!IsFinite(point))
+            {
+                return false;
+            }
+
+            worldPosition = point;
+            return true;
+        }
+
+        private void MarkServerInMine(ulong cid, string pairId)
+        {
+            ServerContext ctx;
+            if (!_serverContexts.TryGetValue(cid, out ctx))
+            {
+                ctx = new ServerContext();
+                _serverContexts[cid] = ctx;
+            }
+
+            ctx.PairId = pairId ?? "";
+            ctx.Phase = ServerPhase.InMine;
+            ctx.PendingSince = Time.time;
+            ctx.ArrivedProcessed = true;
+            UpdateGuardFlag();
+        }
+
+        private static VoxelWorldHost FindHostInMineScene(PortalPair pair)
+        {
+            if (pair == null)
+            {
+                return null;
+            }
+
+            UnityEngine.SceneManagement.Scene sc = SceneManager.GetSceneByPath(pair.MineScenePath);
+            if (!sc.IsValid() || !sc.isLoaded)
+            {
+                return null;
+            }
+
+            foreach (GameObject root in sc.GetRootGameObjects())
+            {
+                VoxelWorldHost host = root.GetComponentInChildren<VoxelWorldHost>(true);
+                if (host != null)
+                {
+                    return host;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool IsSolidAtWorldPosition(VoxelWorldHost host, Vector3 worldPos)
+        {
+            if (host == null || host.Data == null)
+            {
+                return false; // мир ещё не готов — проверку сделает физика после спавна
+            }
+
+            Vector3 local = host.transform.InverseTransformPoint(worldPos);
+            int x = Mathf.FloorToInt(local.x);
+            int y = Mathf.FloorToInt(local.y);
+            int z = Mathf.FloorToInt(local.z);
+            if (!host.Data.IsInside(x, y, z))
+            {
+                return true;
+            }
+
+            VoxelBlockId block;
+            if (!host.Data.TryGetRevealedBlock(x, y, z, out block))
+            {
+                return true; // unrevealed — потенциал, считаем твёрдым
+            }
+
+            return block != VoxelBlockId.Air;
+        }
+
+        // T-VOX22: восстановление игрока в шахте после рестарта (global-путь пилота).
+        // Сервер: ждёт/грузит MineScene, проверяет сохранённую локальную позу (не в
+        // твёрдом блоке), публикует baseline через StartWorldStream и ставит контекст
+        // InMine. При любой невозможности — остаёмся на поверхности (пилот уже
+        // поставил игрока в поверхностный anchor из px/py/pz).
+        public IEnumerator RestorePlayerIntoMine(NetworkPlayer player, string pairId,
+            bool hasLocalPose, Vector3 localPosition, Quaternion localRotation)
+        {
+            if (player == null || string.IsNullOrEmpty(pairId) || Registry == null)
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: restore в шахту пропущен (нет player/pairId/Registry) — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            PortalPair pair = Registry.FindById(pairId);
+            if (pair == null)
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: pair '" + pairId + "' не найден в реестре — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            yield return EnsureMineSceneLoaded(pair);
+
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsServer || player == null)
+            {
+                yield break;
+            }
+
+            MinePortalAnchor mine = FindAnchor(pair.PairId, pair.MineAnchorId);
+            if (mine == null)
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: mine-якорь '" + pair.MineAnchorId + "' не найден — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            VoxelWorldHost host = FindHostInMineScene(pair);
+            float wait = 0f;
+            while ((host == null || host.Data == null) && wait < 5f)
+            {
+                yield return new WaitForSeconds(0.1f);
+                wait += 0.1f;
+                host = FindHostInMineScene(pair);
+            }
+
+            Vector3 landing = mine.transform.TransformPoint(pair.LandingOffsetLocal);
+            Vector3 destRuntime = landing;
+            Quaternion destRotation = mine.transform.rotation;
+            bool usedSavedPose = false;
+            if (hasLocalPose && IsFinite(localPosition) && IsFinite(localRotation))
+            {
+                Vector3 candidate = mine.transform.TransformPoint(localPosition);
+                if (IsFinite(candidate)
+                    && !IsSolidAtWorldPosition(host, candidate + Vector3.up * 0.25f)
+                    && !IsSolidAtWorldPosition(host, candidate + Vector3.up * 1.2f))
+                {
+                    destRuntime = candidate;
+                    destRotation = (mine.transform.rotation * localRotation).normalized;
+                    usedSavedPose = true;
+                }
+            }
+
+            if (!usedSavedPose && host != null && host.Data != null
+                && IsSolidAtWorldPosition(host, landing + Vector3.up * 0.25f))
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: точка высадки шахты занята блоком — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            if (!IsFinite(destRuntime) || !IsFinite(destRotation) || !IsPositionInMineVolume(pair, destRuntime, 2f))
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: dest вне объёма шахты — остаёмся на поверхности. dest=" + destRuntime, this);
+                yield break;
+            }
+
+            GlobalMotionPoseAdapter adapter = player.GetComponent<GlobalMotionPoseAdapter>();
+            GlobalMotionWorld world = adapter != null ? adapter.World : null;
+            if (adapter == null || world == null || !adapter.Frame.Coordinates.ContainsLocal(destRuntime))
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: нет adapter/world или dest вне фрейма — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            PlayerRespawnTracker tracker = player.GetComponent<PlayerRespawnTracker>();
+            if (tracker != null)
+            {
+                tracker.EnsureDeathBelow(destRuntime.y);
+                tracker.ResetFallTimer();
+            }
+
+            GlobalPosition destGlobal = adapter.Frame.Coordinates.ToGlobal(destRuntime);
+            bool ok = world.StartWorldStream(adapter, GlobalMotionAuthority.Owner, destGlobal, destRotation, Vector3.one, _ => true);
+            if (!ok)
+            {
+                Debug.LogWarning("[MinePortal] T-VOX22: StartWorldStream отказал при restore в шахту — остаёмся на поверхности.", this);
+                yield break;
+            }
+
+            MarkServerInMine(player.OwnerClientId, pair.PairId);
+            BroadcastPreloadOthers(player, pair.PairId);
+            UpdateGuardFlag();
+            Debug.Log("[MinePortal] T-VOX22: игрок восстановлен в шахте: client=" + player.OwnerClientId
+                + " pair=" + pair.PairId + " dest=" + destRuntime + " savedPose=" + usedSavedPose, this);
+        }
+
+        // T-VOX22: restore в шахту для legacy-пути PlayerPositionServer (без global-координат).
+        // Сцена шахты должна быть уже загружена; иначе false → fallback на поверхностный anchor.
+        public static bool TryRestoreLegacyPlayer(NetworkPlayer player, string pairId, bool hasLocalPose,
+            Vector3 localPosition, Quaternion localRotation)
+        {
+            if (player == null || string.IsNullOrEmpty(pairId) || Registry == null)
+            {
+                return false;
+            }
+
+            PortalPair pair = Registry.FindById(pairId);
+            if (pair == null)
+            {
+                return false;
+            }
+
+            UnityEngine.SceneManagement.Scene sc = SceneManager.GetSceneByPath(pair.MineScenePath);
+            if (!sc.IsValid() || !sc.isLoaded)
+            {
+                return false;
+            }
+
+            MinePortalService svc = Ensure(null, null);
+            if (svc == null)
+            {
+                return false;
+            }
+
+            svc.RefreshAnchorsInScene(sc);
+            svc.TryBuildMineWorld(pair);
+            MinePortalAnchor mine = svc.FindAnchor(pair.PairId, pair.MineAnchorId);
+            if (mine == null)
+            {
+                return false;
+            }
+
+            VoxelWorldHost host = FindHostInMineScene(pair);
+            Vector3 dest = mine.transform.TransformPoint(pair.LandingOffsetLocal);
+            Quaternion rot = mine.transform.rotation;
+            bool usedSaved = false;
+            if (hasLocalPose && IsFinite(localPosition) && IsFinite(localRotation))
+            {
+                Vector3 candidate = mine.transform.TransformPoint(localPosition);
+                if (IsFinite(candidate)
+                    && !IsSolidAtWorldPosition(host, candidate + Vector3.up * 0.25f)
+                    && !IsSolidAtWorldPosition(host, candidate + Vector3.up * 1.2f))
+                {
+                    dest = candidate;
+                    rot = (mine.transform.rotation * localRotation).normalized;
+                    usedSaved = true;
+                }
+            }
+
+            if (!usedSaved && host != null && host.Data != null
+                && IsSolidAtWorldPosition(host, dest + Vector3.up * 0.25f))
+            {
+                return false;
+            }
+
+            if (!IsFinite(dest) || !IsFinite(rot) || !svc.IsPositionInMineVolume(pair, dest, 2f))
+            {
+                return false;
+            }
+
+            CharacterController controller = player.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            player.transform.SetPositionAndRotation(dest, rot);
+            if (controller != null) controller.enabled = true;
+            Physics.SyncTransforms();
+            svc.MarkServerInMine(player.OwnerClientId, pair.PairId);
+            Debug.Log("[MinePortal] T-VOX22: legacy-restore игрока в шахте: client=" + player.OwnerClientId
+                + " pair=" + pair.PairId + " dest=" + dest + " savedPose=" + usedSaved, svc);
+            return true;
         }
 
         // ---------- серверная часть (вызывается из NetworkPlayer RPC) ----------
@@ -716,6 +1075,7 @@ namespace ProjectC.World.VoxelMine
 
             _localInMine = entering;
             _localPairId = entering ? pairId : "";
+            _localMineSyncHoldUntil = Time.time + 2.5f;
             player.ArrivedMinePortalRpc(pairId, entering);
             _localTransition = false;
             Debug.Log("[MinePortal] Локально готов, ждём baseline: entering=" + entering + " dest=" + destRuntime, this);
@@ -728,6 +1088,7 @@ namespace ProjectC.World.VoxelMine
         private void FailLocal(NetworkPlayer player, string pairId, bool reportEnteredMine, string reason)
         {
             _localTransition = false;
+            _localMineSyncHoldUntil = Time.time + 2.5f;
             if (reportEnteredMine)
             {
                 _localInMine = true;
@@ -852,8 +1213,58 @@ namespace ProjectC.World.VoxelMine
 
         // ---------- вотчеры (сервер: таймауты/смерть/гард; клиент: визуальная загрузка) ----------
 
+        // T-VOX22: локальный контекст «в шахте» по фактической позиции игрока
+        // (рестор/телепорт/реконнект мимо портального перехода) — питает
+        // MineOccupiedProbe co-shift. На время перехода удерживаем значение,
+        // выставленное LoadBuildAndArrive/FailLocal, чтобы не мигать по старой позиции.
+        private void SyncLocalMineContext()
+        {
+            if (Registry == null || _localTransition || Time.time < _localMineSyncHoldUntil)
+            {
+                return;
+            }
+
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsClient)
+            {
+                return;
+            }
+
+            NetworkPlayer player = ResolveLocalPlayer();
+            if (player == null)
+            {
+                return;
+            }
+
+            bool inside = false;
+            string pairId = "";
+            Vector3 pos = player.transform.position;
+            foreach (PortalPair pair in Registry.Pairs)
+            {
+                if (pair != null && IsPositionInMineVolume(pair, pos, 1f))
+                {
+                    inside = true;
+                    pairId = pair.PairId;
+                    break;
+                }
+            }
+
+            if (inside)
+            {
+                _localInMine = true;
+                _localPairId = pairId;
+            }
+            else if (_localInMine)
+            {
+                _localInMine = false;
+                _localPairId = "";
+            }
+        }
+
         private void Update()
         {
+            SyncLocalMineContext();
+
             _watchAccumulator += Time.deltaTime;
             if (_watchAccumulator < WatchIntervalSeconds)
             {
@@ -937,10 +1348,11 @@ namespace ProjectC.World.VoxelMine
                 }
 
                 PortalPair pair = Registry.FindById(kv.Value.PairId);
-                PlayerTarget target = player.GetComponent<PlayerTarget>();
-                bool dead = target != null && !target.IsAlive();
                 bool outside = pair != null && !IsPositionInMineVolume(pair, player.transform.position, 15f);
-                if (pair == null || dead || outside)
+                // T-VOX22: смерть больше не выкидывает из шахты — респавн идёт на mine-якорь
+                // (PlayerRespawnTracker), и контекст InMine остаётся; выход только при
+                // потере пары/выходе из объёма (ручное спасение/телепорт).
+                if (pair == null || outside)
                 {
                     if (exits == null)
                     {
@@ -968,7 +1380,7 @@ namespace ProjectC.World.VoxelMine
                         continue;
                     }
 
-                    Debug.LogWarning("[MinePortal] Принудительный выход (смерть/вне объёма): client=" + cid, this);
+                    Debug.LogWarning("[MinePortal] Принудительный выход (вне объёма/нет пары): client=" + cid, this);
                     ctx.Phase = ServerPhase.PendingExit;
                     ctx.PendingSince = Time.time;
                     ctx.ArrivedProcessed = false;

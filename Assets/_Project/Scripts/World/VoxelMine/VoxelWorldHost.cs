@@ -18,16 +18,29 @@ namespace ProjectC.World.VoxelMine
 
         // Локальный peer (хост) применяет свои дельты сразу; клиенты — из RPC.
         public event Action<List<VoxelDelta>> DeltasApplied;
+        // T-VOX21: дельты снапшота late-join идут отдельным потоком — вид применяет их
+        // сразу, а живые DeltasApplied копит до SnapshotCompleted.
+        public event Action<List<VoxelDelta>> SnapshotDeltasApplied;
         public event Action<VoxelWorldSpec> SnapshotBegin;
         public event Action SnapshotCompleted;
 
         public VoxelWorldData Data { get; private set; }
         public uint SeqHead { get; private set; }
+        public bool SnapshotInProgress { get { return _snapshotInProgress; } }
 
         private readonly List<VoxelDelta> _journal = new List<VoxelDelta>();
         private readonly Dictionary<ulong, float> _lastMineTime = new Dictionary<ulong, float>();
         private uint _lastAppliedSeq;
         private bool _snapshotInProgress;
+
+        // T-VOX22: персистенс мира — компактная карта финальных изменённых клеток и
+        // отложенная запись в VoxelMine.json (дебаунс, чтобы не писать на каждую копку).
+        private const float PersistDebounceSeconds = 4f;
+        private readonly Dictionary<int, VoxelDelta> _persistDeltas = new Dictionary<int, VoxelDelta>();
+        private bool _persistDirty;
+        private float _nextPersistSaveTime;
+        private bool _isServerWorld;
+        private bool _persistShutdownSaved;
 
         public override void OnNetworkSpawn()
         {
@@ -37,6 +50,11 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
+            _isServerWorld = true;
+            _persistShutdownSaved = false;
+            _persistDeltas.Clear();
+            _persistDirty = false;
+
             VoxelWorldSpec spec = _config != null ? _config.ToSpec() : new VoxelWorldSpec();
             Data = new VoxelWorldData(spec, VeinTable.CreateDefaultV1());
             if (_config != null)
@@ -44,7 +62,138 @@ namespace ProjectC.World.VoxelMine
                 Data.InitializeEntrance(_config.EntranceCenterX, _config.EntranceFloorY, _config.EntranceCenterZ, null);
             }
 
+            LoadPersistedWorld();
             Debug.Log("[VoxelMine] Host-мир создан (сервер): " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ, this);
+        }
+
+        private void LoadPersistedWorld()
+        {
+            if (Data == null)
+            {
+                return;
+            }
+
+            VoxelMineSaveData save = VoxelMineSaveStore.Load(
+                VoxelMineSaveStore.DefaultPath, Data.Spec, Data.Table.Version);
+            if (save == null)
+            {
+                Debug.Log("[VoxelMine] T-VOX22: сохранённого мира нет/несовместим — свежий воксельный мир.", this);
+                return;
+            }
+
+            List<VoxelDelta> applied = new List<VoxelDelta>(save.deltas.Count);
+            List<VoxelDelta> scratch = new List<VoxelDelta>(1);
+            int invalid = 0;
+            for (int i = 0; i < save.deltas.Count; i++)
+            {
+                VoxelMineSaveDelta d = save.deltas[i];
+                if (d == null || !Data.IsInside(d.x, d.y, d.z) || d.block > (byte)VoxelBlockId.SupportBeam)
+                {
+                    invalid++;
+                    continue;
+                }
+
+                VoxelShape shape = VoxelShapeRules.IsValid(d.shape) ? (VoxelShape)d.shape : VoxelShape.Full;
+                scratch.Clear();
+                if (Data.SetBlock(d.x, d.y, d.z, (VoxelBlockId)d.block, shape, scratch))
+                {
+                    applied.AddRange(scratch);
+                    int idx = Data.Spec.Index(d.x, d.y, d.z);
+                    _persistDeltas[idx] = scratch[scratch.Count - 1];
+                }
+                else
+                {
+                    invalid++;
+                }
+            }
+
+            if (applied.Count > 0)
+            {
+                // Загруженные правки попадают в журнал: late-join снапшот строится
+                // поверх детерминированного базиса и должен включать прошлые сессии.
+                _journal.AddRange(applied);
+                SeqHead += (uint)applied.Count;
+            }
+
+            Debug.Log("[VoxelMine] T-VOX22: мир восстановлен из сейва: дельт=" + applied.Count
+                + "/" + save.deltas.Count + ", отброшено=" + invalid + ", seqHead=" + SeqHead, this);
+        }
+
+        private void MarkPersisted(VoxelDelta d)
+        {
+            if (Data == null || !Data.IsInside(d.X, d.Y, d.Z))
+            {
+                return;
+            }
+
+            _persistDeltas[Data.Spec.Index(d.X, d.Y, d.Z)] = d;
+            if (!_persistDirty)
+            {
+                _persistDirty = true;
+                _nextPersistSaveTime = Time.time + PersistDebounceSeconds;
+            }
+        }
+
+        private void SavePersistedWorld()
+        {
+            if (!_isServerWorld || Data == null || !_persistDirty)
+            {
+                return;
+            }
+
+            List<VoxelDelta> list = new List<VoxelDelta>(_persistDeltas.Count);
+            foreach (KeyValuePair<int, VoxelDelta> kv in _persistDeltas)
+            {
+                list.Add(kv.Value);
+            }
+
+            int ex = _config != null ? _config.EntranceCenterX : 32;
+            int ey = _config != null ? _config.EntranceFloorY : 10;
+            int ez = _config != null ? _config.EntranceCenterZ : 32;
+            if (VoxelMineSaveStore.Save(
+                    VoxelMineSaveStore.DefaultPath, Data.Spec, Data.Table.Version, ex, ey, ez, list))
+            {
+                _persistDirty = false;
+            }
+        }
+
+        private void Update()
+        {
+            if (!_isServerWorld || !_persistDirty || Time.time < _nextPersistSaveTime)
+            {
+                return;
+            }
+
+            SavePersistedWorld();
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (_isServerWorld && !_persistShutdownSaved)
+            {
+                _persistShutdownSaved = true;
+                SavePersistedWorld();
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            base.OnNetworkDespawn();
+            if (_isServerWorld && !_persistShutdownSaved)
+            {
+                _persistShutdownSaved = true;
+                SavePersistedWorld();
+            }
+        }
+
+        public override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (_isServerWorld && !_persistShutdownSaved)
+            {
+                _persistShutdownSaved = true;
+                SavePersistedWorld();
+            }
         }
 
         // ---------- клиент -> сервер: копка ----------
@@ -88,6 +237,7 @@ namespace ProjectC.World.VoxelMine
 
             if (VoxelBlockRules.IsIndestructible(revealed) || revealed == VoxelBlockId.Air)
             {
+                PublishDeltas(preDeltas);
                 Deny(cid, "блок неразрушим или уже пуст");
                 return;
             }
@@ -97,6 +247,7 @@ namespace ProjectC.World.VoxelMine
             float reach = _config != null ? _config.ReachMeters : 4.5f;
             if (Vector3.Distance(playerPos.position, centerWorld) > reach + 1.5f)
             {
+                PublishDeltas(preDeltas);
                 Deny(cid, "далеко от блока");
                 return;
             }
@@ -106,6 +257,7 @@ namespace ProjectC.World.VoxelMine
             if (toolId > 0 && (ProjectC.Items.InventoryWorld.Instance == null
                 || ProjectC.Items.InventoryWorld.Instance.CountOf(cid, toolId) <= 0))
             {
+                PublishDeltas(preDeltas);
                 Deny(cid, "нужен инструмент id=" + toolId);
                 return;
             }
@@ -116,6 +268,7 @@ namespace ProjectC.World.VoxelMine
             float last;
             if (_lastMineTime.TryGetValue(cid, out last) && now - last < Mathf.Max(0.2f, seconds * 0.5f))
             {
+                PublishDeltas(preDeltas);
                 return;
             }
 
@@ -125,6 +278,7 @@ namespace ProjectC.World.VoxelMine
             VoxelBlockId mined;
             if (!Data.TryMine(x, y, z, out mined, deltas))
             {
+                PublishDeltas(preDeltas);
                 Deny(cid, "ядро отклонило копку");
                 return;
             }
@@ -203,6 +357,8 @@ namespace ProjectC.World.VoxelMine
             {
                 List<VoxelDelta> rollback = new List<VoxelDelta>();
                 Data.SetBlock(x, y, z, VoxelBlockId.Air, rollback);
+                // T-VOX21: откат тоже уходит клиентам и в журнал, иначе зеркало расходится с сервером.
+                PublishDeltas(rollback);
                 Deny(cid, "списание балки отказало (" + removed.message + ")");
                 return;
             }
@@ -219,6 +375,15 @@ namespace ProjectC.World.VoxelMine
             ulong cid = rpcParams.Receive.SenderClientId;
             if (Data == null)
             {
+                // T-VOX21: хост ещё не поднял Data — отвечаем пустым снапшотом, чтобы клиент не залип
+                // в _snapshotComplete=false навсегда (вид применит свой детерминированный базис).
+                VoxelWorldSpec fallbackSpec = _config != null ? _config.ToSpec() : new VoxelWorldSpec();
+                var emptyParams = new RpcParams
+                {
+                    Send = new RpcSendParams { Target = NetworkManager.RpcTarget.Single(cid, RpcTargetUse.Temp) },
+                };
+                SnapshotBeginRpc(0, fallbackSpec.Seed, fallbackSpec.SizeX, fallbackSpec.SizeY, fallbackSpec.SizeZ, emptyParams);
+                SnapshotEndRpc(emptyParams);
                 return;
             }
 
@@ -234,6 +399,7 @@ namespace ProjectC.World.VoxelMine
             }
 
             _snapshotInProgress = true;
+            _lastAppliedSeq = 0;
             VoxelWorldSpec spec = new VoxelWorldSpec { Seed = seed, SizeX = sizeX, SizeY = sizeY, SizeZ = sizeZ };
             if (SnapshotBegin != null)
             {
@@ -249,7 +415,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            ApplyPackedDeltas(cells, blocks, shapes, seqStart);
+            ApplyPackedDeltas(cells, blocks, shapes, seqStart, true);
         }
 
         [Rpc(SendTo.SpecifiedInParams)]
@@ -283,7 +449,7 @@ namespace ProjectC.World.VoxelMine
                 return; // хост применил локально в PublishDeltas
             }
 
-            ApplyPackedDeltas(cells, blocks, shapes, seqStart);
+            ApplyPackedDeltas(cells, blocks, shapes, seqStart, false);
         }
 
         private IEnumerator SendSnapshotRoutine(ulong cid)
@@ -394,6 +560,7 @@ namespace ProjectC.World.VoxelMine
                 cells[i] = spec.Index(d.X, d.Y, d.Z);
                 blocks[i] = (byte)d.Block;
                 shapes[i] = (byte)d.Shape;
+                MarkPersisted(d);
                 _journal.Add(d);
                 SeqHead++;
             }
@@ -408,7 +575,7 @@ namespace ProjectC.World.VoxelMine
             DeltasRpc(cells, blocks, shapes, seqStart);
         }
 
-        private void ApplyPackedDeltas(int[] cells, byte[] blocks, byte[] shapes, uint seqStart)
+        private void ApplyPackedDeltas(int[] cells, byte[] blocks, byte[] shapes, uint seqStart, bool isSnapshot)
         {
             if (cells == null || blocks == null || cells.Length != blocks.Length || cells.Length == 0)
             {
@@ -418,7 +585,7 @@ namespace ProjectC.World.VoxelMine
             // Дельты снапшота идут seq подряд с 1; живые — после seqHead снапшота.
             // Дедуп по seq: уже применённое не применяем повторно.
             uint lastSeqOfBatch = seqStart + (uint)cells.Length - 1;
-            if (!_snapshotInProgress && lastSeqOfBatch <= _lastAppliedSeq)
+            if (!isSnapshot && !_snapshotInProgress && lastSeqOfBatch <= _lastAppliedSeq)
             {
                 return;
             }
@@ -436,7 +603,14 @@ namespace ProjectC.World.VoxelMine
                 deltas.Add(new VoxelDelta(x, y, z, (VoxelBlockId)blocks[i], shape));
             }
 
-            if (DeltasApplied != null)
+            if (isSnapshot)
+            {
+                if (SnapshotDeltasApplied != null)
+                {
+                    SnapshotDeltasApplied(deltas);
+                }
+            }
+            else if (DeltasApplied != null)
             {
                 DeltasApplied(deltas);
             }
@@ -445,6 +619,13 @@ namespace ProjectC.World.VoxelMine
             {
                 _lastAppliedSeq = lastSeqOfBatch;
             }
+        }
+
+        // T-VOX21: снимок журнала для собственного вида хоста (BindHost на сервере не
+        // запрашивает RPC-снапшот; вид получает загруженные/накопленные дельты локально).
+        public List<VoxelDelta> GetJournalCopy()
+        {
+            return new List<VoxelDelta>(_journal);
         }
     }
 }

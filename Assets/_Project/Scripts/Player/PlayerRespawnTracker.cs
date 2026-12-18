@@ -181,6 +181,19 @@ namespace ProjectC.Player
             // T-PLAYER-PERSIST + T-FO09C: ship-цепочка спасения
             // (текущий → последний → ближайший owned), единый источник.
             var autoPlayer = GetComponent<NetworkPlayer>();
+            // T-VOX22: смерть в шахте — респавн у mine-якоря пары, не на поверхность/корабль.
+            if (autoPlayer != null
+                && ProjectC.World.VoxelMine.MinePortalService.TryGetMineRespawnPoint(autoPlayer, out Vector3 mineRespawnPos))
+            {
+                EnsureDeathBelow(mineRespawnPos.y);
+                TeleportToClientRpc(mineRespawnPos);
+                if (_debugLog)
+                    Debug.Log($"[PlayerRespawnTracker] T-VOX22: mine respawn for client={OwnerClientId} at {mineRespawnPos}");
+                if (IsServer && !IsClient)
+                    Invoke(nameof(ResetRespawningFlag), 0.5f);
+                return true;
+            }
+
             if (TryResolveShipRescuePosition(autoPlayer, out Vector3 autoShipPos, out string autoSource))
             {
                 TeleportToClientRpc(autoShipPos);

@@ -472,6 +472,46 @@ namespace ProjectC.Core.ShipPosition
         }
 
         /// <summary>
+        /// T-VOX22: игрок был в шахте (LocationContext=Mine) — отдать pairId и
+        /// локальную позу относительно mine-якоря для global-пути пилота.
+        /// Сдвиг не нужен: локальная поза FO-safe (шахта едет co-shift вместе с миром).
+        /// </summary>
+        public static bool TryLoadPlayerMineContext(ulong clientId, out string pairId,
+            out bool hasLocalPose, out Vector3 localPosition, out Quaternion localRotation)
+        {
+            pairId = null;
+            hasLocalPose = false;
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
+            ShipPositionListWrapper wrapper;
+            try { wrapper = new JsonShipPositionRepository().LoadAllWrapper(); }
+            catch (Exception) { return false; }
+            if (wrapper == null || wrapper.players == null) return false;
+            foreach (var p in wrapper.players)
+            {
+                if (p == null || p.clientId != clientId) continue;
+                if (p.locationContext != 1 || string.IsNullOrEmpty(p.minePairId)) return false;
+                pairId = p.minePairId;
+                if (p.hasMineLocalPose
+                    && float.IsFinite(p.mineLocalX) && float.IsFinite(p.mineLocalY) && float.IsFinite(p.mineLocalZ)
+                    && float.IsFinite(p.mineLocalQx) && float.IsFinite(p.mineLocalQy)
+                    && float.IsFinite(p.mineLocalQz) && float.IsFinite(p.mineLocalQw))
+                {
+                    float qSqr = p.mineLocalQx * p.mineLocalQx + p.mineLocalQy * p.mineLocalQy
+                               + p.mineLocalQz * p.mineLocalQz + p.mineLocalQw * p.mineLocalQw;
+                    if (qSqr > 0.25f)
+                    {
+                        localPosition = new Vector3(p.mineLocalX, p.mineLocalY, p.mineLocalZ);
+                        localRotation = new Quaternion(p.mineLocalQx, p.mineLocalQy, p.mineLocalQz, p.mineLocalQw).normalized;
+                        hasLocalPose = true;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// T-SHIPDECK-03: локальная поза игрока из сейва (координаты корня корабля).
         /// Невалидная/старая запись даёт hasLocalPose=false — вызывающий использует
         /// прежний GetExitPosition.

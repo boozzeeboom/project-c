@@ -174,6 +174,9 @@ namespace ProjectC.Core
             // (см. FIX 2026-06-04 — на child DontDestroyOnLoad падает, singleton теряется).
             CreateInventoryClientState();
 
+            // T-UI23: HUD уведомлений о получении/списании предметов (радиальные кружки).
+            CreatePickupNotificationHud();
+
             // T-KEY-07: ShipTelemetryClientState — клиентский агрегатор ship telemetry + ownership.
                         CreateShipTelemetryClientState();
 
@@ -341,6 +344,34 @@ namespace ProjectC.Core
             var go = new GameObject("[InventoryClientState]");
             go.AddComponent<ProjectC.Items.Client.InventoryClientState>();
             Debug.Log("[NMC] Created [InventoryClientState] as root GameObject");
+        }
+
+        /// <summary>
+        /// T-UI23: HUD уведомлений о подборе/списании предметов.
+        /// Root GO + UIDocument (общий GatheringPanelSettings) + DontDestroyOnLoad.
+        /// Создаётся выключенным, чтобы UIDocument.OnEnable сработал уже с назначенным
+        /// PanelSettings; контроллер сам подписывается на InventoryClientState.
+        /// </summary>
+        private void CreatePickupNotificationHud()
+        {
+            var existing = FindObjectsByType<ProjectC.UI.PickupNotification.PickupNotificationController>(FindObjectsInactive.Include);
+            foreach (var inst in existing)
+            {
+                if (inst != null && inst.transform.parent == null)
+                {
+                    Debug.Log("[NMC] PickupNotificationHud already root, skipping creation");
+                    return;
+                }
+            }
+            var go = new GameObject("[PickupNotificationHud]");
+            go.SetActive(false);
+            DontDestroyOnLoad(go);
+            var doc = go.AddComponent<UnityEngine.UIElements.UIDocument>();
+            doc.panelSettings = Resources.Load<UnityEngine.UIElements.PanelSettings>("UI/GatheringPanelSettings");
+            doc.sortingOrder = 2;
+            go.AddComponent<ProjectC.UI.PickupNotification.PickupNotificationController>();
+            go.SetActive(true);
+            Debug.Log("[NMC] Created [PickupNotificationHud] as root GameObject");
         }
 
         /// <summary>

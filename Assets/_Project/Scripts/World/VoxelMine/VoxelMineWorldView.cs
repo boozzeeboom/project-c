@@ -83,7 +83,7 @@ namespace ProjectC.World.VoxelMine
         private int _mineChipStage;
         private float _mineGraceUntil;
         private Vector3 _mineTarget = new Vector3(int.MinValue, 0, 0);
-        private Light _lantern;
+        private VoxelMineLighting _lighting;
         private VoxelMineBlockFx _blockFx;
         private VoxelWorldSpec _spec;
         private bool _mineCameraInside;
@@ -201,8 +201,8 @@ namespace ProjectC.World.VoxelMine
             }
 
             IsBuilt = true;
-            AttachLantern();
             EnsureBlockFx();
+            EnsureLighting();
             Debug.Log("[VoxelMine] Мир построен: " + spec.SizeX + "x" + spec.SizeY + "x" + spec.SizeZ
                 + ", чанков=" + _chunks.Count + ", revealed=" + Data.CountRevealed(), this);
         }
@@ -218,6 +218,21 @@ namespace ProjectC.World.VoxelMine
             go.transform.SetParent(transform, false);
             _blockFx = go.AddComponent<VoxelMineBlockFx>();
             _blockFx.Init(MaterialFor, BlockVisualColor);
+        }
+
+        // T-VOX38: тёмная шахта + SSAO + карманный/шлемный/поясной свет (дочерний GO под корнем вида,
+        // поэтому FO co-shift его двигает вместе с шахтой; свет выключен, пока игрок вне объёма).
+        private void EnsureLighting()
+        {
+            if (_lighting != null)
+            {
+                return;
+            }
+
+            GameObject go = new GameObject("VoxelMineLighting");
+            go.transform.SetParent(transform, false);
+            _lighting = go.AddComponent<VoxelMineLighting>();
+            _lighting.Init(this);
         }
 
         // Локальная копка клетки (тестовый путь от прицела; серверный появится в T-VOX20).
@@ -1004,7 +1019,6 @@ namespace ProjectC.World.VoxelMine
             }
 
             ProcessDirty();
-            UpdateLantern();
             SyncMineCameraMode();
 
             // T-VOX20: хост мог заспавниться после сборки вида (клиент) — досинк раз в секунду.
@@ -1782,27 +1796,6 @@ namespace ProjectC.World.VoxelMine
             return Camera.main;
         }
 
-        private void AttachLantern()
-        {
-            Camera cam = ResolveAimCamera();
-            if (cam == null)
-            {
-                return;
-            }
-
-            Light light = cam.gameObject.GetComponent<Light>();
-            if (light == null)
-            {
-                light = cam.gameObject.AddComponent<Light>();
-            }
-
-            light.type = LightType.Point;
-            light.range = 9f;
-            light.intensity = 0f; // включается только внутри шахты (UpdateLantern)
-            light.shadows = LightShadows.None;
-            _lantern = light;
-        }
-
         // Позиция в объёме вокселей (локально к этому GO; margin — запас в метрах).
         public bool IsWorldPositionInsideMine(Vector3 worldPosition, float margin)
         {
@@ -1863,19 +1856,6 @@ namespace ProjectC.World.VoxelMine
 
             ProjectC.Player.NetworkPlayer np = player.GetComponent<ProjectC.Player.NetworkPlayer>();
             return np != null ? np.DiagnosticCamera : null;
-        }
-
-        private void UpdateLantern()
-        {
-            if (_lantern == null)
-            {
-                return;
-            }
-
-            bool hasPlayer;
-            bool inside = IsLocalPlayerInsideMine(out hasPlayer);
-            // Без локального игрока (редакторный smoke) фонарь не зажигаем: в проде его нет.
-            _lantern.intensity = inside ? 2.5f : 0f;
         }
 
         private bool HasItemInInventory(int itemId)

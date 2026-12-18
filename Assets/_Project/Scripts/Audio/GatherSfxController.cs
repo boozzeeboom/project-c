@@ -99,11 +99,11 @@ namespace ProjectC.Audio
             if (_bank == null || _bank.IsEmpty) return;
             float volume = kind switch
             {
-                GatherSfxKind.Crystal => 0.76f,
-                GatherSfxKind.OreBright => 0.68f,
-                GatherSfxKind.Wood => 0.68f,
-                GatherSfxKind.Antigrav => 0.66f,
-                _ => 0.66f,
+                GatherSfxKind.Crystal => 0.46f,
+                GatherSfxKind.OreBright => 0.42f,
+                GatherSfxKind.Wood => 0.42f,
+                GatherSfxKind.Antigrav => 0.40f,
+                _ => 0.42f,
             };
             PlayRandom(_bank.GetHits(kind), position, volume * Mathf.Max(0f, volumeScale), 0.94f, 1.07f);
         }
@@ -111,33 +111,33 @@ namespace ProjectC.Audio
         public void PlayComplete(Vector3 position, bool depleted)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.completeClips, position, 0.55f, 0.98f, 1.02f);
+            PlayRandom(_bank.completeClips, position, 0.36f, 0.98f, 1.02f);
 
             if (depleted && _bank.depletedClips != null && _bank.depletedClips.Length > 0)
             {
                 var clip = _bank.depletedClips[Random.Range(0, _bank.depletedClips.Length)];
-                PlayClip(position, clip, 0.62f, 1f, 0.12f);
+                PlayClip(position, clip, 0.40f, 1f, 0.12f);
             }
         }
 
         public void PlayDenied(Vector3 position, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.deniedClips, position, 0.45f * Mathf.Max(0f, volumeScale), 0.95f, 1.0f);
+            PlayRandom(_bank.deniedClips, position, 0.30f * Mathf.Max(0f, volumeScale), 0.95f, 1.0f);
         }
 
-        /// <summary>T-VOX32: финальный удар разрушения блока (ниже и громче обычного удара).</summary>
+        /// <summary>T-VOX32: финальный удар разрушения блока (чуть громче обычного удара; T-VOX32c — без низкого «бочкового» понижения тона).</summary>
         public void PlayBreak(Vector3 position, GatherSfxKind kind, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.GetHits(kind), position, 0.82f * Mathf.Max(0f, volumeScale), 0.84f, 0.94f);
+            PlayRandom(_bank.GetHits(kind), position, 0.46f * Mathf.Max(0f, volumeScale), 0.96f, 1.06f);
         }
 
         /// <summary>T-VOX32: осыпание/обвал (без аккорда завершения сбора).</summary>
         public void PlayDepleted(Vector3 position, float volumeScale = 1f)
         {
             if (_bank == null || _bank.IsEmpty) return;
-            PlayRandom(_bank.depletedClips, position, 0.62f * Mathf.Max(0f, volumeScale), 0.92f, 1.0f);
+            PlayRandom(_bank.depletedClips, position, 0.40f * Mathf.Max(0f, volumeScale), 0.95f, 1.03f);
         }
 
         private void PlayRandom(AudioClip[] clips, Vector3 position, float volume, float pitchMin, float pitchMax)

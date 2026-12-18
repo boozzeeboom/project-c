@@ -323,55 +323,58 @@ namespace ProjectC.Editor.Audio
         // Рецепты клипов
         // ==========================================================
 
+        // T-VOX32c: сухой каменный удар кирки — короткий транзиент + быстро гаснущий «стук»
+        // и звонкий клац, БЕЗ длинных низких синус-мод (92/205/418 Hz давали «удар по бочке»).
         private static float[] OreHeavy(int seed)
         {
             var rng = new System.Random(seed * 7919 + 17);
-            var buf = NewBuffer(0.55f);
+            var buf = NewBuffer(0.22f);
 
-            AddNoise(buf, seed + 1, 0f, 0.012f, 0.85f, 45f, 9000f, 1800f, 0.0005f);
-            AddNoise(buf, seed + 2, 0f, 0.22f, 0.32f, 20f, 2600f, 220f, 0.002f);
+            AddNoise(buf, seed + 1, 0f, 0.006f, 0.95f, 140f, 12000f, 2400f, 0.0002f);
+            AddNoise(buf, seed + 2, 0f, 0.085f, 0.55f, 52f, 5200f, 700f, 0.0004f);
+            AddNoise(buf, seed + 3, 0f, 0.15f, 0.16f, 28f, 2400f, 300f, 0.001f);
 
-            AddMode(buf, 0f, 92f * Jitter(rng, 0.05f), 0.55f, 13f, 0.3f);
-            AddMode(buf, 0f, 205f * Jitter(rng, 0.05f), 0.34f, 17f, 1.1f);
-            AddMode(buf, 0f, 418f * Jitter(rng, 0.05f), 0.22f, 24f, 2.2f);
-            AddMode(buf, 0f, 1120f * Jitter(rng, 0.04f), 0.13f, 34f, 0.8f);
-            AddMode(buf, 0f, 2280f * Jitter(rng, 0.04f), 0.07f, 50f, 1.7f);
-            AddMode(buf, 0f, 3400f * Jitter(rng, 0.03f), 0.04f, 70f, 2.6f);
+            AddMode(buf, 0f, 240f * Jitter(rng, 0.08f), 0.24f, 95f, 0.4f, 0.0004f);
+            AddMode(buf, 0f, 520f * Jitter(rng, 0.07f), 0.18f, 110f, 1.1f, 0.0004f);
+            AddMode(buf, 0f, 1750f * Jitter(rng, 0.05f), 0.12f, 85f, 0.6f, 0.0004f);
+            AddMode(buf, 0f, 3100f * Jitter(rng, 0.05f), 0.07f, 105f, 1.6f, 0.0004f);
+            AddMode(buf, 0f, 4900f * Jitter(rng, 0.04f), 0.03f, 130f, 2.4f, 0.0004f);
 
-            return Finish(buf, 0.92f);
+            return Finish(buf, 0.86f);
         }
 
+        // T-VOX32c: звонкий рудный «клик» без долгих низких резонансов.
         private static float[] OreBright(int seed)
         {
             var rng = new System.Random(seed * 7919 + 29);
-            var buf = NewBuffer(0.62f);
+            var buf = NewBuffer(0.24f);
 
-            AddNoise(buf, seed + 1, 0f, 0.01f, 0.8f, 55f, 11000f, 2600f, 0.0004f);
-            AddNoise(buf, seed + 2, 0f, 0.18f, 0.2f, 18f, 5200f, 500f, 0.002f);
+            AddNoise(buf, seed + 1, 0f, 0.006f, 0.9f, 140f, 14000f, 2800f, 0.0002f);
+            AddNoise(buf, seed + 2, 0f, 0.08f, 0.4f, 48f, 7000f, 900f, 0.0004f);
 
-            AddMode(buf, 0f, 158f * Jitter(rng, 0.05f), 0.42f, 10f, 0.4f);
-            AddMode(buf, 0f, 524f * Jitter(rng, 0.04f), 0.32f, 12f, 1.3f);
-            AddMode(buf, 0f, 1480f * Jitter(rng, 0.04f), 0.20f, 18f, 2.1f);
-            AddMode(buf, 0f, 2950f * Jitter(rng, 0.03f), 0.11f, 27f, 0.9f);
-            AddMode(buf, 0f, 4300f * Jitter(rng, 0.03f), 0.05f, 42f, 2.8f);
+            AddMode(buf, 0f, 420f * Jitter(rng, 0.07f), 0.18f, 85f, 0.4f, 0.0004f);
+            AddMode(buf, 0f, 980f * Jitter(rng, 0.05f), 0.18f, 75f, 1.2f, 0.0004f);
+            AddMode(buf, 0f, 1920f * Jitter(rng, 0.05f), 0.14f, 70f, 0.7f, 0.0004f);
+            AddMode(buf, 0f, 3400f * Jitter(rng, 0.04f), 0.08f, 95f, 1.8f, 0.0004f);
+            AddMode(buf, 0f, 5200f * Jitter(rng, 0.04f), 0.04f, 120f, 2.5f, 0.0004f);
 
-            return Finish(buf, 0.9f);
+            return Finish(buf, 0.86f);
         }
 
+        // T-VOX32c: деревянный «тук» топора — короткие моды и очень короткий chirp, без «бочки».
         private static float[] Wood(int seed)
         {
             var rng = new System.Random(seed * 7919 + 41);
-            var buf = NewBuffer(0.42f);
+            var buf = NewBuffer(0.2f);
 
-            AddNoise(buf, seed + 1, 0f, 0.03f, 0.45f, 60f, 7000f, 1100f, 0.0005f);
-            AddNoise(buf, seed + 2, 0f, 0.2f, 0.38f, 19f, 1600f, 200f, 0.002f);
+            AddNoise(buf, seed + 1, 0f, 0.018f, 0.7f, 95f, 8000f, 1200f, 0.0003f);
+            AddNoise(buf, seed + 2, 0f, 0.08f, 0.3f, 42f, 2800f, 400f, 0.0005f);
 
-            AddMode(buf, 0f, 88f * Jitter(rng, 0.06f), 0.55f, 21f, 0.2f);
-            AddMode(buf, 0f, 168f * Jitter(rng, 0.06f), 0.30f, 25f, 1.4f);
-            AddMode(buf, 0f, 340f * Jitter(rng, 0.05f), 0.10f, 34f, 2.3f);
-            AddChirp(buf, 0.01f, 360f * Jitter(rng, 0.05f), 235f, 0.09f, 0.12f, 8f);
+            AddMode(buf, 0f, 260f * Jitter(rng, 0.08f), 0.26f, 78f, 0.3f, 0.0004f);
+            AddMode(buf, 0f, 470f * Jitter(rng, 0.07f), 0.18f, 92f, 1.2f, 0.0004f);
+            AddChirp(buf, 0f, 520f * Jitter(rng, 0.05f), 330f, 0.035f, 0.16f, 70f);
 
-            return Finish(buf, 0.88f);
+            return Finish(buf, 0.84f);
         }
 
         private static float[] Crystal(int seed)
@@ -415,23 +418,23 @@ namespace ProjectC.Editor.Audio
             return Finish(buf, 0.72f);
         }
 
+        // T-VOX32c: осыпание — сухой треск породы, без низкого «барабана» (72/118 Hz).
         private static float[] Depleted(int seed)
         {
             var rng = new System.Random(seed * 7919 + 79);
-            var buf = NewBuffer(0.62f);
+            var buf = NewBuffer(0.5f);
 
-            AddMode(buf, 0f, 72f, 0.5f, 9f, 0.5f);
-            AddMode(buf, 0f, 118f * Jitter(rng, 0.05f), 0.28f, 10f, 1.7f);
-            AddNoise(buf, seed + 1, 0f, 0.48f, 0.32f, 6f, 1400f, 120f, 0.002f);
+            AddNoise(buf, seed + 1, 0f, 0.36f, 0.34f, 9f, 1800f, 180f, 0.002f);
+            AddMode(buf, 0f, 150f, 0.18f, 32f, 0.4f);
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 7; i++)
             {
-                float start = 0.04f + (float)rng.NextDouble() * 0.4f;
-                float amp = 0.06f + (float)rng.NextDouble() * 0.12f;
-                AddNoise(buf, seed + 10 + i, start, 0.035f, amp, 55f, 6000f, 700f, 0.0005f);
+                float start = 0.02f + (float)rng.NextDouble() * 0.32f;
+                float amp = 0.07f + (float)rng.NextDouble() * 0.12f;
+                AddNoise(buf, seed + 10 + i, start, 0.03f, amp, 80f, 6500f, 800f, 0.0004f);
             }
 
-            return Finish(buf, 0.9f);
+            return Finish(buf, 0.82f);
         }
 
         private static float[] Denied(int seed)

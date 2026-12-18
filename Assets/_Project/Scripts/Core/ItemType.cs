@@ -88,6 +88,11 @@ namespace ProjectC.Items
         [Tooltip("Префаб с EquipmentMirrorMount. Если null — используется visualPrefab.")]
         public GameObject equippedVisualPrefab;
 
+        [Header("Runtime Light (T-VOX38)")]
+        [Tooltip("Встроенный источник света при экипировке: фонарь-каска (Head) или поясной фонарь (Accessory1/2). " +
+                 "Свет включается в тёмной шахте; null — предмет не светит.")]
+        public ItemLightProfile lightProfile;
+
         [Header("Knowledge on Pickup (T-CRAFT-REV01)")]
         [Tooltip("Опциональный список знаний (RecipeData / SkillNodeConfig / FactionDefinition / NpcDefinition), которые открываются игроку при подборе или получении этого предмета в инвентарь.")]
         public UnityEngine.Object[] unlocksKnowledgeOnPickup;

@@ -4526,3 +4526,41 @@ ParkCheck 0,04 мс. `HandleChase` звал `SetDestination` на каждый �
 
 **Не сделано сознательно:** атлас текстур/AO вынесен в `T-VOX30b` (§4C.3 `07_*`) — нужна визуальная приёмка владельца, камень привязан к `VoxelStone.mat` (Cobble, T-VOX10n) без vertex color.
 
+---
+
+## 2026-12-18 - T-VOX38: тёмная шахта — AO (SSAO через mine-рендерер), тёмный свет и карманные фонари
+
+**Задача:** закрыть запрос владельца «свет хороший, но это демосцена; нужна тёмная шахта с фонарями и прожекторами; разобраться с AO и карманным светом» и ввести фонарь-каску (надеваемый предмет) + поясной фонарь-аксессуар (AOE-свет на поясе). Атлас текстур решением владельца отменён (процедурные граф-материалы оставляем); стационарные фонари/кабели/генераторы — будущий этап после глобального 0.3.x (`docs/world/voxel_mine/08_FUTURE_ELECTRICITY.md`).
+
+**Почему было светло:** `MineScene_0_0` — аддитивная сцена; `RenderSettings` (ambient/туман) и направленный `sun` берутся из активной `WorldScene_0_0` и каждый кадр пишутся `DayNightController`; единственный свет шахты — `_lantern` (Point, range 9, intensity 2.5) на камере.
+
+**AO:** выбран SSAO в отдельном mine-рендерере (не глобально, не vertex-AO): editor-сетап `VoxelMineLightingSetup` копирует `ProjectC_URP_Renderer.asset` → `ProjectC_URP_Renderer_Mine.asset` (все 5 фич сохранены), добавляет `ScreenSpaceAmbientOcclusion` (`AfterOpaque=true` — экранное умножение работает с любым материалом, включая процедурный граф `Cobble`; `Source=DepthNormals`, `AOMethod=InterleavedGradient`, `Downsample=true`, `Intensity=2.4`, `Radius=0.55`, `Falloff=30`, `Samples=Medium`, `BlurQuality=Gaussian`) и добавляет mine-рендерер в `ProjectC_URP.asset → m_RendererDataList` под индекс 2 (0 — мир, 1 — PCMM-меню). `VoxelMineLighting` в `LateUpdate` переключает камеру игрока `UniversalAdditionalCameraData.SetRenderer(2)` только внутри объёма шахты и возвращает 0 на выходе; основной рендерер мира и его перф не затронуты, ассеты в рантайме не мутируются.
+
+**Тёмная шахта и свет (`Scripts/World/VoxelMine/VoxelMineLighting.cs`, новый; `VoxelMineWorldView` — удалены `_lantern`/`AttachLantern`/`UpdateLantern`, добавлен `EnsureLighting()`):** пока локальный игрок внутри объёма, в `LateUpdate` (после `DayNightController.Update`) ставятся `ambientMode=Flat`, `ambientLight=(0.022,0.025,0.032)`, `fog=true` Exp² плотность 0.045 цвет `(0.010,0.012,0.016)`, `reflectionIntensity=0.10`, directional sun гасится; на выходе сохранённые значения восстанавливаются (`OnDisable` — тоже). Свет: «карманный» Point у камеры (всегда в шахте; тёплый, 0.85, range 6.5, без теней), фонарь-каска — Spot от головы по взгляду камеры (Soft-тени; если в `Head` надет предмет с `lightProfile.kind=HeadSpot`), поясной фонарь — Point AOE на поясе (если в `Accessory1/2` предмет с `kind=BeltAoe`). Снаряжение читается из `EquipmentClientState.Instance.CurrentSnapshot`.
+
+**Данные/предметы:** новый SO `ItemLightProfile` (`Scripts/Core/ItemLightProfile.cs`: kind, color, intensity, range, spotAngle, innerSpotAngle, castShadows) и поле `ItemData.lightProfile` (append-only). Профили `Resources/World/VoxelMine/Light_HelmetLamp.asset` (HeadSpot: `(1,0.94,0.82)`, 6.5, 22 м, 58°/28°, тени) и `Light_BeltLamp.asset` (BeltAoe: `(1,0.82,0.60)`, 1.9, 7.5 м). Предметы: **«Каска с фонарём»** (`ClothingItemData`, `Resources/Equipment/Clothing/Clothing_LampHelmet.asset`, `slot=Head`, tier 1, 0.8 кг, 80 CR, визуал `PF_ARM_02_COMPOSITE_HEAD`/`_Eq`, иконка от «Каски рудокопа», id **2955**) и **«Поясной фонарь»** (`ItemData`, `Resources/Items/Item_Equipment_BeltLamp.asset` — папка gitignored, источник истины генератор; `equipSlot=Accessory2`, 0.6 кг, 70 CR, визуал `PF_Item_Lantern`, id **2956**). Оба добавлены в `ItemRegistry.asset` (append-only) и доступны в F12 → «Предметы» → «Дать»; существующая «Каска рудокопа» не тронута.
+
+**Ассеты/файлы:** `Editor/World/VoxelMineLightingSetup.cs` (меню `Tools → Project C → World → Voxel Mine → Setup Mine Lighting & Lamp Items` / `Verify Mine Lighting & Lamp Items`, идемпотентно), `Settings/ProjectC_URP_Renderer_Mine.asset` (новый), `Settings/ProjectC_URP.asset` (+рендерер 2), `Resources/World/VoxelMine/Light_*.asset`, `Clothing_LampHelmet.asset` (+meta), `ItemRegistry.asset` (+2). Сцены не менялись; проект в бинарной сериализации — ассеты пересохранены бинарно (как в `T-VOX30`). `AudioMixProfile.asset` (правка владельца) не трогали.
+
+**Проверки:** Compile через Unity MCP — 0 CS-ошибок. Редакторный `execute_script` (`VoxelMineCheckRun`): 11/11 PASS — тип `VoxelMineLighting`, `_lighting`/`EnsureLighting` в `VoxelMineWorldView`, `_lantern` удалён; `VoxelMineLightingSetup.Verify()` ALL PASS (рендереры 0:ProjectC_URP_Renderer, 1:PCMM_Renderer, 2:ProjectC_URP_Renderer_Mine; 6/6 фич и map=6; SSAO settings сохранены; профили/предметы привязаны; id 2955/2956). Play Mode агентом НЕ запускался — runtime NOT RUN; ручной чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §7.
+
+---
+
+## 2026-12-18 - T-VOX32c: звук шахты — сухие удары без «бочки», базовая громкость
+
+**Задача:** владелец сообщил: удары «будто по бочке-барабану», слишком громкие (в F11 убавил «Шахта: общая громкость ×» до ~0.02).
+
+**Причины:** `GatherAudioBuilder.OreHeavy` (камень/уголь/железо/свинец/вольфрам — основная масса блоков) содержал низкие синус-моды **92/205/418 Hz** с медленным затуханием (decay 13/17/24, буфер 0.55 с) — резонанс «бочки»; `Wood` (88/168 Hz), `OreBright` (158 Hz), `Depleted` (72/118 Hz) — та же схема; `PlayBreak` понижал питч до 0.84–0.94. База `GatherSfxController` 0.66–0.82 при нормализации на пик 0.92, а в шахте 4 звука на блок (¼/½/¾ удара + разрушение) на полной громкости (minDistance 4 м).
+
+**Что изменено:** (а) `Editor/Audio/GatherAudioBuilder.cs` — рецепты `OreHeavy` (0.22 с: транзиент 6 мс HP 2.4 кГц + шумовой треск + быстро гаснущие моды 240/520 Hz + клац 1.75/3.1/4.9 кГц), `OreBright` (0.24 с, 420/980/1920/3400/5200 Hz), `Wood` (0.2 с, 260/470 Hz + chirp 520→330 Hz 35 мс), `Depleted` (0.5 с, треск + 7 кликов, без 72/118 Hz); `Crystal`/`Antigrav`/`Complete`/`Denied` не менялись. (б) `Scripts/Audio/GatherSfxController.cs` — громкости `PlayHit` 0.46/0.42/0.42/0.40/0.42; `PlayComplete` 0.36, depleted 0.40; `PlayDenied` 0.30; `PlayBreak` 0.46 и питч 0.96–1.06; `PlayDepleted` 0.40. (в) `Scripts/World/VoxelMine/VoxelMineSfx.cs` — `MineMixGain = 0.75f` к `GlobalVolume`. (г) WAV пересобраны `GatherAudioBuilder.ExecuteBuildAll()` (WAV=24, ударов=19; файлы `Resources/Audio/Gather/*.wav` gitignored — генератор в git).
+
+**Важно (F11):** в локальном `AudioMixProfile.asset` владельцем сохранено `voxelMineVolume ≈ 0.023` — после фикса ползунок «Шахта: общая громкость ×» вернуть на 1.0 (сброс в F11), иначе звук будет почти не слышен. `AudioMixProfile.asset` в коммит не входит.
+
+**Проверки:** Compile 0; `ExecuteBuildAll()` WAV=24; `VerifyGatherSfx` ALL PASS (19 ударов + 2 complete + 2 depleted + 1 denied, 5/5 конфигов нодов); длины `OreHeavy ≤ 0.22 с`, `OreBright ≤ 0.24 с`, `Wood ≤ 0.20 с`, `Depleted ≤ 0.50 с`; доля энергии ниже 150 Hz у `OreHeavy` = 0.056 (< 0.15). Play Mode агентом НЕ запускался — runtime NOT RUN; чеклист — `docs/world/voxel_mine/07_PLAN_2026-12-18.md` §8.
+
+---
+
+## 2026-12-18 - T-VOX30b: атлас текстур отменён, AO перенесён в T-VOX38; будущая электрика шахты
+
+**Решение владельца:** атлас текстур воксельных блоков не нужен — процедурные граф-материалы (`Cobble`/`VoxelStone.mat` + runtime `URP/Lit` палитра) хорошо ложатся в воксельный мир, отдельное текстурирование на этом этапе бессмысленно. `T-VOX30b` в части атласа снят; AO реализован через SSAO mine-рендерера в `T-VOX38` (план 07 §7, §4C.3 переписан, Q21 закрыт). Стационарные фонари/прожекторы, кабели, генераторы, энергосеть задокументированы на будущее после глобального 0.3.x: `docs/world/voxel_mine/08_FUTURE_ELECTRICITY.md` (тикеты-кандидаты `T-VOX40..45`), ссылка в README и плане 07 §9.
+

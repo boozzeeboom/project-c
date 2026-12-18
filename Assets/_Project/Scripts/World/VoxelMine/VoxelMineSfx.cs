@@ -12,6 +12,10 @@ namespace ProjectC.World.VoxelMine
         // T-VOX32b: общий множитель громкости звуков шахты (крутится в F11-тюнере).
         public static float GlobalVolume = 1f;
 
+        // T-VOX32c: базовая приглушка шахты относительно нодов сбора: в шахте 4 звука на блок
+        // (¼/½/¾ удара + разрушение) идут плотным потоком, поэтому при F11=1 берём часть громкости.
+        private const float MineMixGain = 0.75f;
+
         private static float _lastDeniedTime = float.NegativeInfinity;
 
         public static GatherSfxKind KindFor(VoxelBlockId block)
@@ -45,7 +49,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayHit(worldPosition, KindFor(block), GlobalVolume);
+            sfx.PlayHit(worldPosition, KindFor(block), GlobalVolume * MineMixGain);
         }
 
         public static void PlayBreak(Vector3 worldPosition, VoxelBlockId block)
@@ -56,7 +60,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayBreak(worldPosition, KindFor(block), GlobalVolume);
+            sfx.PlayBreak(worldPosition, KindFor(block), GlobalVolume * MineMixGain);
         }
 
         public static void PlayCollapse(Vector3 worldPosition)
@@ -67,7 +71,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayDepleted(worldPosition, GlobalVolume);
+            sfx.PlayDepleted(worldPosition, GlobalVolume * MineMixGain);
         }
 
         public static void PlayDenied(Vector3 worldPosition)
@@ -84,7 +88,7 @@ namespace ProjectC.World.VoxelMine
                 return;
             }
 
-            sfx.PlayDenied(worldPosition, GlobalVolume);
+            sfx.PlayDenied(worldPosition, GlobalVolume * MineMixGain);
         }
     }
 }

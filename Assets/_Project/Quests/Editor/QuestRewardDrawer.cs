@@ -27,6 +27,12 @@ namespace ProjectC.Quests.Editor
             EditorGUI.PropertyField(new Rect(position.x + 16, y, w - 16, lineH), creditsProp, new GUIContent("Amount"));
             y += lineH + 4;
 
+            // ── Section: INT XP (T-NPC-QUESTS) ──
+            DrawSectionHeader(ref y, w, lineH, "INT XP");
+            var intXpProp = property.FindPropertyRelative("intelligenceXp");
+            EditorGUI.PropertyField(new Rect(position.x + 16, y, w - 16, lineH), intXpProp, new GUIContent("Intelligence XP"));
+            y += lineH + 4;
+
             // ── Section: Inventory Items ──
             DrawSectionHeader(ref y, w, lineH, "📦 Inventory Items");
             y += DrawArrayInline(property, "items", position, y, w, lineH,
@@ -139,6 +145,9 @@ namespace ProjectC.Quests.Editor
             float h = 0;
 
             // Credits: header + 1 field
+            h += (lineH + 2) * 2 + 4;
+
+            // INT XP (T-NPC-QUESTS): header + 1 field
             h += (lineH + 2) * 2 + 4;
 
             // Items

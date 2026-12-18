@@ -1,0 +1,5 @@
+T-NPC-QUESTS build report (final after P0/P1 fixes)
+manifestRows=900 contentRows=900 questsCreated=0 questsUpdated=900
+itemsCreated=0 itemsUpdated=0 registryEntriesAdded=0 npcRefsUpdated=0
+treesTouched=1121 nodesRemoved=12800 nodesAdded=7300 edgesAdded=11800
+errors=0 warnings=0

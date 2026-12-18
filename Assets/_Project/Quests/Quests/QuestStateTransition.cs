@@ -35,6 +35,8 @@ namespace ProjectC.Quests
 
             // Completed → TurnedIn (player talked to turnIn NPC + CompleteObjective action)
             { (QuestState.Completed, QuestState.TurnedIn), true },
+            // T-NPC-QUESTS: верный/неверный ответ на сдаче уже выполненного квеста может провалить его.
+            { (QuestState.Completed, QuestState.Failed), true },
             // Failed / TurnedIn — terminal, no further transitions.
         };
 

@@ -236,6 +236,10 @@ namespace ProjectC.Quests.Editor
             if (def.rewards.credits < 0)
                 result.Add(Severity.Error, $"rewards.credits is negative: {def.rewards.credits}");
 
+            // INT XP (T-NPC-QUESTS)
+            if (def.rewards.intelligenceXp < 0)
+                result.Add(Severity.Error, $"rewards.intelligenceXp is negative: {def.rewards.intelligenceXp}");
+
             // Items
             if (def.rewards.items != null)
             {

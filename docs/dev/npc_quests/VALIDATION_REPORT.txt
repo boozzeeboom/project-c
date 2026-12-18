@@ -1,0 +1,3 @@
+﻿T-NPC-QUESTS validation report
+manifestRows=900 questsTotal=900 contentRows=900
+errors=0 warnings=0

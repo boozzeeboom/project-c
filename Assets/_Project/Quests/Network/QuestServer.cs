@@ -566,6 +566,7 @@ namespace ProjectC.Quests
             var parts = new List<string>();
             var r = def.rewards;
             if (r.credits > 0) parts.Add($"{r.credits} CR");
+            if (r.intelligenceXp > 0) parts.Add($"INT +{r.intelligenceXp}");
 
             if (r.items != null)
             {

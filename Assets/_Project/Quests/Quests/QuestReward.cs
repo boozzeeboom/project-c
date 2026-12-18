@@ -79,6 +79,9 @@ namespace ProjectC.Quests
         [Tooltip("Кредиты, добавляются в кошелёк игрока.")]
         public int credits = 0;
 
+        [Tooltip("T-NPC-QUESTS: опыт Интеллекта (INT), начисляется при TurnedIn через StatsServer.ApplyXp(Intelligence).")]
+        public int intelligenceXp = 0;
+
         [Tooltip("Предметы в character inventory (использует InventoryServer.AddItem в T-Q14-T-Q15).")]
         public QuestRewardItem[] items = Array.Empty<QuestRewardItem>();
 

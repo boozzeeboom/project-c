@@ -1869,6 +1869,21 @@ namespace ProjectC.Quests
                 if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] ApplyQuestRewards: credits {currentCredits:F0} → {newCredits:F0} (+{reward.credits})");
             }
 
+            // 1b) T-NPC-QUESTS: явная награда INT XP (опыт Интеллекта).
+            if (reward.intelligenceXp > 0)
+            {
+                var statsServer = ProjectC.Stats.StatsServer.Instance;
+                if (statsServer != null)
+                {
+                    statsServer.ApplyXp(clientId, ProjectC.Stats.StatType.Intelligence, reward.intelligenceXp, $"QuestReward:{questId}");
+                    if (Debug.isDebugBuild) Debug.Log($"[QuestWorld] ApplyQuestRewards: INT +{reward.intelligenceXp} (quest={questId})");
+                }
+                else
+                {
+                    Debug.LogWarning($"[QuestWorld] ApplyQuestRewards: StatsServer.Instance == null — INT +{reward.intelligenceXp} skipped (quest={questId})");
+                }
+            }
+
             // 2) Items: AddItemDirect via InventoryWorld.
             if (reward.items != null)
             {

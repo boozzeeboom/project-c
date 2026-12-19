@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using ProjectC.Ship;
 using ProjectC.World.Mining;
+using ProjectC.World.VoxelMine;
 using UnityEditor;
 using UnityEngine;
 
@@ -32,11 +33,33 @@ namespace ProjectC.EditorTools.MiningParts
         private const int StructureLayer = 8; // PRIMUM
         private const int DoorLayer = 10;     // PRIMUM_DOORS
 
-        private const float ShaftFloorHeight = 4f;
+        /// <summary>Канон масштаба Mining_parts: модели импортируются ×1.07 (под героя 1.96 м).</summary>
+        public const float ModelScale = 1.07f;
+
+        private const float ShaftFloorHeight = 4f * ModelScale;
         private const int ShaftDefaultFloors = 3;
         private const int ShaftMinFloors = 2;
         private const int ShaftMaxFloors = 6;
         private const int ShaftVariantCount = ShaftMaxFloors - ShaftMinFloors; // 2F..6F без 3F (он же PM_MINE_SHAFT)
+
+        // Габариты комнаты-грота в базовых (до ×1.07) единицах.
+        public const float GrottoRoomWidth = 9f;
+        public const float GrottoRoomDepth = 9f;
+        public const float GrottoRoomHeight = 4.5f;
+        public const float GrottoWallThickness = 0.25f;
+        public const float GrottoEntranceWidth = 2.2f;
+        public const float GrottoEntranceHeight = 2.6f;
+        public const float LandingFrontZBase = 3.23f; // z-max AABB PM_MINE_ELEVATOR_LANDING (до ×1.07)
+
+        public static float ScaleValue(float value) => value * ModelScale;
+        public static Vector3 ScaleValue(Vector3 value) => value * ModelScale;
+        public static float LandingFrontZ => LandingFrontZBase * ModelScale;
+        public static float GrottoHalfOuterDepth => (GrottoRoomDepth * 0.5f + GrottoWallThickness) * ModelScale;
+
+        private static Bounds ScaledBounds(float cx, float cy, float cz, float sx, float sy, float sz)
+        {
+            return new Bounds(new Vector3(cx, cy, cz) * ModelScale, new Vector3(sx, sy, sz) * ModelScale);
+        }
 
         /// <summary>Имя префаба шахты на N этажей; 3 этажа — исторический PM_MINE_SHAFT.</summary>
         public static string ShaftPrefabName(int floors)
@@ -185,21 +208,21 @@ namespace ProjectC.EditorTools.MiningParts
         private static readonly Dictionary<string, Bounds> ExpectedBounds =
             new Dictionary<string, Bounds>(StringComparer.Ordinal)
             {
-                { "PM_MINE_HOUSE_CNT_1F",     new Bounds(new Vector3(0f, 1.53f, 0.34f), new Vector3(6.30f, 3.06f, 3.68f)) },
-                { "PM_MINE_TUNNEL_SEGMENT_4M", new Bounds(new Vector3(2f, 1.46f, 0f), new Vector3(4.24f, 2.92f, 4.00f)) },
-                { "PM_MINE_TUNNEL_ENTRANCE",   new Bounds(new Vector3(-0.5f, 2.04f, 0f), new Vector3(2.40f, 4.07f, 5.40f)) },
-                { "PM_MINE_TUNNEL_END",        new Bounds(new Vector3(-0.42f, 1.71f, 0f), new Vector3(1.40f, 3.58f, 4.30f)) },
-                { "PM_MINE_RAIL_STRAIGHT_4M",  new Bounds(new Vector3(2f, 0.15f, 0f), new Vector3(4.24f, 0.29f, 1.90f)) },
-                { "PM_MINE_RAIL_BUMPER",       new Bounds(new Vector3(0.15f, 0.49f, 0f), new Vector3(0.56f, 0.97f, 1.60f)) },
-                { "PM_MINE_CART",              new Bounds(new Vector3(0f, 0.96f, 0f), new Vector3(1.70f, 1.34f, 1.44f)) },
-                { "PM_MINE_SHAFT_SEGMENT_4M",  new Bounds(new Vector3(0f, 2f, -0.01f), new Vector3(3.21f, 4.00f, 3.21f)) },
-                { "PM_MINE_SHAFT_BASE",        new Bounds(new Vector3(0f, -0.18f, 0f), new Vector3(4.40f, 0.85f, 4.40f)) },
-                { "PM_MINE_SHAFT_HEAD",        new Bounds(new Vector3(0f, 1.01f, 0f), new Vector3(3.95f, 2.01f, 3.95f)) },
-                { "PM_MINE_ELEVATOR_LANDING",  new Bounds(new Vector3(0f, 0.80f, 2.39f), new Vector3(3.63f, 3.08f, 1.68f)) },
-                { "PM_MINE_ELEVATOR_CAR",      new Bounds(new Vector3(0f, 1.29f, 0.18f), new Vector3(2.42f, 2.59f, 2.81f)) },
-                { "PM_MINE_PROP_BARREL",       new Bounds(new Vector3(0f, 0.50f, 0f), new Vector3(0.72f, 1.00f, 0.71f)) },
-                { "PM_MINE_PROP_CHEST",        new Bounds(new Vector3(0f, 0.39f, -0.01f), new Vector3(1.30f, 0.79f, 0.69f)) },
-                { "PM_MINE_PROP_CRATE",        new Bounds(new Vector3(0f, 0.47f, 0f), new Vector3(0.90f, 0.90f, 0.94f)) },
+                { "PM_MINE_HOUSE_CNT_1F",     ScaledBounds(0f, 1.53f, 0.34f, 6.30f, 3.06f, 3.68f) },
+                { "PM_MINE_TUNNEL_SEGMENT_4M", ScaledBounds(2f, 1.46f, 0f, 4.24f, 2.92f, 4.00f) },
+                { "PM_MINE_TUNNEL_ENTRANCE",   ScaledBounds(-0.5f, 2.04f, 0f, 2.40f, 4.07f, 5.40f) },
+                { "PM_MINE_TUNNEL_END",        ScaledBounds(-0.42f, 1.71f, 0f, 1.40f, 3.58f, 4.30f) },
+                { "PM_MINE_RAIL_STRAIGHT_4M",  ScaledBounds(2f, 0.15f, 0f, 4.24f, 0.29f, 1.90f) },
+                { "PM_MINE_RAIL_BUMPER",       ScaledBounds(0.15f, 0.49f, 0f, 0.56f, 0.97f, 1.60f) },
+                { "PM_MINE_CART",              ScaledBounds(0f, 0.96f, 0f, 1.70f, 1.34f, 1.44f) },
+                { "PM_MINE_SHAFT_SEGMENT_4M",  ScaledBounds(0f, 2f, -0.01f, 3.21f, 4.00f, 3.21f) },
+                { "PM_MINE_SHAFT_BASE",        ScaledBounds(0f, -0.18f, 0f, 4.40f, 0.85f, 4.40f) },
+                { "PM_MINE_SHAFT_HEAD",        ScaledBounds(0f, 1.01f, 0f, 3.95f, 2.01f, 3.95f) },
+                { "PM_MINE_ELEVATOR_LANDING",  ScaledBounds(0f, 0.80f, 2.39f, 3.63f, 3.08f, 1.68f) },
+                { "PM_MINE_ELEVATOR_CAR",      ScaledBounds(0f, 1.29f, 0.18f, 2.42f, 2.59f, 2.81f) },
+                { "PM_MINE_PROP_BARREL",       ScaledBounds(0f, 0.50f, 0f, 0.72f, 1.00f, 0.71f) },
+                { "PM_MINE_PROP_CHEST",        ScaledBounds(0f, 0.39f, -0.01f, 1.30f, 0.79f, 0.69f) },
+                { "PM_MINE_PROP_CRATE",        ScaledBounds(0f, 0.47f, 0f, 0.90f, 0.90f, 0.94f) },
             };
 
         // ---------------------------------------------------------------- menu
@@ -246,6 +269,7 @@ namespace ProjectC.EditorTools.MiningParts
                     built++;
             }
 
+            if (BuildGrottoRoom(problems)) built++;
             if (BuildShaftVariant(ShaftDefaultFloors, "PM_MINE_SHAFT", problems)) built++;
             for (int floors = ShaftMinFloors; floors <= ShaftMaxFloors; floors++)
             {
@@ -257,7 +281,7 @@ namespace ProjectC.EditorTools.MiningParts
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Report(problems, $"Собрано префабов: {built}/{Parts.Length + 3 + ShaftVariantCount}. Папка: {PrefabDir}");
+            Report(problems, $"Собрано префабов: {built}/{Parts.Length + 4 + ShaftVariantCount}. Папка: {PrefabDir}");
         }
 
         [MenuItem("ProjectC/World/Mining Parts/2. Validate Prefabs", false, 431)]
@@ -278,6 +302,7 @@ namespace ProjectC.EditorTools.MiningParts
             }
 
             ValidateComposed("PM_MINE_SHAFT", problems);
+            ValidateGrotto(problems);
             for (int floors = ShaftMinFloors; floors <= ShaftMaxFloors; floors++)
             {
                 if (floors == ShaftDefaultFloors) continue;
@@ -303,7 +328,7 @@ namespace ProjectC.EditorTools.MiningParts
                     continue;
                 }
 
-                importer.globalScale = 1f;
+                importer.globalScale = ModelScale;
                 importer.useFileUnits = true;
                 importer.useFileScale = true;
                 importer.bakeAxisConversion = false;
@@ -424,7 +449,7 @@ namespace ProjectC.EditorTools.MiningParts
             for (int i = 0; i < pivots.Count; i++)
                 wheels.GetArrayElementAtIndex(i).objectReferenceValue = pivots[i];
             so.FindProperty("speed").floatValue = 1.8f;
-            so.FindProperty("wheelRadius").floatValue = 0.22f;
+            so.FindProperty("wheelRadius").floatValue = 0.22f * ModelScale;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(mover);
         }
@@ -433,6 +458,13 @@ namespace ProjectC.EditorTools.MiningParts
         {
             AddRigidbody(root, false);
             var car = root.AddComponent<MiningElevatorCar>();
+            var so = new SerializedObject(car);
+            so.FindProperty("moveSpeed").floatValue = 8f;
+            so.FindProperty("smoothTime").floatValue = 0.55f;
+            so.FindProperty("doorCloseDelay").floatValue = 0.9f;
+            so.FindProperty("openStartFloorDoors").boolValue = true;
+            so.FindProperty("interactionRadius").floatValue = 3.6f * ModelScale;
+            so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(car);
         }
 
@@ -441,8 +473,11 @@ namespace ProjectC.EditorTools.MiningParts
             var go = new GameObject("CallPanel");
             go.layer = DoorLayer;
             go.transform.SetParent(root.transform, false);
-            go.transform.localPosition = new Vector3(1.36f, 1.55f, 1.96f);
+            go.transform.localPosition = new Vector3(1.36f, 1.55f, 1.96f) * ModelScale;
             var panel = go.AddComponent<MiningElevatorCallPanel>();
+            var so = new SerializedObject(panel);
+            so.FindProperty("interactionRadius").floatValue = 2.6f * ModelScale;
+            so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(panel);
         }
 
@@ -469,13 +504,13 @@ namespace ProjectC.EditorTools.MiningParts
             var zone = new GameObject(spec.ZoneName);
             zone.layer = DoorLayer;
             zone.transform.SetParent(root, false);
-            zone.transform.localPosition = spec.ZoneCenter;
+            zone.transform.localPosition = spec.ZoneCenter * ModelScale;
             zone.transform.localRotation = Quaternion.identity;
 
             var collider = zone.AddComponent<BoxCollider>();
             collider.isTrigger = true;
             collider.center = Vector3.zero;
-            collider.size = spec.ZoneSize;
+            collider.size = spec.ZoneSize * ModelScale;
 
             var door = zone.AddComponent<DoorController>();
             var so = new SerializedObject(door);
@@ -675,6 +710,7 @@ namespace ProjectC.EditorTools.MiningParts
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
                 if (t == root.transform) continue;
+                if (IsUnderNestedPrefabInstance(t, root.transform)) continue;
                 if (!t.name.StartsWith("Pivot_", StringComparison.Ordinal)) continue;
                 allPivots.Add(t);
                 if (IsDecorativePivot(t.name)) continue;
@@ -686,6 +722,7 @@ namespace ProjectC.EditorTools.MiningParts
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null) continue;
+                if (IsUnderNestedPrefabInstance(mf.transform, root.transform)) continue;
                 if (IsUnderAny(mf.transform, allPivots)) continue;
                 staticFilters.Add(mf);
             }
@@ -732,6 +769,14 @@ namespace ProjectC.EditorTools.MiningParts
         {
             for (Transform cur = t; cur != null; cur = cur.parent)
                 if (roots.Contains(cur)) return true;
+            return false;
+        }
+
+        private static bool IsUnderNestedPrefabInstance(Transform t, Transform root)
+        {
+            for (Transform cur = t; cur != null && cur != root; cur = cur.parent)
+                if (PrefabUtility.IsAnyPrefabInstanceRoot(cur.gameObject))
+                    return true;
             return false;
         }
 
@@ -969,12 +1014,12 @@ namespace ProjectC.EditorTools.MiningParts
                 for (int i = 0; i < 3; i++)
                 {
                     InstantiatePart("PM_MINE_RAIL_STRAIGHT_4M", root.transform,
-                        new Vector3(i * 4f, 0f, 0f), "Rail_" + i, problems);
+                        new Vector3(i * 4f * ModelScale, 0f, 0f), "Rail_" + i, problems);
                 }
 
-                MiningRailPath path = AddRailPath(root, 0.9f, 11.1f, problems);
+                MiningRailPath path = AddRailPath(root, 0.9f * ModelScale, 11.1f * ModelScale, problems);
                 var cart = InstantiatePart("PM_MINE_CART", root.transform,
-                    new Vector3(0.9f, 0f, 0f), "Cart", problems);
+                    new Vector3(0.9f * ModelScale, 0f, 0f), "Cart", problems);
                 WireCart(cart, path, 0f);
 
                 string prefabPath = PrefabDir + "/PM_MINE_RAIL_RUN_12M.prefab";
@@ -1008,21 +1053,21 @@ namespace ProjectC.EditorTools.MiningParts
                 for (int i = 0; i < 3; i++)
                 {
                     InstantiatePart("PM_MINE_TUNNEL_SEGMENT_4M", root.transform,
-                        new Vector3(i * 4f, 0f, 0f), "Segment_" + i, problems);
+                        new Vector3(i * 4f * ModelScale, 0f, 0f), "Segment_" + i, problems);
                 }
                 InstantiatePart("PM_MINE_TUNNEL_END", root.transform,
-                    new Vector3(12f, 0f, 0f), "End", problems);
+                    new Vector3(12f * ModelScale, 0f, 0f), "End", problems);
 
                 InstantiatePart("PM_MINE_PROP_BARREL", root.transform,
-                    new Vector3(2.4f, 0f, -1.02f), "Prop_Barrel", problems);
+                    new Vector3(2.4f, 0f, -1.02f) * ModelScale, "Prop_Barrel", problems);
                 InstantiatePart("PM_MINE_PROP_CHEST", root.transform,
-                    new Vector3(6.6f, 0f, 1.05f), "Prop_Chest", problems);
+                    new Vector3(6.6f, 0f, 1.05f) * ModelScale, "Prop_Chest", problems);
                 InstantiatePart("PM_MINE_PROP_CRATE", root.transform,
-                    new Vector3(9.4f, 0f, -0.92f), "Prop_Crate", problems);
+                    new Vector3(9.4f, 0f, -0.92f) * ModelScale, "Prop_Crate", problems);
 
-                MiningRailPath path = AddRailPath(root, 1.3f, 10.4f, problems);
+                MiningRailPath path = AddRailPath(root, 1.3f * ModelScale, 10.4f * ModelScale, problems);
                 var cart = InstantiatePart("PM_MINE_CART", root.transform,
-                    new Vector3(1.3f, 0f, 0f), "Cart", problems);
+                    new Vector3(1.3f * ModelScale, 0f, 0f), "Cart", problems);
                 WireCart(cart, path, 0f);
 
                 string prefabPath = PrefabDir + "/PM_MINE_TUNNEL_RUN_12M.prefab";
@@ -1044,6 +1089,216 @@ namespace ProjectC.EditorTools.MiningParts
             {
                 UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        // ---------------------------------------------------------------- grotto
+
+        private const string MaterialConcrete = "Assets/_Project/Materials/Concrete/M_PC_Concrete.mat";
+        private const string MaterialSteelDark = "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Dark.mat";
+        private const string MaterialSteelSafety = "Assets/_Project/Materials/Steel/M_PC_Steel_v2_Safety.mat";
+        private const string MaterialIronRust = "Assets/_Project/Materials/Iron/M_PC_IronRust.mat";
+        private const string MaterialLantern = "Assets/_Project/Materials/Lantern/M_PC_Lantern.mat";
+
+        /// <summary>
+        /// Закрытая комната-грот под шахтой: пол, стены, потолок, проём под площадку
+        /// лифта на -Z, свет, пропсы и якорь портала. Собирается из примитивов с
+        /// материалами проекта + вложенных префабов пропсов.
+        /// </summary>
+        private static bool BuildGrottoRoom(List<string> problems)
+        {
+            const string prefabName = "PM_MINE_GROTTO_ROOM";
+            var root = new GameObject(prefabName);
+            root.layer = StructureLayer;
+            try
+            {
+                float w = GrottoRoomWidth * ModelScale;
+                float d = GrottoRoomDepth * ModelScale;
+                float h = GrottoRoomHeight * ModelScale;
+                float wallT = GrottoWallThickness * ModelScale;
+                float doorW = GrottoEntranceWidth * ModelScale;
+                float doorH = GrottoEntranceHeight * ModelScale;
+                float slabT = 0.30f * ModelScale;
+
+                Material concrete = LoadRequiredMaterial(MaterialConcrete, problems);
+                Material steelDark = LoadRequiredMaterial(MaterialSteelDark, problems);
+                Material steelSafety = LoadRequiredMaterial(MaterialSteelSafety, problems);
+                Material ironRust = LoadRequiredMaterial(MaterialIronRust, problems);
+                Material lantern = LoadRequiredMaterial(MaterialLantern, problems);
+
+                Transform shell = CreateGroup(root.transform, "Shell");
+
+                AddBox(shell, "Floor", new Vector3(0f, -slabT * 0.5f, 0f),
+                    new Vector3(w + wallT * 2f, slabT, d + wallT * 2f), concrete);
+                AddBox(shell, "Ceiling", new Vector3(0f, h + slabT * 0.5f, 0f),
+                    new Vector3(w + wallT * 2f, slabT, d + wallT * 2f), steelDark);
+                AddBox(shell, "Wall_Left", new Vector3(-(w * 0.5f + wallT * 0.5f), h * 0.5f, 0f),
+                    new Vector3(wallT, h, d), concrete);
+                AddBox(shell, "Wall_Right", new Vector3(w * 0.5f + wallT * 0.5f, h * 0.5f, 0f),
+                    new Vector3(wallT, h, d), concrete);
+                AddBox(shell, "Wall_Back", new Vector3(0f, h * 0.5f, d * 0.5f + wallT * 0.5f),
+                    new Vector3(w + wallT * 2f, h, wallT), concrete);
+
+                float sideW = Mathf.Max(0.2f, (w - doorW) * 0.5f);
+                float frontZ = -(d * 0.5f + wallT * 0.5f);
+                AddBox(shell, "Wall_Front_L",
+                    new Vector3(-(doorW * 0.5f + sideW * 0.5f), h * 0.5f, frontZ),
+                    new Vector3(sideW, h, wallT), concrete);
+                AddBox(shell, "Wall_Front_R",
+                    new Vector3(doorW * 0.5f + sideW * 0.5f, h * 0.5f, frontZ),
+                    new Vector3(sideW, h, wallT), concrete);
+                if (h > doorH)
+                {
+                    AddBox(shell, "Wall_Front_Top",
+                        new Vector3(0f, doorH + (h - doorH) * 0.5f, frontZ),
+                        new Vector3(doorW, h - doorH, wallT), concrete);
+                }
+
+                // Стальная обвязка проёма и рёбра комнаты.
+                float trim = 0.16f * ModelScale;
+                float trimZ = -(d * 0.5f + wallT * 0.5f);
+                AddBox(shell, "DoorFrame_L",
+                    new Vector3(-(doorW * 0.5f + trim * 0.5f), doorH * 0.5f, trimZ),
+                    new Vector3(trim, doorH, wallT * 1.12f), steelSafety);
+                AddBox(shell, "DoorFrame_R",
+                    new Vector3(doorW * 0.5f + trim * 0.5f, doorH * 0.5f, trimZ),
+                    new Vector3(trim, doorH, wallT * 1.12f), steelSafety);
+                AddBox(shell, "DoorFrame_Top",
+                    new Vector3(0f, doorH + trim * 0.5f, trimZ),
+                    new Vector3(doorW + trim * 2f, trim, wallT * 1.12f), steelSafety);
+
+                float pillar = 0.28f * ModelScale;
+                float pillarX = w * 0.5f - pillar * 0.5f;
+                float pillarZ = d * 0.5f - pillar * 0.5f;
+                for (int sx = -1; sx <= 1; sx += 2)
+                {
+                    for (int sz = -1; sz <= 1; sz += 2)
+                    {
+                        AddBox(shell, "Rib_" + (sx < 0 ? "L" : "R") + (sz < 0 ? "F" : "B"),
+                            new Vector3(sx * pillarX, h * 0.5f, sz * pillarZ),
+                            new Vector3(pillar, h, pillar), steelDark);
+                    }
+                }
+
+                float beamY = h - 0.18f * ModelScale;
+                for (int i = -1; i <= 1; i++)
+                {
+                    AddBox(shell, "CeilingBeam_" + (i + 1),
+                        new Vector3(0f, beamY, i * 2.6f * ModelScale),
+                        new Vector3(w, 0.18f * ModelScale, 0.18f * ModelScale), steelDark);
+                }
+
+                Transform props = CreateGroup(root.transform, "Props");
+                var chest = InstantiatePart("PM_MINE_PROP_CHEST", props,
+                    new Vector3(-2.9f, 0f, 2.7f) * ModelScale, "Prop_Chest", problems);
+                if (chest != null) chest.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                InstantiatePart("PM_MINE_PROP_CRATE", props,
+                    new Vector3(3.0f, 0f, 2.6f) * ModelScale, "Prop_Crate_1", problems);
+                InstantiatePart("PM_MINE_PROP_CRATE", props,
+                    new Vector3(-3.25f, 0f, 0.35f) * ModelScale, "Prop_Crate_2", problems);
+                var barrel1 = InstantiatePart("PM_MINE_PROP_BARREL", props,
+                    new Vector3(3.35f, 0f, -0.9f) * ModelScale, "Prop_Barrel_1", problems);
+                if (barrel1 != null) barrel1.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                InstantiatePart("PM_MINE_PROP_BARREL", props,
+                    new Vector3(2.75f, 0f, -3.05f) * ModelScale, "Prop_Barrel_2", problems);
+
+                // Тёплые потолочные светильники + точечный свет.
+                Transform lights = CreateGroup(root.transform, "Lights");
+                float lampY = h - 0.10f * ModelScale;
+                AddLightFixture(lights, "Lamp_1", new Vector3(-2.3f * ModelScale, lampY, 0.4f * ModelScale),
+                    new Vector3(0.85f, 0.12f, 0.34f) * ModelScale, lantern);
+                AddLightFixture(lights, "Lamp_2", new Vector3(2.3f * ModelScale, lampY, 0.4f * ModelScale),
+                    new Vector3(0.85f, 0.12f, 0.34f) * ModelScale, lantern);
+
+                // Площадка под будущий портал в воксельную шахту.
+                Vector3 portalLocal = new Vector3(0f, 0f, 2.35f) * ModelScale;
+                AddBox(shell, "PortalPad", portalLocal + Vector3.up * (0.02f * ModelScale),
+                    new Vector3(1.55f, 0.04f, 1.55f) * ModelScale, steelSafety);
+                var anchorGo = new GameObject("PortalAnchor");
+                anchorGo.layer = StructureLayer;
+                anchorGo.transform.SetParent(root.transform, false);
+                anchorGo.transform.localPosition = portalLocal;
+                anchorGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                var anchor = anchorGo.AddComponent<MinePortalAnchor>();
+                var anchorSo = new SerializedObject(anchor);
+                anchorSo.FindProperty("_pairId").stringValue = "";
+                anchorSo.FindProperty("_anchorId").stringValue = "";
+                anchorSo.FindProperty("_side").enumValueIndex = (int)PortalSide.Surface;
+                anchorSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(anchor);
+
+                BuildColliders(root, prefabName, problems);
+
+                string prefabPath = PrefabDir + "/" + prefabName + ".prefab";
+                if (PrefabUtility.SaveAsPrefabAsset(root, prefabPath) == null)
+                {
+                    problems.Add("Не сохранился префаб: " + prefabPath);
+                    return false;
+                }
+
+                problems.Add("[ok] " + prefabPath);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                problems.Add("Ошибка сборки " + prefabName + ": " + ex.Message);
+                return false;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static Material LoadRequiredMaterial(string path, List<string> problems)
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+                problems.Add("Нет материала: " + path);
+            return mat;
+        }
+
+        private static Transform CreateGroup(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            go.layer = StructureLayer;
+            go.transform.SetParent(parent, false);
+            return go.transform;
+        }
+
+        private static GameObject AddBox(Transform parent, string name, Vector3 localPosition,
+            Vector3 size, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.layer = StructureLayer;
+            var collider = go.GetComponent<Collider>();
+            if (collider != null)
+                UnityEngine.Object.DestroyImmediate(collider);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = size;
+            var renderer = go.GetComponent<MeshRenderer>();
+            if (renderer != null && material != null)
+                renderer.sharedMaterial = material;
+            return go;
+        }
+
+        private static void AddLightFixture(Transform parent, string name, Vector3 localPosition,
+            Vector3 size, Material material)
+        {
+            AddBox(parent, name, localPosition, size, material);
+            var lightGo = new GameObject(name + "_Light");
+            lightGo.layer = StructureLayer;
+            lightGo.transform.SetParent(parent, false);
+            lightGo.transform.localPosition = localPosition + Vector3.down * (0.20f * ModelScale);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.80f, 0.58f, 1f);
+            light.intensity = 2.6f;
+            light.range = 12f * ModelScale;
+            light.shadows = LightShadows.None;
+            light.renderMode = LightRenderMode.Auto;
         }
 
         // ---------------------------------------------------------------- validate
@@ -1122,6 +1377,8 @@ namespace ProjectC.EditorTools.MiningParts
             if (ExpectedBounds.TryGetValue(spec.Name, out Bounds expected))
                 CheckBounds(spec.Name, bounds, expected, problems);
 
+            MiningPartsColliderValidator.ValidateColliderSetup(prefab, spec.Name, problems, true);
+
             if (renderers > 0 && missing == 0 && hasStatic)
             {
                 problems.Add("[ok] " + spec.Name + " (renderers " + renderers +
@@ -1193,6 +1450,60 @@ namespace ProjectC.EditorTools.MiningParts
                 if (mover == null) problems.Add(name + ": нет MiningCartMover");
                 problems.Add("[ok] " + name + " (nested " + nestedPrefabs + ", waypoints " +
                              (railPath != null ? railPath.Waypoints.Length : 0) + ")");
+            }
+        }
+
+        private static void ValidateGrotto(List<string> problems)
+        {
+            const string name = "PM_MINE_GROTTO_ROOM";
+            string path = PrefabDir + "/" + name + ".prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null)
+            {
+                problems.Add("Нет префаба: " + path);
+                return;
+            }
+
+            int renderers = 0;
+            int missingMaterials = 0;
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true))
+            {
+                renderers++;
+                foreach (var m in r.sharedMaterials)
+                    if (m == null) missingMaterials++;
+            }
+
+            int lights = prefab.GetComponentsInChildren<Light>(true).Length;
+            int nested = 0;
+            foreach (var t in prefab.GetComponentsInChildren<Transform>(true))
+                if (t != prefab.transform && PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject))
+                    nested++;
+            Transform staticChild = prefab.transform.Find("StaticCollider");
+            bool hasStatic = staticChild != null && staticChild.GetComponent<MeshCollider>() != null;
+            bool hasAnchor = prefab.GetComponentInChildren<MinePortalAnchor>(true) != null;
+
+            if (renderers == 0) problems.Add(name + ": нет рендереров");
+            if (missingMaterials > 0) problems.Add(name + ": пустых слотов материалов " + missingMaterials);
+            if (lights < 2) problems.Add(name + ": потолочных светильников " + lights + ", ожидалось 2");
+            if (nested < 4) problems.Add(name + ": вложенных пропсов " + nested + ", ожидалось ≥4");
+            if (!hasAnchor) problems.Add(name + ": нет MinePortalAnchor");
+
+            Bounds bounds = ComputeBounds(prefab);
+            if (bounds.size.x < GrottoRoomWidth * ModelScale ||
+                bounds.size.y < GrottoRoomHeight * ModelScale ||
+                bounds.size.z < GrottoRoomDepth * ModelScale)
+            {
+                problems.Add(name + ": габарит комнаты меньше проектного — " +
+                             Fmt(bounds.size) + ", ожидался не меньше " +
+                             Fmt(new Vector3(GrottoRoomWidth, GrottoRoomHeight, GrottoRoomDepth) * ModelScale));
+            }
+
+            MiningPartsColliderValidator.ValidateColliderSetup(prefab, name, problems, true);
+            if (renderers > 0 && missingMaterials == 0 && hasStatic && hasAnchor && lights >= 2)
+            {
+                problems.Add("[ok] " + name + " (renderers " + renderers + ", props " + nested +
+                             ", lights " + lights + ", bounds " + bounds.size.x.ToString("F2") + "x" +
+                             bounds.size.y.ToString("F2") + "x" + bounds.size.z.ToString("F2") + ")");
             }
         }
 

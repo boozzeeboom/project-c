@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using ProjectC.Ship;
 using ProjectC.World.Mining;
+using ProjectC.World.VoxelMine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -13,18 +14,16 @@ using Object = UnityEngine.Object;
 namespace ProjectC.EditorTools.MiningParts
 {
     /// <summary>
-    /// T-MINE-GEN01: генератор случайных майнинг-шахт из подпрефабов.
+    /// T-MINE-GEN01/T-MINE-GEN02: генератор случайных майнинг-шахт из подпрефабов.
     ///
     /// Собирает префаб MINE_SITE_&lt;seed&gt; во временной preview-сцене (рабочие сцены
     /// не трогаются), поэтому префаб детерминирован по сиду и пересобирается поверх
-    /// старого. Стыковка модулей жёсткая:
-    ///   • тоннель: портал в x=0 (занимает [-1,0]), сегменты 4i, тупик в x=длина;
-    ///   • рельсы: путь [1.3, длина−1.8], вагонетка стартует в 1.3;
-    ///   • шахта: секции/площадки шагом 4 м, кабина на первом этаже;
-    ///   • дом: дверь смотрит во двор.
-    ///
-    /// Меню: ProjectC/World/Mining Parts/3. Random Mining Site Generator
-    ///       ProjectC/World/Mining Parts/4. Validate Generated Sites
+    /// старого. Новая шахта — вертикальный ствол «поверхность → грот»:
+    ///   • верхняя площадка на уровне земли (y = 0), кабина стартует сверху;
+    ///   • ствол вниз на произвольную глубину ShaftDepth (по умолчанию 150 м), без
+    ///     промежуточных этажей — только две остановки: поверхность и грот;
+    ///   • внизу — закрытая комната-грот с пропсами, светом и якорем портала;
+    ///   • тоннели/дом/двор — как раньше, но с учётом масштаба моделей ×1.07.
     /// </summary>
     public static class MiningSiteGenerator
     {
@@ -32,13 +31,21 @@ namespace ProjectC.EditorTools.MiningParts
         public const string OutputDir = PrefabDir + "/Generated";
 
         private const int StructureLayer = 8; // PRIMUM
+        private const int DoorLayer = 10;     // PRIMUM_DOORS
+        private const int SolidMask = (1 << StructureLayer) | (1 << DoorLayer);
 
-        private const float SegmentLength = 4f;
-        private const float YardRadius = 9f;
-        private const float HouseRadius = 11.5f;
-        private const float RailStart = 1.3f;
-        private const float RailEndMargin = 1.8f;
-        private const float PropSideOffset = 1.35f;
+        private const float Scale = MiningPartsPrefabBuilder.ModelScale;
+        private const float SegmentLength = 4f * Scale;
+        private const float ShaftStep = 4f * Scale;
+        private const float YardRadius = 9f * Scale;
+        private const float HouseRadius = 11.5f * Scale;
+        private const float RailStart = 1.3f * Scale;
+        private const float RailEndMargin = 1.8f * Scale;
+        private const float PropSideOffset = 1.35f * Scale;
+        private const float PropSpacing = 1.7f * Scale;
+        private const float PlayerRadius = 0.30f;
+        private const float PlayerHeight = 1.80f;
+        private const float PlayerStepClearance = 0.35f;
 
         private static readonly Vector3[] CardinalDirs =
         {
@@ -74,8 +81,8 @@ namespace ProjectC.EditorTools.MiningParts
             [Range(2, 8)] public int MinSegments = 2;
             [Range(2, 8)] public int MaxSegments = 4;
 
-            [Range(2, 6)] public int MinFloors = 2;
-            [Range(2, 6)] public int MaxFloors = 5;
+            [Tooltip("Глубина шахты от поверхности до грота, м. Промежуточных этажей нет.")]
+            [Range(10f, 300f)] public float ShaftDepth = 150f;
 
             [Tooltip("Пропсов на тоннель (у стен, вне колеи).")]
             [Range(0, 3)] public int PropsPerTunnel = 1;
@@ -89,11 +96,9 @@ namespace ProjectC.EditorTools.MiningParts
             public void Sanitize()
             {
                 TunnelCount = Mathf.Clamp(TunnelCount, 1, 3);
-                // 1 сегмент (4 м) короче вагонетки с ходом — минимум два.
                 MinSegments = Mathf.Clamp(MinSegments, 2, 8);
                 MaxSegments = Mathf.Clamp(MaxSegments, MinSegments, 8);
-                MinFloors = Mathf.Clamp(MinFloors, 2, 6);
-                MaxFloors = Mathf.Clamp(MaxFloors, MinFloors, 6);
+                ShaftDepth = Mathf.Clamp(ShaftDepth, 10f, 300f);
                 PropsPerTunnel = Mathf.Clamp(PropsPerTunnel, 0, 3);
                 YardProps = Mathf.Clamp(YardProps, 0, 14);
             }
@@ -109,6 +114,19 @@ namespace ProjectC.EditorTools.MiningParts
         {
             public string Name;
             public Bounds Bounds;
+        }
+
+        private sealed class DeepShaftBuild
+        {
+            public GameObject Root;
+            public MiningElevatorShaft Shaft;
+            public MiningElevatorCar Car;
+            public Transform SurfaceLanding;
+            public Transform GrottoLanding;
+            public Transform Grotto;
+            public Transform PortalAnchor;
+            public float Depth;
+            public float Step;
         }
 
         // ---------------------------------------------------------------- menu
@@ -133,7 +151,42 @@ namespace ProjectC.EditorTools.MiningParts
             Debug.Log("[MiningSite] " + report);
         }
 
-        [MenuItem("ProjectC/World/Mining Parts/4. Validate Generated Sites", false, 434)]
+        [MenuItem("ProjectC/World/Mining Parts/3b. Regenerate Existing Sites", false, 434)]
+        public static void RegenerateExistingSites()
+        {
+            EnsureFolder(OutputDir);
+            var problems = new List<string>();
+            string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { OutputDir });
+            int rebuilt = 0;
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string fileName = Path.GetFileNameWithoutExtension(path);
+                if (!fileName.StartsWith("MINE_SITE_", StringComparison.Ordinal)) continue;
+                if (!int.TryParse(fileName.Substring("MINE_SITE_".Length), out int seed))
+                {
+                    problems.Add("Пропущен (не число в имени): " + fileName);
+                    continue;
+                }
+
+                var settings = new Settings { Seed = seed };
+                string report = Generate(settings, out GameObject prefab);
+                if (prefab != null)
+                {
+                    rebuilt++;
+                    problems.Add("[ok] пересобран " + prefab.name);
+                }
+                else
+                {
+                    problems.Add("Не пересобран " + fileName + ": " + report);
+                }
+            }
+
+            if (guids.Length == 0) problems.Add("нет сгенерированных сайтов в " + OutputDir);
+            Report(problems, "Пересобрано существующих сайтов: " + rebuilt + "/" + guids.Length + ".");
+        }
+
+        [MenuItem("ProjectC/World/Mining Parts/4. Validate Generated Sites", false, 435)]
         public static void ValidateAllGenerated()
         {
             EnsureFolder(OutputDir);
@@ -166,7 +219,6 @@ namespace ProjectC.EditorTools.MiningParts
             var rng = new System.Random(settings.Seed);
             var problems = new List<string>();
 
-            // Слоты по сторонам света: шахта и тоннели не делят сторону.
             int shaftSlot = settings.BuildShaft ? rng.Next(0, CardinalDirs.Length) : -1;
             var freeSlots = new List<int>(4);
             for (int i = 0; i < CardinalDirs.Length; i++)
@@ -189,6 +241,7 @@ namespace ProjectC.EditorTools.MiningParts
             var mouths = new List<Transform>();
             var tunnelInfos = new List<MiningSiteInfo.TunnelInfo>();
             var yardPropPoints = new List<Vector3>();
+            var shaftBuild = new DeepShaftBuild();
 
             try
             {
@@ -199,33 +252,17 @@ namespace ProjectC.EditorTools.MiningParts
                 var tunnelsGroup = CreateGroup("Tunnels", root.transform);
                 var propsGroup = CreateGroup("YardProps", root.transform);
 
-                // --- Тоннели -------------------------------------------------
                 foreach (int slot in tunnelSlots)
                 {
                     BuildTunnel(slot, settings, rng, tunnelsGroup, rails, mouths, tunnelInfos,
                         keepOut, modules, problems);
                 }
 
-                // --- Шахта лифта ---------------------------------------------
-                MiningElevatorShaft shaftComponent = null;
-                int floorCount = 0;
                 if (settings.BuildShaft)
                 {
-                    floorCount = settings.MinFloors + rng.Next(0, settings.MaxFloors - settings.MinFloors + 1);
-                    string shaftPrefab = MiningPartsPrefabBuilder.EnsureShaftVariant(floorCount);
-                    Vector3 dir = CardinalDirs[shaftSlot];
-                    var shaftGroup = CreateGroup("Shaft", root.transform);
-                    var shaftGo = InstantiatePart(shaftPrefab, shaftGroup, dir * YardRadius,
-                        YawForForward(-dir), shaftPrefab, problems);
-                    if (shaftGo != null)
-                    {
-                        shaftComponent = shaftGo.GetComponent<MiningElevatorShaft>();
-                        modules.Add(new ModuleBox { Name = "Shaft", Bounds = ComputeBounds(shaftGo) });
-                        keepOut.Add(new KeepOut { Center = dir * (YardRadius - 2.6f), Radius = 2.8f });
-                    }
+                    shaftBuild = BuildDeepShaft(shaftSlot, settings, root.transform, keepOut, modules, problems);
                 }
 
-                // --- Дом ------------------------------------------------------
                 if (settings.BuildHouse)
                 {
                     Vector3 dir = DiagonalDirs[rng.Next(0, DiagonalDirs.Length)];
@@ -234,23 +271,21 @@ namespace ProjectC.EditorTools.MiningParts
                     if (houseGo != null)
                     {
                         modules.Add(new ModuleBox { Name = "House", Bounds = ComputeBounds(houseGo) });
-                        keepOut.Add(new KeepOut { Center = dir * HouseRadius, Radius = 5.6f });
+                        keepOut.Add(new KeepOut { Center = dir * HouseRadius, Radius = 5.6f * Scale });
                     }
                 }
 
-                // --- Пропсы во дворе -----------------------------------------
                 int yardProps = PlaceYardProps(settings, rng, propsGroup, keepOut, yardPropPoints, problems);
 
-                // --- Паспорт сайта -------------------------------------------
                 int propCount = yardProps;
                 foreach (Transform tunnel in tunnelsGroup)
                     foreach (Transform child in tunnel)
                         if (child.name.StartsWith("Prop_", StringComparison.Ordinal)) propCount++;
-                var info = root.AddComponent<MiningSiteInfo>();
-                WriteInfo(info, settings, floorCount, propCount, tunnelsGroup, yard, mouths, rails,
-                    shaftComponent, tunnelInfos, ComputeBounds(root));
 
-                // --- Сохранение ----------------------------------------------
+                var info = root.AddComponent<MiningSiteInfo>();
+                WriteInfo(info, settings, shaftBuild, propCount, tunnelsGroup, yard, mouths, rails,
+                    tunnelInfos, ComputeBounds(root));
+
                 EnsureFolder(OutputDir);
                 savedPrefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
                 if (savedPrefab == null)
@@ -260,7 +295,10 @@ namespace ProjectC.EditorTools.MiningParts
                 }
 
                 problems.Add("[ok] " + prefabPath + " (tunnels " + tunnelInfos.Count +
-                             ", floors " + floorCount + ", props " + propCount + ")");
+                             (shaftBuild.Shaft != null
+                                 ? ", depth " + shaftBuild.Depth.ToString("F1") + " м"
+                                 : ", без шахты") +
+                             ", props " + propCount + ")");
                 ValidateSite(savedPrefab, problems, modules);
             }
             catch (Exception ex)
@@ -279,6 +317,125 @@ namespace ProjectC.EditorTools.MiningParts
             return BuildReportText(problems, headline);
         }
 
+        // ---------------------------------------------------------------- deep shaft
+
+        private static DeepShaftBuild BuildDeepShaft(int slot, Settings settings, Transform parent,
+            List<KeepOut> keepOut, List<ModuleBox> modules, List<string> problems)
+        {
+            var result = new DeepShaftBuild { Depth = settings.ShaftDepth, Step = ShaftStep };
+            Vector3 dir = CardinalDirs[slot];
+            var shaftGroup = CreateGroup("Shaft", parent);
+            shaftGroup.localPosition = dir * YardRadius;
+            shaftGroup.localRotation = Quaternion.Euler(0f, YawForForward(-dir), 0f);
+
+            float depth = settings.ShaftDepth;
+            float step = ShaftStep;
+            float bottomY = -depth;
+
+            InstantiatePart("PM_MINE_SHAFT_BASE", shaftGroup, new Vector3(0f, bottomY, 0f),
+                "Base", problems);
+
+            // Надземный оголовок: один сегмент над верхней площадкой + привод сверху.
+            InstantiatePart("PM_MINE_SHAFT_SEGMENT_4M", shaftGroup, Vector3.zero,
+                "Segment_Surface", problems);
+
+            int belowCount = Mathf.Max(1, Mathf.CeilToInt(depth / step));
+            for (int i = 1; i <= belowCount; i++)
+            {
+                InstantiatePart("PM_MINE_SHAFT_SEGMENT_4M", shaftGroup,
+                    new Vector3(0f, -i * step, 0f), "Segment_" + i, problems);
+            }
+
+            // Остановки по возрастанию Y: 0 — дно (грот), 1 — поверхность.
+            var bottomLanding = InstantiatePart("PM_MINE_ELEVATOR_LANDING", shaftGroup,
+                new Vector3(0f, bottomY, 0f), "Landing_0_Grotto", problems);
+            var topLanding = InstantiatePart("PM_MINE_ELEVATOR_LANDING", shaftGroup,
+                Vector3.zero, "Landing_1_Surface", problems);
+
+            var head = InstantiatePart("PM_MINE_SHAFT_HEAD", shaftGroup,
+                new Vector3(0f, step, 0f), "Head", problems);
+            var carGo = InstantiatePart("PM_MINE_ELEVATOR_CAR", shaftGroup,
+                Vector3.zero, "Car", problems);
+            var car = carGo != null ? carGo.GetComponent<MiningElevatorCar>() : null;
+
+            float grottoZ = MiningPartsPrefabBuilder.LandingFrontZ +
+                            MiningPartsPrefabBuilder.GrottoHalfOuterDepth;
+            var grotto = InstantiatePart("PM_MINE_GROTTO_ROOM", shaftGroup,
+                new Vector3(0f, bottomY, grottoZ), 0f, "Grotto", problems);
+
+            var shaft = shaftGroup.gameObject.AddComponent<MiningElevatorShaft>();
+            var so = new SerializedObject(shaft);
+            so.FindProperty("floorHeight").floatValue = step;
+            so.FindProperty("floorCount").intValue = 2;
+            so.FindProperty("startFloor").intValue = 1;
+            so.FindProperty("car").objectReferenceValue = car;
+            SerializedProperty stops = so.FindProperty("stopHeights");
+            stops.arraySize = 2;
+            stops.GetArrayElementAtIndex(0).floatValue = bottomY;
+            stops.GetArrayElementAtIndex(1).floatValue = 0f;
+
+            Transform[] landings =
+            {
+                bottomLanding != null ? bottomLanding.transform : null,
+                topLanding != null ? topLanding.transform : null,
+            };
+            SerializedProperty arr = so.FindProperty("landings");
+            arr.arraySize = landings.Length;
+            for (int i = 0; i < landings.Length; i++)
+                arr.GetArrayElementAtIndex(i).objectReferenceValue = landings[i];
+
+            so.FindProperty("floorRoot").objectReferenceValue = shaftGroup;
+            so.FindProperty("headAnchor").objectReferenceValue = head != null ? head.transform : null;
+            so.FindProperty("segmentPrefab").objectReferenceValue = LoadPart("PM_MINE_SHAFT_SEGMENT_4M");
+            so.FindProperty("landingPrefab").objectReferenceValue = LoadPart("PM_MINE_ELEVATOR_LANDING");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(shaft);
+
+            if (car != null)
+            {
+                var carSo = new SerializedObject(car);
+                carSo.FindProperty("shaft").objectReferenceValue = shaft;
+                carSo.FindProperty("moveSpeed").floatValue = 8f;
+                carSo.FindProperty("openStartFloorDoors").boolValue = true;
+                carSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(car);
+            }
+
+            WireLandingPanel(bottomLanding, car, 0);
+            WireLandingPanel(topLanding, car, 1);
+
+            result.Root = shaftGroup.gameObject;
+            result.Shaft = shaft;
+            result.Car = car;
+            result.SurfaceLanding = topLanding != null ? topLanding.transform : null;
+            result.GrottoLanding = bottomLanding != null ? bottomLanding.transform : null;
+            result.Grotto = grotto != null ? grotto.transform : null;
+            var anchor = grotto != null ? grotto.GetComponentInChildren<MinePortalAnchor>(true) : null;
+            result.PortalAnchor = anchor != null ? anchor.transform : null;
+
+            modules.Add(new ModuleBox { Name = "Shaft", Bounds = ComputeShaftSurfaceBounds(shaftGroup.gameObject) });
+            keepOut.Add(new KeepOut
+            {
+                Center = dir * (YardRadius - 2.6f * Scale),
+                Radius = 2.7f * Scale,
+            });
+            return result;
+        }
+
+        private static void WireLandingPanel(GameObject landing, MiningElevatorCar car, int floorIndex)
+        {
+            if (landing == null) return;
+            var panel = landing.GetComponentInChildren<MiningElevatorCallPanel>(true);
+            if (panel == null) return;
+            var so = new SerializedObject(panel);
+            so.FindProperty("car").objectReferenceValue = car;
+            so.FindProperty("floorIndex").intValue = floorIndex;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(panel);
+        }
+
+        // ---------------------------------------------------------------- yard
+
         private static int PlaceYardProps(Settings settings, System.Random rng, Transform parent,
             List<KeepOut> keepOut, List<Vector3> placed, List<string> problems)
         {
@@ -290,7 +447,7 @@ namespace ProjectC.EditorTools.MiningParts
                 for (int tries = 0; tries < 48 && !ok; tries++)
                 {
                     float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
-                    float radius = Mathf.Lerp(2.8f, 7.0f, (float)rng.NextDouble());
+                    float radius = Mathf.Lerp(2.8f * Scale, 7.0f * Scale, (float)rng.NextDouble());
                     pos = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
                     ok = true;
 
@@ -299,7 +456,7 @@ namespace ProjectC.EditorTools.MiningParts
                             ok = false;
 
                     for (int k = 0; k < placed.Count && ok; k++)
-                        if ((pos - placed[k]).sqrMagnitude < 1.7f * 1.7f)
+                        if ((pos - placed[k]).sqrMagnitude < PropSpacing * PropSpacing)
                             ok = false;
                 }
 
@@ -343,7 +500,6 @@ namespace ProjectC.EditorTools.MiningParts
             InstantiatePart("PM_MINE_TUNNEL_END", tunnelGo.transform, new Vector3(length, 0f, 0f), 0f,
                 "End", problems);
 
-            // Рельсовый путь + вагонетка.
             var railGo = new GameObject("Rail");
             railGo.layer = StructureLayer;
             railGo.transform.SetParent(tunnelGo.transform, false);
@@ -380,25 +536,27 @@ namespace ProjectC.EditorTools.MiningParts
                 }
             }
 
-            // Пропсы у стен тоннеля (вне колеи вагонетки).
             for (int i = 0; i < settings.PropsPerTunnel; i++)
             {
-                float maxX = Mathf.Max(2.2f, length - 2.2f);
-                float x = Mathf.Lerp(2.2f, maxX, (float)rng.NextDouble());
+                float maxX = Mathf.Max(2.2f * Scale, length - 2.2f * Scale);
+                float x = Mathf.Lerp(2.2f * Scale, maxX, (float)rng.NextDouble());
                 float z = rng.Next(0, 2) == 0 ? -PropSideOffset : PropSideOffset;
                 float propYaw = rng.Next(0, 2) * 90f;
                 InstantiatePart(PickProp(rng), tunnelGo.transform, new Vector3(x, 0f, z), propYaw,
                     "Prop_" + i, problems);
             }
 
-            // Точка у входа — для навигации/спавна в будущем.
             var mouth = new GameObject("Mouth");
             mouth.layer = StructureLayer;
             mouth.transform.SetParent(tunnelGo.transform, false);
-            mouth.transform.localPosition = new Vector3(-0.5f, 0f, 0f);
+            mouth.transform.localPosition = new Vector3(-0.5f * Scale, 0f, 0f);
             mouths.Add(mouth.transform);
 
-            keepOut.Add(new KeepOut { Center = dir * (YardRadius - 1.6f), Radius = 3.2f });
+            keepOut.Add(new KeepOut
+            {
+                Center = dir * (YardRadius - 1.6f * Scale),
+                Radius = 3.2f * Scale,
+            });
             modules.Add(new ModuleBox { Name = tunnelGo.name, Bounds = ComputeBounds(tunnelGo) });
             infos.Add(new MiningSiteInfo.TunnelInfo
             {
@@ -412,18 +570,24 @@ namespace ProjectC.EditorTools.MiningParts
 
         // ---------------------------------------------------------------- wiring
 
-        private static void WriteInfo(MiningSiteInfo info, Settings settings, int floorCount, int propCount,
-            Transform tunnelsGroup, GameObject yard, List<Transform> mouths, List<MiningRailPath> rails,
-            MiningElevatorShaft shaft, List<MiningSiteInfo.TunnelInfo> tunnelInfos, Bounds bounds)
+        private static void WriteInfo(MiningSiteInfo info, Settings settings, DeepShaftBuild shaftBuild,
+            int propCount, Transform tunnelsGroup, GameObject yard, List<Transform> mouths,
+            List<MiningRailPath> rails, List<MiningSiteInfo.TunnelInfo> tunnelInfos, Bounds bounds)
         {
             var so = new SerializedObject(info);
             so.FindProperty("seed").intValue = settings.Seed;
             so.FindProperty("generatedAt").stringValue = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            int floorCount = shaftBuild.Shaft != null ? shaftBuild.Shaft.FloorCount : 0;
             so.FindProperty("floorCount").intValue = floorCount;
+            so.FindProperty("shaftDepth").floatValue = shaftBuild.Shaft != null ? shaftBuild.Depth : 0f;
             so.FindProperty("propCount").intValue = propCount;
             so.FindProperty("localBounds").boundsValue = bounds;
             so.FindProperty("yardCenter").objectReferenceValue = yard.transform;
-            so.FindProperty("shaft").objectReferenceValue = shaft;
+            so.FindProperty("shaft").objectReferenceValue = shaftBuild.Shaft;
+            so.FindProperty("surfaceLanding").objectReferenceValue = shaftBuild.SurfaceLanding;
+            so.FindProperty("grottoLanding").objectReferenceValue = shaftBuild.GrottoLanding;
+            so.FindProperty("grotto").objectReferenceValue = shaftBuild.Grotto;
+            so.FindProperty("grottoPortalAnchor").objectReferenceValue = shaftBuild.PortalAnchor;
 
             SerializedProperty tunnelArray = so.FindProperty("tunnels");
             tunnelArray.arraySize = tunnelInfos.Count;
@@ -469,9 +633,7 @@ namespace ProjectC.EditorTools.MiningParts
 
             Transform tunnelsGroup = site.transform.Find("Tunnels");
             if (tunnelsGroup == null && info.TunnelCount > 0)
-            {
                 problems.Add(site.name + ": нет группы Tunnels");
-            }
 
             int checkedTunnels = 0;
             if (tunnelsGroup != null)
@@ -492,16 +654,7 @@ namespace ProjectC.EditorTools.MiningParts
                 }
                 else
                 {
-                    int landings = 0;
-                    foreach (var t in shaft.GetComponentsInChildren<Transform>(true))
-                        if (t.name.StartsWith("Landing_", StringComparison.Ordinal)) landings++;
-                    if (landings != shaft.FloorCount)
-                        problems.Add(site.name + ": площадок " + landings + ", этажей " + shaft.FloorCount);
-                    if (shaft.Car == null)
-                        problems.Add(site.name + ": у шахты нет кабины");
-                    if (shaft.FloorCount != info.FloorCount)
-                        problems.Add(site.name + ": FloorCount индекса " + info.FloorCount +
-                                     " ≠ шахты " + shaft.FloorCount);
+                    ValidateShaft(site, info, shaft, problems);
                 }
             }
 
@@ -509,7 +662,6 @@ namespace ProjectC.EditorTools.MiningParts
             if (house != null && house.GetComponentInChildren<DoorController>(true) == null)
                 problems.Add(site.name + ": у дома нет двери");
 
-            // Пересечения модулей (AABB) — стыковка не должна «залезать» друг в друга.
             var boxes = new List<ModuleBox>(moduleBoxes ?? new List<ModuleBox>());
             if (moduleBoxes == null) CollectModuleBoxes(site, boxes);
             for (int i = 0; i < boxes.Count; i++)
@@ -524,9 +676,353 @@ namespace ProjectC.EditorTools.MiningParts
                 }
             }
 
-            problems.Add("[ok] " + site.name + " (tunnels " + checkedTunnels + ", floors " +
-                         info.FloorCount + ", props " + info.PropCount + ", overlaps " +
-                         (boxes.Count > 1 ? "проверено" : "—") + ")");
+            if (info.ShaftDepth > 0f)
+                ValidateSitePassability(site, info, problems);
+
+            problems.Add("[ok] " + site.name + " (tunnels " + checkedTunnels + ", stops " +
+                         info.FloorCount + ", depth " + info.ShaftDepth.ToString("F0") + " м, props " +
+                         info.PropCount + ", overlaps " + (boxes.Count > 1 ? "проверено" : "—") + ")");
+        }
+
+        private static void ValidateShaft(GameObject site, MiningSiteInfo info, MiningElevatorShaft shaft,
+            List<string> problems)
+        {
+            int landings = 0;
+            foreach (var t in shaft.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("Landing_", StringComparison.Ordinal)) landings++;
+            if (landings != shaft.FloorCount)
+                problems.Add(site.name + ": площадок " + landings + ", остановок " + shaft.FloorCount);
+            if (shaft.Car == null)
+                problems.Add(site.name + ": у шахты нет кабины");
+            if (shaft.FloorCount != info.FloorCount)
+                problems.Add(site.name + ": FloorCount индекса " + info.FloorCount +
+                             " ≠ шахты " + shaft.FloorCount);
+
+            if (info.ShaftDepth <= 0f)
+                return;
+
+            if (shaft.FloorCount != 2)
+                problems.Add(site.name + ": глубокая шахта должна иметь ровно 2 остановки, а не " + shaft.FloorCount);
+            if (shaft.StartFloor != shaft.TopFloor)
+                problems.Add(site.name + ": кабина должна стартовать на верхней остановке");
+
+            float depth = shaft.Depth;
+            if (Mathf.Abs(depth - info.ShaftDepth) > 0.1f)
+                problems.Add(site.name + ": глубина шахты " + depth.ToString("F2") +
+                             " ≠ паспортной " + info.ShaftDepth.ToString("F2"));
+
+            int top = shaft.TopFloor;
+            int bottom = shaft.BottomFloor;
+            Transform topLanding = shaft.GetLanding(top);
+            Transform bottomLanding = shaft.GetLanding(bottom);
+            if (topLanding == null || bottomLanding == null)
+            {
+                problems.Add(site.name + ": не найдены верхняя/нижняя площадки");
+            }
+            else
+            {
+                float topY = shaft.transform.InverseTransformPoint(topLanding.position).y;
+                float bottomY = shaft.transform.InverseTransformPoint(bottomLanding.position).y;
+                if (Mathf.Abs(topY) > 0.05f)
+                    problems.Add(site.name + ": верхняя площадка не на поверхности (y=" + topY.ToString("F2") + ")");
+                if (Mathf.Abs(bottomY + info.ShaftDepth) > 0.1f)
+                    problems.Add(site.name + ": нижняя площадка не в гроте (y=" + bottomY.ToString("F2") + ")");
+            }
+
+            if (info.SurfaceLanding != topLanding || info.GrottoLanding != bottomLanding)
+                problems.Add(site.name + ": паспорт не ссылается на верхнюю/нижнюю площадки");
+
+            var car = shaft.Car;
+            if (car != null && Mathf.Abs(car.transform.localPosition.y - shaft.GetFloorLocalY(shaft.StartFloor)) > 0.1f)
+                problems.Add(site.name + ": кабина в префабе стоит не на стартовой остановке");
+
+            for (int i = 0; i < shaft.FloorCount; i++)
+            {
+                Transform landing = shaft.GetLanding(i);
+                if (landing == null)
+                {
+                    problems.Add(site.name + ": нет Landing_" + i);
+                    continue;
+                }
+                if (shaft.GetLandingDoor(i) == null)
+                    problems.Add(site.name + ": на остановке " + i + " нет ворот");
+                var panel = landing.GetComponentInChildren<MiningElevatorCallPanel>(true);
+                if (panel == null)
+                    problems.Add(site.name + ": на остановке " + i + " нет панели вызова");
+                else
+                {
+                    if (panel.Car != car)
+                        problems.Add(site.name + ": панель остановки " + i + " не привязана к кабине");
+                    if (panel.FloorIndex != i)
+                        problems.Add(site.name + ": панель остановки " + i + " имеет FloorIndex=" + panel.FloorIndex);
+                }
+            }
+
+            Transform head = shaft.transform.Find("Head");
+            if (head == null)
+                problems.Add(site.name + ": нет оголовка шахты (Head)");
+            else if (head.localPosition.y < shaft.FloorHeight * 0.8f)
+                problems.Add(site.name + ": оголовок стоит на уровне площадки и перекрывает вход");
+
+            ValidateShaftSegments(site, shaft, info.ShaftDepth, problems);
+
+            if (info.Grotto == null)
+            {
+                problems.Add(site.name + ": нет комнаты-грота");
+            }
+            else
+            {
+                float grottoLocalY = shaft.transform.InverseTransformPoint(info.Grotto.position).y;
+                if (Mathf.Abs(grottoLocalY + info.ShaftDepth) > 0.25f)
+                    problems.Add(site.name + ": грот стоит не на глубине шахты (y=" +
+                                 grottoLocalY.ToString("F2") + ")");
+                Transform grottoStatic = info.Grotto.Find("StaticCollider");
+                if (grottoStatic == null || grottoStatic.GetComponent<MeshCollider>() == null)
+                    problems.Add(site.name + ": у грота нет StaticCollider");
+
+                int lights = info.Grotto.GetComponentsInChildren<Light>(true).Length;
+                if (lights < 2)
+                    problems.Add(site.name + ": в гроте светильников " + lights + ", ожидалось 2");
+
+                if (info.GrottoPortalAnchor == null)
+                {
+                    problems.Add(site.name + ": не задан якорь портала в гроте");
+                }
+                else
+                {
+                    Vector3 local = info.Grotto.InverseTransformPoint(info.GrottoPortalAnchor.position);
+                    float halfW = MiningPartsPrefabBuilder.GrottoRoomWidth * 0.5f * Scale;
+                    float halfD = MiningPartsPrefabBuilder.GrottoRoomDepth * 0.5f * Scale;
+                    float h = MiningPartsPrefabBuilder.GrottoRoomHeight * Scale;
+                    if (Mathf.Abs(local.x) > halfW || Mathf.Abs(local.z) > halfD ||
+                        local.y < -0.25f || local.y > h)
+                    {
+                        problems.Add(site.name + ": якорь портала вне грота — " + Fmt(local));
+                    }
+                }
+            }
+        }
+
+        private static void ValidateShaftSegments(GameObject site, MiningElevatorShaft shaft,
+            float depth, List<string> problems)
+        {
+            var segments = new List<float>();
+            foreach (Transform child in shaft.transform)
+            {
+                if (child.name.StartsWith("Segment_", StringComparison.Ordinal))
+                    segments.Add(child.localPosition.y);
+            }
+            segments.Sort();
+            if (segments.Count == 0)
+            {
+                problems.Add(site.name + ": у шахты нет сегментов ствола");
+                return;
+            }
+
+            float step = shaft.FloorHeight;
+            float expectedLowest = -Mathf.Ceil(depth / step) * step;
+            if (Mathf.Abs(segments[0] - expectedLowest) > 0.1f)
+                problems.Add(site.name + ": нижний сегмент ствола на y=" + segments[0].ToString("F2") +
+                             ", ожидался " + expectedLowest.ToString("F2"));
+            if (Mathf.Abs(segments[segments.Count - 1]) > 0.1f)
+                problems.Add(site.name + ": верхний сегмент ствола не на y=0");
+            for (int i = 1; i < segments.Count; i++)
+            {
+                if (Mathf.Abs((segments[i] - segments[i - 1]) - step) > 0.1f)
+                {
+                    problems.Add(site.name + ": разрыв/наложение сегментов ствола на y=" +
+                                 segments[i - 1].ToString("F2") + " и " + segments[i].ToString("F2"));
+                    break;
+                }
+            }
+            if (segments[0] > -depth + 0.05f || segments[0] + step < -depth - 0.05f)
+                problems.Add(site.name + ": сегменты ствола не доходят до дна шахты");
+        }
+
+        // ---------------------------------------------------------------- passability
+
+        private static void ValidateSitePassability(GameObject prefab, MiningSiteInfo info, List<string> problems)
+        {
+            GameObject instance = Object.Instantiate(prefab);
+            instance.transform.position = new Vector3(200000f, 100000f, 200000f);
+            instance.transform.rotation = Quaternion.identity;
+            try
+            {
+                Physics.SyncTransforms();
+                var shaft = instance.GetComponentInChildren<MiningElevatorShaft>(true);
+                if (shaft == null || shaft.Car == null)
+                {
+                    problems.Add(prefab.name + ": проходимость — нет шахты/кабины");
+                    return;
+                }
+
+                int top = shaft.TopFloor;
+                int bottom = shaft.BottomFloor;
+                Transform topLanding = shaft.GetLanding(top);
+                Transform bottomLanding = shaft.GetLanding(bottom);
+                if (topLanding == null || bottomLanding == null)
+                {
+                    problems.Add(prefab.name + ": проходимость — нет площадок");
+                    return;
+                }
+
+                bool closedTopBlocks = CheckCapsuleAtFeet(
+                    shaft.transform.TransformPoint(new Vector3(0f, shaft.GetFloorLocalY(top), 1.64f * Scale)),
+                    PlayerRadius, PlayerHeight, 0.05f);
+                if (!closedTopBlocks)
+                    problems.Add(prefab.name + ": закрытые ворота верхней площадки не имеют коллайдера");
+
+                var disabled = new List<Collider>();
+                DisableGateColliders(topLanding, disabled);
+                DisableGateColliders(bottomLanding, disabled);
+                Physics.SyncTransforms();
+
+                // Верх: площадка -> ворота -> кабина.
+                float topY = shaft.GetFloorLocalY(top);
+                Vector3 topLandingFeet = FloorPoint(shaft.transform, 0f, topY, 2.85f * Scale, out bool topHitA);
+                Vector3 topCarFeet = FloorPoint(shaft.transform, 0f, topY, 0.15f * Scale, out bool topHitB);
+                if (!topHitA || !topHitB)
+                {
+                    problems.Add(prefab.name + ": верхняя площадка/кабина без пола под ногами");
+                }
+                else
+                {
+                    if (Mathf.Abs(topLandingFeet.y - topCarFeet.y) > 0.35f)
+                        problems.Add(prefab.name + ": ступенька между верхней площадкой и кабиной " +
+                                     Mathf.Abs(topLandingFeet.y - topCarFeet.y).ToString("F2") + " м");
+                    if (!PathClear(shaft.transform, 0f, topLandingFeet.y, topCarFeet.y,
+                            2.85f * Scale, 0.15f * Scale))
+                        problems.Add(prefab.name + ": проход с верхней площадки в кабину заблокирован");
+                }
+
+                // Низ: кабина -> площадка -> дверной проём грота -> центр грота -> якорь портала.
+                float bottomY = shaft.GetFloorLocalY(bottom);
+                Transform portalOnInstance = FindDescendant(instance.transform, "PortalAnchor");
+                if (portalOnInstance != null)
+                {
+                    float portalZ = shaft.transform.InverseTransformPoint(portalOnInstance.position).z;
+                    float grottoEntryZ = MiningPartsPrefabBuilder.LandingFrontZ + 0.55f * Scale;
+                    float[] floorProbes =
+                    {
+                        1.85f * Scale, 2.6f * Scale, MiningPartsPrefabBuilder.LandingFrontZ + 0.10f * Scale,
+                        grottoEntryZ, Mathf.Lerp(grottoEntryZ, portalZ, 0.5f), portalZ - 0.35f * Scale
+                    };
+                    float baseFloorY = float.NaN;
+                    foreach (float z in floorProbes)
+                    {
+                        Vector3 feet = FloorPoint(shaft.transform, 0f, bottomY, z, out bool hit);
+                        if (!hit)
+                        {
+                            problems.Add(prefab.name + ": нет пола на пути к гроту (z=" + z.ToString("F2") + ")");
+                            continue;
+                        }
+                        if (float.IsNaN(baseFloorY)) baseFloorY = feet.y;
+                        else if (Mathf.Abs(feet.y - baseFloorY) > 0.35f)
+                            problems.Add(prefab.name + ": разрыв пола на пути к гроту (z=" + z.ToString("F2") +
+                                         ", dy=" + Mathf.Abs(feet.y - baseFloorY).ToString("F2") + ")");
+                    }
+
+                    float feetY = float.IsNaN(baseFloorY) ? shaft.transform.TransformPoint(
+                        new Vector3(0f, bottomY, 2f * Scale)).y : baseFloorY;
+                    Vector3 from = shaft.transform.TransformPoint(new Vector3(0f, bottomY, 1.85f * Scale));
+                    from.y = feetY;
+                    Vector3 to = shaft.transform.TransformPoint(new Vector3(0f, bottomY, portalZ - 0.35f * Scale));
+                    to.y = feetY;
+                    if (!PathClearWorld(from, to))
+                        problems.Add(prefab.name + ": проход из нижней площадки в грот заблокирован");
+                }
+                else
+                {
+                    problems.Add(prefab.name + ": проходимость грота не проверена — нет якоря портала");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void DisableGateColliders(Transform landing, List<Collider> disabled)
+        {
+            if (landing == null) return;
+            foreach (Transform t in landing.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("Pivot_GateLeaf_", StringComparison.Ordinal)) continue;
+                var mc = t.GetComponent<MeshCollider>();
+                if (mc != null && mc.enabled)
+                {
+                    mc.enabled = false;
+                    disabled.Add(mc);
+                }
+            }
+        }
+
+        private static Vector3 FloorPoint(Transform shaft, float localX, float localFloorY, float localZ,
+            out bool hit)
+        {
+            Vector3 worldXZ = shaft.TransformPoint(new Vector3(localX, localFloorY, localZ));
+            Vector3 origin = worldXZ + Vector3.up * 2.0f;
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit info, 4.5f,
+                    SolidMask, QueryTriggerInteraction.Ignore))
+            {
+                hit = true;
+                return info.point + Vector3.up * 0.03f;
+            }
+            hit = false;
+            Vector3 fallback = worldXZ;
+            return fallback;
+        }
+
+        private static bool PathClear(Transform shaft, float localX, float startFeetY, float endFeetY,
+            float localStartZ, float localEndZ)
+        {
+            Vector3 a = shaft.TransformPoint(new Vector3(localX, 0f, localStartZ));
+            Vector3 b = shaft.TransformPoint(new Vector3(localX, 0f, localEndZ));
+            int samples = 10;
+            for (int i = 0; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                Vector3 p = Vector3.Lerp(a, b, t);
+                p.y = Mathf.Lerp(startFeetY, endFeetY, t);
+                if (CheckCapsuleAtFeet(p, PlayerRadius, PlayerHeight, PlayerStepClearance))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool PathClearWorld(Vector3 from, Vector3 to)
+        {
+            int samples = 18;
+            for (int i = 0; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                Vector3 p = Vector3.Lerp(from, to, t);
+                if (CheckCapsuleAtFeet(p, PlayerRadius, PlayerHeight, PlayerStepClearance))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool CheckCapsuleAtFeet(Vector3 feet, float radius, float height, float stepClearance)
+        {
+            Vector3 up = Vector3.up;
+            // Низ капсулы приподнят на клиренс ступеньки (препятствия ниже
+            // stepClearance игнорируются), верх — ровно на height от ступней.
+            // Раньше клиренс прибавлялся и к верху, из-за чего проверка требовала
+            // лишние 0.35 м высоты проёма и ложно блокировала вход в кабину.
+            float bottomOffset = stepClearance + radius;
+            float topOffset = Mathf.Max(bottomOffset + 0.01f, height - radius);
+            Vector3 bottom = feet + up * bottomOffset;
+            Vector3 top = feet + up * topOffset;
+            return Physics.CheckCapsule(bottom, top, radius, SolidMask, QueryTriggerInteraction.Ignore);
+        }
+
+        private static Transform FindDescendant(Transform root, string name)
+        {
+            if (root == null) return null;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
         }
 
         private static void ValidateTunnel(Transform tunnel, List<string> problems)
@@ -598,17 +1094,39 @@ namespace ProjectC.EditorTools.MiningParts
                     boxes.Add(new ModuleBox { Name = tunnel.name, Bounds = ComputeBounds(tunnel.gameObject) });
             }
 
-            // Дом — сам объект модуля; шахта лежит внутри одноимённой группы.
             Transform house = site.transform.Find("House");
             if (house != null)
                 boxes.Add(new ModuleBox { Name = "House", Bounds = ComputeBounds(house.gameObject) });
 
             Transform shaftGroup = site.transform.Find("Shaft");
             if (shaftGroup != null)
+                boxes.Add(new ModuleBox { Name = "Shaft", Bounds = ComputeShaftSurfaceBounds(shaftGroup.gameObject) });
+        }
+
+        /// <summary>
+        /// Габарит надземной части шахты для проверки пересечений с наземными
+        /// модулями: грот, база и нижние сегменты ствола лежат глубоко под
+        /// землёй и не должны давать ложное пересечение с домом/тоннелями.
+        /// </summary>
+        private static Bounds ComputeShaftSurfaceBounds(GameObject shaftGroup)
+        {
+            var renderers = shaftGroup.GetComponentsInChildren<Renderer>(true);
+            bool has = false;
+            Bounds bounds = default;
+            foreach (Renderer r in renderers)
             {
-                foreach (Transform child in shaftGroup)
-                    boxes.Add(new ModuleBox { Name = "Shaft", Bounds = ComputeBounds(child.gameObject) });
+                if (r.bounds.max.y < -1f) continue;
+                if (!has)
+                {
+                    bounds = r.bounds;
+                    has = true;
+                }
+                else
+                {
+                    bounds.Encapsulate(r.bounds);
+                }
             }
+            return has ? bounds : ComputeBounds(shaftGroup);
         }
 
         private static bool Overlaps(Bounds a, Bounds b)
@@ -637,10 +1155,15 @@ namespace ProjectC.EditorTools.MiningParts
             return go.transform;
         }
 
+        private static GameObject LoadPart(string prefabName)
+        {
+            return AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/" + prefabName + ".prefab");
+        }
+
         private static GameObject InstantiatePart(string prefabName, Transform parent, Vector3 localPos,
             float yaw, string instanceName, List<string> problems)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/" + prefabName + ".prefab");
+            var asset = LoadPart(prefabName);
             if (asset == null)
             {
                 problems.Add("Нет префаба: " + prefabName + " (сначала соберите Mining_parts)");
@@ -653,6 +1176,12 @@ namespace ProjectC.EditorTools.MiningParts
             go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             go.transform.localScale = Vector3.one;
             return go;
+        }
+
+        private static GameObject InstantiatePart(string prefabName, Transform parent, Vector3 localPos,
+            string instanceName, List<string> problems)
+        {
+            return InstantiatePart(prefabName, parent, localPos, 0f, instanceName, problems);
         }
 
         private static string PickProp(System.Random rng)
@@ -690,6 +1219,11 @@ namespace ProjectC.EditorTools.MiningParts
             Bounds bounds = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
             return bounds;
+        }
+
+        private static string Fmt(Vector3 v)
+        {
+            return "(" + v.x.ToString("F2") + "," + v.y.ToString("F2") + "," + v.z.ToString("F2") + ")";
         }
 
         private static void EnsureFolder(string path)
@@ -743,7 +1277,8 @@ namespace ProjectC.EditorTools.MiningParts
             EditorGUILayout.LabelField("Случайная майнинг-шахта из подпрефабов", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "Сайт собирается в preview-сцене и сохраняется в " + MiningSiteGenerator.OutputDir +
-                ". Рабочие сцены не изменяются.", MessageType.Info);
+                ". Шахта: поверхность (y=0) → грот на глубине ShaftDepth; промежуточных этажей нет.",
+                MessageType.Info);
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -753,16 +1288,14 @@ namespace ProjectC.EditorTools.MiningParts
             }
 
             _settings.TunnelCount = EditorGUILayout.IntSlider("Тоннелей", _settings.TunnelCount, 1, 3);
-            _settings.MinSegments = EditorGUILayout.IntSlider("Сегментов, мин (4 м)", _settings.MinSegments, 2, 8);
+            _settings.MinSegments = EditorGUILayout.IntSlider("Сегментов, мин", _settings.MinSegments, 2, 8);
             _settings.MaxSegments = EditorGUILayout.IntSlider("Сегментов, макс", _settings.MaxSegments,
                 _settings.MinSegments, 8);
-            _settings.MinFloors = EditorGUILayout.IntSlider("Этажей, мин", _settings.MinFloors, 2, 6);
-            _settings.MaxFloors = EditorGUILayout.IntSlider("Этажей, макс", _settings.MaxFloors,
-                _settings.MinFloors, 6);
+            _settings.ShaftDepth = EditorGUILayout.Slider("Глубина шахты, м", _settings.ShaftDepth, 10f, 300f);
             _settings.PropsPerTunnel = EditorGUILayout.IntSlider("Пропсов в тоннеле", _settings.PropsPerTunnel, 0, 3);
             _settings.YardProps = EditorGUILayout.IntSlider("Пропсов во дворе", _settings.YardProps, 0, 14);
             _settings.BuildHouse = EditorGUILayout.Toggle("Дом", _settings.BuildHouse);
-            _settings.BuildShaft = EditorGUILayout.Toggle("Шахта лифта", _settings.BuildShaft);
+            _settings.BuildShaft = EditorGUILayout.Toggle("Шахта + грот", _settings.BuildShaft);
 
             EditorGUILayout.Space();
             if (GUILayout.Button("Сгенерировать", GUILayout.Height(30f)))

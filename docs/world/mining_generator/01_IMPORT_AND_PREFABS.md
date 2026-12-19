@@ -6,10 +6,10 @@ Blender-исходник (`PM_MINING_PARTS.blend`) → FBX (по одному н
 `Assets/_Project/Art/Models/MiningParts/` → editor-сборщик →
 `Assets/_Project/Prefabs/Mining_parts/`.
 
-Настройки `ModelImporter` (канон проекта, как у `FarmParts`):
+Настройки `ModelImporter` (канон Mining_parts — масштаб ×1.07):
 
 ```
-globalScale = 1
+globalScale = 1.07        # MiningPartsPrefabBuilder.ModelScale
 useFileUnits = true, useFileScale = true
 bakeAxisConversion = false
 importAnimation = false, importCameras = false, importLights = false
@@ -18,6 +18,14 @@ materialImportMode = ImportViaMaterialDescription
 materialLocation = InPrefab
 SearchAndRemapMaterials(BasedOnMaterialName, Everywhere)
 ```
+
+**Почему 1.07, а не 1:1.** Исходные FBX-модели Mining_parts были выгружены в
+масштабе 1:1 и оказались маловаты для персонажа: проёмы, площадка и кабина лифта
+были впритык (CharacterController игрока — радиус 0.30, высота 1.80, `stepOffset`
+0.30; визуальная модель героя — 1.96 м). `ModelScale = 1.07` применяется на
+импорте (`importer.globalScale`), поэтому префабы, коллайдеры и эталоны
+габаритов (`ExpectedBounds`, `ScaledBounds`) автоматически получают ×1.07.
+Шаг шахты и тоннельных сегментов = `4 × 1.07 = 4.28 м`.
 
 ### Калибровка осей (важно)
 
@@ -81,9 +89,29 @@ Origin подвижной части должен стоять **на оси в�
   импорта FBX (может вызвать переимпорт/domain reload).
 - `ProjectC/World/Mining Parts/1. Import FBX + Build Prefabs` — полный цикл.
 - `ProjectC/World/Mining Parts/2. Validate Prefabs` — рендереры, материалы,
-  коллайдеры, двери, скрипты, вложенные префабы, этажи/ворота, AABB по эталону.
+  коллайдеры (`MiningPartsColliderValidator`), двери, скрипты, вложенные префабы,
+  этажи/ворота, AABB по эталону.
 - `ProjectC/World/Mining Parts/3. Random Mining Site Generator` — генератор
   сайтов (`02_COLLIDERS_AND_GENERATOR.md`).
+- `ProjectC/World/Mining Parts/3a. Generate Site With Random Seed` — один клик
+  со случайным сидом.
+- `ProjectC/World/Mining Parts/3b. Regenerate Existing Sites` — пересобрать все
+  `MINE_SITE_<seed>` в `Generated/` с текущими настройками.
+- `ProjectC/World/Mining Parts/4. Validate Generated Sites` — проверка
+  сохранённых сайтов, включая проходимость и пересечения.
+
+Помимо 15 базовых частей сборщик собирает:
+
+- `PM_MINE_GROTTO_ROOM` — закрытая комната-грот: `Shell` (пол, потолок, 5 стен с
+  проёмом 2.35 × 2.78 на `-Z`, стальная обвязка проёма, 4 ребра, 3 потолочные
+  балки, `PortalPad`), `Props` (5 вложенных префабов: сундук, 2 ящика, 2 бочки),
+  `Lights` (2 тёплых точечных светильника: цвет `(1, 0.80, 0.58)`, интенсивность
+  2.6, range `12 × 1.07`, тени выключены), `PortalAnchor` (`MinePortalAnchor`,
+  `_side = Surface`, пустые `_pairId`/`_anchorId`, scale 1). Статическая геометрия
+  и `PortalPad` входят в общий `StaticCollider`; вложенные пропсы сохраняют свои
+  коллайдеры.
+- `PM_MINE_SHAFT`, `PM_MINE_SHAFT_2F…6F` — этажные варианты с шагом 4.28 м;
+  `PM_MINE_RAIL_RUN_12M`, `PM_MINE_TUNNEL_RUN_12M` — прогоны для проверки.
 
 Сборщик идемпотентен: повторный запуск пересобирает префабы поверх старых.
 Не запускайте его в Play Mode.
@@ -96,6 +124,14 @@ Origin подвижной части должен стоять **на оси в�
   на неподвижную геометрию; отдельный `MeshCollider` на каждый подвижный пивот
   (створки/ворота/крышка), меш считается **в пространстве пивота**. Колёса и
   шкив — без коллайдеров. Зоны дверей — `BoxCollider.isTrigger = true`.
+- `MiningPartsColliderValidator.ValidateColliderSetup` проверяет: слой 8/10 у
+  каждого коллайдера; trigger только `BoxCollider` на слое 10; непустой
+  `MeshCollider` с ненулевым габаритом и ≤255 вершинами для convex; наличие
+  non-convex `StaticCollider` на слое 8 и совпадение его AABB со статической
+  геометрией (допуск 0.30 м); у подвижных пивотов `MeshCollider` на слое 10
+  совпадает с геометрией створки (допуск 0.25 м); у декоративных колёс/шкива
+  коллайдера нет; у `DoorController` есть trigger-зона на слое 10; все
+  `Rigidbody` — kinematic без гравитации.
 - Меши-коллайдеры сохраняются в `Assets/_Project/Generated/MiningParts/`.
 - `Rigidbody` (kinematic, gravity off) есть у вагонетки и кабины лифта — без него
   `NetworkPlayer` не переносит игрока (moving-platform carry требует RB).
@@ -109,4 +145,7 @@ Origin подвижной части должен стоять **на оси в�
 2. `0. Configure Import Only` (дождаться окончания импорта).
 3. `1. Import FBX + Build Prefabs`.
 4. `2. Validate Prefabs` — все `[ok]`, двери без `[warn]`.
-5. Compile: 0 errors.
+5. `3b. Regenerate Existing Sites` и `4. Validate Generated Sites` — 4/4 `[ok]`.
+6. Compile: 0 errors.
+7. Play Mode не запускается агентом — ручная проверка за пользователем
+   (`03_DEEP_SHAFT_GROTTO.md`).

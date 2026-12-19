@@ -34,6 +34,8 @@ namespace ProjectC.World.Mining
 
         [Header("Состав")]
         [SerializeField] private int floorCount;
+        [Tooltip("Глубина шахты от поверхности до грота, м (0 у старых этажных сайтов).")]
+        [SerializeField] private float shaftDepth;
         [SerializeField] private int propCount;
         [SerializeField] private Bounds localBounds;
 
@@ -43,11 +45,20 @@ namespace ProjectC.World.Mining
         [Tooltip("Точки у входов в тоннели (середина портала).")]
         [SerializeField] private Transform[] tunnelMouths = new Transform[0];
         [SerializeField] private MiningElevatorShaft shaft;
+        [Tooltip("Верхняя площадка шахты на поверхности (y = 0 сайта).")]
+        [SerializeField] private Transform surfaceLanding;
+        [Tooltip("Нижняя площадка шахты в гроте (y = -shaftDepth).")]
+        [SerializeField] private Transform grottoLanding;
+        [Tooltip("Корень закрытой комнаты-грота под шахтой.")]
+        [SerializeField] private Transform grotto;
+        [Tooltip("Пустой якорь под портал в воксельную шахту внутри грота.")]
+        [SerializeField] private Transform grottoPortalAnchor;
         [SerializeField] private MiningRailPath[] rails = new MiningRailPath[0];
 
         public int Seed => seed;
         public string GeneratedAt => generatedAt;
         public int FloorCount => floorCount;
+        public float ShaftDepth => shaftDepth;
         public int PropCount => propCount;
         public int TunnelCount => tunnels != null ? tunnels.Length : 0;
         public TunnelInfo[] Tunnels => tunnels;
@@ -55,6 +66,10 @@ namespace ProjectC.World.Mining
         public Transform YardCenter => yardCenter;
         public Transform[] TunnelMouths => tunnelMouths;
         public MiningElevatorShaft Shaft => shaft;
+        public Transform SurfaceLanding => surfaceLanding;
+        public Transform GrottoLanding => grottoLanding;
+        public Transform Grotto => grotto;
+        public Transform GrottoPortalAnchor => grottoPortalAnchor;
         public MiningRailPath[] Rails => rails;
 
         /// <summary>Суммарная длина рельсовых путей сайта, м.</summary>

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace ProjectC.World.Mining
 {
     /// <summary>
-    /// T-MINE-GEN01: панель вызова лифта на площадке этажа.
-    /// Если car/floorIndex не назначены вручную, находит шахту в родителях
-    /// и вычисляет этаж по высоте площадки.
+    /// T-MINE-GEN01/T-MINE-GEN02: панель вызова лифта на площадке остановки.
+    /// Сама находит шахту в родителях и вычисляет остановку по высоте панели,
+    /// поэтому работает и на верхней площадке (поверхность), и в гроте.
     /// </summary>
     [DisallowMultipleComponent]
     public class MiningElevatorCallPanel : MonoBehaviour
@@ -15,24 +15,21 @@ namespace ProjectC.World.Mining
 
         [SerializeField] private MiningElevatorCar car;
         [SerializeField, Min(0)] private int floorIndex;
-        [SerializeField, Min(0.5f)] private float interactionRadius = 2.6f;
+        [SerializeField, Min(0.5f)] private float interactionRadius = 2.78f;
         [SerializeField] private string displayName = "Вызов лифта";
+
+        private MiningElevatorShaft _shaft;
 
         public string DisplayName => displayName;
         public float InteractionRadius => interactionRadius;
         public Vector3 Position => transform.position;
         public int FloorIndex => floorIndex;
         public MiningElevatorCar Car => car;
+        public MiningElevatorShaft Shaft => _shaft;
 
         private void Awake()
         {
-            MiningElevatorShaft shaft = GetComponentInParent<MiningElevatorShaft>();
-            if (shaft != null)
-            {
-                if (car == null)
-                    car = shaft.Car;
-                floorIndex = shaft.GetNearestFloor(transform.position.y);
-            }
+            Resolve();
         }
 
         private void OnEnable()
@@ -46,8 +43,24 @@ namespace ProjectC.World.Mining
             All.Remove(this);
         }
 
+        private void Resolve()
+        {
+            if (_shaft == null)
+                _shaft = GetComponentInParent<MiningElevatorShaft>();
+
+            if (_shaft != null)
+            {
+                if (car == null)
+                    car = _shaft.Car;
+                floorIndex = _shaft.GetNearestFloor(transform.position.y);
+            }
+        }
+
         public void RequestCall()
         {
+            if (car == null)
+                Resolve();
+
             if (car != null)
                 car.CallToFloor(floorIndex);
         }
@@ -68,8 +81,9 @@ namespace ProjectC.World.Mining
                 if (!panel.isActiveAndEnabled)
                     continue;
 
+                float radius = Mathf.Min(range, panel.InteractionRadius);
                 float sq = (panel.Position - position).sqrMagnitude;
-                if (sq <= bestSq)
+                if (sq <= radius * radius && sq <= bestSq)
                 {
                     bestSq = sq;
                     best = panel;

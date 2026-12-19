@@ -41,6 +41,7 @@ namespace ProjectC.EditorTools.Wires
         private int _selectedAnchor = -1;
         private int _pendingAnchor = -1;
         private int _chainAnchor = -1;
+        private string _notice = string.Empty;
         private Vector2 _scroll;
 
         [MenuItem("ProjectC/Wires/Cable Studio", false, 951)]
@@ -56,6 +57,7 @@ namespace ProjectC.EditorTools.Wires
             _selectedAnchor = -1;
             _pendingAnchor = -1;
             _chainAnchor = -1;
+            _notice = string.Empty;
             _strokeAnchors.Clear();
             _strokeActive = false;
             Repaint();
@@ -108,8 +110,21 @@ namespace ProjectC.EditorTools.Wires
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Инструмент", EditorStyles.boldLabel);
-            _mode = (Mode)GUILayout.Toolbar((int)_mode, ModeLabels);
+            Mode selectedMode = (Mode)GUILayout.Toolbar((int)_mode, ModeLabels);
+            if (selectedMode != _mode)
+            {
+                _mode = selectedMode;
+                _selectedAnchor = -1;
+                _pendingAnchor = -1;
+                _chainAnchor = -1;
+                _notice = string.Empty;
+                SceneView.RepaintAll();
+            }
+
             EditorGUILayout.HelpBox(GetModeHint(_mode), MessageType.None);
+            EditorGUILayout.HelpBox(GetModeState(), MessageType.None);
+            if (!string.IsNullOrEmpty(_notice))
+                EditorGUILayout.HelpBox(_notice, MessageType.Info);
 
             _kind = (CableKind)EditorGUILayout.EnumPopup("Тип троса", _kind);
 
@@ -155,13 +170,36 @@ namespace ProjectC.EditorTools.Wires
                 case Mode.Paint:
                     return "Зажмите ЛКМ и ведите по стене/балке: точки ставятся каждые «шаг» метров, пролёты создаются на отпускании.";
                 case Mode.Point:
-                    return "Клик — одна точка. Shift+клик — достроить пролёт от предыдущей точки.";
+                    return "Клик — поставить точку (она же начало цепочки). Shift+клик — поставить следующую и протянуть пролёт от предыдущей.";
                 case Mode.Edit:
-                    return "Клик — выбрать точку, ручка — сдвинуть. Delete — удалить точку вместе с её пролётами.";
+                    return "Клик — выбрать точку, ручка — сдвинуть. Delete — удалить точку вместе с её пролётами, Esc — снять выделение.";
                 case Mode.Connect:
-                    return "Клик по точке A, затем по точке B — пролёт между ними (можно через улицу).";
+                    return "Клик по точке A, затем по точке B — пролёт между ними (можно через улицу). Esc — отменить выбор A.";
                 default:
                     return string.Empty;
+            }
+        }
+
+        private string GetModeState()
+        {
+            if (_network == null) return string.Empty;
+
+            switch (_mode)
+            {
+                case Mode.Point:
+                    return _chainAnchor >= 0 && _chainAnchor < _network.AnchorCount
+                        ? $"Цепочка: точка #{_chainAnchor + 1}. Shift+клик поставит следующую и соединит с ней."
+                        : "Цепочка не начата: кликните первую точку.";
+                case Mode.Edit:
+                    return _selectedAnchor >= 0 && _selectedAnchor < _network.AnchorCount
+                        ? $"Выбрана точка #{_selectedAnchor + 1}. Тяните ручку, Delete — удалить."
+                        : "Точка не выбрана.";
+                case Mode.Connect:
+                    return _pendingAnchor >= 0 && _pendingAnchor < _network.AnchorCount
+                        ? $"Точка A: #{_pendingAnchor + 1}. Кликните точку B (Esc — отмена)."
+                        : "Кликните первую точку (A).";
+                default:
+                    return $"Точек: {_network.AnchorCount}, пролётов: {_network.RunCount}.";
             }
         }
 
@@ -246,12 +284,27 @@ namespace ProjectC.EditorTools.Wires
                 if ((world - pivot).sqrMagnitude > radiusSqr) continue;
 
                 Color color = new Color(0.85f, 0.85f, 0.85f, 0.6f);
-                if (i == _selectedAnchor) color = Color.yellow;
-                else if (i == _pendingAnchor) color = Color.cyan;
+                float size = 0.06f;
+
+                if (_mode == Mode.Edit && i == _selectedAnchor)
+                {
+                    color = Color.yellow;
+                    size = 0.1f;
+                }
+                else if (_mode == Mode.Connect && i == _pendingAnchor)
+                {
+                    color = Color.cyan;
+                    size = 0.1f;
+                }
+                else if (_mode == Mode.Point && i == _chainAnchor)
+                {
+                    color = new Color(1f, 0.65f, 0.1f, 1f);
+                    size = 0.1f;
+                }
 
                 Handles.color = color;
                 Handles.SphereHandleCap(0, world, Quaternion.identity,
-                    HandleUtility.GetHandleSize(world) * 0.06f, EventType.Repaint);
+                    HandleUtility.GetHandleSize(world) * size, EventType.Repaint);
             }
 
             if (_strokeActive && _strokeAnchors.Count > 1)
@@ -278,7 +331,8 @@ namespace ProjectC.EditorTools.Wires
                 Undo.RecordObject(_network, "Кабели: штрих");
                 _strokeAnchors.Clear();
                 _strokeActive = true;
-                AddAnchorAt(hit);
+                _strokeAnchors.Add(AddAnchorAt(hit));
+                _notice = string.Empty;
                 current.Use();
                 Repaint();
                 return;
@@ -289,7 +343,7 @@ namespace ProjectC.EditorTools.Wires
                 if (TryRaycast(current.mousePosition, out RaycastHit hit) &&
                     Vector3.Distance(hit.point, _lastSampleWorld) >= _step)
                 {
-                    AddAnchorAt(hit);
+                    _strokeAnchors.Add(AddAnchorAt(hit));
                 }
 
                 current.Use();
@@ -306,15 +360,40 @@ namespace ProjectC.EditorTools.Wires
 
         private void HandlePoint(Event current)
         {
+            if (current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
+            {
+                _chainAnchor = -1;
+                _notice = string.Empty;
+                current.Use();
+                Repaint();
+                return;
+            }
+
             if (current.type != EventType.MouseDown || current.button != 0 || current.alt) return;
             if (!TryRaycast(current.mousePosition, out RaycastHit hit)) return;
 
             Undo.RecordObject(_network, "Кабели: точка");
             int index = AddAnchorAt(hit);
-            if (current.shift && _chainAnchor >= 0 && _chainAnchor != index)
-                _network.AddRun(_chainAnchor, index, _kind, _sagOverride, _thicknessOverride, _bundleOverride);
 
-            _chainAnchor = current.shift ? index : -1;
+            bool connect = current.shift && _chainAnchor >= 0 &&
+                           _chainAnchor < _network.AnchorCount && _chainAnchor != index;
+            if (connect)
+            {
+                bool added = _network.AddRun(_chainAnchor, index, _kind,
+                    _sagOverride, _thicknessOverride, _bundleOverride);
+                _notice = added
+                    ? $"Пролёт #{_chainAnchor + 1} → #{index + 1} добавлен."
+                    : $"Пролёт #{_chainAnchor + 1} → #{index + 1} уже есть.";
+            }
+            else
+            {
+                _notice = current.shift
+                    ? $"Точка #{index + 1} поставлена — это начало цепочки."
+                    : $"Точка #{index + 1} поставлена.";
+            }
+
+            _chainAnchor = index;
+            EditorUtility.SetDirty(_network);
             CableGeometryBuilder.MarkDirty(_network, 0.2f);
             current.Use();
             Repaint();
@@ -322,70 +401,109 @@ namespace ProjectC.EditorTools.Wires
 
         private void HandleEdit(Event current)
         {
-            if (current.type == EventType.KeyDown &&
-                (current.keyCode == KeyCode.Delete || current.keyCode == KeyCode.Backspace))
+            if (current.type == EventType.KeyDown)
             {
-                if (_selectedAnchor >= 0 && _selectedAnchor < _network.AnchorCount)
+                if (current.keyCode == KeyCode.Escape)
                 {
-                    Undo.RecordObject(_network, "Кабели: удалить точку");
-                    _network.RemoveAnchor(_selectedAnchor);
                     _selectedAnchor = -1;
-                    CableGeometryBuilder.MarkDirty(_network, 0.2f);
                     current.Use();
                     Repaint();
+                    return;
                 }
 
-                return;
+                if (current.keyCode == KeyCode.Delete || current.keyCode == KeyCode.Backspace)
+                {
+                    if (_selectedAnchor >= 0 && _selectedAnchor < _network.AnchorCount)
+                    {
+                        Undo.RecordObject(_network, "Кабели: удалить точку");
+                        _network.RemoveAnchor(_selectedAnchor);
+                        _selectedAnchor = -1;
+                        _notice = "Точка удалена вместе с её пролётами.";
+                        EditorUtility.SetDirty(_network);
+                        CableGeometryBuilder.MarkDirty(_network, 0.2f);
+                        current.Use();
+                        Repaint();
+                    }
+
+                    return;
+                }
             }
 
-            if (current.type == EventType.MouseDown && current.button == 0 && !current.alt)
+            if (_selectedAnchor >= 0 && _selectedAnchor < _network.AnchorCount)
+            {
+                Transform tr = _network.transform;
+                CableAnchor anchor = _network.GetAnchor(_selectedAnchor);
+                Vector3 world = tr.TransformPoint(anchor.Position);
+
+                EditorGUI.BeginChangeCheck();
+                Vector3 moved = Handles.PositionHandle(world, Quaternion.identity);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    Undo.RecordObject(_network, "Кабели: сдвиг точки");
+                    anchor.Position = tr.InverseTransformPoint(moved);
+                    _network.SetAnchor(_selectedAnchor, anchor);
+                    EditorUtility.SetDirty(_network);
+                    CableGeometryBuilder.MarkDirty(_network);
+                    Repaint();
+                }
+            }
+
+            if (current.type == EventType.MouseDown && current.button == 0 && !current.alt &&
+                GUIUtility.hotControl == 0)
             {
                 if (TryPickAnchor(current.mousePosition, out int index))
                 {
                     _selectedAnchor = index;
+                    _notice = $"Выбрана точка #{index + 1}.";
                     current.Use();
                     Repaint();
+                    return;
                 }
 
-                return;
+                _selectedAnchor = -1;
+                Repaint();
             }
-
-            if (_selectedAnchor < 0 || _selectedAnchor >= _network.AnchorCount) return;
-
-            Transform tr = _network.transform;
-            CableAnchor anchor = _network.GetAnchor(_selectedAnchor);
-            Vector3 world = tr.TransformPoint(anchor.Position);
-
-            EditorGUI.BeginChangeCheck();
-            Vector3 moved = Handles.PositionHandle(world, Quaternion.identity);
-            if (!EditorGUI.EndChangeCheck()) return;
-
-            Undo.RecordObject(_network, "Кабели: сдвиг точки");
-            anchor.Position = tr.InverseTransformPoint(moved);
-            _network.SetAnchor(_selectedAnchor, anchor);
-            EditorUtility.SetDirty(_network);
-            CableGeometryBuilder.MarkDirty(_network);
         }
 
         private void HandleConnect(Event current)
         {
+            if (current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
+            {
+                _pendingAnchor = -1;
+                _notice = string.Empty;
+                current.Use();
+                Repaint();
+                return;
+            }
+
             if (current.type != EventType.MouseDown || current.button != 0 || current.alt) return;
             if (!TryPickAnchor(current.mousePosition, out int index)) return;
 
-            if (_pendingAnchor < 0)
+            if (_pendingAnchor < 0 || _pendingAnchor >= _network.AnchorCount)
             {
                 _pendingAnchor = index;
+                _notice = $"Точка A: #{index + 1}. Кликните точку B.";
             }
             else if (_pendingAnchor != index)
             {
                 Undo.RecordObject(_network, "Кабели: пролёт");
-                _network.AddRun(_pendingAnchor, index, _kind, _sagOverride, _thicknessOverride, _bundleOverride);
-                CableGeometryBuilder.MarkDirty(_network, 0.2f);
+                bool added = _network.AddRun(_pendingAnchor, index, _kind,
+                    _sagOverride, _thicknessOverride, _bundleOverride);
+                _notice = added
+                    ? $"Пролёт #{_pendingAnchor + 1} → #{index + 1} добавлен."
+                    : $"Пролёт #{_pendingAnchor + 1} → #{index + 1} уже есть.";
+                if (added)
+                {
+                    EditorUtility.SetDirty(_network);
+                    CableGeometryBuilder.MarkDirty(_network, 0.2f);
+                }
+
                 _pendingAnchor = -1;
             }
             else
             {
                 _pendingAnchor = -1;
+                _notice = "Выбор точки A отменён.";
             }
 
             current.Use();
@@ -403,8 +521,6 @@ namespace ProjectC.EditorTools.Wires
             Vector3 worldPosition = hit.point + hit.normal * offset;
 
             int index = _network.AddAnchor(worldPosition, hit.normal);
-            _strokeAnchors.Add(index);
-            _selectedAnchor = index;
             _lastSampleWorld = hit.point;
             EditorUtility.SetDirty(_network);
             return index;
@@ -420,6 +536,7 @@ namespace ProjectC.EditorTools.Wires
 
             _strokeAnchors.Clear();
             _strokeActive = false;
+            EditorUtility.SetDirty(_network);
             CableGeometryBuilder.MarkDirty(_network, 0.2f);
             Repaint();
         }
@@ -473,6 +590,8 @@ namespace ProjectC.EditorTools.Wires
             }
 
             Debug.Log($"[Wires] Автосвязь «{network.name}»: добавлено пролётов {added}.", network);
+            EditorUtility.SetDirty(network);
+            _notice = $"Автосвязь: добавлено пролётов {added}.";
             CableGeometryBuilder.MarkDirty(network, 0.2f);
             Repaint();
         }

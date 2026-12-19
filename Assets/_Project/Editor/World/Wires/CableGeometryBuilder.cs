@@ -176,6 +176,9 @@ namespace ProjectC.EditorTools.Wires
                 float halfThickness = Mathf.Max(0.0005f, thickness * 0.5f);
                 int bundle = run.Bundle > 0 ? run.Bundle : Mathf.Max(1, profile.BundleCount);
                 float bundleSpread = ResolveBundleSpread(bundle, thickness, profile.BundleSpread);
+                float twist = run.Twist > 0f ? run.Twist : profile.BundleTwist;
+                if (twist < 0f) twist = 0f;
+                bool twisted = bundle > 1 && twist > 0.0001f && bundleSpread > 0.0001f;
                 uint seed = run.Seed != 0u ? run.Seed : unchecked((uint)(runIndex + 1) * 2654435761u);
 
                 for (int bundleIndex = 0; bundleIndex < bundle; bundleIndex++)
@@ -183,9 +186,30 @@ namespace ProjectC.EditorTools.Wires
                     uint cableSeed = unchecked(seed + (uint)bundleIndex * 9781u);
                     var rng = new System.Random(unchecked((int)cableSeed));
 
+                    float baseAngle = 0f;
+                    float twistDirection = 1f;
+                    float twistSpeed = 1f;
+                    float wobblePhase = 0f;
+                    float wobblePhase2 = 0f;
+                    float radiusPhase = 0f;
+                    float chaos = 0f;
+                    if (twisted)
+                    {
+                        float step = Mathf.PI * 2f / bundle;
+                        float jitter = ((float)rng.NextDouble() - 0.5f) * step * 0.2f;
+                        baseAngle = bundleIndex * step + jitter;
+                        twistDirection = rng.NextDouble() < 0.25 ? -1f : 1f;
+                        twistSpeed = 0.7f + (float)rng.NextDouble() * 0.6f;
+                        wobblePhase = (float)rng.NextDouble() * Mathf.PI * 2f;
+                        wobblePhase2 = (float)rng.NextDouble() * Mathf.PI * 2f;
+                        radiusPhase = (float)rng.NextDouble() * Mathf.PI * 2f;
+                        chaos = Mathf.Clamp01(twist);
+                    }
+
                     Vector3 a = pointA;
                     Vector3 b = pointB;
-                    ApplyBundleOffset(ref a, ref b, bundle, bundleIndex, bundleSpread, rng);
+                    if (!twisted)
+                        ApplyBundleOffset(ref a, ref b, bundle, bundleIndex, bundleSpread, rng);
 
                     float chord = Vector3.Distance(a, b);
                     if (chord < 0.05f) continue;
@@ -194,26 +218,42 @@ namespace ProjectC.EditorTools.Wires
                     float sag = run.Sag > 0f ? run.Sag : chord * profile.SagRatio * sagJitter;
                     Vector3 ctrl = CableCurve.Control(a, b, downLocal, sag);
 
-                    int segments = Mathf.Clamp(
-                        Mathf.RoundToInt(chord * profile.SegmentsPerMeter),
-                        Mathf.Max(2, profile.MinSegments),
-                        Mathf.Max(2, profile.MaxSegments));
+                    int desiredSegments = Mathf.RoundToInt(chord * profile.SegmentsPerMeter);
+                    int minSegments = Mathf.Max(2, profile.MinSegments);
+                    int maxSegments = Mathf.Max(2, profile.MaxSegments);
+                    if (twisted)
+                    {
+                        int twistSegments = Mathf.CeilToInt(twist * chord * 1.3f * 8f);
+                        desiredSegments = Mathf.Max(desiredSegments, twistSegments);
+                        maxSegments = Mathf.Max(maxSegments, Mathf.Min(384, twistSegments));
+                    }
+
+                    int segments = Mathf.Clamp(desiredSegments, minSegments, maxSegments);
 
                     int stationCount = segments + 1;
                     var centers = new Vector3[stationCount];
                     var tangents = new Vector3[stationCount];
                     var arc = new float[stationCount];
 
-                    centers[0] = a;
-                    tangents[0] = CableCurve.Tangent(a, ctrl, b, 0f);
-                    arc[0] = 0f;
-
-                    for (int s = 1; s < stationCount; s++)
+                    if (!twisted)
                     {
-                        float t = s / (float)segments;
-                        centers[s] = CableCurve.Evaluate(a, ctrl, b, t);
-                        tangents[s] = CableCurve.Tangent(a, ctrl, b, t);
-                        arc[s] = arc[s - 1] + Vector3.Distance(centers[s - 1], centers[s]);
+                        centers[0] = a;
+                        tangents[0] = CableCurve.Tangent(a, ctrl, b, 0f);
+                        arc[0] = 0f;
+
+                        for (int s = 1; s < stationCount; s++)
+                        {
+                            float t = s / (float)segments;
+                            centers[s] = CableCurve.Evaluate(a, ctrl, b, t);
+                            tangents[s] = CableCurve.Tangent(a, ctrl, b, t);
+                            arc[s] = arc[s - 1] + Vector3.Distance(centers[s - 1], centers[s]);
+                        }
+                    }
+                    else
+                    {
+                        BuildTwistedCenters(a, b, ctrl, downLocal, segments, stationCount,
+                            twist, twistDirection, twistSpeed, baseAngle, wobblePhase, wobblePhase2,
+                            radiusPhase, chaos, bundleSpread, centers, tangents, arc);
                     }
 
                     Color32 color = MakeVertexColor(profile, thickness, rng);
@@ -291,6 +331,76 @@ namespace ProjectC.EditorTools.Wires
             Vector3 offset = side * (Mathf.Cos(angle) * spread) + up * (Mathf.Sin(angle) * spread);
             a += offset;
             b += offset;
+        }
+
+        /// <summary>
+        /// Закручивает конкретный трос пучка вокруг оси пролёта: угол растёт по длине дуги
+        /// (витков на метр), у каждого троса свои направление/скорость и хаотическое биение
+        /// угла и радиуса, поэтому провода переплетаются, а не идут ровной спиралью.
+        /// </summary>
+        private static void BuildTwistedCenters(Vector3 a, Vector3 b, Vector3 ctrl, Vector3 downLocal,
+            int segments, int stationCount, float twist, float twistDirection, float twistSpeed,
+            float baseAngle, float wobblePhase, float wobblePhase2, float radiusPhase, float chaos,
+            float spread, Vector3[] centers, Vector3[] tangents, float[] arc)
+        {
+            var baseCenters = new Vector3[stationCount];
+            var baseTangents = new Vector3[stationCount];
+            var baseArc = new float[stationCount];
+
+            baseCenters[0] = a;
+            baseTangents[0] = CableCurve.Tangent(a, ctrl, b, 0f);
+            baseArc[0] = 0f;
+            for (int s = 1; s < stationCount; s++)
+            {
+                float t = s / (float)segments;
+                baseCenters[s] = CableCurve.Evaluate(a, ctrl, b, t);
+                baseTangents[s] = CableCurve.Tangent(a, ctrl, b, t);
+                baseArc[s] = baseArc[s - 1] + Vector3.Distance(baseCenters[s - 1], baseCenters[s]);
+            }
+
+            Vector3 upLocal = -downLocal;
+            if (upLocal.sqrMagnitude < 1e-6f) upLocal = Vector3.up;
+            upLocal.Normalize();
+
+            for (int s = 0; s < stationCount; s++)
+            {
+                float t = s / (float)segments;
+                float endWeight = Mathf.Sin(Mathf.PI * t);
+
+                float angle = baseAngle
+                    + twistDirection * twistSpeed * twist * baseArc[s] * Mathf.PI * 2f
+                    + chaos * endWeight * (
+                        Mathf.Sin(t * Mathf.PI * 2f + wobblePhase) * 0.65f +
+                        Mathf.Sin(t * Mathf.PI * 4.7f + wobblePhase2) * 0.45f);
+                float radius = spread * (1f + chaos * endWeight * 0.3f *
+                    Mathf.Sin(t * Mathf.PI * 3f + radiusPhase));
+
+                Vector3 tangent = baseTangents[s];
+                Vector3 side = Vector3.Cross(tangent, upLocal);
+                if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(tangent, Vector3.right);
+                side.Normalize();
+                Vector3 up = Vector3.Cross(side, tangent).normalized;
+
+                centers[s] = baseCenters[s]
+                    + side * (Mathf.Cos(angle) * radius)
+                    + up * (Mathf.Sin(angle) * radius);
+            }
+
+            arc[0] = 0f;
+            tangents[0] = ResolveTwistedTangent(centers, segments, 0, baseTangents[0]);
+            for (int s = 1; s < stationCount; s++)
+            {
+                arc[s] = arc[s - 1] + Vector3.Distance(centers[s - 1], centers[s]);
+                tangents[s] = ResolveTwistedTangent(centers, segments, s, baseTangents[s]);
+            }
+        }
+
+        private static Vector3 ResolveTwistedTangent(Vector3[] centers, int segments, int station, Vector3 fallback)
+        {
+            Vector3 previous = centers[Mathf.Max(0, station - 1)];
+            Vector3 next = centers[Mathf.Min(segments, station + 1)];
+            Vector3 delta = next - previous;
+            return delta.sqrMagnitude > 1e-8f ? delta.normalized : fallback;
         }
 
         /// <summary>

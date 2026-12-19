@@ -30,6 +30,8 @@ namespace ProjectC.World.Wires
         public float Thickness;
         public int Bundle;
         public uint Seed;
+        [Tooltip("Скрутка пучка, витков на метр; ≤0 = из профиля.")]
+        public float Twist;
     }
 
     /// <summary>
@@ -165,7 +167,7 @@ namespace ProjectC.World.Wires
         }
 
         public bool AddRun(int from, int to, CableKind kind,
-            float sag = -1f, float thickness = -1f, int bundle = 0, uint seed = 0)
+            float sag = -1f, float thickness = -1f, int bundle = 0, uint seed = 0, float twist = -1f)
         {
             if (from == to) return false;
             if (from < 0 || to < 0 || from >= _anchors.Count || to >= _anchors.Count) return false;
@@ -179,26 +181,29 @@ namespace ProjectC.World.Wires
                 Sag = sag,
                 Thickness = thickness,
                 Bundle = bundle,
-                Seed = seed != 0 ? seed : HashEdge(from, to)
+                Seed = seed != 0 ? seed : HashEdge(from, to),
+                Twist = twist
             });
             return true;
         }
 
         public void ClearRuns() => _runs.Clear();
 
-        public bool SetRunOverrides(int index, float sag, float thickness, int bundle)
+        public bool SetRunOverrides(int index, float sag, float thickness, int bundle, float twist)
         {
             if (index < 0 || index >= _runs.Count) return false;
 
             CableRun run = _runs[index];
             if (Mathf.Approximately(run.Sag, sag) &&
                 Mathf.Approximately(run.Thickness, thickness) &&
-                run.Bundle == bundle)
+                run.Bundle == bundle &&
+                Mathf.Approximately(run.Twist, twist))
                 return false;
 
             run.Sag = sag;
             run.Thickness = thickness;
             run.Bundle = bundle;
+            run.Twist = twist;
             _runs[index] = run;
             return true;
         }

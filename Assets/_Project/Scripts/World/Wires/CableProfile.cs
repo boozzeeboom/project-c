@@ -31,6 +31,8 @@ namespace ProjectC.World.Wires
         public int BundleCount = 1;
         [Tooltip("Радиус разброса пучка, метры.")]
         [Min(0f)] public float BundleSpread = 0f;
+        [Tooltip("Скрутка пучка: витков на метр длины пролёта. Больше — сильнее закрутка и хаотичность, 0 = без скрутки.")]
+        [Min(0f)] public float BundleTwist = 0f;
 
         [Header("Вид")]
         [Tooltip("Базовый оттенок, уходит в цвет вершин (вариативность бесплатно).")]

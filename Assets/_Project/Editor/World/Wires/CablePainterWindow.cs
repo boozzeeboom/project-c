@@ -31,6 +31,7 @@ namespace ProjectC.EditorTools.Wires
         private int _bundleOverride = -1;
         private float _thicknessOverride = -1f;
         private float _sagOverride = -1f;
+        private float _twistOverride = -1f;
         private float _viewRadius = 90f;
         private float _autoConnectSpan = 15f;
         private bool _autoConnectLos;
@@ -160,9 +161,11 @@ namespace ProjectC.EditorTools.Wires
                 float sharedThickness = firstRun.Thickness;
                 int sharedBundle = firstRun.Bundle;
                 float sharedSag = firstRun.Sag;
+                float sharedTwist = firstRun.Twist;
                 bool mixedThickness = false;
                 bool mixedBundle = false;
                 bool mixedSag = false;
+                bool mixedTwist = false;
 
                 foreach (int index in _selectedRuns)
                 {
@@ -170,6 +173,7 @@ namespace ProjectC.EditorTools.Wires
                     if (!Mathf.Approximately(run.Thickness, sharedThickness)) mixedThickness = true;
                     if (run.Bundle != sharedBundle) mixedBundle = true;
                     if (!Mathf.Approximately(run.Sag, sharedSag)) mixedSag = true;
+                    if (!Mathf.Approximately(run.Twist, sharedTwist)) mixedTwist = true;
                 }
 
                 string header = _selectedRuns.Count == 1
@@ -191,10 +195,16 @@ namespace ProjectC.EditorTools.Wires
                 EditorGUI.BeginChangeCheck();
                 float sag = EditorGUILayout.FloatField("Провис, м", sharedSag);
                 bool sagChanged = EditorGUI.EndChangeCheck();
+
+                EditorGUI.showMixedValue = mixedTwist;
+                EditorGUI.BeginChangeCheck();
+                float twist = EditorGUILayout.FloatField("Скрутка, витков/м", sharedTwist);
+                bool twistChanged = EditorGUI.EndChangeCheck();
                 EditorGUI.showMixedValue = false;
 
-                if (thicknessChanged || bundleChanged || sagChanged)
-                    ApplyOverridesToSelected(thicknessChanged, thickness, bundleChanged, bundle, sagChanged, sag);
+                if (thicknessChanged || bundleChanged || sagChanged || twistChanged)
+                    ApplyOverridesToSelected(thicknessChanged, thickness, bundleChanged, bundle,
+                        sagChanged, sag, twistChanged, twist);
 
                 EditorGUILayout.HelpBox(_selectedRuns.Count == 1
                     ? "Меняются только у выбранного пролёта. -1 — значение из профиля."
@@ -207,6 +217,7 @@ namespace ProjectC.EditorTools.Wires
                 _bundleOverride = EditorGUILayout.IntField("Пучок, шт", _bundleOverride);
                 _thicknessOverride = EditorGUILayout.FloatField("Толщина, м", _thicknessOverride);
                 _sagOverride = EditorGUILayout.FloatField("Провис, м", _sagOverride);
+                _twistOverride = EditorGUILayout.FloatField("Скрутка, витков/м", _twistOverride);
                 EditorGUILayout.HelpBox("Действуют только на новые штрихи и точки. Чтобы изменить существующий " +
                                         "пролёт — выберите его в режиме «Правка» кликом по кривой (Ctrl/Shift+клик — группа).", MessageType.None);
             }
@@ -456,7 +467,7 @@ namespace ProjectC.EditorTools.Wires
             if (connect)
             {
                 bool added = _network.AddRun(_chainAnchor, index, _kind,
-                    _sagOverride, _thicknessOverride, _bundleOverride);
+                    _sagOverride, _thicknessOverride, _bundleOverride, 0u, _twistOverride);
                 _notice = added
                     ? $"Пролёт #{_chainAnchor + 1} → #{index + 1} добавлен."
                     : $"Пролёт #{_chainAnchor + 1} → #{index + 1} уже есть.";
@@ -604,7 +615,7 @@ namespace ProjectC.EditorTools.Wires
             {
                 Undo.RecordObject(_network, "Кабели: пролёт");
                 bool added = _network.AddRun(_pendingAnchor, index, _kind,
-                    _sagOverride, _thicknessOverride, _bundleOverride);
+                    _sagOverride, _thicknessOverride, _bundleOverride, 0u, _twistOverride);
                 _notice = added
                     ? $"Пролёт #{_pendingAnchor + 1} → #{index + 1} добавлен."
                     : $"Пролёт #{_pendingAnchor + 1} → #{index + 1} уже есть.";
@@ -647,7 +658,7 @@ namespace ProjectC.EditorTools.Wires
             for (int i = 0; i + 1 < _strokeAnchors.Count; i++)
             {
                 _network.AddRun(_strokeAnchors[i], _strokeAnchors[i + 1], _kind,
-                    _sagOverride, _thicknessOverride, _bundleOverride);
+                    _sagOverride, _thicknessOverride, _bundleOverride, 0u, _twistOverride);
             }
 
             _strokeAnchors.Clear();
@@ -714,7 +725,8 @@ namespace ProjectC.EditorTools.Wires
         }
 
         private void ApplyOverridesToSelected(bool thicknessChanged, float thickness,
-            bool bundleChanged, int bundle, bool sagChanged, float sag)
+            bool bundleChanged, int bundle, bool sagChanged, float sag,
+            bool twistChanged, float twist)
         {
             if (_network == null || _selectedRuns.Count == 0) return;
 
@@ -729,7 +741,8 @@ namespace ProjectC.EditorTools.Wires
                 float newThickness = thicknessChanged ? thickness : run.Thickness;
                 int newBundle = bundleChanged ? bundle : run.Bundle;
                 float newSag = sagChanged ? sag : run.Sag;
-                if (_network.SetRunOverrides(index, newSag, newThickness, newBundle))
+                float newTwist = twistChanged ? twist : run.Twist;
+                if (_network.SetRunOverrides(index, newSag, newThickness, newBundle, newTwist))
                     changed++;
             }
 
@@ -786,7 +799,8 @@ namespace ProjectC.EditorTools.Wires
             {
                 EndPair pair = pairs[i];
                 if (used.Contains(pair.A) || used.Contains(pair.B)) continue;
-                if (!network.AddRun(pair.A, pair.B, _kind, _sagOverride, _thicknessOverride, _bundleOverride))
+                if (!network.AddRun(pair.A, pair.B, _kind, _sagOverride, _thicknessOverride,
+                        _bundleOverride, 0u, _twistOverride))
                     continue;
 
                 used.Add(pair.A);

@@ -39,7 +39,7 @@ namespace ProjectC.EditorTools.Wires
         private Vector3 _lastSampleWorld;
         private readonly List<int> _strokeAnchors = new List<int>();
         private int _selectedAnchor = -1;
-        private int _selectedRun = -1;
+        private readonly HashSet<int> _selectedRuns = new HashSet<int>();
         private int _pendingAnchor = -1;
         private int _chainAnchor = -1;
         private string _notice = string.Empty;
@@ -56,7 +56,7 @@ namespace ProjectC.EditorTools.Wires
         {
             _network = network;
             _selectedAnchor = -1;
-            _selectedRun = -1;
+            _selectedRuns.Clear();
             _pendingAnchor = -1;
             _chainAnchor = -1;
             _notice = string.Empty;
@@ -118,7 +118,7 @@ namespace ProjectC.EditorTools.Wires
             {
                 _mode = selectedMode;
                 _selectedAnchor = -1;
-                _selectedRun = -1;
+                _selectedRuns.Clear();
                 _pendingAnchor = -1;
                 _chainAnchor = -1;
                 _notice = string.Empty;
@@ -141,29 +141,65 @@ namespace ProjectC.EditorTools.Wires
             if (maskValue != _layerMask.value) _layerMask = maskValue;
 
             EditorGUILayout.Space();
-            if (_selectedRun >= _network.RunCount) _selectedRun = -1;
-            if (_selectedRun >= 0)
-            {
-                CableRun selectedRun = _network.GetRun(_selectedRun);
-                EditorGUILayout.LabelField($"Выбранный пролёт #{_selectedRun + 1} " +
-                                           $"(точки #{selectedRun.From + 1} → #{selectedRun.To + 1})", EditorStyles.miniBoldLabel);
+            if (_selectedRuns.Count > 0)
+                _selectedRuns.RemoveWhere(i => i < 0 || i >= _network.RunCount);
 
-                EditorGUI.BeginChangeCheck();
-                float thickness = EditorGUILayout.FloatField("Толщина, м", selectedRun.Thickness);
-                int bundle = EditorGUILayout.IntField("Пучок, шт", selectedRun.Bundle);
-                float sag = EditorGUILayout.FloatField("Провис, м", selectedRun.Sag);
-                if (EditorGUI.EndChangeCheck())
+            if (_mode == Mode.Edit && _network.RunCount > 0)
+            {
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    Undo.RecordObject(_network, "Кабели: параметры пролёта");
-                    _network.SetRunOverrides(_selectedRun, sag, thickness, bundle);
-                    EditorUtility.SetDirty(_network);
-                    CableGeometryBuilder.RebuildNow(_network);
-                    SceneView.RepaintAll();
-                    _notice = $"Пролёт #{_selectedRun + 1}: параметры обновлены.";
+                    if (GUILayout.Button("Выделить все пролёты")) SelectAllRuns();
+                    if (_selectedRuns.Count > 0 && GUILayout.Button("Снять выбор")) ClearRunSelection();
+                }
+            }
+
+            if (_selectedRuns.Count > 0)
+            {
+                int firstIndex = FirstSelectedRun();
+                CableRun firstRun = _network.GetRun(firstIndex);
+                float sharedThickness = firstRun.Thickness;
+                int sharedBundle = firstRun.Bundle;
+                float sharedSag = firstRun.Sag;
+                bool mixedThickness = false;
+                bool mixedBundle = false;
+                bool mixedSag = false;
+
+                foreach (int index in _selectedRuns)
+                {
+                    CableRun run = _network.GetRun(index);
+                    if (!Mathf.Approximately(run.Thickness, sharedThickness)) mixedThickness = true;
+                    if (run.Bundle != sharedBundle) mixedBundle = true;
+                    if (!Mathf.Approximately(run.Sag, sharedSag)) mixedSag = true;
                 }
 
-                EditorGUILayout.HelpBox("Меняются только у выбранного пролёта. -1 — значение из профиля.", MessageType.None);
-                if (GUILayout.Button("Снять выбор пролёта")) SelectRun(-1);
+                string header = _selectedRuns.Count == 1
+                    ? $"Выбранный пролёт #{firstIndex + 1} (точки #{firstRun.From + 1} → #{firstRun.To + 1})"
+                    : $"Выбрано пролётов: {_selectedRuns.Count}";
+                EditorGUILayout.LabelField(header, EditorStyles.miniBoldLabel);
+
+                EditorGUI.showMixedValue = mixedThickness;
+                EditorGUI.BeginChangeCheck();
+                float thickness = EditorGUILayout.FloatField("Толщина, м", sharedThickness);
+                bool thicknessChanged = EditorGUI.EndChangeCheck();
+
+                EditorGUI.showMixedValue = mixedBundle;
+                EditorGUI.BeginChangeCheck();
+                int bundle = EditorGUILayout.IntField("Пучок, шт", sharedBundle);
+                bool bundleChanged = EditorGUI.EndChangeCheck();
+
+                EditorGUI.showMixedValue = mixedSag;
+                EditorGUI.BeginChangeCheck();
+                float sag = EditorGUILayout.FloatField("Провис, м", sharedSag);
+                bool sagChanged = EditorGUI.EndChangeCheck();
+                EditorGUI.showMixedValue = false;
+
+                if (thicknessChanged || bundleChanged || sagChanged)
+                    ApplyOverridesToSelected(thicknessChanged, thickness, bundleChanged, bundle, sagChanged, sag);
+
+                EditorGUILayout.HelpBox(_selectedRuns.Count == 1
+                    ? "Меняются только у выбранного пролёта. -1 — значение из профиля."
+                    : "Меняются у всех выбранных пролётов. «—» — у выбранных разные значения. -1 — значение из профиля.",
+                    MessageType.None);
             }
             else
             {
@@ -172,7 +208,7 @@ namespace ProjectC.EditorTools.Wires
                 _thicknessOverride = EditorGUILayout.FloatField("Толщина, м", _thicknessOverride);
                 _sagOverride = EditorGUILayout.FloatField("Провис, м", _sagOverride);
                 EditorGUILayout.HelpBox("Действуют только на новые штрихи и точки. Чтобы изменить существующий " +
-                                        "пролёт — выберите его в режиме «Правка» кликом по кривой.", MessageType.None);
+                                        "пролёт — выберите его в режиме «Правка» кликом по кривой (Ctrl/Shift+клик — группа).", MessageType.None);
             }
 
             EditorGUILayout.Space();
@@ -205,7 +241,7 @@ namespace ProjectC.EditorTools.Wires
                 case Mode.Point:
                     return "Клик — поставить точку (она же начало цепочки). Shift+клик — поставить следующую и протянуть пролёт от предыдущей.";
                 case Mode.Edit:
-                    return "Клик — выбрать точку или пролёт (по кривой), ручка — сдвинуть точку. Delete — удалить выбранное, Esc — снять выделение.";
+                    return "Клик — выбрать точку или пролёт (по кривой); Ctrl/Shift+клик — добавить/убрать пролёт из группы. Ручка — сдвинуть точку. Delete — удалить выбранное, Esc — снять выделение.";
                 case Mode.Connect:
                     return "Клик по точке A, затем по точке B — пролёт между ними (можно через улицу). Esc — отменить выбор A.";
                 default:
@@ -226,9 +262,11 @@ namespace ProjectC.EditorTools.Wires
                 case Mode.Edit:
                     if (_selectedAnchor >= 0 && _selectedAnchor < _network.AnchorCount)
                         return $"Выбрана точка #{_selectedAnchor + 1}. Тяните ручку, Delete — удалить.";
-                    if (_selectedRun >= 0 && _selectedRun < _network.RunCount)
-                        return $"Выбран пролёт #{_selectedRun + 1} (подсвечен розовым). Параметры — в окне, Delete — удалить пролёт.";
-                    return "Кликните точку или кривую пролёта.";
+                    if (_selectedRuns.Count > 0)
+                        return _selectedRuns.Count == 1
+                            ? $"Выбран пролёт #{FirstSelectedRun() + 1} (розовый). Ctrl/Shift+клик добавит ещё, Delete — удалить."
+                            : $"Выбрано пролётов: {_selectedRuns.Count} (розовые). Параметры — в окне, Delete — удалить выбранные.";
+                    return "Кликните точку или кривую пролёта; Ctrl/Shift+клик — группа.";
                 case Mode.Connect:
                     return _pendingAnchor >= 0 && _pendingAnchor < _network.AnchorCount
                         ? $"Точка A: #{_pendingAnchor + 1}. Кликните точку B (Esc — отмена)."
@@ -308,7 +346,7 @@ namespace ProjectC.EditorTools.Wires
                 for (int s = 0; s < points.Length; s++)
                     points[s] = CableCurve.Evaluate(worldA, ctrl, worldB, s / (float)(points.Length - 1));
 
-                bool selected = _mode == Mode.Edit && i == _selectedRun;
+                bool selected = _mode == Mode.Edit && _selectedRuns.Contains(i);
                 Handles.color = selected
                     ? new Color(1f, 0.4f, 0.85f, 0.95f)
                     : new Color(1f, 1f, 1f, 0.22f);
@@ -444,7 +482,7 @@ namespace ProjectC.EditorTools.Wires
                 if (current.keyCode == KeyCode.Escape)
                 {
                     _selectedAnchor = -1;
-                    _selectedRun = -1;
+                    _selectedRuns.Clear();
                     current.Use();
                     Repaint();
                     return;
@@ -457,7 +495,7 @@ namespace ProjectC.EditorTools.Wires
                         Undo.RecordObject(_network, "Кабели: удалить точку");
                         _network.RemoveAnchor(_selectedAnchor);
                         _selectedAnchor = -1;
-                        _selectedRun = -1;
+                        _selectedRuns.Clear();
                         _notice = "Точка удалена вместе с её пролётами.";
                         EditorUtility.SetDirty(_network);
                         CableGeometryBuilder.MarkDirty(_network, 0.2f);
@@ -466,12 +504,19 @@ namespace ProjectC.EditorTools.Wires
                         return;
                     }
 
-                    if (_selectedRun >= 0 && _selectedRun < _network.RunCount)
+                    if (_selectedRuns.Count > 0)
                     {
-                        Undo.RecordObject(_network, "Кабели: удалить пролёт");
-                        _network.RemoveRun(_selectedRun);
-                        _selectedRun = -1;
-                        _notice = "Пролёт удалён (точки остались).";
+                        Undo.RecordObject(_network, "Кабели: удалить пролёты");
+                        var indices = new List<int>(_selectedRuns);
+                        indices.Sort();
+                        int removed = 0;
+                        for (int i = indices.Count - 1; i >= 0; i--)
+                        {
+                            if (_network.RemoveRun(indices[i])) removed++;
+                        }
+
+                        _selectedRuns.Clear();
+                        _notice = $"Удалено пролётов: {removed} (точки остались).";
                         EditorUtility.SetDirty(_network);
                         CableGeometryBuilder.MarkDirty(_network, 0.2f);
                         current.Use();
@@ -508,7 +553,7 @@ namespace ProjectC.EditorTools.Wires
                 if (TryPickAnchor(current.mousePosition, out int index))
                 {
                     _selectedAnchor = index;
-                    _selectedRun = -1;
+                    _selectedRuns.Clear();
                     _notice = $"Выбрана точка #{index + 1}.";
                     current.Use();
                     Repaint();
@@ -518,15 +563,21 @@ namespace ProjectC.EditorTools.Wires
                 if (TryPickRun(current.mousePosition, out int runIndex))
                 {
                     _selectedAnchor = -1;
-                    SelectRun(runIndex);
+                    if (current.shift || current.control)
+                        ToggleRunSelection(runIndex);
+                    else
+                        SelectSingleRun(runIndex);
                     current.Use();
                     Repaint();
                     return;
                 }
 
-                _selectedAnchor = -1;
-                _selectedRun = -1;
-                Repaint();
+                if (!current.shift && !current.control)
+                {
+                    _selectedAnchor = -1;
+                    _selectedRuns.Clear();
+                    Repaint();
+                }
             }
         }
 
@@ -606,10 +657,92 @@ namespace ProjectC.EditorTools.Wires
             Repaint();
         }
 
-        private void SelectRun(int index)
+        private int FirstSelectedRun()
         {
-            _selectedRun = (_network != null && index >= 0 && index < _network.RunCount) ? index : -1;
-            _notice = _selectedRun >= 0 ? $"Выбран пролёт #{_selectedRun + 1}." : string.Empty;
+            int best = -1;
+            foreach (int index in _selectedRuns)
+            {
+                if (best < 0 || index < best) best = index;
+            }
+
+            return best;
+        }
+
+        private void SelectSingleRun(int index)
+        {
+            _selectedRuns.Clear();
+            if (_network != null && index >= 0 && index < _network.RunCount)
+            {
+                _selectedRuns.Add(index);
+                _notice = $"Выбран пролёт #{index + 1}.";
+            }
+
+            Repaint();
+        }
+
+        private void ToggleRunSelection(int index)
+        {
+            if (_network == null || index < 0 || index >= _network.RunCount) return;
+
+            if (!_selectedRuns.Add(index))
+                _selectedRuns.Remove(index);
+
+            _notice = _selectedRuns.Count == 1
+                ? $"Выбран пролёт #{FirstSelectedRun() + 1}."
+                : $"Выбрано пролётов: {_selectedRuns.Count}.";
+            Repaint();
+        }
+
+        private void SelectAllRuns()
+        {
+            if (_network == null) return;
+
+            _selectedAnchor = -1;
+            _selectedRuns.Clear();
+            for (int i = 0; i < _network.RunCount; i++)
+                _selectedRuns.Add(i);
+
+            _notice = _selectedRuns.Count > 0 ? $"Выбраны все пролёты: {_selectedRuns.Count}." : string.Empty;
+            Repaint();
+        }
+
+        private void ClearRunSelection()
+        {
+            _selectedRuns.Clear();
+            _notice = string.Empty;
+            Repaint();
+        }
+
+        private void ApplyOverridesToSelected(bool thicknessChanged, float thickness,
+            bool bundleChanged, int bundle, bool sagChanged, float sag)
+        {
+            if (_network == null || _selectedRuns.Count == 0) return;
+
+            _selectedRuns.RemoveWhere(i => i < 0 || i >= _network.RunCount);
+            if (_selectedRuns.Count == 0) return;
+
+            Undo.RecordObject(_network, "Кабели: параметры пролётов");
+            int changed = 0;
+            foreach (int index in _selectedRuns)
+            {
+                CableRun run = _network.GetRun(index);
+                float newThickness = thicknessChanged ? thickness : run.Thickness;
+                int newBundle = bundleChanged ? bundle : run.Bundle;
+                float newSag = sagChanged ? sag : run.Sag;
+                if (_network.SetRunOverrides(index, newSag, newThickness, newBundle))
+                    changed++;
+            }
+
+            if (changed > 0)
+            {
+                EditorUtility.SetDirty(_network);
+                CableGeometryBuilder.RebuildNow(_network);
+                SceneView.RepaintAll();
+                _notice = _selectedRuns.Count == 1
+                    ? $"Пролёт #{FirstSelectedRun() + 1}: параметры обновлены."
+                    : $"Параметры обновлены у пролётов: {changed}.";
+            }
+
             Repaint();
         }
 

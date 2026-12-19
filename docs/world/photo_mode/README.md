@@ -137,14 +137,18 @@
   курсор `Locked`, нет открытых панелей/внешних окон/текстового фокуса/админки F12,
   `NetworkPlayer.InputEnabled`, камера инициализирована.
 - Вход: запоминается FOV/поза/рендеры/UI, выключается `ShipAltitudeCameraFeedback`,
-  скрываются все чужие `Canvas` и `UIDocument` (состояния запоминаются), создаётся
-  `PhotoModeVolume` и панель, `UIManager.OpenPanel("PhotoMode", 1000, OnClose, canvas)`
-  (блокирует `SkillInputService`/`IsGameplayInputBlocked`, Esc закрывает верхнюю панель).
+  чужие uGUI-`Canvas` отключаются (`enabled=false`), а корни UI Toolkit-документов
+  прячутся через `rootVisualElement.style.visibility = Hidden` + `pickingMode = Ignore`
+  (без `UIDocument.enabled = false`: disable/re-enable сбрасывает панель/стили UI Toolkit
+  и все окна всплывают без вёрстки; исходные `visibility`/`pickingMode` сохраняются и
+  возвращаются). Далее создаётся `PhotoModeVolume` и панель,
+  `UIManager.OpenPanel("PhotoMode", 1000, OnClose, canvas)` (блокирует
+  `SkillInputService`/`IsGameplayInputBlocked`, Esc закрывает верхнюю панель).
 - Выход (F10/Esc/кнопка/потеря сессии/смерть/деспавн): панель снимается через
-  `UIManager.ClosePanel`, возвращаются `Canvas`/`UIDocument`, рендеры персонажа,
-  `ShipInputReader`, FOV, `_springArm.SetExternalCameraControl(false)` + `Snap()`,
-  `ShipAltitudeCameraFeedback` возвращается, Volume/UI уничтожаются. Курсор после
-  `ClosePanel` штатно лочится в живой сессии (или остаётся свободным вне её).
+  `UIManager.ClosePanel`, возвращаются `Canvas`/`visibility` UI Toolkit-корней, рендеры
+  персонажа, `ShipInputReader`, FOV, `_springArm.SetExternalCameraControl(false)` +
+  `Snap()`, `ShipAltitudeCameraFeedback` возвращается, Volume/UI уничтожаются. Курсор
+  после `ClosePanel` штатно лочится в живой сессии (или остаётся свободным вне её).
 - Принудительный выход при `!IsSpawned`/`!InputEnabled`/исчезновении панели из стека —
   очистка без исключений (null-safe).
 

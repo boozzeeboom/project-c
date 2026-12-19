@@ -12,6 +12,9 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UIDocument = UnityEngine.UIElements.UIDocument;
+using VisualElement = UnityEngine.UIElements.VisualElement;
+using Visibility = UnityEngine.UIElements.Visibility;
+using PickingMode = UnityEngine.UIElements.PickingMode;
 
 namespace ProjectC.PhotoMode
 {
@@ -139,8 +142,18 @@ namespace ProjectC.PhotoMode
         private string _status = string.Empty;
 
         // Скрытие/возврат UI и персонажа.
+        // T-PHOTO01 fix: UIDocument.enabled НЕ трогаем (disable/re-enable сбрасывает
+        // стили/панель UI Toolkit — все окна всплывали без вёрстки). Прячем только
+        // visibility/pickingMode корня, сохраняя исходные inline-значения.
+        private struct HiddenDocument
+        {
+            public VisualElement Root;
+            public UnityEngine.UIElements.StyleEnum<Visibility> VisibilityStyle;
+            public PickingMode PickingMode;
+        }
+
         private readonly List<Canvas> _hiddenCanvases = new List<Canvas>(16);
-        private readonly List<UIDocument> _hiddenDocuments = new List<UIDocument>(8);
+        private readonly List<HiddenDocument> _hiddenDocuments = new List<HiddenDocument>(8);
         private Renderer[] _playerRenderers;
         private bool[] _playerRendererStates;
 
@@ -888,8 +901,17 @@ namespace ProjectC.PhotoMode
             {
                 UIDocument document = documents[i];
                 if (document == null || !document.enabled) continue;
-                _hiddenDocuments.Add(document);
-                document.enabled = false;
+                VisualElement root = document.rootVisualElement;
+                if (root == null) continue;
+
+                _hiddenDocuments.Add(new HiddenDocument
+                {
+                    Root = root,
+                    VisibilityStyle = root.style.visibility,
+                    PickingMode = root.pickingMode
+                });
+                root.style.visibility = Visibility.Hidden;
+                root.pickingMode = PickingMode.Ignore;
             }
         }
 
@@ -904,8 +926,10 @@ namespace ProjectC.PhotoMode
 
             for (int i = 0; i < _hiddenDocuments.Count; i++)
             {
-                if (_hiddenDocuments[i] != null)
-                    _hiddenDocuments[i].enabled = true;
+                HiddenDocument state = _hiddenDocuments[i];
+                if (state.Root == null) continue;
+                state.Root.style.visibility = state.VisibilityStyle;
+                state.Root.pickingMode = state.PickingMode;
             }
             _hiddenDocuments.Clear();
         }

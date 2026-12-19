@@ -1627,7 +1627,10 @@ namespace ProjectC.Player
             {
                 if (_animator != null)
                 {
-                    _animator.SetBool("IsGrounded", _isGrounded);
+                    // T-MINE-GEN02: на поднимающемся лифте _controller.isGrounded мигает в false,
+                    // хотя персонаж стоит на кабине (_onPlatform). В аниматор отдаём ту же
+                    // опору, что и в движение, иначе Fall проигрывается каждые ~2 с.
+                    _animator.SetBool("IsGrounded", groundedForMovement);
                     float speed = moveInput.magnitude > 0.01f ? (run ? runSpeed : walkSpeed) : 0f;
                     _animator.SetFloat("Speed", speed);
 

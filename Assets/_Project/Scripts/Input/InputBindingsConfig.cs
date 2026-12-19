@@ -136,6 +136,9 @@ namespace ProjectC.Input
 
             // VoxelMine (продолжение — только в конец, см. правило выше)
             ToggleBuildMode,  // B — режим стройки в шахте (T-VOX02, план v2 §4; в мире no-op)
+
+            // T-PHOTO01: фоторежим (штатная SpringArmCamera игрока)
+            PhotoMode,        // F10 — вход/выход из фоторежима
         }
 
         /// <summary>
@@ -212,6 +215,9 @@ namespace ProjectC.Input
 
             // ---- VoxelMine (балки в шахте, только контекст Mine на стороне потребителя) ----
             new ActionBinding { action = GameAction.ToggleBuildMode, category = ActionCategory.Interaction, key = Key.B,       mouseButtonRaw = 0, displayName = "B" },
+
+            // ---- T-PHOTO01: фоторежим (F10) ----
+            new ActionBinding { action = GameAction.PhotoMode,       category = ActionCategory.UI,           key = Key.F10,     mouseButtonRaw = 0, displayName = "F10" },
         };
 
         // ==================== Helper Lookup ====================

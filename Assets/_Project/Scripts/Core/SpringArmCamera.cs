@@ -257,6 +257,9 @@ namespace ProjectC.Core
         private bool _cameraInitialized;
         private Camera _camera;
         private AudioListener _audioListener;
+        // T-PHOTO01: внешний владелец позы камеры (фоторежим). LateUpdate штатно пропускается,
+        // внутренние поля/цель/коллизия не трогаются; выход — Snap() + SetExternalCameraControl(false).
+        private bool _externalControl;
         private static Camera _parkedBootstrapCamera;
         private static SpringArmCamera _parkingOwner;
         private bool _screenWasOwned;
@@ -269,6 +272,16 @@ namespace ProjectC.Core
 
         public Camera CameraComponent => _camera;
         public Transform TargetTransform => target;
+
+        /// <summary>
+        /// T-PHOTO01: временно передать управление позой/фов камеры внешнему владельцу
+        /// (фоторежим). LateUpdate пружины пропускается, внутреннее состояние не меняется;
+        /// на выходе вызывающий обязан вернуть false и вызвать Snap().
+        /// </summary>
+        public void SetExternalCameraControl(bool active)
+        {
+            _externalControl = active;
+        }
 
         // T-FO06Y: read-only runtime evidence surface for camera ownership/history capture.
         public bool CameraInitialized => _cameraInitialized;
@@ -741,7 +754,7 @@ namespace ProjectC.Core
         private void LateUpdate()
         {
             UpdateBootstrapCamera();
-            if (target == null || Cursor.lockState != CursorLockMode.Locked)
+            if (target == null || _externalControl || Cursor.lockState != CursorLockMode.Locked)
             {
                 if (GlobalMotionRuntimeEvidenceProbe.IsActive)
                     GlobalMotionRuntimeEvidenceProbe.RecordEvent("camera", "LateUpdate.skip", $"target={(target != null ? target.name : "<none>")} cursor={Cursor.lockState}");

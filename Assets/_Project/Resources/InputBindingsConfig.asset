@@ -177,3 +177,8 @@ MonoBehaviour:
     mouseButtonRaw: 0
     key: 16
     displayName: B
+  - action: 28
+    category: 5
+    mouseButtonRaw: 0
+    key: 103
+    displayName: F10

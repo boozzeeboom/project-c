@@ -1210,6 +1210,19 @@ namespace ProjectC.Player
         {
             using var _ = ProjectCPerfCounters.PlayerUpdate.Auto();
             if (!IsOwner) return;
+            // T-PHOTO01: фоторежим — локальный клиентский режим поверх штатной SpringArmCamera.
+            // Игровой ввод (движение/скиллы/взаимодействия/корабль) на паузе до выхода из F10;
+            // сам фоторежим читает клавиши в PhotoModeController.Update (order 900).
+            // Пешую физику не выключаем: нулевой ввод + ProcessMovement, чтобы персонаж
+            // не завис в воздухе при входе в прыжке (гравитация/приземление работают),
+            // а анимация перешла в покой. В корабле ввод глушится нулевым HelmInput.
+            if (ProjectC.PhotoMode.PhotoModeController.IsActive)
+            {
+                ClearCoordinateInput();
+                if (_inputEnabled && !_inShip)
+                    ProcessMovement(Vector2.zero, false, false);
+                return;
+            }
             // T-PERF03: payload-строка строится только при включённом пробнике — сам
             // GlobalMotionRuntimeEvidenceProbe предупреждает об этом в своём файле (:49-53).
             if (GlobalMotionRuntimeEvidenceProbe.IsActive)

@@ -60,7 +60,18 @@ namespace ProjectC.EditorTools.Wires
             _notice = string.Empty;
             _strokeAnchors.Clear();
             _strokeActive = false;
+            SyncOverridesFromNetwork();
             Repaint();
+        }
+
+        private void SyncOverridesFromNetwork()
+        {
+            if (_network == null || _network.RunCount == 0) return;
+
+            CableRun run = _network.GetRun(_network.RunCount - 1);
+            _bundleOverride = run.Bundle > 0 ? run.Bundle : -1;
+            _thicknessOverride = run.Thickness > 0f ? run.Thickness : -1f;
+            _sagOverride = run.Sag > 0f ? run.Sag : -1f;
         }
 
         private void OnEnable()
@@ -95,7 +106,8 @@ namespace ProjectC.EditorTools.Wires
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             EditorGUILayout.LabelField("Сеть", EditorStyles.boldLabel);
-            _network = (CableNetwork)EditorGUILayout.ObjectField(_network, typeof(CableNetwork), true);
+            CableNetwork pickedNetwork = (CableNetwork)EditorGUILayout.ObjectField(_network, typeof(CableNetwork), true);
+            if (pickedNetwork != _network) SetNetwork(pickedNetwork);
 
             if (_network == null)
             {
@@ -138,9 +150,16 @@ namespace ProjectC.EditorTools.Wires
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Переопределения (-1 = из профиля)", EditorStyles.miniBoldLabel);
+            EditorGUI.BeginChangeCheck();
             _bundleOverride = EditorGUILayout.IntField("Пучок, шт", _bundleOverride);
             _thicknessOverride = EditorGUILayout.FloatField("Толщина, м", _thicknessOverride);
             _sagOverride = EditorGUILayout.FloatField("Провис, м", _sagOverride);
+            if (EditorGUI.EndChangeCheck())
+                ApplyOverridesToRuns();
+
+            EditorGUILayout.HelpBox("Действуют на все пролёты сети и на новые штрихи. -1 — значение из профиля.", MessageType.None);
+            if (GUILayout.Button("Применить ко всем пролётам"))
+                ApplyOverridesToRuns();
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Автосвязь", EditorStyles.boldLabel);
@@ -538,6 +557,23 @@ namespace ProjectC.EditorTools.Wires
             _strokeActive = false;
             EditorUtility.SetDirty(_network);
             CableGeometryBuilder.MarkDirty(_network, 0.2f);
+            Repaint();
+        }
+
+        private void ApplyOverridesToRuns()
+        {
+            if (_network == null) return;
+
+            Undo.RecordObject(_network, "Кабели: переопределения");
+            int changed = _network.ApplyRunOverrides(_sagOverride, _thicknessOverride, _bundleOverride);
+            EditorUtility.SetDirty(_network);
+            if (changed > 0)
+            {
+                _notice = $"Переопределения применены к пролётам: {changed}.";
+                CableGeometryBuilder.RebuildNow(_network);
+                SceneView.RepaintAll();
+            }
+
             Repaint();
         }
 

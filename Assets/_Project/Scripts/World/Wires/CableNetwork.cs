@@ -186,6 +186,28 @@ namespace ProjectC.World.Wires
 
         public void ClearRuns() => _runs.Clear();
 
+        /// <summary>Применяет переопределения к уже созданным пролётам. Возвращает число изменённых.</summary>
+        public int ApplyRunOverrides(float sag, float thickness, int bundle)
+        {
+            int changed = 0;
+            for (int i = 0; i < _runs.Count; i++)
+            {
+                CableRun run = _runs[i];
+                if (Mathf.Approximately(run.Sag, sag) &&
+                    Mathf.Approximately(run.Thickness, thickness) &&
+                    run.Bundle == bundle)
+                    continue;
+
+                run.Sag = sag;
+                run.Thickness = thickness;
+                run.Bundle = bundle;
+                _runs[i] = run;
+                changed++;
+            }
+
+            return changed;
+        }
+
         public void ClearAll()
         {
             _anchors.Clear();

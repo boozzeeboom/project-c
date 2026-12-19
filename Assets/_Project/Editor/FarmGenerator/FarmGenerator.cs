@@ -596,6 +596,9 @@ namespace ProjectC.Editor.FarmGenerator
                 BuildManagers(root.transform, plan, s, marketConfig, report);
                 BuildCrowd(root.transform, s, report);
                 BuildProps(plan, s, report);
+                // T-FARMLIGHT01: лампы PRIMUM_FARMLIGHT внутри префаба (свет ведут пул и группа ALIC).
+                int farmLights = GeneratedFarmLighting.ApplyToFarmRoot(root);
+                if (farmLights > 0) report.notes.Add("Ламп PRIMUM_FARMLIGHT: " + farmLights);
                 return SavePrefab(root, s, report);
             }
             catch (Exception ex)

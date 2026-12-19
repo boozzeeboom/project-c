@@ -107,10 +107,19 @@ namespace ProjectC.World
         private const byte KindIn = 2;
         private const byte KindFarm = 3;
         private const float IntensityZeroEpsilon = 0.001f;
+        // T-FARMLIGHT01: контейнер света генеративных ферм в сцене (лампы лежат внутри префабов FARM_GEN_*).
+        private const string GeneratedFarmsRootName = "HimalayaEast_Generated";
 
         [Header("Бюджет источников (Э3)")]
         [Tooltip("Корень световых префабов. Пусто = объект, на котором висит компонент.")]
         [SerializeField] private Transform lightsRoot;
+
+        [Header("T-FARMLIGHT01: источники ферм в префабах")]
+        [Tooltip("Доп. корни источников (например WorldRoot_0_0/HimalayaEast_Generated). Пусто — только lightsRoot и авто-контейнер ферм.")]
+        [SerializeField] private Transform[] extraLightRoots;
+
+        [Tooltip("Автоматически подключать соседний контейнер HimalayaEast_Generated под тем же мировым корнем (лампы внутри префабов FARM_GEN_*).")]
+        [SerializeField] private bool includeGeneratedFarmsRoot = true;
 
         [Tooltip("Интервал перепроверки (с).")]
         [SerializeField] private float checkInterval = 0.25f;
@@ -213,6 +222,8 @@ namespace ProjectC.World
         private Vector3[] _localPositions = new Vector3[0];
         private float[] _sqr = new float[0];
         private bool[] _on = new bool[0];
+        // T-FARMLIGHT01: что реально записано в Light.enabled (убирает нативный геттер на каждом источнике в чеке).
+        private bool[] _applied = new bool[0];
         private byte[] _kind = new byte[0];
         // T-LIGHT21: время включения источника (для грейса dayGate) и флаг «держим enabled ради fade-out».
         private float[] _enabledAt = new float[0];
@@ -235,6 +246,8 @@ namespace ProjectC.World
         public int ActiveCount { get; private set; }
         /// <summary>Сколько источников зарегистрировано под корнем.</summary>
         public int RegisteredCount => _lights != null ? _lights.Length : 0;
+        /// <summary>T-FARMLIGHT01: сколько доп. корней (фермы) реально дало источники в последней пересборке.</summary>
+        public int ExtraRootsUsed { get; private set; }
         public int MaxActive => maxActive;
         /// <summary>Фактический радиус включения: L2-значение либо устаревшее из сцены (140 м).</summary>
         public float ActiveRadius => useRadiusL2 ? activeRadiusL2 : activeRadius;
@@ -593,10 +606,36 @@ namespace ProjectC.World
         private void Rebuild()
         {
             Transform root = lightsRoot != null ? lightsRoot : transform;
-            _lights = root != null ? root.GetComponentsInChildren<Light>(includeInactive: true) : new Light[0];
+            var collected = new List<Light>(64);
+            var seen = new HashSet<Light>();
+            CollectLights(root, collected, seen);
+            int extraRoots = 0;
+            if (extraLightRoots != null)
+            {
+                for (int r = 0; r < extraLightRoots.Length; r++)
+                {
+                    if (extraLightRoots[r] == null) continue;
+                    int before = collected.Count;
+                    CollectLights(extraLightRoots[r], collected, seen);
+                    if (collected.Count > before) extraRoots++;
+                }
+            }
+            if (includeGeneratedFarmsRoot && root != null && root.parent != null)
+            {
+                Transform farms = root.parent.Find(GeneratedFarmsRootName);
+                if (farms != null && farms != root)
+                {
+                    int before = collected.Count;
+                    CollectLights(farms, collected, seen);
+                    if (collected.Count > before) extraRoots++;
+                }
+            }
+            ExtraRootsUsed = extraRoots;
+            _lights = collected.ToArray();
             _localPositions = new Vector3[_lights.Length];
             _sqr = new float[_lights.Length];
             _on = new bool[_lights.Length];
+            _applied = new bool[_lights.Length];
             _kind = new byte[_lights.Length];
             _ang = new float[_lights.Length];
             _score = new float[_lights.Length];
@@ -640,12 +679,25 @@ namespace ProjectC.World
                 if (_lights[i] == null) continue;
                 if (_lights[i].enabled) switchedOff++;
                 _lights[i].enabled = false;
+                _applied[i] = false;
                 _enabledAt[i] = float.NegativeInfinity;
                 _heldForFade[i] = false;
             }
             HeldForFade = 0;
             GateGraceHeld = 0;
             if (switchedOff > 0) SetVersion++;
+        }
+
+        /// <summary>T-FARMLIGHT01: сбор источников из корня lightsRoot и доп. контейнеров без дублей.</summary>
+        private static void CollectLights(Transform node, List<Light> into, HashSet<Light> seen)
+        {
+            if (node == null) return;
+            Light[] found = node.GetComponentsInChildren<Light>(includeInactive: true);
+            for (int i = 0; i < found.Length; i++)
+            {
+                Light l = found[i];
+                if (l != null && seen.Add(l)) into.Add(l);
+            }
         }
 
         /// <summary>T-LIGHT16: группа источника по префиксу имени (OUT / IN / FARM).</summary>
@@ -923,7 +975,9 @@ namespace ProjectC.World
             {
                 Light l = _lights[i];
                 if (l == null) continue;
-                if (l.enabled != _on[i])
+                // T-FARMLIGHT01: сравниваем с _applied (управляемый флаг), а не с l.enabled:
+                // при ~10 000 источников ферм нативный геттер на каждом давал заметную цену чека.
+                if (_applied[i] != _on[i])
                 {
                     // T-LIGHT21: перед выключением спрашиваем ALIC — если он ещё гасит источник, пул
                     // откладывает enabled = false на следующий чек. enabled по-прежнему пишет только пул.
@@ -934,6 +988,7 @@ namespace ProjectC.World
                     }
 
                     l.enabled = _on[i];
+                    _applied[i] = _on[i];
                     switches++;
                     _heldForFade[i] = false;
                     _enabledAt[i] = _on[i] ? Time.time : float.NegativeInfinity;

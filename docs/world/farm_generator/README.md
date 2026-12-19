@@ -168,6 +168,17 @@ Hub (круглая, yaw −45°)
 Не добавлять маркер на вложенные префабы — это даёт `invalid_or_duplicate_observation`.
 Подробнее: `docs/world/floatingorigin/09S_NEW_CONTENT_PIPELINE.md`.
 
+## 9.1. Свет фермы (T-FARMLIGHT01)
+
+- В каждом префабе `FARM_GEN_*` генератор (и инструмент из меню) собирает контейнер
+  `PRIMUM_FARMLIGHT` с nested-инстансами `PM_LIGHT_STREET_WALL` (площадки) и
+  `PM_LIGHT_FACADE_WALL` (здания) — по одной лампе на прибор `M_PC_Lantern*`.
+- Лампы выключены в префабе; в игре их включает `PrimumLightPool` на `WorldRoot_0_0/PRIMUM_LIGHTS`
+  (контейнер `HimalayaEast_Generated` подключается автоматически), яркость по времени суток
+  ведёт ALIC группой `PRIMUM_FARMLIGHT` в `BootstrapScene` (как `PRIMUM_OUTLIGHT`).
+- Меню: `ProjectC → World → Farm Generator → Свет: …` (расставить во всех / группа ALIC / verify).
+- Подробности: `docs/dev/T-FARMLIGHT01_GENERATED_FARMS.md`.
+
 ## 10. Ограничения и известные предупреждения
 
 - Префаб фермы не содержит `NetworkPrefabsList`-регистрации: он рассчитан на
@@ -189,6 +200,7 @@ Hub (круглая, yaw −45°)
 | Файл | Назначение |
 |---|---|
 | `Assets/_Project/Editor/FarmGenerator/FarmGenerator.cs` | план, сборка, аудит, меню |
+| `Assets/_Project/Editor/FarmGenerator/GeneratedFarmLighting.cs` | лампы `PRIMUM_FARMLIGHT` в префабах, группа ALIC, verify (T-FARMLIGHT01) |
 | `Assets/_Project/Editor/FarmGenerator/FarmGeneratorAssets.cs` | `DockStationDefinition` + `MarketConfig` |
 | `Assets/_Project/Editor/FarmGenerator/FarmGeneratorWindow.cs` | окно настроек |
 | `docs/dev/FarmParts/build_farm_parts.py` | Blender-генератор набора Farm_parts |

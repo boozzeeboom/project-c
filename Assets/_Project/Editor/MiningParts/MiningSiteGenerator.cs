@@ -45,7 +45,11 @@ namespace ProjectC.EditorTools.MiningParts
         private const float PropSpacing = 1.7f * Scale;
         private const float PlayerRadius = 0.30f;
         private const float PlayerHeight = 1.80f;
-        private const float PlayerStepClearance = 0.35f;
+        private const float PlayerCenterY = 0.90f;
+        private const float PlayerStepOffset = 0.30f;
+        private const float PlayerSkinWidth = 0.08f;
+        private const float WalkStep = 0.06f;
+        private const float WalkDown = 0.05f;
 
         private static readonly Vector3[] CardinalDirs =
         {
@@ -866,19 +870,21 @@ namespace ProjectC.EditorTools.MiningParts
                     return;
                 }
 
-                bool closedTopBlocks = CheckCapsuleAtFeet(
-                    shaft.transform.TransformPoint(new Vector3(0f, shaft.GetFloorLocalY(top), 1.64f * Scale)),
-                    PlayerRadius, PlayerHeight, 0.05f);
-                if (!closedTopBlocks)
+                float topY = shaft.GetFloorLocalY(top);
+                float bottomY = shaft.GetFloorLocalY(bottom);
+                if (!ClosedGateBlocks(shaft, topY))
                     problems.Add(prefab.name + ": закрытые ворота верхней площадки не имеют коллайдера");
+                if (!ClosedGateBlocks(shaft, bottomY))
+                    problems.Add(prefab.name + ": закрытые ворота нижней площадки не имеют коллайдера");
 
                 var disabled = new List<Collider>();
                 DisableGateColliders(topLanding, disabled);
                 DisableGateColliders(bottomLanding, disabled);
                 Physics.SyncTransforms();
 
-                // Верх: площадка -> ворота -> кабина.
-                float topY = shaft.GetFloorLocalY(top);
+                // Верх: площадка -> ворота -> кабина. Идём настоящей капсулой
+                // CharacterController (height/radius/stepOffset/skin как у игрока):
+                // CheckCapsule не умел шаг на порог и пропускал низкую перекладину.
                 Vector3 topLandingFeet = FloorPoint(shaft.transform, 0f, topY, 2.85f * Scale, out bool topHitA);
                 Vector3 topCarFeet = FloorPoint(shaft.transform, 0f, topY, 0.15f * Scale, out bool topHitB);
                 if (!topHitA || !topHitB)
@@ -890,13 +896,28 @@ namespace ProjectC.EditorTools.MiningParts
                     if (Mathf.Abs(topLandingFeet.y - topCarFeet.y) > 0.35f)
                         problems.Add(prefab.name + ": ступенька между верхней площадкой и кабиной " +
                                      Mathf.Abs(topLandingFeet.y - topCarFeet.y).ToString("F2") + " м");
-                    if (!PathClear(shaft.transform, 0f, topLandingFeet.y, topCarFeet.y,
-                            2.85f * Scale, 0.15f * Scale))
-                        problems.Add(prefab.name + ": проход с верхней площадки в кабину заблокирован");
+                }
+
+                float[] lanes = { 0f, 0.35f, -0.35f };
+                foreach (float laneX in lanes)
+                {
+                    Vector3 start = new Vector3(laneX, topY, 2.95f);
+                    start.y = FloorYAt(shaft.transform, start, topY) + 0.03f;
+                    Vector3 end = new Vector3(laneX, start.y, 0.25f);
+                    if (!WalkThrough(shaft.transform, start, end, out Vector3 stopped))
+                    {
+                        problems.Add(prefab.name + ": проход с верхней площадки в кабину заблокирован (x=" +
+                                     laneX.ToString("F2") + ", остановился z=" + stopped.z.ToString("F2") +
+                                     ", y=" + stopped.y.ToString("F2") + ")");
+                        break;
+                    }
                 }
 
                 // Низ: кабина -> площадка -> дверной проём грота -> центр грота -> якорь портала.
-                float bottomY = shaft.GetFloorLocalY(bottom);
+                // В префабе кабина стоит на стартовом (верхнем) этаже; на время проверки
+                // низа переставляем её на нижнюю остановку, как после спуска лифта.
+                shaft.Car.transform.localPosition = new Vector3(0f, bottomY, 0f);
+                Physics.SyncTransforms();
                 Transform portalOnInstance = FindDescendant(instance.transform, "PortalAnchor");
                 if (portalOnInstance != null)
                 {
@@ -922,14 +943,19 @@ namespace ProjectC.EditorTools.MiningParts
                                          ", dy=" + Mathf.Abs(feet.y - baseFloorY).ToString("F2") + ")");
                     }
 
-                    float feetY = float.IsNaN(baseFloorY) ? shaft.transform.TransformPoint(
-                        new Vector3(0f, bottomY, 2f * Scale)).y : baseFloorY;
-                    Vector3 from = shaft.transform.TransformPoint(new Vector3(0f, bottomY, 1.85f * Scale));
-                    from.y = feetY;
-                    Vector3 to = shaft.transform.TransformPoint(new Vector3(0f, bottomY, portalZ - 0.35f * Scale));
-                    to.y = feetY;
-                    if (!PathClearWorld(from, to))
-                        problems.Add(prefab.name + ": проход из нижней площадки в грот заблокирован");
+                    foreach (float laneX in lanes)
+                    {
+                        Vector3 start = new Vector3(laneX, bottomY, 0.20f);
+                        start.y = FloorYAt(shaft.transform, start, bottomY) + 0.03f;
+                        Vector3 end = new Vector3(laneX, start.y, portalZ - 0.35f * Scale);
+                        if (!WalkThrough(shaft.transform, start, end, out Vector3 stopped))
+                        {
+                            problems.Add(prefab.name + ": проход из кабины через нижнюю площадку в грот " +
+                                         "заблокирован (x=" + laneX.ToString("F2") + ", остановился z=" +
+                                         stopped.z.ToString("F2") + ", y=" + stopped.y.ToString("F2") + ")");
+                            break;
+                        }
+                    }
                 }
                 else
                 {
@@ -939,6 +965,65 @@ namespace ProjectC.EditorTools.MiningParts
             finally
             {
                 Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static bool ClosedGateBlocks(MiningElevatorShaft shaft, float floorLocalY)
+        {
+            Vector3 center = shaft.transform.TransformPoint(
+                new Vector3(0f, floorLocalY + 1.10f, 1.64f * Scale));
+            return Physics.CheckBox(center, new Vector3(0.5f, 0.8f, 0.08f), shaft.transform.rotation,
+                SolidMask, QueryTriggerInteraction.Ignore);
+        }
+
+        private static float FloorYAt(Transform shaft, Vector3 localPos, float nearFloorY)
+        {
+            Vector3 origin = shaft.TransformPoint(new Vector3(localPos.x, nearFloorY + 1.0f, localPos.z));
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 3.0f, SolidMask,
+                    QueryTriggerInteraction.Ignore))
+            {
+                return shaft.InverseTransformPoint(hit.point).y;
+            }
+            return nearFloorY;
+        }
+
+        private static bool WalkThrough(Transform shaft, Vector3 startLocal, Vector3 endLocal,
+            out Vector3 stoppedLocal)
+        {
+            stoppedLocal = startLocal;
+            Vector3 delta = endLocal - startLocal;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (distance < 0.01f)
+                return true;
+
+            Vector3 dirLocal = delta / distance;
+            Vector3 worldDir = shaft.TransformDirection(dirLocal);
+            var probe = new GameObject("MiningPassabilityProbe");
+            probe.hideFlags = HideFlags.HideAndDontSave;
+            probe.transform.position = shaft.TransformPoint(startLocal);
+            probe.transform.rotation = shaft.rotation;
+            var cc = probe.AddComponent<CharacterController>();
+            cc.height = PlayerHeight;
+            cc.radius = PlayerRadius;
+            cc.center = new Vector3(0f, PlayerCenterY, 0f);
+            cc.stepOffset = PlayerStepOffset;
+            cc.skinWidth = PlayerSkinWidth;
+            cc.slopeLimit = 50f;
+            try
+            {
+                Physics.SyncTransforms();
+                int steps = Mathf.CeilToInt(distance / WalkStep) + 4;
+                Vector3 motion = worldDir * WalkStep + Vector3.down * WalkDown;
+                for (int i = 0; i < steps; i++)
+                    cc.Move(motion);
+                stoppedLocal = shaft.InverseTransformPoint(probe.transform.position);
+                float along = Vector3.Dot(stoppedLocal - startLocal, dirLocal);
+                return along >= distance - 0.20f;
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
             }
         }
 
@@ -971,50 +1056,6 @@ namespace ProjectC.EditorTools.MiningParts
             hit = false;
             Vector3 fallback = worldXZ;
             return fallback;
-        }
-
-        private static bool PathClear(Transform shaft, float localX, float startFeetY, float endFeetY,
-            float localStartZ, float localEndZ)
-        {
-            Vector3 a = shaft.TransformPoint(new Vector3(localX, 0f, localStartZ));
-            Vector3 b = shaft.TransformPoint(new Vector3(localX, 0f, localEndZ));
-            int samples = 10;
-            for (int i = 0; i <= samples; i++)
-            {
-                float t = i / (float)samples;
-                Vector3 p = Vector3.Lerp(a, b, t);
-                p.y = Mathf.Lerp(startFeetY, endFeetY, t);
-                if (CheckCapsuleAtFeet(p, PlayerRadius, PlayerHeight, PlayerStepClearance))
-                    return false;
-            }
-            return true;
-        }
-
-        private static bool PathClearWorld(Vector3 from, Vector3 to)
-        {
-            int samples = 18;
-            for (int i = 0; i <= samples; i++)
-            {
-                float t = i / (float)samples;
-                Vector3 p = Vector3.Lerp(from, to, t);
-                if (CheckCapsuleAtFeet(p, PlayerRadius, PlayerHeight, PlayerStepClearance))
-                    return false;
-            }
-            return true;
-        }
-
-        private static bool CheckCapsuleAtFeet(Vector3 feet, float radius, float height, float stepClearance)
-        {
-            Vector3 up = Vector3.up;
-            // Низ капсулы приподнят на клиренс ступеньки (препятствия ниже
-            // stepClearance игнорируются), верх — ровно на height от ступней.
-            // Раньше клиренс прибавлялся и к верху, из-за чего проверка требовала
-            // лишние 0.35 м высоты проёма и ложно блокировала вход в кабину.
-            float bottomOffset = stepClearance + radius;
-            float topOffset = Mathf.Max(bottomOffset + 0.01f, height - radius);
-            Vector3 bottom = feet + up * bottomOffset;
-            Vector3 top = feet + up * topOffset;
-            return Physics.CheckCapsule(bottom, top, radius, SolidMask, QueryTriggerInteraction.Ignore);
         }
 
         private static Transform FindDescendant(Transform root, string name)

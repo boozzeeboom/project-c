@@ -51,6 +51,15 @@ namespace ProjectC.EditorTools.MiningParts
         public const float GrottoEntranceHeight = 2.6f;
         public const float LandingFrontZBase = 3.23f; // z-max AABB PM_MINE_ELEVATOR_LANDING (до ×1.07)
 
+        // T-MINE-GEN02a: в модели PM_MINE_SHAFT_SEGMENT_4M торец ствола — замкнутая
+        // коробка: порог y≈0.04..0.21 и перекладина y≈2.05..2.23 (просвет всего 1.84 м).
+        // CharacterController (height 1.8 + skin 0.08, stepOffset 0.30) шагает на порог
+        // и упирается в перекладину. Вырезаем центральную часть коробки только из
+        // коллайдера; боковые стойки, верхний пояс и визуальная геометрия остаются.
+        // Координаты локальные, уже с масштабом ×1.07.
+        private static readonly Bounds ShaftDoorwayColliderCarve =
+            ScaledBounds(0f, 1.17f, 1.485f, 2.24f, 2.34f, 0.34f);
+
         public static float ScaleValue(float value) => value * ModelScale;
         public static Vector3 ScaleValue(Vector3 value) => value * ModelScale;
         public static float LandingFrontZ => LandingFrontZBase * ModelScale;
@@ -738,7 +747,8 @@ namespace ProjectC.EditorTools.MiningParts
                 go.transform.SetParent(root.transform, false);
                 var mc = go.AddComponent<MeshCollider>();
                 mc.sharedMesh = CombineToAsset(root.transform, staticFilters,
-                    partName + "_StaticCollider", problems);
+                    partName + "_StaticCollider", problems,
+                    partName == "PM_MINE_SHAFT_SEGMENT_4M" ? ShaftDoorwayColliderCarve : (Bounds?)null);
                 mc.convex = false;
                 mc.cookingOptions = MeshColliderCookingOptions.CookForFasterSimulation
                                     | MeshColliderCookingOptions.EnableMeshCleaning
@@ -792,7 +802,7 @@ namespace ProjectC.EditorTools.MiningParts
         /// (ассет переживает перезапуск редактора, в отличие от рантайм-меша).
         /// </summary>
         private static Mesh CombineToAsset(Transform root, List<MeshFilter> filters,
-            string assetName, List<string> problems)
+            string assetName, List<string> problems, Bounds? removeTrianglesIn = null)
         {
             var vertices = new List<Vector3>(1024);
             var triangles = new List<int>(2048);
@@ -812,8 +822,21 @@ namespace ProjectC.EditorTools.MiningParts
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
                     int[] indices = mesh.GetTriangles(sub);
-                    for (int i = 0; i < indices.Length; i++)
-                        triangles.Add(offset + indices[i]);
+                    for (int i = 0; i + 2 < indices.Length; i += 3)
+                    {
+                        int a = offset + indices[i];
+                        int b = offset + indices[i + 1];
+                        int c = offset + indices[i + 2];
+                        if (removeTrianglesIn.HasValue)
+                        {
+                            Vector3 centroid = (vertices[a] + vertices[b] + vertices[c]) / 3f;
+                            if (removeTrianglesIn.Value.Contains(centroid))
+                                continue;
+                        }
+                        triangles.Add(a);
+                        triangles.Add(b);
+                        triangles.Add(c);
+                    }
                 }
             }
 

@@ -92,6 +92,10 @@ namespace ProjectC.Player
         [Header("Инвентарь")]
         [SerializeField] private float pickupRange = 3f;
 
+        [Header("Двери")]
+        [Tooltip("Максимальная дистанция до двери для F и подсказки (м). Не делит радиус с посадкой на корабль.")]
+        [Min(0.5f)] [SerializeField] private float doorInteractRange = 2.5f;
+
         // T-FO04D: dormant unless the root adapter explicitly requires global coordinates.
         private GlobalMotionActorLink _coordinateLink;
         private readonly GlobalMotionSpawnLatch _globalSpawnLatch = new GlobalMotionSpawnLatch();
@@ -2302,8 +2306,7 @@ namespace ProjectC.Player
         {
             // T-PERF06: реестр вместо FindObjectsByType<DoorController> — 2 800 дверей давали
             // массив 21.94 KB на каждый кадр (5 000 KB за сессию замера G).
-            float range = Mathf.Max(pickupRange, boardDistance);
-            return InteractableManager.HasDoorInRange(position, range);
+            return InteractableManager.HasDoorInRange(position, doorInteractRange);
         }
 
         private bool HasNearbyNpcForInteraction(Vector3 position)
@@ -2592,7 +2595,7 @@ namespace ProjectC.Player
             if (_inShip) return false;
             using var marker = s_PerfDoorInteraction.Auto();
 
-            var nearest = InteractableManager.FindNearestDoor(GetEffectivePosition(), Mathf.Max(pickupRange, boardDistance), out float minDist);
+            var nearest = InteractableManager.FindNearestDoor(GetEffectivePosition(), doorInteractRange, out float minDist);
             if (nearest == null) return false;
 
             if (ProjectLog.Verbose) Debug.Log($"[NetworkPlayer:{OwnerClientId}] F → Door '{nearest.name}' (dist={minDist:F2}m)");

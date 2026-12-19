@@ -36,6 +36,7 @@ namespace ProjectC.EditorTools.Wires
             public readonly List<Vector3> Normals = new List<Vector3>();
             public readonly List<Vector2> Uv0 = new List<Vector2>();
             public readonly List<Vector2> Uv1 = new List<Vector2>();
+            public readonly List<Vector2> Uv2 = new List<Vector2>();
             public readonly List<Color32> Colors = new List<Color32>();
             public readonly Dictionary<CableKind, List<int>> Indices = new Dictionary<CableKind, List<int>>();
 
@@ -172,7 +173,9 @@ namespace ProjectC.EditorTools.Wires
                 Vector3 pointB = anchorB.Position + normalB * profile.AnchorOffset;
 
                 float thickness = run.Thickness > 0f ? run.Thickness : profile.Thickness;
+                float halfThickness = Mathf.Max(0.0005f, thickness * 0.5f);
                 int bundle = run.Bundle > 0 ? run.Bundle : Mathf.Max(1, profile.BundleCount);
+                float bundleSpread = ResolveBundleSpread(bundle, thickness, profile.BundleSpread);
                 uint seed = run.Seed != 0u ? run.Seed : unchecked((uint)(runIndex + 1) * 2654435761u);
 
                 for (int bundleIndex = 0; bundleIndex < bundle; bundleIndex++)
@@ -182,7 +185,7 @@ namespace ProjectC.EditorTools.Wires
 
                     Vector3 a = pointA;
                     Vector3 b = pointB;
-                    ApplyBundleOffset(ref a, ref b, bundle, bundleIndex, profile.BundleSpread, rng);
+                    ApplyBundleOffset(ref a, ref b, bundle, bundleIndex, bundleSpread, rng);
 
                     float chord = Vector3.Distance(a, b);
                     if (chord < 0.05f) continue;
@@ -230,7 +233,7 @@ namespace ProjectC.EditorTools.Wires
                         }
 
                         AddStrip(chunks, key, run.Kind, centers, tangents, arc, segments,
-                            cursor, end + 1, color, phase);
+                            cursor, end + 1, color, phase, halfThickness);
                         cursor = end + 1;
                     }
 
@@ -282,10 +285,27 @@ namespace ProjectC.EditorTools.Wires
             side.Normalize();
             Vector3 up = Vector3.Cross(side, axis).normalized;
 
-            float angle = bundleIndex / (float)bundle * Mathf.PI * 2f + (float)rng.NextDouble() * 0.35f;
+            float step = Mathf.PI * 2f / bundle;
+            float jitter = ((float)rng.NextDouble() - 0.5f) * step * 0.2f;
+            float angle = bundleIndex * step + jitter;
             Vector3 offset = side * (Mathf.Cos(angle) * spread) + up * (Mathf.Sin(angle) * spread);
             a += offset;
             b += offset;
+        }
+
+        /// <summary>
+        /// Радиус кольца пучка. Если «Радиус разброса» профиля меньше, чем нужно для
+        /// выбранной толщины и числа тросов, увеличиваем его — иначе тросы сливаются в один.
+        /// </summary>
+        private static float ResolveBundleSpread(int bundle, float thickness, float profileSpread)
+        {
+            if (bundle <= 1) return 0f;
+
+            float sin = Mathf.Sin(Mathf.PI / bundle);
+            float minSpread = sin > 1e-4f
+                ? thickness * 0.675f / sin
+                : thickness * bundle * 0.25f;
+            return Mathf.Max(Mathf.Max(0f, profileSpread), minSpread);
         }
 
         private static Color32 MakeVertexColor(CableProfile profile, float thickness, System.Random rng)
@@ -303,7 +323,7 @@ namespace ProjectC.EditorTools.Wires
 
         private static void AddStrip(Dictionary<Vector2Int, ChunkMesh> chunks, Vector2Int key, CableKind kind,
             Vector3[] centers, Vector3[] tangents, float[] arc, int segments,
-            int stationFrom, int stationTo, Color32 color, float phase)
+            int stationFrom, int stationTo, Color32 color, float phase, float halfThickness)
         {
             if (!chunks.TryGetValue(key, out ChunkMesh chunk))
             {
@@ -325,12 +345,14 @@ namespace ProjectC.EditorTools.Wires
                 chunk.Normals.Add(tangent);
                 chunk.Uv0.Add(new Vector2(arc[s], -1f));
                 chunk.Uv1.Add(new Vector2(phase, swayWeight));
+                chunk.Uv2.Add(new Vector2(halfThickness, 0f));
                 chunk.Colors.Add(color);
 
                 chunk.Vertices.Add(center);
                 chunk.Normals.Add(tangent);
                 chunk.Uv0.Add(new Vector2(arc[s], 1f));
                 chunk.Uv1.Add(new Vector2(phase, swayWeight));
+                chunk.Uv2.Add(new Vector2(halfThickness, 0f));
                 chunk.Colors.Add(color);
 
                 chunk.Encapsulate(center);
@@ -457,6 +479,7 @@ namespace ProjectC.EditorTools.Wires
             mesh.SetNormals(data.Normals);
             mesh.SetUVs(0, data.Uv0);
             mesh.SetUVs(1, data.Uv1);
+            mesh.SetUVs(2, data.Uv2);
             mesh.SetColors(data.Colors);
 
             mesh.subMeshCount = kinds.Count;

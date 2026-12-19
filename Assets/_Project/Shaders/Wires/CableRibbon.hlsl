@@ -8,7 +8,8 @@
 //   NORMAL    — касательная к тросу
 //   TEXCOORD0 — (x: длина дуги в метрах, y: ±1 сторона ленты)
 //   TEXCOORD1 — (x: фаза качания 0..1, y: вес качания 0..1)
-//   COLOR     — rgb: оттенок, a: половина толщины / 0.25 м
+//   TEXCOORD2 — (x: половина толщины в метрах, без ограничения 0.5 м)
+//   COLOR     — rgb: оттенок, a: фолбэк половины толщины / 0.25 м (старые меши без UV2)
 // T-WIRE01
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -37,6 +38,7 @@ struct CableAttributes
     float3 normalOS   : NORMAL;
     float2 uv0        : TEXCOORD0;
     float2 uv1        : TEXCOORD1;
+    float2 uv2        : TEXCOORD2;
     float4 color      : COLOR;
 };
 
@@ -84,7 +86,10 @@ CableVaryings CableVertex(CableAttributes v)
     float worldPerPixel = unity_OrthoParams.w > 0.5
         ? (2.0 * unity_OrthoParams.y / max(_ScreenParams.y, 1.0))
         : (2.0 * dist / max(unity_CameraProjection[1][1] * _ScreenParams.y, 1e-3));
-    float halfWidth = max(v.color.a * CABLE_HALF_THICKNESS_SCALE, _MinPixelWidth * 0.5 * worldPerPixel);
+    float storedHalfThickness = v.uv2.x > 1e-6
+        ? v.uv2.x
+        : v.color.a * CABLE_HALF_THICKNESS_SCALE;
+    float halfWidth = max(storedHalfThickness, _MinPixelWidth * 0.5 * worldPerPixel);
 
     centerOS += side * (v.uv0.y * halfWidth);
 
